@@ -274,6 +274,7 @@ write(
 delete globalThis.__orcaCreateElement
 const HARMONY_SCHEME_COLORS = {
   light: {
+    start_window_background: '#1D5274',
     orca_accent: '#EFEFF4',
     orca_pressed: '#14000000',
     orca_selected: '#1A225BE3',
@@ -288,6 +289,7 @@ const HARMONY_SCHEME_COLORS = {
     orca_shadow_fab: '#38000000'
   },
   dark: {
+    start_window_background: '#0F2C40',
     orca_accent: '#333336',
     orca_pressed: '#1FFFFFFF',
     orca_selected: '#2E3276F2',
