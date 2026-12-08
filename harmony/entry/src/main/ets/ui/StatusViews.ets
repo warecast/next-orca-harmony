@@ -1,0 +1,692 @@
+import { t } from '../i18n/harmony-i18n';
+import { BOT_MASCOTS } from '../mobile/bot-mascots';
+import { BreakpointType } from '../navigation/Routes';
+import { systemKits } from '../platform/system-kits-facade';
+import { BANNER_TRANSITION, OrcaMotion, TOP_BANNER_TRANSITION } from './OrcaMotion';
+import {
+  OrcaBadgeIconButton,
+  OrcaIconButton,
+  OrcaPrimaryButton,
+  OrcaSecondaryButton
+} from './OrcaPrimitives';
+import { OrcaActivityGlyph, normalizeOrcaLiveState, resolveLiveStateColor } from './OrcaStatusIndicator';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography,
+  safeBottomInset
+} from './OrcaTheme';
+
+export function statusDotColor(state: string): Resource {
+  return resolveLiveStateColor(normalizeOrcaLiveState(state));
+}
+
+@Component
+export struct StatusDot {
+  @Prop state: string = '';
+  @Prop dotSize: number = 8;
+
+  build() {
+    if (
+      this.state === 'working' ||
+      this.state === 'monitoring' ||
+      this.state === 'blocked' ||
+      this.state === 'permission' ||
+      this.state === 'waiting' ||
+      this.state === 'needs-you' ||
+      this.state === 'needs_you'
+    ) {
+      OrcaActivityGlyph({
+        state: normalizeOrcaLiveState(this.state),
+        glyphSize: Math.max(12, this.dotSize + 4)
+      })
+    } else {
+      Circle()
+        .width(this.dotSize)
+        .height(this.dotSize)
+        .fill(statusDotColor(this.state))
+        .opacity(!this.state ? 0 : (this.state === 'inactive' || this.state === 'idle' ? 0.45 : 1))
+    }
+  }
+}
+
+@Component
+export struct BotAvatarView {
+  @Prop avatarUri: string = '';
+  @Prop mascot: string = '';
+  @Prop avatarColor: string = '';
+  @Prop avatarText: string = '';
+  @Prop avatarSize: number = 32;
+
+  private avatarCornerRadius(): number {
+    return Math.max(10, Math.round(this.avatarSize * 0.34));
+  }
+
+  build() {
+    if (this.avatarUri) {
+      Image(this.avatarUri)
+        .width(this.avatarSize)
+        .height(this.avatarSize)
+        .borderRadius(this.avatarCornerRadius())
+        .clip(true)
+    } else if (this.mascot && BOT_MASCOTS[this.mascot]) {
+      Image(BOT_MASCOTS[this.mascot])
+        .width(this.avatarSize)
+        .height(this.avatarSize)
+        .borderRadius(this.avatarCornerRadius())
+        .clip(true)
+        .backgroundColor(this.avatarColor || $r('app.color.orca_accent'))
+    } else {
+      Text(this.avatarText || '🤖')
+        .width(this.avatarSize)
+        .height(this.avatarSize)
+        .textAlign(TextAlign.Center)
+        .fontSize(Math.round(this.avatarSize * 0.58))
+        .borderRadius(this.avatarCornerRadius())
+        .fontColor($r('app.color.orca_muted'))
+        .backgroundColor($r('app.color.orca_grouped'))
+    }
+  }
+}
+
+@Component
+export struct EmptyStateView {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop actionLabel: string = '';
+  @Prop secondaryLabel: string = '';
+  @Prop icon: Resource | null = null;
+  @Prop symbolIcon: Resource | null = null;
+  @Prop actionSymbol: Resource | null = null;
+  @Prop secondarySymbol: Resource | null = null;
+  @Prop dockActionsBottom: boolean = false;
+  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  onAction: () => void = () => {};
+  onSecondary: () => void = () => {};
+
+  @Builder
+  private emptyBody() {
+    Column({ space: 10 }) {
+      if (this.symbolIcon !== null || this.icon !== null) {
+        Stack() {
+          if (this.symbolIcon !== null) {
+            SymbolGlyph(this.symbolIcon)
+              .fontSize(30)
+              .fontColor([$r('app.color.orca_muted')])
+          } else if (this.icon !== null) {
+            Image(this.icon)
+              .width(30)
+              .height(30)
+              .opacity(0.75)
+          }
+        }
+        .width(68)
+        .height(68)
+        .borderRadius(OrcaRadius.CARD)
+        .backgroundColor($r('app.color.orca_card'))
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .margin({ bottom: OrcaSpacing.XSM })
+      }
+      Text(this.title)
+        .fontSize($r('app.float.orca_emptytitle_size'))
+        .lineHeight($r('app.float.orca_emptytitle_line'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_foreground'))
+        .textAlign(TextAlign.Center)
+      if (this.subtitle) {
+        Text(this.subtitle)
+          .fontSize($r('app.float.orca_emptybody_size'))
+          .lineHeight($r('app.float.orca_emptybody_line'))
+          .fontColor($r('app.color.orca_muted'))
+          .textAlign(TextAlign.Center)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  private primaryActionButton(fullWidth: boolean) {
+    OrcaPrimaryButton({
+      label: this.actionLabel,
+      leadingSymbol: this.actionSymbol,
+      fullWidth: fullWidth,
+      onTap: () => this.onAction()
+    })
+  }
+
+  @Builder
+  private secondaryActionButton(fullWidth: boolean) {
+    OrcaSecondaryButton({
+      label: this.secondaryLabel,
+      leadingSymbol: this.secondarySymbol,
+      fullWidth: fullWidth,
+      onTap: () => this.onSecondary()
+    })
+  }
+
+  build() {
+    if (this.dockActionsBottom) {
+      Column() {
+        Column() {
+          this.emptyBody()
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .padding({ left: OrcaSpacing.XL, right: OrcaSpacing.XL })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+
+        if (this.actionLabel || this.secondaryLabel) {
+          Column({ space: 10 }) {
+            if (this.actionLabel) {
+              this.primaryActionButton(true)
+            }
+            if (this.secondaryLabel) {
+              this.secondaryActionButton(true)
+            }
+          }
+          .width('100%')
+          .padding({ top: OrcaSpacing.MD, bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG) })
+        }
+      }
+      .width('100%')
+      .height('100%')
+    } else {
+      Column({ space: 10 }) {
+        this.emptyBody()
+        if (this.actionLabel) {
+          Column() {
+            this.primaryActionButton(false)
+          }
+          .margin({ top: OrcaSpacing.SM })
+        }
+        if (this.secondaryLabel) {
+          this.secondaryActionButton(false)
+        }
+      }
+      .width('100%')
+      .padding(28)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Center)
+    }
+  }
+}
+
+@Component
+export struct OfflineBanner {
+  @Prop visible: boolean = false;
+  @Prop message: string = '';
+  @Prop retryLabel: string = '';
+  @Prop inset: boolean = true;
+  onRetry: () => void = () => {};
+
+  build() {
+    if (this.visible) {
+      Row({ space: 10 }) {
+        SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([$r('app.color.orca_question')])
+        Text(this.message)
+          .fontSize($r('app.float.orca_footnote_size'))
+          .lineHeight($r('app.float.orca_footnote_line'))
+          .fontColor($r('app.color.orca_foreground'))
+          .layoutWeight(1)
+        if (this.retryLabel) {
+          Button(this.retryLabel, { type: ButtonType.Capsule })
+            .constraintSize({ minWidth: 56, minHeight: 36 })
+            .height(36)
+            .fontSize($r('app.float.orca_buttoncompact_size'))
+            .fontWeight(FontWeight.Medium)
+            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            .fontColor($r('app.color.orca_button_secondary_fg'))
+            .stateEffect(false)
+            .stateStyles({
+              normal: {
+                .backgroundColor($r('app.color.orca_button_secondary_bg'))
+              },
+              pressed: {
+                .backgroundColor($r('app.color.orca_pressed'))
+              }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .accessibilityText(this.retryLabel)
+            .onClick(() => this.onRetry())
+        }
+      }
+      .width(this.inset ? undefined : '100%')
+      .constraintSize({ minHeight: 52 })
+      .padding({ left: OrcaSpacing.LG, right: 10, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .margin({
+        left: this.inset ? OrcaSpacing.LG : 0,
+        right: this.inset ? OrcaSpacing.LG : 0,
+        bottom: OrcaSpacing.MD
+      })
+      .backgroundColor($r('app.color.orca_card'))
+      .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+      .borderRadius(OrcaRadius.CARD)
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .alignItems(VerticalAlign.Center)
+      .transition(BANNER_TRANSITION)
+    }
+  }
+}
+
+@Component
+export struct SectionHeaderView {
+  @Prop title: string = '';
+  @Prop countText: string = '';
+  @Prop actionLabel: string = '';
+  onAction: () => void = () => {};
+
+  build() {
+    Row({ space: OrcaSpacing.SM }) {
+      Text(this.title)
+        .fontSize($r('app.float.orca_sectionheader_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+      if (this.countText) {
+        Text(this.countText)
+          .fontSize($r('app.float.orca_badge_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_muted'))
+          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+          .backgroundColor($r('app.color.orca_accent'))
+          .borderRadius(OrcaRadius.PILL)
+      }
+      Blank()
+      if (this.actionLabel) {
+        Button(this.actionLabel, { type: ButtonType.Capsule })
+          .height(28)
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .fontSize($r('app.float.orca_sectionheader_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_blue'))
+          .backgroundColor($r('app.color.orca_button_secondary_bg'))
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .responseRegion({ x: 0, y: -OrcaSpacing.SM, width: '100%', height: OrcaTouch.ICON_BUTTON })
+          .stateEffect(false)
+          .stateStyles({
+            normal: {
+              .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            },
+            pressed: {
+              .backgroundColor($r('app.color.orca_pressed'))
+            }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+          .hoverEffect(HoverEffect.Highlight)
+          .onClick(() => this.onAction())
+      }
+    }
+    .width('100%')
+    .padding({ left: 0, right: 0, top: 14, bottom: OrcaSpacing.SM })
+    .alignItems(VerticalAlign.Center)
+  }
+}
+
+@Component
+export struct PageHeaderBar {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop showBack: boolean = true;
+  @Prop backA11y: string = '';
+  @Prop includeStatusBarInset: boolean = true;
+  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
+  @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
+  @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
+  @BuilderParam trailing: () => void = this.emptyTrailing;
+  onBack: () => void = () => {};
+
+  @Builder
+  private emptyTrailing() {
+  }
+
+  private topInset(): number {
+    return this.includeStatusBarInset ? this.statusBarHeightVp : 0;
+  }
+
+  build() {
+    Row({ space: 10 }) {
+      if (this.showBack) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.chevron_backward'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          glass: true,
+          iconColor: $r('app.color.orca_button_secondary_fg'),
+          a11yLabel: this.backA11y || t('common.back'),
+          onTap: () => this.onBack()
+        })
+      }
+      Column({ space: OrcaSpacing.XXS }) {
+        Text(this.title)
+          .fontSize($r('app.float.orca_detailtitle_size'))
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.subtitle) {
+          Text(this.subtitle)
+            .fontSize($r('app.float.orca_navsubtitle_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      this.trailing()
+    }
+    .width('100%')
+    .height(56 + this.topInset())
+    .alignItems(VerticalAlign.Center)
+    .padding({
+      left: OrcaSpacing.MD + this.cutoutLeftVp,
+      right: OrcaSpacing.MD + this.cutoutRightVp,
+      top: this.topInset()
+    })
+  }
+}
+
+@Component
+export struct OrcaSearchHeader {
+  @Prop title: string = '';
+  @Prop breakpoint: BreakpointType = 'sm';
+  @Prop searchQuery: string = '';
+  @Prop searchPlaceholder: string = '';
+  @Prop cancelLabel: string = '';
+  @Prop searchA11yLabel: string = '';
+  @Prop filterA11yLabel: string = '';
+  @Prop showSearch: boolean = true;
+  @Prop showFilter: boolean = true;
+  @Prop filterCount: number = 0;
+  @Prop glassButtons: boolean = false;
+  @Prop inlineWidthThreshold: number = 460;
+  @Prop inlineSearchWidth: number = 196;
+  @Prop leftPaddingExtra: number = 0;
+  @Prop includeStatusBarInset: boolean = false;
+  @Prop backgroundColorToken: ResourceColor = Color.Transparent;
+  @Prop searchInputIdPrefix: string = 'orca_search_header';
+  @Prop @Watch('onSearchTriggerChanged') searchTrigger: number = 0;
+  @Prop @Watch('onResetTriggerChanged') resetTrigger: number = 0;
+  @BuilderParam leadingSlot: () => void = this.emptyLeadingSlot;
+  onSearchChange: (query: string) => void = () => {};
+  onSearchSubmit: (query: string) => void = () => {};
+  onOpenFilter: () => void = () => {};
+  onSearchExpandedChange: (expanded: boolean) => void = () => {};
+
+  private readonly searchController: SearchController = new SearchController();
+
+  @State private searchExpanded: boolean = false;
+  @State private searchBounce: number = 0;
+  @State private filterBounce: number = 0;
+  @State private barWidthVp: number = 0;
+  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
+  @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
+  @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
+
+  @Builder
+  private emptyLeadingSlot() {
+  }
+
+  private useInlineSearch(): boolean {
+    return this.breakpoint === 'lg' && (this.barWidthVp === 0 || this.barWidthVp >= this.inlineWidthThreshold);
+  }
+
+  private isCompactExpanded(): boolean {
+    return this.showSearch && !this.useInlineSearch() &&
+      (this.searchExpanded || this.searchQuery.trim().length > 0);
+  }
+
+  private resolvedCancelLabel(): string {
+    return this.cancelLabel || t('common.cancel');
+  }
+
+  private resolvedSearchA11y(): string {
+    return this.searchA11yLabel || t('common.search');
+  }
+
+  private resolvedFilterA11y(): string {
+    return this.filterA11yLabel || t('common.filter');
+  }
+
+  private setSearchExpanded(next: boolean): void {
+    if (this.searchExpanded !== next) {
+      this.searchExpanded = next;
+      this.onSearchExpandedChange(next);
+    }
+  }
+
+  private focusActiveSearchInput(): void {
+    const targetId = this.useInlineSearch()
+      ? `${this.searchInputIdPrefix}_inline`
+      : `${this.searchInputIdPrefix}_compact`;
+    setTimeout(() => {
+      try {
+        this.getUIContext().getFocusController().requestFocus(targetId);
+      } catch {
+        // Ignore if focus controller is unavailable
+      }
+    }, 60);
+  }
+
+  private animateExpanded(next: boolean, after?: () => void): void {
+    try {
+      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+        this.setSearchExpanded(next);
+        if (after) {
+          after();
+        }
+      });
+    } catch {
+      this.setSearchExpanded(next);
+      if (after) {
+        after();
+      }
+    }
+  }
+
+  private onSearchTriggerChanged(): void {
+    if (!this.showSearch) {
+      return;
+    }
+    if (!this.useInlineSearch()) {
+      this.animateExpanded(true);
+    }
+    this.focusActiveSearchInput();
+  }
+
+  private onResetTriggerChanged(): void {
+    this.searchController.stopEditing();
+    this.setSearchExpanded(this.searchQuery.trim().length > 0);
+  }
+
+  private toggleCompactSearch(): void {
+    if (this.searchExpanded) {
+      this.searchController.stopEditing();
+      if (this.searchQuery.trim().length === 0) {
+        this.animateExpanded(false);
+      }
+      return;
+    }
+    this.animateExpanded(true);
+    this.focusActiveSearchInput();
+  }
+
+  private cancelCompactSearch(): void {
+    systemKits.haptics.impact('light');
+    this.searchController.stopEditing();
+    this.animateExpanded(false, () => {
+      this.onSearchChange('');
+    });
+  }
+
+  build() {
+    Column() {
+      Row({ space: OrcaSpacing.XSM }) {
+        if (this.title) {
+          Text(this.title)
+            .fontSize(22)
+            .lineHeight(28)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(1)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        } else {
+          this.leadingSlot()
+          if (!this.useInlineSearch() || !this.showSearch || this.inlineSearchWidth > 0) {
+            Blank()
+          }
+        }
+
+        if (this.showSearch) {
+          if (this.useInlineSearch()) {
+            if (this.inlineSearchWidth > 0) {
+              Search({
+                value: this.searchQuery,
+                placeholder: this.searchPlaceholder,
+                controller: this.searchController
+              })
+                .id(`${this.searchInputIdPrefix}_inline`)
+                .width(this.inlineSearchWidth)
+                .height(36)
+                .borderRadius(18)
+                .backgroundColor($r('app.color.orca_card'))
+                .cancelButton({ style: CancelButtonStyle.INPUT })
+                .onChange((q: string) => {
+                  this.onSearchChange(q);
+                })
+                .onSubmit((q: string) => {
+                  this.searchController.stopEditing();
+                  this.onSearchSubmit(q);
+                })
+            } else {
+              Search({
+                value: this.searchQuery,
+                placeholder: this.searchPlaceholder,
+                controller: this.searchController
+              })
+                .id(`${this.searchInputIdPrefix}_inline`)
+                .layoutWeight(1)
+                .height(38)
+                .borderRadius(19)
+                .backgroundColor($r('app.color.orca_card'))
+                .cancelButton({ style: CancelButtonStyle.INPUT })
+                .onChange((q: string) => {
+                  this.onSearchChange(q);
+                })
+                .onSubmit((q: string) => {
+                  this.searchController.stopEditing();
+                  this.onSearchSubmit(q);
+                })
+            }
+          } else {
+            OrcaIconButton({
+              symbol: $r('sys.symbol.magnifyingglass'),
+              iconSize: OrcaIconSize.LG,
+              glass: this.glassButtons,
+              active: this.searchExpanded || this.searchQuery.length > 0,
+              bounceTrigger: this.searchBounce,
+              a11yLabel: this.resolvedSearchA11y(),
+              onTap: () => {
+                this.searchBounce++;
+                this.toggleCompactSearch();
+              }
+            })
+          }
+        }
+
+        if (this.showFilter) {
+          OrcaBadgeIconButton({
+            symbol: $r('sys.symbol.slider_horizontal_2'),
+            iconSize: OrcaIconSize.LG,
+            glass: this.glassButtons,
+            active: this.filterCount > 0,
+            badgeCount: this.filterCount,
+            bounceTrigger: this.filterBounce,
+            a11yLabel: this.resolvedFilterA11y(),
+            onTap: () => {
+              this.filterBounce++;
+              this.onOpenFilter();
+            }
+          })
+        }
+      }
+      .width('100%')
+      .height(this.title ? 56 : undefined)
+      .padding({
+        left: (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG) + this.cutoutLeftVp,
+        right: (this.title ? OrcaSpacing.MD : OrcaSpacing.LG) + this.cutoutRightVp,
+        bottom: this.title ? 0 : OrcaSpacing.SM
+      })
+      .alignItems(VerticalAlign.Center)
+
+      if (this.isCompactExpanded()) {
+        Row({ space: OrcaSpacing.SM }) {
+          Search({
+            value: this.searchQuery,
+            placeholder: this.searchPlaceholder,
+            controller: this.searchController
+          })
+            .id(`${this.searchInputIdPrefix}_compact`)
+            .height(38)
+            .borderRadius(19)
+            .layoutWeight(1)
+            .backgroundColor($r('app.color.orca_card'))
+            .cancelButton({ style: CancelButtonStyle.INPUT })
+            .onChange((q: string) => {
+              this.onSearchChange(q);
+            })
+            .onSubmit((q: string) => {
+              this.searchController.stopEditing();
+              this.onSearchSubmit(q);
+            })
+
+          Button(this.resolvedCancelLabel(), { type: ButtonType.Capsule })
+            .height(38)
+            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .stateEffect(false)
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .fontColor($r('app.color.orca_blue'))
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .hoverEffect(HoverEffect.Highlight)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .onClick(() => this.cancelCompactSearch())
+        }
+        .width('100%')
+        .padding({
+          left: OrcaSpacing.LG + this.cutoutLeftVp,
+          right: OrcaSpacing.LG + this.cutoutRightVp,
+          bottom: OrcaSpacing.SM
+        })
+        .transition(TOP_BANNER_TRANSITION)
+      }
+    }
+    .width('100%')
+    .padding({ top: this.includeStatusBarInset ? this.statusBarHeightVp : 0 })
+    .backgroundColor(this.backgroundColorToken)
+    .onAreaChange((_old: Area, area: Area) => {
+      const nextWidth = Number(area.width);
+      if (nextWidth > 0 && nextWidth !== this.barWidthVp) {
+        this.barWidthVp = nextWidth;
+      }
+    })
+  }
+}

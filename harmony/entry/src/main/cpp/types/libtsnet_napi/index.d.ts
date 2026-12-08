@@ -1,0 +1,9 @@
+export const start: (configJson: string) => Promise<string>
+export const stop: () => Promise<string>
+export const logout: () => Promise<string>
+export const status: () => Promise<string>
+export const openTunnel: (targetHostPort: string) => Promise<string>
+export const closeTunnel: (tunnelId: string) => Promise<string>
+export const updateNetwork: (networkJson: string) => Promise<string>
+export const setForeground: (foreground: boolean) => Promise<string>
+export const setEventCallback: (callback: ((eventJson: string) => void) | null) => void

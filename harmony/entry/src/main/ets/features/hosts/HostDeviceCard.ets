@@ -1,0 +1,328 @@
+import { LengthMetrics } from '@kit.ArkUI';
+import { t } from '../../i18n/harmony-i18n';
+import { PairedHost } from '../../persistence/host-store';
+import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
+import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
+import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
+import { OrcaIconButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { StatusDot } from '../../ui/StatusViews';
+import {
+  hostLiveState,
+  hostOfflineDiagnosticText,
+  hostStatusDotState
+} from './host-device-actions';
+
+const EMPTY_PAIRED_HOST: PairedHost = {
+  id: '',
+  name: '',
+  endpoint: '',
+  publicKeyB64: '',
+  fingerprint: ''
+};
+
+const EMPTY_HOST_SUMMARY: HostSummary = {
+  hostId: '',
+  hostName: '',
+  connected: false,
+  state: 'disconnected',
+  offlineSince: 0,
+  worktreeCount: 0,
+  activeAgentCount: 0,
+  worktreeSummary: '',
+  machineLine: '',
+  needsYouCount: 0
+};
+
+@Component
+export struct HostDeviceCard {
+  store: AppStore = new AppStore();
+  @Prop host: PairedHost = EMPTY_PAIRED_HOST;
+  @Prop summary: HostSummary = EMPTY_HOST_SUMMARY;
+  @Prop reconnecting: boolean = false;
+  @Prop embedded: boolean = false;
+  @Prop showCopyAction: boolean = false;
+  @Prop useLongPressActionSheet: boolean = false;
+
+  onOpenNetwork: () => void = () => {};
+  onReconnect: () => void = () => {};
+  onOpenManage: () => void = () => {};
+  onDisconnect: () => void = () => {};
+  onDiagnostics: () => void = () => {};
+  onRemove: () => void = () => {};
+  onCopyEndpoint: () => void = () => {};
+  onLongPressActionSheet: () => void = () => {};
+
+  @Builder
+  private hostOverflowMenu() {
+    Menu() {
+      if (this.showCopyAction) {
+        MenuItem({ content: t('hosts.tab.openHost') })
+          .onClick(() => this.onOpenManage())
+      }
+      MenuItem({ content: t('hosts.devices.connectionSettings') })
+        .onClick(() => this.onOpenNetwork())
+      MenuItem({ content: t('hosts.devices.reconnect') })
+        .onClick(() => this.onReconnect())
+      if (!this.showCopyAction) {
+        MenuItem({ content: t('hosts.tab.manageComputer') })
+          .onClick(() => this.onOpenManage())
+      }
+      if (this.showCopyAction) {
+        MenuItem({ content: t('hosts.tab.copyEndpoint') })
+          .onClick(() => this.onCopyEndpoint())
+      }
+      if (this.summary.connected) {
+        MenuItem({ content: t('hosts.tab.disconnect') })
+          .onClick(() => this.onDisconnect())
+      }
+      MenuItem({ content: t('hosts.tab.diagnostics') })
+        .onClick(() => this.onDiagnostics())
+      MenuItem({ content: t('home.screen.removeComputerTitle') })
+        .contentFontColor($r('app.color.orca_destructive'))
+        .onClick(() => this.onRemove())
+    }
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.MD }) {
+      // Header row: icon + name + overflow menu
+      Row({ space: OrcaSpacing.MD }) {
+        Stack({ alignContent: Alignment.BottomEnd }) {
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph($r('sys.symbol.desktop'))
+              .fontSize(OrcaIconSize.XL)
+              .fontColor([this.summary.connected ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+          }
+          .width(40)
+          .height(40)
+          .borderRadius(14)
+          .backgroundColor($r('app.color.orca_accent'))
+
+          Stack({ alignContent: Alignment.Center }) {
+            StatusDot({
+              state: hostStatusDotState(this.summary, this.reconnecting),
+              dotSize: 8
+            })
+          }
+          .width(14)
+          .height(14)
+          .borderRadius(7)
+          .backgroundColor($r('app.color.orca_card'))
+          .translate({ x: 3, y: 3 })
+        }
+        .width(40)
+        .height(40)
+
+        Column({ space: 3 }) {
+          Text(this.host.name)
+            .fontSize($r('app.float.orca_navtitle_size'))
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          Text(this.summary.machineLine || this.host.endpoint)
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontFamily('monospace')
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        OrcaIconButton({
+          symbol: $r('sys.symbol.ellipsis_circle'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: 40,
+          glass: true,
+          iconColor: $r('app.color.orca_button_secondary_fg'),
+          a11yLabel: t('common.more')
+        })
+          .bindMenu(this.hostOverflowMenu())
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      // Status + transport path + preference + workspaces pills
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) } }) {
+        OrcaActivityPill({
+          state: hostLiveState(this.summary, this.reconnecting),
+          label: this.reconnecting
+            ? t('hosts.tab.reconnecting')
+            : connectionStateLabel(this.summary.state, this.store.language),
+          compact: true
+        })
+
+        if (this.summary.connected && this.store.hostPath(this.host.id) !== null) {
+          OrcaStatusPill({
+            label: connectionPathLabel(this.store.hostPath(this.host.id), this.store.language),
+            tone: 'accent'
+          })
+        }
+
+        OrcaStatusPill({
+          label: connectionPreferenceLabel(this.host.connectionPreference ?? 'auto', this.store.language),
+          tone: 'muted'
+        })
+
+        if (this.summary.worktreeCount > 0) {
+          OrcaStatusPill({
+            label: this.summary.worktreeSummary,
+            tone: 'muted'
+          })
+        }
+
+        if (this.summary.needsYouCount > 0) {
+          OrcaActivityPill({
+            state: 'needs_you',
+            label: t('hosts.tab.needsYouBadge', buildI18nParams('count', this.summary.needsYouCount)),
+            solid: true,
+            compact: true
+          })
+        }
+      }
+      .width('100%')
+
+      // Endpoint details
+      Column({ space: OrcaSpacing.XS }) {
+        Text(`${t('hosts.tab.primary')}: ${this.host.endpoint}`)
+          .fontSize($r('app.float.orca_badge_size'))
+          .fontFamily('monospace')
+          .fontColor($r('app.color.orca_muted'))
+          .wordBreak(WordBreak.BREAK_ALL)
+        if (this.host.vpnEndpoint) {
+          Text(`Tailscale / VPN: ${this.host.vpnEndpoint}`)
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontFamily('monospace')
+            .fontColor($r('app.color.orca_muted'))
+            .wordBreak(WordBreak.BREAK_ALL)
+        }
+        if (this.host.relay) {
+          Text(`Orca Relay: ${this.host.relay.cellUrl}`)
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontFamily('monospace')
+            .fontColor($r('app.color.orca_muted'))
+            .wordBreak(WordBreak.BREAK_ALL)
+        }
+      }
+      .width('100%')
+      .padding(10)
+      .borderRadius(OrcaRadius.SURFACE)
+      .backgroundColor($r('app.color.orca_panel'))
+      .alignItems(HorizontalAlign.Start)
+
+      // Full diagnostic / error banner when disconnected or auth-failed
+      if (!this.summary.connected) {
+        OrcaInlineBanner({
+          message: hostOfflineDiagnosticText(this.store, this.host, this.summary),
+          tone: this.summary.state === 'auth-failed' ? 'error' : 'warning',
+          cardRadius: OrcaRadius.SURFACE
+        })
+      }
+
+      // Direct Capsule actions: Connection Settings / Reconnect / Manage
+      Row({ space: OrcaSpacing.SM }) {
+        Button({ type: ButtonType.Capsule }) {
+          Row({ space: 5 }) {
+            SymbolGlyph($r('sys.symbol.gearshape'))
+              .fontSize(OrcaIconSize.SM)
+              .fontColor([$r('app.color.orca_blue')])
+            Text(t('hosts.tab.settingsShort'))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_blue'))
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          }
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+        }
+        .layoutWeight(1.2)
+        .height(38)
+        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+        .stateEffect(false)
+        .stateStyles({
+          normal: {
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+          },
+          pressed: {
+            .backgroundColor($r('app.color.orca_pressed'))
+          }
+        })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+        .hoverEffect(HoverEffect.Highlight)
+        .onClick(() => this.onOpenNetwork())
+
+        Button(
+          this.reconnecting
+            ? t('hosts.tab.connecting')
+            : t('hosts.devices.reconnect'),
+          { type: ButtonType.Capsule }
+        )
+          .layoutWeight(1)
+          .height(38)
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .backgroundColor($r('app.color.orca_button_secondary_bg'))
+          .fontColor($r('app.color.orca_button_secondary_fg'))
+          .enabled(!this.reconnecting)
+          .stateEffect(false)
+          .stateStyles({
+            normal: {
+              .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            },
+            pressed: {
+              .backgroundColor($r('app.color.orca_pressed'))
+            }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+          .hoverEffect(HoverEffect.Highlight)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .onClick(() => this.onReconnect())
+
+        Button(t('hosts.devices.manage'), { type: ButtonType.Capsule })
+          .layoutWeight(0.9)
+          .height(38)
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .fontColor($r('app.color.orca_button_primary_fg'))
+          .stateEffect(false)
+          .stateStyles({
+            normal: {
+              .opacity(1)
+            },
+            pressed: {
+              .opacity(0.88)
+            }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+          .hoverEffect(HoverEffect.Highlight)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .onClick(() => this.onOpenManage())
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding(OrcaSpacing.LG)
+    .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+    .borderRadius(this.embedded ? 0 : OrcaRadius.CARD)
+    .border(this.embedded ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .hoverEffect(HoverEffect.Highlight)
+    .accessibilityGroup(true)
+    .bindContextMenu(
+      this.useLongPressActionSheet ? undefined : this.hostOverflowMenu(),
+      ResponseType.LongPress,
+      orcaContextMenuOptions()
+    )
+    .gesture(
+      this.useLongPressActionSheet
+        ? LongPressGesture({ repeat: false, duration: 420 })
+            .onAction(() => this.onLongPressActionSheet())
+        : undefined
+    )
+  }
+}

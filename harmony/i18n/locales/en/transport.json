@@ -1,0 +1,96 @@
+{
+  "transport": {
+    "connection": {
+      "closed": "Connection closed",
+      "unavailable": "Connection unavailable",
+      "cancelled": "Connection cancelled",
+      "writeFailed": "Failed to write to desktop; outcome unconfirmed",
+      "handshakeTimeout": "Connection or encryption handshake timed out",
+      "wsCreateFailed": "Unable to create WebSocket connection",
+      "wsConnectFailed": "WebSocket connection failed ({{code}})",
+      "desktopDisconnected": "Desktop is currently disconnected",
+      "subscriptionTimeout": "Subscription timed out",
+      "subscriptionSendFailed": "Failed to send subscription",
+      "requestTimeout": "{{method}} request timed out; refresh to verify outcome",
+      "closedPending": "Connection closed; unconfirmed requests will not auto-retry",
+      "e2eeVerifyFailed": "Desktop fingerprint or E2EE v2 handshake failed: {{detail}}",
+      "authDecryptFailed": "Failed to decrypt desktop authentication response",
+      "pairingRevoked": "Pairing code is invalid, expired, or device authorization was revoked",
+      "pairingRevokedWithCode": "Pairing code is invalid, expired, or device authorization was revoked (4001)",
+      "desktopClosed": "Desktop connection closed",
+      "desktopClosedWithCode": "Desktop connection closed ({{code}})",
+      "disconnectedUnconfirmed": "Connection interrupted; write outcome unconfirmed, please refresh session",
+      "unsupportedTerminalFrame": "Unsupported terminal stream frame (opcode {{opcode}})."
+    },
+    "dialer": {
+      "missingTailscale": "Tailscale / VPN address is not configured; set it in Network & Connection",
+      "missingRelay": "Orca Relay is not configured for this computer; re-pair or switch to Auto mode",
+      "noAvailablePath": "No available connection path",
+      "cannotConnectDesktop": "Unable to connect to desktop",
+      "missingRelayCredential": "Missing Relay credential"
+    },
+    "relay": {
+      "directorTimeout": "Relay Director route lookup timed out",
+      "directorNoRedirect": "Relay Director did not return a valid redirect URL",
+      "directorParseFailed": "Failed to parse Relay Director response",
+      "directorConnectFailed": "Relay Director connection failed ({{code}})",
+      "directorUnavailable": "Unable to connect to Relay Director",
+      "missingHello": "Relay handshake did not return a valid hello",
+      "invalidHello": "Invalid Relay hello format",
+      "credentialKindMismatch": "Relay credential type mismatch",
+      "disconnectedUnconfirmed": "Relay connection interrupted; write outcome unconfirmed, please refresh session"
+    },
+    "rpc": {
+      "hostDisconnected": "Host is disconnected",
+      "requestRefused": "Request refused"
+    },
+    "reply": {
+      "desktopRefused": "Desktop refused the request",
+      "invalidReply": "Desktop returned an unrecognized response",
+      "notAccepted": "Desktop did not accept the request",
+      "missingWorktrees": "Desktop workspace response is missing worktrees",
+      "missingTabs": "Desktop session response is missing tabs"
+    },
+    "persistence": {
+      "credentialUnavailable": "Credentials for this computer are unavailable; please re-pair",
+      "huksKeyGenFailed": "HUKS key generation failed",
+      "huksEncryptFailed": "HUKS returned no encrypted result",
+      "huksEncryptError": "HUKS encryption failed",
+      "credentialInvalid": "Invalid credential format; please re-pair",
+      "credentialCorrupted": "Credential corrupted; please re-pair",
+      "huksDecryptFailed": "HUKS returned no decrypted result",
+      "huksDecryptError": "HUKS decryption failed"
+    },
+    "security": {
+      "aesEncryptFailed": "AES-256-GCM encryption failed",
+      "relayE2eeRequiresHostId": "Relay E2EE handshake requires relayHostId",
+      "handshakeValidationFailed": "E2EE handshake validation failed"
+    },
+    "pairing": {
+      "defaultComputerName": "Orca Computer"
+    },
+    "state": {
+      "connected": "Connected",
+      "connecting": "Connecting",
+      "authFailed": "Auth failed, please re-pair",
+      "disconnected": "Disconnected, reconnecting"
+    },
+    "mode": {
+      "offline": "Offline",
+      "lanOnly": "LAN only",
+      "tailscaleOnly": "Tailscale only",
+      "relayOnly": "Relay only",
+      "auto": "Auto (LAN -> Tailscale -> Relay)"
+    },
+    "tailscale": {
+      "connected": "Connected",
+      "needsLogin": "Sign-in required",
+      "starting": "Starting…",
+      "error": "Error",
+      "unavailable": "Unavailable",
+      "stopped": "Stopped",
+      "startFailed": "Failed to start embedded Tailscale",
+      "logoutFailed": "Logout failed"
+    }
+  }
+}

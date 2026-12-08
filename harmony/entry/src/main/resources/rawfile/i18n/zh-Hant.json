@@ -1,0 +1,681 @@
+{
+  "agentHistory": {
+    "resumeTarget": {
+      "differentHost": "此工作階段屬於其他主機。請開啟同一主機上的工作區以恢復它。",
+      "openWorkspace": "恢復工作階段前請先開啟一個工作區。",
+      "runtimeUnavailable": "由執行環境代管的工作區無法從歷史記錄恢復工作階段。"
+    },
+    "sessionCard": {
+      "untitledSession": "未命名的工作階段"
+    }
+  },
+  "agents": {
+    "filterSheet": {
+      "title": "篩選"
+    },
+    "list": {
+      "idleCount": "{{count}} 個閒置"
+    },
+    "search": {
+      "placeholder": "搜尋代理程式"
+    },
+    "sections": {
+      "needsYou": "需要你"
+    }
+  },
+  "app": {
+    "pairScan": {
+      "pasteCode": "貼上配對碼",
+      "scanCode": "掃描 QR Code"
+    }
+  },
+  "bots": {
+    "automations": {
+      "paused": "已暫停"
+    },
+    "chats": {
+      "home": "主聊天"
+    },
+    "failures": {
+      "attachmentExpired": "{{names}}：此附件已過期。請重新附加。",
+      "attachmentTooLarge": "{{name}} 超過 {{maxMb}} MB。",
+      "attachmentUnreadable": "無法讀取 {{name}}。",
+      "attachmentUploading": "{{name}} 仍在上傳。",
+      "commentAttachFailed": "無法附加檔案。請稍後再留言。",
+      "commentAttachmentsUnavailable": "這台電腦現在無法接收附件。請稍後再留言。",
+      "commentChatDeleted": "此項目的聊天已刪除，因此無法在這裡附加檔案。",
+      "commentFileNotAbsolute": "{{path}}：請用完整路徑指定檔案。",
+      "commentFilesTooMany": "除圖片外，留言最多可附 {{max}} 個檔案。",
+      "commentImageNotStored": "留言中只能放貼上或附加的圖片。",
+      "commentImagesTooLarge": "這些圖片共 {{totalMb}} MB。一則留言最多 {{maxMb}} MB。",
+      "commentImagesTooMany": "留言最多可附 {{max}} 張圖片。",
+      "composioKeyCantCreateSessions": "此 Composio 金鑰無法建立工作階段。它需要 {{permission}}。",
+      "composioKeyMissingPermission": "此 Composio 金鑰缺少 Orca 需要的權限。",
+      "composioKeyNeedsPermission": "此 Composio 金鑰缺少一項權限。它需要 {{permission}}。",
+      "googleAccountsChanged": "自你開啟後，它的 Google 帳戶已變更。請檢查後再儲存一次。",
+      "groupAttachFailed": "無法附加檔案。請稍後再傳送。",
+      "groupAttachmentsUnavailable": "這台電腦現在無法接收附件。請稍後再傳送。",
+      "groupBotGone": "所選的一個機器人已無法使用。",
+      "groupBotTwice": "每個機器人只能選一次。",
+      "groupBotUnavailable": "這個機器人已暫停或無法使用。沒有改用其他機器人。",
+      "groupChanged": "群組已變更。請重新開啟此對話框後重試。",
+      "groupChangedBeforeSend": "群組已變更。傳送前請查看目前成員。",
+      "groupEmptyBeforeSend": "所有機器人都已離開這個群組。傳送前請新增一個機器人。",
+      "groupEmptyBeforeThread": "所有機器人都已離開這個群組。開始討論串前請新增一個機器人。",
+      "groupImageNotStored": "群組訊息中只能放貼上或附加的圖片。",
+      "groupImagesTooLarge": "這些圖片共 {{totalMb}} MB。一則群組訊息最多 {{maxMb}} MB。",
+      "groupImagesTooMany": "群組訊息最多可附 {{max}} 張圖片。",
+      "groupLocalOnly": "群組目前只支援這台本機主機上的機器人。",
+      "groupMailNeverStarted": "這封郵件從未開始一輪對話。",
+      "groupMentionAmbiguous": "請先修正有歧義的機器人提及，再傳送。",
+      "groupMentionUnavailable": "請先修正無法使用或有歧義的機器人提及，再傳送。",
+      "groupMessageIdReused": "訊息識別碼已被使用。",
+      "groupNameTaken": "{{name}} 已在這個群組中。成員需要不同的名稱，提及才不會混淆。",
+      "groupNeedsLocalBot": "這個群組至少需要一個在這台電腦上的機器人。",
+      "groupPeerTooOld": "請更新 {{host}} 上的 Orca，才能把它的機器人加入群組。",
+      "groupPostFromHost": "要在包含其他電腦上機器人的群組中發文，請使用 {{host}}。",
+      "groupRemoteUnreachable": "無法連線到 {{host}}。{{detail}}",
+      "groupRemoteUnreachableRetry": "無法連線到 {{host}}。{{detail}} 重新發布即可重試。",
+      "groupReplierGone": "請在「聊天室回覆」中選擇一位目前成員。",
+      "groupReplierNotMember": "請在「聊天室回覆」中選擇一位目前的聊天室成員。",
+      "groupRequestUnverifiable": "無法驗證排隊中的原始群組請求。",
+      "groupTurnInactive": "這個群組請求或成員已不再有效。",
+      "itemsReadOnly": "這個 Orca 比上次變更你的項目時使用的 Orca 舊。請更新 Orca 才能編輯這些項目。",
+      "lookAsleep": "這台電腦處於睡眠狀態，錯過了上次四處檢視。",
+      "lookCouldNotStart": "上次四處檢視無法開始。",
+      "lookInterrupted": "上次四處檢視期間 Orca 停止了。",
+      "lookTimedOut": "上次四處檢視在 {{minutes}} 分鐘後被停止。",
+      "lookUnfinished": "上次四處檢視沒有完成。",
+      "tidyUpAllSkipped": "Orca 略過了上次整理要求的所有變更，因此沒有任何變化。（{{detail}}）",
+      "tidyUpAsleep": "這台電腦處於睡眠狀態，錯過了上次整理。",
+      "tidyUpBadTopic": "上次整理指定了 Orca 無法寫入的主題檔案，因此沒有任何變化。",
+      "tidyUpChanged": "上次整理期間 MEMORY.md 發生了變化，因此沒有任何變化。",
+      "tidyUpCouldNotStart": "上次整理無法開始。",
+      "tidyUpMovedOnly": "上次整理把狀態行移到了 memory/journal/，但 Orca 無法使用它回覆的其餘部分。（{{detail}}）",
+      "tidyUpNoDraft": "上次整理沒有回覆新的 MEMORY.md。",
+      "tidyUpNoOps": "上次整理的回覆不是 Orca 能讀取的變更清單。",
+      "tidyUpNotApplied": "上次整理的變更無法儲存，因此沒有任何變化。",
+      "tidyUpNotCopied": "上次整理歸檔了一行 MEMORY.md 中沒有的內容；新資訊應寫進 MEMORY.md，因此沒有任何變化。",
+      "tidyUpNotListLines": "上次整理沒有執行：MEMORY.md 中有不少不是清單行的內容，而整理只讀取清單行。",
+      "tidyUpTimedOut": "上次整理在 {{minutes}} 分鐘後被停止。",
+      "tidyUpTooLong": "上次整理的 MEMORY.md 超過 {{max}} 行且沒有變短，因此沒有任何變化。",
+      "tidyUpTooManyAdded": "上次整理一次新增了太多新行，因此沒有任何變化。",
+      "tidyUpTooManyFiled": "上次整理一次歸檔了超過 {{max}} 行，因此沒有任何變化。",
+      "tidyUpTooManyRemoved": "上次整理一次刪去了太多行，因此沒有任何變化。",
+      "tidyUpUnfinished": "上次整理沒有完成。",
+      "tidyUpUnreadChats": "上次整理無法讀取它的聊天，因此沒有執行。",
+      "toolClaudeNoSignInPage": "Claude 沒有開啟 {{name}} 的登入頁面。",
+      "toolClaudePrepareFailed": "無法在 Claude Code 中準備 {{name}}。請檢查工具設定。",
+      "toolClaudeSignInFailed": "Claude 無法開始登入 {{name}}。",
+      "toolCodexCheckFailed": "Codex 無法檢查或連線這些工具。請檢查它的設定後重試。",
+      "toolCodexNoSignInPage": "Codex 沒有提供 {{name}} 的登入頁面。",
+      "toolCodexNoThread": "Codex 沒有啟動用於檢查工具的執行緒。",
+      "toolCredentialsRaced": "機器人的工具憑證已在另一個 Orca 中變更。請重試。",
+      "toolCredentialsUnreadable": "無法讀取機器人已儲存的工具憑證。請重新輸入該工具的值。",
+      "toolDestinationChanged": "憑證的目標位址已變更。請重新輸入已儲存的值，或刪除對應的列。",
+      "toolDetailsInvalid": "工具資訊無效。請檢查名稱、URL 或執行檔以及各項值。",
+      "toolGone": "這個機器人已經沒有那個工具了。",
+      "toolNameTaken": "這個機器人已經有名為 {{name}} 的工具。",
+      "toolNameTakenByAgent": "你的 {{agent}} 已經有名為 {{name}} 的工具，這個機器人也會取得它。請用 --name 換一個名稱。",
+      "toolNameTakenByCodexStdio": "你的 Codex 已經有名為 {{name}} 的本機工具，所以這個機器人的 {{name}} 無法執行。請重新命名這個機器人的工具。",
+      "toolNeedsNoSignIn": "{{name}} 使用已儲存的值，無需登入。",
+      "toolNotFound": "這個機器人沒有名為 {{name}} 的工具。",
+      "toolNotUpdated": "工具沒有更新。",
+      "toolSavedValueGone": "那個已儲存的值不再可用。請重新輸入，或刪除它所在的列。",
+      "toolSignInAddressIncomplete": "請貼上登入頁面最後停留的完整位址。",
+      "toolSignInAddressWrong": "這不是本次登入結束時的位址。請用「連線」重新開始，登入後貼上瀏覽器顯示的位址。",
+      "toolSignInAgentUnsupported": "Orca 只為 Claude Code 和 Codex 登入 {{name}}。請改為用它的登入值新增。",
+      "toolSignInEnded": "登入已經結束或逾時。請用「連線」重新開始。",
+      "toolSignInFolderFailed": "無法準備登入資料夾：{{detail}}",
+      "toolSignInManaged": "這個工具由 Orca 登入。請改為登入或登出它。",
+      "toolSourceManaged": "這個工具由 Orca 管理。請到你設定它的地方變更。",
+      "toolValueMissing": "請為每一列輸入值，或刪除該列。",
+      "toolValuesUnmoved": "有個工具仍保存著它的值。請重新開啟機器人的工具以移轉這些值。"
+    },
+    "groups": {
+      "allBots": "所有機器人",
+      "memberAgents_other": "{{count}} 個代理程式",
+      "onlyWhenMentioned": "僅在被提及時",
+      "you": "你"
+    },
+    "items": {
+      "activity": {
+        "snoozedBare": "推遲了這個項目",
+        "unsnoozed": "取消推遲這個項目"
+      }
+    },
+    "list": {
+      "offline": "離線"
+    },
+    "panel": {
+      "needYou_other": "{{count}} 個需要你",
+      "working": "{{count}} 個執行中"
+    },
+    "row": {
+      "idle": "閒置",
+      "paused": "已暫停",
+      "permissionNeeded": "需要權限",
+      "reading": "正在閱讀你的訊息",
+      "replying": "正在回覆",
+      "replyingIn": "正在 {{place}} 中回覆",
+      "replyingOn": "正在 {{place}} 上回覆",
+      "waitingCount": "等待中的事件：{{count}}",
+      "waitingFor": "正在等待 {{label}}",
+      "waitingForUntil": "正在等待 {{label}} · 直到 {{time}}"
+    },
+    "usageLimit": {
+      "continues": "將於 {{time}} 繼續",
+      "continuesAt": "將於 {{time}} 繼續",
+      "hitLimit": "已達上限 · {{time}} 重設"
+    }
+  },
+  "chat": {
+    "streamFrame": {
+      "streamEnded": "對話記錄串流已結束",
+      "streamFailed": "對話記錄串流失敗"
+    }
+  },
+  "chats": {
+    "delete": {
+      "failed": "無法刪除聊天",
+      "groupRoom": "無法刪除群組聊天室的聊天",
+      "home": "無法刪除受管代理程式的主聊天",
+      "workerOwed": "仍有編排工作在等待此聊天"
+    }
+  },
+  "common": {
+    "back": "返回",
+    "cancel": "取消",
+    "close": "關閉",
+    "continue": "繼續",
+    "copy": "複製",
+    "delete": "刪除",
+    "details": "詳情",
+    "done": "完成",
+    "ok": "確定",
+    "refresh": "重新整理",
+    "remove": "移除",
+    "retry": "重試",
+    "settings": "設定",
+    "unknown": "未知"
+  },
+  "components": {
+    "native-chat": {
+      "typedBy": {
+        "anotherComputer": "另一部電腦",
+        "fromVia": "來自 {{name}}，透過 {{computer}}",
+        "fromViaPhone": "來自 {{name}}，在 {{phone}} 上輸入，透過 {{computer}}"
+      }
+    },
+    "newWorkspaceCreateSubmit": {
+      "folderCreateBusy": "此存放庫中有工作樹仍在建立或檢查中。完成後就會顯示在資料夾中。",
+      "uncertainCreate": "此工作區可能已建立。建立另一個之前，請先檢查你的工作區。",
+      "uncertainFolderCreate": "此工作樹可能已建立。建立另一個之前，請先檢查資料夾。"
+    },
+    "smartRailRow": {
+      "title": "智慧按鍵列"
+    }
+  },
+  "connection": {
+    "connectionPathLabel": {
+      "directLan": "直接連線 · LAN",
+      "directTailscale": "直接連線 · Tailscale",
+      "directViaLan": "透過 LAN 直接連線",
+      "directViaTailscale": "透過 Tailscale 直接連線"
+    }
+  },
+  "home": {
+    "bots": {
+      "clearSearchAndFilters": "清除搜尋和篩選",
+      "filterNeedsYou": "只看需要你的機器人",
+      "filterPaused": "已暫停",
+      "filterPausedLabel": "顯示已暫停的機器人",
+      "new": "新機器人或群組",
+      "newGroupOn": "在哪台電腦建立新群組",
+      "search": "搜尋機器人",
+      "waits": {
+        "access_other": "{{count}} 個存取要求",
+        "items_other": "{{count}} 個項目",
+        "questions_other": "{{count}} 個問題",
+        "workers_other": "{{count}} 個工作者"
+      }
+    },
+    "computers": {
+      "pairComputer": "配對電腦"
+    },
+    "emptyState": {
+      "connectComputer": "連線至你的電腦",
+      "openSettingsMobile": "在電腦上開啟 Orca，然後前往「設定」→「行動版」。"
+    },
+    "screen": {
+      "removeComputerTitle": "移除主機"
+    },
+    "sections": {
+      "tasks": "任務"
+    },
+    "tabs": {
+      "agents": "代理程式",
+      "bots": "機器人",
+      "feed": "動態"
+    }
+  },
+  "hostScreen": {
+    "hostBottomBar": {
+      "search": "搜尋"
+    },
+    "workspaceOptionsSheet": {
+      "localLinux": "本機 Linux",
+      "localMac": "本機 Mac",
+      "localWindows": "本機 Windows",
+      "thisComputer": "本機"
+    }
+  },
+  "newWorkspace": {
+    "createdSetupReview": {
+      "changedAgain": "設定指令碼未執行：你審查後，此工作區的 orca.yaml 又有變更。",
+      "runFailed": "無法執行設定指令碼。"
+    }
+  },
+  "pullRequest": {
+    "prActionsState": {
+      "methodMerge": "建立合併提交",
+      "methodRebase": "變基並合併",
+      "methodSquash": "壓縮並合併"
+    }
+  },
+  "session": {
+    "accessoryKeys": {
+      "control": "Control"
+    },
+    "aiVaultResumeLaunch": {
+      "createFailed": "無法建立終端機",
+      "inputLocked": "終端機輸入已鎖定",
+      "sendFailed": "無法傳送恢復命令"
+    },
+    "aiVaultResumePreparation": {
+      "openInChat": "此 {{agent}} 對話已在聊天中開啟。請重新整理工作階段歷史記錄以開啟它。",
+      "ownershipUnknown": "Orca 無法確認此 {{agent}} 對話的歸屬。請重新整理工作階段歷史記錄並重試。",
+      "preparationRefused": "Orca 無法準備此 {{agent}} 對話。請開啟新聊天以繼續。",
+      "prepareFailed": "無法準備此舊版 Codex 工作階段。請再次嘗試恢復。"
+    },
+    "failure": {
+      "accountSwitchInProgress": "{{agent}} 在此主機上的設定正在變更。請在完成後重試。",
+      "agentCommandFailed": "{{agent}} 在「設定 → 代理程式」中的命令未能啟動 {{agent}}：{{detail}}。請修改或重設。",
+      "agentCommandNotRunnable": "{{agent}} 在「設定 → 代理程式」中的命令必須是 Orca 能找到的程式路徑或名稱，且不能包含引數或變數。請修改或重設。",
+      "agentCommandNotSignedIn": "請在執行此聊天的電腦上使用 `{{loginCommand}}` 登入 {{agent}}。",
+      "agentNotSignedIn": "請登入 {{agent}}。",
+      "agentStarting": "代理程式仍在啟動。",
+      "agentStillWorking": "代理程式仍在工作。",
+      "answerUnconfirmed": "你的回答已記錄，但代理程式未確認。",
+      "antigravityNotSignedIn": "Antigravity 尚未登入。請前往「設定 → 帳戶 → Antigravity」登入，再重新傳送訊息。",
+      "antigravitySystemNotSignedIn": "Antigravity 尚未登入。請在執行此聊天的電腦上執行 `agy` 登入，然後再次傳送訊息。",
+      "argumentsMissingValue": "已儲存的引數需要為 {{option}} 指定一個值。",
+      "argumentsMultipleValues": "已儲存的引數為 {{option}} 指定了多個值。",
+      "argumentsPositionalPrompt": "已儲存的引數中包含提示詞。",
+      "argumentsUnsupportedOption": "已儲存的引數包含不支援的選項（{{option}}）。",
+      "attachmentAtMost": "{{agent}} 每則訊息最多接受 {{limit}} 張圖片，因此此訊息未傳送。",
+      "attachmentEmpty": "此訊息中的一張圖片為空，因此訊息未傳送。",
+      "attachmentInvalid": "此訊息中的附件無法傳送給代理程式。",
+      "attachmentLargerThan": "此訊息中的一張圖片超過 {{size}} MB，因此訊息未傳送。",
+      "attachmentNoSource": "此訊息中的一張圖片沒有可傳送的檔案，因此訊息未傳送。",
+      "attachmentNotAFile": "此訊息中的一張圖片不是檔案，因此訊息未傳送。",
+      "attachmentTooLarge": "此訊息中的一張圖片過大，因此訊息未傳送。",
+      "attachmentTooMany": "此訊息包含的圖片過多，因此未傳送。",
+      "attachmentTotalMoreThan": "此訊息中的圖片總計超過 {{size}} MB，因此訊息未傳送。",
+      "attachmentTotalTooLarge": "此訊息中的圖片總大小過大，因此訊息未傳送。",
+      "attachmentUnreadable": "無法讀取此訊息中的附件，因此訊息未傳送。",
+      "attachmentUnsupportedType": "{{agent}} 僅接受 PNG、JPEG、GIF 和 WebP 圖片，因此此訊息未傳送。",
+      "attachmentsExpired": "{{names}} 已過期。",
+      "autoPermissionUnavailable": "{{agent}} 在此電腦或帳號上不提供「替我核准」。請選擇其他權限，然後重新傳送你的訊息。",
+      "backgroundTaskNotStopped": "背景任務未停止。",
+      "backgroundTasksNotStopped": "背景任務未停止。",
+      "backgroundTasksRunning": "背景任務仍在執行。",
+      "botToolsGatewayOutdated": "{{agent}} 的閘道仍在執行舊版 Orca 外掛，因此此機器人的工具無法以機器人身分運作。請執行 `hermes gateway stop`，然後開始新的聊天。",
+      "botToolsNeedStatusHooks": "{{agent}} 機器人需要代理程式狀態鉤子：機器人的工具正是透過它們以機器人身分運作。請在「設定 → 代理程式」中為 {{agent}} 開啟，然後開始新的聊天。",
+      "cancelUnconfirmed": "無法確認是否已取消。",
+      "cancelled": "此訊息在代理程式開始處理前已撤回。",
+      "chatClosed": "此訊息傳送前聊天已關閉。",
+      "chooseClaudeAccount": "請在 Claude 帳戶設定中選擇或新增一個。",
+      "chooseClaudeAccountThenRunCommand": "請在 Claude 帳戶設定中選擇或新增一個，然後重新執行 /{{command}}。",
+      "chooseClaudeAccountThenSend": "請在 Claude 帳戶設定中選擇或新增一個，然後重新傳送你的訊息。",
+      "claudeAccountFolderMissing": "所選 Claude 帳戶的資料夾不存在。請重新登入該帳戶或選擇其他帳戶。",
+      "claudeAccountSetupFailed": "無法設定所選 Claude 帳戶。請重試或選擇其他帳戶。",
+      "claudeBackgroundSessionOwned": "Claude 已在背景工作階段中執行此對話；若要在這裡繼續，請使用 `claude agents` 找到並停止它，這會中斷它的工作。",
+      "claudeEffortInvalid": "Claude 的推理強度無效；請選擇 low、medium、high、xhigh 或 max，然後重新傳送。",
+      "claudeManagedNotSignedIn": "此 Claude 帳戶尚未登入。請在 Claude 帳戶設定中重新登入。",
+      "claudeSystemNotSignedIn": "Claude 尚未登入。請執行 `{{loginCommand}}`，或在 Claude 帳戶設定中選擇帳戶。",
+      "cliMissing": "在執行此聊天的電腦上找不到 {{agent}}。請安裝它，或檢查「設定 → 代理程式」中的命令。",
+      "cliMissingInWslDistro": "WSL 發行版 {{distro}} 中未安裝 {{agent}}。請在 {{distro}} 中安裝它，或檢查「設定 → 代理程式」中的命令。",
+      "cliTooOld": "{{agent}} {{installedVersion}} 版本過舊，無法用於聊天。請更新至 {{minimumVersion}} 或較新版本。",
+      "codexManagedNotSignedIn": "此 Codex 帳戶尚未登入。請在 Codex 帳戶設定中重新登入。",
+      "codexSystemNotSignedIn": "Codex 尚未登入。請執行 `{{loginCommand}}`。",
+      "commandAfterAnswer": "請先回答代理程式的問題或回應核准要求，然後再執行 /{{command}}。",
+      "commandRefused": "此命令未執行。",
+      "commandRefusedTryAgain": "此命令未執行。請重試。",
+      "commandUnavailable": "此命令無法在 {{agent}} 聊天中使用，因此未傳送。",
+      "compactionFailed": "壓縮失敗。",
+      "compactionFailedQuoted": "壓縮失敗：{{detail}}。",
+      "compactionUnconfirmed": "未確認壓縮是否完成。",
+      "conversationOpenElsewhere": "Codex 尚未關閉此對話。請稍後重試，或關閉其他 Codex 終端機。",
+      "conversationOpenInTerminal": "{{agent}} 已在另一個終端機中執行此對話。請在該處結束 {{agent}} 或關閉該終端機，以便在此繼續。",
+      "couldNotRestart": "{{agent}} 無法重新啟動。",
+      "couldNotStart": "{{agent}} 無法啟動。",
+      "couldNotStop": "無法停止 {{agent}}。",
+      "couldNotStopTheAgent": "無法停止代理程式。",
+      "editSavedArguments": "請在設定 > 代理程式 > 引數中編輯。",
+      "emptyMessage": "此訊息為空，因此未傳送。",
+      "forkOriginalLatestOnly": "{{agent}} 只能從原始聊天的最新回覆建立分支。請開啟該聊天，待最新回覆完成後再從中建立分支。",
+      "forkOriginalLatestOnlyNamed": "{{agent}} 只能從「{{detail}}」的最新回覆建立分支。請開啟該聊天，待最新回覆完成後再從中建立分支。",
+      "forkOriginalMissing": "{{agent}} 在原始聊天中找不到此回覆。請開啟該聊天，並從那裡建立分支。",
+      "forkOriginalMissingNamed": "{{agent}} 在「{{detail}}」中找不到此回覆。請開啟該聊天，並從那裡建立分支。",
+      "forkOriginalUnavailable": "{{agent}} 無法在原始聊天中從此回覆建立分支。請開啟該聊天，並從那裡建立分支。",
+      "forkOriginalUnavailableNamed": "{{agent}} 無法在「{{detail}}」中從此回覆建立分支。請開啟該聊天，並從那裡建立分支。",
+      "fullAccessAsRoot": "{{agent}} 以 root 身分執行時不會使用「完整存取權」。請在執行此聊天的電腦上，前往「設定 → 代理程式」為 {{agent}} 選擇其他權限，然後開始新的聊天。",
+      "historyInOtherAccount": "此聊天的歷史記錄位於另一個 Claude 帳戶中。請切換回該帳戶以繼續此聊天。",
+      "historyTooLarge": "此對話的歷史記錄過大，無法在此恢復。",
+      "hostFault": "Orca 遇到問題，因此此操作未完成。",
+      "hostFaultTryAgain": "Orca 遇到問題，因此此操作未完成。請重試。",
+      "hostRestarted": "此訊息傳送前 Orca 已重新啟動。",
+      "hostStopped": "{{agent}} 始終未完成啟動，因此 Orca 已將其停止。",
+      "interactiveAgentNotSignedIn": "請在執行此聊天的電腦上啟動 `{{loginCommand}}` 並使用 `{{slashCommand}}` 登入 {{agent}}。",
+      "launchFolderMissing": "此聊天執行所在的資料夾已不存在。請恢復該資料夾以繼續此聊天。",
+      "launchPreparationFailed": "Orca 無法在執行此聊天的電腦上準備啟動 {{agent}}。",
+      "managedAccountEnvOverride": "此次 Claude 啟動設定了自己的 Anthropic 登入變數。請移除這些變數以使用受管理的 Claude 帳戶。",
+      "managedAccountUnsupported": "雖然已在 WSL 中新增 Claude 帳戶，Claude 聊天仍需要 Windows Claude 帳戶。",
+      "modelNotSelected": "{{agent}} 沒有選擇模型。請檢查模型選擇和 {{agent}} 登入狀態，然後重新傳送。",
+      "modelUnavailable": "{{agent}} 無法使用 {{detail}}。請選擇其他模型並重新傳送。",
+      "modelUnavailableUpdate": "{{agent}} 無法使用 {{detail}}。請將 {{agent}} 更新到 {{minimumVersion}} 或更新版本，以便重新啟動後繼續使用；或選擇其他模型並重新傳送。",
+      "noTurnToStop": "{{agent}} 沒有正在執行的輪次可停止。",
+      "notDelivered": "此訊息未送達。",
+      "notDeliveredSendAgain": "此訊息未送達。請重新傳送以繼續。",
+      "notSignedIn": "{{agent}} 尚未登入。",
+      "pluginInputRequired": "{{agent}} 已停止，因為「{{plugin}}」外掛正在終端機窗格中等待輸入。請在聊天工作階段中停用此外掛，或在 {{agent}} 終端機中執行任務。",
+      "previousExitUnverifiable": "無法停止之前的 {{agent}}。",
+      "providerExitedAnswer": "{{agent}} 已停止，因此你的回答未傳送。傳送訊息以繼續。",
+      "providerExitedRejection": "{{agent}} 在傳送此訊息前已停止。",
+      "providerExitedRow": "{{agent}} 在產生此回覆時停止了。你可以在此對話中繼續。",
+      "providerRateLimited": "{{agent}} 受到速率限制，正在重試。",
+      "providerRejected": "{{agent}} 未接受此訊息。",
+      "providerRejectedQuoted": "{{agent}} 未接受此訊息：{{detail}}。",
+      "providerResponseFailed": "{{agent}} 未能完成此回覆。開啟詳細資料以取得更多資訊。",
+      "providerResponseFailedQuoted": "{{agent}} 未能完成此回覆：{{detail}}。",
+      "providerRetryLastError": "上次錯誤：{{detail}}。",
+      "providerRetryNumber": "第 {{attempt}} 次重試。",
+      "providerRetryNumberOf": "第 {{attempt}} 次重試，共 {{maxRetries}} 次。",
+      "providerRetrying": "{{agent}} 遇到暫時性問題，正在重試。",
+      "providerRetryingQuoted": "{{agent}} 正在重試：{{detail}}。",
+      "providerSafetyStopped": "{{agent}} 在安全檢查後停止了此次回覆。請檢查你的請求後重新傳送。",
+      "providerStartFailed": "{{agent}} 在完成啟動前已停止。",
+      "providerUnavailable": "{{agent}} 因服務忙碌而無法回覆。請選擇其他模型，或稍候片刻後重新傳送。",
+      "queueFull": "等待代理程式處理的訊息過多，因此此訊息未傳送。",
+      "quitTerminalAgent": "請結束該代理程式，以便在此處繼續聊天。",
+      "runCommandAgain": "請重新執行 /{{command}}。",
+      "runCommandWhenDone": "完成後再執行 /{{command}}。",
+      "runtimeNotInstalled": "執行此聊天的電腦上未安裝 {{agent}}。請在新版 Orca 中從聊天裡安裝。",
+      "savedConversationMissing": "{{agent}} 找不到此聊天已儲存的對話。",
+      "selectedModel": "所選模型",
+      "sendAgainToTryOnceMore": "請重新傳送你的訊息，再試一次。",
+      "sendToTryAgain": "請傳送你的訊息以重試。",
+      "sessionBackendChanged": "Antigravity 現在的登入方式不同，因此此聊天會在包含先前訊息的新對話中繼續。",
+      "sessionNotRestored": "{{agent}} 無法重新開啟之前的工作階段，因此此聊天將在新工作階段中繼續。{{agent}} 不記得之前的訊息。",
+      "sessionRestoredWithHistory": "{{agent}} 無法重新開啟先前的工作階段，因此此聊天會在包含先前訊息的新對話中繼續。",
+      "signInFirst": "請先登入。",
+      "signInThenRunCommand": "請登入，然後重新執行 /{{command}}。",
+      "signInThenSend": "請登入，然後重新傳送你的訊息。",
+      "startNewChat": "請開始新的聊天以繼續。",
+      "startTimedOut": "{{agent}} 啟動時間過長（{{seconds}} 秒後仍未回應 {{method}}）。",
+      "startTimedOutKeepsHappening": "如果此問題持續發生，執行此聊天的電腦可能負載過高。",
+      "stopRefused": "{{agent}} 未停止。",
+      "stopRefusedQuoted": "{{agent}} 未停止：{{detail}}。",
+      "terminalAgentHoldsChat": "此聊天仍在終端機代理程式中開啟。",
+      "theAgent": "代理程式",
+      "thenSendAgain": "然後再次傳送訊息。",
+      "unconfirmed": "無法確認此訊息是否已傳送，且尚未重新傳送。",
+      "usageLimitReached": "{{agent}} 已達用量上限。",
+      "usageLimitReachedNamed": "{{agent}} 已達 {{window}} 上限。",
+      "usageLimitResetsAt": "將於 {{when}} 重設。",
+      "usageLimitSendAfterReset": "重設後傳送訊息即可繼續。",
+      "usageLimitWindowCredits": "額外用量",
+      "usageLimitWindowSession": "工作階段",
+      "usageLimitWindowWeekly": "每週",
+      "usageLimitWindowWeeklyModel": "模型每週",
+      "waitForBackgroundTasks": "請等待背景任務完成。",
+      "waitForStart": "請等待代理程式完成啟動。",
+      "writeFailed": "Orca 無法將此訊息交給代理程式，因此訊息未傳送。"
+    },
+    "smartKeys": {
+      "always": "一律",
+      "answer": "回答",
+      "background": "背景執行",
+      "cancel": "取消",
+      "confirm": "確認",
+      "edit": "編輯",
+      "history": "歷史記錄",
+      "keyLabel": "{{word}}，傳送 {{combo}}",
+      "mode": "模式",
+      "no": "否",
+      "queue": "加入佇列",
+      "reject": "拒絕",
+      "rewind": "回溯",
+      "sendNow": "立即傳送",
+      "skip": "跳過",
+      "stop": "停止",
+      "yes": "是"
+    },
+    "terminalChatContinuation": {
+      "busy": "另一個聊天或終端機正在開啟。請稍候再試。",
+      "continueInChat": "在聊天中繼續",
+      "failed": "無法在聊天中繼續。{{detail}}",
+      "failedAfterClose": "無法在聊天中繼續。{{detail}} 對話在代理程式歷史紀錄中。",
+      "otherJob": "此終端機中正在執行 {{process}}。請先結束它，然後在聊天中繼續。",
+      "terminalChanged": "Orca 檢查時此終端機已變更。請再試一次。",
+      "tryAgain": "請再試一次。",
+      "unavailable": "此電腦上無法使用 {{agent}} 聊天。",
+      "uncheckable": "Orca 無法檢查此終端機中正在執行的內容。請再試一次。",
+      "unconfirmed": "Orca 無法確認聊天已開啟。再試一次前請檢查你的分頁。"
+    },
+    "terminalTabAgent": {
+      "browser": "瀏覽器",
+      "chat": "聊天",
+      "file": "檔案",
+      "markdown": "Markdown",
+      "newBrowser": "新瀏覽器",
+      "terminal": "終端機"
+    },
+    "terminalViewportResubscribe": {
+      "fitFailed": "無法將終端機調整為符合此螢幕的大小"
+    },
+    "writeNotice": {
+      "agentRefused": "代理程式拒絕了此請求。",
+      "agentStarting": "代理程式仍在啟動。",
+      "agentStillWorking": "代理程式仍在工作。",
+      "answerFirst": "請先回答問題或回應核准要求。",
+      "attachmentExpired": "此附件已過期。",
+      "backgroundTasksRunning": "背景任務仍在執行。",
+      "cancelNotSaved": "無法取消此問題或核准要求。",
+      "cannotRunHere": "Orca 無法在此處以聊天方式執行此代理程式。",
+      "capacity": "執行此聊天的電腦上的 Orca 已達到請求上限。請在那臺電腦上更新 Orca，然後重試。",
+      "chatNotFound": "Orca 找不到此聊天。",
+      "chatSavedByNewerOrca": "此聊天由更新版本的 Orca 儲存。",
+      "clearAfterAnswer": "請先回答代理程式的問題或回應核准要求，然後再執行 /clear。",
+      "clearAfterRetry": "請先重試你之前的訊息，然後再執行 /clear。",
+      "clearAfterSending": "你之前的訊息仍在傳送中。傳送完成後再執行 /clear。",
+      "clearUnfinished": "上一次 /clear 未完成。",
+      "commandRunning": "/compact 或 /clear 仍在執行。",
+      "compactAfterAnswer": "請先回答代理程式的問題或回應核准要求，然後再執行 /compact。",
+      "compactAfterRetry": "請先重試你之前的訊息，然後再執行 /compact。",
+      "compactAfterSending": "你之前的訊息仍在傳送中。傳送完成後再執行 /compact。",
+      "continuationSuperseded": "此聊天已有後續進展。請先查看最新訊息再繼續。",
+      "conversationCleared": "此對話已被清除。",
+      "diskFull": "執行此聊天的電腦磁碟已滿。",
+      "freeDiskSpace": "請釋放該磁碟空間後重試。",
+      "goalsDisabled": "此代理程式的設定已停用目標功能，因此目標未變更。",
+      "goalsUnsupported": "此代理程式不支援目標。",
+      "historyUnavailable": "Orca 目前無法開啟此聊天的歷史記錄。",
+      "historyUnreadable": "Orca 無法讀取此聊天的已儲存歷史記錄。",
+      "historyUnusable": "無法載入此聊天。",
+      "hostReconciling": "Orca 重啟後仍在檢查此聊天。",
+      "mailOwnerUnconfirmed": "Orca 無法確認此訊息是否仍應送往此聊天。",
+      "messageNotSaved": "無法儲存你的訊息。",
+      "messageTooLarge": "已超過每則訊息 256 KB 的上限。",
+      "messagesUnsettled": "你之前傳送的一則訊息尚未確認。",
+      "notAvailable": "此聊天中無法使用此功能。",
+      "notDoneAnswer": "你的回答未傳送。",
+      "notDoneCommand": "命令未執行。",
+      "notDoneGoalChangeIncomplete": "未能完成目標變更。請查看聊天。",
+      "notDoneOption": "設定未更改。",
+      "notDoneQueuedEdit": "編輯內容未儲存。",
+      "notDoneReadHistory": "無法載入此聊天的歷史記錄。",
+      "notDoneSend": "你的訊息未傳送。",
+      "notDoneStop": "代理程式未停止。",
+      "notDoneStopTask": "背景任務未停止。",
+      "notDoneStopTasks": "背景任務未停止。",
+      "openCurrentConversation": "請開啟目前對話以繼續。",
+      "optionRejected": "代理程式未接受此設定。",
+      "outcomeUnknown": "Orca 無法確認發生了什麼。請檢視聊天。",
+      "ownerUnproven": "此聊天之前的代理程式可能仍在執行。",
+      "pendingWork": "請等候待處理的工作和訊息處理完畢，再使用此命令。",
+      "promptPending": "代理程式正在等待你回答問題或回應核准要求。",
+      "questionChanged": "此問題已被回答或已更改。",
+      "queueTooLarge": "佇列中等待的文字過多。",
+      "quitTerminalAgent": "請結束該代理程式，以便在此處繼續聊天。",
+      "reattachFile": "請將其移除後重新附加。",
+      "reattachFiles": "請將它們移除後重新附加。",
+      "recordFailed": "Orca 無法將此內容儲存到聊天歷史記錄中。",
+      "recordUnreadable": "Orca 無法讀取此聊天的已儲存狀態。",
+      "reopenChat": "請重新開啟聊天以再次檢查。",
+      "requestLimit": "Orca 已達到請求上限。",
+      "restartFailed": "代理程式無法重新啟動。",
+      "runClearWhenDone": "完成後再執行 /clear。",
+      "runCompactWhenDone": "完成後再執行 /compact。",
+      "savedByNewerOrca": "這些聊天由更新版本的 Orca 儲存。",
+      "savedInOtherFolder": "此對話儲存在另一個資料夾中。",
+      "sendOutcomeLost": "Orca 無法確認你的訊息已送達代理程式。請檢視聊天，如有需要請重新傳送。",
+      "settleEarlierMessage": "請等待之前的訊息送達，或重試該訊息。",
+      "shortenMessage": "請縮短或分割內容後再重新傳送。",
+      "shrinkQueue": "請刪除一則排隊的訊息，或等待其送達，然後重試。",
+      "startNewChat": "請開始新的聊天以繼續。",
+      "terminalAgentHoldsChat": "此聊天仍在終端機代理程式中開啟。",
+      "tryAgain": "請重試。",
+      "tryAgainComposerSend": "請重新傳送。",
+      "turnActive": "代理程式仍在回覆。",
+      "unreachable": "Orca 無法連線到代理程式。",
+      "unsupported": "執行此聊天的電腦需要更新版本的 Orca。請在該電腦上更新 Orca 後重試。",
+      "updateOrcaToKeepUsing": "請更新 Orca 以繼續使用這些聊天。",
+      "updateOrcaToOpenChat": "請更新 Orca 以開啟它。",
+      "waitForBackgroundTasks": "請等待背景任務完成。",
+      "waitForCommand": "請等待 /compact 或 /clear 完成。",
+      "waitForStart": "請等待代理程式完成啟動。",
+      "waitForTurn": "請等待代理程式完成回覆，或將其停止。",
+      "waitMoment": "請稍候。"
+    }
+  },
+  "settings": {
+    "appearance": {
+      "language": {
+        "footer": "權限提示會使用裝置語言。",
+        "heading": "語言",
+        "systemWithCurrent": "系統（{{language}}）"
+      },
+      "theme": {
+        "dark": "深色",
+        "heading": "主題",
+        "light": "淺色",
+        "system": "系統"
+      }
+    },
+    "menuItems": {
+      "about": "關於",
+      "appearance": "外觀",
+      "notifications": "通知",
+      "terminal": "終端機"
+    }
+  },
+  "sidebar": {
+    "cardSlot": {
+      "working": "執行中"
+    }
+  },
+  "tasks": {
+    "hostedMerge": {
+      "confirmGitHubMerge": "要合併 PR #{{number}} 嗎？",
+      "confirmGitHubRebase": "要將 PR #{{number}} 變基後合併嗎？",
+      "confirmGitHubSquash": "要將 PR #{{number}} 的提交壓縮後合併嗎？",
+      "confirmGitLabMerge": "要合併合併請求 #{{number}} 嗎？",
+      "confirmGitLabRebase": "要將合併請求 #{{number}} 變基後合併嗎？",
+      "confirmGitLabSquash": "要將合併請求 #{{number}} 的提交壓縮後合併嗎？"
+    },
+    "reviewerLinear": {
+      "issues": "議題",
+      "unassigned": "未指派"
+    },
+    "worktreeCreateRetry": {
+      "createFailed": "建立工作區失敗",
+      "hostBusy": "此主機忙碌中，請稍後再試一次。"
+    }
+  },
+  "terminal": {
+    "keyDefinitions": {
+      "accessoryArrowDown": "向下鍵",
+      "accessoryArrowLeft": "向左鍵",
+      "accessoryArrowRight": "向右鍵",
+      "accessoryArrowUp": "向上鍵",
+      "arrowDown": "向下鍵",
+      "arrowLeft": "向左鍵",
+      "arrowRight": "向右鍵",
+      "arrowUp": "向上鍵",
+      "clearLineBeforeCursor": "清除本行游標前的內容",
+      "clearScreen": "清除畫面",
+      "deleteWordBackward": "向後刪除單字",
+      "endOfLine": "行尾",
+      "forwardDelete": "向前刪除",
+      "interruptTerminal": "中斷終端機",
+      "reverseSearch": "反向搜尋",
+      "sendEof": "傳送 EOF",
+      "startOfLine": "行首",
+      "suspendProcess": "暫停行程"
+    }
+  },
+  "workspace": {
+    "activity": {
+      "permission": "需要權限"
+    }
+  },
+  "worktree": {
+    "agentRowDisplay": {
+      "blocked": "已阻塞",
+      "days_one": "{{count}} 天",
+      "days_other": "{{count}} 天",
+      "done": "已完成",
+      "failed": "失敗",
+      "hours_one": "{{count}} 小時",
+      "hours_other": "{{count}} 小時",
+      "idle": "閒置",
+      "interrupted": "已中斷",
+      "justNow": "剛剛",
+      "minutes_one": "{{count}} 分鐘",
+      "minutes_other": "{{count}} 分鐘",
+      "monitoring": "監控背景任務",
+      "permission": "需要處理",
+      "stopping": "正在停止…",
+      "unconfirmed": "無法確認",
+      "unverifiable": "暫無近期更新",
+      "waiting": "等待輸入",
+      "working": "執行中"
+    },
+    "workspaceListSections": {
+      "all": "全部",
+      "closed": "已關閉",
+      "done": "已完成",
+      "inProgress": "進行中",
+      "inReview": "審查中",
+      "pinned": "已固定"
+    },
+    "workspaceStatus": {
+      "done": "已完成",
+      "inProgress": "進行中",
+      "inReview": "審核中",
+      "todo": "待處理"
+    }
+  }
+}

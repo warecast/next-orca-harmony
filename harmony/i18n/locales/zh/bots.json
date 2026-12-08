@@ -1,0 +1,202 @@
+{
+  "bots": {
+    "section": {
+      "showMore": "展开其余 {{count}} 项"
+    },
+    "chat": {
+      "home": "主对话"
+    },
+    "detail": {
+      "tabItems": "事项",
+      "tabChats": "对话",
+      "tabSettings": "设置"
+    },
+    "events": {
+      "created": "创建了此事项",
+      "markedAs": "标记为 {{status}}",
+      "updatedStatus": "更新了状态",
+      "snoozed": "推迟了此事项",
+      "unsnoozed": "取消了推迟",
+      "reassignedTo": "重新指派给 {{target}}",
+      "reassigned": "重新指派了负责人",
+      "askedQuestion": "提出了一个问题",
+      "commented": "发表了评论",
+      "updated": "已更新"
+    },
+    "automations": {
+      "enabled": "已启用",
+      "paused": "已暂停"
+    },
+    "errors": {
+      "unreadableList": "无法解析 Bot 列表"
+    },
+    "harmony": {
+      "row": {
+        "paused": "已暂停",
+        "offline": "离线",
+        "needsYouCount": "{{count}} 项需要处理",
+        "unread": "未读"
+      },
+      "newSheet": {
+        "title": "新建 Bot",
+        "creating": "创建中…",
+        "create": "创建",
+        "createdToast": "Bot 已创建",
+        "createFailed": "创建 Bot 失败，请检查电脑连接状态",
+        "avatarTitle": "Bot 形象",
+        "avatarSubtitle": "选择吉祥物图标与主题色",
+        "mascotA11y": "吉祥物 {{key}}",
+        "identity": "基本信息",
+        "namePlaceholder": "Bot 名称（例如：代码审查助手）",
+        "purposeLabel": "职责 / SOUL（可选）",
+        "purposePlaceholder": "描述这个 Bot 负责什么工作、偏好和协作方式…",
+        "agent": "底层 Agent",
+        "runsOn": "运行电脑",
+        "pairFirst": "请先配对并连接一台电脑",
+        "connected": "已连接",
+        "offlineReconnect": "离线（创建时尝试重连）"
+      },
+      "status": {
+        "needsYou": "需要你",
+        "inProgress": "进行中",
+        "waiting": "等待中",
+        "planned": "已计划",
+        "snoozed": "已延后",
+        "done": "已完成",
+        "canceled": "已取消",
+        "unsnooze": "取消延后",
+        "snooze1h": "延后 1 小时"
+      },
+      "chatsSheet": {
+        "title": "对话历史",
+        "countSubtitle": "{{count}} 条对话",
+        "newChat": "新对话",
+        "unsupportedTitle": "桌面端暂不支持对话列表",
+        "unsupportedSubtitle": "升级桌面端 Orca 后可查看历史线程。",
+        "emptyTitle": "暂无对话记录",
+        "emptySubtitle": "点击右上角“新对话”开始交流。",
+        "openChats": "进行中对话",
+        "closedHistory": "历史对话 (已关闭)",
+        "chat": "对话",
+        "home": "主对话"
+      },
+      "automationsSheet": {
+        "title": "定时任务",
+        "countSubtitle": "{{count}} 项",
+        "defaultName": "自动化任务",
+        "waitBadge": "一次性等待",
+        "lastRunFailed": "上次运行失败",
+        "runNow": "立即运行",
+        "emptyTitle": "暂无自动化任务",
+        "emptySubtitle": "为该 Bot 配置的定时任务、Webhook 与触发器会显示在这里。"
+      },
+      "itemsSheet": {
+        "title": "待处理事项 (Items)",
+        "openCount": "{{count}} 项未关闭",
+        "unsupportedTitle": "桌面端暂不支持 Items",
+        "unsupportedSubtitle": "升级桌面端 Orca 后即可在此处理 Bot 待办事项。",
+        "sectionNeedsYou": "待处理 (Needs You)",
+        "nothingNeedsYou": "暂无待处理项",
+        "sectionInProgress": "进行中 (In Progress)",
+        "sectionWaiting": "等待中 (Waiting)",
+        "sectionPlanned": "已计划 (Planned)",
+        "sectionSnoozed": "已延后 (Snoozed)",
+        "sectionClosed": "已关闭 (Closed Items)",
+        "noClosed": "暂无已关闭事项",
+        "defaultItemTitle": "待处理事项",
+        "questionUpdated": "问题已更新，请重新查看后再回复"
+      },
+      "itemDetail": {
+        "backToItems": "返回列表",
+        "prevItem": "上一项",
+        "nextItem": "下一项",
+        "title": "事项详情",
+        "showLess": "收起",
+        "showMore": "展开更多",
+        "waitingOn": "等待原因",
+        "doneMeans": "完成标准",
+        "closeNote": "关闭说明",
+        "needsYourDecision": "需要你的决定",
+        "recommended": "推荐",
+        "other": "其他…",
+        "statusLabel": "状态",
+        "assigneeLabel": "负责人",
+        "chatLabel": "对话",
+        "createdLabel": "创建时间",
+        "activity": "动态 (Activity)",
+        "replyPlaceholder": "添加回复或备注…",
+        "send": "发送"
+      },
+      "detailScreen": {
+        "couldNotOpenChat": "无法打开 Bot 会话，请检查连接后重试",
+        "sessionUnavailable": "无法定位 Bot 会话，请先刷新",
+        "nameEmpty": "Bot 名称不能为空",
+        "settingsSaved": "已保存 Bot 设置",
+        "deleteAuthTitle": "删除 Bot「{{name}}」",
+        "deleteAuthReason": "此操作不可恢复，请验证身份",
+        "deleteTitle": "删除 Bot",
+        "deleteMessage": "确定要永久删除「{{name}}」吗？此操作无法撤销。",
+        "overview": "概览",
+        "exportItems": "待处理事项 (Items)",
+        "exportChats": "对话列表 (Chats)",
+        "refreshA11y": "刷新 Bot 详情",
+        "shareExportA11y": "分享或导出 PDF",
+        "shareExportTitle": "分享与导出",
+        "shareSummary": "系统分享 Bot 摘要",
+        "exportPdf": "导出并分享 PDF 报告",
+        "openBotChat": "进入 Bot 主对话",
+        "openBotChatSub": "直接与该 Bot 对话或查看实时进度",
+        "itemsUnsupportedSub": "升级桌面端 Orca 后即可在此审批和回复 Bot 待办事项。",
+        "noOpenItemsTitle": "暂无进行中事项",
+        "noOpenItemsSub": "当 Bot 需要审批、提问或有新待办时会显示在这里。",
+        "showClosedCount": "显示已结束 ({{count}})",
+        "activeOnly": "仅看进行中",
+        "pendingItemFallback": "待处理项",
+        "waitingOnPrefix": "等待：{{wait}}",
+        "reply": "回复",
+        "typeReply": "输入回复内容…",
+        "openLinkedChat": "查看关联对话",
+        "chatsUnsupportedTitle": "桌面端版本暂不支持多线程对话列表",
+        "chatsUnsupportedSub": "你仍可直接打开 Bot 主对话继续交流。",
+        "noChatsSub": "打开主对话开始与这个 Bot 协作。",
+        "activeLabel": "运行状态",
+        "pausedStatus": "已暂停 — Bot 不会自动响应事件",
+        "activeStatus": "运行中 — Bot 正常监听并执行任务",
+        "notifications": "通知偏好",
+        "notifyNeedsPermission": "需要审批时通知",
+        "notifyNeedsPermissionSub": "Bot 请求权限或等待你确认时提醒",
+        "notifyTaskComplete": "任务完成时通知",
+        "notifyTaskCompleteSub": "Bot 完成交办任务后发送通知",
+        "notifyCouldNotFinish": "无法完成时通知",
+        "notifyCouldNotFinishSub": "任务受阻或执行失败时发送提醒",
+        "botProfile": "Bot 配置",
+        "nameLabel": "名称",
+        "namePlaceholder": "Bot 名称",
+        "modelLabel": "模型（可选，留空使用默认）",
+        "modelPlaceholder": "例如：claude-sonnet-4-5",
+        "saveChanges": "保存更改",
+        "deleteA11y": "删除 Bot（需身份验证）",
+        "deleteHint": "删除前将通过系统生物识别或锁屏密码验证身份。"
+      }
+    }
+  },
+  "harmony": {
+    "automations": {
+      "enabled": "已启用"
+    },
+    "bots": {
+      "unreadableList": "无法读取机器人列表",
+      "itemActivity": {
+        "created": "创建了此事项",
+        "markedAs": "标记为 {{status}}",
+        "updatedStatus": "更新了状态",
+        "reassignedTo": "重新指派给 {{owner}}",
+        "reassigned": "重新指派",
+        "askedQuestion": "提出了问题",
+        "commented": "发表了评论",
+        "updated": "已更新",
+        "defaultActor": "机器人"
+      }
+    }
+  }
+}

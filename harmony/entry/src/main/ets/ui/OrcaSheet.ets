@@ -1,0 +1,110 @@
+import { BreakpointType } from '../navigation/Routes';
+import { systemKits } from '../platform/system-kits-facade';
+import { OrcaFeedback, OrcaSpacing, OrcaTouch } from './OrcaTheme';
+
+export function orcaSheetOptions(
+  breakpoint: BreakpointType,
+  height: SheetSize | Length = SheetSize.LARGE,
+  onDisappear?: () => void
+): SheetOptions {
+  const options: SheetOptions = {
+    height: height,
+    dragBar: true,
+    showClose: false,
+    blurStyle: BlurStyle.COMPONENT_ULTRA_THICK,
+    backgroundColor: $r('app.color.orca_sheet_surface'),
+    preferType: breakpoint !== 'sm' ? SheetType.CENTER : SheetType.BOTTOM,
+    shouldDismiss: (sheetDismiss: SheetDismiss) => {
+      sheetDismiss.dismiss();
+    }
+  };
+  if (onDisappear) {
+    options.onDisappear = onDisappear;
+  }
+  return options;
+}
+
+@Component
+export struct OrcaSheetHeader {
+  @Prop title: string = '';
+  @Prop cancelLabel: string = '';
+  @Prop actionLabel: string = '';
+  @Prop actionEnabled: boolean = true;
+  @Prop actionDestructive: boolean = false;
+  onCancel: () => void = () => {};
+  onAction: () => void = () => {};
+
+  build() {
+    Column() {
+      Row({ space: OrcaSpacing.SM }) {
+        if (this.cancelLabel) {
+          Button(this.cancelLabel, { type: ButtonType.Normal })
+            .height(OrcaTouch.ICON_BUTTON)
+            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .backgroundColor(Color.Transparent)
+            .fontSize($r('app.float.orca_navaction_size'))
+            .fontWeight(FontWeight.Regular)
+            .fontColor($r('app.color.orca_muted'))
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .opacity(1) },
+              pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onCancel();
+            })
+        } else {
+          Blank().width(OrcaTouch.ICON_BUTTON)
+        }
+
+        Text(this.title)
+          .layoutWeight(1)
+          .textAlign(TextAlign.Center)
+          .fontSize($r('app.float.orca_navtitle_size'))
+          .lineHeight($r('app.float.orca_navtitle_line'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+        if (this.actionLabel) {
+          Button(this.actionLabel, { type: ButtonType.Normal })
+            .height(OrcaTouch.ICON_BUTTON)
+            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .backgroundColor(Color.Transparent)
+            .fontSize($r('app.float.orca_navaction_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.actionDestructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'))
+            .enabled(this.actionEnabled)
+            .opacity(this.actionEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .opacity(this.actionEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY) },
+              pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .onClick(() => {
+              if (!this.actionEnabled) {
+                return;
+              }
+              systemKits.haptics.impact('light');
+              this.onAction();
+            })
+        } else {
+          Blank().width(OrcaTouch.ICON_BUTTON)
+        }
+      }
+      .width('100%')
+      .height(52)
+      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+      .alignItems(VerticalAlign.Center)
+
+      Divider()
+        .color($r('app.color.orca_separator'))
+        .strokeWidth(0.5)
+    }
+    .width('100%')
+  }
+}

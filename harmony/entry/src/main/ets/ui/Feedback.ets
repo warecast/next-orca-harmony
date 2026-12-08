@@ -1,0 +1,376 @@
+import { LengthMetrics, SymbolGlyphModifier, TextModifier, UIContext, promptAction } from '@kit.ArkUI';
+import {
+  HdsSnackBar,
+  SnackBarIconOptions,
+  SnackBarIconType,
+  SnackBarMessageOptions,
+  SnackBarOperationOptions,
+  SnackBarOperationType,
+  SnackBarStyleOptions
+} from '@kit.UIDesignKit';
+import { t } from '../i18n/harmony-i18n';
+import { BANNER_TRANSITION } from './OrcaMotion';
+import { OrcaRadius, OrcaTypography } from './OrcaTheme';
+
+export interface ConfirmDialogOptions {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+  onCancel?: () => void;
+}
+
+export interface ActionSheetOption {
+  title: string;
+  action: () => void;
+}
+
+export interface SnackBarDetailLabels {
+  detailsActionLabel?: string;
+  detailsTitle?: string;
+  detailsConfirmLabel?: string;
+}
+
+const activeSnackBars: WeakMap<UIContext, HdsSnackBar> = new WeakMap<UIContext, HdsSnackBar>();
+
+function getOrCreateSnackBar(uiContext: UIContext): HdsSnackBar {
+  const existing = activeSnackBars.get(uiContext);
+  if (existing) {
+    return existing;
+  }
+  const created = new HdsSnackBar(uiContext);
+  activeSnackBars.set(uiContext, created);
+  return created;
+}
+
+export function showToastMessage(message: string, durationMs: number = 2200, uiContext?: UIContext): void {
+  if (!message.trim()) {
+    return;
+  }
+  if (uiContext) {
+    try {
+      uiContext.getPromptAction().openToast({
+        message: message,
+        duration: durationMs,
+        bottom: 108
+      }).catch(() => {
+        // Ignore when UI context is tearing down
+      });
+      return;
+    } catch {
+      // Fall back to promptAction.showToast when UIContext promptAction fails
+    }
+  }
+  try {
+    promptAction.showToast({
+      message: message,
+      duration: durationMs,
+      bottom: 108
+    });
+  } catch {
+    // Ignore when UI context is tearing down
+  }
+}
+
+export function showAlertMessage(
+  title: string,
+  message: string,
+  confirmLabel?: string,
+  uiContext?: UIContext
+): void {
+  const resolvedConfirmLabel = (confirmLabel && confirmLabel.trim().length > 0)
+    ? confirmLabel
+    : t('common.ok');
+  if (uiContext) {
+    try {
+      uiContext.getPromptAction().showDialog({
+        title: title,
+        message: message,
+        buttons: [
+          {
+            text: resolvedConfirmLabel,
+            color: $r('app.color.orca_blue'),
+            primary: true
+          }
+        ]
+      }).catch(() => {
+        // Ignore dismissal
+      });
+      return;
+    } catch {
+      // Fall back to AlertDialog when PromptAction dialog fails
+    }
+  }
+  AlertDialog.show({
+    title: title,
+    message: message,
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    cornerRadius: $r('app.float.orca_radius_floating'),
+    confirm: {
+      value: resolvedConfirmLabel,
+      style: DialogButtonStyle.HIGHLIGHT,
+      action: () => {}
+    }
+  });
+}
+
+export function showConfirmDialog(options: ConfirmDialogOptions, uiContext?: UIContext): void {
+  if (uiContext) {
+    try {
+      const buttons: Array<promptAction.Button> = [
+        {
+          text: options.cancelLabel,
+          color: $r('app.color.orca_muted'),
+          primary: false
+        },
+        {
+          text: options.confirmLabel,
+          color: options.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
+          primary: !options.destructive
+        }
+      ];
+      uiContext.getPromptAction().showDialog({
+        title: options.title,
+        message: options.message,
+        buttons: buttons
+      }).then((res: promptAction.ShowDialogSuccessResponse) => {
+        if (res.index === 1) {
+          options.onConfirm();
+        } else if (options.onCancel) {
+          options.onCancel();
+        }
+      }).catch(() => {
+        if (options.onCancel) {
+          options.onCancel();
+        }
+      });
+      return;
+    } catch {
+      // Fall back to AlertDialog when PromptAction dialog fails
+    }
+  }
+  const secondaryButton: AlertDialogButtonBaseOptions = options.destructive
+    ? {
+        value: options.confirmLabel,
+        fontColor: $r('app.color.orca_destructive'),
+        style: DialogButtonStyle.DEFAULT,
+        action: () => {
+          options.onConfirm();
+        }
+      }
+    : {
+        value: options.confirmLabel,
+        style: DialogButtonStyle.HIGHLIGHT,
+        action: () => {
+          options.onConfirm();
+        }
+      };
+  AlertDialog.show({
+    title: options.title,
+    message: options.message,
+    autoCancel: true,
+    alignment: DialogAlignment.Center,
+    cornerRadius: $r('app.float.orca_radius_floating'),
+    primaryButton: {
+      value: options.cancelLabel,
+      fontColor: $r('app.color.orca_muted'),
+      action: () => {
+        if (options.onCancel) {
+          options.onCancel();
+        }
+      }
+    },
+    secondaryButton: secondaryButton,
+    cancel: () => {
+      if (options.onCancel) {
+        options.onCancel();
+      }
+    }
+  });
+}
+
+export function showNativeActionSheet(
+  title: string,
+  message: string,
+  options: ActionSheetOption[],
+  cancelLabel: string,
+  uiContext?: UIContext
+): void {
+  const sheets: SheetInfo[] = options.map((opt: ActionSheetOption): SheetInfo => ({
+    title: opt.title,
+    action: opt.action
+  }));
+  const sheetOptions: ActionSheetOptions = {
+    title: title,
+    message: message,
+    autoCancel: true,
+    cornerRadius: $r('app.float.orca_radius_floating'),
+    confirm: {
+      value: cancelLabel,
+      action: () => {}
+    },
+    sheets: sheets
+  };
+  if (uiContext) {
+    try {
+      uiContext.showActionSheet(sheetOptions);
+      return;
+    } catch {
+      // Fall back to ActionSheet.show when UIContext is unavailable
+    }
+  }
+  ActionSheet.show(sheetOptions);
+}
+
+export function dismissHarmonySnackBar(uiContext: UIContext): void {
+  try {
+    const snackBar = activeSnackBars.get(uiContext);
+    if (snackBar) {
+      snackBar.dismiss();
+    }
+  } catch {
+    // Ignore when UI context is unavailable or snackbar is already dismissed
+  }
+}
+
+export function showHarmonySnackBar(
+  uiContext: UIContext,
+  message: string,
+  isError: boolean,
+  actionLabel?: string,
+  onAction?: () => void,
+  detailLabels?: SnackBarDetailLabels
+): void {
+  if (!message.trim()) {
+    dismissHarmonySnackBar(uiContext);
+    return;
+  }
+  try {
+    const snackBar = getOrCreateSnackBar(uiContext);
+    const iconOptions: SnackBarIconOptions = {
+      icon: isError
+        ? $r('sys.symbol.exclamationmark_triangle_fill')
+        : $r('sys.symbol.checkmark_circle_fill'),
+      iconType: SnackBarIconType.NORMAL,
+      iconSymbolModifier: new SymbolGlyphModifier().fontColor([
+        isError ? $r('app.color.orca_destructive') : $r('app.color.orca_green')
+      ])
+    };
+    const messageOptions: SnackBarMessageOptions = {
+      content: message,
+      contentModifier: new TextModifier().maxLines(10)
+    };
+    const trimmedAction = actionLabel ? actionLabel.trim() : '';
+    const hasCustomAction = trimmedAction.length > 0;
+    const isLongError = isError && !hasCustomAction && message.trim().length > 90;
+    const detailsAction = detailLabels?.detailsActionLabel?.trim() || t('common.details');
+    const detailsTitle = detailLabels?.detailsTitle?.trim() || t('common.errorDetailsTitle');
+    const detailsConfirm = detailLabels?.detailsConfirmLabel?.trim() || t('common.dismiss');
+    const effectiveActionLabel = hasCustomAction ? trimmedAction : (isLongError ? detailsAction : '');
+    const operationOptions: SnackBarOperationOptions = effectiveActionLabel.length > 0
+      ? {
+          operationType: SnackBarOperationType.HIGHLIGHT_TEXT_WITH_CLOSE,
+          content: effectiveActionLabel,
+          onContentClick: () => {
+            if (hasCustomAction && onAction) {
+              onAction();
+            } else if (isLongError) {
+              showAlertMessage(
+                detailsTitle,
+                message,
+                detailsConfirm,
+                uiContext
+              );
+            }
+            dismissHarmonySnackBar(uiContext);
+          },
+          onCloseButtonClick: () => {
+            dismissHarmonySnackBar(uiContext);
+          }
+        }
+      : {
+          operationType: SnackBarOperationType.CLOSE_BUTTON_ONLY,
+          onCloseButtonClick: () => {
+            dismissHarmonySnackBar(uiContext);
+          }
+        };
+    const styleOptions: SnackBarStyleOptions = {
+      backgroundBlurStyle: BlurStyle.COMPONENT_THICK,
+      duration: isError ? 5000 : 3000,
+      keyboardDownAvoidHeight: LengthMetrics.vp(108),
+      keyboardUpAvoidHeight: LengthMetrics.vp(16),
+      isHeightAdaptive: true
+    };
+    snackBar.show(iconOptions, messageOptions, operationOptions, styleOptions);
+  } catch {
+    showToastMessage(message, isError ? 5000 : 3000, uiContext);
+  }
+}
+
+@Component
+export struct SnackBarBanner {
+  @Prop message: string = '';
+  @Prop isError: boolean = true;
+  @Prop actionLabel: string = '';
+  onDismiss: () => void = () => {};
+  onAction: () => void = () => {};
+
+  build() {
+    if (this.message) {
+      Row({ space: 10 }) {
+        SymbolGlyph(this.isError
+          ? $r('sys.symbol.exclamationmark_triangle_fill')
+          : $r('sys.symbol.checkmark_circle_fill'))
+          .fontSize(18)
+          .fontColor([this.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_green')])
+        Text(this.message)
+          .fontSize(13)
+          .lineHeight(18)
+          .fontColor($r('app.color.orca_foreground'))
+          .layoutWeight(1)
+          .maxLines(8)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.actionLabel) {
+          Button(this.actionLabel, { type: ButtonType.Capsule })
+            .height(32)
+            .padding({ left: 12, right: 12 })
+            .backgroundColor($r('app.color.orca_accent'))
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_blue'))
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .responseRegion({ x: 0, y: -6, width: '100%', height: 44 })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .onClick(() => this.onAction())
+        }
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph($r('sys.symbol.xmark'))
+            .fontSize(13)
+            .fontWeight(FontWeight.Medium)
+            .fontColor([$r('app.color.orca_muted')])
+        }
+        .width(32)
+        .height(32)
+        .padding(0)
+        .backgroundColor($r('app.color.orca_accent'))
+        .responseRegion({ x: -6, y: -6, width: 44, height: 44 })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+        .hoverEffect(HoverEffect.Scale)
+        .onClick(() => this.onDismiss())
+      }
+      .width('100%')
+      .padding({ left: 16, right: 10, top: 10, bottom: 10 })
+      .backgroundColor($r('app.color.orca_card'))
+      .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+      .border({ width: 0.8, color: this.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_border') })
+      .borderRadius(OrcaRadius.CARD)
+      .shadow({ radius: 16, color: $r('app.color.orca_shadow_floating'), offsetY: 6 })
+      .alignItems(VerticalAlign.Center)
+      .transition(BANNER_TRANSITION)
+    }
+  }
+}

@@ -1,0 +1,389 @@
+import { t } from '../i18n/harmony-i18n';
+import { BANNER_TRANSITION } from './OrcaMotion';
+import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
+import { OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTypography } from './OrcaTheme';
+
+export type OrcaLiveState =
+  | 'working'
+  | 'monitoring'
+  | 'needs_you'
+  | 'completed'
+  | 'error'
+  | 'idle'
+  | 'offline';
+
+export function normalizeOrcaLiveState(rawState: string): OrcaLiveState {
+  const s = (rawState || '').trim().toLowerCase();
+  if (
+    s === 'working' ||
+    s === 'running' ||
+    s === 'streaming' ||
+    s === 'thinking' ||
+    s === 'tool_running' ||
+    s === 'in_progress' ||
+    s === 'unconfirmed'
+  ) {
+    return 'working';
+  }
+  if (s === 'monitoring' || s === 'watching') {
+    return 'monitoring';
+  }
+  if (
+    s === 'needs_you' ||
+    s === 'needs-you' ||
+    s === 'blocked' ||
+    s === 'permission' ||
+    s === 'waiting' ||
+    s === 'waiting_approval' ||
+    s === 'approval' ||
+    s === 'question'
+  ) {
+    return 'needs_you';
+  }
+  if (s === 'completed' || s === 'done' || s === 'active' || s === 'connected' || s === 'ready') {
+    return 'completed';
+  }
+  if (s === 'error' || s === 'failed' || s === 'auth-failed') {
+    return 'error';
+  }
+  if (s === 'offline' || s === 'disconnected') {
+    return 'offline';
+  }
+  return 'idle';
+}
+
+export function liveStateToPillTone(state: OrcaLiveState): OrcaPillTone {
+  if (state === 'needs_you') {
+    return 'question';
+  }
+  if (state === 'working') {
+    return 'accent';
+  }
+  if (state === 'monitoring') {
+    return 'purple';
+  }
+  if (state === 'completed') {
+    return 'done';
+  }
+  if (state === 'error') {
+    return 'destructive';
+  }
+  return 'muted';
+}
+
+export function resolveLiveStateColor(state: OrcaLiveState): Resource {
+  if (state === 'working') {
+    return $r('app.color.orca_blue');
+  }
+  if (state === 'monitoring') {
+    return $r('app.color.orca_status_purple');
+  }
+  if (state === 'needs_you') {
+    return $r('app.color.orca_question');
+  }
+  if (state === 'completed') {
+    return $r('app.color.orca_done');
+  }
+  if (state === 'error') {
+    return $r('app.color.orca_destructive');
+  }
+  if (state === 'offline') {
+    return $r('app.color.orca_text_tertiary');
+  }
+  return $r('app.color.orca_muted');
+}
+
+export function defaultLiveStateLabel(state: OrcaLiveState): string {
+  if (state === 'working') {
+    return t('common.status.working');
+  }
+  if (state === 'monitoring') {
+    return t('common.status.monitoring');
+  }
+  if (state === 'needs_you') {
+    return t('common.status.needsYou');
+  }
+  if (state === 'completed') {
+    return t('common.status.done');
+  }
+  if (state === 'error') {
+    return t('common.status.error');
+  }
+  if (state === 'offline') {
+    return t('common.status.offline');
+  }
+  return t('common.status.idle');
+}
+
+const WAVE_BAR_FRAMES: ReadonlyArray<ReadonlyArray<number>> = [
+  [0.36, 0.94, 0.56],
+  [0.88, 0.42, 0.96],
+  [0.52, 0.96, 0.36],
+  [0.94, 0.60, 0.78]
+];
+
+@Component
+export struct OrcaActivityGlyph {
+  @Prop @Watch('onStateChanged') state: OrcaLiveState = 'idle';
+  @Prop glyphSize: number = 14;
+  @Prop accentColor: Resource | null = null;
+
+  @State private waveStep: number = 0;
+  @State private haloExpanded: boolean = false;
+  private waveTimerId: number = -1;
+  private haloTimerId: number = -1;
+
+  aboutToAppear(): void {
+    this.syncAnimations();
+  }
+
+  aboutToDisappear(): void {
+    this.stopTimers();
+  }
+
+  private onStateChanged(): void {
+    this.syncAnimations();
+  }
+
+  private stopTimers(): void {
+    if (this.waveTimerId !== -1) {
+      clearInterval(this.waveTimerId);
+      this.waveTimerId = -1;
+    }
+    if (this.haloTimerId !== -1) {
+      clearInterval(this.haloTimerId);
+      this.haloTimerId = -1;
+    }
+  }
+
+  private syncAnimations(): void {
+    this.stopTimers();
+    if (this.state === 'working') {
+      this.waveTimerId = setInterval(() => {
+        try {
+          this.getUIContext().animateTo({ duration: 240, curve: Curve.EaseInOut }, () => {
+            this.waveStep = (this.waveStep + 1) % WAVE_BAR_FRAMES.length;
+          });
+        } catch {
+          this.waveStep = (this.waveStep + 1) % WAVE_BAR_FRAMES.length;
+        }
+      }, 260);
+    } else if (this.state === 'monitoring' || this.state === 'needs_you') {
+      const intervalMs = this.state === 'needs_you' ? 850 : 1100;
+      this.haloTimerId = setInterval(() => {
+        try {
+          this.getUIContext().animateTo({ duration: intervalMs - 100, curve: Curve.EaseInOut }, () => {
+            this.haloExpanded = !this.haloExpanded;
+          });
+        } catch {
+          this.haloExpanded = !this.haloExpanded;
+        }
+      }, intervalMs);
+    } else {
+      this.haloExpanded = false;
+    }
+  }
+
+  private resolveColor(): Resource {
+    if (this.accentColor !== null) {
+      return this.accentColor;
+    }
+    return resolveLiveStateColor(this.state);
+  }
+
+  private barWidth(): number {
+    return Math.max(2, Math.round(this.glyphSize * 0.18));
+  }
+
+  private barGap(): number {
+    return Math.max(1.5, Math.round(this.glyphSize * 0.12));
+  }
+
+  private barHeight(barIndex: number): number {
+    const frame = WAVE_BAR_FRAMES[this.waveStep % WAVE_BAR_FRAMES.length];
+    const ratio = frame[barIndex] ?? 0.5;
+    return Math.max(3, Math.round(this.glyphSize * 0.88 * ratio));
+  }
+
+  build() {
+    if (this.state === 'working') {
+      Row({ space: this.barGap() }) {
+        Column()
+          .width(this.barWidth())
+          .height(this.barHeight(0))
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor(this.resolveColor())
+        Column()
+          .width(this.barWidth())
+          .height(this.barHeight(1))
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor(this.resolveColor())
+        Column()
+          .width(this.barWidth())
+          .height(this.barHeight(2))
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor(this.resolveColor())
+      }
+      .width(this.glyphSize)
+      .height(this.glyphSize)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+    } else if (this.state === 'monitoring' || this.state === 'needs_you') {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(this.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
+          .height(this.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
+          .fill(this.resolveColor())
+          .opacity(this.haloExpanded ? 0.16 : 0.34)
+        Circle()
+          .width(Math.max(5, Math.round(this.glyphSize * 0.48)))
+          .height(Math.max(5, Math.round(this.glyphSize * 0.48)))
+          .fill(this.resolveColor())
+      }
+      .width(this.glyphSize)
+      .height(this.glyphSize)
+    } else if (this.state === 'completed') {
+      SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+        .fontSize(this.glyphSize)
+        .fontColor([this.resolveColor()])
+    } else if (this.state === 'error') {
+      SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
+        .fontSize(this.glyphSize)
+        .fontColor([this.resolveColor()])
+    } else if (this.state === 'offline') {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(Math.max(6, Math.round(this.glyphSize * 0.56)))
+          .height(Math.max(6, Math.round(this.glyphSize * 0.56)))
+          .fill(Color.Transparent)
+          .stroke(this.resolveColor())
+          .strokeWidth(1.5)
+          .opacity(0.7)
+      }
+      .width(this.glyphSize)
+      .height(this.glyphSize)
+    } else {
+      Stack({ alignContent: Alignment.Center }) {
+        Circle()
+          .width(Math.max(6, Math.round(this.glyphSize * 0.54)))
+          .height(Math.max(6, Math.round(this.glyphSize * 0.54)))
+          .fill(this.resolveColor())
+          .opacity(0.55)
+      }
+      .width(this.glyphSize)
+      .height(this.glyphSize)
+    }
+  }
+}
+
+@Component
+export struct OrcaActivityPill {
+  @Prop state: OrcaLiveState = 'idle';
+  @Prop label: string = '';
+  @Prop solid: boolean = false;
+  @Prop compact: boolean = false;
+
+  private resolvedLabel(): string {
+    return this.label || defaultLiveStateLabel(this.state);
+  }
+
+  private pillColors(): OrcaToneColors {
+    return resolveOrcaPillColors(liveStateToPillTone(this.state), this.solid);
+  }
+
+  build() {
+    Row({ space: this.compact ? 4 : 5 }) {
+      OrcaActivityGlyph({
+        state: this.state,
+        glyphSize: this.compact ? 11 : 13,
+        accentColor: this.pillColors().fg
+      })
+      Text(this.resolvedLabel())
+        .fontSize($r('app.float.orca_badge_size'))
+        .lineHeight($r('app.float.orca_badge_line'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.pillColors().fg)
+        .maxLines(1)
+        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .padding({
+      left: this.compact ? 7 : 9,
+      right: this.compact ? 7 : 9,
+      top: this.compact ? 2.5 : 3.5,
+      bottom: this.compact ? 2.5 : 3.5
+    })
+    .backgroundColor(this.pillColors().bg)
+    .border({ width: 0.5, color: $r('app.color.orca_border') })
+    .borderRadius(OrcaRadius.PILL)
+    .alignItems(VerticalAlign.Center)
+    .accessibilityGroup(true)
+    .accessibilityText(this.resolvedLabel())
+  }
+}
+
+@Component
+export struct OrcaStreamingBanner {
+  @Prop visible: boolean = true;
+  @Prop state: OrcaLiveState = 'working';
+  @Prop label: string = '';
+  @Prop detail: string = '';
+  @Prop compact: boolean = false;
+
+  private resolvedLabel(): string {
+    if (this.label) {
+      return this.label;
+    }
+    if (this.state === 'monitoring') {
+      return t('common.status.monitoringProgress');
+    }
+    if (this.state === 'needs_you') {
+      return t('common.status.waitingForInput');
+    }
+    return t('common.status.responding');
+  }
+
+  build() {
+    if (this.visible) {
+      Row({ space: OrcaSpacing.SM }) {
+        OrcaActivityGlyph({
+          state: this.state,
+          glyphSize: this.compact ? 13 : 15
+        })
+        Text(this.resolvedLabel())
+          .fontSize(this.compact ? $r('app.float.orca_meta_size') : $r('app.float.orca_rowsubtitle_size'))
+          .lineHeight(this.compact ? $r('app.float.orca_meta_line') : $r('app.float.orca_rowsubtitle_line'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+        if (this.detail) {
+          Text(this.detail)
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor($r('app.color.orca_text_tertiary'))
+            .maxLines(1)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
+      }
+      .padding({
+        left: this.compact ? OrcaSpacing.MD : 14,
+        right: this.compact ? OrcaSpacing.MD : 14,
+        top: this.compact ? 6 : 8,
+        bottom: this.compact ? 6 : 8
+      })
+      .backgroundColor($r('app.color.orca_composer_surface'))
+      .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+      .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+      .borderRadius(OrcaRadius.PILL)
+      .shadow(OrcaShadow.HAIRLINE)
+      .alignItems(VerticalAlign.Center)
+      .transition(BANNER_TRANSITION)
+      .accessibilityGroup(true)
+      .accessibilityText(this.detail ? `${this.resolvedLabel()} ${this.detail}` : this.resolvedLabel())
+    }
+  }
+}

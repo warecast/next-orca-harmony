@@ -1,0 +1,48 @@
+{
+  "files": {
+    "harmony": {
+      "invalidReply": "Invalid file listing reply",
+      "readFailed": "Failed to read file",
+      "saveFailed": "Failed to save file",
+      "screenTitle": "Files",
+      "missingWorkspace": "Missing workspace identifier",
+      "emptyOrBinary": "(Empty or binary file)",
+      "copiedContent": "Copied file content",
+      "shareFile": "Share file",
+      "parentDirectory": "Parent directory",
+      "filterPlaceholder": "Filter files in directory",
+      "emptyTitle": "No files found",
+      "emptySubtitle": "Pull to refresh or clear filter"
+    }
+  },
+  "sourceControl": {
+    "harmony": {
+      "title": "Source Control",
+      "noDiff": "(No text diff or binary file)",
+      "committed": "Changes committed",
+      "unstage": "Unstage",
+      "stage": "Stage",
+      "unstageFile": "Unstage file",
+      "stageFile": "Stage file",
+      "cleanTitle": "Working tree clean",
+      "cleanSubtitle": "No uncommitted changes. Pull to refresh.",
+      "staged": "Staged",
+      "unstaged": "Unstaged",
+      "commitPlaceholder": "Commit message…",
+      "committing": "Saving",
+      "commit": "Commit"
+    }
+  },
+  "mcp": {
+    "harmony": {
+      "title": "MCP Servers",
+      "connected": "Connected",
+      "error": "Error",
+      "disabled": "Disabled",
+      "toolsCount": "{{count}} tools",
+      "commandLabel": "Command / Endpoint",
+      "emptyTitle": "No MCP servers configured",
+      "emptySubtitle": "Configure MCP servers in Orca desktop, then pull to refresh."
+    }
+  }
+}

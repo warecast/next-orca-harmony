@@ -1,0 +1,30 @@
+import { formatTimeAgo } from '../../mobile/src/worktree/agent-lineage/agent-row-display'
+import { translate } from '../../mobile/src/i18n/mobile-i18n'
+
+export function botChatsFromReply(raw: unknown) {
+  const now = Date.now()
+  if (!raw || typeof raw !== 'object') {
+    return []
+  }
+  const obj = raw as Record<string, unknown>
+  const chats = Array.isArray(obj.chats) ? obj.chats : []
+  return chats
+    .filter((chat): chat is Record<string, unknown> => !!chat && typeof chat === 'object')
+    .map((chat) => {
+      const id = typeof chat.id === 'string' ? chat.id : ''
+      const title = typeof chat.title === 'string' ? chat.title : ''
+      const lastActivityAt = typeof chat.lastActivityAt === 'number' ? chat.lastActivityAt : 0
+      const home = chat.home === true
+      return {
+        id,
+        title: title || (home ? translate('bots.chat.home', 'Home Chat') : id),
+        lastActivityAt,
+        age: lastActivityAt > 0 ? formatTimeAgo(lastActivityAt, now, translate) : '',
+        lastAsked: typeof chat.lastAsked === 'string' ? chat.lastAsked : '',
+        lastSaid: typeof chat.lastSaid === 'string' ? chat.lastSaid : '',
+        home,
+        closed: chat.closed === true
+      }
+    })
+    .filter((chat) => !!chat.id)
+}

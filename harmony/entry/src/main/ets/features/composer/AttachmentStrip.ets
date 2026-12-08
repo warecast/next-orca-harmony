@@ -1,0 +1,104 @@
+import { t } from '../../i18n/harmony-i18n';
+import { PickedAttachment } from '../../platform/contracts';
+import { systemKits } from '../../platform/system-kits-facade';
+import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+
+function formatByteSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return '';
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+@Component
+export struct AttachmentStrip {
+  @Prop attachments: PickedAttachment[] = [];
+  @Prop disabled: boolean = false;
+  onRemove: (uri: string) => void = () => {};
+
+  build() {
+    if (this.attachments.length > 0) {
+      Scroll() {
+        Row({ space: OrcaSpacing.SM }) {
+          ForEach(this.attachments, (item: PickedAttachment) => {
+            Row({ space: OrcaSpacing.SM }) {
+              if (item.kind === 'image' && item.uri) {
+                Image(item.uri)
+                  .width(30)
+                  .height(30)
+                  .borderRadius(OrcaRadius.TILE)
+                  .objectFit(ImageFit.Cover)
+              } else {
+                Stack({ alignContent: Alignment.Center }) {
+                  SymbolGlyph($r(item.kind === 'video' ? 'sys.symbol.play_circle' : 'sys.symbol.doc_text'))
+                    .fontSize(OrcaIconSize.MD)
+                    .fontColor([$r('app.color.orca_blue')])
+                }
+                .width(30)
+                .height(30)
+                .borderRadius(OrcaRadius.TILE)
+                .backgroundColor($r('app.color.orca_chat_panel'))
+              }
+
+              Column({ space: 1 }) {
+                Text(item.name || t('common.attachment'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .constraintSize({ maxWidth: 140 })
+                if (item.sizeBytes > 0) {
+                  Text(formatByteSize(item.sizeBytes))
+                    .fontSize(10)
+                    .fontColor($r('app.color.orca_text_tertiary'))
+                }
+              }
+              .alignItems(HorizontalAlign.Start)
+
+              Button({ type: ButtonType.Circle }) {
+                Stack({ alignContent: Alignment.Center }) {
+                  SymbolGlyph($r('sys.symbol.xmark'))
+                    .fontSize(OrcaIconSize.XS)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor([$r('app.color.orca_muted')])
+                }
+                .width(24)
+                .height(24)
+              }
+              .width(24)
+              .height(24)
+              .padding(0)
+              .backgroundColor($r('app.color.orca_translucent_fill'))
+              .enabled(!this.disabled)
+              .opacity(this.disabled ? OrcaFeedback.DISABLED_OPACITY : 1)
+              .responseRegion({ x: -10, y: -10, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+              .accessibilityText(t('common.removeAttachment'))
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onRemove(item.uri);
+              })
+            }
+            .padding({ left: 8, right: 6, top: 6, bottom: 6 })
+            .borderRadius(OrcaRadius.CONTROL)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+          }, (item: PickedAttachment) => item.uri + ':' + item.name)
+        }
+        .padding({ left: 2, right: 2 })
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .fadingEdge(true)
+      .width('100%')
+    }
+  }
+}

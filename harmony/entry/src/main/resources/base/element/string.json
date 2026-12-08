@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Next Orca companion client for HarmonyOS"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Used for voice dictation in Orca chat and terminal sessions"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Next Orca"
+    },
+    {
+      "name": "tab_bots",
+      "value": "Bots"
+    },
+    {
+      "name": "tab_agents",
+      "value": "Agents"
+    },
+    {
+      "name": "form_widget_display_name",
+      "value": "Orca Workspace"
+    },
+    {
+      "name": "form_widget_desc",
+      "value": "View paired computers, active agents, and pending approvals"
+    }
+  ]
+}

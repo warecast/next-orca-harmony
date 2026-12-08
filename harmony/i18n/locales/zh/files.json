@@ -1,0 +1,48 @@
+{
+  "files": {
+    "harmony": {
+      "invalidReply": "文件列表响应格式无效",
+      "readFailed": "读取文件失败",
+      "saveFailed": "保存文件失败",
+      "screenTitle": "文件浏览",
+      "missingWorkspace": "缺少工作区标识，无法加载文件",
+      "emptyOrBinary": "(空文件或二进制文件)",
+      "copiedContent": "已复制文件内容",
+      "shareFile": "分享文件",
+      "parentDirectory": "返回上级目录",
+      "filterPlaceholder": "筛选当前目录文件",
+      "emptyTitle": "目录为空",
+      "emptySubtitle": "下拉刷新或清除筛选关键词"
+    }
+  },
+  "sourceControl": {
+    "harmony": {
+      "title": "源代码管理",
+      "noDiff": "(无文本差异或为二进制文件)",
+      "committed": "已提交更改",
+      "unstage": "取消暂存",
+      "stage": "暂存",
+      "unstageFile": "取消暂存文件",
+      "stageFile": "暂存文件",
+      "cleanTitle": "工作区干净",
+      "cleanSubtitle": "当前没有未提交的更改，下拉刷新状态",
+      "staged": "已暂存",
+      "unstaged": "未暂存",
+      "commitPlaceholder": "输入提交说明…",
+      "committing": "提交中",
+      "commit": "提交"
+    }
+  },
+  "mcp": {
+    "harmony": {
+      "title": "MCP 服务",
+      "connected": "已连接",
+      "error": "错误",
+      "disabled": "已停用",
+      "toolsCount": "{{count}} 个工具",
+      "commandLabel": "启动命令 / 端点",
+      "emptyTitle": "未配置 MCP 服务",
+      "emptySubtitle": "在桌面端 Orca 中配置 MCP 服务器后，下拉刷新查看状态"
+    }
+  }
+}

@@ -1,0 +1,907 @@
+import { unifiedDataChannel, uniformTypeDescriptor } from '@kit.ArkData';
+import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { BreakpointType } from '../../navigation/Routes';
+import { PickedAttachment } from '../../platform/contracts';
+import { systemKits } from '../../platform/system-kits-facade';
+import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
+import { OrcaIcons } from '../../ui/OrcaIcons';
+import {
+  CARD_APPEAR_TRANSITION,
+  CONTROL_SWAP_TRANSITION,
+  SPRING_SMOOTH
+} from '../../ui/OrcaMotion';
+import { OrcaTextField } from '../../ui/OrcaPrimitives';
+import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import { OrcaActivityGlyph } from '../../ui/OrcaStatusIndicator';
+import {
+  OrcaFeedback,
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaShadow,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography
+} from '../../ui/OrcaTheme';
+import { AttachmentStrip } from './AttachmentStrip';
+import {
+  AddToMessageSheet,
+  ContextUsageSheet,
+  ModelEffortSheet,
+  PermissionModeSheet
+} from './ComposerOptionSheets';
+
+export interface QuickSlashCommand {
+  id: string;
+  command: string;
+  label: string;
+  description?: string;
+}
+
+function defaultSlashCommands(): QuickSlashCommand[] {
+  return [
+    {
+      id: 'help',
+      command: '/help',
+      label: t('session.slashCommands.helpLabel'),
+      description: t('session.slashCommands.helpDescription')
+    },
+    {
+      id: 'clear',
+      command: '/clear',
+      label: t('session.slashCommands.clearLabel'),
+      description: t('session.slashCommands.clearDescription')
+    },
+    {
+      id: 'compact',
+      command: '/compact',
+      label: t('session.slashCommands.compactLabel'),
+      description: t('session.slashCommands.compactDescription')
+    },
+    {
+      id: 'status',
+      command: '/status',
+      label: t('session.slashCommands.statusLabel'),
+      description: t('session.slashCommands.statusDescription')
+    },
+    {
+      id: 'diff',
+      command: '/diff',
+      label: t('session.slashCommands.diffLabel'),
+      description: t('session.slashCommands.diffDescription')
+    }
+  ];
+}
+
+@Component
+export struct RichComposer {
+  @Prop value: string = '';
+  @Prop placeholder: string = '';
+  @Prop attachments: PickedAttachment[] = [];
+  @Prop sending: boolean = false;
+  @Prop composerEnabled: boolean = true;
+  @Prop isDictating: boolean = false;
+  @Prop supportsDictation: boolean = true;
+  @Prop supportsAttachments: boolean = true;
+  @Prop showRawSend: boolean = false;
+  @Prop quickCommands: QuickSlashCommand[] = [];
+  @Prop composerId: string = 'orca-composer';
+  @Prop sessionOptions: SessionOptionsState | null = null;
+  @Prop optionsLoading: boolean = false;
+  @Prop mentionCandidates: string[] = [];
+  @Prop planFirst: boolean = false;
+  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
+
+  onChange: (text: string) => void = () => {};
+  onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
+  onPickFile: () => void = () => {};
+  onPickImage: () => void = () => {};
+  onRemoveAttachment: (uri: string) => void = () => {};
+  onToggleDictation: () => void = () => {};
+  onTriggerQuickCommand: (command: QuickSlashCommand) => void = () => {};
+  onOpenQuickCommandsSheet: () => void = () => {};
+  onSelectionChange: (start: number, end: number) => void = () => {};
+  onSelectModel: (modelId: string, effort?: string) => void = () => {};
+  onSelectPermission: (modeId: string) => void = () => {};
+  onTogglePlanFirst: (next: boolean) => void = () => {};
+  onCompact: () => void = () => {};
+  onRequestMentions: () => void = () => {};
+  onRefreshOptions: () => void = () => {};
+
+  @State private slashMenuForced: boolean = false;
+  @State private mentionTrayOpen: boolean = false;
+  @State private mentionFilter: string = '';
+  @State private optionSheetOpen: boolean = false;
+  @State private optionSheetKind: 'model' | 'permission' | 'context' | 'add' = 'model';
+  @State private dragOver: boolean = false;
+  @State private sendBounceTrigger: number = 0;
+  private readonly textController: TextAreaController = new TextAreaController();
+
+  private effectivePlaceholder(): string {
+    if (this.placeholder) {
+      return this.placeholder;
+    }
+    if (this.isDictating) {
+      return t('session.composer.listeningPlaceholder');
+    }
+    return t('session.composer.askPlaceholder');
+  }
+
+  private activeSlashCommands(): QuickSlashCommand[] {
+    const source = this.quickCommands.length > 0 ? this.quickCommands : defaultSlashCommands();
+    const trimmed = this.value.trimStart();
+    if (!this.slashMenuForced && !trimmed.startsWith('/')) {
+      return [];
+    }
+    if (!trimmed.startsWith('/')) {
+      return source;
+    }
+    const query = trimmed.toLowerCase();
+    return source.filter((cmd: QuickSlashCommand) =>
+      cmd.command.toLowerCase().startsWith(query) ||
+      cmd.label.toLowerCase().includes(query.slice(1))
+    );
+  }
+
+  private canSend(): boolean {
+    return this.composerEnabled && !this.sending && (this.value.trim().length > 0 || this.attachments.length > 0);
+  }
+
+  private setSlashMenu(open: boolean): void {
+    try {
+      this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
+        this.slashMenuForced = open;
+      });
+    } catch {
+      this.slashMenuForced = open;
+    }
+  }
+
+  private selectSlashCommand(cmd: QuickSlashCommand): void {
+    systemKits.haptics.impact('selection');
+    this.setSlashMenu(false);
+    this.onTriggerQuickCommand(cmd);
+    if (!this.value.trim() || this.value.trimStart().startsWith('/')) {
+      this.onChange(cmd.command + ' ');
+    }
+  }
+
+  private setMentionTray(open: boolean): void {
+    if (open) {
+      this.onRequestMentions();
+    }
+    try {
+      this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
+        this.mentionTrayOpen = open;
+        if (!open) {
+          this.mentionFilter = '';
+        }
+      });
+    } catch {
+      this.mentionTrayOpen = open;
+      if (!open) {
+        this.mentionFilter = '';
+      }
+    }
+  }
+
+  private filteredMentions(): string[] {
+    const q = this.mentionFilter.trim().toLowerCase();
+    const list = this.mentionCandidates;
+    if (!q) {
+      return list.slice(0, 24);
+    }
+    return list.filter((item: string) => item.toLowerCase().includes(q)).slice(0, 24);
+  }
+
+  private insertMention(token: string): void {
+    systemKits.haptics.impact('selection');
+    const current = this.value;
+    const needsSpace = current.length > 0 && !current.endsWith(' ') && !current.endsWith('\n');
+    this.onChange(`${current}${needsSpace ? ' ' : ''}${token} `);
+    this.setMentionTray(false);
+  }
+
+  private currentModelLabel(): string {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return '';
+    }
+    const found = opts.models.find((m: SessionOptionItem) => m.id === opts.currentModel);
+    const base = found?.label || opts.currentModel || '';
+    if (!base) {
+      return '';
+    }
+    return opts.currentEffort ? `${base} · ${opts.currentEffort}` : base;
+  }
+
+  private currentPermissionLabel(): string {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return '';
+    }
+    const found = opts.permissionModes.find((m: SessionOptionItem) => m.id === opts.currentPermissionMode);
+    return found?.label || opts.currentPermissionMode || '';
+  }
+
+  private activeModelEfforts(): string[] {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return [];
+    }
+    const found = opts.models.find((m: SessionOptionItem) => m.id === opts.currentModel);
+    if (found?.efforts && found.efforts.length > 0) {
+      return found.efforts;
+    }
+    return opts.efforts;
+  }
+
+  private hasOptionsPill(): boolean {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return false;
+    }
+    return (
+      opts.models.length > 0 ||
+      opts.currentModel.length > 0 ||
+      opts.permissionModes.length > 0 ||
+      opts.currentPermissionMode.length > 0
+    );
+  }
+
+  private optionsPillLabel(): string {
+    const model = this.currentModelLabel();
+    if (model) {
+      return model;
+    }
+    const perm = this.currentPermissionLabel();
+    if (perm) {
+      return perm;
+    }
+    return t('session.composer.options');
+  }
+
+  private contextUsageLabel(percent: number): string {
+    const params: I18nParams = {};
+    params['percent'] = Math.round(percent);
+    return t('session.composer.contextUsage', params);
+  }
+
+  @Builder
+  private optionPickerSheet() {
+    if (this.optionSheetKind === 'add') {
+      AddToMessageSheet({
+        supportsAttachments: this.supportsAttachments,
+        planFirst: this.planFirst,
+        onClose: () => {
+          this.optionSheetOpen = false;
+        },
+        onPickImage: () => this.onPickImage(),
+        onPickFile: () => this.onPickFile(),
+        onOpenMentions: () => this.setMentionTray(true),
+        onOpenSlashMenu: () => this.setSlashMenu(true),
+        onTogglePlanFirst: (next: boolean) => this.onTogglePlanFirst(next)
+      })
+    } else if (this.optionSheetKind === 'permission') {
+      PermissionModeSheet({
+        sessionOptions: this.sessionOptions,
+        optionsLoading: this.optionsLoading,
+        onClose: () => {
+          this.optionSheetOpen = false;
+        },
+        onSelectPermission: (modeId: string) => this.onSelectPermission(modeId)
+      })
+    } else if (this.optionSheetKind === 'context') {
+      ContextUsageSheet({
+        sessionOptions: this.sessionOptions,
+        onClose: () => {
+          this.optionSheetOpen = false;
+        },
+        onCompact: () => this.onCompact()
+      })
+    } else {
+      ModelEffortSheet({
+        sessionOptions: this.sessionOptions,
+        optionsLoading: this.optionsLoading,
+        currentModelLabel: this.currentModelLabel(),
+        activeEfforts: this.activeModelEfforts(),
+        onClose: () => {
+          this.optionSheetOpen = false;
+        },
+        onSelectModel: (modelId: string, effort?: string) => this.onSelectModel(modelId, effort)
+      })
+    }
+  }
+
+  private handleDropText(event: DragEvent): void {
+    this.dragOver = false;
+    if (!this.composerEnabled || this.sending) {
+      return;
+    }
+    try {
+      const data = event.getData();
+      if (!data) {
+        return;
+      }
+      const records = data.getRecords();
+      const chunks: string[] = [];
+      for (const record of records) {
+        if (record.getType() === uniformTypeDescriptor.UniformDataType.PLAIN_TEXT) {
+          const plain = record as unifiedDataChannel.PlainText;
+          const text = plain.textContent;
+          if (typeof text === 'string' && text.length > 0) {
+            chunks.push(text);
+          }
+        }
+      }
+      if (chunks.length > 0) {
+        const dropped = chunks.join('\n');
+        const nextValue = this.value.length > 0 && !this.value.endsWith('\n') && !this.value.endsWith(' ')
+          ? `${this.value} ${dropped}`
+          : `${this.value}${dropped}`;
+        this.onChange(nextValue);
+        systemKits.haptics.impact('light');
+        event.setResult(DragResult.DRAG_SUCCESSFUL);
+      }
+    } catch {
+      // Ignore malformed drop payload
+    }
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.SM }) {
+      if (this.activeSlashCommands().length > 0) {
+        Column({ space: OrcaSpacing.XSM }) {
+          Row() {
+            Text(t('session.composer.quickCommands'))
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_text_tertiary'))
+            Blank()
+            Button(t('session.composer.close'), { type: ButtonType.Capsule })
+              .height(28)
+              .padding({ left: 10, right: 10 })
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .fontColor($r('app.color.orca_muted'))
+              .responseRegion({ x: -4, y: -8, width: '115%', height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .stateStyles({
+                normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+              })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+              .hoverEffect(HoverEffect.Highlight)
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.setSlashMenu(false);
+              })
+          }
+          .width('100%')
+
+          Scroll() {
+            Row({ space: OrcaSpacing.SM }) {
+              ForEach(this.activeSlashCommands(), (cmd: QuickSlashCommand) => {
+                Column({ space: OrcaSpacing.XXS }) {
+                  Text(cmd.command)
+                    .fontFamily('monospace')
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_skill_token'))
+                  Text(cmd.label)
+                    .fontSize(10)
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .alignItems(HorizontalAlign.Start)
+                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                .borderRadius(OrcaRadius.SURFACE)
+                .backgroundColor($r('app.color.orca_composer_control'))
+                .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+                .stateStyles({
+                  normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+                  pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                })
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                .hoverEffect(HoverEffect.Highlight)
+                .accessibilityGroup(true)
+                .onClick(() => this.selectSlashCommand(cmd))
+              }, (cmd: QuickSlashCommand) => cmd.id + ':' + cmd.command)
+            }
+          }
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .fadingEdge(true)
+          .width('100%')
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+        .borderRadius(OrcaRadius.CARD)
+        .backgroundColor($r('app.color.orca_composer_surface'))
+        .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+        .shadow(OrcaShadow.RAISED)
+        .transition(CARD_APPEAR_TRANSITION)
+      }
+
+      if (this.mentionTrayOpen) {
+        Column({ space: OrcaSpacing.XSM }) {
+          Row({ space: OrcaSpacing.SM }) {
+            Text(t('session.composer.mentionTrayTitle'))
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_text_tertiary'))
+            Blank()
+            Button(t('session.composer.close'), { type: ButtonType.Capsule })
+              .height(28)
+              .padding({ left: 10, right: 10 })
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .fontColor($r('app.color.orca_muted'))
+              .responseRegion({ x: -4, y: -8, width: '115%', height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+              .onClick(() => {
+                this.setMentionTray(false);
+              })
+          }
+          .width('100%')
+
+          OrcaTextField({
+            value: this.mentionFilter,
+            placeholder: t('session.composer.filterMentions'),
+            fieldHeight: 38,
+            fieldRadius: OrcaRadius.CONTROL,
+            showClearButton: true,
+            onChange: (val: string) => {
+              this.mentionFilter = val;
+            }
+          })
+
+          Scroll() {
+            Row({ space: OrcaSpacing.SM }) {
+              ForEach(this.filteredMentions(), (token: string) => {
+                Button(token, { type: ButtonType.Capsule })
+                  .height(32)
+                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                  .fontFamily('monospace')
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontColor($r('app.color.orca_skill_token'))
+                  .backgroundColor($r('app.color.orca_composer_control'))
+                  .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .stateEffect(false)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                  .hoverEffect(HoverEffect.Highlight)
+                  .onClick(() => this.insertMention(token))
+              }, (token: string) => token)
+            }
+          }
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .fadingEdge(true)
+          .width('100%')
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+        .borderRadius(OrcaRadius.CARD)
+        .backgroundColor($r('app.color.orca_composer_surface'))
+        .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+        .shadow(OrcaShadow.RAISED)
+        .transition(CARD_APPEAR_TRANSITION)
+      }
+
+      Column({ space: OrcaSpacing.SM }) {
+        if (this.sessionOptions?.contextUsage) {
+          Row({ space: OrcaSpacing.XSM }) {
+            SymbolGlyph(OrcaIcons.COMPACT)
+              .fontSize(OrcaIconSize.XS)
+              .fontColor([
+                this.sessionOptions.contextUsage.percent >= 80
+                  ? $r('app.color.orca_question_text')
+                  : $r('app.color.orca_text_tertiary')
+              ])
+            Text(this.contextUsageLabel(this.sessionOptions.contextUsage.percent))
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontColor(
+                this.sessionOptions.contextUsage.percent >= 80
+                  ? $r('app.color.orca_question_text')
+                  : $r('app.color.orca_text_tertiary')
+              )
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            Blank()
+            Button(t('session.composer.compact'), { type: ButtonType.Capsule })
+              .height(24)
+              .padding({ left: 10, right: 10 })
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_blue'))
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .responseRegion({ x: -4, y: -10, width: '115%', height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onCompact();
+              })
+          }
+          .width('100%')
+          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS })
+          .alignItems(VerticalAlign.Center)
+        }
+
+        AttachmentStrip({
+          attachments: this.attachments,
+          disabled: this.sending || !this.composerEnabled,
+          onRemove: this.onRemoveAttachment
+        })
+
+        TextArea({
+          text: this.value,
+          placeholder: this.effectivePlaceholder(),
+          controller: this.textController
+        })
+          .id(this.composerId)
+          .width('100%')
+          .constraintSize({ minHeight: 44, maxHeight: 140 })
+          .fontSize($r('app.float.orca_field_size'))
+          .fontColor($r('app.color.orca_foreground'))
+          .placeholderColor($r('app.color.orca_text_tertiary'))
+          .backgroundColor(Color.Transparent)
+          .borderRadius(OrcaRadius.SURFACE)
+          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XS })
+          .enabled(this.composerEnabled)
+          .onTextSelectionChange((selectionStart: number, selectionEnd: number) => {
+            this.onSelectionChange(selectionStart, selectionEnd);
+          })
+          .onChange((text: string) => {
+            this.onChange(text);
+            if (!text.startsWith('/') && this.slashMenuForced) {
+              this.setSlashMenu(false);
+            }
+          })
+
+        Row({ space: OrcaSpacing.XSM }) {
+          Button({ type: ButtonType.Circle }) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph($r('sys.symbol.plus'))
+                .fontSize(OrcaIconSize.LG)
+                .fontWeight(FontWeight.Medium)
+                .fontColor([$r('app.color.orca_foreground')])
+            }
+            .width('100%')
+            .height('100%')
+          }
+          .width(38)
+          .height(38)
+          .padding(0)
+          .backgroundColor($r('app.color.orca_composer_control'))
+          .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+          .enabled(this.composerEnabled && !this.sending)
+          .opacity(this.composerEnabled && !this.sending ? 1 : OrcaFeedback.DISABLED_OPACITY)
+          .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .stateEffect(false)
+          .stateStyles({
+            normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+            pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+          .hoverEffect(HoverEffect.Scale)
+          .accessibilityText(t('session.composer.addToMessage'))
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            this.optionSheetKind = 'add';
+            this.optionSheetOpen = true;
+          })
+
+          if (this.sessionOptions && (this.sessionOptions.permissionModes.length > 0 || this.sessionOptions.currentPermissionMode.length > 0)) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph(OrcaIcons.PERMISSION)
+                  .fontSize(OrcaIconSize.MD)
+                  .fontColor([
+                    this.sessionOptions.currentPermissionMode &&
+                    this.sessionOptions.currentPermissionMode !== 'default'
+                      ? $r('app.color.orca_blue')
+                      : $r('app.color.orca_muted')
+                  ])
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .hoverEffect(HoverEffect.Scale)
+            .accessibilityText(t('session.composer.permissionMode'))
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onRefreshOptions();
+              this.optionSheetKind = 'permission';
+              this.optionSheetOpen = true;
+            })
+          }
+
+          if (this.hasOptionsPill()) {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: OrcaSpacing.XS }) {
+                SymbolGlyph(OrcaIcons.MODEL)
+                  .fontSize(OrcaIconSize.SM)
+                  .fontColor([$r('app.color.orca_muted')])
+                Text(this.optionsPillLabel())
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .constraintSize({ maxWidth: 150 })
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(34)
+            .padding({ left: 10, right: 10 })
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: -2, y: -5, width: '104%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onRefreshOptions();
+              this.optionSheetKind = 'model';
+              this.optionSheetOpen = true;
+            })
+          }
+
+          if (this.sessionOptions?.contextUsage) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                Progress({
+                  value: Math.max(2, Math.min(100, Math.round(this.sessionOptions.contextUsage.percent))),
+                  total: 100,
+                  type: ProgressType.Ring
+                })
+                  .width(OrcaIconSize.LG)
+                  .height(OrcaIconSize.LG)
+                  .color(
+                    this.sessionOptions.contextUsage.percent >= 80
+                      ? $r('app.color.orca_question')
+                      : $r('app.color.orca_blue')
+                  )
+                  .backgroundColor($r('app.color.orca_separator'))
+                  .style({ strokeWidth: 2.5 })
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .hoverEffect(HoverEffect.Scale)
+            .accessibilityText(this.contextUsageLabel(this.sessionOptions.contextUsage.percent))
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onRefreshOptions();
+              this.optionSheetKind = 'context';
+              this.optionSheetOpen = true;
+            })
+          }
+
+          if (this.planFirst) {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: OrcaSpacing.XS }) {
+                SymbolGlyph(OrcaIcons.PLAN)
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_skill_token')])
+                Text(t('session.composer.plan'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_skill_token'))
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                SymbolGlyph(OrcaIcons.CLOSE)
+                  .fontSize(10)
+                  .fontColor([$r('app.color.orca_skill_token')])
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(34)
+            .padding({ left: 10, right: 10 })
+            .backgroundColor($r('app.color.orca_skill_token_bg'))
+            .border({ width: 0.5, color: $r('app.color.orca_blue') })
+            .responseRegion({ x: -2, y: -5, width: '108%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .onClick(() => {
+              systemKits.haptics.impact('selection');
+              this.onTogglePlanFirst(false);
+            })
+          }
+
+          Blank()
+
+          if (this.showRawSend) {
+            Button(t('session.composer.rawSend'), { type: ButtonType.Capsule })
+              .height(36)
+              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(FontWeight.Medium)
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .fontColor($r('app.color.orca_foreground'))
+              .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+              .enabled(this.canSend())
+              .opacity(this.canSend() ? 1 : OrcaFeedback.DISABLED_OPACITY)
+              .stateEffect(false)
+              .stateStyles({
+                normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+              })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+              .hoverEffect(HoverEffect.Highlight)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onSend(this.value, this.attachments, false);
+              })
+          }
+
+          if (this.supportsDictation) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph(this.isDictating ? OrcaIcons.VOICE_STOP : OrcaIcons.VOICE)
+                  .fontSize(this.isDictating ? OrcaIconSize.SM : OrcaIconSize.LG)
+                  .fontColor([
+                    this.isDictating
+                      ? $r('app.color.orca_on_destructive')
+                      : $r('app.color.orca_foreground')
+                  ])
+                  .symbolEffect(new PulseSymbolEffect(), this.isDictating)
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(38)
+            .height(38)
+            .padding(0)
+            .backgroundColor(
+              this.isDictating
+                ? $r('app.color.orca_destructive')
+                : $r('app.color.orca_composer_control')
+            )
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .enabled(this.composerEnabled && !this.sending)
+            .opacity(this.composerEnabled && !this.sending ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: {
+                .backgroundColor(
+                  this.isDictating
+                    ? $r('app.color.orca_destructive')
+                    : $r('app.color.orca_composer_control')
+                )
+              },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .hoverEffect(HoverEffect.Scale)
+            .accessibilityText(
+              this.isDictating
+                ? t('session.composer.stopDictation')
+                : t('session.composer.startDictation')
+            )
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onToggleDictation();
+            })
+          }
+
+          Button({ type: ButtonType.Circle }) {
+            Stack({ alignContent: Alignment.Center }) {
+              if (this.sending) {
+                OrcaActivityGlyph({
+                  state: 'working',
+                  glyphSize: OrcaIconSize.MD,
+                  accentColor: $r('app.color.orca_button_primary_fg')
+                })
+                  .transition(CONTROL_SWAP_TRANSITION)
+              } else {
+                SymbolGlyph($r('sys.symbol.arrow_up'))
+                  .fontSize(OrcaIconSize.LG)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor([$r('app.color.orca_button_primary_fg')])
+                  .symbolEffect(new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.sendBounceTrigger)
+                  .transition(CONTROL_SWAP_TRANSITION)
+              }
+            }
+            .width('100%')
+            .height('100%')
+          }
+          .width(38)
+          .height(38)
+          .padding(0)
+          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .enabled(this.canSend())
+          .opacity(this.canSend() ? 1 : OrcaFeedback.DISABLED_OPACITY)
+          .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .stateEffect(false)
+          .stateStyles({
+            normal: { .opacity(this.canSend() ? 1 : OrcaFeedback.DISABLED_OPACITY) },
+            pressed: { .opacity(0.84) }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+          .hoverEffect(HoverEffect.Scale)
+          .accessibilityText(this.sending ? t('session.composer.sending') : t('session.composer.sendMessage'))
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            this.sendBounceTrigger++;
+            this.setSlashMenu(false);
+            this.onSend(this.value, this.attachments, true);
+          })
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+      .width('100%')
+      .padding({ left: 10, right: 10, top: OrcaSpacing.XSM, bottom: OrcaSpacing.SM })
+      .borderRadius(OrcaRadius.FLOATING)
+      .backgroundColor($r('app.color.orca_composer_surface'))
+      .border({
+        width: this.dragOver ? 1.5 : 0.5,
+        color: this.dragOver ? $r('app.color.orca_blue') : $r('app.color.orca_composer_border')
+      })
+      .shadow(OrcaShadow.HAIRLINE)
+      .allowDrop([uniformTypeDescriptor.UniformDataType.PLAIN_TEXT])
+      .onDragEnter(() => {
+        this.dragOver = true;
+      })
+      .onDragLeave(() => {
+        this.dragOver = false;
+      })
+      .onDrop((event: DragEvent) => {
+        this.handleDropText(event);
+      })
+    }
+    .width('100%')
+    .padding({ left: 10, right: 10, top: OrcaSpacing.XS, bottom: OrcaSpacing.SM })
+    .backgroundColor($r('app.color.orca_chat_canvas'))
+    .keyboardShortcut('\n', [ModifierKey.CTRL], () => {
+      if (this.canSend()) {
+        systemKits.haptics.impact('light');
+        this.setSlashMenu(false);
+        this.onSend(this.value, this.attachments, true);
+      }
+    })
+    .bindSheet(
+      $$this.optionSheetOpen,
+      this.optionPickerSheet(),
+      orcaSheetOptions(this.windowBreakpoint, SheetSize.MEDIUM)
+    )
+  }
+}

@@ -1,0 +1,955 @@
+import { notificationManager } from '@kit.NotificationKit';
+import { SessionTab, Workspace } from '../application/agent-catalog-service';
+import {
+  buildFeedItems,
+  executeFeedQuickActionOnClient,
+  FeedItemModel,
+  hydrateAgentFeedActionStrip,
+  hydrateBotFeedActionStrip,
+  loadAllHostAccessRequests,
+  setStripBusy,
+  toggleQuestionOptionInStrip
+} from '../application/feed-action-service';
+import { loadBotPictures, loadHostBots } from '../application/home-catalog';
+import { HostConnectionService } from '../application/host-connection-service';
+import { t } from '../i18n/harmony-i18n';
+import {
+  activeFeedRows,
+  BotAccessRequestEntry,
+  HomeRow,
+  sendAgentActivity
+} from '../mobile/orca-mobile';
+import { PairedHost } from '../persistence/host-store';
+import {
+  FeedCardActionStrip,
+  FeedFilterPreference,
+  FeedFilterState,
+  FeedQuickActionOption,
+  LiveViewAgentPayload,
+  LiveViewPhase,
+  SystemKitsFacade
+} from '../platform/contracts';
+import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
+import { CatalogStore } from './CatalogStore';
+import { SettingsState, StoreBridge } from './SettingsState';
+
+export interface FeedActionHooks {
+  openFeedItem(item: FeedItemModel): Promise<boolean>;
+  openHost(host: PairedHost): Promise<void>;
+  toggleBotActive(hostId: string, botId: string, active: boolean): Promise<boolean>;
+  scheduleLiveSync(): void;
+}
+
+@ObservedV2
+export class FeedStore {
+  @Trace feedBots: HomeRow[] = [];
+  @Trace feedAgents: HomeRow[] = [];
+  @Trace feedItems: FeedItemModel[] = [];
+  @Trace feedLoading: boolean = false;
+  @Trace feedNeedsYou: number = 0;
+  @Trace feedFilterState: FeedFilterState = { filter: 'all', searchQuery: '' };
+  @Trace botsNeedsYou: number = 0;
+  @Trace agentsNeedsYou: number = 0;
+  @Trace activeBotCount: number = 0;
+  @Trace activeAgentCount: number = 0;
+
+  accessRequestsByHost: Map<string, BotAccessRequestEntry[]> = new Map();
+  private feedStripCache: Map<string, FeedCardActionStrip> = new Map();
+  private feedStripActivityCache: Map<string, string> = new Map();
+  private feedMultiSelectCache: Map<string, boolean> = new Map();
+  private feedHydrationRevision: number = 0;
+
+  private liveViewTask: LiveViewAgentPayload | null = null;
+  private liveViewTimeout: number = -1;
+  private lastLiveViewSignature: string = '';
+  private liveViewHadActive: boolean = false;
+  private lastSyncedAppBadge: number = -1;
+
+  private readonly pendingActivityTokens: Map<string, number> = new Map();
+  private nextActivityToken: number = 0;
+
+  private service: HostConnectionService | null = null;
+  private kits: SystemKitsFacade | null = null;
+  private readonly settingsState: SettingsState;
+  private readonly catalogStore: CatalogStore;
+  private readonly bridge: StoreBridge;
+  private hooks: FeedActionHooks | null = null;
+
+  constructor(settingsState: SettingsState, catalogStore: CatalogStore, bridge: StoreBridge) {
+    this.settingsState = settingsState;
+    this.catalogStore = catalogStore;
+    this.bridge = bridge;
+  }
+
+  attachRuntime(
+    service: HostConnectionService | null,
+    kits: SystemKitsFacade | null,
+    hooks: FeedActionHooks
+  ): void {
+    this.service = service;
+    this.kits = kits;
+    this.hooks = hooks;
+  }
+
+  applySavedFilter(filter: FeedFilterPreference): void {
+    this.feedFilterState = {
+      filter: filter,
+      searchQuery: ''
+    };
+  }
+
+  dispose(): void {
+    this.endUserLiveView();
+  }
+
+  getAccessRequestCount(hostId: string): number {
+    return (this.accessRequestsByHost.get(hostId) ?? []).length;
+  }
+
+  totalNeedsYouCount(): number {
+    let accessCount = 0;
+    this.accessRequestsByHost.forEach((reqs: BotAccessRequestEntry[]) => {
+      accessCount += reqs.length;
+    });
+    return this.botsNeedsYou + this.agentsNeedsYou + accessCount;
+  }
+
+  setFeedFilter(filter: FeedFilterPreference): void {
+    this.feedFilterState = {
+      filter: filter,
+      searchQuery: this.feedFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({ feedFilter: filter });
+    this.rebuildFeedItems();
+    this.bridge.notify();
+  }
+
+  setFeedSearchQuery(query: string): void {
+    this.feedFilterState = {
+      filter: this.feedFilterState.filter,
+      searchQuery: query
+    };
+    this.rebuildFeedItems();
+    this.bridge.notify();
+  }
+
+  resetFeedFilters(): void {
+    this.feedFilterState = {
+      filter: 'all',
+      searchQuery: this.feedFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({ feedFilter: 'all' });
+    this.rebuildFeedItems();
+    this.bridge.notify();
+  }
+
+  activeFeedFilterCount(): number {
+    return this.feedFilterState.filter !== 'all' ? 1 : 0;
+  }
+
+  hasActiveOrPendingWork(): boolean {
+    if (this.feedNeedsYou > 0 || this.botsNeedsYou > 0 || this.agentsNeedsYou > 0) {
+      return true;
+    }
+    for (let i = 0; i < this.feedBots.length; i++) {
+      const st = this.feedBots[i].state;
+      if (st === 'working' || st === 'monitoring') {
+        return true;
+      }
+    }
+    for (let i = 0; i < this.feedAgents.length; i++) {
+      const st = this.feedAgents[i].state;
+      if (st === 'working' || st === 'monitoring') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  rebuildFeedBots(): void {
+    const merged: HomeRow[] = [];
+    for (const host of this.catalogStore.hosts) {
+      const hostConnected = this.catalogStore.connectedIds.includes(host.id);
+      const rows = this.catalogStore.hostBotsByHost.get(host.id);
+      if (rows && rows.length > 0) {
+        for (const row of rows) {
+          if (hostConnected && row.offline) {
+            row.offline = false;
+          }
+          merged.push(row);
+        }
+      }
+    }
+    merged.sort((a: HomeRow, b: HomeRow) => {
+      const aNeeds = (a.needsYou ?? 0) > 0 ? 1 : 0;
+      const bNeeds = (b.needsYou ?? 0) > 0 ? 1 : 0;
+      if (bNeeds !== aNeeds) {
+        return bNeeds - aNeeds;
+      }
+      const aAt = a.activityAt ?? 0;
+      const bAt = b.activityAt ?? 0;
+      if (bAt !== aAt) {
+        return bAt - aAt;
+      }
+      return a.title.localeCompare(b.title);
+    });
+    this.feedBots = merged;
+    this.recomputeBadgeCounts();
+    this.rebuildFeedItems();
+  }
+
+  recomputeBadgeCounts(): void {
+    let botsCount = 0;
+    for (const row of this.feedBots) {
+      if (!row.offline && (row.needsYou ?? 0) > 0) {
+        botsCount += row.needsYou ?? 0;
+      }
+    }
+    this.botsNeedsYou = botsCount;
+
+    let agentsCount = 0;
+    for (const row of this.feedAgents) {
+      if (!row.stale && !row.offline && (row.needsYou ?? 0) > 0) {
+        agentsCount += row.needsYou ?? 0;
+      }
+    }
+    this.agentsNeedsYou = agentsCount;
+
+    let accessCount = 0;
+    this.accessRequestsByHost.forEach((reqs: BotAccessRequestEntry[]) => {
+      accessCount += reqs.length;
+    });
+    this.feedNeedsYou = botsCount + agentsCount + accessCount;
+
+    let runningBots = 0;
+    for (const row of this.feedBots) {
+      if (row.offline || row.paused) {
+        continue;
+      }
+      if (row.state === 'working' || row.state === 'monitoring' ||
+        row.dot === 'working' || row.dot === 'monitoring') {
+        runningBots++;
+      }
+    }
+    this.activeBotCount = runningBots;
+
+    let runningAgents = 0;
+    for (const row of this.feedAgents) {
+      if (!row.stale && !row.offline &&
+        (row.state === 'working' || row.state === 'monitoring')) {
+        runningAgents++;
+      }
+    }
+    this.activeAgentCount = runningAgents;
+
+    let unreadCount = 0;
+    for (const row of this.feedBots) {
+      if (!row.offline && row.unread === true && (row.needsYou ?? 0) === 0) {
+        unreadCount++;
+      }
+    }
+    for (const row of this.feedAgents) {
+      if (!row.stale && !row.offline && row.unread === true && (row.needsYou ?? 0) === 0) {
+        unreadCount++;
+      }
+    }
+    const totalBadge = Math.max(0, this.feedNeedsYou + unreadCount);
+    if (totalBadge !== this.lastSyncedAppBadge) {
+      this.lastSyncedAppBadge = totalBadge;
+      try {
+        void notificationManager.setBadgeNumber(totalBadge).catch(() => {});
+      } catch {
+        // Ignore badge sync errors on unsupported environments
+      }
+    }
+
+    void this.syncLiveViewStatus();
+  }
+
+  beginUserLiveView(host: PairedHost, workspace: string, session: SessionTab): void {
+    if (!this.settingsState.liveViewEnabled || !this.settingsState.notificationsEnabled || !workspace || !session.paneKey) {
+      return;
+    }
+    this.endUserLiveView();
+    this.liveViewTask = {
+      hostId: host.id,
+      hostName: host.name,
+      worktreeId: workspace,
+      paneKey: session.paneKey,
+      agentName: session.agent || 'Agent',
+      title: session.title || 'Next Orca',
+      statusText: '',
+      phase: 'running'
+    };
+    this.liveViewTimeout = setTimeout(() => this.endUserLiveView(), 8 * 60 * 60 * 1000);
+    void this.syncLiveViewStatus();
+  }
+
+  endUserLiveView(): void {
+    clearTimeout(this.liveViewTimeout);
+    this.liveViewTask = null;
+    this.lastLiveViewSignature = '';
+    if (this.liveViewHadActive) {
+      this.liveViewHadActive = false;
+      void this.kits?.liveView.stopAgentStatus();
+    }
+  }
+
+  handleAgentTaskCompleted(hostId: string, workspace: string, pane: string): void {
+    const task = this.liveViewTask;
+    if (task && task.hostId === hostId && task.worktreeId === workspace && task.paneKey === pane) {
+      this.endUserLiveView();
+    }
+  }
+
+  async syncLiveViewStatus(): Promise<void> {
+    const task = this.liveViewTask;
+    if (!task || !this.kits) {
+      return;
+    }
+    if (!this.settingsState.liveViewEnabled || !this.settingsState.notificationsEnabled) {
+      this.endUserLiveView();
+      return;
+    }
+    const row = this.feedAgents.find((candidate: HomeRow) => candidate.hostId === task.hostId &&
+      candidate.workspace === task.worktreeId && candidate.pane === task.paneKey);
+    if (row && (row.stale || row.offline || row.state === 'failed' || row.state === 'error' ||
+      row.state === 'completed' || row.state === 'done')) {
+      this.endUserLiveView();
+      return;
+    }
+    const waiting = row && ((row.needsYou ?? 0) > 0 || row.state === 'waiting' ||
+      row.state === 'blocked' || row.state === 'permission');
+    const phase: LiveViewPhase = waiting ? 'approval' : 'running';
+    const signature = `${phase}:${this.settingsState.language}`;
+    if (signature === this.lastLiveViewSignature) {
+      return;
+    }
+    this.lastLiveViewSignature = signature;
+    this.liveViewHadActive = true;
+    const statusText = waiting
+      ? t('platform.state.liveViewWaiting')
+      : t('platform.state.liveViewInProgress');
+    const result = await this.kits.liveView.upsertAgentStatus({
+      hostId: task.hostId,
+      hostName: task.hostName,
+      worktreeId: task.worktreeId,
+      paneKey: task.paneKey,
+      title: task.title,
+      agentName: task.agentName,
+      phase,
+      statusText
+    });
+    if (!result.ok && this.liveViewTask === task && this.lastLiveViewSignature === signature) {
+      this.lastLiveViewSignature = '';
+    }
+  }
+
+  rebuildFeedItems(): void {
+    this.feedItems = buildFeedItems(
+      this.feedAgents,
+      this.feedBots,
+      this.accessRequestsByHost,
+      this.catalogStore.hostNameMap(),
+      this.feedStripCache,
+      this.feedMultiSelectCache,
+      this.feedFilterState,
+      this.settingsState.language
+    );
+  }
+
+  refreshActiveFeed(): void {
+    this.feedAgents = activeFeedRows(this.catalogStore.allFeedCatalogs(), this.catalogStore.pendingAgentActivity);
+    this.recomputeBadgeCounts();
+    this.rebuildFeedItems();
+  }
+
+  reprojectForLocale(): void {
+    this.feedStripCache.clear();
+    this.feedStripActivityCache.clear();
+    this.refreshActiveFeed();
+    this.rebuildFeedBots();
+    this.catalogStore.refreshAgentCatalog();
+    this.catalogStore.refreshWorkspacesTab();
+    if (this.catalogStore.activeTab === 1) {
+      this.catalogStore.catalog = this.catalogStore.botsCatalog();
+    }
+    void this.syncLiveViewStatus();
+    if (this.catalogStore.activeTab === 0 && this.catalogStore.connectedIds.length > 0 && !this.feedLoading) {
+      void this.refreshFeed();
+    }
+  }
+
+  async refreshFeed(): Promise<void> {
+    if (!this.service) {
+      return;
+    }
+    const rev = ++this.feedHydrationRevision;
+    this.feedLoading = true;
+    this.rebuildFeedItems();
+    this.bridge.notify();
+
+    try {
+      const accessMap = await loadAllHostAccessRequests(
+        this.catalogStore.connectedIds,
+        (hostId: string) => {
+          try {
+            return this.service ? this.service.client(hostId) : null;
+          } catch {
+            return null;
+          }
+        }
+      );
+      if (rev !== this.feedHydrationRevision) {
+        return;
+      }
+      this.accessRequestsByHost = accessMap;
+      this.recomputeBadgeCounts();
+      this.rebuildFeedItems();
+      this.bridge.notify();
+
+      const toHydrate = this.feedItems.filter((item: FeedItemModel) => {
+        if (item.category !== 'needs-you' || item.sourceKind === 'bot-access') {
+          return false;
+        }
+        const fingerprint = `${item.activityAt}|${item.needsYou}|${item.detail}`;
+        const cachedFingerprint = this.feedStripActivityCache.get(item.id);
+        return cachedFingerprint !== fingerprint || !this.feedStripCache.has(item.id);
+      });
+
+      if (toHydrate.length > 0) {
+        await Promise.all(
+          toHydrate.map(async (item: FeedItemModel): Promise<void> => {
+            if (!this.service || !item.hostId || !this.catalogStore.connectedIds.includes(item.hostId)) {
+              return;
+            }
+            try {
+              const client = this.service.client(item.hostId);
+              const workspaces = this.catalogStore.hostCatalogs.get(item.hostId) ?? [];
+              const hydrated = item.sourceKind === 'bot'
+                ? await hydrateBotFeedActionStrip(client, item, this.settingsState.language)
+                : await hydrateAgentFeedActionStrip(client, item, workspaces);
+              if (rev !== this.feedHydrationRevision) {
+                return;
+              }
+              if (hydrated.strip) {
+                this.feedStripCache.set(item.id, hydrated.strip);
+                this.feedStripActivityCache.set(item.id, `${item.activityAt}|${item.needsYou}|${item.detail}`);
+                this.feedMultiSelectCache.set(item.id, hydrated.multiSelect);
+              }
+            } catch {
+              // Keep fallback strip on hydration error
+            }
+          })
+        );
+        if (rev === this.feedHydrationRevision) {
+          this.rebuildFeedItems();
+        }
+      }
+    } finally {
+      if (rev === this.feedHydrationRevision) {
+        this.feedLoading = false;
+        this.bridge.notify();
+      }
+    }
+  }
+
+  toggleFeedQuestionOption(item: FeedItemModel, optionId: string): void {
+    const strip = item.actionStrip;
+    if (!strip) {
+      return;
+    }
+    const nextStrip = toggleQuestionOptionInStrip(strip, optionId);
+    this.feedStripCache.set(item.id, nextStrip);
+    this.rebuildFeedItems();
+    this.bridge.notify();
+  }
+
+  async executeFeedQuickAction(
+    item: FeedItemModel,
+    option: FeedQuickActionOption,
+    customText?: string
+  ): Promise<boolean> {
+    if (!this.service || !item.hostId || !item.actionStrip) {
+      return false;
+    }
+    const currentStrip = item.actionStrip;
+    this.feedStripCache.set(item.id, setStripBusy(currentStrip, true, ''));
+    this.rebuildFeedItems();
+    this.bridge.notify();
+
+    try {
+      const client = this.service.client(item.hostId);
+      const outcome = await executeFeedQuickActionOnClient(
+        client,
+        item,
+        option,
+        customText,
+        this.settingsState.language
+      );
+      if (!outcome.ok) {
+        const msg = outcome.errorMessage || t('platform.state.actionFailed');
+        this.feedStripCache.set(item.id, setStripBusy(currentStrip, false, msg));
+        this.rebuildFeedItems();
+        this.bridge.setBanner(msg, true);
+        return false;
+      }
+
+      if (outcome.openSession && this.hooks) {
+        this.feedStripCache.set(item.id, setStripBusy(currentStrip, false, ''));
+        return await this.hooks.openFeedItem(item);
+      }
+      if (outcome.openHost && this.hooks) {
+        this.feedStripCache.set(item.id, setStripBusy(currentStrip, false, ''));
+        const host = this.catalogStore.hosts.find((h: PairedHost) => h.id === item.hostId);
+        if (host) {
+          await this.hooks.openHost(host);
+          this.catalogStore.selectedWorkspace = item.workspace;
+          this.bridge.openRoute({ kind: 'host', hostId: host.id });
+          return true;
+        }
+        return false;
+      }
+      if (outcome.markReadAgent) {
+        this.feedStripCache.delete(item.id);
+        if (item.sourceKind === 'bot' && item.botId && item.hostId) {
+          return await this.markBotRead(item.hostId, item.botId, item.pane);
+        }
+        return await this.markAgentRead(item.hostId, item.row.key ?? item.pane, false);
+      }
+      if (outcome.togglePauseBot && this.hooks) {
+        this.feedStripCache.delete(item.id);
+        return await this.hooks.toggleBotActive(item.hostId, item.botId, false);
+      }
+
+      this.kits?.haptics.notify('success');
+      this.feedStripCache.delete(item.id);
+      this.feedStripActivityCache.delete(item.id);
+      this.feedMultiSelectCache.delete(item.id);
+      this.optimisticallyResolveFeedItem(item);
+      this.bridge.notifyImmediate('home');
+      const targetHostId = item.hostId;
+      void Promise.allSettled([
+        this.service.refresh(targetHostId),
+        this.loadFeedBots(targetHostId, true)
+      ]).then(() => this.refreshFeed());
+      return true;
+    } catch (error) {
+      const msg = (error as Error).message || t('platform.state.actionFailed');
+      this.feedStripCache.set(item.id, setStripBusy(currentStrip, false, msg));
+      this.rebuildFeedItems();
+      this.bridge.setBanner(msg, true);
+      return false;
+    }
+  }
+
+  async replyFeedCustomText(item: FeedItemModel, text: string): Promise<boolean> {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return false;
+    }
+    const strip = item.actionStrip;
+    if (!strip) {
+      return false;
+    }
+    const syntheticOpt: FeedQuickActionOption = {
+      id: strip.kind === 'agent-approval'
+        ? (strip.options[0]?.id ?? 'allow')
+        : 'custom-reply',
+      label: trimmed,
+      detail: '',
+      tone: 'neutral',
+      recommended: false,
+      selected: false
+    };
+    return await this.executeFeedQuickAction(item, syntheticOpt, trimmed);
+  }
+
+  private optimisticallyResolveFeedItem(item: FeedItemModel): void {
+    this.feedItems = this.feedItems.filter((entry: FeedItemModel) => entry.id !== item.id);
+    if (item.sourceKind === 'bot' && item.botId && item.hostId) {
+      const hostBots = this.catalogStore.hostBotsByHost.get(item.hostId);
+      if (hostBots) {
+        const updated = hostBots.map((row: HomeRow): HomeRow => {
+          if (row.botId !== item.botId) {
+            return row;
+          }
+          const nextNeeds = Math.max(0, (row.needsYou ?? 0) - 1);
+          return {
+            key: row.key,
+            botId: row.botId,
+            hostId: row.hostId,
+            desktopName: row.desktopName,
+            title: row.title,
+            detail: row.detail,
+            workspace: row.workspace,
+            pane: row.pane,
+            age: row.age,
+            state: nextNeeds > 0 ? row.state : 'working',
+            dot: nextNeeds > 0 ? row.dot : 'working',
+            botSession: row.botSession,
+            uploadBotId: row.uploadBotId,
+            avatarVersion: row.avatarVersion,
+            avatarUri: row.avatarUri,
+            mascot: row.mascot,
+            avatarColor: row.avatarColor,
+            avatarText: row.avatarText,
+            paused: row.paused,
+            botAgent: row.botAgent,
+            agentType: row.agentType,
+            needsYou: nextNeeds,
+            unread: false,
+            asking: false,
+            offline: row.offline,
+            stale: row.stale,
+            activityAt: Date.now()
+          };
+        });
+        this.catalogStore.hostBotsByHost.set(item.hostId, updated);
+        this.rebuildFeedBots();
+      }
+    } else if (item.sourceKind === 'agent') {
+      const targetKey = item.row.key || item.pane;
+      this.feedAgents = this.feedAgents.map((row: HomeRow): HomeRow => {
+        if ((row.key || row.pane) !== targetKey || row.hostId !== item.hostId) {
+          return row;
+        }
+        return {
+          key: row.key,
+          botId: row.botId,
+          hostId: row.hostId,
+          desktopName: row.desktopName,
+          title: row.title,
+          detail: row.detail,
+          workspace: row.workspace,
+          pane: row.pane,
+          age: row.age,
+          state: 'working',
+          dot: 'working',
+          botSession: row.botSession,
+          uploadBotId: row.uploadBotId,
+          avatarVersion: row.avatarVersion,
+          avatarUri: row.avatarUri,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarText: row.avatarText,
+          paused: row.paused,
+          botAgent: row.botAgent,
+          agentType: row.agentType,
+          needsYou: 0,
+          unread: false,
+          asking: false,
+          offline: row.offline,
+          stale: row.stale,
+          activityAt: Date.now()
+        };
+      });
+    } else if (item.sourceKind === 'bot-access' && item.hostId) {
+      const targetReqId = item.accessRequest?.requestId ?? item.actionStrip?.accessRequestId ?? '';
+      const existing = this.accessRequestsByHost.get(item.hostId) ?? [];
+      this.accessRequestsByHost.set(
+        item.hostId,
+        existing.filter((req: BotAccessRequestEntry) => req.requestId !== targetReqId)
+      );
+    }
+    this.recomputeBadgeCounts();
+  }
+
+  async loadFeedBots(hostId: string, force: boolean = false): Promise<void> {
+    if (!this.service) {
+      return;
+    }
+    const host = this.catalogStore.hosts.find((item: PairedHost) => item.id === hostId);
+    if (!host) {
+      return;
+    }
+    try {
+      const workspaces = (this.catalogStore.hostCatalogs.get(hostId) ?? [])
+        .filter((w: Workspace) => !w.raw['isArchived'])
+        .map((w: Workspace) => w.raw);
+      const rows = await loadHostBots(this.service.client(hostId), workspaces, {
+        id: host.id,
+        name: host.name,
+        offline: !this.catalogStore.connectedIds.includes(hostId)
+      }, force);
+      if (!this.catalogStore.hosts.some((item: PairedHost) => item.id === hostId)) {
+        return;
+      }
+      for (const row of rows) {
+        row.hostId = hostId;
+        row.desktopName = host.name;
+      }
+      this.catalogStore.hostBotsByHost.set(hostId, rows);
+      this.rebuildFeedBots();
+      this.catalogStore.refreshWorkspacesTab();
+      this.catalogStore.scheduleCatalogCacheSave(this.feedAgents);
+      this.hooks?.scheduleLiveSync();
+      if (this.catalogStore.activeTab === 1) {
+        this.catalogStore.catalog = this.catalogStore.botsCatalog();
+      } else if (this.catalogStore.activeTab === 0 && !this.feedLoading) {
+        void this.refreshFeed();
+      }
+      if (this.catalogStore.currentHost?.id === hostId) {
+        this.catalogStore.updateComputerCards();
+        this.bridge.notify('all');
+      } else {
+        this.bridge.notify('home');
+      }
+      void loadBotPictures(this.service.client(hostId), rows, () => {
+        this.rebuildFeedBots();
+        if (this.catalogStore.activeTab === 1) {
+          this.catalogStore.catalog = this.catalogStore.botsCatalog();
+        }
+        this.bridge.notify('home');
+      });
+    } catch {
+      // Ignore background bot preview errors
+    }
+  }
+
+  private paneKeyFromRowKey(hostId: string, key: string): string {
+    const prefix = hostId + ':';
+    return key.startsWith(prefix) ? key.slice(prefix.length) : key;
+  }
+
+  async markAgentRead(hostId: string, key: string, unread: boolean): Promise<boolean> {
+    if (!this.service || !hostId || !key) {
+      return false;
+    }
+    const token = ++this.nextActivityToken;
+    this.pendingActivityTokens.set(key, token);
+    const paneKey = this.paneKeyFromRowKey(hostId, key);
+    this.catalogStore.setPendingAgentActivity(key, { unread: unread });
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.rebuildFeedItems();
+    this.recomputeBadgeCounts();
+    this.bridge.notifyImmediate('home');
+    try {
+      await sendAgentActivity(toRpcClientPort(this.service.client(hostId)), [paneKey], { unread: unread });
+      await this.service.refresh(hostId);
+      if (this.pendingActivityTokens.get(key) === token) {
+        this.catalogStore.setPendingAgentActivity(key, null);
+      }
+      this.refreshActiveFeed();
+      this.catalogStore.refreshAgentCatalog();
+      this.rebuildFeedItems();
+      this.recomputeBadgeCounts();
+      this.bridge.notify('home');
+      return true;
+    } catch (error) {
+      void this.service.refresh(hostId);
+      if (this.pendingActivityTokens.get(key) === token) {
+        this.catalogStore.setPendingAgentActivity(key, null);
+      }
+      this.refreshActiveFeed();
+      this.catalogStore.refreshAgentCatalog();
+      this.rebuildFeedItems();
+      this.recomputeBadgeCounts();
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async markBotRead(hostId: string, botId: string, paneKey: string = ''): Promise<boolean> {
+    if (!hostId || !botId) {
+      return false;
+    }
+    const hostBots = this.catalogStore.hostBotsByHost.get(hostId);
+    if (hostBots) {
+      const updated = hostBots.map((row: HomeRow): HomeRow => {
+        if (row.botId !== botId) {
+          return row;
+        }
+        return {
+          key: row.key,
+          botId: row.botId,
+          hostId: row.hostId,
+          desktopName: row.desktopName,
+          title: row.title,
+          detail: row.detail,
+          workspace: row.workspace,
+          pane: row.pane,
+          age: row.age,
+          state: row.state,
+          dot: row.dot,
+          botSession: row.botSession,
+          uploadBotId: row.uploadBotId,
+          avatarVersion: row.avatarVersion,
+          avatarUri: row.avatarUri,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarText: row.avatarText,
+          paused: row.paused,
+          botAgent: row.botAgent,
+          agentType: row.agentType,
+          needsYou: row.needsYou,
+          unread: false,
+          asking: row.asking,
+          offline: row.offline,
+          stale: row.stale,
+          activityAt: row.activityAt
+        };
+      });
+      this.catalogStore.hostBotsByHost.set(hostId, updated);
+      this.rebuildFeedBots();
+    }
+    this.rebuildFeedItems();
+    this.recomputeBadgeCounts();
+    this.bridge.notifyImmediate('home');
+
+    if (this.service && paneKey) {
+      try {
+        await sendAgentActivity(toRpcClientPort(this.service.client(hostId)), [paneKey], { unread: false });
+      } catch {
+        // Best-effort remote ack; optimistic clear remains in effect until next sync
+      }
+    }
+    return true;
+  }
+
+  async markAllAgentsRead(): Promise<boolean> {
+    if (!this.service) {
+      return false;
+    }
+    const token = ++this.nextActivityToken;
+    const rows = this.catalogStore.agentCatalog(this.catalogStore.catalogHost);
+    const byHost: Map<string, string[]> = new Map();
+    const touchedKeys: string[] = [];
+    const collect = (list: HomeRow[]): void => {
+      for (const row of list) {
+        if (row.hostId && row.unread && !row.offline && row.pane) {
+          const existing = byHost.get(row.hostId) ?? [];
+          existing.push(row.pane);
+          byHost.set(row.hostId, existing);
+          if (row.key) {
+            touchedKeys.push(row.key);
+            this.pendingActivityTokens.set(row.key, token);
+            this.catalogStore.setPendingAgentActivity(row.key, { unread: false });
+          }
+        }
+        if (row.workers && row.workers.length > 0) {
+          collect(row.workers);
+        }
+      }
+    };
+    collect(rows);
+    if (byHost.size === 0) {
+      return true;
+    }
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.bridge.notify();
+    let allOk = true;
+    for (const entry of byHost.entries()) {
+      const hostId = entry[0];
+      const paneKeys = entry[1];
+      try {
+        await sendAgentActivity(toRpcClientPort(this.service.client(hostId)), paneKeys, { unread: false });
+        await this.service.refresh(hostId);
+      } catch (error) {
+        allOk = false;
+        void this.service.refresh(hostId);
+        this.bridge.setBanner((error as Error).message, true);
+      }
+    }
+    for (const k of touchedKeys) {
+      if (this.pendingActivityTokens.get(k) === token) {
+        this.catalogStore.setPendingAgentActivity(k, null);
+      }
+    }
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.bridge.notify();
+    return allOk;
+  }
+
+  async clearFinishedAgent(hostId: string, key: string): Promise<boolean> {
+    if (!this.service || !hostId || !key) {
+      return false;
+    }
+    const token = ++this.nextActivityToken;
+    this.pendingActivityTokens.set(key, token);
+    const paneKey = this.paneKeyFromRowKey(hostId, key);
+    this.catalogStore.setPendingAgentActivity(key, { cleared: true });
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.bridge.notify();
+    try {
+      await sendAgentActivity(toRpcClientPort(this.service.client(hostId)), [paneKey], { cleared: true });
+      await this.service.refresh(hostId);
+      if (this.pendingActivityTokens.get(key) === token) {
+        this.catalogStore.setPendingAgentActivity(key, null);
+      }
+      this.refreshActiveFeed();
+      this.catalogStore.refreshAgentCatalog();
+      this.bridge.notify();
+      return true;
+    } catch (error) {
+      void this.service.refresh(hostId);
+      if (this.pendingActivityTokens.get(key) === token) {
+        this.catalogStore.setPendingAgentActivity(key, null);
+      }
+      this.refreshActiveFeed();
+      this.catalogStore.refreshAgentCatalog();
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async clearAllFinishedAgents(): Promise<boolean> {
+    if (!this.service) {
+      return false;
+    }
+    const token = ++this.nextActivityToken;
+    const rows = this.catalogStore.agentCatalog(this.catalogStore.catalogHost);
+    const byHost: Map<string, string[]> = new Map();
+    const touchedKeys: string[] = [];
+    const collect = (list: HomeRow[]): void => {
+      for (const row of list) {
+        if (row.hostId && row.clearable && !row.offline && row.pane) {
+          const existing = byHost.get(row.hostId) ?? [];
+          existing.push(row.pane);
+          byHost.set(row.hostId, existing);
+          if (row.key) {
+            touchedKeys.push(row.key);
+            this.pendingActivityTokens.set(row.key, token);
+            this.catalogStore.setPendingAgentActivity(row.key, { cleared: true });
+          }
+        }
+        if (row.workers && row.workers.length > 0) {
+          collect(row.workers);
+        }
+      }
+    };
+    collect(rows);
+    if (byHost.size === 0) {
+      return true;
+    }
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.bridge.notify();
+    let allOk = true;
+    for (const entry of byHost.entries()) {
+      const hostId = entry[0];
+      const paneKeys = entry[1];
+      try {
+        await sendAgentActivity(toRpcClientPort(this.service.client(hostId)), paneKeys, { cleared: true });
+        await this.service.refresh(hostId);
+      } catch (error) {
+        allOk = false;
+        void this.service.refresh(hostId);
+        this.bridge.setBanner((error as Error).message, true);
+      }
+    }
+    for (const k of touchedKeys) {
+      if (this.pendingActivityTokens.get(k) === token) {
+        this.catalogStore.setPendingAgentActivity(k, null);
+      }
+    }
+    this.refreshActiveFeed();
+    this.catalogStore.refreshAgentCatalog();
+    this.bridge.notify();
+    return allOk;
+  }
+}

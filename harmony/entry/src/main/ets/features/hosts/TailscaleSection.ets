@@ -1,0 +1,315 @@
+import { pasteboard } from '@kit.BasicServicesKit';
+import { t } from '../../i18n/harmony-i18n';
+import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
+import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
+import {
+  createInitialTailscaleSnapshot,
+  TailscaleStateSnapshot,
+  TailscaleStatus,
+  tailscaleStatusLabel
+} from '../../tailscale/tailscale-types';
+import { OrcaInlineBanner, OrcaToggleRow } from '../../ui/OrcaFormRows';
+import {
+  OrcaGroupedCard,
+  OrcaPrimaryButton,
+  OrcaSecondaryButton,
+  OrcaStatusPill
+} from '../../ui/OrcaPrimitives';
+import { OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { StatusDot } from '../../ui/StatusViews';
+
+@Component
+export struct TailscaleSection {
+  @Prop language: string = 'en';
+  onStatusChanged: (status: TailscaleStatus) => void = () => {};
+
+  @State private snapshot: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
+  @State private tailscaleEnabled: boolean = false;
+  @State private busy: boolean = false;
+  @State private note: string = '';
+  @State private noteIsError: boolean = false;
+
+  private unsubscribeState: (() => void) | null = null;
+  private userRequestedSignIn: boolean = false;
+  private lastAutoOpenedAuthUrl: string = '';
+
+  aboutToAppear(): void {
+    const cfg = embeddedTailscaleService.getConfig();
+    this.tailscaleEnabled = cfg.enabled;
+    this.snapshot = embeddedTailscaleService.getSnapshot();
+
+    this.unsubscribeState = embeddedTailscaleService.onStateChange((next: TailscaleStateSnapshot) => {
+      const prevState = this.snapshot.state;
+      this.snapshot = next;
+      if (next.state === 'running') {
+        this.userRequestedSignIn = false;
+        this.note = '';
+        this.noteIsError = false;
+      } else if (next.error) {
+        this.note = next.error;
+        this.noteIsError = true;
+      } else if (next.authUrl && this.userRequestedSignIn && next.authUrl !== this.lastAutoOpenedAuthUrl) {
+        this.lastAutoOpenedAuthUrl = next.authUrl;
+        void embeddedTailscaleService.openAuthUrl(next.authUrl);
+      }
+      if (prevState !== next.state) {
+        this.onStatusChanged(next.state);
+      }
+    });
+
+    if (embeddedTailscaleService.isAvailable()) {
+      void embeddedTailscaleService.refreshStatus();
+    }
+  }
+
+  aboutToDisappear(): void {
+    if (this.unsubscribeState) {
+      this.unsubscribeState();
+      this.unsubscribeState = null;
+    }
+  }
+
+  private dotState(): string {
+    switch (this.snapshot.state) {
+      case 'running':
+        return 'connected';
+      case 'starting':
+      case 'needs-login':
+        return 'working';
+      default:
+        return 'inactive';
+    }
+  }
+
+  private onlinePeerCount(): number {
+    let count = 0;
+    for (const p of this.snapshot.peers) {
+      if (p.online) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private async toggleEnabled(isOn: boolean): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.tailscaleEnabled = isOn;
+    this.busy = true;
+    this.note = '';
+    this.noteIsError = false;
+    try {
+      if (isOn) {
+        this.userRequestedSignIn = true;
+        const snap = await embeddedTailscaleService.signIn();
+        if (snap.authUrl) {
+          this.lastAutoOpenedAuthUrl = snap.authUrl;
+        }
+        if (snap.state === 'error' && snap.error) {
+          this.note = snap.error;
+          this.noteIsError = true;
+        }
+      } else {
+        this.userRequestedSignIn = false;
+        this.lastAutoOpenedAuthUrl = '';
+        await embeddedTailscaleService.stop();
+      }
+    } catch (err) {
+      this.note = err instanceof Error ? err.message : String(err);
+      this.noteIsError = true;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async handleSignIn(): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.note = '';
+    this.noteIsError = false;
+    this.userRequestedSignIn = true;
+    try {
+      if (this.snapshot.authUrl) {
+        this.lastAutoOpenedAuthUrl = this.snapshot.authUrl;
+        const opened = await embeddedTailscaleService.openAuthUrl(this.snapshot.authUrl);
+        if (!opened) {
+          this.note = t('hosts.tailscale.openBrowserFailed');
+          this.noteIsError = true;
+        }
+        return;
+      }
+      this.tailscaleEnabled = true;
+      const snap = await embeddedTailscaleService.signIn();
+      if (snap.authUrl) {
+        this.lastAutoOpenedAuthUrl = snap.authUrl;
+      } else if (snap.state === 'error' && snap.error) {
+        this.note = snap.error;
+        this.noteIsError = true;
+      } else if (snap.state !== 'running') {
+        this.note = t('hosts.tailscale.requestingAuthUrl');
+        this.noteIsError = false;
+      }
+    } catch (err) {
+      this.note = err instanceof Error ? err.message : String(err);
+      this.noteIsError = true;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private copyAuthUrl(): void {
+    const url = this.snapshot.authUrl.trim();
+    if (!url) {
+      return;
+    }
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, url);
+      pasteboard.getSystemPasteboard().setDataSync(data);
+      this.note = t('hosts.tailscale.authUrlCopied');
+      this.noteIsError = false;
+    } catch {
+      this.note = url;
+      this.noteIsError = false;
+    }
+  }
+
+  private async handleLogout(): Promise<void> {
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    this.note = '';
+    this.noteIsError = false;
+    this.userRequestedSignIn = false;
+    this.lastAutoOpenedAuthUrl = '';
+    try {
+      await embeddedTailscaleService.logout();
+      this.note = t('hosts.tailscale.loggedOut');
+      this.noteIsError = false;
+    } catch (err) {
+      this.note = err instanceof Error ? err.message : String(err);
+      this.noteIsError = true;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private peersSummaryText(): string {
+    const tailnet = this.snapshot.tailnetName || t('settings.harmony.menu.tailscaleConnected');
+    const params = buildI18nParams('tailnet', tailnet, 'online', this.onlinePeerCount());
+    params['total'] = this.snapshot.peers.length;
+    return t('hosts.tailscale.peersSummary', params);
+  }
+
+  build() {
+    OrcaGroupedCard() {
+      OrcaToggleRow({
+        title: t('hosts.tailscale.title'),
+        subtitle: t('hosts.tailscale.subtitle'),
+        isOn: this.tailscaleEnabled,
+        isEnabled: !this.busy && embeddedTailscaleService.isAvailable(),
+        grouped: true,
+        showDivider: true,
+        onChange: (isOn: boolean) => {
+          void this.toggleEnabled(isOn);
+        }
+      })
+
+      Column({ space: 10 }) {
+        // Status row
+        Row({ space: OrcaSpacing.SM }) {
+          StatusDot({
+            state: this.dotState(),
+            dotSize: 8
+          })
+          Text(tailscaleStatusLabel(this.snapshot.state, this.language))
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+          Blank()
+          if (this.snapshot.selfIp) {
+            OrcaStatusPill({
+              label: this.snapshot.selfIp,
+              tone: 'accent'
+            })
+          }
+        }
+        .width('100%')
+
+        if (this.snapshot.tailnetName || (this.snapshot.state === 'running' && this.snapshot.peers.length > 0)) {
+          Text(this.peersSummaryText())
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontFamily('monospace')
+            .fontColor($r('app.color.orca_muted'))
+        }
+
+        if (embeddedTailscaleService.isAvailable()) {
+          Row({ space: OrcaSpacing.SM }) {
+            if (this.snapshot.authUrl.length > 0 && this.snapshot.state !== 'running') {
+              Column() {
+                OrcaPrimaryButton({
+                  label: t('hosts.tailscale.openLogin'),
+                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  isEnabled: !this.busy,
+                  loading: this.busy,
+                  onTap: () => {
+                    void this.handleSignIn();
+                  }
+                })
+              }
+              .layoutWeight(1)
+
+              OrcaSecondaryButton({
+                label: t('hosts.tailscale.copyUrl'),
+                fullWidth: false,
+                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                onTap: () => this.copyAuthUrl()
+              })
+            } else if (this.snapshot.state !== 'running') {
+              Column() {
+                OrcaPrimaryButton({
+                  label: this.busy || this.snapshot.state === 'starting'
+                    ? t('hosts.tailscale.preparingLogin')
+                    : t('hosts.tailscale.signIn'),
+                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  isEnabled: !this.busy,
+                  loading: this.busy || this.snapshot.state === 'starting',
+                  onTap: () => {
+                    void this.handleSignIn();
+                  }
+                })
+              }
+              .layoutWeight(1)
+            } else {
+              OrcaSecondaryButton({
+                label: t('hosts.tailscale.logout'),
+                fullWidth: false,
+                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                isEnabled: !this.busy,
+                onTap: () => {
+                  void this.handleLogout();
+                }
+              })
+            }
+          }
+          .width('100%')
+        }
+
+        if (this.note.length > 0) {
+          OrcaInlineBanner({
+            message: this.note,
+            tone: this.noteIsError ? 'error' : 'info',
+            cardRadius: OrcaRadius.SURFACE
+          })
+        }
+      }
+      .width('100%')
+      .padding(OrcaSpacing.LG)
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+}

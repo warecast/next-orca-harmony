@@ -1,0 +1,57 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "shortcut_pair",
+      "label": "$string:EntryAbility_label",
+      "icon": "$media:orca_plus",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "io.github.warecast.nextorca",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "shortcutAction": "pair",
+            "targetUri": "orca://pair"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "shortcut_bots",
+      "label": "$string:tab_bots",
+      "icon": "$media:orca_bot",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "io.github.warecast.nextorca",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "shortcutAction": "bots",
+            "targetTab": "bots",
+            "targetUri": "orca://tab/bots"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "shortcut_agents",
+      "label": "$string:tab_agents",
+      "icon": "$media:orca_terminal",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "io.github.warecast.nextorca",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "shortcutAction": "agents",
+            "targetTab": "agents",
+            "targetUri": "orca://tab/agents"
+          }
+        }
+      ]
+    }
+  ]
+}

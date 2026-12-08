@@ -1,0 +1,447 @@
+import { common } from '@kit.AbilityKit';
+import { t } from '../i18n/harmony-i18n';
+import { LocalNotificationController } from '../notifications/local-notification-controller';
+import { HostStore, PairedHost } from '../persistence/host-store';
+import { evaluateCompat } from '../protocol/protocol-version';
+import { readStatus } from '../protocol/reply-readers';
+import { PairingOffer } from '../security/pairing-codec';
+import { ConnectionState, DirectTransport } from '../transport/direct-transport';
+import { LogicalRpcTransport } from '../transport/logical-transport';
+import { DialCancelToken, MultipathDialer } from '../transport/multipath-dialer';
+import { appLifecycleBus, networkMonitor } from '../transport/network-monitor';
+import { PathHealthStore } from '../transport/path-health';
+import { onTailscaleStatusChange, TailscaleStatus } from '../transport/tailscale-bridge';
+import {
+  ConnectionPath,
+  ConnectionPreference,
+  NetworkSnapshot,
+  PathHealthSnapshot
+} from '../transport/transport-types';
+import { loadWorkspaces, Workspace } from './agent-catalog-service';
+import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from './host-dial-service';
+import { HostDirectProbeService } from './host-direct-probe-service';
+import { HostNotificationSync } from './host-notification-sync';
+import { HostRelayLeaseService } from './host-relay-lease-service';
+
+export class HostConnectionService {
+  readonly hosts: HostStore;
+  readonly notifications: LocalNotificationController = new LocalNotificationController();
+  readonly pathHealth: PathHealthStore = new PathHealthStore();
+  private readonly clients: Map<string, LogicalRpcTransport> = new Map();
+  private readonly removed: Set<string> = new Set();
+  private shuttingDown: boolean = false;
+  private foreground: boolean = true;
+  private readonly unsubNetwork: () => void;
+  private readonly unsubLifecycle: () => void;
+  private readonly unsubTailscale: () => void;
+
+  private readonly directProbe: HostDirectProbeService;
+  private readonly relayLease: HostRelayLeaseService;
+  private readonly dialService: HostDialService;
+  private readonly notificationSync: HostNotificationSync;
+
+  readonly capabilities: Map<string, string[]> = new Map();
+  readonly activePaths: Map<string, ConnectionPath> = new Map();
+  onHostsChanged: () => void = () => {};
+  onStateChange: (hostId: string, state: ConnectionState) => void = () => {};
+  onPathChange: (hostId: string, path: ConnectionPath) => void = () => {};
+  onCapabilities: (hostId: string, capabilities: string[]) => void = () => {};
+  onWorkspaces: (hostId: string, workspaces: Workspace[]) => void = () => {};
+  onAgentTaskCompleted: (hostId: string, workspace: string, pane: string) => void = () => {};
+  onActivitySignal: (hostId: string) => void = () => {};
+  onError: (hostId: string, message: string) => void = () => {};
+  onReconnected: (hostId: string) => void = () => {};
+
+  constructor(context: common.Context) {
+    this.hosts = new HostStore(context);
+    this.notifications.initPersistence(context);
+    this.foreground = appLifecycleBus.isForeground();
+
+    this.directProbe = new HostDirectProbeService({
+      hosts: this.hosts,
+      pathHealth: this.pathHealth,
+      activePaths: this.activePaths,
+      listHosts: (): PairedHost[] => this.listHosts(),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isOpening: (hostId: string): boolean => this.dialService.isOpening(hostId),
+      onAdoptDirect: (host: PairedHost, client: DirectTransport, path: ConnectionPath): void => {
+        this.attachPhysical(host, client, path, true);
+        if (host.relay) {
+          void this.relayLease.maybeRotateRelayCredential(host, client, this.pathHealth.isRelayAuthRejected(host.id));
+        }
+      },
+      onHostsChanged: (): void => this.onHostsChanged()
+    });
+
+    this.relayLease = new HostRelayLeaseService({
+      hosts: this.hosts,
+      pathHealth: this.pathHealth,
+      getDialer: (): MultipathDialer => this.dialService.dialer,
+      clients: this.clients,
+      activePaths: this.activePaths,
+      listHosts: (): PairedHost[] => this.listHosts(),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isOpening: (hostId: string): boolean => this.dialService.isOpening(hostId),
+      registerOpeningSlot: (hostId: string, cancel: DialCancelToken, promise: Promise<void>): number =>
+        this.dialService.registerOpeningSlot(hostId, cancel, promise),
+      isCurrentOpeningSlot: (hostId: string, generation: number): boolean =>
+        this.dialService.isCurrentOpeningSlot(hostId, generation),
+      clearOpeningSlot: (hostId: string, generation: number): void => {
+        this.dialService.clearOpeningSlot(hostId, generation);
+      },
+      attachPhysical: (host: PairedHost, physical: DirectTransport, path: ConnectionPath, seamless: boolean): void => {
+        this.attachPhysical(host, physical, path, seamless);
+      },
+      onHostsChanged: (): void => this.onHostsChanged(),
+      onStateChange: (hostId: string, state: ConnectionState): void => this.onStateChange(hostId, state)
+    });
+
+    this.notificationSync = new HostNotificationSync({
+      notifications: this.notifications,
+      getClient: (hostId: string): LogicalRpcTransport | undefined => this.clients.get(hostId),
+      requireClient: (hostId: string): DirectTransport => this.client(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      onAgentTaskCompleted: (hostId: string, workspace: string, pane: string): void => {
+        this.onAgentTaskCompleted(hostId, workspace, pane);
+      },
+      onActivitySignal: (hostId: string): void => this.onActivitySignal(hostId)
+    });
+
+    this.dialService = new HostDialService({
+      hosts: this.hosts,
+      pathHealth: this.pathHealth,
+      relayLease: this.relayLease,
+      clients: this.clients,
+      activePaths: this.activePaths,
+      listHosts: (): PairedHost[] => this.listHosts(),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isShuttingDownOrRemoved: (hostId: string): boolean => this.shuttingDown || this.removed.has(hostId),
+      isForeground: (): boolean => this.foreground,
+      attachPhysical: (host: PairedHost, physical: DirectTransport, path: ConnectionPath, seamless: boolean): void => {
+        this.attachPhysical(host, physical, path, seamless);
+      },
+      stopDirectReturnProbe: (hostId: string): void => this.directProbe.stopDirectReturnProbe(hostId),
+      followDirectEndpoints: (host: PairedHost, client: DirectTransport): Promise<void> =>
+        this.directProbe.followDirectEndpoints(host, client),
+      subscribeNotifications: (host: PairedHost): void => this.notificationSync.subscribeNotifications(host),
+      refreshHost: (hostId: string): Promise<void> => this.refresh(hostId),
+      onHostsChanged: (): void => this.onHostsChanged(),
+      onCapabilities: (hostId: string, capabilities: string[]): void => {
+        this.capabilities.set(hostId, capabilities);
+        this.onCapabilities(hostId, capabilities);
+      },
+      onStateChange: (hostId: string, state: ConnectionState): void => this.onStateChange(hostId, state),
+      onError: (hostId: string, message: string): void => this.onError(hostId, message),
+      onReconnected: (hostId: string): void => this.onReconnected(hostId)
+    });
+
+    networkMonitor.start();
+    this.unsubNetwork = networkMonitor.subscribe((snapshot: NetworkSnapshot) => {
+      this.onNetworkChanged(snapshot);
+    });
+    this.unsubLifecycle = appLifecycleBus.subscribe((fg: boolean) => {
+      if (fg) {
+        this.onForeground();
+      } else {
+        this.onBackground();
+      }
+    });
+    this.unsubTailscale = onTailscaleStatusChange((status: TailscaleStatus) => {
+      this.onTailscaleStatusChanged(status);
+    });
+  }
+
+  listHosts(): PairedHost[] {
+    return this.hosts.listHosts();
+  }
+
+  getPathHealth(hostId: string): PathHealthSnapshot[] {
+    return this.pathHealth.getAllSnapshots(hostId);
+  }
+
+  resetHostPathHealth(hostId: string): void {
+    this.pathHealth.resetHost(hostId);
+  }
+
+  client(hostId: string): DirectTransport {
+    const client = this.clients.get(hostId);
+    if (!client) {
+      throw new Error(t('application.hostConnection.notConnected'));
+    }
+    return client;
+  }
+
+  async suggestedVpn(host: PairedHost): Promise<string[]> {
+    return this.directProbe.suggestedVpn(this.clients.get(host.id));
+  }
+
+  async verifyVpn(host: PairedHost, endpoint: string): Promise<boolean> {
+    return this.directProbe.verifyVpn(host, endpoint);
+  }
+
+  async clearVpnEndpoint(hostId: string): Promise<void> {
+    await this.hosts.setVpnEndpoint(hostId, undefined);
+    this.onHostsChanged();
+  }
+
+  async setConnectionPreference(hostId: string, pref: ConnectionPreference): Promise<void> {
+    await this.hosts.setConnectionPreference(hostId, pref);
+    this.onHostsChanged();
+    const updated = this.listHosts().find((item: PairedHost) => item.id === hostId);
+    if (!updated) {
+      return;
+    }
+    this.dialService.clearHost(hostId);
+    this.directProbe.stopDirectReturnProbe(hostId);
+    this.relayLease.clearRelayLeaseTimer(hostId);
+    this.pathHealth.resetHost(hostId);
+
+    const existing = this.clients.get(hostId);
+    if (existing) {
+      existing.detachPhysical();
+    }
+    this.dialService.resetReconnectAttempt(hostId);
+    await this.openHost(updated, true);
+  }
+
+  async pair(offer: PairingOffer): Promise<PairedHost> {
+    this.removed.delete(hostIdForPublicKey(offer.publicKeyB64));
+    return await this.dialService.pair(offer);
+  }
+
+  async openHost(host: PairedHost, forceFresh: boolean = false): Promise<void> {
+    this.removed.delete(host.id);
+    return this.dialService.openHost(host, forceFresh);
+  }
+
+  async refresh(hostId: string): Promise<void> {
+    const client = this.client(hostId);
+    const status = readStatus(await client.request('status.get'));
+    const caps = stringArrayField(status, 'capabilities');
+    this.capabilities.set(hostId, caps);
+    this.onCapabilities(hostId, caps);
+    const compat = evaluateCompat(numberField(status, 'protocolVersion'),
+      numberField(status, 'minCompatibleMobileVersion'));
+    if (!compat.compatible) {
+      throw new Error(t('application.hostConnection.protocolIncompatible'));
+    }
+    const workspaces = await loadWorkspaces(client);
+    this.onWorkspaces(hostId, workspaces);
+  }
+
+  async removeHost(host: PairedHost): Promise<void> {
+    this.removed.add(host.id);
+    this.dialService.clearHost(host.id);
+    this.directProbe.stopDirectReturnProbe(host.id);
+    this.relayLease.clearHost(host.id);
+    this.notificationSync.clearHost(host.id);
+    this.pathHealth.resetHost(host.id);
+
+    const client = this.clients.get(host.id);
+    if (client) {
+      client.onStateChange = () => {};
+      client.close();
+    }
+    this.clients.delete(host.id);
+    this.activePaths.delete(host.id);
+    await this.notifications.removeHost(host);
+    await this.hosts.removeHost(host);
+    this.onHostsChanged();
+  }
+
+  closeAll(): void {
+    this.shuttingDown = true;
+    this.unsubNetwork();
+    this.unsubLifecycle();
+    this.unsubTailscale();
+    this.dialService.clearAll();
+    this.directProbe.stopAllProbes(true);
+    this.relayLease.clearAll();
+    this.notificationSync.clearAll();
+    this.clients.forEach((client: LogicalRpcTransport) => {
+      client.onStateChange = () => {};
+      client.close();
+    });
+    this.clients.clear();
+    this.activePaths.clear();
+  }
+
+  private onNetworkChanged(snapshot: NetworkSnapshot): void {
+    if (this.shuttingDown) {
+      return;
+    }
+    this.pathHealth.onNetworkChanged(snapshot);
+    if (!snapshot.online || !this.foreground) {
+      return;
+    }
+
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      if (this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
+        continue;
+      }
+      const logical = this.clients.get(host.id);
+      if (logical && logical.isAuthenticated()) {
+        // Verify active socket on network change unless traffic just arrived within the last 3s.
+        if (Date.now() - logical.lastInboundAt >= 3000) {
+          logical.probeLivenessNow(6000, 2);
+        }
+        void this.directProbe.followDirectEndpoints(host, logical);
+        if (this.activePaths.get(host.id) === 'relay' &&
+          (host.connectionPreference ?? 'auto') === 'auto' &&
+          (snapshot.bearer === 'wifi' || snapshot.bearer === 'ethernet')) {
+          this.directProbe.arriveOrStartDirectReturnProbe(host.id);
+        }
+      } else {
+        this.dialService.clearReconnectTimer(host.id);
+        this.dialService.resetReconnectAttempt(host.id);
+        void this.openHost(host).catch(() => {});
+      }
+    }
+  }
+
+  private onTailscaleStatusChanged(status: TailscaleStatus): void {
+    if (this.shuttingDown || !this.foreground || status !== 'running') {
+      return;
+    }
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      if (this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
+        continue;
+      }
+      const logical = this.clients.get(host.id);
+      if (logical && logical.isAuthenticated()) {
+        if (this.activePaths.get(host.id) === 'relay' && (host.connectionPreference ?? 'auto') === 'auto') {
+          this.directProbe.arriveOrStartDirectReturnProbe(host.id);
+        }
+      } else if (host.vpnEndpoint || (host.connectionPreference ?? 'auto') === 'tailscale') {
+        this.dialService.clearReconnectTimer(host.id);
+        this.dialService.resetReconnectAttempt(host.id);
+        void this.openHost(host).catch(() => {});
+      }
+    }
+  }
+
+  private onBackground(): void {
+    if (this.shuttingDown) {
+      return;
+    }
+    this.foreground = false;
+    this.directProbe.stopAllProbes(false);
+    this.dialService.clearBackgroundTimers();
+    this.notificationSync.clearBackgroundTimers();
+    this.relayLease.armBackgroundGraceTimers((): boolean => !this.foreground && !this.shuttingDown);
+  }
+
+  private onForeground(): void {
+    if (this.shuttingDown) {
+      return;
+    }
+    this.foreground = true;
+
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      const blocked = this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id);
+      this.relayLease.consumeBackgroundGraceOnForeground(host.id, blocked);
+      if (blocked) {
+        continue;
+      }
+
+      const logical = this.clients.get(host.id);
+      if (logical && logical.isAuthenticated()) {
+        const activePath = this.activePaths.get(host.id);
+        // Use missedLimit = 2 for Tailscale & Relay foreground probes; 1 for LAN.
+        const missedLimit = activePath === 'lan' ? 1 : 2;
+        logical.probeLivenessNow(4000, missedLimit);
+
+        const pref = host.connectionPreference ?? 'auto';
+        if (activePath === 'relay') {
+          if (pref === 'auto') {
+            this.directProbe.startDirectReturnProbe(host.id);
+          }
+          // Arm 750ms foreground hedge if Relay socket stays silent.
+          this.dialService.armForegroundHedge(host, logical);
+        }
+      } else {
+        this.dialService.clearReconnectTimer(host.id);
+        this.dialService.resetReconnectAttempt(host.id);
+        void this.openHost(host).catch(() => {});
+      }
+    }
+  }
+
+  private getOrCreateLogical(hostId: string): LogicalRpcTransport {
+    let logical = this.clients.get(hostId);
+    if (!logical) {
+      logical = new LogicalRpcTransport();
+      logical.onStateChange = (state: ConnectionState) => {
+        if (this.clients.get(hostId) !== logical) {
+          return;
+        }
+        this.onStateChange(hostId, state);
+        if (state === 'connected') {
+          this.dialService.resetAuthRejectionCount(hostId);
+        } else if (state === 'auth-failed') {
+          const nextCount = this.dialService.incrementAuthRejection(hostId);
+          if (nextCount >= AUTH_REJECTION_BUDGET) {
+            this.pathHealth.markAuthBlocked(hostId);
+            this.directProbe.stopDirectReturnProbe(hostId);
+            this.dialService.clearReconnectTimer(hostId);
+            this.relayLease.clearRelayLeaseTimer(hostId);
+          } else {
+            this.directProbe.stopDirectReturnProbe(hostId);
+            this.relayLease.clearRelayLeaseTimer(hostId);
+            this.dialService.scheduleReconnect(hostId);
+          }
+        } else if (state === 'disconnected') {
+          this.pathHealth.notePromotedPathDisconnected(hostId);
+          this.directProbe.stopDirectReturnProbe(hostId);
+          this.relayLease.clearRelayLeaseTimer(hostId);
+          this.dialService.clearForegroundHedgeTimer(hostId);
+          this.dialService.scheduleReconnect(hostId);
+        }
+      };
+      this.clients.set(hostId, logical);
+    }
+    return logical;
+  }
+
+  private attachPhysical(
+    host: PairedHost,
+    physical: DirectTransport,
+    path: ConnectionPath,
+    seamlessMigration: boolean
+  ): void {
+    const hostId = host.id;
+    const pref = host.connectionPreference ?? 'auto';
+    physical.onRttSample = (rttMs: number) => {
+      this.pathHealth.recordRttSample(hostId, path, rttMs);
+    };
+
+    const wasAuthenticated = this.clients.get(hostId)?.isAuthenticated() === true;
+    const logical = this.getOrCreateLogical(hostId);
+    logical.migrateTo(physical, path);
+
+    this.activePaths.set(hostId, path);
+    this.onPathChange(hostId, path);
+    if (!seamlessMigration || !wasAuthenticated) {
+      this.onStateChange(hostId, 'connected');
+    }
+
+    if (path === 'relay') {
+      this.pathHealth.noteEnteredRelay(hostId);
+      if (pref === 'auto' && this.foreground) {
+        this.directProbe.startDirectReturnProbe(hostId);
+      } else {
+        this.directProbe.stopDirectReturnProbe(hostId);
+      }
+    } else {
+      this.directProbe.stopDirectReturnProbe(hostId);
+      this.relayLease.clearRelayLeaseTimer(hostId);
+      this.relayLease.clearRelayBgSuspendTimer(hostId);
+    }
+  }
+}

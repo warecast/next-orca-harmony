@@ -1,0 +1,687 @@
+{
+  "agentHistory": {
+    "resumeTarget": {
+      "differentHost": "Diese Sitzung gehört zu einem anderen Host. Zum Fortsetzen einen Arbeitsbereich auf demselben Host öffnen.",
+      "openWorkspace": "Vor dem Fortsetzen einer Sitzung einen Arbeitsbereich öffnen.",
+      "runtimeUnavailable": "Bei Arbeitsbereichen, die in einer Laufzeitumgebung gehostet werden, ist das Fortsetzen aus dem Verlauf nicht verfügbar."
+    },
+    "sessionCard": {
+      "untitledSession": "Sitzung ohne Titel"
+    }
+  },
+  "agents": {
+    "filterSheet": {
+      "title": "Filter"
+    },
+    "list": {
+      "idleCount": "{{count}} inaktiv"
+    },
+    "search": {
+      "placeholder": "Agenten suchen"
+    },
+    "sections": {
+      "needsYou": "Benötigt dich"
+    }
+  },
+  "app": {
+    "pairScan": {
+      "pasteCode": "Code einfügen",
+      "scanCode": "Code scannen"
+    }
+  },
+  "bots": {
+    "automations": {
+      "paused": "Pausiert"
+    },
+    "chats": {
+      "home": "Home-Chat"
+    },
+    "failures": {
+      "attachmentExpired": "{{names}}: Dieser Anhang ist abgelaufen. Hänge ihn erneut an.",
+      "attachmentTooLarge": "{{name}} ist größer als {{maxMb}} MB.",
+      "attachmentUnreadable": "{{name}} kann nicht gelesen werden.",
+      "attachmentUploading": "{{name}} wird noch hochgeladen.",
+      "commentAttachFailed": "Die Dateien konnten nicht angehängt werden. Kommentiere gleich noch einmal.",
+      "commentAttachmentsUnavailable": "Dieser Computer kann gerade keine Anhänge annehmen. Kommentiere gleich noch einmal.",
+      "commentChatDeleted": "Der Chat dieses Elements wurde gelöscht, daher können hier keine Dateien angehängt werden.",
+      "commentFileNotAbsolute": "{{path}}: Gib die Datei mit ihrem vollständigen Pfad an.",
+      "commentFilesTooMany": "Kommentare enthalten neben Bildern bis zu {{max}} Dateien.",
+      "commentImageNotStored": "Nur eingefügte oder angehängte Bilder können in einen Kommentar.",
+      "commentImagesTooLarge": "Diese Bilder sind zusammen {{totalMb}} MB groß. Ein Kommentar fasst bis zu {{maxMb}} MB.",
+      "commentImagesTooMany": "Kommentare enthalten bis zu {{max}} Bilder.",
+      "composioKeyCantCreateSessions": "Dieser Composio-Schlüssel kann keine Sitzungen erstellen. Er benötigt {{permission}}.",
+      "composioKeyMissingPermission": "Diesem Composio-Schlüssel fehlt eine Berechtigung, die Orca benötigt.",
+      "composioKeyNeedsPermission": "Diesem Composio-Schlüssel fehlt eine Berechtigung. Er benötigt {{permission}}.",
+      "googleAccountsChanged": "Seine Google-Konten haben sich geändert, seit du sie geöffnet hast. Prüfe sie und speichere erneut.",
+      "groupAttachFailed": "Die Dateien konnten nicht angehängt werden. Sende gleich noch einmal.",
+      "groupAttachmentsUnavailable": "Dieser Computer kann gerade keine Anhänge annehmen. Sende gleich noch einmal.",
+      "groupBotGone": "Ein ausgewählter Bot ist nicht mehr verfügbar.",
+      "groupBotTwice": "Wähle jeden Bot nur einmal.",
+      "groupBotUnavailable": "Dieser Bot ist pausiert oder nicht verfügbar. Es wurde kein anderer Bot eingesetzt.",
+      "groupChanged": "Die Gruppe hat sich geändert. Öffne diesen Dialog erneut und versuche es noch einmal.",
+      "groupChangedBeforeSend": "Die Gruppe hat sich geändert. Prüfe die aktuellen Mitglieder vor dem Senden.",
+      "groupEmptyBeforeSend": "Alle Bots haben diese Gruppe verlassen. Füge vor dem Senden einen Bot hinzu.",
+      "groupEmptyBeforeThread": "Alle Bots haben diese Gruppe verlassen. Füge einen Bot hinzu, bevor du einen Thread startest.",
+      "groupImageNotStored": "Nur eingefügte oder angehängte Bilder können in eine Gruppennachricht.",
+      "groupImagesTooLarge": "Diese Bilder sind zusammen {{totalMb}} MB groß. Eine Gruppennachricht fasst bis zu {{maxMb}} MB.",
+      "groupImagesTooMany": "Gruppennachrichten enthalten bis zu {{max}} Bilder.",
+      "groupLocalOnly": "Gruppen unterstützen derzeit nur Bots auf diesem lokalen Host.",
+      "groupMailNeverStarted": "Diese Nachricht hat nie einen Durchgang gestartet.",
+      "groupMentionAmbiguous": "Korrigiere die mehrdeutige Bot-Erwähnung vor dem Senden.",
+      "groupMentionUnavailable": "Korrigiere die nicht verfügbare oder mehrdeutige Bot-Erwähnung vor dem Senden.",
+      "groupMessageIdReused": "Die Nachrichtenkennung wurde bereits verwendet.",
+      "groupNameTaken": "{{name}} ist bereits in dieser Gruppe. Mitglieder brauchen unterschiedliche Namen, damit Erwähnungen eindeutig bleiben.",
+      "groupNeedsLocalBot": "Diese Gruppe braucht mindestens einen Bot auf diesem Computer.",
+      "groupPeerTooOld": "Aktualisiere Orca auf {{host}}, um dessen Bots einer Gruppe hinzuzufügen.",
+      "groupPostFromHost": "Um in einer Gruppe mit Bots auf anderen Computern zu posten, verwende {{host}}.",
+      "groupRemoteUnreachable": "{{host}} war nicht erreichbar. {{detail}}",
+      "groupRemoteUnreachableRetry": "{{host}} war nicht erreichbar. {{detail}} Poste erneut, um es noch einmal zu versuchen.",
+      "groupReplierGone": "Wähle unter Antworten im Raum ein aktuelles Mitglied.",
+      "groupReplierNotMember": "Wähle unter Antworten im Raum ein aktuelles Raummitglied.",
+      "groupRequestUnverifiable": "Die ursprüngliche Gruppenanfrage in der Warteschlange kann nicht überprüft werden.",
+      "groupTurnInactive": "Diese Gruppenanfrage oder dieses Mitglied ist nicht mehr aktiv.",
+      "itemsReadOnly": "Diese Orca-Version ist älter als die, mit der deine Elemente zuletzt geändert wurden. Aktualisiere Orca, um sie zu bearbeiten.",
+      "lookAsleep": "Das letzte Umsehen wurde verpasst, weil dieser Computer im Ruhezustand war.",
+      "lookCouldNotStart": "Das letzte Umsehen konnte nicht starten.",
+      "lookInterrupted": "Orca wurde während des letzten Umsehens beendet.",
+      "lookTimedOut": "Das letzte Umsehen wurde nach {{minutes}} Min. gestoppt.",
+      "lookUnfinished": "Das letzte Umsehen wurde nicht beendet.",
+      "tidyUpAllSkipped": "Orca hat jede Änderung des letzten Aufräumens übersprungen, daher hat sich nichts geändert. ({{detail}})",
+      "tidyUpAsleep": "Das letzte Aufräumen wurde verpasst, weil dieser Computer im Ruhezustand war.",
+      "tidyUpBadTopic": "Das letzte Aufräumen nannte eine Themendatei, die Orca nicht schreiben kann, daher hat sich nichts geändert.",
+      "tidyUpChanged": "MEMORY.md hat sich während des letzten Aufräumens geändert, daher hat sich nichts geändert.",
+      "tidyUpCouldNotStart": "Das letzte Aufräumen konnte nicht starten.",
+      "tidyUpMovedOnly": "Das letzte Aufräumen hat Statuszeilen nach memory/journal/ verschoben, aber Orca konnte den Rest der Antwort nicht verwenden. ({{detail}})",
+      "tidyUpNoDraft": "Das letzte Aufräumen hat keine neue MEMORY.md geliefert.",
+      "tidyUpNoOps": "Die Antwort des letzten Aufräumens war keine Liste von Änderungen, die Orca lesen konnte.",
+      "tidyUpNotApplied": "Die Änderungen des letzten Aufräumens konnten nicht gespeichert werden, daher hat sich nichts geändert.",
+      "tidyUpNotCopied": "Das letzte Aufräumen hat eine Zeile abgelegt, die nicht in MEMORY.md steht; neue Fakten gehören in MEMORY.md, daher hat sich nichts geändert.",
+      "tidyUpNotListLines": "Das letzte Aufräumen lief nicht: MEMORY.md enthält mehr als ein paar Zeilen, die keine Listenzeilen sind, und das Aufräumen liest nur Listenzeilen.",
+      "tidyUpTimedOut": "Das letzte Aufräumen wurde nach {{minutes}} Min. gestoppt.",
+      "tidyUpTooLong": "Die MEMORY.md des letzten Aufräumens hatte über {{max}} Zeilen und wurde nicht kürzer, daher hat sich nichts geändert.",
+      "tidyUpTooManyAdded": "Das letzte Aufräumen hat zu viele neue Zeilen auf einmal hinzugefügt, daher hat sich nichts geändert.",
+      "tidyUpTooManyFiled": "Das letzte Aufräumen hat mehr als {{max}} Zeilen auf einmal abgelegt, daher hat sich nichts geändert.",
+      "tidyUpTooManyRemoved": "Das letzte Aufräumen hat zu viele Zeilen auf einmal entfernt, daher hat sich nichts geändert.",
+      "tidyUpUnfinished": "Das letzte Aufräumen wurde nicht beendet.",
+      "tidyUpUnreadChats": "Das letzte Aufräumen konnte seine Chats nicht lesen und lief daher nicht.",
+      "toolClaudeNoSignInPage": "Claude hat keine Anmeldeseite für {{name}} geöffnet.",
+      "toolClaudePrepareFailed": "{{name}} konnte in Claude Code nicht vorbereitet werden. Prüfe die Tool-Konfiguration.",
+      "toolClaudeSignInFailed": "Claude konnte die Anmeldung bei {{name}} nicht starten.",
+      "toolCodexCheckFailed": "Codex konnte die Tools nicht prüfen oder verbinden. Prüfe die Einrichtung und versuche es erneut.",
+      "toolCodexNoSignInPage": "Codex hat keine Anmeldeseite für {{name}} geliefert.",
+      "toolCodexNoThread": "Codex hat keinen Thread gestartet, um die Tools darin zu prüfen.",
+      "toolCredentialsRaced": "Die Tool-Zugangsdaten des Bots wurden in einem anderen Orca geändert. Versuche es erneut.",
+      "toolCredentialsUnreadable": "Die gespeicherten Tool-Zugangsdaten des Bots sind nicht lesbar. Gib die Werte des Tools erneut ein.",
+      "toolDestinationChanged": "Das Ziel der Zugangsdaten hat sich geändert. Gib die gespeicherten Werte erneut ein oder entferne ihre Zeilen.",
+      "toolDetailsInvalid": "Die Tool-Angaben sind ungültig. Prüfe Name, URL oder Programm und Werte.",
+      "toolGone": "Dieser Bot hat dieses Tool nicht mehr.",
+      "toolNameTaken": "Dieser Bot hat bereits ein Tool namens {{name}}.",
+      "toolNameTakenByAgent": "Dein {{agent}} hat bereits ein Tool namens {{name}}, das dieser Bot ebenfalls bekommt. Wähle mit --name einen anderen Namen.",
+      "toolNameTakenByCodexStdio": "Dein Codex hat bereits ein lokales Tool namens {{name}}, daher kann {{name}} dieses Bots nicht laufen. Benenne das Tool dieses Bots um.",
+      "toolNeedsNoSignIn": "{{name}} verwendet seine gespeicherten Werte und braucht keine Anmeldung.",
+      "toolNotFound": "Dieser Bot hat kein Tool namens {{name}}.",
+      "toolNotUpdated": "Das Tool wurde nicht aktualisiert.",
+      "toolSavedValueGone": "Dieser gespeicherte Wert ist nicht mehr verfügbar. Gib ihn erneut ein oder entferne seine Zeile.",
+      "toolSignInAddressIncomplete": "Füge die vollständige Adresse ein, auf der die Anmeldeseite geendet hat.",
+      "toolSignInAddressWrong": "Das ist nicht die Adresse, auf der diese Anmeldung endet. Starte sie mit Verbinden neu, melde dich an und füge dann die Adresse aus deinem Browser ein.",
+      "toolSignInAgentUnsupported": "Orca meldet {{name}} nur für Claude Code und Codex an. Füge es stattdessen mit seinen Anmeldewerten hinzu.",
+      "toolSignInEnded": "Die Anmeldung war bereits beendet oder abgelaufen. Starte sie mit Verbinden neu.",
+      "toolSignInFolderFailed": "Der Anmeldeordner konnte nicht vorbereitet werden: {{detail}}",
+      "toolSignInManaged": "Orca meldet sich bei diesem Tool an. Melde es stattdessen an oder ab.",
+      "toolSourceManaged": "Orca verwaltet dieses Tool. Ändere es dort, wo du es eingerichtet hast.",
+      "toolValueMissing": "Gib für jede Zeile einen Wert ein oder entferne die Zeile.",
+      "toolValuesUnmoved": "Ein Tool enthält noch seine gespeicherten Werte. Öffne die Tools des Bots erneut, um sie zu verschieben."
+    },
+    "groups": {
+      "allBots": "Alle Bots",
+      "memberAgents_one": "{{count}} Agent",
+      "memberAgents_other": "{{count}} Agenten",
+      "onlyWhenMentioned": "Nur bei Erwähnung",
+      "you": "Du"
+    },
+    "items": {
+      "activity": {
+        "snoozedBare": "· Zurückgestellt",
+        "unsnoozed": "· Zurückstellung aufgehoben"
+      }
+    },
+    "list": {
+      "offline": "Offline"
+    },
+    "panel": {
+      "needYou_one": "{{count}} braucht dich",
+      "needYou_other": "{{count}} brauchen dich",
+      "working": "{{count}} aktiv"
+    },
+    "row": {
+      "idle": "Inaktiv",
+      "paused": "Pausiert",
+      "permissionNeeded": "Berechtigung erforderlich",
+      "reading": "Liest deine Nachricht",
+      "replying": "Antwortet",
+      "replyingIn": "Antwortet in {{place}}",
+      "replyingOn": "Antwortet auf {{place}}",
+      "waitingCount": "Ausstehende Ereignisse: {{count}}",
+      "waitingFor": "Wartet auf {{label}}",
+      "waitingForUntil": "Wartet auf {{label}} · bis {{time}}"
+    },
+    "usageLimit": {
+      "continues": "Fortsetzung um {{time}}",
+      "continuesAt": "Fortsetzung um {{time}}",
+      "hitLimit": "Limit erreicht · Reset {{time}}"
+    }
+  },
+  "chat": {
+    "streamFrame": {
+      "streamEnded": "Übertragung des Chatverlaufs beendet",
+      "streamFailed": "Übertragung des Chatverlaufs fehlgeschlagen"
+    }
+  },
+  "chats": {
+    "delete": {
+      "failed": "Der Chat konnte nicht gelöscht werden",
+      "groupRoom": "Der Chat eines Gruppenraums kann nicht gelöscht werden",
+      "home": "Der Home-Chat eines verwalteten Agenten kann nicht gelöscht werden",
+      "workerOwed": "Eine Orchestrierung wartet noch auf diesen Chat"
+    }
+  },
+  "common": {
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "continue": "Fortfahren",
+    "copy": "Kopieren",
+    "delete": "Löschen",
+    "details": "Details",
+    "done": "Abschließen",
+    "ok": "OK",
+    "refresh": "Aktualisieren",
+    "remove": "Entfernen",
+    "retry": "Erneut versuchen",
+    "settings": "Einstellungen",
+    "unknown": "Unbekannt"
+  },
+  "components": {
+    "native-chat": {
+      "typedBy": {
+        "anotherComputer": "anderer Computer",
+        "fromVia": "Von {{name}} · Computer: {{computer}}",
+        "fromViaPhone": "Von {{name}}, eingegeben auf {{phone}} · Computer: {{computer}}"
+      }
+    },
+    "newWorkspaceCreateSubmit": {
+      "folderCreateBusy": "Ein Worktree in diesem Repository wird noch erstellt oder geprüft. Er erscheint im Ordner, sobald er fertig ist.",
+      "uncertainCreate": "Dieser Arbeitsbereich wurde möglicherweise erstellt. Vor dem Erstellen eines weiteren die Arbeitsbereiche prüfen.",
+      "uncertainFolderCreate": "Dieser Worktree wurde möglicherweise erstellt. Vor dem Erstellen eines weiteren den Ordner prüfen."
+    },
+    "smartRailRow": {
+      "title": "Intelligente Tastenleiste"
+    }
+  },
+  "connection": {
+    "connectionPathLabel": {
+      "directLan": "Direkt · LAN",
+      "directTailscale": "Direkt · Tailscale",
+      "directViaLan": "Direkt über LAN",
+      "directViaTailscale": "Direkt über Tailscale"
+    }
+  },
+  "home": {
+    "bots": {
+      "clearSearchAndFilters": "Suche und Filter zurücksetzen",
+      "filterNeedsYou": "Nur „Braucht dich“",
+      "filterPaused": "Pausiert",
+      "filterPausedLabel": "Pausierte Bots anzeigen",
+      "new": "Neuer Bot oder neue Gruppe",
+      "newGroupOn": "Neue Gruppe auf",
+      "search": "Bots suchen",
+      "waits": {
+        "access_one": "{{count}} Zugriffsanfrage",
+        "access_other": "{{count}} Zugriffsanfragen",
+        "items_one": "{{count}} Eintrag",
+        "items_other": "{{count}} Einträge",
+        "questions_one": "{{count}} Frage",
+        "questions_other": "{{count}} Fragen",
+        "workers_one": "{{count}} Worker",
+        "workers_other": "{{count}} Worker"
+      }
+    },
+    "computers": {
+      "pairComputer": "Computer koppeln"
+    },
+    "emptyState": {
+      "connectComputer": "Computer verbinden",
+      "openSettingsMobile": "Orca auf dem Computer öffnen, dann Einstellungen → Mobil."
+    },
+    "screen": {
+      "removeComputerTitle": "Host entfernen"
+    },
+    "sections": {
+      "tasks": "Aufgaben"
+    },
+    "tabs": {
+      "agents": "Agenten",
+      "bots": "Bots",
+      "feed": "Feed"
+    }
+  },
+  "hostScreen": {
+    "hostBottomBar": {
+      "search": "Suchen"
+    },
+    "workspaceOptionsSheet": {
+      "localLinux": "Lokales Linux",
+      "localMac": "Lokaler Mac",
+      "localWindows": "Lokales Windows",
+      "thisComputer": "Dieser Computer"
+    }
+  },
+  "newWorkspace": {
+    "createdSetupReview": {
+      "changedAgain": "Die Einrichtung wurde nicht ausgeführt: Die orca.yaml dieses Arbeitsbereichs hat sich seit der Prüfung erneut geändert.",
+      "runFailed": "Die Einrichtung konnte nicht gestartet werden."
+    }
+  },
+  "pullRequest": {
+    "prActionsState": {
+      "methodMerge": "Merge-Commit erstellen",
+      "methodRebase": "Rebasen und mergen",
+      "methodSquash": "Squashen und mergen"
+    }
+  },
+  "session": {
+    "accessoryKeys": {
+      "control": "Control"
+    },
+    "aiVaultResumeLaunch": {
+      "createFailed": "Terminal konnte nicht erstellt werden.",
+      "inputLocked": "Die Terminal-Eingabe ist gesperrt.",
+      "sendFailed": "Befehl zum Fortsetzen konnte nicht gesendet werden."
+    },
+    "aiVaultResumePreparation": {
+      "openInChat": "Diese Unterhaltung mit {{agent}} ist in einem Chat geöffnet. Den Sitzungsverlauf aktualisieren, um sie zu öffnen.",
+      "ownershipUnknown": "Orca konnte nicht bestätigen, wem diese {{agent}}-Unterhaltung gehört. Den Sitzungsverlauf aktualisieren und erneut versuchen.",
+      "preparationRefused": "Orca konnte diese {{agent}}-Unterhaltung nicht vorbereiten. Zum Fortfahren einen neuen Chat starten.",
+      "prepareFailed": "Diese ältere Codex-Sitzung konnte nicht vorbereitet werden. Erneut versuchen, die Sitzung fortzusetzen."
+    },
+    "failure": {
+      "accountSwitchInProgress": "{{agent}}: Die Einrichtung auf diesem Host wird geändert. Nach Abschluss erneut versuchen.",
+      "agentCommandFailed": "Der Befehl für {{agent}} unter Einstellungen → Agenten hat {{agent}} nicht gestartet: {{detail}}. Den Befehl ändern oder zurücksetzen.",
+      "agentCommandNotRunnable": "Der Befehl für {{agent}} unter Einstellungen → Agenten muss ein Programmpfad oder -name sein, den Orca finden kann, ohne Argumente oder Variablen. Den Befehl ändern oder zurücksetzen.",
+      "agentCommandNotSignedIn": "Auf dem Computer, auf dem dieser Chat läuft, mit `{{loginCommand}}` bei {{agent}} anmelden.",
+      "agentNotSignedIn": "Bei {{agent}} anmelden.",
+      "agentStarting": "Der Agent wird noch gestartet.",
+      "agentStillWorking": "Der Agent arbeitet noch.",
+      "answerUnconfirmed": "Die Antwort wurde erfasst, aber vom Agenten nicht bestätigt.",
+      "antigravityNotSignedIn": "Antigravity ist nicht angemeldet. Unter Einstellungen → Konten → Antigravity anmelden. Anschließend die Nachricht erneut senden.",
+      "antigravitySystemNotSignedIn": "Antigravity ist nicht angemeldet. Zum Anmelden `agy` auf dem Computer ausführen, auf dem dieser Chat läuft, und die Nachricht dann erneut senden.",
+      "argumentsMissingValue": "In den gespeicherten Argumenten fehlt ein Wert für {{option}}.",
+      "argumentsMultipleValues": "Die gespeicherten Argumente weisen {{option}} mehr als einen Wert zu.",
+      "argumentsPositionalPrompt": "Die gespeicherten Argumente enthalten einen Prompt.",
+      "argumentsUnsupportedOption": "Die gespeicherten Argumente enthalten eine nicht unterstützte Option ({{option}}).",
+      "attachmentAtMost": "{{agent}} akzeptiert höchstens {{limit}} Bilder pro Nachricht, daher wurde diese Nachricht nicht gesendet.",
+      "attachmentEmpty": "Ein Bild in dieser Nachricht ist leer, daher wurde die Nachricht nicht gesendet.",
+      "attachmentInvalid": "Ein Anhang dieser Nachricht kann nicht an den Agenten gesendet werden.",
+      "attachmentLargerThan": "Ein Bild in dieser Nachricht ist größer als {{size}} MB, daher wurde die Nachricht nicht gesendet.",
+      "attachmentNoSource": "Für ein Bild in dieser Nachricht fehlt die zu sendende Datei, daher wurde die Nachricht nicht gesendet.",
+      "attachmentNotAFile": "Ein Bild in dieser Nachricht ist keine Datei, daher wurde die Nachricht nicht gesendet.",
+      "attachmentTooLarge": "Ein Bild in dieser Nachricht ist zu groß, daher wurde die Nachricht nicht gesendet.",
+      "attachmentTooMany": "Diese Nachricht enthält zu viele Bilder und wurde daher nicht gesendet.",
+      "attachmentTotalMoreThan": "Die Bilder in dieser Nachricht sind insgesamt größer als {{size}} MB, daher wurde die Nachricht nicht gesendet.",
+      "attachmentTotalTooLarge": "Die Bilder in dieser Nachricht sind zusammen zu groß, daher wurde die Nachricht nicht gesendet.",
+      "attachmentUnreadable": "Ein Anhang dieser Nachricht konnte nicht gelesen werden, daher wurde die Nachricht nicht gesendet.",
+      "attachmentUnsupportedType": "{{agent}} akzeptiert nur Bilder im Format PNG, JPEG, GIF und WebP, daher wurde diese Nachricht nicht gesendet.",
+      "attachmentsExpired": "Abgelaufen: {{names}}.",
+      "autoPermissionUnavailable": "{{agent}} bietet „Genehmigen lassen“ auf diesem Computer oder mit diesem Konto nicht an. Wähle eine andere Berechtigung und sende deine Nachricht dann erneut.",
+      "backgroundTaskNotStopped": "Die Hintergrundaufgabe wurde nicht gestoppt.",
+      "backgroundTasksNotStopped": "Die Hintergrundaufgaben wurden nicht gestoppt.",
+      "backgroundTasksRunning": "Es laufen noch Hintergrundaufgaben.",
+      "botToolsGatewayOutdated": "Das Gateway von {{agent}} läuft noch mit einer älteren Version des Orca-Plugins, daher können die Werkzeuge dieses Bots nicht als der Bot handeln. Führe `hermes gateway stop` aus und starte dann einen neuen Chat.",
+      "botToolsNeedStatusHooks": "{{agent}}-Bots brauchen Agentenstatus-Hooks: Über sie handeln die Werkzeuge eines Bots als dieser Bot. Aktiviere sie für {{agent}} unter Einstellungen → Agenten und starte dann einen neuen Chat.",
+      "cancelUnconfirmed": "Der Abbruch wurde nicht bestätigt.",
+      "cancelled": "Diese Nachricht wurde zurückgezogen, bevor der Agent mit der Bearbeitung begann.",
+      "chatClosed": "Der Chat wurde geschlossen, bevor diese Nachricht gesendet wurde.",
+      "chooseClaudeAccount": "In den Einstellungen unter Claude-Konten ein Konto auswählen oder hinzufügen.",
+      "chooseClaudeAccountThenRunCommand": "In den Einstellungen unter Claude-Konten ein Konto auswählen oder hinzufügen und anschließend /{{command}} erneut ausführen.",
+      "chooseClaudeAccountThenSend": "In den Einstellungen unter Claude-Konten ein Konto auswählen oder hinzufügen und anschließend die Nachricht erneut senden.",
+      "claudeAccountFolderMissing": "Der Ordner des ausgewählten Claude-Kontos fehlt. Erneut bei diesem Konto anmelden oder ein anderes Konto auswählen.",
+      "claudeAccountSetupFailed": "Das ausgewählte Claude-Konto konnte nicht eingerichtet werden. Erneut versuchen oder ein anderes Konto auswählen.",
+      "claudeBackgroundSessionOwned": "Claude arbeitet bereits in einer Hintergrundsitzung an dieser Unterhaltung; um hier fortzufahren, suche die Sitzung mit `claude agents` und beende sie, wodurch ihre Arbeit unterbrochen wird.",
+      "claudeEffortInvalid": "Der Denkaufwand für Claude ist ungültig; low, medium, high, xhigh oder max auswählen und erneut senden.",
+      "claudeManagedNotSignedIn": "Dieses Claude-Konto ist nicht angemeldet. In den Einstellungen unter Claude-Konten erneut anmelden.",
+      "claudeSystemNotSignedIn": "Claude ist nicht angemeldet. `{{loginCommand}}` ausführen oder in den Einstellungen unter Claude-Konten ein Konto auswählen.",
+      "cliMissing": "{{agent}} wurde auf dem Computer, auf dem dieser Chat läuft, nicht gefunden. Installieren oder den Befehl unter Einstellungen → Agenten prüfen.",
+      "cliMissingInWslDistro": "{{agent}} ist in der WSL-Distribution {{distro}} nicht installiert. In {{distro}} installieren oder den Befehl unter Einstellungen → Agenten prüfen.",
+      "cliTooOld": "{{agent}} {{installedVersion}} ist zu alt für Chats. Auf {{minimumVersion}} oder neuer aktualisieren.",
+      "codexManagedNotSignedIn": "Dieses Codex-Konto ist nicht angemeldet. In den Einstellungen unter Codex-Konten erneut anmelden.",
+      "codexSystemNotSignedIn": "Codex ist nicht angemeldet. `{{loginCommand}}` ausführen.",
+      "commandAfterAnswer": "Die Frage oder Genehmigungsanfrage des Agenten beantworten und anschließend /{{command}} ausführen.",
+      "commandRefused": "Dieser Befehl wurde nicht ausgeführt.",
+      "commandRefusedTryAgain": "Dieser Befehl wurde nicht ausgeführt. Erneut versuchen.",
+      "commandUnavailable": "{{agent}} unterstützt diesen Befehl in Chats nicht. Er wurde daher nicht gesendet.",
+      "compactionFailed": "Die Komprimierung ist fehlgeschlagen.",
+      "compactionFailedQuoted": "Die Komprimierung ist fehlgeschlagen: {{detail}}.",
+      "compactionUnconfirmed": "Der Abschluss der Komprimierung ist nicht bestätigt.",
+      "conversationOpenElsewhere": "Codex hält diese Unterhaltung noch offen. In einem Moment erneut versuchen oder andere Codex-Terminals schließen.",
+      "conversationOpenInTerminal": "{{agent}} führt diese Unterhaltung bereits in einem anderen Terminal aus. Dort {{agent}} beenden oder das Terminal schließen, um hier fortzufahren.",
+      "couldNotRestart": "{{agent}} konnte nicht neu gestartet werden.",
+      "couldNotStart": "{{agent}} konnte nicht gestartet werden.",
+      "couldNotStop": "{{agent}} konnte nicht gestoppt werden.",
+      "couldNotStopTheAgent": "Der Agent konnte nicht gestoppt werden.",
+      "editSavedArguments": "Unter Einstellungen > Agenten > Argumente bearbeiten.",
+      "emptyMessage": "Diese Nachricht ist leer und wurde daher nicht gesendet.",
+      "forkOriginalLatestOnly": "{{agent}} kann im ursprünglichen Chat nur die neueste Antwort abzweigen. Den Chat öffnen und nach Abschluss die neueste Antwort abzweigen.",
+      "forkOriginalLatestOnlyNamed": "{{agent}} kann in „{{detail}}“ nur die neueste Antwort abzweigen. Diesen Chat öffnen und nach Abschluss die neueste Antwort abzweigen.",
+      "forkOriginalMissing": "{{agent}} konnte diese Antwort im ursprünglichen Chat nicht finden. Den Chat öffnen und von dort abzweigen.",
+      "forkOriginalMissingNamed": "{{agent}} konnte diese Antwort in „{{detail}}“ nicht finden. Diesen Chat öffnen und von dort abzweigen.",
+      "forkOriginalUnavailable": "{{agent}} kann diese Antwort im ursprünglichen Chat nicht abzweigen. Den Chat öffnen und von dort abzweigen.",
+      "forkOriginalUnavailableNamed": "{{agent}} kann diese Antwort in „{{detail}}“ nicht abzweigen. Diesen Chat öffnen und von dort abzweigen.",
+      "fullAccessAsRoot": "{{agent}} verwendet keinen Vollzugriff, solange die Ausführung als root erfolgt. Unter Einstellungen → Agenten für den Computer, auf dem dieser Chat läuft, eine andere Berechtigung für {{agent}} auswählen und anschließend einen neuen Chat starten.",
+      "historyInOtherAccount": "Der Verlauf dieses Chats befindet sich in einem anderen Claude-Konto. Zu diesem Konto zurückwechseln, um den Chat fortzusetzen.",
+      "historyTooLarge": "Der Verlauf dieser Unterhaltung ist zu groß, um ihn hier wiederherzustellen.",
+      "hostFault": "Bei Orca ist ein Problem aufgetreten, daher wurde dies nicht übermittelt.",
+      "hostFaultTryAgain": "Bei Orca ist ein Problem aufgetreten, daher wurde dies nicht übermittelt. Erneut versuchen.",
+      "hostRestarted": "Orca wurde neu gestartet, bevor diese Nachricht gesendet wurde.",
+      "hostStopped": "{{agent}} konnte den Start nicht abschließen und wurde daher von Orca gestoppt.",
+      "interactiveAgentNotSignedIn": "Auf dem Computer, auf dem dieser Chat läuft, `{{loginCommand}}` ausführen und mit `{{slashCommand}}` bei {{agent}} anmelden.",
+      "launchFolderMissing": "Der Ordner, in dem dieser Chat lief, existiert nicht mehr. Den Ordner wiederherstellen, um diesen Chat fortzusetzen.",
+      "launchPreparationFailed": "Orca konnte den Start von {{agent}} auf dem Computer, auf dem dieser Chat läuft, nicht vorbereiten.",
+      "managedAccountEnvOverride": "Dieser Claude-Start legt eigene Variablen für die Anthropic-Anmeldung fest. Diese entfernen, um ein verwaltetes Claude-Konto zu verwenden.",
+      "managedAccountUnsupported": "Auch wenn in WSL ein Claude-Konto hinzugefügt wurde, benötigen Claude-Chats ein Claude-Konto unter Windows.",
+      "modelNotSelected": "{{agent}} hat kein Modell ausgewählt. Modellauswahl und {{agent}}-Anmeldung prüfen und erneut senden.",
+      "modelUnavailable": "{{agent}} konnte {{detail}} nicht verwenden. Ein anderes Modell auswählen und erneut senden.",
+      "modelUnavailableUpdate": "{{agent}} konnte {{detail}} nicht verwenden. {{agent}} auf {{minimumVersion}} oder neuer aktualisieren, damit es nach einem Neustart erhalten bleibt, oder ein anderes Modell auswählen und erneut senden.",
+      "noTurnToStop": "{{agent}} hatte keinen laufenden Durchgang, der gestoppt werden konnte.",
+      "notDelivered": "Diese Nachricht wurde nicht zugestellt.",
+      "notDeliveredSendAgain": "Diese Nachricht wurde nicht zugestellt. Zum Fortfahren erneut senden.",
+      "notSignedIn": "{{agent}} ist nicht angemeldet.",
+      "pluginInputRequired": "{{agent}} wurde angehalten, weil das Plugin „{{plugin}}“ in einem Terminalbereich auf eine Eingabe wartet. Deaktiviere das Plugin für Chatsitzungen oder führe die Aufgabe in einem {{agent}}-Terminal aus.",
+      "previousExitUnverifiable": "{{agent}}: Die vorherige Instanz konnte nicht gestoppt werden.",
+      "providerExitedAnswer": "{{agent}} wurde gestoppt, daher wurde die Antwort nicht gesendet. Zum Fortfahren eine Nachricht senden.",
+      "providerExitedRejection": "{{agent}} wurde gestoppt, bevor diese Nachricht gesendet wurde.",
+      "providerExitedRow": "{{agent}} wurde während dieser Antwort gestoppt. Die Unterhaltung kann fortgesetzt werden.",
+      "providerRateLimited": "{{agent}} hat das Ratenlimit erreicht und versucht es erneut.",
+      "providerRejected": "{{agent}} hat diese Nachricht nicht angenommen.",
+      "providerRejectedQuoted": "{{agent}} hat diese Nachricht nicht angenommen: {{detail}}.",
+      "providerResponseFailed": "{{agent}} konnte diese Antwort nicht abschließen. Öffnen Sie die Details für weitere Informationen.",
+      "providerResponseFailedQuoted": "{{agent}} konnte diese Antwort nicht abschließen: {{detail}}.",
+      "providerRetryLastError": "Letzter Fehler: {{detail}}.",
+      "providerRetryNumber": "Wiederholungsversuch {{attempt}}.",
+      "providerRetryNumberOf": "Wiederholungsversuch {{attempt}} von {{maxRetries}}.",
+      "providerRetrying": "{{agent}} ist auf ein vorübergehendes Problem gestoßen und versucht es erneut.",
+      "providerRetryingQuoted": "{{agent}} versucht es erneut: {{detail}}.",
+      "providerSafetyStopped": "{{agent}} hat diese Antwort nach einer Sicherheitsprüfung gestoppt. Überprüfe deine Anfrage und sende sie erneut.",
+      "providerStartFailed": "{{agent}} wurde beendet, bevor der Start abgeschlossen war.",
+      "providerUnavailable": "{{agent}} konnte nicht antworten, weil der Dienst ausgelastet ist. Wähle ein anderes Modell oder warte kurz und sende erneut.",
+      "queueFull": "Zu viele Nachrichten warteten auf den Agenten, daher wurde diese Nachricht nicht gesendet.",
+      "quitTerminalAgent": "Diesen Agenten beenden, um den Chat hier fortzusetzen.",
+      "runCommandAgain": "/{{command}} erneut ausführen.",
+      "runCommandWhenDone": "Nach Abschluss /{{command}} ausführen.",
+      "runtimeNotInstalled": "{{agent}} ist auf dem Computer, auf dem dieser Chat läuft, nicht installiert. Die Installation über den Chat in einer aktuellen Orca-Version durchführen.",
+      "savedConversationMissing": "{{agent}} konnte den gespeicherten Verlauf dieses Chats nicht finden.",
+      "selectedModel": "das ausgewählte Modell",
+      "sendAgainToTryOnceMore": "Die Nachricht erneut senden, um es noch einmal zu versuchen.",
+      "sendToTryAgain": "Die Nachricht senden, um es erneut zu versuchen.",
+      "sessionBackendChanged": "Die Anmeldung bei Antigravity hat sich geändert. Daher wird dieser Chat in einer neuen Unterhaltung fortgesetzt, die die früheren Nachrichten enthält.",
+      "sessionNotRestored": "{{agent}} konnte die frühere Sitzung nicht erneut öffnen, daher wird dieser Chat in einer neuen Sitzung fortgesetzt. {{agent}} erinnert sich nicht an die früheren Nachrichten.",
+      "sessionRestoredWithHistory": "{{agent}} konnte die frühere Sitzung nicht wieder öffnen, daher wird dieser Chat in einer neuen Unterhaltung fortgesetzt, die die früheren Nachrichten enthält.",
+      "signInFirst": "Zuerst anmelden.",
+      "signInThenRunCommand": "Anmelden und anschließend /{{command}} erneut ausführen.",
+      "signInThenSend": "Anmelden und anschließend die Nachricht erneut senden.",
+      "startNewChat": "Zum Fortfahren einen neuen Chat starten.",
+      "startTimedOut": "{{agent}} hat zu lange zum Starten gebraucht (keine Antwort auf {{method}} nach {{seconds}}s).",
+      "startTimedOutKeepsHappening": "Wenn dies wiederholt auftritt, ist der Computer, auf dem dieser Chat läuft, möglicherweise überlastet.",
+      "stopRefused": "{{agent}} wurde nicht gestoppt.",
+      "stopRefusedQuoted": "{{agent}} wurde nicht gestoppt: {{detail}}.",
+      "terminalAgentHoldsChat": "Dieser Chat ist noch in einem Terminal-Agenten geöffnet.",
+      "theAgent": "Der Agent",
+      "thenSendAgain": "Anschließend die Nachricht erneut senden.",
+      "unconfirmed": "Es konnte nicht bestätigt werden, ob dies gesendet wurde. Es wurde nicht erneut gesendet.",
+      "usageLimitReached": "{{agent}} hat das Nutzungslimit erreicht.",
+      "usageLimitReachedNamed": "{{agent}} hat das Limit erreicht ({{window}}).",
+      "usageLimitResetsAt": "Nächste Zurücksetzung: {{when}}.",
+      "usageLimitSendAfterReset": "Nach dem Zurücksetzen eine Nachricht senden, um fortzufahren.",
+      "usageLimitWindowCredits": "Zusätzliche Nutzung",
+      "usageLimitWindowSession": "Sitzung",
+      "usageLimitWindowWeekly": "Wöchentliche Nutzung",
+      "usageLimitWindowWeeklyModel": "Wöchentliche Modellnutzung",
+      "waitForBackgroundTasks": "Warten, bis die Hintergrundaufgaben abgeschlossen sind.",
+      "waitForStart": "Warten, bis der Agent vollständig gestartet ist.",
+      "writeFailed": "Orca konnte diese Nachricht nicht an den Agenten übergeben, daher wurde sie nicht gesendet."
+    },
+    "smartKeys": {
+      "always": "Immer",
+      "answer": "Antworten",
+      "background": "Hintergrund",
+      "cancel": "Abbrechen",
+      "confirm": "Bestätigen",
+      "edit": "Bearbeiten",
+      "history": "Verlauf",
+      "keyLabel": "{{word}}, sendet {{combo}}",
+      "mode": "Modus",
+      "no": "Nein",
+      "queue": "Einreihen",
+      "reject": "Ablehnen",
+      "rewind": "Zurücksetzen",
+      "sendNow": "Jetzt senden",
+      "skip": "Überspringen",
+      "stop": "Stoppen",
+      "yes": "Ja"
+    },
+    "terminalChatContinuation": {
+      "busy": "Ein anderer Chat oder ein anderes Terminal wird geöffnet. Warte kurz und versuche es dann erneut.",
+      "continueInChat": "Im Chat fortsetzen",
+      "failed": "Fortsetzen im Chat nicht möglich. {{detail}}",
+      "failedAfterClose": "Fortsetzen im Chat nicht möglich. {{detail}} Die Unterhaltung findest du im Agentenverlauf.",
+      "otherJob": "In diesem Terminal läuft {{process}}. Beende es und setze dann im Chat fort.",
+      "terminalChanged": "Dieses Terminal hat sich geändert, während Orca es geprüft hat. Versuche es erneut.",
+      "tryAgain": "Versuche es erneut.",
+      "unavailable": "{{agent}}-Chats sind auf diesem Computer nicht verfügbar.",
+      "uncheckable": "Orca konnte nicht prüfen, was in diesem Terminal läuft. Versuche es erneut.",
+      "unconfirmed": "Orca konnte nicht bestätigen, dass der Chat geöffnet wurde. Prüfe deine Tabs, bevor du es erneut versuchst."
+    },
+    "terminalTabAgent": {
+      "browser": "Browser",
+      "chat": "Chat",
+      "file": "Datei",
+      "markdown": "Markdown",
+      "newBrowser": "Neuer Browser",
+      "terminal": "Terminal"
+    },
+    "terminalViewportResubscribe": {
+      "fitFailed": "Terminal konnte nicht an diesen Bildschirm angepasst werden"
+    },
+    "writeNotice": {
+      "agentRefused": "Der Agent hat dies abgelehnt.",
+      "agentStarting": "Der Agent wird noch gestartet.",
+      "agentStillWorking": "Der Agent arbeitet noch.",
+      "answerFirst": "Zuerst die Frage oder Genehmigungsanfrage beantworten.",
+      "attachmentExpired": "Dieser Anhang ist abgelaufen.",
+      "backgroundTasksRunning": "Es laufen noch Hintergrundaufgaben.",
+      "cancelNotSaved": "Diese Frage oder Genehmigungsanfrage konnte nicht abgebrochen werden.",
+      "cannotRunHere": "Orca kann diesen Agenten hier nicht in einem Chat ausführen.",
+      "capacity": "Orca hat auf dem Computer, auf dem dieser Chat läuft, ein Anfragelimit erreicht. Orca dort aktualisieren und anschließend erneut versuchen.",
+      "chatNotFound": "Orca kann diesen Chat nicht finden.",
+      "chatSavedByNewerOrca": "Dieser Chat wurde mit einer neueren Orca-Version gespeichert.",
+      "clearAfterAnswer": "Die Frage oder Genehmigungsanfrage des Agenten beantworten und anschließend /clear ausführen.",
+      "clearAfterRetry": "Die vorherige Nachricht erneut senden und anschließend /clear ausführen.",
+      "clearAfterSending": "Die vorherige Nachricht wird noch gesendet. Nach dem Senden /clear ausführen.",
+      "clearUnfinished": "Der letzte /clear-Befehl wurde nicht abgeschlossen.",
+      "commandRunning": "Ein /compact- oder /clear-Befehl wird noch ausgeführt.",
+      "compactAfterAnswer": "Die Frage oder Genehmigungsanfrage des Agenten beantworten und anschließend /compact ausführen.",
+      "compactAfterRetry": "Die vorherige Nachricht erneut senden und anschließend /compact ausführen.",
+      "compactAfterSending": "Die vorherige Nachricht wird noch gesendet. Nach dem Senden /compact ausführen.",
+      "continuationSuperseded": "Dieser Chat wurde inzwischen fortgesetzt. Vor dem Fortfahren die neuesten Nachrichten prüfen.",
+      "conversationCleared": "Diese Unterhaltung wurde geleert.",
+      "diskFull": "Der Datenträger auf dem Computer, auf dem dieser Chat läuft, ist voll.",
+      "freeDiskSpace": "Gib auf diesem Datenträger Speicherplatz frei und versuche es dann erneut.",
+      "goalsDisabled": "Ziele sind in der Konfiguration dieses Agenten deaktiviert, daher wurde das Ziel nicht geändert.",
+      "goalsUnsupported": "Dieser Agent unterstützt keine Ziele.",
+      "historyUnavailable": "Orca konnte den Verlauf dieses Chats gerade nicht öffnen.",
+      "historyUnreadable": "Orca konnte den gespeicherten Verlauf dieses Chats nicht lesen.",
+      "historyUnusable": "Dieser Chat konnte nicht geladen werden.",
+      "hostReconciling": "Orca prüft diesen Chat nach dem Neustart noch.",
+      "mailOwnerUnconfirmed": "Orca konnte nicht bestätigen, dass diese Nachricht weiterhin für diesen Chat bestimmt ist.",
+      "messageNotSaved": "Die Nachricht konnte nicht gespeichert werden.",
+      "messageTooLarge": "Sie überschreitet das Limit von 256 KB pro Nachricht.",
+      "messagesUnsettled": "Eine zuvor gesendete Nachricht ist noch nicht bestätigt.",
+      "notAvailable": "Dies ist in diesem Chat nicht verfügbar.",
+      "notDoneAnswer": "Die Antwort wurde nicht gesendet.",
+      "notDoneCommand": "Der Befehl wurde nicht ausgeführt.",
+      "notDoneGoalChangeIncomplete": "Die Änderung des Ziels konnte nicht abgeschlossen werden. Den Chat prüfen.",
+      "notDoneOption": "Die Einstellung wurde nicht geändert.",
+      "notDoneQueuedEdit": "Die Änderung wurde nicht gespeichert.",
+      "notDoneReadHistory": "Der Verlauf dieses Chats konnte nicht geladen werden.",
+      "notDoneSend": "Die Nachricht wurde nicht gesendet.",
+      "notDoneStop": "Der Agent wurde nicht gestoppt.",
+      "notDoneStopTask": "Die Hintergrundaufgabe wurde nicht gestoppt.",
+      "notDoneStopTasks": "Die Hintergrundaufgaben wurden nicht gestoppt.",
+      "openCurrentConversation": "Zum Fortfahren die aktuelle Unterhaltung öffnen.",
+      "optionRejected": "Der Agent hat diese Einstellung nicht angenommen.",
+      "outcomeUnknown": "Orca konnte das Ergebnis nicht bestätigen. Den Chat prüfen.",
+      "ownerUnproven": "Der vorherige Agent in diesem Chat läuft möglicherweise noch.",
+      "pendingWork": "Diesen Befehl erst verwenden, wenn alle ausstehenden Aufgaben abgeschlossen und alle Nachrichten verarbeitet sind.",
+      "promptPending": "Der Agent wartet auf eine Antwort auf eine Frage oder Genehmigungsanfrage.",
+      "questionChanged": "Diese Frage wurde bereits beantwortet oder hat sich geändert.",
+      "queueTooLarge": "In der Warteschlange befindet sich zu viel Text.",
+      "quitTerminalAgent": "Diesen Agenten beenden, um den Chat hier fortzusetzen.",
+      "reattachFile": "Den Anhang entfernen und erneut anhängen.",
+      "reattachFiles": "Die Anhänge entfernen und erneut anhängen.",
+      "recordFailed": "Orca konnte dies nicht im Chatverlauf speichern.",
+      "recordUnreadable": "Orca konnte den gespeicherten Zustand dieses Chats nicht lesen.",
+      "reopenChat": "Den Chat erneut öffnen, um dies nochmals zu prüfen.",
+      "requestLimit": "Orca hat ein Anfragelimit erreicht.",
+      "restartFailed": "Der Agent konnte nicht neu gestartet werden.",
+      "runClearWhenDone": "Nach Abschluss /clear ausführen.",
+      "runCompactWhenDone": "Nach Abschluss /compact ausführen.",
+      "savedByNewerOrca": "Die Chats wurden mit einer neueren Orca-Version gespeichert.",
+      "savedInOtherFolder": "Diese Unterhaltung wurde in einem anderen Ordner gespeichert.",
+      "sendOutcomeLost": "Orca konnte nicht bestätigen, dass die Nachricht den Agenten erreicht hat. Den Chat prüfen und die Nachricht bei Bedarf erneut senden.",
+      "settleEarlierMessage": "Warten, bis die vorherige Nachricht übermittelt wurde, oder sie erneut senden.",
+      "shortenMessage": "Die Nachricht kürzen oder aufteilen und anschließend erneut senden.",
+      "shrinkQueue": "Eine Nachricht aus der Warteschlange löschen oder warten, bis eine Nachricht übermittelt wurde, und anschließend erneut versuchen.",
+      "startNewChat": "Zum Fortfahren einen neuen Chat starten.",
+      "terminalAgentHoldsChat": "Dieser Chat ist noch in einem Terminal-Agenten geöffnet.",
+      "tryAgain": "Erneut versuchen.",
+      "tryAgainComposerSend": "Erneut senden.",
+      "turnActive": "Der Agent antwortet noch.",
+      "unreachable": "Orca konnte den Agenten nicht erreichen.",
+      "unsupported": "Hierfür ist eine neuere Orca-Version auf dem Computer erforderlich, auf dem dieser Chat läuft. Orca dort aktualisieren und anschließend erneut versuchen.",
+      "updateOrcaToKeepUsing": "Orca aktualisieren, um sie weiter zu verwenden.",
+      "updateOrcaToOpenChat": "Orca aktualisieren, um ihn zu öffnen.",
+      "waitForBackgroundTasks": "Warten, bis die Hintergrundaufgaben abgeschlossen sind.",
+      "waitForCommand": "Warten, bis /compact oder /clear abgeschlossen ist.",
+      "waitForStart": "Warten, bis der Agent vollständig gestartet ist.",
+      "waitForTurn": "Warten, bis der Agent fertig geantwortet hat, oder ihn stoppen.",
+      "waitMoment": "Einen Moment warten."
+    }
+  },
+  "settings": {
+    "appearance": {
+      "language": {
+        "footer": "Berechtigungsanfragen verwenden die Gerätesprache.",
+        "heading": "Sprache",
+        "systemWithCurrent": "System ({{language}})"
+      },
+      "theme": {
+        "dark": "Dunkel",
+        "heading": "Design",
+        "light": "Hell",
+        "system": "System"
+      }
+    },
+    "menuItems": {
+      "about": "Über Orca",
+      "appearance": "Darstellung",
+      "notifications": "Benachrichtigungen",
+      "terminal": "Terminal"
+    }
+  },
+  "sidebar": {
+    "cardSlot": {
+      "working": "In Arbeit"
+    }
+  },
+  "tasks": {
+    "hostedMerge": {
+      "confirmGitHubMerge": "PR #{{number}} zusammenführen?",
+      "confirmGitHubRebase": "PR #{{number}} mit Rebase zusammenführen?",
+      "confirmGitHubSquash": "PR #{{number}} mit Squash zusammenführen?",
+      "confirmGitLabMerge": "Merge Request #{{number}} zusammenführen?",
+      "confirmGitLabRebase": "Merge Request #{{number}} mit Rebase zusammenführen?",
+      "confirmGitLabSquash": "Merge Request #{{number}} mit Squash zusammenführen?"
+    },
+    "reviewerLinear": {
+      "issues": "Issues",
+      "unassigned": "Nicht zugewiesen"
+    },
+    "worktreeCreateRetry": {
+      "createFailed": "Arbeitsbereich konnte nicht erstellt werden.",
+      "hostBusy": "Dieser Host ist ausgelastet. Versuche es gleich erneut."
+    }
+  },
+  "terminal": {
+    "keyDefinitions": {
+      "accessoryArrowDown": "Pfeil nach unten",
+      "accessoryArrowLeft": "Pfeil nach links",
+      "accessoryArrowRight": "Pfeil nach rechts",
+      "accessoryArrowUp": "Pfeil nach oben",
+      "arrowDown": "Pfeil nach unten",
+      "arrowLeft": "Pfeil nach links",
+      "arrowRight": "Pfeil nach rechts",
+      "arrowUp": "Pfeil nach oben",
+      "clearLineBeforeCursor": "Bis zum Zeilenanfang löschen",
+      "clearScreen": "Bildschirm leeren",
+      "deleteWordBackward": "Vorheriges Wort löschen",
+      "endOfLine": "Zeilenende",
+      "forwardDelete": "Vorwärts löschen",
+      "interruptTerminal": "Terminal unterbrechen",
+      "reverseSearch": "Rückwärtssuche",
+      "sendEof": "EOF senden",
+      "startOfLine": "Zeilenanfang",
+      "suspendProcess": "Prozess anhalten"
+    }
+  },
+  "workspace": {
+    "activity": {
+      "permission": "Genehmigung erforderlich"
+    }
+  },
+  "worktree": {
+    "agentRowDisplay": {
+      "blocked": "Blockiert",
+      "days_one": "{{count}} T.",
+      "days_other": "{{count}} T.",
+      "done": "Erledigt",
+      "failed": "Fehlgeschlagen",
+      "hours_one": "{{count}} Std.",
+      "hours_other": "{{count}} Std.",
+      "idle": "Inaktiv",
+      "interrupted": "Unterbrochen",
+      "justNow": "gerade eben",
+      "minutes_one": "{{count}} Min.",
+      "minutes_other": "{{count}} Min.",
+      "monitoring": "Hintergrundaufgaben werden überwacht",
+      "permission": "Aufmerksamkeit erforderlich",
+      "stopping": "Wird gestoppt…",
+      "unconfirmed": "Bestätigung nicht möglich",
+      "unverifiable": "Keine aktuelle Meldung",
+      "waiting": "Wartet auf Eingabe",
+      "working": "In Arbeit"
+    },
+    "workspaceListSections": {
+      "all": "Alle",
+      "closed": "Geschlossen",
+      "done": "Erledigt",
+      "inProgress": "In Bearbeitung",
+      "inReview": "Im Review",
+      "pinned": "Angeheftet"
+    },
+    "workspaceStatus": {
+      "done": "Fertig",
+      "inProgress": "In Bearbeitung",
+      "inReview": "In Prüfung",
+      "todo": "Zu erledigen"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  modelVersion: '5.0.0',
+  description: 'Unofficial Orca HarmonyOS client',
+  license: 'MIT',
+  dependencies: {},
+  devDependencies: {}
+}

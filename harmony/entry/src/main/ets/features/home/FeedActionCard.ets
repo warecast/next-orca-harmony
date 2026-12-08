@@ -1,0 +1,756 @@
+import { LengthMetrics } from '@kit.ArkUI';
+import {
+  FeedItemModel,
+  FEED_BOT_SNOOZE_OPTION_ID
+} from '../../application/feed-action-service';
+import { t } from '../../i18n/harmony-i18n';
+import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { HomeRow } from '../../mobile/orca-mobile';
+import {
+  FeedCardActionStrip,
+  FeedQuickActionOption
+} from '../../platform/contracts';
+import { systemKits } from '../../platform/system-kits-facade';
+import { buildI18nParams } from '../../state/SettingsState';
+import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
+import { OrcaIcons } from '../../ui/OrcaIcons';
+import {
+  normalizeOrcaLiveState,
+  OrcaActivityPill
+} from '../../ui/OrcaStatusIndicator';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
+import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+
+export const FEED_SUBMIT_MULTI_OPTION_ID: string = '__submit_multi__';
+export const FEED_CUSTOM_REPLY_OPTION_ID: string = '__custom_reply__';
+
+const EMPTY_HOME_ROW: HomeRow = {
+  title: '',
+  detail: '',
+  workspace: '',
+  pane: ''
+};
+
+const EMPTY_FEED_ITEM: FeedItemModel = {
+  id: '',
+  sourceKind: 'agent',
+  category: 'running',
+  hostId: '',
+  hostName: '',
+  title: '',
+  subtitle: '',
+  detail: '',
+  state: '',
+  stateWord: '',
+  age: '',
+  activityAt: 0,
+  needsYou: 0,
+  unread: false,
+  offline: false,
+  paused: false,
+  workspace: '',
+  pane: '',
+  botId: '',
+  botSession: '',
+  botAgent: '',
+  agentType: '',
+  avatarUri: '',
+  mascot: '',
+  avatarColor: '',
+  avatarText: '',
+  questionMultiSelect: false,
+  row: EMPTY_HOME_ROW,
+  actionStrip: null
+};
+
+@Component
+export struct FeedActionCard {
+  @Prop item: FeedItemModel = EMPTY_FEED_ITEM;
+  @Prop embedded: boolean = false;
+  onOpenBody: () => void = () => {};
+  onSelectOption: (option: FeedQuickActionOption) => void = () => {};
+  onToggleOption: (optionId: string) => void = () => {};
+  onOpenCustomReply: (option: FeedQuickActionOption) => void = () => {};
+
+  private strip(): FeedCardActionStrip | null {
+    return this.item.actionStrip;
+  }
+
+  private hasQuickActions(): boolean {
+    const s = this.strip();
+    if (!s) {
+      return false;
+    }
+    return s.options.length > 0 || s.supportsOtherInput || s.supportsOpenChat || s.busy || s.errorText.length > 0;
+  }
+
+  private isNeedsYou(): boolean {
+    return this.item.category === 'needs-you';
+  }
+
+  private isUnreadCompleted(): boolean {
+    return this.item.category === 'unread';
+  }
+
+  private statusPillLabel(): string {
+    const s = this.strip();
+    if (s) {
+      if (s.kind === 'agent-approval') {
+        return t('home.feed.approval');
+      }
+      if (s.kind === 'agent-question') {
+        return t('home.feed.question');
+      }
+      if (s.kind === 'bot-access-request') {
+        return t('home.feed.access');
+      }
+    }
+    if (this.item.stateWord) {
+      return this.item.stateWord;
+    }
+    if (this.isNeedsYou()) {
+      return t('home.feed.needsYou');
+    }
+    if (this.isUnreadCompleted()) {
+      return t('home.feed.completedUnread');
+    }
+    return t('home.feed.working');
+  }
+
+  private resolvedDotState(): string {
+    if (this.isUnreadCompleted()) {
+      return 'completed';
+    }
+    if (this.item.state) {
+      return this.item.state;
+    }
+    return this.isNeedsYou() ? 'waiting' : 'working';
+  }
+
+  private secondaryPromptText(): string {
+    const s = this.strip();
+    if (!s) {
+      return '';
+    }
+    const p = s.promptText.trim();
+    const d = this.item.detail.trim();
+    if (!p) {
+      return '';
+    }
+    if (!d || (p !== d && !d.includes(p))) {
+      return s.promptText;
+    }
+    return '';
+  }
+
+  private selectedOptionCount(): number {
+    const s = this.strip();
+    if (!s) {
+      return 0;
+    }
+    let count = 0;
+    for (const opt of s.options) {
+      if (opt.selected) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private isBusy(): boolean {
+    return this.strip()?.busy === true;
+  }
+
+  private buildCustomReplyOption(): FeedQuickActionOption {
+    return {
+      id: FEED_CUSTOM_REPLY_OPTION_ID,
+      label: t('home.feed.other'),
+      detail: '',
+      tone: 'neutral',
+      recommended: false,
+      selected: false
+    };
+  }
+
+  private buildSubmitMultiOption(): FeedQuickActionOption {
+    return {
+      id: FEED_SUBMIT_MULTI_OPTION_ID,
+      label: t('home.feed.submit'),
+      detail: '',
+      tone: 'primary',
+      recommended: false,
+      selected: false
+    };
+  }
+
+  private buildOpenChatOption(): FeedQuickActionOption {
+    return {
+      id: 'open-chat',
+      label: this.item.sourceKind === 'agent'
+        ? t('home.harmony.viewChat')
+        : t('home.harmony.openChat'),
+      detail: '',
+      tone: 'primary',
+      recommended: false,
+      selected: false
+    };
+  }
+
+  private isPrimaryOption(opt: FeedQuickActionOption): boolean {
+    return (this.item.questionMultiSelect && opt.selected) || opt.tone === 'primary';
+  }
+
+  private optionPillBg(opt: FeedQuickActionOption): ResourceColor {
+    if (this.isPrimaryOption(opt)) {
+      return $r('app.color.orca_button_primary_bg');
+    }
+    return $r('app.color.orca_button_secondary_bg');
+  }
+
+  private optionPillTextColor(opt: FeedQuickActionOption): ResourceColor {
+    if (this.isPrimaryOption(opt)) {
+      return $r('app.color.orca_button_primary_fg');
+    }
+    if (opt.tone === 'danger') {
+      return $r('app.color.orca_destructive');
+    }
+    return $r('app.color.orca_button_secondary_fg');
+  }
+
+  private optionBorderColor(opt: FeedQuickActionOption): ResourceColor {
+    if (this.item.questionMultiSelect && opt.selected) {
+      return $r('app.color.orca_blue');
+    }
+    if (opt.tone === 'danger') {
+      return $r('app.color.orca_destructive');
+    }
+    if (opt.recommended || opt.tone === 'recommended') {
+      return $r('app.color.orca_blue');
+    }
+    return $r('app.color.orca_border');
+  }
+
+  private accessibilitySummary(): string {
+    const parts: string[] = [this.item.title, this.statusPillLabel()];
+    if (this.item.subtitle) {
+      parts.push(this.item.subtitle);
+    }
+    if (this.item.detail) {
+      parts.push(this.item.detail);
+    }
+    if (this.item.age) {
+      parts.push(this.item.age);
+    }
+    return parts.join(', ');
+  }
+
+  @Builder
+  private leadingAvatar() {
+    if (
+      this.item.sourceKind === 'bot' ||
+      this.item.sourceKind === 'bot-access' ||
+      this.item.botId.length > 0 ||
+      this.item.mascot.length > 0 ||
+      this.item.avatarUri.length > 0
+    ) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        BotAvatarView({
+          avatarUri: this.item.avatarUri || this.item.row.avatarUri || '',
+          mascot: this.item.mascot || this.item.row.mascot || '',
+          avatarColor: this.item.avatarColor || this.item.row.avatarColor || '',
+          avatarText: this.item.avatarText || this.item.row.avatarText || '',
+          avatarSize: 36
+        })
+        Stack({ alignContent: Alignment.Center }) {
+          StatusDot({
+            state: this.resolvedDotState(),
+            dotSize: 8
+          })
+        }
+        .width(14)
+        .height(14)
+        .borderRadius(7)
+        .backgroundColor($r('app.color.orca_card'))
+        .border({ width: 1.5, color: $r('app.color.orca_card') })
+        .translate({ x: 3, y: 3 })
+      }
+      .width(38)
+      .height(38)
+    } else if (this.item.agentType && AGENT_ICONS[this.item.agentType]) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Stack({ alignContent: Alignment.Center }) {
+          Image(AGENT_ICONS[this.item.agentType])
+            .width(22)
+            .height(22)
+        }
+        .width(36)
+        .height(36)
+        .borderRadius(OrcaRadius.SURFACE)
+        .backgroundColor($r('app.color.orca_accent'))
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+
+        Stack({ alignContent: Alignment.Center }) {
+          StatusDot({
+            state: this.resolvedDotState(),
+            dotSize: 8
+          })
+        }
+        .width(14)
+        .height(14)
+        .borderRadius(7)
+        .backgroundColor($r('app.color.orca_card'))
+        .border({ width: 1.5, color: $r('app.color.orca_card') })
+        .translate({ x: 3, y: 3 })
+      }
+      .width(38)
+      .height(38)
+    } else {
+      Stack({ alignContent: Alignment.BottomEnd }) {
+        Stack({ alignContent: Alignment.Center }) {
+          SymbolGlyph(OrcaIcons.AGENT)
+            .fontSize(OrcaIconSize.LG)
+            .fontColor([$r('app.color.orca_blue')])
+        }
+        .width(36)
+        .height(36)
+        .borderRadius(OrcaRadius.SURFACE)
+        .backgroundColor($r('app.color.orca_accent'))
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+
+        Stack({ alignContent: Alignment.Center }) {
+          StatusDot({
+            state: this.resolvedDotState(),
+            dotSize: 8
+          })
+        }
+        .width(14)
+        .height(14)
+        .borderRadius(7)
+        .backgroundColor($r('app.color.orca_card'))
+        .border({ width: 1.5, color: $r('app.color.orca_card') })
+        .translate({ x: 3, y: 3 })
+      }
+      .width(38)
+      .height(38)
+    }
+  }
+
+  @Builder
+  private recommendedBadge(inverted: boolean = false) {
+    Text(t('home.feed.recommended'))
+      .fontSize(10)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_blue'))
+      .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : $r('app.color.orca_card'))
+      .borderRadius(OrcaRadius.PILL)
+      .padding({ left: 7, right: 7, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+  }
+
+  @Builder
+  private optionCapsuleContent(opt: FeedQuickActionOption) {
+    Row({ space: OrcaSpacing.XSM }) {
+      if (this.item.questionMultiSelect && opt.selected) {
+        SymbolGlyph($r('sys.symbol.checkmark'))
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_button_primary_fg')])
+      }
+      Text(opt.label)
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.optionPillTextColor(opt))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+      if (opt.recommended) {
+        this.recommendedBadge(this.isPrimaryOption(opt))
+      }
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  private optionCapsuleButton(opt: FeedQuickActionOption) {
+    if (this.isPrimaryOption(opt)) {
+      Button({ type: ButtonType.Capsule }) {
+        this.optionCapsuleContent(opt)
+      }
+      .constraintSize({ minHeight: 36 })
+      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+      .backgroundColor(this.optionPillBg(opt))
+      .enabled(!this.isBusy())
+      .opacity(this.isBusy() ? 0.6 : 1)
+      .stateEffect(false)
+      .stateStyles({
+        normal: {
+          .opacity(this.isBusy() ? 0.6 : 1)
+        },
+        pressed: {
+          .opacity(this.isBusy() ? 0.6 : 0.88)
+        }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        if (this.item.questionMultiSelect) {
+          this.onToggleOption(opt.id);
+        } else {
+          this.onSelectOption(opt);
+        }
+      })
+    } else {
+      Button({ type: ButtonType.Capsule }) {
+        this.optionCapsuleContent(opt)
+      }
+      .constraintSize({ minHeight: 36 })
+      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+      .backgroundColor(this.optionPillBg(opt))
+      .border({
+        width: 0.6,
+        color: this.optionBorderColor(opt)
+      })
+      .enabled(!this.isBusy())
+      .opacity(this.isBusy() ? 0.6 : 1)
+      .stateEffect(false)
+      .stateStyles({
+        normal: {
+          .backgroundColor($r('app.color.orca_button_secondary_bg'))
+        },
+        pressed: {
+          .backgroundColor($r('app.color.orca_pressed'))
+        }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        if (this.item.questionMultiSelect) {
+          this.onToggleOption(opt.id);
+        } else {
+          this.onSelectOption(opt);
+        }
+      })
+    }
+  }
+
+  @Builder
+  private optionDetailedPill(opt: FeedQuickActionOption) {
+    Row({ space: 10 }) {
+      if (this.item.questionMultiSelect) {
+        Stack({ alignContent: Alignment.Center }) {
+          if (opt.selected) {
+            SymbolGlyph($r('sys.symbol.checkmark'))
+              .fontSize(OrcaIconSize.XS)
+              .fontColor([$r('app.color.orca_button_primary_fg')])
+          }
+        }
+        .width(20)
+        .height(20)
+        .borderRadius(OrcaRadius.TILE)
+        .backgroundColor(opt.selected ? $r('app.color.orca_button_primary_bg') : $r('app.color.orca_card'))
+        .border({
+          width: opt.selected ? 0 : 1,
+          color: $r('app.color.orca_border')
+        })
+      }
+
+      Column({ space: OrcaSpacing.XXS }) {
+        Row({ space: OrcaSpacing.XSM }) {
+          Text(opt.label)
+            .fontSize($r('app.float.orca_buttoncompact_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_button_secondary_fg'))
+            .layoutWeight(1)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          if (opt.recommended) {
+            this.recommendedBadge(false)
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        if (opt.detail.trim().length > 0) {
+          Text(opt.detail)
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      if (!this.item.questionMultiSelect) {
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_muted')])
+      }
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 42 })
+    .padding({ left: OrcaSpacing.LG, right: 14, top: 9, bottom: 9 })
+    .borderRadius(OrcaRadius.PILL)
+    .backgroundColor($r('app.color.orca_button_secondary_bg'))
+    .border({
+      width: (opt.selected || opt.recommended) ? 1 : 0.5,
+      color: (opt.selected || opt.recommended) ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+    })
+    .enabled(!this.isBusy())
+    .opacity(this.isBusy() ? 0.6 : 1)
+    .stateStyles({
+      normal: {
+        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+      },
+      pressed: {
+        .backgroundColor($r('app.color.orca_pressed'))
+      }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+    .onClick(() => {
+      systemKits.haptics.impact('selection');
+      if (this.item.questionMultiSelect) {
+        this.onToggleOption(opt.id);
+      } else {
+        this.onSelectOption(opt);
+      }
+    })
+  }
+
+  @Builder
+  private otherReplyPill() {
+    Button({ type: ButtonType.Capsule }) {
+      Row({ space: 5 }) {
+        SymbolGlyph($r('sys.symbol.square_and_pencil'))
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_button_secondary_fg')])
+        Text(t('home.feed.other'))
+          .fontSize($r('app.float.orca_buttoncompact_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_button_secondary_fg'))
+      }
+      .alignItems(VerticalAlign.Center)
+    }
+    .constraintSize({ minHeight: 36 })
+    .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+    .backgroundColor($r('app.color.orca_button_secondary_bg'))
+    .border({ width: 0.6, color: $r('app.color.orca_border') })
+    .enabled(!this.isBusy())
+    .opacity(this.isBusy() ? 0.6 : 1)
+    .stateEffect(false)
+    .stateStyles({
+      normal: {
+        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+      },
+      pressed: {
+        .backgroundColor($r('app.color.orca_pressed'))
+      }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .onClick(() => {
+      systemKits.haptics.impact('selection');
+      this.onOpenCustomReply(this.buildCustomReplyOption());
+    })
+  }
+
+  @Builder
+  private multiSubmitPill() {
+    Button({ type: ButtonType.Capsule }) {
+      Text(
+        this.selectedOptionCount() > 0
+          ? t('home.feed.submitCount', buildI18nParams('count', this.selectedOptionCount()))
+          : t('home.feed.submit')
+      )
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_button_primary_fg'))
+    }
+    .constraintSize({ minHeight: 36 })
+    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 7, bottom: 7 })
+    .backgroundColor($r('app.color.orca_button_primary_bg'))
+    .enabled(!this.isBusy() && this.selectedOptionCount() > 0)
+    .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 1)
+    .stateEffect(false)
+    .stateStyles({
+      normal: {
+        .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 1)
+      },
+      pressed: {
+        .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 0.88)
+      }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .onClick(() => {
+      systemKits.haptics.impact('medium');
+      this.onSelectOption(this.buildSubmitMultiOption());
+    })
+  }
+
+  @Builder
+  private quickActionPills(s: FeedCardActionStrip | null) {
+    if (s !== null) {
+      Column({ space: OrcaSpacing.SM }) {
+        if (s.busy) {
+          OrcaLoadingBanner({
+            message: t('home.feed.sending'),
+            compact: true,
+            inline: true
+          })
+        }
+
+        if (s.errorText.trim().length > 0) {
+          OrcaInlineBanner({
+            message: s.errorText,
+            tone: 'error',
+            cardRadius: OrcaRadius.SURFACE
+          })
+        }
+
+        if (s.kind === 'running-controls' && s.options.length === 0 && s.supportsOpenChat) {
+          Row() {
+            this.optionCapsuleButton(this.buildOpenChatOption())
+          }
+          .width('100%')
+        } else {
+          Flex({
+            wrap: FlexWrap.Wrap,
+            space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+          }) {
+            ForEach(s.options, (opt: FeedQuickActionOption, idx: number) => {
+              if (opt.detail.trim().length > 0) {
+                this.optionDetailedPill(opt)
+              } else {
+                this.optionCapsuleButton(opt)
+              }
+            }, (opt: FeedQuickActionOption, idx: number) => `strip-opt:${idx}:${opt.id}:${opt.selected ? 1 : 0}:${opt.recommended ? 1 : 0}`)
+
+            if (s.supportsOtherInput) {
+              this.otherReplyPill()
+            }
+            if (this.item.questionMultiSelect && (s.kind === 'agent-question' || s.kind === 'bot-item-options')) {
+              this.multiSubmitPill()
+            }
+            if (s.kind === 'bot-item-options' && s.options.some((o: FeedQuickActionOption) => o.id === FEED_BOT_SNOOZE_OPTION_ID) && s.supportsOpenChat) {
+              this.optionCapsuleButton(this.buildOpenChatOption())
+            }
+          }
+          .width('100%')
+        }
+      }
+      .width('100%')
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XXS, bottom: 14 })
+      .onClick(() => {
+        // Isolated handler: keep quick-action whitespace taps from triggering onOpenBody
+      })
+    }
+  }
+
+  build() {
+    Column() {
+      // Message Body Area - tapping opens/inspects item
+      Column({ space: OrcaSpacing.SM }) {
+        Row({ space: OrcaSpacing.MD }) {
+          this.leadingAvatar()
+
+          Column({ space: 3 }) {
+            Row({ space: OrcaSpacing.XSM }) {
+              Text(this.item.title)
+                .layoutWeight(1)
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .lineHeight($r('app.float.orca_rowtitle_line'))
+                .fontWeight((this.item.unread || this.isNeedsYou()) ? FontWeight.Bold : FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+              OrcaActivityPill({
+                state: this.isNeedsYou()
+                  ? 'needs_you'
+                  : (this.isUnreadCompleted() ? 'completed' : normalizeOrcaLiveState(this.resolvedDotState())),
+                label: this.statusPillLabel(),
+                compact: true
+              })
+
+              if (this.item.age) {
+                Text(this.item.age)
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .lineHeight($r('app.float.orca_meta_line'))
+                  .fontColor($r('app.color.orca_muted'))
+              }
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            if (this.item.subtitle) {
+              Text(this.item.subtitle)
+                .fontSize($r('app.float.orca_meta_size'))
+                .lineHeight($r('app.float.orca_meta_line'))
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .width('100%')
+            }
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        if (this.item.detail.trim().length > 0) {
+          Text(this.item.detail)
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+
+        if (this.secondaryPromptText().length > 0) {
+          Text(this.secondaryPromptText())
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(3)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LG,
+        right: OrcaSpacing.LG,
+        top: 14,
+        bottom: this.hasQuickActions() ? 10 : 14
+      })
+      .alignItems(HorizontalAlign.Start)
+      .stateStyles({
+        normal: {
+          .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+        },
+        pressed: {
+          .backgroundColor($r('app.color.orca_pressed'))
+        }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .accessibilityText(this.accessibilitySummary())
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        this.onOpenBody();
+      })
+
+      // Seamless quick-action pills inside the same continuous rounded card
+      if (this.hasQuickActions() && this.item.actionStrip !== null) {
+        this.quickActionPills(this.item.actionStrip)
+      }
+    }
+    .width('100%')
+    .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+    .borderRadius(this.embedded ? 0 : $r('app.float.orca_radius_card'))
+    .border(this.embedded ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .clip(!this.embedded)
+  }
+}

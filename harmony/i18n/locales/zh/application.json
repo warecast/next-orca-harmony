@@ -1,0 +1,123 @@
+{
+  "application": {
+    "feedAction": {
+      "viewChat": "查看对话",
+      "markRead": "标为已读",
+      "openChat": "打开对话",
+      "pause": "暂停",
+      "approveDone": "批准 / 完成",
+      "snooze1h": "推迟 1 小时",
+      "botAccessRequestTitle": "Bot 访问请求",
+      "botAccessRequestState": "请求访问",
+      "needsYou": "需要处理",
+      "running": "运行中",
+      "completedUnread": "已完成 · 未读",
+      "actionUnavailable": "操作不可用",
+      "approvalExpired": "审批上下文已过期，请刷新",
+      "approvalNotConfirmed": "审批未确认",
+      "questionExpired": "问题上下文已过期，请刷新",
+      "answerNotConfirmed": "回答未确认",
+      "questionUpdated": "问题已更新，请重新查看后再回复",
+      "replyEmpty": "回复内容不能为空"
+    },
+    "workspaceCreate": {
+      "unconfirmed": "工作区创建未确认",
+      "selectValidFolderGroup": "请选择有效的文件夹分组",
+      "selectFolderGroup": "请选择文件夹分组",
+      "folderUnconfirmed": "文件夹工作区创建未确认",
+      "setupTrustChanged": "初始化脚本内容已变更，已跳过自动执行，请在桌面端确认信任",
+      "sessionListPending": "会话列表尚未更新",
+      "launchFailed": "启动 Agent 会话失败",
+      "sessionCreateUnconfirmed": "创建结果未确认",
+      "terminalListPending": "终端会话列表尚未更新"
+    },
+    "hostConnection": {
+      "requestRefused": "请求被拒绝",
+      "requestFailed": "请求失败",
+      "notConnected": "电脑尚未连接",
+      "invalidWsUrl": "地址必须以 ws:// 或 wss:// 开头",
+      "upgradeHarmony": "请升级 HarmonyOS 客户端",
+      "upgradeDesktop": "请升级 Orca 桌面端",
+      "saveCredentialsFailed": "保存电脑凭据失败 ({{code}})：{{message}}",
+      "protocolIncompatible": "桌面与客户端协议不兼容",
+      "connectFailed": "无法通过局域网或 Orca Relay 连接桌面",
+      "pairedElsewhere": "配对已由其他路径完成"
+    },
+    "agentCatalog": {
+      "terminal": "终端",
+      "readWorkspacesFailed": "读取工作区列表失败"
+    },
+    "chatTranscript": {
+      "conversationMismatch": "对话标识不一致",
+      "missingHistory": "电脑未返回对话记录",
+      "startedTask": "已启动任务",
+      "task": "任务",
+      "createdAutomation": "已创建自动化",
+      "updatedAutomation": "已更新自动化",
+      "addedTool": "已添加工具：{{toolName}}",
+      "waitEnded": "等待结束：{{name}}",
+      "runFailed": "{{autoName}} 未能启动运行",
+      "itemUpdate": "事项更新",
+      "notConnected": "当时未连接",
+      "subagent": "子智能体",
+      "backgroundTask": "后台任务",
+      "image": "图片",
+      "agent": "智能体",
+      "worker": "工作节点",
+      "you": "你",
+      "anotherChat": "其他对话",
+      "anotherAgent": "其他智能体",
+      "homeChat": "主对话",
+      "item": "事项",
+      "addedItem": "已添加 {{item}}",
+      "youMovedItem": "你将 {{item}} 移至 {{status}}",
+      "actorMovedItem": "{{actor}} 将 {{item}} 移至 {{status}}",
+      "movedItem": "已将 {{item}} 移至 {{status}}",
+      "updatedItem": "已更新 {{item}}",
+      "commentedItem": "评论了 {{item}}",
+      "linkedItem": "已关联事项到 {{item}}"
+    },
+    "bots": {
+      "tidyMemory": "整理记忆",
+      "cadenceWeekly": "每周一次",
+      "cadenceNightly": "每晚凌晨 2 点后"
+    },
+    "tasks": {
+      "loadGithubFailed": "加载 GitHub 任务失败",
+      "loadGitlabFailed": "加载 GitLab 任务失败",
+      "reposFailed": "{{failed}}/{{total}} 个仓库加载失败",
+      "showingTextMatches": "显示文本匹配结果",
+      "workspaceCreateUnconfirmed": "从任务创建工作区未确认"
+    },
+    "workspaceTools": {
+      "desktopRefused": "桌面拒绝了请求",
+      "invalidReply": "桌面返回了无法识别的响应",
+      "requestNotAccepted": "桌面未接受请求",
+      "newNoteTitle": "新建笔记"
+    },
+    "sessionOptions": {
+      "tuiOnly": "该 Agent 仅支持 TUI 模式",
+      "createUnconfirmed": "创建结果未确认",
+      "clearFailed": "无法清屏终端",
+      "invalidQuickCommand": "无效的快捷命令",
+      "invalidQuickCommandsReply": "快捷命令响应无效",
+      "workspacePathUnavailable": "工作区路径不可用",
+      "invalidHistoryReply": "历史会话响应无效",
+      "closeRefused": "关闭被拒绝",
+      "editQuickCommandFirst": "运行前请先编辑该快捷命令",
+      "missingCreatedTab": "缺少新建标签页信息",
+      "terminalInputUnconfirmed": "终端已创建，但输入未确认",
+      "openInOwningWorkspace": "请在所属工作区中打开该对话",
+      "unknownError": "未知错误"
+    },
+    "terminal": {
+      "streamEnded": "终端流已结束，请重新打开会话",
+      "readFailed": "终端读取失败",
+      "initTimeout": "终端视图初始化超时，请点击刷新重试",
+      "inputUnconfirmed": "终端输入未确认",
+      "renderFailed": "终端渲染失败：{{message}}",
+      "unknownError": "未知错误",
+      "renderCrashed": "终端渲染进程多次异常退出，请重新打开会话"
+    }
+  }
+}

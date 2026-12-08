@@ -1,0 +1,113 @@
+{
+  "settings": {
+    "harmony": {
+      "menu": {
+        "network": "Network",
+        "general": "General",
+        "securityAndDiagnostics": "Security & Diagnostics",
+        "about": "About",
+        "tailscaleConnected": "Connected",
+        "tailscaleNotConnected": "Not connected",
+        "tailscaleSubtitle": "Sign in once to reach all computers on your Tailnet",
+        "notificationsTitle": "Notifications & Live View",
+        "notificationsSubtitle": "Push alerts, HarmonyOS Live View & system settings",
+        "on": "On",
+        "off": "Off",
+        "securityTitle": "Security & Biometrics",
+        "securitySubtitle": "Require biometric/PIN before sensitive actions",
+        "diagnosticsTitle": "Diagnostics",
+        "diagnosticsSubtitle": "Inspect connections, capabilities & export report"
+      },
+      "appearance": {
+        "displayAndLanguage": "Display & Language"
+      },
+      "notifications": {
+        "systemPermissions": "System Settings",
+        "enableNotifications": "Enable Notifications",
+        "localAlertsDesc": "Receive local alerts for task completions and approvals",
+        "enabled": "Notifications enabled",
+        "disabled": "Notifications disabled",
+        "systemTitle": "System Notification Settings",
+        "systemSubtitle": "Manage banners, sounds and lock-screen alerts",
+        "deliveryRules": "Delivery Rules",
+        "onlyDesktopAway": "Only when desktop is away",
+        "onlyDesktopAwayDesc": "Mute mobile alerts while you are active on desktop",
+        "onlyNeedsInput": "Only when agent needs input",
+        "onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
+        "muteViewing": "Mute while viewing conversation",
+        "muteViewingDesc": "Suppress banners for the session currently open on screen",
+        "sound": "Notification sound",
+        "soundDesc": "Deliver quietly without alert sound when disabled",
+        "pushAndLive": "Push & Live Updates",
+        "registered": "Registered",
+        "localOnly": "Local Only (Unregistered)",
+        "liveViewTitle": "Live View",
+        "liveViewDescAvailable": "Show active & approval status in HarmonyOS Live View",
+        "liveViewDescUnavailable": "System Live View entitlement unavailable; in-app live status strip still updates",
+        "liveViewEnabled": "Live View enabled",
+        "liveViewDisabled": "Live View disabled",
+        "liveViewCapability": "Live View Capability",
+        "supported": "Supported",
+        "unavailable": "Unavailable"
+      },
+      "security": {
+        "title": "Security & Biometrics",
+        "unavailable": "Biometric service unavailable",
+        "supportedMethods": "Supported: {{methods}}",
+        "enableTitle": "Enable Biometric Protection",
+        "enableReason": "Verify identity to enable protection",
+        "authSection": "Authentication",
+        "biometricGuard": "Biometric Guard for Sensitive Actions",
+        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing computers or sensitive actions",
+        "encryptionSection": "Encryption & Credentials",
+        "e2eeStorage": "E2EE & Credential Storage",
+        "e2eeStorageDesc": "All host tokens are encrypted with HarmonyOS HUKS (AES-256-GCM), and all host traffic uses X25519 + AES-256-GCM end-to-end encryption."
+      },
+      "terminal": {
+        "layoutAuto": "Auto",
+        "layoutHorizontal": "Horizontal",
+        "layoutVertical": "Vertical",
+        "typography": "Typography",
+        "fontSize": "Font size {{size}}",
+        "fontFamily": "Font family",
+        "splitLayout": "Split layout",
+        "behavior": "Behavior & Feedback",
+        "keepScreenAwake": "Keep screen awake",
+        "haptics": "Haptic feedback",
+        "visibleKeys": "Visible Terminal Keys"
+      },
+      "diagnostics": {
+        "title": "Diagnostics",
+        "clientRuntime": "Client Runtime",
+        "appVersion": "App Version",
+        "protocolAndBaseline": "Protocol & Baseline",
+        "pairedComputers": "Paired Computers",
+        "noPairedComputers": "No paired computers",
+        "mode": "Mode",
+        "troubleshootingTitle": "Tailscale / Relay Troubleshooting",
+        "troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
+        "shareReport": "Share Report",
+        "exporting": "Exporting…",
+        "exportPdf": "Export PDF"
+      },
+      "tailscale": {
+        "subtitle": "Global Tailnet connection",
+        "embeddedTitle": "Embedded Tailscale",
+        "multiDeviceTitle": "Multi-Device & Pairing",
+        "multiDeviceHeadline": "Sign in once for all Tailnet hosts",
+        "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca computer on your Tailnet—even before pairing a new host.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new computer."
+      },
+      "about": {
+        "appName": "Next Orca",
+        "version": "Version {{version}}",
+        "summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
+        "baseline": "Baseline {{baseline}}",
+        "replayOnboarding": "Replay Onboarding",
+        "versionDetails": "Version Details",
+        "versionLabel": "Version",
+        "sdkLabel": "HarmonyOS SDK",
+        "mobileProtocol": "Mobile Protocol"
+      }
+    }
+  }
+}

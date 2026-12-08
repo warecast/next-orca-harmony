@@ -1,0 +1,503 @@
+import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { display, KeyboardAvoidMode, window } from '@kit.ArkUI';
+import { computeBreakpoint } from '../navigation/Routes';
+import { notificationRoutes } from '../notifications/notification-route';
+import { systemKits } from '../platform/system-kits-facade';
+import {
+  setWindowBreakpointStorage,
+  setWindowStorageBoolean,
+  setWindowStorageNumber,
+  setWindowStorageString,
+  WINDOW_STORAGE_KEYS
+} from '../state/WindowStorageKeys';
+import { embeddedTailscaleBridge } from '../tailscale/embedded-tailscale-bridge';
+import { embeddedTailscaleService } from '../tailscale/embedded-tailscale-service';
+import { appLifecycleBus, networkMonitor } from '../transport/network-monitor';
+import { registerTailscaleBridge } from '../transport/tailscale-bridge';
+
+const CONTINUE_VERSION = 1;
+const KEY_CONTINUE_VERSION = 'orca_continue_version';
+const KEY_CONTINUE_TAB = 'orca_continue_tab';
+const KEY_CONTINUE_HOST_ID = 'orca_continue_host_id';
+const KEY_CONTINUE_WORKTREE_ID = 'orca_continue_worktree_id';
+const KEY_CONTINUE_PANE_KEY = 'orca_continue_pane_key';
+
+interface FormRouterPayload {
+  source?: string;
+  targetTab?: string;
+  targetUri?: string;
+  hostId?: string;
+  worktreeId?: string;
+  paneKey?: string;
+}
+
+export default class EntryAbility extends UIAbility {
+  private mainWin: window.Window | null = null;
+  private currentColorMode: ConfigurationConstant.ColorMode = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+  private currentSystemLanguage: string = '';
+  private foldListenerRegistered: boolean = false;
+  private deferredServicesStarted: boolean = false;
+  private deferredServicesTimer: number = -1;
+  private readonly foldStatusHandler = (status: display.FoldStatus): void => {
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, status);
+  };
+  private readonly avoidAreaHandler = (data: window.AvoidAreaOptions): void => {
+    if (!this.mainWin) {
+      return;
+    }
+    if (data.type === window.AvoidAreaType.TYPE_SYSTEM) {
+      setWindowStorageNumber(
+        WINDOW_STORAGE_KEYS.STATUS_BAR_HEIGHT_VP,
+        this.pxToVp(this.mainWin, data.area.topRect.height)
+      );
+    } else if (data.type === window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR) {
+      setWindowStorageNumber(
+        WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP,
+        this.pxToVp(this.mainWin, data.area.bottomRect.height)
+      );
+    } else if (data.type === window.AvoidAreaType.TYPE_CUTOUT) {
+      setWindowStorageNumber(
+        WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP,
+        this.pxToVp(this.mainWin, data.area.leftRect.width)
+      );
+      setWindowStorageNumber(
+        WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP,
+        this.pxToVp(this.mainWin, data.area.rightRect.width)
+      );
+    }
+  };
+  private readonly windowSizeHandler = (size: window.Size): void => {
+    if (!this.mainWin) {
+      return;
+    }
+    const widthVp = this.pxToVp(this.mainWin, size.width);
+    const heightVp = this.pxToVp(this.mainWin, size.height);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
+    setWindowBreakpointStorage(computeBreakpoint(widthVp));
+    this.syncKeyboardAvoidMode(this.mainWin);
+  };
+
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    this.currentColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+    this.currentSystemLanguage = (this.context.config?.language ?? '').trim();
+    setWindowStorageBoolean(
+      WINDOW_STORAGE_KEYS.IS_DARK_MODE,
+      this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+    );
+    void systemKits.init(this.context).then(() => {
+      const updatedMode = this.context.config?.colorMode ?? this.currentColorMode;
+      if (updatedMode !== this.currentColorMode) {
+        this.currentColorMode = updatedMode;
+        setWindowStorageBoolean(
+          WINDOW_STORAGE_KEYS.IS_DARK_MODE,
+          this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+        );
+        this.applySystemBarAppearance();
+      }
+    }).catch(() => {});
+    if (launchParam.launchReason === AbilityConstant.LaunchReason.CONTINUATION) {
+      this.restoreContinuation(want);
+      return;
+    }
+    this.handleIncomingWant(want);
+  }
+
+  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    if (launchParam.launchReason === AbilityConstant.LaunchReason.CONTINUATION) {
+      this.restoreContinuation(want);
+      return;
+    }
+    this.handleIncomingWant(want);
+  }
+
+  onContinue(wantParam: Record<string, Object>): AbilityConstant.OnContinueResult {
+    try {
+      const state = systemKits.getContinuationState();
+      wantParam[KEY_CONTINUE_VERSION] = CONTINUE_VERSION;
+      wantParam[KEY_CONTINUE_TAB] = state.activeTab || 'feed';
+      wantParam[KEY_CONTINUE_HOST_ID] = state.hostId || '';
+      wantParam[KEY_CONTINUE_WORKTREE_ID] = state.worktreeId || '';
+      wantParam[KEY_CONTINUE_PANE_KEY] = state.paneKey || '';
+      return AbilityConstant.OnContinueResult.AGREE;
+    } catch {
+      return AbilityConstant.OnContinueResult.REJECT;
+    }
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    if (newConfig.colorMode !== undefined) {
+      this.currentColorMode = newConfig.colorMode;
+      setWindowStorageBoolean(
+        WINDOW_STORAGE_KEYS.IS_DARK_MODE,
+        this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+      );
+      this.applySystemBarAppearance();
+    }
+    if (typeof newConfig.language === 'string') {
+      const lang = newConfig.language.trim();
+      if (lang.length > 0 && lang !== this.currentSystemLanguage) {
+        this.currentSystemLanguage = lang;
+        void systemKits.handleSystemLanguageChange(lang);
+      }
+    }
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.STATUS_BAR_HEIGHT_VP, 0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP, 0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP, 0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP, 0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, 0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, 0);
+    setWindowBreakpointStorage('sm');
+    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FOLDABLE, false);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, 0);
+    this.syncFoldableState();
+    windowStage.getMainWindow().then((mainWindow: window.Window) => {
+      this.mainWin = mainWindow;
+      systemKits.attachWindow(mainWindow);
+      void mainWindow.setWindowLayoutFullScreen(true).then(() => {
+        this.syncAvoidAreas(mainWindow);
+        this.syncWindowMetrics(mainWindow);
+      }).catch(() => {});
+      this.applySystemBarAppearance();
+      this.syncAvoidAreas(mainWindow);
+      this.syncWindowMetrics(mainWindow);
+      try {
+        mainWindow.on('avoidAreaChange', this.avoidAreaHandler);
+      } catch {
+        // Ignore if avoidAreaChange listener registration fails
+      }
+      try {
+        mainWindow.on('windowSizeChange', this.windowSizeHandler);
+      } catch {
+        // Ignore if windowSizeChange listener registration fails
+      }
+    }).catch(() => {});
+    try {
+      windowStage.loadContent('pages/Index', () => {
+        if (this.mainWin) {
+          this.syncAvoidAreas(this.mainWin);
+          this.syncWindowMetrics(this.mainWin);
+          this.syncKeyboardAvoidMode(this.mainWin);
+        }
+        this.scheduleDeferredServices();
+      });
+    } catch {
+      this.scheduleDeferredServices();
+    }
+  }
+
+  private scheduleDeferredServices(): void {
+    if (this.deferredServicesStarted || this.deferredServicesTimer !== -1) {
+      return;
+    }
+    this.deferredServicesTimer = setTimeout(() => {
+      this.deferredServicesTimer = -1;
+      if (this.deferredServicesStarted) {
+        return;
+      }
+      this.deferredServicesStarted = true;
+      embeddedTailscaleService.init(this.context);
+      registerTailscaleBridge(embeddedTailscaleBridge);
+      networkMonitor.start();
+    }, 0);
+  }
+
+  private pxToVp(win: window.Window, pxValue: number): number {
+    if (pxValue <= 0) {
+      return 0;
+    }
+    try {
+      return win.getUIContext().px2vp(pxValue);
+    } catch {
+      try {
+        const density = display.getDefaultDisplaySync().densityPixels;
+        return density > 0 ? pxValue / density : pxValue / 3;
+      } catch {
+        return pxValue / 3;
+      }
+    }
+  }
+
+  private syncKeyboardAvoidMode(win: window.Window): void {
+    try {
+      win.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
+    } catch {
+      // Ignore if UI context is not ready or keyboard avoid mode is unavailable
+    }
+  }
+
+  private syncAvoidAreas(win: window.Window): void {
+    try {
+      const sysArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+      setWindowStorageNumber(WINDOW_STORAGE_KEYS.STATUS_BAR_HEIGHT_VP, this.pxToVp(win, sysArea.topRect.height));
+    } catch {
+      // Ignore if TYPE_SYSTEM avoid area is unavailable
+    }
+    try {
+      const navArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+      setWindowStorageNumber(
+        WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP,
+        this.pxToVp(win, navArea.bottomRect.height)
+      );
+    } catch {
+      // Ignore if TYPE_NAVIGATION_INDICATOR avoid area is unavailable
+    }
+    try {
+      const cutoutArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
+      setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP, this.pxToVp(win, cutoutArea.leftRect.width));
+      setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP, this.pxToVp(win, cutoutArea.rightRect.width));
+    } catch {
+      // Ignore if TYPE_CUTOUT avoid area is unavailable
+    }
+  }
+
+  private syncFoldableState(): void {
+    try {
+      const foldable = display.isFoldable();
+      setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FOLDABLE, foldable);
+      if (foldable) {
+        setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, display.getFoldStatus());
+        if (!this.foldListenerRegistered) {
+          display.on('foldStatusChange', this.foldStatusHandler);
+          this.foldListenerRegistered = true;
+        }
+      }
+    } catch {
+      // Ignore if foldable display API is unavailable on this device
+    }
+  }
+
+  private syncWindowMetrics(win: window.Window): void {
+    try {
+      const rect = win.getWindowProperties().windowRect;
+      const widthVp = this.pxToVp(win, rect.width);
+      const heightVp = this.pxToVp(win, rect.height);
+      if (widthVp > 0) {
+        setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
+        setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
+        setWindowBreakpointStorage(computeBreakpoint(widthVp));
+      }
+    } catch {
+      // Ignore if window properties are unavailable
+    }
+  }
+
+  private applySystemBarAppearance(): void {
+    if (!this.mainWin) {
+      return;
+    }
+    const isDark = this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+    const contentColor = isDark ? '#E5FFFFFF' : '#E5000000';
+    try {
+      void this.mainWin.setWindowSystemBarProperties({
+        statusBarColor: '#00000000',
+        navigationBarColor: '#00000000',
+        statusBarContentColor: contentColor,
+        navigationBarContentColor: contentColor
+      });
+    } catch {
+      // Ignore if system bar properties update fails
+    }
+  }
+
+  onWindowStageRestore(windowStage: window.WindowStage): void {
+    this.onWindowStageCreate(windowStage);
+  }
+
+  onForeground(): void {
+    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, true);
+    networkMonitor.start();
+    appLifecycleBus.notifyForeground();
+  }
+
+  onBackground(): void {
+    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, false);
+    appLifecycleBus.notifyBackground();
+  }
+
+  onDestroy(): void {
+    if (this.deferredServicesTimer !== -1) {
+      clearTimeout(this.deferredServicesTimer);
+      this.deferredServicesTimer = -1;
+    }
+    if (this.foldListenerRegistered) {
+      try {
+        display.off('foldStatusChange', this.foldStatusHandler);
+      } catch {
+        // Ignore cleanup failure
+      }
+      this.foldListenerRegistered = false;
+    }
+    if (this.mainWin) {
+      try {
+        this.mainWin.off('avoidAreaChange', this.avoidAreaHandler);
+      } catch {
+        // Ignore cleanup failure
+      }
+      try {
+        this.mainWin.off('windowSizeChange', this.windowSizeHandler);
+      } catch {
+        // Ignore cleanup failure
+      }
+      this.mainWin = null;
+    }
+    networkMonitor.stop();
+  }
+
+  private restoreContinuation(want: Want): void {
+    const parameters = want.parameters;
+    if (!parameters) {
+      return;
+    }
+    const tab = this.normalizeTab(parameters[KEY_CONTINUE_TAB]);
+    const hostId = this.readStringParam(parameters, KEY_CONTINUE_HOST_ID);
+    const worktreeId = this.readStringParam(parameters, KEY_CONTINUE_WORKTREE_ID);
+    const paneKey = this.readStringParam(parameters, KEY_CONTINUE_PANE_KEY);
+
+    if (tab) {
+      this.publishTabNavigation(tab);
+    }
+    systemKits.updateContinuationState({
+      activeTab: tab || 'feed',
+      hostId,
+      worktreeId,
+      paneKey
+    });
+    if (hostId) {
+      notificationRoutes.publish({ hostId, worktreeId, paneKey });
+    }
+  }
+
+  private handleIncomingWant(want: Want): void {
+    // 1. Direct URI launch (orca://pair, orca://tab/bots, orca://host/..., etc.)
+    if (typeof want.uri === 'string' && want.uri.length > 0) {
+      if (this.handleOrcaUri(want.uri)) {
+        return;
+      }
+    }
+
+    const parameters = want.parameters;
+    if (!parameters) {
+      return;
+    }
+
+    // 2. Form Kit postCardAction({ action: 'router', params: {...} }) arrives serialized under parameters['params']
+    const formPayload = this.parseFormRouterParams(parameters);
+    if (formPayload) {
+      if (formPayload.targetUri && this.handleOrcaUri(formPayload.targetUri)) {
+        return;
+      }
+      const formTab = this.normalizeTab(formPayload.targetTab);
+      if (formTab) {
+        this.publishTabNavigation(formTab);
+        return;
+      }
+      if (formPayload.hostId) {
+        const worktreeId = formPayload.worktreeId || '';
+        const paneKey = formPayload.paneKey || '';
+        systemKits.updateContinuationState({ hostId: formPayload.hostId, worktreeId, paneKey });
+        notificationRoutes.publish({ hostId: formPayload.hostId, worktreeId, paneKey });
+        return;
+      }
+    }
+
+    // 3. HarmonyOS App Icon Quick Shortcuts (shortcuts_config.json)
+    const shortcutUri = this.readStringParam(parameters, 'targetUri');
+    if (shortcutUri && this.handleOrcaUri(shortcutUri)) {
+      return;
+    }
+
+    const shortcutAction = this.readStringParam(parameters, 'shortcutAction');
+    if (shortcutAction === 'pair') {
+      this.handleOrcaUri('orca://pair');
+      return;
+    }
+
+    const directTab = this.normalizeTab(parameters['targetTab']) || this.normalizeTab(shortcutAction);
+    if (directTab) {
+      this.publishTabNavigation(directTab);
+      return;
+    }
+
+    // 4. Local Notification / LiveView tap parameters
+    const hostId = this.readStringParam(parameters, 'hostId');
+    if (!hostId) {
+      return;
+    }
+    const worktreeId = this.readStringParam(parameters, 'worktreeId');
+    const paneKey = this.readStringParam(parameters, 'paneKey');
+    systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
+    notificationRoutes.publish({ hostId, worktreeId, paneKey });
+  }
+
+  private handleOrcaUri(uri: string): boolean {
+    const trimmed = uri.trim();
+    if (!trimmed) {
+      return false;
+    }
+
+    // Support orca://tab/feed | orca://tab/bots | orca://tab/agents
+    const tabMatch = trimmed.match(/^orca:\/\/tab\/([a-zA-Z0-9_-]+)/i);
+    if (tabMatch && tabMatch[1]) {
+      const normalized = this.normalizeTab(tabMatch[1]);
+      if (normalized) {
+        this.publishTabNavigation(normalized);
+        return true;
+      }
+    }
+
+    const deepLink = systemKits.appLinking.parseDeepLink(trimmed);
+    if (!deepLink) {
+      return false;
+    }
+    systemKits.appLinking.publishDeepLink(deepLink);
+    if (deepLink.hostId) {
+      systemKits.updateContinuationState({
+        hostId: deepLink.hostId,
+        worktreeId: deepLink.worktreeId,
+        paneKey: deepLink.paneKey
+      });
+    }
+    return true;
+  }
+
+  private publishTabNavigation(tab: string): void {
+    setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB, tab);
+    systemKits.updateContinuationState({ activeTab: tab });
+  }
+
+  private parseFormRouterParams(parameters: Record<string, Object>): FormRouterPayload | null {
+    const raw = parameters['params'];
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return null;
+    }
+    try {
+      const parsed = JSON.parse(raw) as FormRouterPayload;
+      if (parsed && typeof parsed === 'object') {
+        return parsed;
+      }
+    } catch {
+      // Not JSON form params
+    }
+    return null;
+  }
+
+  private normalizeTab(value: Object | undefined): string {
+    if (typeof value !== 'string') {
+      return '';
+    }
+    const lower = value.trim().toLowerCase();
+    if (lower === 'feed' || lower === 'bots' || lower === 'agents') {
+      return lower;
+    }
+    return '';
+  }
+
+  private readStringParam(parameters: Record<string, Object>, key: string): string {
+    const value = parameters[key];
+    return typeof value === 'string' ? value : '';
+  }
+}

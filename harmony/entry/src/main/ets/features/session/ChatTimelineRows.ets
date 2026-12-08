@@ -1,0 +1,1515 @@
+import { curves, LengthMetrics } from '@kit.ArkUI';
+import {
+  ChatAgentSenderInfo,
+  ChatBackgroundTaskItem,
+  ChatBotItemNoteInfo,
+  ChatBotItemRef,
+  ChatMessageCategory,
+  ChatRow,
+  ChatSubagentEntry,
+  ChatToolCategory,
+  ChatToolItem
+} from '../../application/chat-transcript';
+import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
+import { BreakpointType } from '../../navigation/Routes';
+import { systemKits } from '../../platform/system-kits-facade';
+import { OrcaIcons } from '../../ui/OrcaIcons';
+import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
+import { OrcaActivityGlyph } from '../../ui/OrcaStatusIndicator';
+import {
+  contentMaxWidth,
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography
+} from '../../ui/OrcaTheme';
+import { BotAvatarView } from '../../ui/StatusViews';
+import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
+
+function agentDisplayLabel(agentId: string): string {
+  const found = chatAgents.find((a: ChatAgent) => a.id === agentId);
+  return found ? found.label : agentId;
+}
+
+function formatDurationMs(ms: number): string {
+  if (ms <= 0) {
+    return '';
+  }
+  if (ms < 1000) {
+    return `${ms}ms`;
+  }
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function formatTurnDuration(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) {
+    return '';
+  }
+  const totalSec = Math.max(1, Math.round(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  if (mins > 0) {
+    const p: I18nParams = {};
+    p['mins'] = mins;
+    if (secs > 0) {
+      p['secs'] = secs;
+      return t('session.screen.durationMinSec', p);
+    }
+    return t('session.screen.durationMin', p);
+  }
+  const p: I18nParams = {};
+  p['secs'] = secs;
+  return t('session.screen.durationSec', p);
+}
+
+function toolCategorySymbol(category: ChatToolCategory): Resource {
+  if (category === 'read') {
+    return $r('sys.symbol.eye');
+  }
+  if (category === 'search') {
+    return $r('sys.symbol.magnifyingglass');
+  }
+  if (category === 'listFiles') {
+    return OrcaIcons.FILES;
+  }
+  if (category === 'terminal') {
+    return $r('sys.symbol.chevron_right_circle');
+  }
+  if (category === 'fileChange') {
+    return $r('sys.symbol.square_and_pencil');
+  }
+  if (category === 'webSearch' || category === 'browser') {
+    return $r('sys.symbol.discover');
+  }
+  if (category === 'mcpToolCall') {
+    return $r('sys.symbol.puzzle');
+  }
+  if (category === 'subAgentActivity') {
+    return $r('sys.symbol.person_2');
+  }
+  if (category === 'todoList') {
+    return $r('sys.symbol.list_checkmask');
+  }
+  return $r('sys.symbol.wrench_and_screwdriver');
+}
+
+function toolCategoryColor(tool: ChatToolItem): Resource {
+  if (tool.isError || tool.state === 'failed') {
+    return $r('app.color.orca_destructive');
+  }
+  if (tool.state === 'running') {
+    return $r('app.color.orca_working');
+  }
+  if (tool.category === 'fileChange' || tool.category === 'todoList') {
+    return $r('app.color.orca_green');
+  }
+  if (tool.category === 'mcpToolCall') {
+    return $r('app.color.orca_working');
+  }
+  if (tool.category === 'terminal') {
+    return $r('app.color.orca_foreground');
+  }
+  if (tool.category === 'other') {
+    return $r('app.color.orca_muted');
+  }
+  return $r('app.color.orca_blue');
+}
+
+function systemCategorySymbol(row: ChatRow): Resource {
+  const cat: ChatMessageCategory = row.messageCategory ?? 'status';
+  if (cat === 'approval') {
+    if (row.categoryDetail === 'allowed') {
+      return $r('sys.symbol.checkmark_shield');
+    }
+    if (row.categoryDetail === 'denied') {
+      return $r('sys.symbol.xmark_circle_fill');
+    }
+    return $r('sys.symbol.exclamationmark_shield_fill');
+  }
+  if (cat === 'question') {
+    return OrcaIcons.CHAT;
+  }
+  if (cat === 'error') {
+    return $r('sys.symbol.exclamationmark_circle');
+  }
+  if (cat === 'warning') {
+    return $r('sys.symbol.exclamationmark_triangle');
+  }
+  if (cat === 'item') {
+    return $r('sys.symbol.list_bullet_square');
+  }
+  if (cat === 'handoff') {
+    return $r('sys.symbol.arrow_up_right');
+  }
+  if (cat === 'heartbeat') {
+    return $r('sys.symbol.heart');
+  }
+  if (cat === 'automation') {
+    return OrcaIcons.HISTORY;
+  }
+  if (cat === 'browser') {
+    return OrcaIcons.BROWSER;
+  }
+  if (cat === 'plan') {
+    return OrcaIcons.MD_NOTE;
+  }
+  return $r('sys.symbol.info_circle');
+}
+
+function systemCategoryColor(row: ChatRow): Resource {
+  const cat: ChatMessageCategory = row.messageCategory ?? 'status';
+  if (cat === 'error') {
+    return $r('app.color.orca_destructive');
+  }
+  if (cat === 'warning') {
+    return $r('app.color.orca_question');
+  }
+  if (cat === 'approval') {
+    if (row.categoryDetail === 'allowed') {
+      return $r('app.color.orca_green');
+    }
+    if (row.categoryDetail === 'denied') {
+      return $r('app.color.orca_destructive');
+    }
+    return $r('app.color.orca_muted');
+  }
+  if (
+    cat === 'question' ||
+    cat === 'item' ||
+    cat === 'handoff' ||
+    cat === 'automation' ||
+    cat === 'browser' ||
+    cat === 'plan'
+  ) {
+    return $r('app.color.orca_blue');
+  }
+  return $r('app.color.orca_muted');
+}
+
+@Component
+export struct ChatEmptyStateView {
+  @Prop activeBot: HomeRow | null = null;
+  @Prop sessionTitle: string = '';
+  @Prop sessionAgent: string = '';
+  @Prop sessionOpening: boolean = false;
+  @Prop chatFence: number = -1;
+  @Prop breakpoint: BreakpointType = 'sm';
+
+  build() {
+    Column({ space: OrcaSpacing.MD }) {
+      if (this.activeBot) {
+        BotAvatarView({
+          avatarUri: this.activeBot.avatarUri ?? '',
+          mascot: this.activeBot.mascot ?? '',
+          avatarColor: this.activeBot.avatarColor ?? '',
+          avatarText: this.activeBot.avatarText ?? '',
+          avatarSize: 52
+        })
+        Text(this.activeBot.title || this.sessionTitle || 'Bot')
+          .fontSize($r('app.float.orca_detailtitle_size'))
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.orca_foreground'))
+      } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
+        Image(AGENT_ICONS[this.sessionAgent])
+          .width(42)
+          .height(42)
+          .borderRadius(OrcaRadius.CONTROL)
+        Text(this.sessionTitle || agentDisplayLabel(this.sessionAgent))
+          .fontSize($r('app.float.orca_detailtitle_size'))
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.orca_foreground'))
+      }
+      if (this.sessionOpening || this.chatFence < 0) {
+        Column({ space: 10 }) {
+          OrcaSkeletonCard({ rowCount: 3, showAvatar: true })
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+        .padding({ top: OrcaSpacing.MD })
+      } else {
+        Text(t('session.screen.sendMessageToStart'))
+          .fontSize($r('app.float.orca_footnote_size'))
+          .fontColor($r('app.color.orca_muted'))
+      }
+    }
+    .width('100%')
+    .layoutWeight(1)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(HorizontalAlign.Center)
+    .padding(OrcaSpacing.XL)
+  }
+}
+
+@Component
+export struct ChatTimelineRowView {
+  @Prop @Watch('onRowChanged') row: ChatRow;
+  @Prop isDark: boolean = false;
+  @Prop activeBot: HomeRow | null = null;
+  @Prop sessionAgent: string = '';
+  @Prop breakpoint: BreakpointType = 'sm';
+  @Prop isFirstUnread: boolean = false;
+
+  onOpenLink: (url: string) => void = () => {};
+  onCopyText: (text: string, bannerMsg: string) => void = () => {};
+  onShareCode: (code: string, lang: string) => void = () => {};
+  onOpenBotItems: () => void = () => {};
+
+  @State private expandedReasoning: boolean = false;
+  @State private expandedEvent: boolean = false;
+  @State private expandedWorkTools: boolean = false;
+  @State private expandedToolKeys: string[] = [];
+  @State private expandedSubagentKeys: string[] = [];
+  private lastRowId: string = '';
+
+  aboutToAppear(): void {
+    this.lastRowId = this.row.id;
+  }
+
+  onRowChanged(): void {
+    if (this.row.id !== this.lastRowId) {
+      this.lastRowId = this.row.id;
+      this.expandedReasoning = false;
+      this.expandedEvent = false;
+      this.expandedWorkTools = false;
+      this.expandedToolKeys = [];
+      this.expandedSubagentKeys = [];
+    }
+  }
+
+  private hasRunningTool(tools: ChatToolItem[]): boolean {
+    for (const tool of tools) {
+      if (tool.state === 'running') {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private toolKey(rowId: string, tool: ChatToolItem, idx: number): string {
+    return `${rowId}:${tool.callId || idx}`;
+  }
+
+  private isToolExpanded(key: string): boolean {
+    return this.expandedToolKeys.includes(key);
+  }
+
+  private toggleToolExpanded(key: string): void {
+    systemKits.haptics.impact('selection');
+    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+      if (this.expandedToolKeys.includes(key)) {
+        this.expandedToolKeys = this.expandedToolKeys.filter((item: string) => item !== key);
+      } else {
+        this.expandedToolKeys = this.expandedToolKeys.concat(key);
+      }
+    });
+  }
+
+  private isSubagentExpanded(key: string): boolean {
+    return this.expandedSubagentKeys.includes(key);
+  }
+
+  private toggleSubagentExpanded(key: string): void {
+    systemKits.haptics.impact('selection');
+    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+      if (this.expandedSubagentKeys.includes(key)) {
+        this.expandedSubagentKeys = this.expandedSubagentKeys.filter((item: string) => item !== key);
+      } else {
+        this.expandedSubagentKeys = this.expandedSubagentKeys.concat(key);
+      }
+    });
+  }
+
+  private mergedUpdatesLabel(count: number): string {
+    const p: I18nParams = {};
+    p['count'] = count;
+    return t('session.screen.mergedUpdates_one', p);
+  }
+
+  private notSentToLabel(name: string): string {
+    const p: I18nParams = {};
+    p['name'] = name;
+    return t('session.screen.notSentTo', p);
+  }
+
+  private workedForLabel(durationMs: number): string {
+    const p: I18nParams = {};
+    p['duration'] = formatTurnDuration(durationMs);
+    return t('session.screen.workedFor', p);
+  }
+
+  private ranToolsLabel(count: number): string {
+    const p: I18nParams = {};
+    p['count'] = count;
+    return t('session.screen.ranTools_one', p);
+  }
+
+  @Builder
+  private thinkingRowView(row: ChatRow) {
+    Column({ space: OrcaSpacing.XSM }) {
+      Row({ space: OrcaSpacing.SM }) {
+        SymbolGlyph($r('sys.symbol.AI_brain'))
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([
+            this.expandedReasoning ? $r('app.color.orca_blue') : $r('app.color.orca_muted')
+          ])
+        Text(t('session.screen.thinkingProcess'))
+          .fontSize($r('app.float.orca_footnote_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_muted'))
+        if (!this.expandedReasoning && row.text.trim().length > 0) {
+          Text(row.text.replace(/\s+/g, ' ').trim())
+            .layoutWeight(1)
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .opacity(0.75)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        } else {
+          Blank()
+        }
+        SymbolGlyph($r(this.expandedReasoning ? 'sys.symbol.chevron_down' : 'sys.symbol.chevron_right'))
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_muted')])
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 36 })
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+      .backgroundColor($r('app.color.orca_panel'))
+      .borderRadius(OrcaRadius.SURFACE)
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .stateStyles({
+        normal: { .backgroundColor($r('app.color.orca_panel')) },
+        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+          this.expandedReasoning = !this.expandedReasoning;
+        });
+      })
+
+      if (this.expandedReasoning) {
+        Scroll() {
+          MarkdownMessageView({
+            content: row.text,
+            isDark: this.isDark,
+            fontSize: 13,
+            role: 'reasoning',
+            showBubble: false,
+            onOpenLink: (url: string) => this.onOpenLink(url)
+          })
+        }
+        .align(Alignment.TopStart)
+        .constraintSize({ maxHeight: 260 })
+        .width('100%')
+        .padding({ left: 14, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+        .backgroundColor($r('app.color.orca_panel'))
+        .borderRadius(OrcaRadius.SURFACE)
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private toolCallCardView(rowId: string, tool: ChatToolItem, idx: number) {
+    Column({ space: OrcaSpacing.XSM }) {
+      Row({ space: OrcaSpacing.SM }) {
+        if (tool.state === 'running') {
+          OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+        } else {
+          SymbolGlyph(toolCategorySymbol(tool.category))
+            .fontSize(OrcaIconSize.MD)
+            .fontColor([toolCategoryColor(tool)])
+        }
+
+        Text(tool.name)
+          .fontSize($r('app.float.orca_footnote_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor(tool.isError || tool.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
+
+        if (tool.summary) {
+          Text(tool.summary)
+            .layoutWeight(1)
+            .fontFamily('monospace')
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        } else {
+          Blank()
+        }
+
+        if (tool.isError || tool.state === 'failed') {
+          SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_destructive')])
+        }
+
+        if (tool.durationMs > 0) {
+          Text(formatDurationMs(tool.durationMs))
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontColor($r('app.color.orca_muted'))
+        }
+
+        if (tool.inputDetail || tool.output) {
+          SymbolGlyph(
+            $r(
+              this.isToolExpanded(this.toolKey(rowId, tool, idx))
+                ? 'sys.symbol.chevron_down'
+                : 'sys.symbol.chevron_right'
+            )
+          )
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_muted')])
+        }
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 36 })
+      .alignItems(VerticalAlign.Center)
+
+      if (this.isToolExpanded(this.toolKey(rowId, tool, idx)) && (tool.inputDetail || tool.output)) {
+        Column({ space: OrcaSpacing.SM }) {
+          if (tool.inputDetail) {
+            Column({ space: 3 }) {
+              Text(t('session.screen.toolInput'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+              Scroll() {
+                Text(tool.inputDetail)
+                  .fontFamily('monospace')
+                  .fontSize($r('app.float.orca_codedense_size'))
+                  .lineHeight($r('app.float.orca_codedense_line'))
+                  .fontColor($r('app.color.orca_foreground'))
+                  .copyOption(CopyOptions.LocalDevice)
+              }
+              .scrollable(ScrollDirection.Horizontal)
+              .constraintSize({ maxHeight: 160 })
+              .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+          if (tool.output) {
+            Column({ space: 3 }) {
+              Text(tool.isError ? t('session.screen.toolError') : t('session.screen.toolOutput'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
+              Scroll() {
+                Text(tool.output)
+                  .fontFamily('monospace')
+                  .fontSize($r('app.float.orca_codedense_size'))
+                  .lineHeight($r('app.float.orca_codedense_line'))
+                  .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
+                  .copyOption(CopyOptions.LocalDevice)
+              }
+              .scrollable(ScrollDirection.Horizontal)
+              .constraintSize({ maxHeight: 200 })
+              .width('100%')
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+        }
+        .width('100%')
+        .padding({ top: OrcaSpacing.XSM })
+        .border({ width: { top: 0.5 }, color: $r('app.color.orca_border') })
+      }
+    }
+    .width('100%')
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .backgroundColor($r('app.color.orca_panel'))
+    .borderRadius(OrcaRadius.SURFACE)
+    .border({
+      width: 0.5,
+      color: tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
+    })
+    .stateStyles({
+      normal: { .backgroundColor($r('app.color.orca_panel')) },
+      pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+    .onClick(() => {
+      if (tool.inputDetail || tool.output) {
+        this.toggleToolExpanded(this.toolKey(rowId, tool, idx));
+      }
+    })
+  }
+
+  @Builder
+  private botItemNoteCardView(note: ChatBotItemNoteInfo) {
+    Column({ space: OrcaSpacing.XSM }) {
+      Row({ space: OrcaSpacing.SM }) {
+        SymbolGlyph($r('sys.symbol.list_bullet_square'))
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([$r('app.color.orca_blue')])
+        Text(note.summaryLine)
+          .layoutWeight(1)
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight(18)
+          .fontColor($r('app.color.orca_muted'))
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
+
+      if (note.items.length > 0) {
+        Flex({
+          wrap: FlexWrap.Wrap,
+          space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
+        }) {
+          ForEach(note.items, (itemRef: ChatBotItemRef) => {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 5 }) {
+                SymbolGlyph($r('sys.symbol.list_bullet_square'))
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_blue')])
+                Text(itemRef.number > 0 ? `#${itemRef.number} ${itemRef.title}` : (itemRef.title || itemRef.uid))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(28)
+            .padding({ left: 10, right: 10 })
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .onClick(() => this.onOpenBotItems())
+          }, (itemRef: ChatBotItemRef) => `${note.noteId}:${itemRef.uid}:${itemRef.status}`)
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .backgroundColor($r('app.color.orca_panel'))
+    .borderRadius(OrcaRadius.SURFACE)
+    .border({ width: 0.5, color: $r('app.color.orca_border') })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private subagentGroupView(subagents: ChatSubagentEntry[], rowId: string) {
+    Column({ space: OrcaSpacing.XSM }) {
+      ForEach(subagents, (agent: ChatSubagentEntry, idx: number) => {
+        Column({ space: OrcaSpacing.XSM }) {
+          Row({ space: OrcaSpacing.SM }) {
+            if (agent.state === 'working') {
+              OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+            } else if (agent.state === 'failed') {
+              SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_destructive')])
+            } else if (agent.state === 'completed') {
+              SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_green')])
+            } else {
+              SymbolGlyph($r('sys.symbol.person_2'))
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_blue')])
+            }
+
+            Text(agent.label)
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+            if (agent.agentType || agent.model) {
+              Text(agent.agentType || agent.model)
+                .fontSize(10)
+                .fontColor($r('app.color.orca_blue'))
+                .backgroundColor($r('app.color.orca_accent'))
+                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 1, bottom: 1 })
+            }
+
+            if (agent.operation) {
+              Text(agent.operation)
+                .layoutWeight(1)
+                .fontFamily('monospace')
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            } else {
+              Blank()
+            }
+
+            if (agent.lastMessage) {
+              SymbolGlyph(
+                $r(
+                  this.isSubagentExpanded(`${rowId}:sub:${agent.id || idx}`)
+                    ? 'sys.symbol.chevron_down'
+                    : 'sys.symbol.chevron_right'
+                )
+              )
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_muted')])
+            }
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 34 })
+          .alignItems(VerticalAlign.Center)
+
+          if (agent.lastMessage && this.isSubagentExpanded(`${rowId}:sub:${agent.id || idx}`)) {
+            MarkdownMessageView({
+              content: agent.lastMessage,
+              isDark: this.isDark,
+              fontSize: 13,
+              role: 'assistant',
+              showBubble: false,
+              onOpenLink: (url: string) => this.onOpenLink(url)
+            })
+          }
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .backgroundColor($r('app.color.orca_panel'))
+        .borderRadius(OrcaRadius.SURFACE)
+        .border({
+          width: 0.5,
+          color: agent.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
+        })
+        .stateStyles({
+          normal: { .backgroundColor($r('app.color.orca_panel')) },
+          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+        })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+        .onClick(() => {
+          if (agent.lastMessage) {
+            this.toggleSubagentExpanded(`${rowId}:sub:${agent.id || idx}`);
+          }
+        })
+      }, (agent: ChatSubagentEntry, idx: number) => `${rowId}:sub:${agent.id || idx}:${agent.state}:${agent.lastMessage.length}`)
+    }
+    .width('100%')
+  }
+
+  @Builder
+  private backgroundTaskListView(tasks: ChatBackgroundTaskItem[]) {
+    Column({ space: OrcaSpacing.XSM }) {
+      ForEach(tasks, (task: ChatBackgroundTaskItem, idx: number) => {
+        Column({ space: OrcaSpacing.XS }) {
+          Row({ space: OrcaSpacing.SM }) {
+            if (task.state === 'running') {
+              OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+            } else {
+              SymbolGlyph($r('sys.symbol.bolt_circle'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([
+                  task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_blue')
+                ])
+            }
+            Text(task.label)
+              .layoutWeight(1)
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(task.state)
+              .fontSize(10)
+              .fontColor(task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
+              .backgroundColor($r('app.color.orca_accent'))
+              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          if (task.error || task.summary) {
+            Text(task.error || task.summary)
+              .width('100%')
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor(task.error ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
+              .maxLines(3)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .backgroundColor($r('app.color.orca_panel'))
+        .borderRadius(OrcaRadius.SURFACE)
+        .border({
+          width: 0.5,
+          color: task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
+        })
+      }, (task: ChatBackgroundTaskItem, idx: number) => `${task.taskId || idx}:${task.state}:${task.summary.length}`)
+    }
+    .width('100%')
+  }
+
+  @Builder
+  private scheduledRunRowView(row: ChatRow) {
+    Column({ space: OrcaSpacing.XSM }) {
+      Column({ space: OrcaSpacing.XS }) {
+        Row({ space: OrcaSpacing.SM }) {
+          SymbolGlyph((row.mergedUpdateCount ?? 0) > 1 ? OrcaIcons.QUICK_COMMANDS : OrcaIcons.AUTOMATIONS)
+            .fontSize(OrcaIconSize.MD)
+            .fontColor([row.automationError ? $r('app.color.orca_destructive') : $r('app.color.orca_blue')])
+          Text(
+            (row.mergedUpdateCount ?? 0) > 1
+              ? this.mergedUpdatesLabel(row.mergedUpdateCount ?? 0)
+              : t('session.screen.scheduledBadge')
+          )
+            .fontSize(10)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_skill_token'))
+            .backgroundColor($r('app.color.orca_skill_token_bg'))
+            .borderRadius(OrcaRadius.PILL)
+            .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          Text(row.automationName || t('session.screen.scheduledRun'))
+            .layoutWeight(1)
+            .fontSize($r('app.float.orca_footnote_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          if (row.timestampLabel) {
+            Text(row.timestampLabel)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontColor($r('app.color.orca_text_tertiary'))
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          }
+          SymbolGlyph(this.expandedEvent ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_muted')])
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        if (row.automationError) {
+          Text(row.automationError)
+            .width('100%')
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_destructive'))
+            .maxLines(this.expandedEvent ? 6 : 2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: 23 })
+        } else if (!this.expandedEvent && row.text.trim().length > 0) {
+          Text(row.text.replace(/\s+/g, ' ').trim())
+            .width('100%')
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: 23 })
+        }
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 40 })
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .backgroundColor(row.automationError ? $r('app.color.orca_diff_deleted_bg') : $r('app.color.orca_panel'))
+      .borderRadius(OrcaRadius.SURFACE)
+      .border({
+        width: 0.5,
+        color: row.automationError ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
+      })
+      .stateStyles({
+        normal: { .backgroundColor(row.automationError ? $r('app.color.orca_diff_deleted_bg') : $r('app.color.orca_panel')) },
+        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        this.expandedEvent = !this.expandedEvent;
+      })
+
+      if (this.expandedEvent) {
+        Column({ space: 10 }) {
+          if (row.automationInstructions || row.text.trim().length > 0) {
+            Column({ space: OrcaSpacing.XSM }) {
+              Row() {
+                Text(t('session.screen.instructions'))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_text_tertiary'))
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                Blank()
+                Button({ type: ButtonType.Capsule }) {
+                  Row({ space: OrcaSpacing.XS }) {
+                    SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+                      .fontSize(OrcaIconSize.XS)
+                      .fontColor([$r('app.color.orca_muted')])
+                    Text(t('session.screen.copy'))
+                      .fontSize($r('app.float.orca_badge_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  }
+                  .alignItems(VerticalAlign.Center)
+                }
+                .height(26)
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                .backgroundColor($r('app.color.orca_composer_control'))
+                .responseRegion({ x: -4, y: -9, width: '115%', height: OrcaTouch.ICON_BUTTON })
+                .stateEffect(false)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+                .onClick(() => {
+                  systemKits.haptics.impact('selection');
+                  const body = row.automationInstructions || row.text;
+                  this.onCopyText(body, t('session.screen.instructionsCopied'));
+                })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              MarkdownMessageView({
+                content: row.automationInstructions || row.text,
+                isDark: this.isDark,
+                fontSize: 13,
+                role: 'assistant',
+                showBubble: false,
+                isBot: this.activeBot !== null,
+                onCopyCode: (code: string) => this.onCopyText(code, t('session.screen.codeCopied')),
+                onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
+                onOpenLink: (url: string) => this.onOpenLink(url)
+              })
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          if (row.automationEventText) {
+            Column({ space: OrcaSpacing.XS }) {
+              Text(t('session.screen.triggerAndEvent'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_text_tertiary'))
+                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              Text(row.automationEventText)
+                .fontSize($r('app.float.orca_meta_size'))
+                .lineHeight(18)
+                .fontColor($r('app.color.orca_muted'))
+                .copyOption(CopyOptions.LocalDevice)
+                .width('100%')
+            }
+            .width('100%')
+            .padding(10)
+            .borderRadius(OrcaRadius.CONTROL)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .alignItems(HorizontalAlign.Start)
+          }
+
+          if (
+            row.automationInstructions &&
+            row.text.trim().length > 0 &&
+            row.text.trim() !== row.automationInstructions.trim()
+          ) {
+            MarkdownMessageView({
+              content: row.text,
+              isDark: this.isDark,
+              fontSize: 13,
+              role: 'assistant',
+              showBubble: false,
+              isBot: this.activeBot !== null,
+              onCopyCode: (code: string) => this.onCopyText(code, t('session.screen.codeCopied')),
+              onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
+              onOpenLink: (url: string) => this.onOpenLink(url)
+            })
+          }
+        }
+        .width('100%')
+        .padding(OrcaSpacing.MD)
+        .backgroundColor($r('app.color.orca_chat_panel'))
+        .borderRadius(OrcaRadius.SURFACE)
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .alignItems(HorizontalAlign.Start)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private agentMailMessageView(row: ChatRow, sender: ChatAgentSenderInfo) {
+    Column({ space: OrcaSpacing.XSM }) {
+      Column({ space: OrcaSpacing.XS }) {
+        Row({ space: OrcaSpacing.SM }) {
+          if (row.deliveryFailed) {
+            SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_destructive')])
+          } else if (row.taskHeading) {
+            SymbolGlyph(OrcaIcons.ITEMS)
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_blue')])
+          } else if (row.peerBotAvatar) {
+            BotAvatarView({
+              avatarUri: row.peerBotAvatar,
+              avatarSize: OrcaIconSize.XL
+            })
+          } else if (sender.agent && AGENT_ICONS[sender.agent]) {
+            Image(AGENT_ICONS[sender.agent])
+              .width(OrcaIconSize.LG)
+              .height(OrcaIconSize.LG)
+              .borderRadius(5)
+          } else {
+            SymbolGlyph(OrcaIcons.BOT)
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_blue')])
+          }
+
+          if (row.deliveryFailed) {
+            Text(this.notSentToLabel(row.peerBotName || sender.name || row.agentFromName || 'Bot'))
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_destructive'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          } else if (row.taskHeading) {
+            Text(row.taskHeading)
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_skill_token'))
+              .backgroundColor($r('app.color.orca_skill_token_bg'))
+              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            Text(row.peerBotName || sender.name || row.agentFromName || 'Task')
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          } else {
+            Text(row.peerBotName || sender.name || row.agentFromName || 'Agent')
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+
+          if (row.peerHostLabel || sender.host) {
+            Text(row.peerHostLabel || sender.host)
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_muted'))
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .borderRadius(OrcaRadius.MARK)
+              .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 2, bottom: 2 })
+              .maxLines(1)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+
+          if (row.deliveryFailed && row.deliveryFailureReason) {
+            Text(row.deliveryFailureReason)
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_destructive'))
+              .backgroundColor($r('app.color.orca_diff_deleted_bg'))
+              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+              .maxLines(1)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          } else if (sender.relation) {
+            Text(sender.relation)
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_blue'))
+              .backgroundColor($r('app.color.orca_accent'))
+              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          }
+
+          Blank()
+
+          if (row.timestampLabel) {
+            Text(row.timestampLabel)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontColor($r('app.color.orca_text_tertiary'))
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          }
+
+          SymbolGlyph(this.expandedEvent ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_muted')])
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        if (!this.expandedEvent && row.text.trim().length > 0) {
+          Text(row.text.replace(/\s+/g, ' ').trim())
+            .width('100%')
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: 26 })
+        }
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 40 })
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .backgroundColor(row.deliveryFailed ? $r('app.color.orca_diff_deleted_bg') : $r('app.color.orca_chat_panel'))
+      .borderRadius(OrcaRadius.SURFACE)
+      .border({
+        width: 0.5,
+        color: row.deliveryFailed ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
+      })
+      .stateStyles({
+        normal: { .backgroundColor(row.deliveryFailed ? $r('app.color.orca_diff_deleted_bg') : $r('app.color.orca_chat_panel')) },
+        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .onClick(() => {
+        systemKits.haptics.impact('selection');
+        this.expandedEvent = !this.expandedEvent;
+      })
+
+      if (this.expandedEvent && row.text.trim().length > 0) {
+        MarkdownMessageView({
+          content: row.text,
+          isDark: this.isDark,
+          fontSize: 14,
+          role: 'assistant',
+          showBubble: true,
+          isBot: sender.isBot,
+          onCopyCode: (code: string) => this.onCopyText(code, t('session.screen.codeCopied')),
+          onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
+          onOpenLink: (url: string) => this.onOpenLink(url)
+        })
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private systemMessageView(row: ChatRow) {
+    if (row.botItemNote && !row.botItemNote.isOwnerComment) {
+      this.botItemNoteCardView(row.botItemNote)
+    } else if (row.messageCategory === 'automation') {
+      this.scheduledRunRowView(row)
+    } else if (row.messageCategory === 'compaction') {
+      Row({ space: OrcaSpacing.SM }) {
+        Divider()
+          .layoutWeight(1)
+          .color($r('app.color.orca_border'))
+        Row({ space: 5 }) {
+          SymbolGlyph($r('sys.symbol.info_circle'))
+            .fontSize(OrcaIconSize.XS)
+            .fontColor([$r('app.color.orca_muted')])
+          Text(row.text)
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+        }
+        .padding({ left: 10, right: 10, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+        .backgroundColor($r('app.color.orca_panel'))
+        .borderRadius(OrcaRadius.PILL)
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        Divider()
+          .layoutWeight(1)
+          .color($r('app.color.orca_border'))
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+    } else if (row.messageCategory === 'heartbeat') {
+      Row({ space: OrcaSpacing.XSM }) {
+        SymbolGlyph($r('sys.symbol.heart'))
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_muted')])
+        Text(row.text || t('session.screen.nothingToReport'))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor($r('app.color.orca_muted'))
+      }
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 5, bottom: 5 })
+      .backgroundColor($r('app.color.orca_panel'))
+      .borderRadius(OrcaRadius.PILL)
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .alignItems(VerticalAlign.Center)
+    } else if (row.messageCategory === 'plan') {
+      Column({ space: OrcaSpacing.SM }) {
+        Row({ space: OrcaSpacing.XSM }) {
+          SymbolGlyph($r('sys.symbol.doc_text'))
+            .fontSize(OrcaIconSize.MD)
+            .fontColor([$r('app.color.orca_blue')])
+          Text(t('session.screen.plan'))
+            .fontSize($r('app.float.orca_footnote_size'))
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.orca_blue'))
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        MarkdownMessageView({
+          content: row.text,
+          isDark: this.isDark,
+          fontSize: 14,
+          role: 'plan',
+          showBubble: false,
+          onOpenLink: (url: string) => this.onOpenLink(url)
+        })
+      }
+      .width('100%')
+      .padding(14)
+      .backgroundColor($r('app.color.orca_card'))
+      .borderRadius(OrcaRadius.CARD)
+      .border({ width: 0.5, color: $r('app.color.orca_blue') })
+      .alignItems(HorizontalAlign.Start)
+    } else {
+      Row({ space: OrcaSpacing.SM }) {
+        SymbolGlyph(systemCategorySymbol(row))
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([systemCategoryColor(row)])
+          .margin({ top: OrcaSpacing.XXS })
+        Text(row.text)
+          .layoutWeight(1)
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight(18)
+          .fontColor(
+            row.messageCategory === 'error'
+              ? $r('app.color.orca_destructive')
+              : (row.messageCategory === 'warning' ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+          )
+          .copyOption(CopyOptions.LocalDevice)
+      }
+      .width('100%')
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .backgroundColor($r('app.color.orca_panel'))
+      .borderRadius(OrcaRadius.SURFACE)
+      .border({
+        width: 0.5,
+        color: row.messageCategory === 'error'
+          ? $r('app.color.orca_destructive')
+          : (row.messageCategory === 'warning' ? $r('app.color.orca_question') : $r('app.color.orca_border'))
+      })
+      .alignItems(VerticalAlign.Top)
+    }
+  }
+
+  @Builder
+  private assistantMessageView(row: ChatRow) {
+    if (row.agentSender && (row.messageCategory === 'agent-mail' || row.messageCategory === 'handoff')) {
+      this.agentMailMessageView(row, row.agentSender)
+    } else {
+      Column({ space: OrcaSpacing.SM }) {
+        if (this.activeBot || row.agentFromName || (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) || row.messageCategory === 'handoff' || row.subagentOwner) {
+          Row({ space: OrcaSpacing.SM }) {
+            if (row.messageCategory === 'handoff') {
+              SymbolGlyph($r('sys.symbol.arrow_up_right'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_blue')])
+            } else if (row.subagentOwner) {
+              SymbolGlyph($r('sys.symbol.person_2'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_blue')])
+            } else if (this.activeBot) {
+              BotAvatarView({
+                avatarUri: this.activeBot.avatarUri ?? '',
+                mascot: this.activeBot.mascot ?? '',
+                avatarColor: this.activeBot.avatarColor ?? '',
+                avatarText: this.activeBot.avatarText ?? '',
+                avatarSize: 24
+              })
+            } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
+              Image(AGENT_ICONS[this.sessionAgent])
+                .width(OrcaIconSize.LG)
+                .height(OrcaIconSize.LG)
+                .borderRadius(5)
+            } else if (row.agentFromName) {
+              SymbolGlyph($r('sys.symbol.person_2'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_blue')])
+            } else {
+              SymbolGlyph($r('sys.symbol.AI_message'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_blue')])
+            }
+
+            if (this.activeBot) {
+              Text(row.agentFromName || this.activeBot.title || 'Bot')
+                .fontSize($r('app.float.orca_chatauthor_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+            } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
+              Text(row.agentFromName || agentDisplayLabel(this.sessionAgent))
+                .fontSize($r('app.float.orca_chatauthor_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+            } else if (row.agentFromName) {
+              Text(row.agentFromName)
+                .fontSize($r('app.float.orca_chatauthor_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+            }
+
+            if (row.subagentOwner) {
+              Text(t('session.screen.subagentBadge'))
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_blue'))
+                .backgroundColor($r('app.color.orca_panel'))
+                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+            }
+
+            if (row.messageCategory === 'handoff') {
+              Text(t('session.screen.handoffBadge'))
+                .fontSize(10)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_blue'))
+                .backgroundColor($r('app.color.orca_panel'))
+                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+            }
+            Blank()
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+        }
+
+        if (row.botItemNote && !row.botItemNote.isOwnerComment) {
+          this.botItemNoteCardView(row.botItemNote)
+        }
+
+        if (row.tools && row.tools.length > 0) {
+          if (!this.hasRunningTool(row.tools) && (this.activeBot !== null || row.tools.length > 1 || (row.turnDurationMs ?? 0) > 0)) {
+            Column({ space: OrcaSpacing.XSM }) {
+              Row({ space: OrcaSpacing.XSM }) {
+                Text(
+                  (row.turnDurationMs ?? 0) > 0
+                    ? this.workedForLabel(row.turnDurationMs ?? 0)
+                    : this.ranToolsLabel(row.tools.length)
+                )
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_text_tertiary'))
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                SymbolGlyph(this.expandedWorkTools ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_text_tertiary')])
+              }
+              .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+              .borderRadius(OrcaRadius.TILE)
+              .alignItems(VerticalAlign.Center)
+              .hoverEffect(HoverEffect.Highlight)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.expandedWorkTools = !this.expandedWorkTools;
+              })
+
+              if (this.expandedWorkTools) {
+                Column({ space: OrcaSpacing.XSM }) {
+                  ForEach(row.tools, (tool: ChatToolItem, toolIdx: number) => {
+                    this.toolCallCardView(row.id, tool, toolIdx)
+                  }, (tool: ChatToolItem, toolIdx: number) => `${row.id}:tool:${tool.callId || toolIdx}:${tool.category}:${tool.state}:${tool.output.length}`)
+                }
+                .width('100%')
+              }
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          } else {
+            Column({ space: OrcaSpacing.XSM }) {
+              ForEach(row.tools, (tool: ChatToolItem, toolIdx: number) => {
+                this.toolCallCardView(row.id, tool, toolIdx)
+              }, (tool: ChatToolItem, toolIdx: number) => `${row.id}:tool:${tool.callId || toolIdx}:${tool.category}:${tool.state}:${tool.output.length}`)
+            }
+            .width('100%')
+          }
+        }
+
+        if (row.subagents && row.subagents.length > 0) {
+          this.subagentGroupView(row.subagents, row.id)
+        }
+
+        if (row.backgroundTasks && row.backgroundTasks.length > 0) {
+          this.backgroundTaskListView(row.backgroundTasks)
+        }
+
+        if (row.isQuietNothingToReport) {
+          Row({ space: OrcaSpacing.XSM }) {
+            SymbolGlyph($r('sys.symbol.heart'))
+              .fontSize(OrcaIconSize.SM)
+              .fontColor([$r('app.color.orca_muted')])
+            Text(t('session.screen.nothingToReport'))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+          }
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 5, bottom: 5 })
+          .backgroundColor($r('app.color.orca_panel'))
+          .borderRadius(OrcaRadius.PILL)
+          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .alignItems(VerticalAlign.Center)
+        } else if (row.text.trim().length > 0) {
+          MarkdownMessageView({
+            content: row.text,
+            isDark: this.isDark,
+            fontSize: 15,
+            role: row.role,
+            showBubble: true,
+            isBot: this.activeBot !== null,
+            onCopyCode: (code: string) => this.onCopyText(code, t('session.screen.codeCopied')),
+            onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
+            onOpenLink: (url: string) => this.onOpenLink(url)
+          })
+
+          Row({ space: 10 }) {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: OrcaSpacing.XS }) {
+                SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_muted')])
+                Text(t('session.screen.copy'))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(26)
+            .padding({ left: 10, right: 10 })
+            .backgroundColor(Color.Transparent)
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor(Color.Transparent) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+            .onClick(() => {
+              systemKits.haptics.impact('selection');
+              this.onCopyText(row.text, t('session.screen.replyCopied'));
+            })
+          }
+          .padding({ left: OrcaSpacing.XS })
+        }
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
+  }
+
+  build() {
+    Column() {
+      if (this.isFirstUnread) {
+        Row({ space: OrcaSpacing.SM }) {
+          Divider()
+            .layoutWeight(1)
+            .color($r('app.color.orca_blue'))
+            .opacity(0.45)
+          Text(t('common.newBadge'))
+            .fontSize(10)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.orca_button_primary_fg'))
+            .backgroundColor($r('app.color.orca_blue'))
+            .borderRadius(OrcaRadius.PILL)
+            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          Divider()
+            .layoutWeight(1)
+            .color($r('app.color.orca_blue'))
+            .opacity(0.45)
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.SM })
+        .alignItems(VerticalAlign.Center)
+      }
+
+      Column() {
+        if (this.row.role === 'user') {
+          Column({ space: OrcaSpacing.XS }) {
+            if (this.row.askerLabel) {
+              Row({ space: 5 }) {
+                SymbolGlyph($r('sys.symbol.person_crop_circle_fill'))
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_blue')])
+                Text(this.row.askerLabel)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+              .backgroundColor($r('app.color.orca_chat_panel'))
+              .borderRadius(OrcaRadius.PILL)
+            } else if (this.row.botItemNote && this.row.botItemNote.items.length > 0) {
+              Row({ space: 5 }) {
+                SymbolGlyph($r('sys.symbol.list_bullet_square'))
+                  .fontSize(OrcaIconSize.XS)
+                  .fontColor([$r('app.color.orca_skill_token')])
+                Text(
+                  this.row.botItemNote.items[0].number > 0
+                    ? `#${this.row.botItemNote.items[0].number} ${this.row.botItemNote.items[0].title}`
+                    : (this.row.botItemNote.items[0].title || t('session.screen.itemFallback'))
+                )
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_skill_token'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+              .backgroundColor($r('app.color.orca_skill_token_bg'))
+              .borderRadius(OrcaRadius.PILL)
+              .onClick(() => this.onOpenBotItems())
+            }
+            MarkdownMessageView({
+              content: this.row.text,
+              isDark: this.isDark,
+              fontSize: 15,
+              role: this.row.role,
+              showBubble: true,
+              isBot: false,
+              onCopyCode: (code: string) => this.onCopyText(code, t('session.screen.codeCopied')),
+              onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
+              onOpenLink: (url: string) => this.onOpenLink(url)
+            })
+            if (this.row.pending) {
+              Row({ space: 5 }) {
+                OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.XS })
+                Text(t('session.screen.sending'))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_text_tertiary'))
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              }
+              .padding({ right: OrcaSpacing.XS })
+              .alignItems(VerticalAlign.Center)
+            }
+          }
+          .opacity(this.row.pending ? 0.78 : 1)
+          .constraintSize({ maxWidth: '88%' })
+          .alignItems(HorizontalAlign.End)
+        } else if (this.row.role === 'reasoning') {
+          if (!this.activeBot) {
+            this.thinkingRowView(this.row)
+          }
+        } else if (this.row.role === 'system') {
+          this.systemMessageView(this.row)
+        } else {
+          this.assistantMessageView(this.row)
+        }
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+      .alignItems(this.row.role === 'user' ? HorizontalAlign.End : HorizontalAlign.Start)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+}

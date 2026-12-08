@@ -1,0 +1,36 @@
+{
+  "app": {
+    "pairConfirm": {
+      "title": "Confirm computer",
+      "fingerprint": "Public key fingerprint"
+    }
+  },
+  "common": {
+    "more": "More",
+    "showFewer": "Show fewer",
+    "allow": "Allow",
+    "deny": "Deny",
+    "details": "Details",
+    "errorDetailsTitle": "Error Details",
+    "dismiss": "OK",
+    "newBadge": "NEW",
+    "member": "Member",
+    "attachment": "Attachment",
+    "removeAttachment": "Remove attachment",
+    "share": "Share",
+    "search": "Search",
+    "filter": "Filter",
+    "status": {
+      "working": "Working",
+      "monitoring": "Monitoring",
+      "needsYou": "Needs you",
+      "done": "Done",
+      "error": "Error",
+      "offline": "Offline",
+      "idle": "Idle",
+      "monitoringProgress": "Monitoring...",
+      "waitingForInput": "Waiting for your input...",
+      "responding": "Responding..."
+    }
+  }
+}

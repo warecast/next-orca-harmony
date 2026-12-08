@@ -1,0 +1,96 @@
+{
+  "transport": {
+    "connection": {
+      "closed": "连接已关闭",
+      "unavailable": "连接不可用",
+      "cancelled": "连接已取消",
+      "writeFailed": "桌面写入失败，结果未确认",
+      "handshakeTimeout": "连接或加密握手超时",
+      "wsCreateFailed": "无法创建 WebSocket 连接",
+      "wsConnectFailed": "WebSocket 连接失败 ({{code}})",
+      "desktopDisconnected": "桌面当前未连接",
+      "subscriptionTimeout": "订阅超时",
+      "subscriptionSendFailed": "订阅发送失败",
+      "requestTimeout": "{{method}} 请求超时，请刷新后核对结果",
+      "closedPending": "连接已关闭，未确认的请求不会自动重发",
+      "e2eeVerifyFailed": "桌面指纹或 E2EE v2 握手校验失败：{{detail}}",
+      "authDecryptFailed": "桌面认证响应解密失败",
+      "pairingRevoked": "配对码无效、已过期或设备授权已撤销",
+      "pairingRevokedWithCode": "配对码无效、已过期或设备授权已撤销 (4001)",
+      "desktopClosed": "桌面连接已关闭",
+      "desktopClosedWithCode": "桌面连接已关闭 ({{code}})",
+      "disconnectedUnconfirmed": "连接中断，写入结果未确认，请先刷新会话",
+      "unsupportedTerminalFrame": "不支持的终端数据流帧 (opcode {{opcode}})。"
+    },
+    "dialer": {
+      "missingTailscale": "未配置 Tailscale / VPN 地址，请在“网络与连接”中设置",
+      "missingRelay": "此电脑未配置 Orca Relay，请重新扫码配对或切换为自动模式",
+      "noAvailablePath": "无可用的连接路径",
+      "cannotConnectDesktop": "无法连接到桌面",
+      "missingRelayCredential": "缺少 Relay 凭据"
+    },
+    "relay": {
+      "directorTimeout": "Relay Director 路由查询超时",
+      "directorNoRedirect": "Relay Director 未返回有效跳转地址",
+      "directorParseFailed": "Relay Director 响应解析失败",
+      "directorConnectFailed": "Relay Director 连接失败 ({{code}})",
+      "directorUnavailable": "无法连接 Relay Director",
+      "missingHello": "Relay 握手未返回有效 hello",
+      "invalidHello": "Relay hello 格式无效",
+      "credentialKindMismatch": "Relay 凭据类型不匹配",
+      "disconnectedUnconfirmed": "Relay 连接中断，写入结果未确认，请先刷新会话"
+    },
+    "rpc": {
+      "hostDisconnected": "主机未连接",
+      "requestRefused": "请求被拒绝"
+    },
+    "reply": {
+      "desktopRefused": "桌面拒绝了请求",
+      "invalidReply": "桌面返回了无法识别的响应",
+      "notAccepted": "桌面未接受请求",
+      "missingWorktrees": "桌面工作区响应缺少 worktrees",
+      "missingTabs": "桌面会话响应缺少 tabs"
+    },
+    "persistence": {
+      "credentialUnavailable": "此电脑的凭据不可用，请重新配对",
+      "huksKeyGenFailed": "HUKS 密钥生成失败",
+      "huksEncryptFailed": "HUKS 未返回加密结果",
+      "huksEncryptError": "HUKS 加密失败",
+      "credentialInvalid": "凭据格式无效，请重新配对",
+      "credentialCorrupted": "凭据已损坏，请重新配对",
+      "huksDecryptFailed": "HUKS 未返回解密结果",
+      "huksDecryptError": "HUKS 解密失败"
+    },
+    "security": {
+      "aesEncryptFailed": "AES-256-GCM 加密失败",
+      "relayE2eeRequiresHostId": "Relay E2EE 握手需要 relayHostId",
+      "handshakeValidationFailed": "E2EE 握手校验失败"
+    },
+    "pairing": {
+      "defaultComputerName": "Orca 电脑"
+    },
+    "state": {
+      "connected": "已连接",
+      "connecting": "正在连接",
+      "authFailed": "授权失败，请重新配对",
+      "disconnected": "连接中断，将自动重连"
+    },
+    "mode": {
+      "offline": "未连接",
+      "lanOnly": "仅局域网",
+      "tailscaleOnly": "仅 Tailscale",
+      "relayOnly": "仅 Relay",
+      "auto": "自动（局域网 → Tailscale → Relay）"
+    },
+    "tailscale": {
+      "connected": "已连接",
+      "needsLogin": "需要登录",
+      "starting": "正在启动…",
+      "error": "连接异常",
+      "unavailable": "当前环境不可用",
+      "stopped": "已关闭",
+      "startFailed": "启动内置 Tailscale 失败",
+      "logoutFailed": "退出登录失败"
+    }
+  }
+}

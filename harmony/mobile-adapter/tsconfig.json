@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "allowJs": true,
+    "types": [],
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "esModuleInterop": true,
+    "rootDirs": [".", "../../mobile/src/i18n", "./ambient-roots/i18n"],
+    "paths": {
+      "@/*": ["../../mobile/src/*"]
+    }
+  },
+  "include": ["./*.ts", "./ambient-roots/*.d.ts", "../../mobile/src/**/*.d.ts"]
+}

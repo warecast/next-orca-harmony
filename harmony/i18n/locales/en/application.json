@@ -1,0 +1,123 @@
+{
+  "application": {
+    "feedAction": {
+      "viewChat": "View Chat",
+      "markRead": "Mark Read",
+      "openChat": "Open Chat",
+      "pause": "Pause",
+      "approveDone": "Approve / Done",
+      "snooze1h": "Snooze 1h",
+      "botAccessRequestTitle": "Bot access request",
+      "botAccessRequestState": "Access request",
+      "needsYou": "Needs you",
+      "running": "Running",
+      "completedUnread": "Completed · Unread",
+      "actionUnavailable": "Action unavailable",
+      "approvalExpired": "Approval expired; please refresh",
+      "approvalNotConfirmed": "Approval not confirmed",
+      "questionExpired": "Question expired; please refresh",
+      "answerNotConfirmed": "Answer not confirmed",
+      "questionUpdated": "Question updated; review and reply again",
+      "replyEmpty": "Reply cannot be empty"
+    },
+    "workspaceCreate": {
+      "unconfirmed": "Workspace creation unconfirmed",
+      "selectValidFolderGroup": "Select a valid folder project group",
+      "selectFolderGroup": "Select a folder project group",
+      "folderUnconfirmed": "Folder workspace creation not confirmed",
+      "setupTrustChanged": "Setup script changed; auto-run skipped. Confirm trust on desktop.",
+      "sessionListPending": "Session list not updated yet",
+      "launchFailed": "Failed to launch agent session",
+      "sessionCreateUnconfirmed": "Session creation not confirmed",
+      "terminalListPending": "Terminal session list not updated yet"
+    },
+    "hostConnection": {
+      "requestRefused": "Request refused",
+      "requestFailed": "Request failed",
+      "notConnected": "Computer not connected",
+      "invalidWsUrl": "Address must start with ws:// or wss://",
+      "upgradeHarmony": "Please update the HarmonyOS client",
+      "upgradeDesktop": "Please update Orca desktop",
+      "saveCredentialsFailed": "Failed to save computer credentials ({{code}}): {{message}}",
+      "protocolIncompatible": "Desktop and client protocols are incompatible",
+      "connectFailed": "Unable to connect to desktop via LAN or Orca Relay",
+      "pairedElsewhere": "Pairing was completed via another path"
+    },
+    "agentCatalog": {
+      "terminal": "Terminal",
+      "readWorkspacesFailed": "Failed to read workspaces"
+    },
+    "chatTranscript": {
+      "conversationMismatch": "Conversation ID mismatch",
+      "missingHistory": "Desktop did not return conversation history",
+      "startedTask": "Started Task",
+      "task": "Task",
+      "createdAutomation": "Created automation",
+      "updatedAutomation": "Updated automation",
+      "addedTool": "Added tool: {{toolName}}",
+      "waitEnded": "Wait ended: {{name}}",
+      "runFailed": "{{autoName}} run could not start",
+      "itemUpdate": "Item update",
+      "notConnected": "Wasn't connected",
+      "subagent": "Subagent",
+      "backgroundTask": "Background task",
+      "image": "Image",
+      "agent": "Agent",
+      "worker": "Worker",
+      "you": "You",
+      "anotherChat": "Another chat",
+      "anotherAgent": "Another agent",
+      "homeChat": "Home Chat",
+      "item": "Item",
+      "addedItem": "Added {{item}}",
+      "youMovedItem": "You moved {{item}} -> {{status}}",
+      "actorMovedItem": "{{actor}} moved {{item}} -> {{status}}",
+      "movedItem": "Moved {{item}} -> {{status}}",
+      "updatedItem": "Updated {{item}}",
+      "commentedItem": "Commented on {{item}}",
+      "linkedItem": "Linked items to {{item}}"
+    },
+    "bots": {
+      "tidyMemory": "Tidy memory",
+      "cadenceWeekly": "Once a week",
+      "cadenceNightly": "Each night after 2 AM"
+    },
+    "tasks": {
+      "loadGithubFailed": "Failed to load GitHub tasks",
+      "loadGitlabFailed": "Failed to load GitLab tasks",
+      "reposFailed": "{{failed}}/{{total}} repositories failed",
+      "showingTextMatches": "Showing text matches",
+      "workspaceCreateUnconfirmed": "Workspace creation from task not confirmed"
+    },
+    "workspaceTools": {
+      "desktopRefused": "Desktop refused the request",
+      "invalidReply": "Desktop returned an unrecognized response",
+      "requestNotAccepted": "Desktop did not accept the request",
+      "newNoteTitle": "New Note"
+    },
+    "sessionOptions": {
+      "tuiOnly": "This agent supports TUI mode only.",
+      "createUnconfirmed": "Session creation not confirmed",
+      "clearFailed": "Couldn't clear terminal",
+      "invalidQuickCommand": "Invalid quick command",
+      "invalidQuickCommandsReply": "Invalid quick commands reply",
+      "workspacePathUnavailable": "Workspace path unavailable",
+      "invalidHistoryReply": "Invalid history reply",
+      "closeRefused": "Close refused",
+      "editQuickCommandFirst": "Edit this quick command before running it",
+      "missingCreatedTab": "Missing created tab",
+      "terminalInputUnconfirmed": "Terminal created; input was not confirmed",
+      "openInOwningWorkspace": "Open the chat in its owning workspace",
+      "unknownError": "unknown"
+    },
+    "terminal": {
+      "streamEnded": "Terminal stream ended; please reopen session",
+      "readFailed": "Terminal read failed",
+      "initTimeout": "Terminal view initialization timed out; tap Refresh to retry",
+      "inputUnconfirmed": "Terminal input unconfirmed",
+      "renderFailed": "Terminal render failed: {{message}}",
+      "unknownError": "Unknown error",
+      "renderCrashed": "Terminal renderer exited unexpectedly multiple times; please reopen session"
+    }
+  }
+}

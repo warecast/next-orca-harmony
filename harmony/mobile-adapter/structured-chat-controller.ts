@@ -1,0 +1,229 @@
+import type { RpcClient } from '../../mobile/src/transport/rpc/rpc-client-contract'
+import { startStructuredAgentSessionLiveRead } from '../../src/shared/agent-session/view/live-read/structured-agent-session-live-read'
+import {
+  EMPTY_STRUCTURED_AGENT_SESSION,
+  oldestStructuredAgentSessionCursor,
+  reduceStructuredAgentSession,
+  type StructuredAgentSessionAction,
+  type StructuredAgentSessionState
+} from '../../src/shared/agent-session/view/live-read/structured-agent-session-reducer'
+import { structuredAgentSessionHolderId } from '../../src/shared/agent-session/view/structured-agent-session-holder'
+import {
+  agentSessionHasOlderTranscript,
+  agentSessionTranscriptRows
+} from '../../src/shared/agent-session/conversation-context/agent-session-context-clear'
+import {
+  AGENT_SESSION_HISTORY_MAX_LIMIT,
+  type AgentSessionHistoryPage,
+  type AgentSessionHistoryResult
+} from '../../src/shared/agent-session/agent-session-wire'
+import {
+  AGENT_SESSION_TEXT_APPEND_RUNTIME_CAPABILITY,
+  AGENT_SESSION_TOOL_OUTPUT_APPEND_RUNTIME_CAPABILITY
+} from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { agentSessionTextAppendRequest } from '../../src/shared/agent-session/view/live-read/agent-session-text-append'
+import {
+  agentSessionReadFailureRefusal,
+  agentSessionReadRefusalText,
+  callAgentSession
+} from '../../mobile/src/session/native-chat/agent-session/mobile-structured-agent-session-rpc'
+import { subscribeTranscriptAfterHold } from '../../mobile/src/session/native-chat/agent-session/mobile-structured-transcript-subscription'
+import { promptCards, type ApprovalCard, type QuestionCard } from './session-controls'
+
+const STRUCTURED_COALESCE_MS = 48
+
+export type MobileStructuredChatSnapshot = {
+  items: Record<string, object>[]
+  fence: number
+  hasOlder: boolean
+  approvals: ApprovalCard[]
+  questions: QuestionCard[]
+  status: string
+  error?: string
+}
+
+export type MobileChatSubscriptionController = {
+  loadEarlier(): Promise<boolean>
+  dispose(): void
+}
+
+export function isMethodNotFoundError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return typeof error === 'string' && error.includes('method_not_found')
+  }
+  const rec = error as {
+    code?: unknown
+    message?: unknown
+    error?: { code?: unknown; message?: unknown }
+  }
+  if (rec.code === 'method_not_found' || rec.error?.code === 'method_not_found') {
+    return true
+  }
+  const msg = String(rec.message ?? rec.error?.message ?? '')
+  return msg.includes('method_not_found') || msg.toLowerCase().includes('unknown method')
+}
+
+export function createMobileStructuredChatController(args: {
+  client: RpcClient
+  sessionId: string
+  capabilities?: string[]
+  onUpdate: (snapshot: MobileStructuredChatSnapshot) => void
+  onMethodNotFound: () => void
+}): MobileChatSubscriptionController {
+  const { client, sessionId, capabilities = [], onUpdate, onMethodNotFound } = args
+  let state: StructuredAgentSessionState = EMPTY_STRUCTURED_AGENT_SESSION
+  let ended = false
+  let fallbackTriggered = false
+  let loadingEarlier = false
+  let liveRead: { captureHistoryReadGuard: () => () => boolean; dispose: () => void } | null = null
+
+  const emit = () => {
+    if (ended) {
+      return
+    }
+    const visibleItems = [...agentSessionTranscriptRows(state.items)]
+    const hasOlder = agentSessionHasOlderTranscript(visibleItems, state.hasOlder)
+    const prompts = promptCards({
+      items: visibleItems,
+      currentRequests: state.currentRequests,
+      actionablePromptIds: state.actionablePromptIds
+    })
+    onUpdate({
+      items: visibleItems as unknown as Record<string, object>[],
+      fence: state.fence ?? -1,
+      hasOlder,
+      approvals: prompts.approvals,
+      questions: prompts.questions,
+      status: state.status,
+      error: state.error
+    })
+  }
+
+  const apply = (action: StructuredAgentSessionAction) => {
+    state = reduceStructuredAgentSession(state, action, Date.now())
+    emit()
+  }
+
+  const holderId = structuredAgentSessionHolderId('mobile-chat')
+  const held = callAgentSession(client, 'agentSession.hold', {
+    sessionId,
+    holderId
+  })
+
+  const appendRequest = agentSessionTextAppendRequest({
+    textAppend: capabilities.includes(AGENT_SESSION_TEXT_APPEND_RUNTIME_CAPABILITY),
+    toolOutputAppend: capabilities.includes(AGENT_SESSION_TOOL_OUTPUT_APPEND_RUNTIME_CAPABILITY)
+  })
+
+  const rawSubscribe = subscribeTranscriptAfterHold(client, held, () => ended)
+  liveRead = startStructuredAgentSessionLiveRead({
+    applyRequests: apply,
+    applyEvent: (event, options) => {
+      apply({ type: 'event', event, ...options })
+    },
+    applyError: (message, refusal) => {
+      if (state.epoch !== null && refusal === undefined) {
+        return
+      }
+      apply(
+        refusal
+          ? { type: 'error', message: agentSessionReadRefusalText(refusal), refusal }
+          : { type: 'error', message }
+      )
+    },
+    getCursor: () => state.cursor,
+    onContactLost: () => {},
+    onHistoryReadInvalidated: () => {},
+    readCurrentRequests: (request) =>
+      callAgentSession(client, 'agentSession.currentRequests', request),
+    sessionId,
+    subscribe: async (params, onEvent, onError, onClose) => {
+      return rawSubscribe(
+        params,
+        onEvent,
+        (err) => {
+          if (isMethodNotFoundError(err) && !fallbackTriggered) {
+            fallbackTriggered = true
+            ended = true
+            liveRead?.dispose()
+            onMethodNotFound()
+            return
+          }
+          onError(err)
+        },
+        onClose
+      )
+    },
+    coalesce: { ms: STRUCTURED_COALESCE_MS },
+    textAppend: appendRequest ?? undefined,
+    subscribeRetryNow: () => () => {}
+  })
+
+  return {
+    loadEarlier: async () => {
+      if (ended || loadingEarlier) {
+        return false
+      }
+      const start = oldestStructuredAgentSessionCursor(state)
+      if (!state.hasOlder || !start) {
+        return false
+      }
+      loadingEarlier = true
+      let cursor = start
+      const heads = new Set([start.sequence])
+      try {
+        for (let attempt = 0; attempt < 3; attempt++) {
+          if (ended) {
+            return false
+          }
+          const result = await callAgentSession<AgentSessionHistoryResult>(
+            client,
+            'agentSession.history',
+            { sessionId, direction: 'before', cursor, limit: AGENT_SESSION_HISTORY_MAX_LIMIT },
+            15_000
+          )
+          if (ended) {
+            return false
+          }
+          const head = oldestStructuredAgentSessionCursor(state)
+          if (head && head.epoch === cursor.epoch && heads.has(head.sequence)) {
+            apply({
+              type: 'older-page',
+              requestedCursor: cursor,
+              page: result.page as AgentSessionHistoryPage
+            })
+            return true
+          }
+          if (!head) {
+            return false
+          }
+          cursor = head
+          heads.add(head.sequence)
+        }
+        return false
+      } catch (err) {
+        const refusal = agentSessionReadFailureRefusal(err)
+        if (refusal) {
+          apply({ type: 'error', message: agentSessionReadRefusalText(refusal), refusal })
+        }
+        return false
+      } finally {
+        loadingEarlier = false
+      }
+    },
+    dispose: () => {
+      if (ended) {
+        return
+      }
+      ended = true
+      liveRead?.dispose()
+      void held
+        .then(() =>
+          callAgentSession(client, 'agentSession.release', { sessionId, holderId }, undefined, {
+            failWhenDisconnected: true
+          }).catch(() => undefined)
+        )
+        .catch(() => undefined)
+    }
+  }
+}

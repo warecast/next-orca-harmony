@@ -1,0 +1,36 @@
+{
+  "app": {
+    "pairConfirm": {
+      "title": "确认电脑",
+      "fingerprint": "公钥指纹"
+    }
+  },
+  "common": {
+    "more": "更多",
+    "showFewer": "收起",
+    "allow": "允许",
+    "deny": "拒绝",
+    "details": "详情",
+    "errorDetailsTitle": "错误详情",
+    "dismiss": "知道了",
+    "newBadge": "新",
+    "member": "成员",
+    "attachment": "附件",
+    "removeAttachment": "移除附件",
+    "share": "分享",
+    "search": "搜索",
+    "filter": "筛选",
+    "status": {
+      "working": "运行中",
+      "monitoring": "监控中",
+      "needsYou": "需要你",
+      "done": "已完成",
+      "error": "出错",
+      "offline": "离线",
+      "idle": "空闲",
+      "monitoringProgress": "正在持续监控...",
+      "waitingForInput": "等待你的确认...",
+      "responding": "正在生成回复..."
+    }
+  }
+}

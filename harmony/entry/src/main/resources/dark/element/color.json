@@ -1,0 +1,252 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#0a0a0a"
+    },
+    {
+      "name": "orca_grouped",
+      "value": "#0a0a0a"
+    },
+    {
+      "name": "orca_background",
+      "value": "#0a0a0a"
+    },
+    {
+      "name": "orca_foreground",
+      "value": "#fafafa"
+    },
+    {
+      "name": "orca_card",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_blue",
+      "value": "#3276f2"
+    },
+    {
+      "name": "orca_green",
+      "value": "#86efac"
+    },
+    {
+      "name": "orca_working",
+      "value": "#eab308"
+    },
+    {
+      "name": "orca_done",
+      "value": "#10b981"
+    },
+    {
+      "name": "orca_question",
+      "value": "#f97316"
+    },
+    {
+      "name": "orca_panel",
+      "value": "#171717"
+    },
+    {
+      "name": "orca_primary",
+      "value": "#e5e5e5"
+    },
+    {
+      "name": "orca_primary_foreground",
+      "value": "#0a0a0a"
+    },
+    {
+      "name": "orca_muted",
+      "value": "#acacac"
+    },
+    {
+      "name": "orca_accent",
+      "value": "#333336"
+    },
+    {
+      "name": "orca_border",
+      "value": "#12ffffff"
+    },
+    {
+      "name": "orca_destructive",
+      "value": "#ff6568"
+    },
+    {
+      "name": "orca_terminal",
+      "value": "#1a1b26"
+    },
+    {
+      "name": "orca_terminal_foreground",
+      "value": "#F0F0F0"
+    },
+    {
+      "name": "orca_surface_raised",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_sheet_surface",
+      "value": "#171717"
+    },
+    {
+      "name": "orca_sheet_group",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_separator",
+      "value": "#12ffffff"
+    },
+    {
+      "name": "orca_translucent_fill",
+      "value": "#5c787880"
+    },
+    {
+      "name": "orca_input_border",
+      "value": "#52525B"
+    },
+    {
+      "name": "orca_floating_border",
+      "value": "#29fafafa"
+    },
+    {
+      "name": "orca_chat_canvas",
+      "value": "#161616"
+    },
+    {
+      "name": "orca_chat_panel",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_chat_user_surface",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_chat_user_border",
+      "value": "#0ffafafa"
+    },
+    {
+      "name": "orca_composer_surface",
+      "value": "#1f1f1f"
+    },
+    {
+      "name": "orca_composer_border",
+      "value": "#17fafafa"
+    },
+    {
+      "name": "orca_composer_control",
+      "value": "#262626"
+    },
+    {
+      "name": "orca_text_tertiary",
+      "value": "#8f8f8f"
+    },
+    {
+      "name": "orca_question_text",
+      "value": "#fdba74"
+    },
+    {
+      "name": "orca_question_tint",
+      "value": "#1ff97316"
+    },
+    {
+      "name": "orca_on_question",
+      "value": "#0a0a0a"
+    },
+    {
+      "name": "orca_on_destructive",
+      "value": "#450a0a"
+    },
+    {
+      "name": "orca_merge_green",
+      "value": "#22C55E"
+    },
+    {
+      "name": "orca_status_purple",
+      "value": "#d8b4fe"
+    },
+    {
+      "name": "orca_skill_token",
+      "value": "#8ab4f8"
+    },
+    {
+      "name": "orca_skill_token_bg",
+      "value": "#333b82f6"
+    },
+    {
+      "name": "orca_git_added",
+      "value": "#81b88b"
+    },
+    {
+      "name": "orca_git_deleted",
+      "value": "#c74e39"
+    },
+    {
+      "name": "orca_git_modified",
+      "value": "#e2c08d"
+    },
+    {
+      "name": "orca_diff_added_bg",
+      "value": "#262ea043"
+    },
+    {
+      "name": "orca_diff_deleted_bg",
+      "value": "#21f85149"
+    },
+    {
+      "name": "orca_diff_added_sign",
+      "value": "#3fb950"
+    },
+    {
+      "name": "orca_diff_deleted_sign",
+      "value": "#f85149"
+    },
+    {
+      "name": "orca_diff_fold_bg",
+      "value": "#1a388bfd"
+    },
+    {
+      "name": "orca_diff_fold_text",
+      "value": "#4493f8"
+    },
+    {
+      "name": "orca_pressed",
+      "value": "#1FFFFFFF"
+    },
+    {
+      "name": "orca_selected",
+      "value": "#2E3276F2"
+    },
+    {
+      "name": "orca_scrim",
+      "value": "#66000000"
+    },
+    {
+      "name": "orca_button_primary_bg",
+      "value": "#3276F2"
+    },
+    {
+      "name": "orca_button_primary_fg",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "orca_button_secondary_bg",
+      "value": "#2C2C2E"
+    },
+    {
+      "name": "orca_button_secondary_fg",
+      "value": "#FAFAFA"
+    },
+    {
+      "name": "orca_dpad_surface",
+      "value": "#D91E222A"
+    },
+    {
+      "name": "orca_dpad_key_bg",
+      "value": "#33FFFFFF"
+    },
+    {
+      "name": "orca_shadow_floating",
+      "value": "#52000000"
+    },
+    {
+      "name": "orca_shadow_fab",
+      "value": "#66000000"
+    }
+  ]
+}

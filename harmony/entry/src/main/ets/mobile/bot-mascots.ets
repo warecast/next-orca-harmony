@@ -1,0 +1,22 @@
+export const BOT_MASCOTS: Record<string, Resource> = {
+  'A1': $r('app.media.bot_a1'),
+  'B1': $r('app.media.bot_b1'),
+  'D1': $r('app.media.bot_d1'),
+  'E1': $r('app.media.bot_e1'),
+  'F1': $r('app.media.bot_f1'),
+  'G1': $r('app.media.bot_g1'),
+  'H1': $r('app.media.bot_h1'),
+  'H2': $r('app.media.bot_h2'),
+  'I1': $r('app.media.bot_i1'),
+  'J1': $r('app.media.bot_j1'),
+  'K2': $r('app.media.bot_k2'),
+  'L2': $r('app.media.bot_l2'),
+  'M1': $r('app.media.bot_m1'),
+  'N1': $r('app.media.bot_n1'),
+  'O1': $r('app.media.bot_o1'),
+  'P3': $r('app.media.bot_p3'),
+  'Q1': $r('app.media.bot_q1'),
+  'R3': $r('app.media.bot_r3'),
+  'S2': $r('app.media.bot_s2'),
+  'T1': $r('app.media.bot_t1')
+};

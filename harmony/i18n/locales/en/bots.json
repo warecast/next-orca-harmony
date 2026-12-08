@@ -1,0 +1,202 @@
+{
+  "bots": {
+    "section": {
+      "showMore": "Show {{count}} more"
+    },
+    "chat": {
+      "home": "Home Chat"
+    },
+    "detail": {
+      "tabItems": "Items",
+      "tabChats": "Chats",
+      "tabSettings": "Settings"
+    },
+    "events": {
+      "created": "created this item",
+      "markedAs": "marked as {{status}}",
+      "updatedStatus": "updated status",
+      "snoozed": "snoozed this item",
+      "unsnoozed": "unsnoozed this item",
+      "reassignedTo": "reassigned to {{target}}",
+      "reassigned": "reassigned",
+      "askedQuestion": "asked a question",
+      "commented": "commented",
+      "updated": "updated"
+    },
+    "automations": {
+      "enabled": "Enabled",
+      "paused": "Paused"
+    },
+    "errors": {
+      "unreadableList": "Unreadable bot list"
+    },
+    "harmony": {
+      "row": {
+        "paused": "Paused",
+        "offline": "Offline",
+        "needsYouCount": "{{count}} need you",
+        "unread": "Unread"
+      },
+      "newSheet": {
+        "title": "New Bot",
+        "creating": "Creating…",
+        "create": "Create",
+        "createdToast": "Bot created",
+        "createFailed": "Failed to create bot. Check desktop connection.",
+        "avatarTitle": "Mascot Avatar",
+        "avatarSubtitle": "Pick a mascot and accent color",
+        "mascotA11y": "Mascot {{key}}",
+        "identity": "Identity",
+        "namePlaceholder": "Bot name (e.g. PR Reviewer)",
+        "purposeLabel": "Purpose / SOUL (optional)",
+        "purposePlaceholder": "Describe what this bot owns, its habits, and how it should work…",
+        "agent": "Agent",
+        "runsOn": "Runs on",
+        "pairFirst": "Pair and connect a computer first",
+        "connected": "Connected",
+        "offlineReconnect": "Offline (will attempt reconnect)"
+      },
+      "status": {
+        "needsYou": "Needs you",
+        "inProgress": "In progress",
+        "waiting": "Waiting",
+        "planned": "Planned",
+        "snoozed": "Snoozed",
+        "done": "Done",
+        "canceled": "Canceled",
+        "unsnooze": "Unsnooze",
+        "snooze1h": "Snooze 1h"
+      },
+      "chatsSheet": {
+        "title": "Chats History",
+        "countSubtitle": "{{count}} chats",
+        "newChat": "New",
+        "unsupportedTitle": "Chat history not supported on this host",
+        "unsupportedSubtitle": "Update Orca Desktop to inspect chat threads.",
+        "emptyTitle": "No chats yet",
+        "emptySubtitle": "Tap New to start a conversation.",
+        "openChats": "Open Chats",
+        "closedHistory": "Closed History",
+        "chat": "Chat",
+        "home": "Home"
+      },
+      "automationsSheet": {
+        "title": "Automations",
+        "countSubtitle": "{{count}} automations",
+        "defaultName": "Automation",
+        "waitBadge": "Wait",
+        "lastRunFailed": "Last run failed",
+        "runNow": "Run now",
+        "emptyTitle": "No automations",
+        "emptySubtitle": "Scheduled automations, webhooks, and waits for this bot will appear here."
+      },
+      "itemsSheet": {
+        "title": "Items",
+        "openCount": "{{count}} open",
+        "unsupportedTitle": "Items not supported on this host",
+        "unsupportedSubtitle": "Update Orca Desktop to manage bot items here.",
+        "sectionNeedsYou": "Needs You",
+        "nothingNeedsYou": "Nothing needs you",
+        "sectionInProgress": "In Progress",
+        "sectionWaiting": "Waiting",
+        "sectionPlanned": "Planned",
+        "sectionSnoozed": "Snoozed",
+        "sectionClosed": "Closed Items",
+        "noClosed": "No closed items",
+        "defaultItemTitle": "Bot item",
+        "questionUpdated": "The agent asked a new question. Read it, then reply."
+      },
+      "itemDetail": {
+        "backToItems": "Back to items",
+        "prevItem": "Previous item",
+        "nextItem": "Next item",
+        "title": "Item Detail",
+        "showLess": "Show less",
+        "showMore": "Show more",
+        "waitingOn": "Waiting on",
+        "doneMeans": "Done means",
+        "closeNote": "Close note",
+        "needsYourDecision": "Needs you",
+        "recommended": "Recommended",
+        "other": "Other…",
+        "statusLabel": "Status",
+        "assigneeLabel": "Assignee",
+        "chatLabel": "Chat",
+        "createdLabel": "Created",
+        "activity": "Activity",
+        "replyPlaceholder": "Add a reply or comment…",
+        "send": "Send"
+      },
+      "detailScreen": {
+        "couldNotOpenChat": "Could not open Bot chat.",
+        "sessionUnavailable": "Bot session unavailable. Try refreshing.",
+        "nameEmpty": "Bot name cannot be empty",
+        "settingsSaved": "Bot settings saved",
+        "deleteAuthTitle": "Delete Bot \"{{name}}\"",
+        "deleteAuthReason": "This cannot be undone. Verify identity.",
+        "deleteTitle": "Delete Bot",
+        "deleteMessage": "Permanently delete \"{{name}}\"? This cannot be undone.",
+        "overview": "Overview",
+        "exportItems": "Items",
+        "exportChats": "Chats",
+        "refreshA11y": "Refresh Bot Detail",
+        "shareExportA11y": "Share or export PDF",
+        "shareExportTitle": "Share & Export",
+        "shareSummary": "Share Bot Summary",
+        "exportPdf": "Export & Share PDF Report",
+        "openBotChat": "Open Bot Chat",
+        "openBotChatSub": "Jump directly into the active Bot session",
+        "itemsUnsupportedSub": "Update Orca Desktop to review and approve bot items here.",
+        "noOpenItemsTitle": "No open items",
+        "noOpenItemsSub": "Approvals, questions, and todos from this bot will appear here.",
+        "showClosedCount": "Show closed ({{count}})",
+        "activeOnly": "Active only",
+        "pendingItemFallback": "Pending item",
+        "waitingOnPrefix": "Waiting on: {{wait}}",
+        "reply": "Reply",
+        "typeReply": "Type a reply…",
+        "openLinkedChat": "Open linked chat",
+        "chatsUnsupportedTitle": "Chat list not supported on this desktop",
+        "chatsUnsupportedSub": "You can still open the Bot Home Chat directly.",
+        "noChatsSub": "Open Home Chat to start a conversation with this bot.",
+        "activeLabel": "Active",
+        "pausedStatus": "Paused — bot will not run automatically",
+        "activeStatus": "Active — bot is running normally",
+        "notifications": "Notifications",
+        "notifyNeedsPermission": "Needs permission",
+        "notifyNeedsPermissionSub": "Alert when bot asks for approval",
+        "notifyTaskComplete": "Task complete",
+        "notifyTaskCompleteSub": "Notify when bot finishes a task",
+        "notifyCouldNotFinish": "Could not finish",
+        "notifyCouldNotFinishSub": "Alert when bot gets blocked or fails",
+        "botProfile": "Bot Profile",
+        "nameLabel": "Name",
+        "namePlaceholder": "Bot name",
+        "modelLabel": "Model (optional, blank for default)",
+        "modelPlaceholder": "e.g. claude-sonnet-4-5",
+        "saveChanges": "Save Changes",
+        "deleteA11y": "Delete Bot (biometric guarded)",
+        "deleteHint": "Requires biometric or device PIN verification before deleting."
+      }
+    }
+  },
+  "harmony": {
+    "automations": {
+      "enabled": "Enabled"
+    },
+    "bots": {
+      "unreadableList": "Unreadable bot list",
+      "itemActivity": {
+        "created": "created this item",
+        "markedAs": "marked as {{status}}",
+        "updatedStatus": "updated status",
+        "reassignedTo": "reassigned to {{owner}}",
+        "reassigned": "reassigned",
+        "askedQuestion": "asked a question",
+        "commented": "commented",
+        "updated": "updated",
+        "defaultActor": "Bot"
+      }
+    }
+  }
+}

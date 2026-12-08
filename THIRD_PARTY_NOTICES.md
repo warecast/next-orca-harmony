@@ -1,0 +1,33 @@
+# Third-Party Notices
+
+This repository and its HarmonyOS binary releases (`.hap` / `.app`) incorporate open-source software from the following upstream and third-party projects.
+
+## 1. Upstream Orca (`stablyai/orca`)
+
+- **License**: MIT License
+- **Copyright**: Copyright (c) 2026 Lovecast Inc.
+- **Repository**: <https://github.com/stablyai/orca>
+- **Full text**: See [LICENSE](./LICENSE) in the repository root.
+
+> **Trademark & Affiliation Notice**: "Orca", `orca.dev`, and related official marks belong to Lovecast Inc. / Stably AI. Next Orca for HarmonyOS (`io.github.warecast.nextorca`) is an unofficial community HarmonyOS port and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
+
+## 2. Embedded HarmonyOS Native Dependencies (`liborca_tsnet.so`)
+
+The prebuilt `.hap` / `.app` packages include `liborca_tsnet.so`, built from `harmony/tailscale-go/` and incorporating:
+
+- **Tailscale (`tailscale.com`)** — BSD-3-Clause License  
+  Copyright (c) Tailscale Inc & AUTHORS  
+  <https://github.com/tailscale/tailscale>
+- **WireGuard Go (`github.com/tailscale/wireguard-go`)** — MIT License  
+  Copyright (c) WireGuard LLC  
+  <https://github.com/tailscale/wireguard-go>
+- **gVisor (`gvisor.dev/gvisor`)** — Apache License 2.0  
+  Copyright (c) The gVisor Authors  
+  <https://github.com/google/gvisor>
+- **Go Standard Library & `golang.org/x/crypto`** — BSD-3-Clause License  
+  Copyright (c) The Go Authors  
+  <https://go.dev/LICENSE>
+
+## 3. Fonts & Web/Mobile Bundled Assets
+
+See [docs/site/THIRD_PARTY_NOTICES.md](./docs/site/THIRD_PARTY_NOTICES.md) for upstream asset notices (including Geist Font under SIL Open Font License 1.1) and root `package.json` for JavaScript/TypeScript dependencies bundled into `orca-mobile.js` and `terminal.html`.

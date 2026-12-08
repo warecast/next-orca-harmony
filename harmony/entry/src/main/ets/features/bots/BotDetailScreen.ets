@@ -1,0 +1,787 @@
+import { SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
+import { SessionTab } from '../../application/agent-catalog-service';
+import {
+  BotNotificationsPatchBase,
+  BotSettingsPatch,
+  filterOpenBotChats,
+  filterOpenBotItems,
+  startBotSession
+} from '../../application/bot-management-service';
+import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { BotChatEntry, BotItemEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
+import { BreakpointType } from '../../navigation/Routes';
+import { PairedHost } from '../../persistence/host-store';
+import { PdfExportSection } from '../../platform/contracts';
+import { systemKits } from '../../platform/system-kits-facade';
+import { AppStore } from '../../state/AppStore';
+import { showConfirmDialog, showHarmonySnackBar } from '../../ui/Feedback';
+import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { OrcaIcons } from '../../ui/OrcaIcons';
+import { OrcaMotion } from '../../ui/OrcaMotion';
+import {
+  OrcaGroupedCard,
+  OrcaIconButton,
+  OrcaSkeletonCard
+} from '../../ui/OrcaPrimitives';
+import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+import {
+  horizontalInset,
+  OrcaIconSize,
+  OrcaSpacing,
+  OrcaTypography,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
+import { PageHeaderBar } from '../../ui/StatusViews';
+import { BotDetailChatsTab } from './BotDetailChatsTab';
+import { BotDetailItemsTab } from './BotDetailItemsTab';
+import { BotDetailSettingsTab } from './BotDetailSettingsTab';
+
+function buildBotTabSegmentOptions(itemsCount: number, chatsCount: number): SegmentButtonOptions {
+  const itemsLabel = t('bots.detail.tabItems') + (itemsCount > 0 ? ` (${itemsCount})` : '');
+  const chatsLabel = t('bots.detail.tabChats') + (chatsCount > 0 ? ` (${chatsCount})` : '');
+  const settingsLabel = t('bots.detail.tabSettings');
+  return SegmentButtonOptions.tab({
+    buttons: [
+      { text: itemsLabel },
+      { text: chatsLabel },
+      { text: settingsLabel }
+    ] as [SegmentButtonTextItem, SegmentButtonTextItem, SegmentButtonTextItem],
+    backgroundBlurStyle: BlurStyle.COMPONENT_ULTRA_THICK,
+    selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
+    selectedFontColor: $r('app.color.orca_button_primary_fg'),
+    fontColor: $r('app.color.orca_foreground'),
+    fontWeight: FontWeight.Medium,
+    selectedFontWeight: FontWeight.Bold
+  });
+}
+
+@Component
+export struct BotDetailScreen {
+  store: AppStore = new AppStore();
+  @Watch('onStoreRevChanged') @Prop rev: number = 0;
+  @Prop hostId: string = '';
+  @Prop botId: string = '';
+  onBack: () => void = () => {};
+  onOpenSession: () => void = () => {};
+
+  @State private activeTab: number = 0;
+  @State private selectedTabIndexes: number[] = [0];
+  @State private tabSegmentOptions: SegmentButtonOptions = buildBotTabSegmentOptions(0, 0);
+  @State private editName: string = '';
+  @State private editAgent: string = '';
+  @State private editModel: string = '';
+  @State private syncedSettingsKey: string = '';
+  @State private showExportSheet: boolean = false;
+  @State private exporting: boolean = false;
+  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
+
+  aboutToAppear(): void {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    if (hId && bId) {
+      if (this.store.activeBotHostId !== hId || this.store.activeBotId !== bId) {
+        void this.store.openBotDetail(hId, bId);
+      } else if (!this.store.botDetailLoading && !this.store.botDetailSettings) {
+        void this.store.loadBotDetail(hId, bId);
+      }
+    }
+    this.syncSettingsDraftIfNeeded();
+    this.syncTabSegmentOptions();
+  }
+
+  private onStoreRevChanged(): void {
+    this.syncTabSegmentOptions();
+    if (this.activeTab === 2) {
+      this.syncSettingsDraftIfNeeded();
+    }
+  }
+
+  private syncTabSegmentOptions(): void {
+    const pending = this.pendingItemsCount();
+    const chatsCount = filterOpenBotChats(this.store.botDetailChats).length;
+    this.tabSegmentOptions = buildBotTabSegmentOptions(pending, chatsCount);
+  }
+
+  private effectiveHostId(): string {
+    return this.hostId || this.store.activeBotHostId;
+  }
+
+  private effectiveBotId(): string {
+    return this.botId || this.store.activeBotId;
+  }
+
+  private resolvedBotRow(): HomeRow | null {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    if (this.store.activeBotRow && this.store.activeBotRow.botId === bId) {
+      return this.store.activeBotRow;
+    }
+    const list = this.store.hostBotsByHost.get(hId) ?? this.store.feedBots;
+    return list.find((r: HomeRow) => r.botId === bId && r.hostId === hId)
+      ?? list.find((r: HomeRow) => r.botId === bId)
+      ?? null;
+  }
+
+  private resolvedHostName(): string {
+    const hId = this.effectiveHostId();
+    const host = this.store.hosts.find((h: PairedHost) => h.id === hId);
+    return host?.name ?? this.resolvedBotRow()?.desktopName ?? '';
+  }
+
+  private resolvedBotName(): string {
+    const settings = this.store.botDetailSettings;
+    if (settings && settings.name) {
+      return settings.name;
+    }
+    return this.resolvedBotRow()?.title ?? 'Bot';
+  }
+
+  private isBotPaused(): boolean {
+    if (this.store.botDetailSettings) {
+      return this.store.botDetailSettings.paused;
+    }
+    return this.resolvedBotRow()?.paused === true;
+  }
+
+  private pendingItemsCount(): number {
+    let count = 0;
+    for (const item of filterOpenBotItems(this.store.botDetailItems)) {
+      if (item.needsYou || item.status === 'needs_you') {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private editableAgents(): ChatAgent[] {
+    const enabled = this.store.enabledAgentsForHost(this.effectiveHostId());
+    if (this.editAgent && !enabled.some((a: ChatAgent) => a.id === this.editAgent)) {
+      const current = chatAgents.find((a: ChatAgent) => a.id === this.editAgent);
+      if (current) {
+        return enabled.concat([current]);
+      }
+    }
+    return enabled;
+  }
+
+  private syncSettingsDraftIfNeeded(): void {
+    const settings = this.store.botDetailSettings;
+    const key = settings
+      ? `${settings.hostId}:${settings.botId}:${settings.name}:${settings.agent}:${settings.model}`
+      : '';
+    if (key && key !== this.syncedSettingsKey) {
+      this.syncedSettingsKey = key;
+      this.editName = settings!.name;
+      this.editAgent = settings!.agent || (chatAgents.length > 0 ? chatAgents[0].id : 'claude');
+      this.editModel = settings!.model;
+    }
+  }
+
+  private async openResolvedBotSession(row: HomeRow): Promise<void> {
+    const hId = row.hostId || this.effectiveHostId();
+    const bId = row.botId || this.effectiveBotId();
+    if (hId) {
+      this.store.activeBotHostId = hId;
+    }
+    if (bId) {
+      this.store.activeBotId = bId;
+    }
+    if (!this.store.activeBotRow && row.botId) {
+      this.store.activeBotRow = row;
+    }
+
+    let sessionId = row.botSession ?? '';
+    if (!sessionId) {
+      const homeChat = this.store.botDetailChats.find((c: BotChatEntry) => c.home) ?? this.store.botDetailChats[0];
+      if (homeChat?.id) {
+        sessionId = homeChat.id;
+      }
+    }
+    if (!sessionId && bId && hId && this.store.service) {
+      try {
+        const host = this.store.hosts.find((item: PairedHost) => item.id === hId);
+        if (host && !this.store.connectedIds.includes(hId)) {
+          await this.store.service.openHost(host);
+        }
+        const startedId = await startBotSession(this.store.service.client(hId), bId);
+        if (startedId) {
+          sessionId = startedId;
+          void this.store.loadBotDetail(hId, bId);
+        }
+      } catch {
+        // Fall through to openCatalogRow / error banner below
+      }
+    }
+
+    const targetRow: HomeRow = {
+      key: row.key,
+      title: row.title || this.resolvedBotName(),
+      detail: row.detail,
+      workspace: row.workspace || (bId ? `bot:${bId}` : ''),
+      pane: sessionId || row.pane || '',
+      hostId: hId,
+      botId: bId,
+      botSession: sessionId,
+      botAgent: row.botAgent || this.store.botDetailSettings?.agent || '',
+      avatarUri: row.avatarUri ?? '',
+      mascot: row.mascot ?? '',
+      avatarColor: row.avatarColor ?? '',
+      avatarText: row.avatarText ?? ''
+    };
+
+    if (sessionId) {
+      void this.store.openCatalogRow(targetRow);
+      this.onOpenSession();
+      return;
+    }
+
+    const opened = await this.store.openCatalogRow(targetRow);
+    if (opened) {
+      this.onOpenSession();
+      return;
+    }
+    if (sessionId && hId && this.store.service) {
+      const host = this.store.hosts.find((item: PairedHost) => item.id === hId);
+      if (host) {
+        this.store.currentHost = host;
+        this.store.workspaces = this.store.hostCatalogs.get(host.id) ?? [];
+        this.store.selectedWorkspace = targetRow.workspace;
+        this.store.sessions = [];
+        const paneKey = targetRow.pane || sessionId;
+        const botTab = new SessionTab(
+          paneKey,
+          targetRow.title,
+          '',
+          '',
+          targetRow.botAgent ?? '',
+          sessionId,
+          '',
+          paneKey
+        );
+        this.store.prepareSession(botTab);
+        this.onOpenSession();
+        return;
+      }
+    }
+    showHarmonySnackBar(
+      this.getUIContext(),
+      this.store.bannerMessage || t('bots.harmony.detailScreen.couldNotOpenChat'),
+      true
+    );
+  }
+
+  private async openHomeBotChat(): Promise<void> {
+    const base = this.resolvedBotRow();
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    const settings = this.store.botDetailSettings;
+    if (!base && !settings && !bId) {
+      showHarmonySnackBar(
+        this.getUIContext(),
+        t('bots.harmony.detailScreen.sessionUnavailable'),
+        true
+      );
+      return;
+    }
+    const row: HomeRow = base ?? {
+      title: this.resolvedBotName(),
+      detail: '',
+      workspace: bId ? `bot:${bId}` : '',
+      pane: '',
+      hostId: hId,
+      botId: bId,
+      botSession: '',
+      botAgent: settings?.agent ?? '',
+      mascot: settings?.mascot ?? '',
+      avatarColor: settings?.avatarColor ?? ''
+    };
+    systemKits.haptics.impact('selection');
+    await this.openResolvedBotSession(row);
+  }
+
+  private async openChatThread(chat: BotChatEntry): Promise<void> {
+    const base = this.resolvedBotRow();
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    const threadRow: HomeRow = {
+      title: chat.title || this.resolvedBotName(),
+      detail: chat.lastAsked || chat.lastSaid || '',
+      workspace: base?.workspace || (bId ? `bot:${bId}` : ''),
+      pane: chat.id || base?.pane || '',
+      hostId: hId,
+      botId: bId,
+      botSession: chat.id || base?.botSession || '',
+      botAgent: this.store.botDetailSettings?.agent || base?.botAgent || '',
+      avatarUri: base?.avatarUri ?? '',
+      mascot: (this.store.botDetailSettings?.mascot || base?.mascot) ?? '',
+      avatarColor: (this.store.botDetailSettings?.avatarColor || base?.avatarColor) ?? ''
+    };
+    systemKits.haptics.impact('selection');
+    await this.openResolvedBotSession(threadRow);
+  }
+
+  private async openItemChat(chatId: string): Promise<void> {
+    const matched = this.store.botDetailChats.find((c: BotChatEntry) => c.id === chatId);
+    if (matched) {
+      await this.openChatThread(matched);
+      return;
+    }
+    await this.openChatThread({
+      id: chatId,
+      title: this.resolvedBotName(),
+      lastActivityAt: Date.now(),
+      age: '',
+      lastAsked: '',
+      lastSaid: '',
+      home: false,
+      closed: false
+    });
+  }
+
+  private async handleItemAction(item: BotItemEntry, action: string, reply?: string): Promise<void> {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    systemKits.haptics.impact('medium');
+    const ok = await this.store.respondBotItem(
+      hId,
+      bId,
+      item.uid,
+      action,
+      reply,
+      action === 'snooze' ? { othersLastEventId: item.othersLastEventId || undefined } : undefined
+    );
+    if (ok) {
+      systemKits.haptics.notify('success');
+    }
+  }
+
+  private async saveProfileSettings(): Promise<void> {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    const trimmedName = this.editName.trim();
+    if (!trimmedName) {
+      showHarmonySnackBar(this.getUIContext(), t('bots.harmony.detailScreen.nameEmpty'), true);
+      return;
+    }
+    systemKits.haptics.impact('medium');
+    const prevAgent = this.store.botDetailSettings?.agent ?? '';
+    const prevModel = this.store.botDetailSettings?.model ?? '';
+    const trimmedModel = this.editModel.trim();
+    const patch: BotSettingsPatch = {
+      name: trimmedName,
+      agent: this.editAgent
+    };
+    if (this.editAgent !== prevAgent && prevAgent.length > 0 && trimmedModel.length === 0) {
+      patch.clearLaunch = true;
+    } else if (trimmedModel !== prevModel) {
+      if (trimmedModel.length > 0) {
+        patch.model = trimmedModel;
+      } else if (prevModel.length > 0) {
+        patch.clearLaunch = true;
+      }
+    }
+    const ok = await this.store.updateBotSettings(hId, bId, patch);
+    if (ok) {
+      showHarmonySnackBar(this.getUIContext(), t('bots.harmony.detailScreen.settingsSaved'), false);
+    } else if (this.store.bannerMessage) {
+      showHarmonySnackBar(this.getUIContext(), this.store.bannerMessage, true);
+    }
+  }
+
+  private async updateNotifications(
+    needsPermission: boolean,
+    taskComplete: boolean,
+    couldNotFinish: boolean,
+    base: BotNotificationsPatchBase
+  ): Promise<void> {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    await this.store.updateBotSettings(hId, bId, {
+      notifyNeedsPermission: needsPermission,
+      notifyTaskComplete: taskComplete,
+      notifyCouldNotFinish: couldNotFinish,
+      currentNotifications: base
+    });
+  }
+
+  private async triggerDeleteBot(): Promise<void> {
+    const hId = this.effectiveHostId();
+    const bId = this.effectiveBotId();
+    const name = this.resolvedBotName();
+    systemKits.haptics.notify('warning');
+
+    const nameParams: I18nParams = {};
+    nameParams['name'] = name;
+
+    const availability = await systemKits.auth.isAvailable();
+    if (availability.available) {
+      const auth = await systemKits.auth.authenticate({
+        title: t('bots.harmony.detailScreen.deleteAuthTitle', nameParams),
+        reason: t('bots.harmony.detailScreen.deleteAuthReason'),
+        allowPinFallback: true
+      });
+      if (!auth.authenticated) {
+        if (!auth.cancelled) {
+          showHarmonySnackBar(this.getUIContext(), auth.message, true);
+        }
+        return;
+      }
+      const deleted = await this.store.deleteBot(hId, bId);
+      if (deleted) {
+        this.onBack();
+      }
+      return;
+    }
+
+    showConfirmDialog({
+      title: t('bots.harmony.detailScreen.deleteTitle'),
+      message: t('bots.harmony.detailScreen.deleteMessage', nameParams),
+      confirmLabel: t('common.delete'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+      onConfirm: () => {
+        void this.store.deleteBot(hId, bId).then((deleted: boolean) => {
+          if (deleted) {
+            this.onBack();
+          }
+        });
+      }
+    }, this.getUIContext());
+  }
+
+  private buildSummaryText(): string {
+    const name = this.resolvedBotName();
+    const host = this.resolvedHostName();
+    const settings = this.store.botDetailSettings;
+    const lines: string[] = [
+      `Bot: ${name}`,
+      host ? `Host: ${host}` : '',
+      `Status: ${this.isBotPaused() ? 'Paused' : 'Active'}`,
+      settings?.agent ? `Agent: ${settings.agent}` : '',
+      settings?.model ? `Model: ${settings.model}` : '',
+      `Pending Items: ${this.pendingItemsCount()} / ${this.store.botDetailItems.length}`,
+      `Chats: ${this.store.botDetailChats.length}`
+    ];
+    return lines.filter((line: string) => line.length > 0).join('\n');
+  }
+
+  private async shareBotSummary(): Promise<void> {
+    this.showExportSheet = false;
+    systemKits.haptics.impact('selection');
+    const result = await systemKits.share.shareText({
+      title: this.resolvedBotName(),
+      text: this.buildSummaryText(),
+      description: this.resolvedHostName()
+    });
+    if (!result.ok) {
+      showHarmonySnackBar(this.getUIContext(), result.message, true);
+    }
+  }
+
+  private async exportBotPdf(): Promise<void> {
+    if (this.exporting) {
+      return;
+    }
+    this.showExportSheet = false;
+    this.exporting = true;
+    systemKits.haptics.impact('medium');
+    try {
+      const sections: PdfExportSection[] = [
+        {
+          heading: t('bots.harmony.detailScreen.overview'),
+          body: this.buildSummaryText()
+        }
+      ];
+      if (this.store.botDetailItems.length > 0) {
+        const itemsBody = this.store.botDetailItems
+          .map((item: BotItemEntry) => `- [${item.needsYou ? 'NEEDS YOU' : item.status}] ${item.title}${item.description ? ': ' + item.description : ''}`)
+          .join('\n');
+        sections.push({
+          heading: t('bots.harmony.detailScreen.exportItems'),
+          body: itemsBody
+        });
+      }
+      if (this.store.botDetailChats.length > 0) {
+        const chatsBody = this.store.botDetailChats
+          .map((chat: BotChatEntry) => `- ${chat.title || 'Chat'} (${chat.age || 'recent'}): ${chat.lastAsked || chat.lastSaid || ''}`)
+          .join('\n');
+        sections.push({
+          heading: t('bots.harmony.detailScreen.exportChats'),
+          body: chatsBody
+        });
+      }
+      const res = await systemKits.pdf.exportAndSharePdf({
+        title: `Orca Bot - ${this.resolvedBotName()}`,
+        subtitle: this.resolvedHostName(),
+        fileName: `orca-bot-${this.resolvedBotName()}`,
+        sections: sections
+      });
+      if (!res.ok) {
+        showHarmonySnackBar(this.getUIContext(), res.message, true);
+      } else {
+        systemKits.haptics.notify('success');
+      }
+    } finally {
+      this.exporting = false;
+    }
+  }
+
+  @Builder
+  private headerTrailing() {
+    Row({ space: OrcaSpacing.XS }) {
+      OrcaIconButton({
+        symbol: $r('sys.symbol.arrow_clockwise'),
+        iconSize: OrcaIconSize.LG,
+        a11yLabel: t('bots.harmony.detailScreen.refreshA11y'),
+        onTap: () => {
+          void this.store.loadBotDetail(this.effectiveHostId(), this.effectiveBotId());
+        }
+      })
+
+      OrcaIconButton({
+        symbol: $r('sys.symbol.share'),
+        iconSize: OrcaIconSize.LG,
+        a11yLabel: t('bots.harmony.detailScreen.shareExportA11y'),
+        onTap: () => {
+          this.showExportSheet = true;
+        }
+      })
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  private exportSheetBuilder() {
+    Column() {
+      OrcaSheetHeader({
+        title: t('bots.harmony.detailScreen.shareExportTitle'),
+        actionLabel: t('common.done'),
+        onAction: () => {
+          this.showExportSheet = false;
+        }
+      })
+
+      Column({ space: OrcaSpacing.MD }) {
+        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          Row({ space: OrcaSpacing.MD }) {
+            SymbolGlyph($r('sys.symbol.share'))
+              .fontSize(OrcaIconSize.XL)
+              .fontColor([$r('app.color.orca_foreground')])
+            Text(t('bots.harmony.detailScreen.shareSummary'))
+              .fontSize($r('app.float.orca_button_size'))
+              .fontColor($r('app.color.orca_foreground'))
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 54 })
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .alignItems(VerticalAlign.Center)
+          .stateStyles({
+            normal: { .backgroundColor(Color.Transparent) },
+            pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            void this.shareBotSummary();
+          })
+
+          Divider()
+            .color($r('app.color.orca_separator'))
+            .strokeWidth(0.5)
+            .margin({ left: OrcaSpacing.LG })
+
+          Row({ space: OrcaSpacing.MD }) {
+            SymbolGlyph(OrcaIcons.MD_NOTE)
+              .fontSize(OrcaIconSize.XL)
+              .fontColor([$r('app.color.orca_blue')])
+            Text(t('bots.harmony.detailScreen.exportPdf'))
+              .fontSize($r('app.float.orca_button_size'))
+              .fontColor($r('app.color.orca_foreground'))
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 54 })
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .alignItems(VerticalAlign.Center)
+          .stateStyles({
+            normal: { .backgroundColor(Color.Transparent) },
+            pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+          })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            void this.exportBotPdf();
+          })
+        }
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LG,
+        right: OrcaSpacing.LG,
+        top: OrcaSpacing.MD,
+        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+      })
+    }
+    .width('100%')
+  }
+
+  build() {
+    Column() {
+      if (this.rev >= 0) {
+        PageHeaderBar({
+          title: this.resolvedBotName(),
+          subtitle: this.resolvedHostName()
+            + (this.isBotPaused() ? ` · ${t('bots.harmony.row.paused')}` : ''),
+          showBack: true,
+          onBack: () => {
+            this.onBack();
+          },
+          trailing: () => {
+            this.headerTrailing();
+          }
+        })
+      }
+
+      Column() {
+        SegmentButton({
+          options: this.tabSegmentOptions,
+          selectedIndexes: $selectedTabIndexes,
+          maxFontScale: OrcaTypography.MAX_CHROME_SCALE,
+          enableStateAnimation: true,
+          onItemClicked: (index: number) => {
+            if (index >= 0 && index <= 2 && index !== this.activeTab) {
+              systemKits.haptics.impact('selection');
+              this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SNAPPY }, () => {
+                this.activeTab = index;
+                this.selectedTabIndexes = [index];
+              });
+              if (index === 2) {
+                this.syncSettingsDraftIfNeeded();
+              }
+            }
+          }
+        })
+      }
+      .width('100%')
+      .padding({
+        left: horizontalInset(this.windowBreakpoint),
+        right: horizontalInset(this.windowBreakpoint),
+        top: OrcaSpacing.SM,
+        bottom: OrcaSpacing.XS
+      })
+
+      if (this.store.botDetailError.length > 0) {
+        Column() {
+          OrcaInlineBanner({
+            message: this.store.botDetailError,
+            tone: 'error',
+            actionLabel: t('common.retry'),
+            onAction: () => {
+              void this.store.loadBotDetail(this.effectiveHostId(), this.effectiveBotId());
+            }
+          })
+        }
+        .width('100%')
+        .padding({
+          left: horizontalInset(this.windowBreakpoint),
+          right: horizontalInset(this.windowBreakpoint),
+          top: OrcaSpacing.XSM,
+          bottom: OrcaSpacing.XS
+        })
+      }
+
+      if (this.store.botDetailLoading && this.store.botDetailItems.length === 0 && this.store.botDetailChats.length === 0) {
+        Column({ space: OrcaSpacing.MD }) {
+          OrcaSkeletonCard({ rowCount: 4 })
+        }
+        .layoutWeight(1)
+        .width('100%')
+        .padding({
+          left: horizontalInset(this.windowBreakpoint),
+          right: horizontalInset(this.windowBreakpoint),
+          top: OrcaSpacing.MD
+        })
+      } else if (this.activeTab === 0) {
+        BotDetailItemsTab({
+          items: this.store.botDetailItems,
+          itemsSupported: this.store.botDetailItemsSupported,
+          actionBusy: this.store.botActionBusy,
+          botRow: this.resolvedBotRow(),
+          botMascot: this.store.botDetailSettings?.mascot ?? '',
+          botAvatarColor: this.store.botDetailSettings?.avatarColor ?? '',
+          windowBreakpoint: this.windowBreakpoint,
+          onOpenHomeChat: () => {
+            void this.openHomeBotChat();
+          },
+          onOpenLinkedChat: (chatId: string) => {
+            void this.openItemChat(chatId);
+          },
+          onItemAction: async (item: BotItemEntry, action: string, reply?: string): Promise<void> => {
+            await this.handleItemAction(item, action, reply);
+          }
+        })
+      } else if (this.activeTab === 1) {
+        BotDetailChatsTab({
+          chats: this.store.botDetailChats,
+          chatsSupported: this.store.botDetailChatsSupported,
+          windowBreakpoint: this.windowBreakpoint,
+          onOpenHomeChat: () => {
+            void this.openHomeBotChat();
+          },
+          onOpenChatThread: (chat: BotChatEntry) => {
+            void this.openChatThread(chat);
+          }
+        })
+      } else {
+        BotDetailSettingsTab({
+          isPaused: this.isBotPaused(),
+          actionBusy: this.store.botActionBusy,
+          notifyNeedsPermission: this.store.botDetailSettings?.notifyNeedsPermission ?? true,
+          notifyTaskComplete: this.store.botDetailSettings?.notifyTaskComplete ?? true,
+          notifyCouldNotFinish: this.store.botDetailSettings?.notifyCouldNotFinish ?? true,
+          editName: this.editName,
+          editAgent: this.editAgent,
+          editModel: this.editModel,
+          agents: this.editableAgents(),
+          windowBreakpoint: this.windowBreakpoint,
+          onToggleActive: (active: boolean) => {
+            void this.store.toggleBotActive(this.effectiveHostId(), this.effectiveBotId(), active);
+          },
+          onUpdateNotifications: (
+            needsPermission: boolean,
+            taskComplete: boolean,
+            couldNotFinish: boolean,
+            base: BotNotificationsPatchBase
+          ) => {
+            void this.updateNotifications(needsPermission, taskComplete, couldNotFinish, base);
+          },
+          onEditNameChange: (val: string) => {
+            this.editName = val;
+          },
+          onEditAgentChange: (agentId: string) => {
+            this.editAgent = agentId;
+          },
+          onEditModelChange: (val: string) => {
+            this.editModel = val;
+          },
+          onSaveProfile: () => {
+            void this.saveProfileSettings();
+          },
+          onDeleteBot: () => {
+            void this.triggerDeleteBot();
+          }
+        })
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.orca_grouped'))
+    .bindSheet(
+      $$this.showExportSheet,
+      this.exportSheetBuilder(),
+      orcaSheetOptions(this.windowBreakpoint, SheetSize.FIT_CONTENT)
+    )
+  }
+}

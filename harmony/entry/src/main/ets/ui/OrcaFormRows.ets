@@ -1,0 +1,334 @@
+import { systemKits } from '../platform/system-kits-facade';
+import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
+import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
+
+export type OrcaBannerTone = 'info' | 'warning' | 'error' | 'success';
+
+@Builder
+function formRowLeadingBadge(symbol: Resource, iconColor: Resource) {
+  Stack({ alignContent: Alignment.Center }) {
+    SymbolGlyph(symbol)
+      .fontSize(OrcaIconSize.LG)
+      .fontColor([iconColor])
+  }
+  .width(32)
+  .height(32)
+  .borderRadius(OrcaRadius.TILE)
+  .backgroundColor($r('app.color.orca_accent'))
+}
+
+@Builder
+function formRowTextColumn(title: string, subtitle: string, titleBold: boolean, monospaceTitle: boolean) {
+  Column({ space: OrcaSpacing.XXS }) {
+    Text(title)
+      .fontSize($r('app.float.orca_rowtitle_size'))
+      .lineHeight($r('app.float.orca_rowtitle_line'))
+      .fontWeight(titleBold ? FontWeight.Medium : FontWeight.Normal)
+      .fontFamily(monospaceTitle ? 'monospace' : undefined)
+      .fontColor($r('app.color.orca_foreground'))
+      .maxLines(2)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+    if (subtitle) {
+      Text(subtitle)
+        .fontSize($r('app.float.orca_meta_size'))
+        .lineHeight($r('app.float.orca_meta_line'))
+        .fontColor($r('app.color.orca_muted'))
+        .maxLines(2)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+  }
+  .layoutWeight(1)
+  .alignItems(HorizontalAlign.Start)
+}
+
+@Component
+export struct OrcaToggleRow {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop isOn: boolean = false;
+  @Prop grouped: boolean = true;
+  @Prop showDivider: boolean = false;
+  @Prop leadingSymbol: Resource | null = null;
+  @Prop leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Prop monospaceTitle: boolean = false;
+  @Prop isEnabled: boolean = true;
+  @Prop a11yLabel: string = '';
+  onChange: (value: boolean) => void = () => {};
+
+  build() {
+    Column() {
+      Row({ space: OrcaSpacing.MD }) {
+        if (this.leadingSymbol !== null) {
+          formRowLeadingBadge(this.leadingSymbol, this.leadingSymbolColor)
+        }
+
+        formRowTextColumn(this.title, this.subtitle, true, this.monospaceTitle)
+
+        Toggle({ type: ToggleType.Switch, isOn: this.isOn })
+          .selectedColor($r('app.color.orca_blue'))
+          .enabled(this.isEnabled)
+          .onChange((value: boolean) => {
+            if (!this.isEnabled || value === this.isOn) {
+              return;
+            }
+            systemKits.haptics.impact('selection');
+            this.onChange(value);
+          })
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 56 })
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+      .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+      .borderRadius(this.grouped ? 0 : OrcaRadius.SURFACE)
+      .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .accessibilityText(this.a11yLabel || this.title)
+
+      if (this.showDivider) {
+        Divider()
+          .color($r('app.color.orca_separator'))
+          .strokeWidth(0.5)
+          .margin({ left: this.leadingSymbol !== null ? 60 : OrcaSpacing.LG, right: OrcaSpacing.LG })
+      }
+    }
+    .width('100%')
+  }
+}
+
+@Component
+export struct OrcaSelectRow {
+  @Prop title: string = '';
+  @Prop subtitle: string = '';
+  @Prop selected: boolean = false;
+  @Prop grouped: boolean = true;
+  @Prop showDivider: boolean = false;
+  @Prop leadingSymbol: Resource | null = null;
+  @Prop leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Prop isEnabled: boolean = true;
+  @Prop a11yLabel: string = '';
+  onTap: () => void = () => {};
+
+  build() {
+    Column() {
+      Row({ space: OrcaSpacing.MD }) {
+        if (this.leadingSymbol !== null) {
+          formRowLeadingBadge(this.leadingSymbol, this.leadingSymbolColor)
+        }
+
+        formRowTextColumn(this.title, this.subtitle, this.selected, false)
+
+        if (this.selected) {
+          SymbolGlyph($r('sys.symbol.checkmark'))
+            .fontSize(OrcaIconSize.LG)
+            .fontColor([$r('app.color.orca_blue')])
+        }
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 52 })
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+      .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+      .borderRadius(this.grouped ? 0 : OrcaRadius.SURFACE)
+      .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+      .enabled(this.isEnabled)
+      .stateStyles({
+        normal: {
+          .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+        },
+        pressed: {
+          .backgroundColor($r('app.color.orca_pressed'))
+        }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .accessibilityText(this.a11yLabel || this.title)
+      .onClick(() => {
+        if (!this.isEnabled) {
+          return;
+        }
+        systemKits.haptics.impact('selection');
+        this.onTap();
+      })
+
+      if (this.showDivider) {
+        Divider()
+          .color($r('app.color.orca_separator'))
+          .strokeWidth(0.5)
+          .margin({ left: this.leadingSymbol !== null ? 60 : OrcaSpacing.LG, right: OrcaSpacing.LG })
+      }
+    }
+    .width('100%')
+  }
+}
+
+@Component
+export struct OrcaInlineBanner {
+  @Prop message: string = '';
+  @Prop title: string = '';
+  @Prop tone: OrcaBannerTone = 'info';
+  @Prop actionLabel: string = '';
+  @Prop symbol: Resource | null = null;
+  @Prop cardRadius: number = OrcaRadius.SURFACE;
+  onAction: () => void = () => {};
+
+  private mappedPillTone(): OrcaPillTone {
+    if (this.tone === 'error') {
+      return 'destructive';
+    }
+    if (this.tone === 'warning') {
+      return 'question';
+    }
+    if (this.tone === 'success') {
+      return 'done';
+    }
+    return 'accent';
+  }
+
+  private toneColors(): OrcaToneColors {
+    return resolveOrcaPillColors(this.mappedPillTone(), false);
+  }
+
+  private resolvedSymbol(): Resource {
+    if (this.symbol !== null) {
+      return this.symbol;
+    }
+    if (this.tone === 'error' || this.tone === 'warning') {
+      return $r('sys.symbol.exclamationmark_triangle_fill');
+    }
+    if (this.tone === 'success') {
+      return $r('sys.symbol.checkmark_circle_fill');
+    }
+    return $r('sys.symbol.info_circle_fill');
+  }
+
+  private resolvedIconColor(): Resource {
+    if (this.tone === 'warning') {
+      return $r('app.color.orca_question');
+    }
+    return this.toneColors().fg;
+  }
+
+  private resolvedBorderColor(): Resource {
+    if (this.tone === 'error') {
+      return $r('app.color.orca_destructive');
+    }
+    if (this.tone === 'warning') {
+      return $r('app.color.orca_question');
+    }
+    return $r('app.color.orca_border');
+  }
+
+  private resolvedTextColor(): Resource {
+    return this.tone === 'error' ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground');
+  }
+
+  build() {
+    if (this.message || this.title) {
+      Row({ space: OrcaSpacing.SM }) {
+        SymbolGlyph(this.resolvedSymbol())
+          .fontSize(OrcaIconSize.LG)
+          .fontColor([this.resolvedIconColor()])
+
+        Column({ space: OrcaSpacing.XXS }) {
+          if (this.title) {
+            Text(this.title)
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .lineHeight($r('app.float.orca_rowsubtitle_line'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.resolvedTextColor())
+          }
+          if (this.message) {
+            Text(this.message)
+              .fontSize($r('app.float.orca_footnote_size'))
+              .lineHeight($r('app.float.orca_footnote_line'))
+              .fontColor(this.resolvedTextColor())
+          }
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        if (this.actionLabel) {
+          Button(this.actionLabel, { type: ButtonType.Capsule })
+            .height(32)
+            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_button_secondary_fg'))
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .responseRegion({ x: -4, y: -6, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .accessibilityText(this.actionLabel)
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onAction();
+            })
+        }
+      }
+      .width('100%')
+      .padding({ left: 14, right: 14, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      .backgroundColor($r('app.color.orca_card'))
+      .borderRadius(this.cardRadius)
+      .border({ width: 0.5, color: this.resolvedBorderColor() })
+      .alignItems(this.title && this.message ? VerticalAlign.Top : VerticalAlign.Center)
+    }
+  }
+}
+
+@Component
+export struct OrcaLoadingBanner {
+  @Prop message: string = '';
+  @Prop compact: boolean = false;
+  @Prop inline: boolean = false;
+  @Prop cardRadius: number = OrcaRadius.SURFACE;
+
+  build() {
+    Row({ space: OrcaSpacing.SM }) {
+      LoadingProgress()
+        .width(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
+        .height(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
+        .color($r('app.color.orca_blue'))
+
+      if (this.message) {
+        if (this.inline) {
+          Text(this.message)
+            .fontSize(this.compact ? $r('app.float.orca_meta_size') : $r('app.float.orca_footnote_size'))
+            .lineHeight(this.compact ? $r('app.float.orca_meta_line') : $r('app.float.orca_footnote_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        } else {
+          Text(this.message)
+            .fontSize(this.compact ? $r('app.float.orca_meta_size') : $r('app.float.orca_footnote_size'))
+            .lineHeight(this.compact ? $r('app.float.orca_meta_line') : $r('app.float.orca_footnote_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+        }
+      }
+    }
+    .width(this.inline ? undefined : '100%')
+    .padding(this.inline
+      ? { top: OrcaSpacing.XS, bottom: OrcaSpacing.XS }
+      : {
+          left: OrcaSpacing.MD,
+          right: OrcaSpacing.MD,
+          top: this.compact ? OrcaSpacing.SM : OrcaSpacing.MD,
+          bottom: this.compact ? OrcaSpacing.SM : OrcaSpacing.MD
+        })
+    .backgroundColor(this.inline ? Color.Transparent : $r('app.color.orca_card'))
+    .borderRadius(this.inline ? 0 : this.cardRadius)
+    .border(this.inline ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .alignItems(VerticalAlign.Center)
+    .accessibilityGroup(true)
+    .accessibilityText(this.message)
+  }
+}

@@ -1,0 +1,14 @@
+{
+  name: 'entry',
+  version: '1.0.0',
+  description: 'Orca HarmonyOS entry module',
+  main: '',
+  license: 'MIT',
+  dependencies: {
+    'libtsnet_napi.so': 'file:./src/main/cpp/types/libtsnet_napi'
+  },
+  devDependencies: {
+    '@ohos/hypium': '^1.0.30'
+  },
+  dynamicDependencies: {}
+}

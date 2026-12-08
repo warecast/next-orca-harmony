@@ -1,0 +1,306 @@
+import { t } from '../../i18n/harmony-i18n';
+import { redactConnectionLogText } from '../../mobile/orca-mobile';
+import { BreakpointType } from '../../navigation/Routes';
+import { PairedHost } from '../../persistence/host-store';
+import { APP_VERSION, HARMONY_API_VERSION, MOBILE_PROTOCOL, ORCA_BASELINE } from '../../protocol/build-info';
+import { AppStore, connectionStateLabel } from '../../state/AppStore';
+import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
+import {
+  OrcaGroupedCard,
+  OrcaPrimaryButton,
+  OrcaSecondaryButton,
+  OrcaStatusPill
+} from '../../ui/OrcaPrimitives';
+import {
+  OrcaSpacing,
+  OrcaTouch,
+  contentMaxWidth,
+  horizontalInset,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
+import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
+
+@Component
+export struct DiagnosticsSettings {
+  store: AppStore = new AppStore();
+  @Prop rev: number = 0;
+  onBack: () => void = () => {};
+
+  @State private exporting: boolean = false;
+  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+
+  private buildReportText(): string {
+    const lines: string[] = [
+      `Next Orca Diagnostics`,
+      `App Version: ${APP_VERSION}`,
+      `Harmony API: ${HARMONY_API_VERSION}`,
+      `Protocol: v${MOBILE_PROTOCOL}`,
+      `Baseline: ${ORCA_BASELINE}`,
+      `Paired Hosts: ${this.store.hosts.length}`,
+      `Connected Hosts: ${this.store.connectedIds.length}`,
+      `Push Status: ${this.store.kits?.push.getStatusNote() ?? 'N/A'}`,
+      ''
+    ];
+    for (const host of this.store.hosts) {
+      const state = this.store.hostStates.get(host.id) ?? 'disconnected';
+      const path = this.store.hostPath(host.id);
+      const caps = this.store.service?.capabilities.get(host.id) ?? [];
+      lines.push(`Host: ${host.name} (${host.id})`);
+      lines.push(`  State: ${state}`);
+      lines.push(`  Active Path: ${path ?? 'offline'}`);
+      lines.push(`  Preference: ${host.connectionPreference ?? 'auto'}`);
+      lines.push(`  Endpoint: ${host.endpoint}`);
+      if (host.vpnEndpoint) {
+        lines.push(`  VPN / Tailscale Endpoint: ${host.vpnEndpoint}`);
+      }
+      if (host.relay) {
+        lines.push(`  Relay Host ID: ${host.relay.relayHostId}`);
+        lines.push(`  Relay Cell: ${host.relay.cellUrl} (epoch ${host.relay.assignmentEpoch})`);
+        lines.push(`  Relay Director: ${host.relay.directorUrl}`);
+      }
+      lines.push(`  Capabilities (${caps.length}): ${caps.join(', ')}`);
+    }
+    return redactConnectionLogText(lines.join('\n'));
+  }
+
+  private async shareDiagnostics(): Promise<void> {
+    if (!this.store.kits) {
+      return;
+    }
+    const res = await this.store.kits.share.shareText({
+      title: 'Next Orca Diagnostics',
+      text: this.buildReportText()
+    });
+    if (!res.ok && res.message) {
+      this.store.setBanner(res.message, true);
+    }
+  }
+
+  private async exportDiagnosticsPdf(): Promise<void> {
+    if (!this.store.kits || this.exporting) {
+      return;
+    }
+    this.exporting = true;
+    try {
+      const res = await this.store.kits.pdf.exportAndSharePdf({
+        title: 'Next Orca Diagnostics Report',
+        subtitle: `${APP_VERSION} · API ${HARMONY_API_VERSION}`,
+        fileName: 'orca-diagnostics.pdf',
+        sections: [
+          {
+            heading: 'Runtime & Hosts',
+            body: this.buildReportText()
+          }
+        ]
+      });
+      if (!res.ok) {
+        this.store.setBanner(res.message, true);
+      }
+    } finally {
+      this.exporting = false;
+    }
+  }
+
+  build() {
+    Column({ space: 0 }) {
+      PageHeaderBar({
+        title: t('settings.harmony.diagnostics.title'),
+        onBack: () => this.onBack()
+      })
+
+      Scroll() {
+        Column() {
+          Column({ space: OrcaSpacing.LG }) {
+            Column() {
+              Text(t('settings.harmony.diagnostics.clientRuntime'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard() {
+                Row() {
+                  Text(t('settings.harmony.diagnostics.appVersion'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text(`${APP_VERSION} · API ${HARMONY_API_VERSION}`)
+                    .fontSize($r('app.float.orca_rowsubtitle_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                Row() {
+                  Text(t('settings.harmony.diagnostics.protocolAndBaseline'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text(`v${MOBILE_PROTOCOL} · ${ORCA_BASELINE.slice(0, 8)}`)
+                    .fontSize($r('app.float.orca_rowsubtitle_size'))
+                    .fontFamily('monospace')
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.diagnostics.pairedComputers'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard() {
+                if (this.store.hosts.length === 0) {
+                  Text(t('settings.harmony.diagnostics.noPairedComputers'))
+                    .fontSize($r('app.float.orca_rowsubtitle_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                    .width('100%')
+                    .padding(OrcaSpacing.LG)
+                } else {
+                  ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
+                    if (idx > 0) {
+                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+                    }
+                    Column({ space: OrcaSpacing.XS }) {
+                      Row({ space: 10 }) {
+                        StatusDot({
+                          state: this.store.connectedIds.includes(host.id) ? 'connected' : 'inactive',
+                          dotSize: 8
+                        })
+                        Column({ space: OrcaSpacing.XXS }) {
+                          Text(host.name)
+                            .fontSize($r('app.float.orca_rowtitle_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_foreground'))
+                          Text(`${connectionStateLabel(this.store.hostStates.get(host.id) ?? 'disconnected', this.store.language)} · ${connectionPathLabel(this.store.hostPath(host.id), this.store.language)}`)
+                            .fontSize($r('app.float.orca_rowsubtitle_size'))
+                            .fontColor($r('app.color.orca_muted'))
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+
+                        OrcaStatusPill({
+                          label: `${(this.store.service?.capabilities.get(host.id) ?? []).length} caps`,
+                          tone: this.store.connectedIds.includes(host.id) ? 'accent' : 'muted'
+                        })
+                      }
+                      .width('100%')
+
+                      Text(`${t('settings.harmony.diagnostics.mode')}: ${connectionPreferenceLabel(host.connectionPreference ?? 'auto', this.store.language)}`)
+                        .fontSize($r('app.float.orca_badge_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                        .padding({ left: 18 })
+                      if (host.vpnEndpoint) {
+                        Text(`VPN / Tailscale: ${host.vpnEndpoint}`)
+                          .fontSize($r('app.float.orca_badge_size'))
+                          .fontFamily('monospace')
+                          .fontColor($r('app.color.orca_muted'))
+                          .padding({ left: 18 })
+                          .wordBreak(WordBreak.BREAK_ALL)
+                      }
+                      if (host.relay) {
+                        Text(`Relay: ${host.relay.relayHostId} · ${host.relay.cellUrl} (ep ${host.relay.assignmentEpoch})`)
+                          .fontSize($r('app.float.orca_badge_size'))
+                          .fontFamily('monospace')
+                          .fontColor($r('app.color.orca_muted'))
+                          .padding({ left: 18 })
+                          .wordBreak(WordBreak.BREAK_ALL)
+                      }
+                    }
+                    .width('100%')
+                    .alignItems(HorizontalAlign.Start)
+                    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                    .hoverEffect(HoverEffect.Highlight)
+                    .accessibilityGroup(true)
+                  }, (host: PairedHost) => host.id)
+                }
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.diagnostics.troubleshootingTitle'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+                Text(t('settings.harmony.diagnostics.troubleshootingBody'))
+                  .fontSize($r('app.float.orca_rowsubtitle_size'))
+                  .lineHeight(19)
+                  .fontColor($r('app.color.orca_muted'))
+                  .width('100%')
+              }
+            }
+            .width('100%')
+
+            if (this.store.kits) {
+              Row({ space: 10 }) {
+                Column() {
+                  OrcaPrimaryButton({
+                    label: t('settings.harmony.diagnostics.shareReport'),
+                    leadingSymbol: $r('sys.symbol.share'),
+                    buttonHeight: OrcaTouch.ICON_BUTTON,
+                    onTap: () => {
+                      void this.shareDiagnostics();
+                    }
+                  })
+                }
+                .layoutWeight(1)
+
+                Column() {
+                  OrcaSecondaryButton({
+                    label: this.exporting
+                      ? t('settings.harmony.diagnostics.exporting')
+                      : t('settings.harmony.diagnostics.exportPdf'),
+                    leadingSymbol: $r('sys.symbol.doc_text'),
+                    buttonHeight: OrcaTouch.ICON_BUTTON,
+                    isEnabled: !this.exporting,
+                    onTap: () => {
+                      void this.exportDiagnosticsPdf();
+                    }
+                  })
+                }
+                .layoutWeight(1)
+              }
+              .width('100%')
+            }
+          }
+          .width('100%')
+          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .padding({
+            left: horizontalInset(this.breakpoint),
+            right: horizontalInset(this.breakpoint),
+            top: OrcaSpacing.SM,
+            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
+      }
+      .align(Alignment.TopStart)
+      .layoutWeight(1)
+      .width('100%')
+      .edgeEffect(EdgeEffect.Spring)
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.orca_grouped'))
+  }
+}

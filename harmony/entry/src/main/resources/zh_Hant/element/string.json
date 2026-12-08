@@ -1,0 +1,32 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Next Orca 鴻蒙伴侶用戶端"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "用於在 Orca 對話與終端機中進行語音聽寫輸入"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Next Orca"
+    },
+    {
+      "name": "tab_bots",
+      "value": "Bots"
+    },
+    {
+      "name": "tab_agents",
+      "value": "智能體"
+    },
+    {
+      "name": "form_widget_display_name",
+      "value": "Orca 工作台"
+    },
+    {
+      "name": "form_widget_desc",
+      "value": "檢視已配對電腦、活躍 Agent 與待審批提醒"
+    }
+  ]
+}

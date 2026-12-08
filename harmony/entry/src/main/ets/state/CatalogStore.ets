@@ -1,0 +1,1455 @@
+import { HostConnectionService } from '../application/host-connection-service';
+import { HostViewMetadata, loadHostViewMetadata, Workspace } from '../application/agent-catalog-service';
+import {
+  buildRecentWorkspaceItems,
+  buildWorkspaceGroups,
+  createWorkspaceOnHost,
+  loadRepoHooksSummary,
+  loadReposForHost,
+  RepoHooksSummary,
+  suggestWorkspaceNameForHost,
+  WorkspaceCardItem,
+  WorkspaceCreateOutcome,
+  WorkspaceHostGroup,
+  WorkspaceHostInput
+} from '../application/workspace-create-service';
+import { t } from '../i18n/harmony-i18n';
+import {
+  agentSections,
+  ChatAgent,
+  chatAgents,
+  ComputerSection,
+  computerSections,
+  FeedCatalog,
+  HomeRow,
+  PendingAgentActivity,
+  RepoCatalogOption
+} from '../mobile/orca-mobile';
+import { CachedHostSummary, CatalogCacheStore, hydrateCachedWorkspace } from '../persistence/catalog-cache-store';
+import { PairedHost } from '../persistence/host-store';
+import {
+  AgentGroupByPreference,
+  AgentsFilterPreference,
+  AppSettings,
+  BotsFilterPreference,
+  SystemKitsFacade,
+  WorkspaceCreateRequest,
+  WorkspacesFilterState,
+  WorkspacesGroupBy
+} from '../platform/contracts';
+import { readResult } from '../protocol/reply-readers';
+import { PairingOffer, parsePairingCode } from '../security/pairing-codec';
+import { ConnectionState } from '../transport/direct-transport';
+import { ConnectionPath, ConnectionPreference } from '../transport/transport-types';
+import { buildI18nParams, SettingsState, StoreBridge } from './SettingsState';
+
+export interface BotComputerGroup {
+  hostId: string;
+  hostName: string;
+  connected: boolean;
+  offlineSince: number;
+  bots: HomeRow[];
+}
+
+export interface HostSummary {
+  hostId: string;
+  hostName: string;
+  connected: boolean;
+  state: ConnectionState;
+  offlineSince: number;
+  worktreeCount: number;
+  activeAgentCount: number;
+  worktreeSummary: string;
+  machineLine: string;
+  needsYouCount: number;
+}
+
+export function connectionStateLabel(state: ConnectionState, language: string): string {
+  void language;
+  if (state === 'connected') {
+    return t('transport.state.connected');
+  }
+  if (state === 'connecting' || state === 'handshaking') {
+    return t('transport.state.connecting');
+  }
+  if (state === 'auth-failed') {
+    return t('transport.state.authFailed');
+  }
+  return t('transport.state.disconnected');
+}
+
+export interface CatalogProjectionHooks {
+  getFeedAgents(): HomeRow[];
+  getFeedBots(): HomeRow[];
+  getAccessRequestCount(hostId: string): number;
+  onBotHostRemoved(hostId: string): void;
+  onHostOpened(): void;
+  onFeedBotsChanged(): void;
+  onAgentsChanged(): void;
+  onCatalogHostLoaded(hostId: string): Promise<void>;
+  onPairLoadCardSettings(hostId: string): void;
+}
+
+@ObservedV2
+export class CatalogStore {
+  @Trace hydratedFromCache: boolean = false;
+  @Trace hosts: PairedHost[] = [];
+  @Trace connectedIds: string[] = [];
+  hostStates: Map<string, ConnectionState> = new Map();
+  hostPaths: Map<string, ConnectionPath> = new Map();
+  hostCatalogs: Map<string, Workspace[]> = new Map();
+  hostOfflineSince: Map<string, number> = new Map();
+  hostBotsByHost: Map<string, HomeRow[]> = new Map();
+  hostUiMap: Map<string, Record<string, Object>> = new Map();
+  hostSettingsMap: Map<string, Record<string, Object>> = new Map();
+  hostPlatformMap: Map<string, Record<string, Object>> = new Map();
+  hostReposMap: Map<string, RepoCatalogOption[]> = new Map();
+  hostDetectedAgentsMap: Map<string, string[]> = new Map();
+  hostDisabledAgentsMap: Map<string, string[]> = new Map();
+  hostDefaultAgentMap: Map<string, string> = new Map();
+  hostChatCapableAgentsMap: Map<string, string[] | null> = new Map();
+  @Trace currentHost: PairedHost | null = null;
+  @Trace connectionState: ConnectionState = 'disconnected';
+  @Trace connectionLabel: string = '';
+  @Trace busy: boolean = false;
+
+  // Multi-tab shell & sidebar state (0=Feed, 1=Bots, 2=Agents, 3=Workspaces, 4=Devices)
+  @Trace activeTab: number = 0;
+  @Trace deviceSidebarOpen: boolean = false;
+  @Trace catalogHost: string = '';
+  @Trace catalog: HomeRow[] = [];
+  @Trace catalogLoading: boolean = false;
+  @Trace devicesQuery: string = '';
+
+  // Bots & Agents filters
+  @Trace botQuery: string = '';
+  @Trace botsFilter: BotsFilterPreference = 'all';
+  @Trace needsOnly: boolean = false;
+  @Trace showPaused: boolean = true;
+  @Trace agentQuery: string = '';
+  @Trace agentsFilter: AgentsFilterPreference = 'all';
+  @Trace groupBy: AgentGroupByPreference = 'status';
+  @Trace showWorkers: boolean = true;
+  @Trace unreadOnly: boolean = false;
+  @Trace idleOpen: boolean = false;
+  @Trace expandedCoordinators: string[] = [];
+  pendingAgentActivity: Record<string, PendingAgentActivity> = {};
+
+  // Workspaces tab state
+  @Trace workspacesFilterState: WorkspacesFilterState = {
+    groupBy: 'desktop',
+    onlyActive: false,
+    hideFolders: false,
+    searchQuery: ''
+  };
+  @Trace workspaceGroups: WorkspaceHostGroup[] = [];
+  @Trace recentWorkspaces: WorkspaceCardItem[] = [];
+  @Trace creatingWorkspace: boolean = false;
+
+  // Host screen state
+  @Trace workspaces: Workspace[] = [];
+  @Trace selectedWorkspace: string = '';
+  @Trace workspaceSearch: string = '';
+  @Trace computerGroups: ComputerSection[] = [];
+  @Trace foldedSections: string[] = [];
+  @Trace unfoldedAgents: string[] = [];
+  computerPlatform: Record<string, Object> = {};
+  computerUi: Record<string, Object> = {};
+  computerSettings: Record<string, Object> = {};
+  @Trace allHostBots: boolean = false;
+  @Trace selectedAgent: number = 0;
+
+  // Pairing state
+  @Trace pairingCode: string = '';
+  @Trace pendingOffer: PairingOffer | null = null;
+
+  private catalogRevision: number = 0;
+  private service: HostConnectionService | null = null;
+  private kits: SystemKitsFacade | null = null;
+  private catalogCache: CatalogCacheStore | null = null;
+  private readonly settingsState: SettingsState;
+  private readonly bridge: StoreBridge;
+  private hooks: CatalogProjectionHooks | null = null;
+
+  constructor(settingsState: SettingsState, bridge: StoreBridge) {
+    this.settingsState = settingsState;
+    this.bridge = bridge;
+  }
+
+  attachRuntime(
+    service: HostConnectionService | null,
+    kits: SystemKitsFacade | null,
+    catalogCache: CatalogCacheStore | null,
+    hooks: CatalogProjectionHooks
+  ): void {
+    this.service = service;
+    this.kits = kits;
+    this.catalogCache = catalogCache;
+    this.hooks = hooks;
+  }
+
+  applySavedPreferences(saved: AppSettings): void {
+    this.groupBy = saved.agentGroupBy;
+    this.showWorkers = saved.agentShowWorkers;
+    this.unreadOnly = saved.agentUnreadOnly;
+    this.botsFilter = saved.botsFilter;
+    this.deviceSidebarOpen = saved.deviceSidebarOpen;
+    this.agentsFilter = saved.agentsFilter;
+    this.workspacesFilterState = {
+      groupBy: saved.workspacesGroupBy,
+      onlyActive: saved.workspacesOnlyActive,
+      hideFolders: saved.workspacesHideFolders,
+      searchQuery: ''
+    };
+    this.syncBotsFilterFlags();
+  }
+
+  recomputeConnectionLabel(language: string = this.settingsState.language): void {
+    if (!this.currentHost) {
+      this.connectionState = 'disconnected';
+      this.connectionLabel = t('platform.state.notConnected');
+      return;
+    }
+    this.connectionLabel = connectionStateLabel(this.connectionState, language);
+  }
+
+  setCurrentHostConnectionState(state: ConnectionState): void {
+    this.connectionState = state;
+    this.connectionLabel = connectionStateLabel(state, this.settingsState.language);
+  }
+
+  hydrateFromCache(): boolean {
+    const snap = this.catalogCache?.loadSnapshot();
+    if (!snap) {
+      return false;
+    }
+    const knownHostIds = new Set<string>(this.hosts.map((h: PairedHost) => h.id));
+    let restoredAny = false;
+    for (const host of this.hosts) {
+      const cachedWorkspaces = snap.workspacesByHost[host.id];
+      if (Array.isArray(cachedWorkspaces) && cachedWorkspaces.length > 0 && !this.hostCatalogs.has(host.id)) {
+        const hydrated = cachedWorkspaces.map((rec) => hydrateCachedWorkspace(rec));
+        this.hostCatalogs.set(host.id, hydrated);
+        restoredAny = true;
+      }
+      const cachedBots = snap.botsByHost[host.id];
+      if (Array.isArray(cachedBots) && cachedBots.length > 0 && !this.hostBotsByHost.has(host.id)) {
+        this.hostBotsByHost.set(host.id, cachedBots);
+        restoredAny = true;
+      }
+    }
+    if (!restoredAny && snap.feedAgents.length > 0) {
+      const filteredAgents = snap.feedAgents.filter((row: HomeRow) => !row.hostId || knownHostIds.has(row.hostId));
+      if (filteredAgents.length > 0) {
+        this.hydratedFromCache = true;
+        return true;
+      }
+    }
+    if (restoredAny) {
+      this.hydratedFromCache = true;
+    }
+    return restoredAny;
+  }
+
+  getCachedFeedAgents(): HomeRow[] {
+    const snap = this.catalogCache?.loadSnapshot();
+    if (!snap || snap.feedAgents.length === 0) {
+      return [];
+    }
+    const knownHostIds = new Set<string>(this.hosts.map((h: PairedHost) => h.id));
+    return snap.feedAgents.filter((row: HomeRow) => !row.hostId || knownHostIds.has(row.hostId));
+  }
+
+  scheduleCatalogCacheSave(feedAgents: HomeRow[]): void {
+    if (!this.catalogCache) {
+      return;
+    }
+    const hostSummaries: CachedHostSummary[] = this.hosts.map((h: PairedHost): CachedHostSummary => ({
+      id: h.id,
+      name: h.name,
+      endpoint: h.endpoint
+    }));
+    this.catalogCache.scheduleSave(hostSummaries, this.hostBotsByHost, this.hostCatalogs, feedAgents);
+  }
+
+  flushCatalogCache(): void {
+    this.catalogCache?.flushNow();
+  }
+
+  dispose(): void {
+    this.catalogCache?.dispose();
+  }
+
+  setPendingAgentActivity(key: string, change: PendingAgentActivity | null): void {
+    const next: Record<string, PendingAgentActivity> = {};
+    const keys = Object.keys(this.pendingAgentActivity);
+    for (const k of keys) {
+      if (k !== key) {
+        next[k] = this.pendingAgentActivity[k];
+      }
+    }
+    if (change) {
+      next[key] = change;
+    }
+    this.pendingAgentActivity = next;
+  }
+
+  isSidebarVisibleTab(tabIndex?: number): boolean {
+    const idx = tabIndex !== undefined ? tabIndex : this.activeTab;
+    return idx === 1 || idx === 2 || idx === 3;
+  }
+
+  toggleDeviceSidebar(): void {
+    this.setDeviceSidebarOpen(!this.deviceSidebarOpen);
+  }
+
+  setDeviceSidebarOpen(open: boolean): void {
+    if (this.deviceSidebarOpen === open) {
+      return;
+    }
+    this.deviceSidebarOpen = open;
+    void this.kits?.settings.patch({ deviceSidebarOpen: open });
+    this.bridge.notifyImmediate('home');
+  }
+
+  onlineDeviceCount(): number {
+    let count = 0;
+    for (const host of this.hosts) {
+      if (this.connectedIds.includes(host.id)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  selectDevice(hostId: string): void {
+    this.setCatalogHost(hostId);
+  }
+
+  openAddDeviceByCode(code: string): boolean {
+    this.pairingCode = code;
+    if (this.acceptPairingCode(code)) {
+      this.bridge.openRoute({ kind: 'confirm' });
+      return true;
+    }
+    return false;
+  }
+
+  openPairingSheet(): void {
+    this.bridge.openRoute({ kind: 'pair' });
+  }
+
+  syncBotsFilterFlags(): void {
+    this.needsOnly = this.botsFilter === 'needs-you';
+    this.showPaused = this.botsFilter !== 'active';
+  }
+
+  setBotQuery(query: string): void {
+    this.botQuery = query;
+    this.bridge.notify();
+  }
+
+  setBotsFilter(filter: BotsFilterPreference): void {
+    this.botsFilter = filter;
+    this.syncBotsFilterFlags();
+    void this.kits?.settings.patch({ botsFilter: filter });
+    this.bridge.notify();
+  }
+
+  resetBotFilters(): void {
+    this.setBotsFilter('all');
+  }
+
+  activeBotsFilterCount(): number {
+    let count = 0;
+    if (this.botsFilter !== 'all') {
+      count++;
+    }
+    if (this.catalogHost) {
+      count++;
+    }
+    return count;
+  }
+
+  setAgentQuery(query: string): void {
+    this.agentQuery = query;
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  setAgentsFilter(filter: AgentsFilterPreference): void {
+    this.agentsFilter = filter;
+    void this.kits?.settings.patch({ agentsFilter: filter });
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  setAgentGroupBy(groupBy: AgentGroupByPreference): void {
+    this.groupBy = groupBy;
+    void this.kits?.settings.patch({ agentGroupBy: groupBy });
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  setAgentShowWorkers(show: boolean): void {
+    this.showWorkers = show;
+    void this.kits?.settings.patch({ agentShowWorkers: show });
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  setAgentUnreadOnly(unreadOnly: boolean): void {
+    this.unreadOnly = unreadOnly;
+    void this.kits?.settings.patch({ agentUnreadOnly: unreadOnly });
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  resetAgentFilters(): void {
+    this.agentsFilter = 'all';
+    this.groupBy = 'status';
+    this.showWorkers = true;
+    this.unreadOnly = false;
+    this.catalogHost = '';
+    void this.kits?.settings.patch({
+      agentsFilter: 'all',
+      agentGroupBy: 'status',
+      agentShowWorkers: true,
+      agentUnreadOnly: false
+    });
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  activeAgentFilterCount(): number {
+    let count = 0;
+    if (this.agentsFilter !== 'all') {
+      count++;
+    }
+    if (this.groupBy !== 'status') {
+      count++;
+    }
+    if (!this.showWorkers) {
+      count++;
+    }
+    if (this.unreadOnly) {
+      count++;
+    }
+    if (this.catalogHost) {
+      count++;
+    }
+    return count;
+  }
+
+  setWorkspacesGroupBy(groupBy: WorkspacesGroupBy): void {
+    this.workspacesFilterState = {
+      groupBy: groupBy,
+      onlyActive: this.workspacesFilterState.onlyActive,
+      hideFolders: this.workspacesFilterState.hideFolders,
+      searchQuery: this.workspacesFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({ workspacesGroupBy: groupBy });
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+  }
+
+  setWorkspacesOnlyActive(onlyActive: boolean): void {
+    this.workspacesFilterState = {
+      groupBy: this.workspacesFilterState.groupBy,
+      onlyActive: onlyActive,
+      hideFolders: this.workspacesFilterState.hideFolders,
+      searchQuery: this.workspacesFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({ workspacesOnlyActive: onlyActive });
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+  }
+
+  setWorkspacesHideFolders(hideFolders: boolean): void {
+    this.workspacesFilterState = {
+      groupBy: this.workspacesFilterState.groupBy,
+      onlyActive: this.workspacesFilterState.onlyActive,
+      hideFolders: hideFolders,
+      searchQuery: this.workspacesFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({ workspacesHideFolders: hideFolders });
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+  }
+
+  setWorkspacesSearchQuery(query: string): void {
+    this.workspacesFilterState = {
+      groupBy: this.workspacesFilterState.groupBy,
+      onlyActive: this.workspacesFilterState.onlyActive,
+      hideFolders: this.workspacesFilterState.hideFolders,
+      searchQuery: query
+    };
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+  }
+
+  resetWorkspacesFilters(): void {
+    this.workspacesFilterState = {
+      groupBy: 'desktop',
+      onlyActive: false,
+      hideFolders: false,
+      searchQuery: this.workspacesFilterState.searchQuery
+    };
+    void this.kits?.settings.patch({
+      workspacesGroupBy: 'desktop',
+      workspacesOnlyActive: false,
+      workspacesHideFolders: false
+    });
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+  }
+
+  activeWorkspacesFilterCount(): number {
+    let count = 0;
+    if (this.workspacesFilterState.groupBy !== 'desktop') {
+      count++;
+    }
+    if (this.workspacesFilterState.onlyActive) {
+      count++;
+    }
+    if (this.workspacesFilterState.hideFolders) {
+      count++;
+    }
+    if (this.catalogHost) {
+      count++;
+    }
+    return count;
+  }
+
+  setDevicesQuery(query: string): void {
+    this.devicesQuery = query;
+    this.bridge.notify();
+  }
+
+  setCatalogHost(hostId: string): void {
+    this.catalogHost = hostId;
+    if (this.activeTab === 2) {
+      this.refreshAgentCatalog();
+    } else if (this.activeTab === 1) {
+      this.catalog = this.botsCatalog();
+    } else if (this.activeTab === 3) {
+      this.refreshWorkspacesTab();
+    }
+    this.bridge.notify();
+  }
+
+  toggleCoordinatorExpanded(key: string): void {
+    if (!key) {
+      return;
+    }
+    if (this.expandedCoordinators.includes(key)) {
+      this.expandedCoordinators = this.expandedCoordinators.filter((item: string) => item !== key);
+    } else {
+      this.expandedCoordinators = this.expandedCoordinators.concat(key);
+    }
+    this.bridge.notify();
+  }
+
+  isCoordinatorExpanded(key: string): boolean {
+    return !!key && this.expandedCoordinators.includes(key);
+  }
+
+  allFeedCatalogs(): FeedCatalog[] {
+    const catalogs: FeedCatalog[] = [];
+    for (const host of this.hosts) {
+      const catalog = this.hostCatalogs.get(host.id);
+      if (!catalog) {
+        continue;
+      }
+      const connected = this.connectedIds.includes(host.id);
+      const offlineSince = this.hostOfflineSince.get(host.id);
+      const workspaces: object[] = catalog
+        .filter((w: Workspace) => !w.raw['isArchived'])
+        .map((w: Workspace) => w.raw);
+      catalogs.push({
+        id: host.id,
+        name: host.name,
+        connected: connected,
+        offlineSince: offlineSince,
+        workspaces: workspaces
+      });
+    }
+    return catalogs;
+  }
+
+  hostNameMap(): Map<string, string> {
+    const map: Map<string, string> = new Map();
+    for (const host of this.hosts) {
+      map.set(host.id, host.name);
+    }
+    return map;
+  }
+
+  botsCatalog(): HomeRow[] {
+    const feedBots = this.hooks ? this.hooks.getFeedBots() : [];
+    if (!this.catalogHost) {
+      return feedBots.slice();
+    }
+    return feedBots.filter((row: HomeRow) => row.hostId === this.catalogHost);
+  }
+
+  botsGroupedByComputer(): BotComputerGroup[] {
+    const visible = this.activeTab === 1 ? this.visibleCatalog() : this.botsCatalog();
+    const groups: BotComputerGroup[] = [];
+    const targetHosts = this.catalogHost
+      ? this.hosts.filter((h: PairedHost) => h.id === this.catalogHost)
+      : this.hosts;
+    for (const host of targetHosts) {
+      const bots = visible.filter((row: HomeRow) => row.hostId === host.id);
+      if (bots.length === 0) {
+        continue;
+      }
+      groups.push({
+        hostId: host.id,
+        hostName: host.name,
+        connected: this.connectedIds.includes(host.id),
+        offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
+        bots: bots
+      });
+    }
+    return groups;
+  }
+
+  worktreeSummary(hostId: string): string {
+    const workspaces = (this.hostCatalogs.get(hostId) ?? []).filter((w: Workspace) => !w.raw['isArchived']);
+    const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
+    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === hostId && !row.stale).length;
+    const total = workspaces.length;
+    if (total === 0) {
+      return activeCount > 0
+        ? t('platform.state.worktreeEmptyActive', buildI18nParams('activeCount', activeCount))
+        : t('platform.state.worktreeEmpty');
+    }
+    if (activeCount > 0) {
+      return total === 1
+        ? t('platform.state.worktreeSingleActive', buildI18nParams('count', total, 'activeCount', activeCount))
+        : t('platform.state.worktreePluralActive', buildI18nParams('count', total, 'activeCount', activeCount));
+    }
+    return total === 1
+      ? t('platform.state.worktreeSingle', buildI18nParams('count', total))
+      : t('platform.state.worktreePlural', buildI18nParams('count', total));
+  }
+
+  machineLine(host: PairedHost): string {
+    const endpoint = host.endpoint || '';
+    const cleaned = endpoint.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '');
+    return cleaned || host.id;
+  }
+
+  hostNeedsYouCount(hostId: string): number {
+    let count = 0;
+    const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
+    for (const row of feedAgents) {
+      if (row.hostId === hostId && !row.stale && !row.offline && (row.needsYou ?? 0) > 0) {
+        count += row.needsYou ?? 0;
+      }
+    }
+    const bots = this.hostBotsByHost.get(hostId) ?? [];
+    for (const bot of bots) {
+      if (!bot.offline && (bot.needsYou ?? 0) > 0) {
+        count += bot.needsYou ?? 0;
+      }
+    }
+    count += this.hooks ? this.hooks.getAccessRequestCount(hostId) : 0;
+    return count;
+  }
+
+  hostSummary(host: PairedHost): HostSummary {
+    const connected = this.connectedIds.includes(host.id);
+    const state: ConnectionState = this.hostStates.get(host.id) ?? (connected ? 'connected' : 'disconnected');
+    const workspaces = (this.hostCatalogs.get(host.id) ?? []).filter((w: Workspace) => !w.raw['isArchived']);
+    const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
+    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === host.id && !row.stale).length;
+    return {
+      hostId: host.id,
+      hostName: host.name,
+      connected: connected,
+      state: state,
+      offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
+      worktreeCount: workspaces.length,
+      activeAgentCount: activeCount,
+      worktreeSummary: this.worktreeSummary(host.id),
+      machineLine: this.machineLine(host),
+      needsYouCount: this.hostNeedsYouCount(host.id)
+    };
+  }
+
+  async loadCatalog(refreshFeedFn: () => Promise<void>): Promise<void> {
+    const revision = ++this.catalogRevision;
+    if (!this.service) {
+      this.catalogLoading = false;
+      this.bridge.notify();
+      return;
+    }
+    if (this.activeTab === 0) {
+      this.catalogLoading = false;
+      await refreshFeedFn();
+      return;
+    }
+    if (this.activeTab === 2) {
+      this.catalog = this.agentCatalog(this.catalogHost);
+      this.catalogLoading = false;
+      this.bridge.notify();
+      return;
+    }
+    if (this.activeTab === 3) {
+      this.refreshWorkspacesTab();
+      this.catalogLoading = false;
+      this.bridge.notify();
+      return;
+    }
+    if (this.activeTab === 4) {
+      this.catalogLoading = false;
+      this.bridge.notify();
+      return;
+    }
+    this.catalog = this.botsCatalog();
+    const targets = this.catalogHost
+      ? this.hosts.filter((h: PairedHost) => h.id === this.catalogHost)
+      : this.hosts;
+    if (targets.length === 0) {
+      this.catalogLoading = false;
+      this.bridge.notify();
+      return;
+    }
+    this.catalogLoading = this.catalog.length === 0;
+    this.bridge.notify();
+    try {
+      await Promise.all(
+        targets.map(async (host: PairedHost): Promise<void> => {
+          if (!this.service) {
+            return;
+          }
+          try {
+            if (!this.connectedIds.includes(host.id)) {
+              await this.service.openHost(host);
+            }
+            if (revision !== this.catalogRevision) {
+              return;
+            }
+            await this.hooks?.onCatalogHostLoaded(host.id);
+          } catch {
+            // Keep last-seen cached bots for offline hosts
+          }
+        })
+      );
+      if (revision === this.catalogRevision) {
+        this.catalog = this.botsCatalog();
+      }
+    } finally {
+      if (revision === this.catalogRevision) {
+        this.catalogLoading = false;
+        this.bridge.notify();
+      }
+    }
+  }
+
+  private matchesAgentsFilter(row: HomeRow): boolean {
+    if (this.agentsFilter === 'all') {
+      return true;
+    }
+    if (this.agentsFilter === 'unread') {
+      return row.unread === true;
+    }
+    if (this.agentsFilter === 'needs-you') {
+      return (row.needsYou ?? 0) > 0 || row.state === 'waiting' || row.state === 'blocked' || row.state === 'permission';
+    }
+    if (this.agentsFilter === 'running') {
+      return row.state === 'working' || row.state === 'monitoring';
+    }
+    return true;
+  }
+
+  agentCatalog(id?: string): HomeRow[] {
+    const filterHost = id !== undefined ? id : this.catalogHost;
+    const effectiveUnreadOnly = this.unreadOnly || this.agentsFilter === 'unread';
+    const rows = agentSections(
+      this.allFeedCatalogs(),
+      this.agentQuery,
+      this.showWorkers,
+      effectiveUnreadOnly,
+      this.groupBy,
+      filterHost ? filterHost : null,
+      this.pendingAgentActivity
+    );
+    if (this.agentsFilter === 'all' || this.agentsFilter === 'unread') {
+      return rows;
+    }
+    return rows.filter((row: HomeRow) => this.matchesAgentsFilter(row));
+  }
+
+  refreshAgentCatalog(): void {
+    if (this.activeTab === 2) {
+      this.catalog = this.agentCatalog(this.catalogHost);
+    }
+  }
+
+  visibleCatalog(): HomeRow[] {
+    if (this.activeTab === 2) {
+      return this.agentQuery.trim()
+        ? this.catalog
+        : this.catalog.filter((row: HomeRow) => row.group !== 'idle');
+    }
+    const words = this.botQuery.trim().toLowerCase();
+    return this.catalog.filter((row: HomeRow) => {
+      if (this.botsFilter === 'needs-you' && (row.needsYou ?? 0) <= 0) {
+        return false;
+      }
+      if (this.botsFilter === 'active' && row.paused) {
+        return false;
+      }
+      if (this.botsFilter === 'paused' && !row.paused) {
+        return false;
+      }
+      if (this.needsOnly && (row.needsYou ?? 0) <= 0) {
+        return false;
+      }
+      if (!this.showPaused && row.paused) {
+        return false;
+      }
+      if (!words) {
+        return true;
+      }
+      return row.title.toLowerCase().includes(words) ||
+        (row.desktopName ?? '').toLowerCase().includes(words) ||
+        row.detail.toLowerCase().includes(words);
+    });
+  }
+
+  idleCount(): number {
+    return this.catalog.filter((row: HomeRow) => row.group === 'idle').length;
+  }
+
+  groupName(group: string): string {
+    const host = this.hosts.find((item: PairedHost) => item.id === group);
+    if (host) {
+      return host.name;
+    }
+    if (group === 'needs-you') {
+      return t('common.status.needsYou');
+    }
+    if (group === 'working') {
+      return t('common.status.working');
+    }
+    if (group === 'done') {
+      return t('common.status.done');
+    }
+    if (group === 'failed') {
+      return t('platform.state.groupFailed');
+    }
+    if (group === 'idle') {
+      return t('common.status.idle');
+    }
+    return group;
+  }
+
+  disconnectHost(hostId: string): void {
+    if (!this.service || !hostId) {
+      return;
+    }
+    try {
+      this.service.client(hostId).close();
+    } catch {
+      // Already disconnected
+    }
+    if (!this.hostOfflineSince.has(hostId)) {
+      this.hostOfflineSince.set(hostId, Date.now());
+    }
+    this.connectedIds = this.connectedIds.filter((id: string) => id !== hostId);
+    this.hostStates.set(hostId, 'disconnected');
+    if (this.currentHost?.id === hostId) {
+      this.setCurrentHostConnectionState('disconnected');
+    }
+    this.hooks?.onAgentsChanged();
+    this.refreshAgentCatalog();
+    this.bridge.notify();
+  }
+
+  async reconnectHost(hostId: string, hydrateClientIds: (hosts: PairedHost[]) => void): Promise<void> {
+    if (!this.service || !hostId) {
+      return;
+    }
+    const host = this.hosts.find((item: PairedHost) => item.id === hostId);
+    if (!host) {
+      return;
+    }
+    this.hostStates.set(hostId, 'connecting');
+    this.bridge.notify();
+    try {
+      hydrateClientIds([host]);
+      this.service.resetHostPathHealth(host.id);
+      await this.service.openHost(host, true);
+      await this.hooks?.onCatalogHostLoaded(hostId);
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+    } finally {
+      this.bridge.notify();
+    }
+  }
+
+  acceptPairingCode(code: string): boolean {
+    const offer = parsePairingCode(code);
+    if (!offer) {
+      this.bridge.setBanner(t('platform.state.invalidPairingCode'), true);
+      return false;
+    }
+    this.pendingOffer = offer;
+    this.bridge.clearBanner();
+    this.bridge.notify();
+    return true;
+  }
+
+  async confirmPair(hydrateClientIds: (hosts: PairedHost[]) => void): Promise<PairedHost | null> {
+    if (!this.pendingOffer || !this.service) {
+      return null;
+    }
+    this.busy = true;
+    this.bridge.clearBanner();
+    this.bridge.notify();
+    try {
+      const host = await this.service.pair(this.pendingOffer);
+      this.hosts = this.service.listHosts();
+      hydrateClientIds([host]);
+      this.hostStates.set(host.id, 'connected');
+      this.hostOfflineSince.delete(host.id);
+      if (!this.connectedIds.includes(host.id)) {
+        this.connectedIds = this.connectedIds.concat(host.id);
+      }
+      this.currentHost = host;
+      this.setCurrentHostConnectionState('connected');
+      this.pairingCode = '';
+      this.pendingOffer = null;
+      this.settingsState.onboardingCompleted = true;
+      void this.kits?.settings.patch({ onboardingCompleted: true });
+      this.kits?.haptics.notify('success');
+      this.bridge.emitToast(t('platform.state.pairedHost', buildI18nParams('name', host.name)));
+      this.bridge.notify();
+      try {
+        await this.service.refresh(host.id);
+        void this.loadCardSettings(host.id);
+      } catch {
+        // Pairing already succeeded and host is saved; background refresh/reconnect will retry
+      }
+      this.bridge.notify();
+      return host;
+    } catch (error) {
+      this.kits?.haptics.notify('error');
+      this.bridge.setBanner((error as Error).message, true);
+      return null;
+    } finally {
+      this.busy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async openHost(host: PairedHost, hydrateClientIds: (hosts: PairedHost[]) => void): Promise<void> {
+    hydrateClientIds([host]);
+    this.hooks?.onHostOpened();
+    this.service?.notifications.setViewingTarget('', '', '');
+    this.currentHost = host;
+    this.setCurrentHostConnectionState(this.connectedIds.includes(host.id) ? 'connected' : 'connecting');
+    this.selectedWorkspace = '';
+    this.workspaceSearch = '';
+    this.foldedSections = [];
+    this.unfoldedAgents = [];
+    this.computerPlatform = {};
+    this.computerUi = {};
+    this.computerSettings = {};
+    this.computerGroups = [];
+    this.allHostBots = false;
+    this.workspaces = this.hostCatalogs.get(host.id) ?? [];
+    this.bridge.clearBanner();
+    this.busy = true;
+    this.updateComputerCards();
+    this.bridge.notify();
+    try {
+      if (this.service) {
+        await this.service.openHost(host);
+        void this.loadCardSettings(host.id);
+      }
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+    } finally {
+      this.busy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async refreshCurrentHost(): Promise<void> {
+    if (!this.currentHost || !this.service) {
+      return;
+    }
+    this.busy = true;
+    this.bridge.notify();
+    try {
+      await this.service.refresh(this.currentHost.id);
+      this.bridge.clearBanner();
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+    } finally {
+      this.busy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async loadHostMetadata(hostId: string): Promise<void> {
+    if (!this.service || !hostId || !this.connectedIds.includes(hostId)) {
+      return;
+    }
+    try {
+      const meta: HostViewMetadata = await loadHostViewMetadata(this.service.client(hostId));
+      this.hostUiMap.set(hostId, meta.ui);
+      this.hostSettingsMap.set(hostId, meta.settings);
+      this.hostPlatformMap.set(hostId, meta.platform);
+      if (meta.repos.length > 0) {
+        this.hostReposMap.set(hostId, meta.repos);
+      }
+      if (meta.detectedAgents !== null) {
+        this.hostDetectedAgentsMap.set(hostId, meta.detectedAgents);
+      }
+      this.hostDisabledAgentsMap.set(hostId, meta.disabledAgents);
+      if (meta.defaultAgent) {
+        this.hostDefaultAgentMap.set(hostId, meta.defaultAgent);
+      } else {
+        this.hostDefaultAgentMap.delete(hostId);
+      }
+      this.hostChatCapableAgentsMap.set(hostId, meta.chatCapableAgents);
+      if (this.currentHost?.id === hostId) {
+        this.computerUi = meta.ui;
+        this.computerSettings = meta.settings;
+        this.computerPlatform = meta.platform;
+        this.updateComputerCards();
+      }
+      this.refreshWorkspacesTab();
+      this.bridge.notify('all');
+    } catch {
+      // Ignore background metadata fetch errors
+    }
+  }
+
+  enabledAgentsForHost(hostId: string): ChatAgent[] {
+    const targetHostId = hostId || this.currentHost?.id || '';
+    const disabledList = targetHostId ? (this.hostDisabledAgentsMap.get(targetHostId) ?? []) : [];
+    const disabledSet = new Set<string>(disabledList.map((id: string) => id.trim().toLowerCase()));
+    const withoutDisabled = chatAgents.filter((agent: ChatAgent) => !disabledSet.has(agent.id.toLowerCase()));
+    const base = withoutDisabled.length > 0 ? withoutDisabled : chatAgents.slice();
+
+    let filtered: ChatAgent[] = base;
+    if (targetHostId && this.hostDetectedAgentsMap.has(targetHostId)) {
+      const detected = this.hostDetectedAgentsMap.get(targetHostId) ?? [];
+      if (detected.length > 0) {
+        const detectedSet = new Set<string>(detected.map((id: string) => id.trim().toLowerCase()));
+        const matched = base.filter((agent: ChatAgent) => detectedSet.has(agent.id.toLowerCase()));
+        if (matched.length > 0) {
+          filtered = matched;
+        }
+      }
+    }
+
+    const defaultId = targetHostId ? (this.hostDefaultAgentMap.get(targetHostId) ?? '').trim().toLowerCase() : '';
+    if (defaultId) {
+      const defIdx = filtered.findIndex((agent: ChatAgent) => agent.id.toLowerCase() === defaultId);
+      if (defIdx > 0) {
+        const ordered = filtered.slice();
+        const picked = ordered.splice(defIdx, 1)[0];
+        ordered.unshift(picked);
+        return ordered;
+      }
+    }
+    return filtered;
+  }
+
+  defaultAgentForHost(hostId: string): string {
+    const enabled = this.enabledAgentsForHost(hostId);
+    if (enabled.length > 0) {
+      return enabled[0].id;
+    }
+    return chatAgents[0]?.id ?? 'claude';
+  }
+
+  canAgentUseChat(hostId: string, agentId: string): boolean {
+    const normalized = (agentId || '').trim().toLowerCase();
+    if (!normalized || normalized === '__blank__') {
+      return false;
+    }
+    const targetHostId = hostId || this.currentHost?.id || '';
+    if (targetHostId && this.hostChatCapableAgentsMap.has(targetHostId)) {
+      const chatCapable = this.hostChatCapableAgentsMap.get(targetHostId) ?? null;
+      if (chatCapable !== null) {
+        return chatCapable.some((id: string) => id.trim().toLowerCase() === normalized);
+      }
+    }
+    if (!targetHostId || !this.service) {
+      return false;
+    }
+    const caps = this.service.capabilities.get(targetHostId) ?? [];
+    return caps.includes('agent-session.structured.v1');
+  }
+
+  private workspaceHostInputs(hostFilter?: string): WorkspaceHostInput[] {
+    const targetId = hostFilter !== undefined ? hostFilter : this.catalogHost;
+    const targetHosts = targetId
+      ? this.hosts.filter((h: PairedHost) => h.id === targetId)
+      : this.hosts;
+    const inputs: WorkspaceHostInput[] = [];
+    for (const host of targetHosts) {
+      const workspaces = this.hostCatalogs.get(host.id);
+      if (!workspaces) {
+        continue;
+      }
+      inputs.push({
+        hostId: host.id,
+        hostName: host.name,
+        connected: this.connectedIds.includes(host.id),
+        offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
+        workspaces: workspaces,
+        bots: this.hostBotsByHost.get(host.id) ?? [],
+        ui: this.hostUiMap.get(host.id) ?? {},
+        settings: this.hostSettingsMap.get(host.id) ?? {},
+        platform: this.hostPlatformMap.get(host.id) ?? {}
+      });
+    }
+    return inputs;
+  }
+
+  refreshWorkspacesTab(): void {
+    const inputs = this.workspaceHostInputs();
+    this.workspaceGroups = buildWorkspaceGroups(inputs, this.workspacesFilterState);
+    this.recentWorkspaces = buildRecentWorkspaceItems(inputs, this.workspacesFilterState);
+  }
+
+  async loadReposForHost(hostId: string, forceRefresh: boolean = false): Promise<RepoCatalogOption[]> {
+    const cached = this.hostReposMap.get(hostId);
+    if (!forceRefresh && cached && cached.length > 0) {
+      return cached;
+    }
+    if (!this.service || !hostId) {
+      return [];
+    }
+    try {
+      const host = this.hosts.find((h: PairedHost) => h.id === hostId);
+      if (host && !this.connectedIds.includes(hostId)) {
+        await this.service.openHost(host);
+      }
+      const repos = await loadReposForHost(this.service.client(hostId));
+      this.hostReposMap.set(hostId, repos);
+      this.bridge.notify();
+      return repos;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return cached ?? [];
+    }
+  }
+
+  suggestWorkspaceName(hostId: string, repoId: string = ''): string {
+    const workspaces = this.hostCatalogs.get(hostId) ?? [];
+    const ui = this.hostUiMap.get(hostId);
+    const retiredNames: string[] = [];
+    if (ui && typeof ui['retiredNamesByRepo'] === 'object' && ui['retiredNamesByRepo'] !== null) {
+      const byRepo = ui['retiredNamesByRepo'] as Record<string, Object>;
+      if (repoId && Array.isArray(byRepo[repoId])) {
+        const list = byRepo[repoId] as Object[];
+        for (const entry of list) {
+          if (typeof entry === 'string') {
+            retiredNames.push(entry);
+          }
+        }
+      } else {
+        const keys = Object.keys(byRepo);
+        for (const k of keys) {
+          const list = byRepo[k];
+          if (Array.isArray(list)) {
+            for (const entry of list as Object[]) {
+              if (typeof entry === 'string' && !retiredNames.includes(entry)) {
+                retiredNames.push(entry);
+              }
+            }
+          }
+        }
+      }
+    }
+    return suggestWorkspaceNameForHost(workspaces, retiredNames);
+  }
+
+  async loadRepoHooksSummary(
+    hostId: string,
+    repoId: string,
+    baseBranch?: string
+  ): Promise<RepoHooksSummary> {
+    if (!this.service || !hostId || !repoId) {
+      return { hasSetup: false, setupRunPolicy: 'run-by-default', command: '' };
+    }
+    try {
+      return await loadRepoHooksSummary(this.service.client(hostId), repoId, baseBranch);
+    } catch {
+      return { hasSetup: false, setupRunPolicy: 'run-by-default', command: '' };
+    }
+  }
+
+  async createWorkspace(req: WorkspaceCreateRequest): Promise<WorkspaceCreateOutcome | null> {
+    if (!this.service || !req.hostId || this.creatingWorkspace) {
+      return null;
+    }
+    this.creatingWorkspace = true;
+    this.bridge.clearBanner();
+    this.bridge.notify();
+    try {
+      const host = this.hosts.find((h: PairedHost) => h.id === req.hostId);
+      if (host && !this.connectedIds.includes(req.hostId)) {
+        await this.service.openHost(host);
+      }
+      const client = this.service.client(req.hostId);
+      const caps = this.service.capabilities.get(req.hostId) ?? [];
+      const outcome = await createWorkspaceOnHost(client, caps, req, this.settingsState.language);
+      this.kits?.haptics.notify('success');
+      if (outcome.warning) {
+        this.bridge.setBanner(outcome.warning, false);
+      }
+      await this.service.refresh(req.hostId);
+      if (host) {
+        this.currentHost = host;
+        this.setCurrentHostConnectionState(this.connectedIds.includes(host.id) ? 'connected' : this.connectionState);
+        this.workspaces = this.hostCatalogs.get(host.id) ?? [];
+        this.selectedWorkspace = outcome.worktreeId;
+      }
+      this.refreshWorkspacesTab();
+      this.bridge.notify();
+      return outcome;
+    } catch (error) {
+      this.kits?.haptics.notify('error');
+      this.bridge.setBanner((error as Error).message, true);
+      return null;
+    } finally {
+      this.creatingWorkspace = false;
+      this.bridge.notify();
+    }
+  }
+
+  async setWorkspacePinned(hostId: string, worktreeId: string, pinned: boolean): Promise<boolean> {
+    if (!this.service || !hostId || !worktreeId) {
+      return false;
+    }
+    try {
+      const client = this.service.client(hostId);
+      const updates: Record<string, Object> = { 'isPinned': pinned };
+      if (worktreeId.startsWith('folder:')) {
+        const folderId = worktreeId.slice('folder:'.length);
+        const params: Record<string, Object> = {
+          'folderWorkspaceId': folderId,
+          'updates': updates
+        };
+        readResult(await client.request('folderWorkspace.update', params));
+      } else {
+        const params: Record<string, Object> = {
+          'worktree': 'id:' + worktreeId,
+          'updates': updates
+        };
+        readResult(await client.request('worktree.set', params));
+      }
+      await this.service.refresh(hostId);
+      this.kits?.haptics.impact('light');
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async archiveWorkspace(hostId: string, worktreeId: string): Promise<boolean> {
+    if (!this.service || !hostId || !worktreeId) {
+      return false;
+    }
+    try {
+      const client = this.service.client(hostId);
+      if (worktreeId.startsWith('folder:')) {
+        const folderId = worktreeId.slice('folder:'.length);
+        const updates: Record<string, Object> = { 'isArchived': true };
+        const params: Record<string, Object> = {
+          'folderWorkspaceId': folderId,
+          'updates': updates
+        };
+        readResult(await client.request('folderWorkspace.update', params));
+      } else {
+        const params: Record<string, Object> = {
+          'worktree': 'id:' + worktreeId
+        };
+        readResult(await client.request('worktree.archive', params));
+      }
+      await this.service.refresh(hostId);
+      this.kits?.haptics.notify('success');
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async loadCardSettings(hostId: string): Promise<void> {
+    if (!this.service) {
+      return;
+    }
+    const client = this.service.client(hostId);
+    const read = async (method: string): Promise<Record<string, Object>> => {
+      try {
+        return readResult(await client.request(method));
+      } catch {
+        return {};
+      }
+    };
+    const replies = await Promise.all([read('ui.get'), read('settings.get'), read('host.platform')]);
+    const raw = replies[1]['settings'] as Record<string, Object>;
+    const layout: Record<string, Object> = {};
+    for (const key of ['compactWorktreeCards', 'experimentalNewWorktreeCardStyle', 'showPinnedWorktreesInGroups']) {
+      if (typeof raw?.[key] === 'boolean') {
+        layout[key] = raw[key];
+      }
+    }
+    const settingsEnvelope: Record<string, Object> = { 'settings': layout };
+    this.hostUiMap.set(hostId, replies[0]);
+    this.hostSettingsMap.set(hostId, settingsEnvelope);
+    this.hostPlatformMap.set(hostId, replies[2]);
+    this.refreshWorkspacesTab();
+
+    if (this.currentHost?.id !== hostId) {
+      this.bridge.notify();
+      return;
+    }
+    this.computerUi = replies[0];
+    this.computerPlatform = replies[2];
+    this.computerSettings = settingsEnvelope;
+    this.updateComputerCards();
+    this.bridge.notify();
+  }
+
+  updateComputerCards(): void {
+    const feedBots = this.hooks ? this.hooks.getFeedBots() : [];
+    const homes = feedBots
+      .filter((row: HomeRow) => row.hostId === this.currentHost?.id)
+      .map((row: HomeRow) => row.workspace);
+    this.computerGroups = computerSections(
+      this.workspaces.map((row: Workspace) => row.raw),
+      this.workspaceSearch,
+      this.computerUi,
+      this.computerSettings,
+      homes,
+      this.computerPlatform
+    );
+  }
+
+  hostBots(): HomeRow[] {
+    const feedBots = this.hooks ? this.hooks.getFeedBots() : [];
+    const query = this.workspaceSearch.trim().toLowerCase();
+    return feedBots.filter(
+      (row: HomeRow) => row.hostId === this.currentHost?.id && row.title.toLowerCase().includes(query)
+    );
+  }
+
+  hostPath(hostId: string): ConnectionPath | null {
+    if (!this.connectedIds.includes(hostId)) {
+      return null;
+    }
+    return this.hostPaths.get(hostId) ?? this.service?.activePaths.get(hostId) ?? null;
+  }
+
+  async suggestedVpn(hostId: string): Promise<string[]> {
+    if (!this.service) {
+      return [];
+    }
+    const host = this.hosts.find((item: PairedHost) => item.id === hostId);
+    if (!host) {
+      return [];
+    }
+    return await this.service.suggestedVpn(host);
+  }
+
+  async verifyVpn(hostId: string, endpoint: string): Promise<boolean> {
+    if (!this.service) {
+      return false;
+    }
+    const host = this.hosts.find((item: PairedHost) => item.id === hostId);
+    if (!host) {
+      return false;
+    }
+    try {
+      const ok = await this.service.verifyVpn(host, endpoint);
+      if (ok) {
+        this.bridge.setBanner(t('platform.state.vpnVerified'), false);
+      }
+      return ok;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async clearVpnEndpoint(hostId: string): Promise<void> {
+    if (!this.service) {
+      return;
+    }
+    await this.service.clearVpnEndpoint(hostId);
+    this.bridge.notify();
+  }
+
+  async setConnectionPreference(hostId: string, pref: ConnectionPreference): Promise<void> {
+    if (!this.service) {
+      return;
+    }
+    try {
+      await this.service.setConnectionPreference(hostId, pref);
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+    }
+  }
+
+  chatWorkspaces(): Workspace[] {
+    return this.workspaces.filter((w: Workspace) => !w.raw['isArchived']);
+  }
+
+  async removeHost(host: PairedHost): Promise<boolean> {
+    if (!this.service) {
+      return false;
+    }
+    const ok = await this.settingsState.requireBiometricIfEnabled(
+      t('home.screen.removeComputerTitle'),
+      t('platform.state.verifyRemoveHost', buildI18nParams('name', host.name))
+    );
+    if (!ok) {
+      return false;
+    }
+    await this.service.removeHost(host);
+    this.hostCatalogs.delete(host.id);
+    this.hostOfflineSince.delete(host.id);
+    this.hostBotsByHost.delete(host.id);
+    this.hostUiMap.delete(host.id);
+    this.hostSettingsMap.delete(host.id);
+    this.hostPlatformMap.delete(host.id);
+    this.hostReposMap.delete(host.id);
+    this.hostDetectedAgentsMap.delete(host.id);
+    this.hostDisabledAgentsMap.delete(host.id);
+    this.hostDefaultAgentMap.delete(host.id);
+    this.hostChatCapableAgentsMap.delete(host.id);
+    this.hooks?.onBotHostRemoved(host.id);
+    this.hooks?.onFeedBotsChanged();
+    this.hooks?.onAgentsChanged();
+    this.refreshAgentCatalog();
+    this.refreshWorkspacesTab();
+    if (this.activeTab === 1) {
+      this.catalog = this.botsCatalog();
+    }
+    if (this.currentHost?.id === host.id) {
+      this.hooks?.onHostOpened();
+      this.currentHost = null;
+      this.recomputeConnectionLabel();
+      this.workspaces = [];
+      this.service?.notifications.setViewingTarget('', '', '');
+    }
+    this.kits?.haptics.notify('success');
+    this.bridge.notify();
+    return true;
+  }
+}

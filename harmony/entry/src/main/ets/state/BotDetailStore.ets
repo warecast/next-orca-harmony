@@ -1,0 +1,423 @@
+import {
+  BotAutomationEntry,
+  BotItemRespondExtra,
+  BotSettingsData,
+  BotSettingsPatch,
+  CreateBotInput,
+  createHostBot,
+  deleteHostBot,
+  filterOpenBotChats,
+  filterOpenBotItems,
+  loadBotAutomationsList,
+  loadBotDetailSnapshot,
+  loadBotWorkspaceTarget,
+  respondToBotItem,
+  setBotAutomationEnabled,
+  triggerBotAutomationNow,
+  updateHostBot
+} from '../application/home-catalog';
+import { HostConnectionService } from '../application/host-connection-service';
+import { t } from '../i18n/harmony-i18n';
+import { BotChatEntry, BotItemEntry, HomeRow } from '../mobile/orca-mobile';
+import { PairedHost } from '../persistence/host-store';
+import { SystemKitsFacade } from '../platform/contracts';
+import { CatalogStore } from './CatalogStore';
+import { FeedStore } from './FeedStore';
+import { StoreBridge } from './SettingsState';
+
+@ObservedV2
+export class BotDetailStore {
+  @Trace activeBotHostId: string = '';
+  @Trace activeBotId: string = '';
+  @Trace activeBotRow: HomeRow | null = null;
+  @Trace botDetailLoading: boolean = false;
+  @Trace botDetailError: string = '';
+  @Trace botDetailItems: BotItemEntry[] = [];
+  @Trace botDetailChats: BotChatEntry[] = [];
+  @Trace botDetailAutomations: BotAutomationEntry[] = [];
+  @Trace botDetailAutomationsLoading: boolean = false;
+  @Trace botDetailSettings: BotSettingsData | null = null;
+  @Trace botDetailItemsSupported: boolean = true;
+  @Trace botDetailChatsSupported: boolean = true;
+  @Trace botActionBusy: boolean = false;
+
+  private botDetailRevision: number = 0;
+  private botAutomationsRevision: number = 0;
+  private service: HostConnectionService | null = null;
+  private kits: SystemKitsFacade | null = null;
+  private readonly catalogStore: CatalogStore;
+  private readonly feedStore: FeedStore;
+  private readonly bridge: StoreBridge;
+
+  constructor(catalogStore: CatalogStore, feedStore: FeedStore, bridge: StoreBridge) {
+    this.catalogStore = catalogStore;
+    this.feedStore = feedStore;
+    this.bridge = bridge;
+  }
+
+  attachRuntime(service: HostConnectionService | null, kits: SystemKitsFacade | null): void {
+    this.service = service;
+    this.kits = kits;
+  }
+
+  clearActiveBotState(): void {
+    this.botDetailRevision++;
+    this.botAutomationsRevision++;
+    this.activeBotHostId = '';
+    this.activeBotId = '';
+    this.activeBotRow = null;
+    this.botDetailItems = [];
+    this.botDetailChats = [];
+    this.botDetailAutomations = [];
+    this.botDetailSettings = null;
+    this.botDetailError = '';
+    this.botDetailLoading = false;
+    this.botDetailAutomationsLoading = false;
+  }
+
+  async openBotDetail(hostId: string, botId: string): Promise<void> {
+    this.activeBotHostId = hostId;
+    this.activeBotId = botId;
+    const bots = this.catalogStore.hostBotsByHost.get(hostId) ?? this.feedStore.feedBots;
+    this.activeBotRow = bots.find((row: HomeRow) => row.botId === botId && row.hostId === hostId)
+      ?? bots.find((row: HomeRow) => row.botId === botId)
+      ?? null;
+    this.botDetailError = '';
+    this.bridge.notify();
+    await this.loadBotDetail(hostId, botId);
+  }
+
+  async loadBotDetail(hostId: string, botId: string): Promise<void> {
+    if (!this.service || !hostId || !botId) {
+      return;
+    }
+    const revision = ++this.botDetailRevision;
+    this.activeBotHostId = hostId;
+    this.activeBotId = botId;
+    this.botDetailLoading = true;
+    this.botDetailError = '';
+    this.bridge.notify();
+    try {
+      const host = this.catalogStore.hosts.find((item: PairedHost) => item.id === hostId);
+      if (host && !this.catalogStore.connectedIds.includes(hostId)) {
+        await this.service.openHost(host);
+      }
+      const snapshot = await loadBotDetailSnapshot(
+        this.service.client(hostId),
+        hostId,
+        botId,
+        this.activeBotRow
+      );
+      if (revision !== this.botDetailRevision) {
+        return;
+      }
+      this.botDetailItems = snapshot.items;
+      this.botDetailChats = snapshot.chats;
+      this.botDetailSettings = snapshot.settings;
+      this.botDetailItemsSupported = snapshot.itemsSupported;
+      this.botDetailChatsSupported = snapshot.chatsSupported;
+      void this.loadBotAutomations(hostId, botId);
+    } catch (error) {
+      if (revision === this.botDetailRevision) {
+        this.botDetailError = (error as Error).message;
+      }
+    } finally {
+      if (revision === this.botDetailRevision) {
+        this.botDetailLoading = false;
+        this.bridge.notify();
+      }
+    }
+  }
+
+  reprojectOnLocaleChange(): void {
+    if (this.activeBotHostId && this.activeBotId && this.catalogStore.connectedIds.includes(this.activeBotHostId)) {
+      void this.loadBotDetail(this.activeBotHostId, this.activeBotId);
+    } else if (this.botDetailItems.length > 0 || this.botDetailChats.length > 0 || this.botDetailAutomations.length > 0) {
+      this.botDetailItems = this.botDetailItems.slice();
+      this.botDetailChats = this.botDetailChats.slice();
+      this.botDetailAutomations = this.botDetailAutomations.slice();
+    }
+  }
+
+  activeBotChats(): BotChatEntry[] {
+    return filterOpenBotChats(this.botDetailChats);
+  }
+
+  activeBotItems(): BotItemEntry[] {
+    return filterOpenBotItems(this.botDetailItems);
+  }
+
+  activeBotItemsCount(): number {
+    return this.activeBotItems().length;
+  }
+
+  needsYouBotItemsCount(): number {
+    let count = 0;
+    for (const item of this.activeBotItems()) {
+      if (item.needsYou || item.status === 'needs_you') {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  async loadBotAutomations(hostId: string, botId: string): Promise<BotAutomationEntry[]> {
+    if (!this.service || !hostId || !botId) {
+      return [];
+    }
+    const revision = ++this.botAutomationsRevision;
+    this.botDetailAutomationsLoading = true;
+    this.bridge.notify();
+    try {
+      const bots = this.catalogStore.hostBotsByHost.get(hostId) ?? this.feedStore.feedBots;
+      const botRow = bots.find((b: HomeRow) => b.botId === botId && (b.hostId === hostId || !b.hostId))
+        ?? bots.find((b: HomeRow) => b.botId === botId);
+      const rows = await loadBotAutomationsList(
+        this.service.client(hostId),
+        botId,
+        botRow?.workspace
+      );
+      if (revision === this.botAutomationsRevision) {
+        this.botDetailAutomations = rows;
+      }
+      return rows;
+    } catch {
+      return this.botDetailAutomations;
+    } finally {
+      if (revision === this.botAutomationsRevision) {
+        this.botDetailAutomationsLoading = false;
+        this.bridge.notify();
+      }
+    }
+  }
+
+  async toggleBotAutomation(
+    hostId: string,
+    botId: string,
+    automationId: string,
+    enabled: boolean
+  ): Promise<boolean> {
+    if (!this.service || !hostId || !automationId) {
+      return false;
+    }
+    try {
+      await setBotAutomationEnabled(this.service.client(hostId), automationId, enabled);
+      this.kits?.haptics.notify('success');
+      await this.loadBotAutomations(hostId, botId);
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async runBotAutomationNow(hostId: string, automationId: string): Promise<boolean> {
+    if (!this.service || !hostId || !automationId) {
+      return false;
+    }
+    try {
+      await triggerBotAutomationNow(this.service.client(hostId), automationId);
+      this.kits?.haptics.notify('success');
+      this.bridge.emitToast(t('platform.state.automationQueued'));
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    }
+  }
+
+  async openBotFiles(hostId: string, botId: string): Promise<boolean> {
+    const resolvedHostId = hostId || this.activeBotHostId || this.catalogStore.currentHost?.id || '';
+    const host = this.catalogStore.hosts.find((h: PairedHost) => h.id === resolvedHostId) ?? this.catalogStore.currentHost;
+    if (host) {
+      this.catalogStore.currentHost = host;
+      this.catalogStore.workspaces = this.catalogStore.hostCatalogs.get(host.id) ?? this.catalogStore.workspaces;
+    }
+    const bots = resolvedHostId
+      ? (this.catalogStore.hostBotsByHost.get(resolvedHostId) ?? this.feedStore.feedBots)
+      : this.feedStore.feedBots;
+    const botRow = bots.find((b: HomeRow) => b.botId === botId && (b.hostId === resolvedHostId || !b.hostId))
+      ?? bots.find((b: HomeRow) => b.botId === botId)
+      ?? (this.activeBotRow?.botId === botId ? this.activeBotRow : null);
+    let workspaceKey = botRow?.workspace && !botRow.workspace.startsWith('bot:') ? botRow.workspace : '';
+    if (!workspaceKey && this.service && resolvedHostId && botId) {
+      try {
+        if (host && !this.catalogStore.connectedIds.includes(host.id)) {
+          await this.service.openHost(host);
+        }
+        const target = await loadBotWorkspaceTarget(this.service.client(resolvedHostId), botId);
+        if (target && target.workspaceKey) {
+          workspaceKey = target.workspaceKey;
+          if (botRow) {
+            botRow.workspace = workspaceKey;
+          }
+        }
+      } catch {
+        // Fall through to unavailable guard below
+      }
+    }
+    if (!workspaceKey) {
+      this.bridge.setBanner(t('platform.state.botFolderUnavailable'), true);
+      return false;
+    }
+    if (resolvedHostId) {
+      this.activeBotHostId = resolvedHostId;
+    }
+    if (botId) {
+      this.activeBotId = botId;
+    }
+    if (botRow) {
+      this.activeBotRow = botRow;
+    }
+    this.catalogStore.selectedWorkspace = workspaceKey;
+    this.bridge.openRoute({
+      kind: 'files',
+      hostId: resolvedHostId,
+      workspaceId: workspaceKey,
+      workspaceName: botRow?.title || '',
+      workspacePath: ''
+    });
+    return true;
+  }
+
+  async respondBotItem(
+    hostId: string,
+    botId: string,
+    itemId: string,
+    action: string,
+    reply?: string,
+    extra?: BotItemRespondExtra
+  ): Promise<boolean> {
+    if (!this.service || !hostId || !itemId || this.botActionBusy) {
+      return false;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      await respondToBotItem(this.service.client(hostId), itemId, action, reply, extra);
+      this.kits?.haptics.notify('success');
+      await this.loadBotDetail(hostId, botId);
+      await this.feedStore.loadFeedBots(hostId, true);
+      this.feedStore.recomputeBadgeCounts();
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async createBot(hostId: string, input: CreateBotInput): Promise<HomeRow | null> {
+    if (!this.service || !hostId || !input.name.trim() || this.botActionBusy) {
+      return null;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      const host = this.catalogStore.hosts.find((item: PairedHost) => item.id === hostId);
+      if (host && !this.catalogStore.connectedIds.includes(hostId)) {
+        await this.service.openHost(host);
+      }
+      const createdId = await createHostBot(this.service.client(hostId), input);
+      await this.feedStore.loadFeedBots(hostId, true);
+      this.kits?.haptics.notify('success');
+      const bots = this.catalogStore.hostBotsByHost.get(hostId) ?? [];
+      return bots.find((row: HomeRow) => row.botId === createdId) ?? null;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return null;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async updateBotSettings(
+    hostId: string,
+    botId: string,
+    patch: BotSettingsPatch
+  ): Promise<boolean> {
+    if (!this.service || !hostId || !botId || this.botActionBusy) {
+      return false;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      const resolvedPatch: BotSettingsPatch = {
+        name: patch.name,
+        agent: patch.agent,
+        paused: patch.paused,
+        mascot: patch.mascot,
+        avatarColor: patch.avatarColor,
+        notificationsEnabled: patch.notificationsEnabled,
+        notifyNeedsPermission: patch.notifyNeedsPermission,
+        notifyTaskComplete: patch.notifyTaskComplete,
+        notifyCouldNotFinish: patch.notifyCouldNotFinish,
+        currentNotifications: patch.currentNotifications ?? (
+          this.botDetailSettings && this.botDetailSettings.botId === botId
+            ? {
+                needsPermission: this.botDetailSettings.notifyNeedsPermission,
+                taskComplete: this.botDetailSettings.notifyTaskComplete,
+                couldNotFinish: this.botDetailSettings.notifyCouldNotFinish
+              }
+            : {
+                needsPermission: true,
+                taskComplete: true,
+                couldNotFinish: true
+              }
+        ),
+        permissionMode: patch.permissionMode,
+        model: patch.model,
+        clearLaunch: patch.clearLaunch
+      };
+      await updateHostBot(this.service.client(hostId), botId, resolvedPatch);
+      this.kits?.haptics.notify('success');
+      await this.feedStore.loadFeedBots(hostId, true);
+      if (this.activeBotHostId === hostId && this.activeBotId === botId) {
+        await this.loadBotDetail(hostId, botId);
+      }
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async toggleBotActive(hostId: string, botId: string, active: boolean): Promise<boolean> {
+    return await this.updateBotSettings(hostId, botId, { paused: !active });
+  }
+
+  async deleteBot(hostId: string, botId: string): Promise<boolean> {
+    if (!this.service || !hostId || !botId || this.botActionBusy) {
+      return false;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      await deleteHostBot(this.service.client(hostId), botId);
+      const current = this.catalogStore.hostBotsByHost.get(hostId) ?? [];
+      this.catalogStore.hostBotsByHost.set(hostId, current.filter((row: HomeRow) => row.botId !== botId));
+      this.feedStore.rebuildFeedBots();
+      if (this.catalogStore.activeTab === 1) {
+        this.catalogStore.catalog = this.catalogStore.botsCatalog();
+      }
+      if (this.activeBotHostId === hostId && this.activeBotId === botId) {
+        this.clearActiveBotState();
+      }
+      this.kits?.haptics.notify('success');
+      this.bridge.notify();
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
+  }
+}
