@@ -361,11 +361,22 @@ export class FeedStore {
       this.feedFilterState,
       this.settingsState.language
     );
-    this.feedItems = demoFilterOn
+    const filtered = demoFilterOn
       ? items.filter((item: FeedItemModel) =>
           feedItemMatchesDemoFilter(item, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
         )
       : items;
+    if (this.settingsState.demoModeEnabled) {
+      for (const item of filtered) {
+        if (item.detail) {
+          item.detail = this.catalogStore.maskText(item.detail);
+        }
+        if (item.subtitle) {
+          item.subtitle = this.catalogStore.maskText(item.subtitle);
+        }
+      }
+    }
+    this.feedItems = filtered;
   }
 
   refreshActiveFeed(): void {

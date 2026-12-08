@@ -416,7 +416,7 @@ export struct AgentsTabView {
                 }
               }
               if (row.detail) {
-                Span(row.detail)
+                Span(this.store.maskText(row.detail))
                   .fontColor($r('app.color.orca_muted'))
               }
             }

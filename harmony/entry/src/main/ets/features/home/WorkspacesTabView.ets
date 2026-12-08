@@ -183,9 +183,9 @@ export struct WorkspacesTabView {
       parts.push(card.repo);
     }
     if (card.path) {
-      parts.push(card.path);
+      parts.push(this.store.maskText(card.path));
     } else if (card.meta && card.meta !== card.branch) {
-      parts.push(card.meta);
+      parts.push(this.store.maskText(card.meta));
     }
     return parts.join(' · ');
   }

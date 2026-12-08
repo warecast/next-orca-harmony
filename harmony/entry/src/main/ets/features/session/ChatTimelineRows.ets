@@ -251,7 +251,9 @@ export struct ChatTimelineRowView {
   @Prop sessionAgent: string = '';
   @Prop breakpoint: BreakpointType = 'sm';
   @Prop isFirstUnread: boolean = false;
+  @Prop demoMode: boolean = false;
 
+  maskText: (text: string) => string = (text: string) => text;
   onOpenLink: (url: string) => void = () => {};
   onCopyText: (text: string, bannerMsg: string) => void = () => {};
   onShareCode: (code: string, lang: string) => void = () => {};
@@ -277,6 +279,10 @@ export struct ChatTimelineRowView {
       this.expandedToolKeys = [];
       this.expandedSubagentKeys = [];
     }
+  }
+
+  private masked(text: string): string {
+    return this.demoMode ? this.maskText(text) : text;
   }
 
   private hasRunningTool(tools: ChatToolItem[]): boolean {
@@ -360,7 +366,7 @@ export struct ChatTimelineRowView {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
         if (!this.expandedReasoning && row.text.trim().length > 0) {
-          Text(row.text.replace(/\s+/g, ' ').trim())
+          Text(this.masked(row.text).replace(/\s+/g, ' ').trim())
             .layoutWeight(1)
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
@@ -395,7 +401,7 @@ export struct ChatTimelineRowView {
       if (this.expandedReasoning) {
         Scroll() {
           MarkdownMessageView({
-            content: row.text,
+            content: this.masked(row.text),
             isDark: this.isDark,
             fontSize: 13,
             role: 'reasoning',
@@ -434,7 +440,7 @@ export struct ChatTimelineRowView {
           .fontColor(tool.isError || tool.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
 
         if (tool.summary) {
-          Text(tool.summary)
+          Text(this.masked(tool.summary))
             .layoutWeight(1)
             .fontFamily('monospace')
             .fontSize($r('app.float.orca_meta_size'))
@@ -482,7 +488,7 @@ export struct ChatTimelineRowView {
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
               Scroll() {
-                Text(tool.inputDetail)
+                Text(this.masked(tool.inputDetail))
                   .fontFamily('monospace')
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
@@ -503,7 +509,7 @@ export struct ChatTimelineRowView {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
               Scroll() {
-                Text(tool.output)
+                Text(this.masked(tool.output))
                   .fontFamily('monospace')
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
@@ -671,7 +677,7 @@ export struct ChatTimelineRowView {
 
           if (agent.lastMessage && this.isSubagentExpanded(`${rowId}:sub:${agent.id || idx}`)) {
             MarkdownMessageView({
-              content: agent.lastMessage,
+              content: this.masked(agent.lastMessage),
               isDark: this.isDark,
               fontSize: 13,
               role: 'assistant',
@@ -736,7 +742,7 @@ export struct ChatTimelineRowView {
           .alignItems(VerticalAlign.Center)
 
           if (task.error || task.summary) {
-            Text(task.error || task.summary)
+            Text(this.masked(task.error || task.summary))
               .width('100%')
               .fontSize($r('app.float.orca_meta_size'))
               .fontColor(task.error ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
@@ -798,7 +804,7 @@ export struct ChatTimelineRowView {
         .alignItems(VerticalAlign.Center)
 
         if (row.automationError) {
-          Text(row.automationError)
+          Text(this.masked(row.automationError))
             .width('100%')
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_destructive'))
@@ -806,7 +812,7 @@ export struct ChatTimelineRowView {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .padding({ left: 23 })
         } else if (!this.expandedEvent && row.text.trim().length > 0) {
-          Text(row.text.replace(/\s+/g, ' ').trim())
+          Text(this.masked(row.text).replace(/\s+/g, ' ').trim())
             .width('100%')
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
@@ -875,7 +881,7 @@ export struct ChatTimelineRowView {
               .alignItems(VerticalAlign.Center)
 
               MarkdownMessageView({
-                content: row.automationInstructions || row.text,
+                content: this.masked(row.automationInstructions || row.text),
                 isDark: this.isDark,
                 fontSize: 13,
                 role: 'assistant',
@@ -897,7 +903,7 @@ export struct ChatTimelineRowView {
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_text_tertiary'))
                 .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-              Text(row.automationEventText)
+              Text(this.masked(row.automationEventText))
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight(18)
                 .fontColor($r('app.color.orca_muted'))
@@ -917,7 +923,7 @@ export struct ChatTimelineRowView {
             row.text.trim() !== row.automationInstructions.trim()
           ) {
             MarkdownMessageView({
-              content: row.text,
+              content: this.masked(row.text),
               isDark: this.isDark,
               fontSize: 13,
               role: 'assistant',
@@ -1053,7 +1059,7 @@ export struct ChatTimelineRowView {
         .alignItems(VerticalAlign.Center)
 
         if (!this.expandedEvent && row.text.trim().length > 0) {
-          Text(row.text.replace(/\s+/g, ' ').trim())
+          Text(this.masked(row.text).replace(/\s+/g, ' ').trim())
             .width('100%')
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
@@ -1085,7 +1091,7 @@ export struct ChatTimelineRowView {
 
       if (this.expandedEvent && row.text.trim().length > 0) {
         MarkdownMessageView({
-          content: row.text,
+          content: this.masked(row.text),
           isDark: this.isDark,
           fontSize: 14,
           role: 'assistant',
@@ -1116,7 +1122,7 @@ export struct ChatTimelineRowView {
           SymbolGlyph($r('sys.symbol.info_circle'))
             .fontSize(OrcaIconSize.XS)
             .fontColor([$r('app.color.orca_muted')])
-          Text(row.text)
+          Text(this.masked(row.text))
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
         }
@@ -1135,7 +1141,7 @@ export struct ChatTimelineRowView {
         SymbolGlyph($r('sys.symbol.heart'))
           .fontSize(OrcaIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
-        Text(row.text || t('session.screen.nothingToReport'))
+        Text(this.masked(row.text) || t('session.screen.nothingToReport'))
           .fontSize($r('app.float.orca_meta_size'))
           .fontColor($r('app.color.orca_muted'))
       }
@@ -1159,7 +1165,7 @@ export struct ChatTimelineRowView {
         .alignItems(VerticalAlign.Center)
 
         MarkdownMessageView({
-          content: row.text,
+          content: this.masked(row.text),
           isDark: this.isDark,
           fontSize: 14,
           role: 'plan',
@@ -1179,7 +1185,7 @@ export struct ChatTimelineRowView {
           .fontSize(OrcaIconSize.MD)
           .fontColor([systemCategoryColor(row)])
           .margin({ top: OrcaSpacing.XXS })
-        Text(row.text)
+        Text(this.masked(row.text))
           .layoutWeight(1)
           .fontSize($r('app.float.orca_meta_size'))
           .lineHeight(18)
@@ -1361,7 +1367,7 @@ export struct ChatTimelineRowView {
           .alignItems(VerticalAlign.Center)
         } else if (row.text.trim().length > 0) {
           MarkdownMessageView({
-            content: row.text,
+            content: this.masked(row.text),
             isDark: this.isDark,
             fontSize: 15,
             role: row.role,
@@ -1469,7 +1475,7 @@ export struct ChatTimelineRowView {
               .onClick(() => this.onOpenBotItems())
             }
             MarkdownMessageView({
-              content: this.row.text,
+              content: this.masked(this.row.text),
               isDark: this.isDark,
               fontSize: 15,
               role: this.row.role,

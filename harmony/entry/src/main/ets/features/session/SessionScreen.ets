@@ -1559,6 +1559,8 @@ export struct SessionScreen {
                         sessionAgent: this.store.currentSession?.agent ?? '',
                         breakpoint: this.currentBreakpoint(),
                         isFirstUnread: Boolean(this.firstUnreadRowId && row.id === this.firstUnreadRowId),
+                        demoMode: this.store.demoModeEnabled,
+                        maskText: (text: string) => this.store.maskText(text),
                         onOpenLink: (url: string) => this.onOpenBrowser(url),
                         onCopyText: (text: string, bannerMsg: string) => {
                           void this.store.kits?.pasteboard.copyText(text);
@@ -1568,7 +1570,7 @@ export struct SessionScreen {
                         onOpenBotItems: () => this.openPanelSheet(0)
                       })
                     }
-                  }, (row: ChatRow, idx: number) => row.id || `${idx}:${row.role}`)
+                  }, (row: ChatRow, idx: number) => `${row.id || `${idx}:${row.role}`}:${this.store.demoModeEnabled ? 1 : 0}`)
                 }
                 .width('100%')
                 .height('100%')

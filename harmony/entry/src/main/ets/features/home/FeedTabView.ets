@@ -170,7 +170,7 @@ export struct FeedTabView {
               .width('100%')
 
             if (((this.customReplyItem?.actionStrip?.promptText || this.customReplyItem?.detail) ?? '').trim().length > 0) {
-              Text((this.customReplyItem?.actionStrip?.promptText || this.customReplyItem?.detail) ?? '')
+              Text(this.store.maskText((this.customReplyItem?.actionStrip?.promptText || this.customReplyItem?.detail) ?? ''))
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight($r('app.float.orca_meta_line'))
                 .fontColor($r('app.color.orca_muted'))
