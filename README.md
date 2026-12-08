@@ -1,7 +1,7 @@
 # PodPilot
 
 **适配 Orca 桌面端的鸿蒙 AI 智能体与终端客户端**  
-*HarmonyOS companion for Orca — remote AI agents & terminals*
+_HarmonyOS companion for Orca — remote AI agents & terminals_
 
 > **非官方社区声明 / Unofficial Notice**  
 > **PodPilot** 是适配 Orca 桌面端的非官方社区鸿蒙（HarmonyOS NEXT）客户端，基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca) 构建，与 Lovecast Inc. / Stably AI 无隶属或官方合作关系。  
@@ -28,6 +28,18 @@
 - **AI Agent 会话与审批流**：支持查看实时动态（Feed）、Agent 对话、Rich Composer（支持 `@` 引用工作区文件/技能/指令与语音听写）、审批交互及终端会话控制。
 - **Bots 与远端能力**：支持 Bot 列表与任务调度查看、MCP/内置浏览器管理等配套功能。
 - **移动端适配**：针对 HarmonyOS 手机、折叠屏与平板的双栏布局，以及生物识别锁保护、深浅色主题与中/英文切换。
+
+---
+
+## 应用截图
+
+以下均为 HarmonyOS 6.0 真机实拍（开启内置演示模式脱敏）：
+
+|                     智能体会话列表                      |                        工作区管理                         |
+| :-----------------------------------------------------: | :-------------------------------------------------------: |
+|   ![智能体会话列表](./docs/assets/podpilot-feed.jpg)    |   ![工作区管理](./docs/assets/podpilot-workspaces.jpg)    |
+|                  **分屏 AI 会话详情**                   |                  **多端连接与演示脱敏**                   |
+| ![分屏 AI 会话详情](./docs/assets/podpilot-session.jpg) | ![多端连接与演示脱敏](./docs/assets/podpilot-devices.jpg) |
 
 ---
 
