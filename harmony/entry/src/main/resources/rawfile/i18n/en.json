@@ -738,7 +738,7 @@
     },
     "harmony": {
       "allOfflineReconnecting": "All computers offline; reconnecting…",
-      "appName": "Next Orca",
+      "appName": "PodPilot",
       "clear": "Clear",
       "clearFinished": "Clear",
       "clearFinishedSessions": "Clear finished sessions",
@@ -795,7 +795,7 @@
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
       "welcomeBody": "Monitor and control your Orca desktop workspaces, AI agents, and terminals from HarmonyOS.",
-      "welcomeTitle": "Welcome to Next Orca"
+      "welcomeTitle": "Welcome to PodPilot"
     },
     "pairing": {
       "clipboardEmpty": "Clipboard is empty",
@@ -1061,7 +1061,7 @@
     },
     "dictation": {
       "error": "Speech recognition error",
-      "micPermissionDenied": "Microphone permission denied; allow Orca to access the microphone in system settings",
+      "micPermissionDenied": "Microphone permission denied; allow PodPilot to access the microphone in system settings",
       "notInitialized": "Dictation context not initialized",
       "started": "Dictation started",
       "unsupported": "Speech dictation is unsupported or could not start on this device"
@@ -1083,7 +1083,7 @@
       "disabled": "Live View is disabled",
       "ended": "Ended",
       "noneActive": "No active Live View",
-      "sessionEndedTitle": "Orca session ended",
+      "sessionEndedTitle": "PodPilot session ended",
       "stateApproval": "Pending approval",
       "stateDone": "Completed",
       "stateNeedsInput": "Needs you",
@@ -1097,8 +1097,8 @@
     },
     "pdf": {
       "createFailed": "Unable to create PDF document",
-      "defaultShareTitle": "Orca PDF Report",
-      "defaultTitle": "Orca Session Report",
+      "defaultShareTitle": "PodPilot PDF Report",
+      "defaultTitle": "PodPilot Session Report",
       "exportFailed": "Failed to export PDF",
       "generated": "PDF generated",
       "notInitialized": "PDF export context not initialized",
@@ -1169,7 +1169,7 @@
       "activeAgentsStatus": "{{activeAgents}} agents running · {{hostCount}} paired",
       "badgeActive": "{{count}} active",
       "badgePending": "{{count}} pending",
-      "defaultStatus": "Tap card to open Orca and view active agents",
+      "defaultStatus": "Tap card to open PodPilot and view active agents",
       "metricActiveAgents": "Active Agents",
       "metricAgents": "Agents",
       "metricApprovals": "Approvals",
@@ -1181,7 +1181,7 @@
       "tabAgents": "Agents",
       "tabBots": "Bots",
       "tabFeed": "Feed",
-      "title": "Orca Workspace",
+      "title": "PodPilot",
       "unpairedStatus": "Tap to scan and pair your Orca desktop"
     }
   },
@@ -1225,7 +1225,7 @@
       "back": "Back",
       "loadFailed": "Failed to load page",
       "refresh": "Refresh page",
-      "shareTitle": "Orca Browser",
+      "shareTitle": "PodPilot Browser",
       "shareUrl": "Share URL",
       "title": "Browser Preview"
     },
@@ -1686,11 +1686,12 @@
     },
     "harmony": {
       "about": {
-        "appName": "Next Orca",
+        "appName": "PodPilot",
         "baseline": "Baseline {{baseline}}",
         "mobileProtocol": "Mobile Protocol",
         "replayOnboarding": "Replay Onboarding",
         "sdkLabel": "HarmonyOS SDK",
+        "subtitle": "HarmonyOS companion for Orca — remote AI agents & terminals",
         "summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
         "version": "Version {{version}}",
         "versionDetails": "Version Details",

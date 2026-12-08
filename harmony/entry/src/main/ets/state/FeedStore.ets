@@ -281,7 +281,7 @@ export class FeedStore {
       worktreeId: workspace,
       paneKey: session.paneKey,
       agentName: session.agent || 'Agent',
-      title: session.title || 'Next Orca',
+      title: session.title || 'PodPilot',
       statusText: '',
       phase: 'running'
     };

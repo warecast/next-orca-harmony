@@ -12,7 +12,7 @@
     },
     "dictation": {
       "notInitialized": "Dictation context not initialized",
-      "micPermissionDenied": "Microphone permission denied; allow Orca to access the microphone in system settings",
+      "micPermissionDenied": "Microphone permission denied; allow PodPilot to access the microphone in system settings",
       "error": "Speech recognition error",
       "started": "Dictation started",
       "unsupported": "Speech dictation is unsupported or could not start on this device"
@@ -31,7 +31,7 @@
       "closeFailed": "Failed to close Live View",
       "closed": "Live View closed",
       "ended": "Ended",
-      "sessionEndedTitle": "Orca session ended",
+      "sessionEndedTitle": "PodPilot session ended",
       "taskCompleted": "Task completed",
       "stateApproval": "Pending approval",
       "stateNeedsInput": "Needs you",
@@ -49,11 +49,11 @@
     "pdf": {
       "notInitialized": "PDF export context not initialized",
       "createFailed": "Unable to create PDF document",
-      "defaultTitle": "Orca Session Report",
+      "defaultTitle": "PodPilot Session Report",
       "saveFailed": "Failed to save PDF file",
       "generated": "PDF generated",
       "exportFailed": "Failed to export PDF",
-      "defaultShareTitle": "Orca PDF Report",
+      "defaultShareTitle": "PodPilot PDF Report",
       "savedShareIncomplete": "PDF saved, but sharing did not complete: {{detail}}"
     },
     "scan": {
@@ -79,8 +79,8 @@
       "unavailableFallback": "Push Kit unavailable ({{code}}); automatically fell back to local notifications"
     },
     "widget": {
-      "title": "Orca Workspace",
-      "defaultStatus": "Tap card to open Orca and view active agents",
+      "title": "PodPilot",
+      "defaultStatus": "Tap card to open PodPilot and view active agents",
       "pendingApprovalsStatus": "{{count}} pending approvals · Tap to open Bots",
       "activeAgentsStatus": "{{activeAgents}} agents running · {{hostCount}} paired",
       "readyHostsStatus": "{{hostCount}} computers ready · Start a task anytime",

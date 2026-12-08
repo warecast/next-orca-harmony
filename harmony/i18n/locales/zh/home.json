@@ -28,7 +28,7 @@
       "default": "暂无内容"
     },
     "harmony": {
-      "appName": "Next Orca",
+      "appName": "PodPilot",
       "toggleSidebar": "切换设备侧边栏",
       "pairedOnline": "已配对 {{paired}} 台电脑 · {{online}} 台在线",
       "selectDesktopHint": "选择左侧会话或配对桌面电脑，在此查看工作区、智能体与终端。",
@@ -238,7 +238,7 @@
     "onboarding": {
       "skip": "跳过",
       "skipA11y": "跳过引导",
-      "welcomeTitle": "欢迎使用 Next Orca",
+      "welcomeTitle": "欢迎使用 PodPilot",
       "welcomeBody": "在鸿蒙手机、折叠屏与平板上随时监控并控制你的 Orca 桌面工作区、AI 智能体与终端。",
       "pairingTitle": "端到端加密直连配对",
       "pairingBody": "在桌面端打开 Orca → 设置 → Mobile，扫描二维码或粘贴配对码并核对公钥指纹即可完成配对。",

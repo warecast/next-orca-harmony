@@ -12,7 +12,7 @@
     },
     "dictation": {
       "notInitialized": "语音听写上下文未初始化",
-      "micPermissionDenied": "未获得麦克风权限，请在系统设置中允许 Orca 使用麦克风",
+      "micPermissionDenied": "未获得麦克风权限，请在系统设置中允许 PodPilot 使用麦克风",
       "error": "语音识别出错",
       "started": "语音听写已开始",
       "unsupported": "当前设备不支持或无法启动语音听写"
@@ -31,7 +31,7 @@
       "closeFailed": "关闭实况窗失败",
       "closed": "实况窗已关闭",
       "ended": "已结束",
-      "sessionEndedTitle": "Orca 会话已结束",
+      "sessionEndedTitle": "PodPilot 会话已结束",
       "taskCompleted": "任务已完成",
       "stateApproval": "待审批",
       "stateNeedsInput": "需处理",
@@ -49,11 +49,11 @@
     "pdf": {
       "notInitialized": "PDF 导出上下文未初始化",
       "createFailed": "无法创建 PDF 文档",
-      "defaultTitle": "Orca 会话报告",
+      "defaultTitle": "PodPilot 会话报告",
       "saveFailed": "保存 PDF 文件失败",
       "generated": "PDF 已生成",
       "exportFailed": "导出 PDF 时出错",
-      "defaultShareTitle": "Orca PDF 报告",
+      "defaultShareTitle": "PodPilot PDF 报告",
       "savedShareIncomplete": "PDF 已保存，但分享未完成：{{detail}}"
     },
     "scan": {
@@ -79,8 +79,8 @@
       "unavailableFallback": "Push Kit 不可用 ({{code}})，已自动降级为直连本地通知"
     },
     "widget": {
-      "title": "Orca 工作台",
-      "defaultStatus": "轻触卡片打开 Orca 查看活跃 Agent",
+      "title": "PodPilot",
+      "defaultStatus": "轻触卡片打开 PodPilot 查看活跃 Agent",
       "pendingApprovalsStatus": "{{count}} 项审批待确认 · 点击进入 Bots",
       "activeAgentsStatus": "{{activeAgents}} 个 Agent 正在运行 · {{hostCount}} 台已配对",
       "readyHostsStatus": "{{hostCount}} 台电脑已就绪 · 随时启动任务",

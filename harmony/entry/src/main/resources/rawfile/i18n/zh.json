@@ -731,7 +731,7 @@
     },
     "harmony": {
       "allOfflineReconnecting": "当前所有电脑均未连接，正在后台重连…",
-      "appName": "Next Orca",
+      "appName": "PodPilot",
       "clear": "清除",
       "clearFinished": "清除已完成项",
       "clearFinishedSessions": "清理已结束会话",
@@ -788,7 +788,7 @@
       "skip": "跳过",
       "skipA11y": "跳过引导",
       "welcomeBody": "在鸿蒙手机、折叠屏与平板上随时监控并控制你的 Orca 桌面工作区、AI 智能体与终端。",
-      "welcomeTitle": "欢迎使用 Next Orca"
+      "welcomeTitle": "欢迎使用 PodPilot"
     },
     "pairing": {
       "clipboardEmpty": "剪贴板为空",
@@ -1054,7 +1054,7 @@
     },
     "dictation": {
       "error": "语音识别出错",
-      "micPermissionDenied": "未获得麦克风权限，请在系统设置中允许 Orca 使用麦克风",
+      "micPermissionDenied": "未获得麦克风权限，请在系统设置中允许 PodPilot 使用麦克风",
       "notInitialized": "语音听写上下文未初始化",
       "started": "语音听写已开始",
       "unsupported": "当前设备不支持或无法启动语音听写"
@@ -1076,7 +1076,7 @@
       "disabled": "实况窗未启用",
       "ended": "已结束",
       "noneActive": "无活动实况窗",
-      "sessionEndedTitle": "Orca 会话已结束",
+      "sessionEndedTitle": "PodPilot 会话已结束",
       "stateApproval": "待审批",
       "stateDone": "已完成",
       "stateNeedsInput": "需处理",
@@ -1090,8 +1090,8 @@
     },
     "pdf": {
       "createFailed": "无法创建 PDF 文档",
-      "defaultShareTitle": "Orca PDF 报告",
-      "defaultTitle": "Orca 会话报告",
+      "defaultShareTitle": "PodPilot PDF 报告",
+      "defaultTitle": "PodPilot 会话报告",
       "exportFailed": "导出 PDF 时出错",
       "generated": "PDF 已生成",
       "notInitialized": "PDF 导出上下文未初始化",
@@ -1162,7 +1162,7 @@
       "activeAgentsStatus": "{{activeAgents}} 个 Agent 正在运行 · {{hostCount}} 台已配对",
       "badgeActive": "{{count}} 活跃",
       "badgePending": "待审批 {{count}}",
-      "defaultStatus": "轻触卡片打开 Orca 查看活跃 Agent",
+      "defaultStatus": "轻触卡片打开 PodPilot 查看活跃 Agent",
       "metricActiveAgents": "活跃 Agents",
       "metricAgents": "Agents",
       "metricApprovals": "待审批",
@@ -1174,7 +1174,7 @@
       "tabAgents": "Agents",
       "tabBots": "Bots",
       "tabFeed": "动态",
-      "title": "Orca 工作台",
+      "title": "PodPilot",
       "unpairedStatus": "轻触扫码配对你的 Orca 桌面端"
     }
   },
@@ -1204,7 +1204,7 @@
       "back": "后退",
       "loadFailed": "页面加载失败",
       "refresh": "刷新页面",
-      "shareTitle": "Orca 浏览器",
+      "shareTitle": "PodPilot 浏览器",
       "shareUrl": "分享链接",
       "title": "内置预览浏览器"
     },
@@ -1661,11 +1661,12 @@
     },
     "harmony": {
       "about": {
-        "appName": "Next Orca",
+        "appName": "PodPilot",
         "baseline": "基线 {{baseline}}",
         "mobileProtocol": "移动协议",
         "replayOnboarding": "重新查看新手引导",
         "sdkLabel": "HarmonyOS SDK",
+        "subtitle": "适配 Orca 桌面端的鸿蒙 AI 智能体与终端客户端",
         "summaryLine": "{{version}} · API {{api}} · 协议 v{{protocol}}",
         "version": "版本 {{version}}",
         "versionDetails": "版本信息",

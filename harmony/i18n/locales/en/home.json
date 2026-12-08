@@ -28,7 +28,7 @@
       "default": "Nothing here yet"
     },
     "harmony": {
-      "appName": "Next Orca",
+      "appName": "PodPilot",
       "toggleSidebar": "Toggle device sidebar",
       "pairedOnline": "{{paired}} paired · {{online}} online",
       "selectDesktopHint": "Select a session on the left or pair a desktop computer to view workspaces, agents, and terminals here.",
@@ -238,7 +238,7 @@
     "onboarding": {
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
-      "welcomeTitle": "Welcome to Next Orca",
+      "welcomeTitle": "Welcome to PodPilot",
       "welcomeBody": "Monitor and control your Orca desktop workspaces, AI agents, and terminals from HarmonyOS.",
       "pairingTitle": "Direct E2EE Pairing",
       "pairingBody": "Open Orca on your desktop → Settings → Mobile, scan the QR code or paste the pairing code, and verify the public key fingerprint.",

@@ -116,7 +116,8 @@
         "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active."
       },
       "about": {
-        "appName": "Next Orca",
+        "appName": "PodPilot",
+        "subtitle": "HarmonyOS companion for Orca — remote AI agents & terminals",
         "version": "Version {{version}}",
         "summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
         "baseline": "Baseline {{baseline}}",

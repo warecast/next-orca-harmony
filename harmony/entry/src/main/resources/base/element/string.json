@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "Next Orca companion client for HarmonyOS"
+      "value": "HarmonyOS companion for Orca — remote AI agents & terminals"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "Used for voice dictation in Orca chat and terminal sessions"
+      "value": "Used for voice dictation in PodPilot chat and terminal sessions"
     },
     {
       "name": "EntryAbility_label",
-      "value": "Next Orca"
+      "value": "PodPilot"
     },
     {
       "name": "tab_bots",
@@ -22,7 +22,7 @@
     },
     {
       "name": "form_widget_display_name",
-      "value": "Orca Workspace"
+      "value": "PodPilot"
     },
     {
       "name": "form_widget_desc",

@@ -1,6 +1,6 @@
 {
   modelVersion: '5.0.0',
-  description: 'Unofficial Orca HarmonyOS client',
+  description: 'PodPilot — HarmonyOS client for Orca',
   license: 'MIT',
   dependencies: {},
   devDependencies: {}

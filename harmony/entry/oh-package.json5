@@ -1,7 +1,7 @@
 {
   name: 'entry',
   version: '1.0.0',
-  description: 'Orca HarmonyOS entry module',
+  description: 'PodPilot — HarmonyOS client for Orca entry module',
   main: '',
   license: 'MIT',
   dependencies: {

@@ -116,7 +116,8 @@
         "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。"
       },
       "about": {
-        "appName": "Next Orca",
+        "appName": "PodPilot",
+        "subtitle": "适配 Orca 桌面端的鸿蒙 AI 智能体与终端客户端",
         "version": "版本 {{version}}",
         "summaryLine": "{{version}} · API {{api}} · 协议 v{{protocol}}",
         "baseline": "基线 {{baseline}}",

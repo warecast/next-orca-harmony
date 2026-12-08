@@ -32,7 +32,7 @@ export struct DiagnosticsSettings {
 
   private buildReportText(): string {
     const lines: string[] = [
-      `Next Orca Diagnostics`,
+      `PodPilot Diagnostics`,
       `App Version: ${APP_VERSION}`,
       `Harmony API: ${HARMONY_API_VERSION}`,
       `Protocol: v${MOBILE_PROTOCOL}`,
@@ -69,7 +69,7 @@ export struct DiagnosticsSettings {
       return;
     }
     const res = await this.store.kits.share.shareText({
-      title: 'Next Orca Diagnostics',
+      title: 'PodPilot Diagnostics',
       text: this.buildReportText()
     });
     if (!res.ok && res.message) {
@@ -84,9 +84,9 @@ export struct DiagnosticsSettings {
     this.exporting = true;
     try {
       const res = await this.store.kits.pdf.exportAndSharePdf({
-        title: 'Next Orca Diagnostics Report',
+        title: 'PodPilot Diagnostics Report',
         subtitle: `${APP_VERSION} · API ${HARMONY_API_VERSION}`,
-        fileName: 'orca-diagnostics.pdf',
+        fileName: 'podpilot-diagnostics.pdf',
         sections: [
           {
             heading: 'Runtime & Hosts',

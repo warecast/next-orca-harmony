@@ -9,7 +9,7 @@ This repository and its HarmonyOS binary releases (`.hap` / `.app`) incorporate 
 - **Repository**: <https://github.com/stablyai/orca>
 - **Full text**: See [LICENSE](./LICENSE) in the repository root.
 
-> **Trademark & Affiliation Notice**: "Orca", `orca.dev`, and related official marks belong to Lovecast Inc. / Stably AI. Next Orca for HarmonyOS (`io.github.warecast.nextorca`) is an unofficial community HarmonyOS port and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
+> **Trademark & Affiliation Notice**: "Orca", `orca.dev`, and related official marks belong to Lovecast Inc. / Stably AI. PodPilot (`io.github.warecast.nextorca`) is an unofficial community HarmonyOS companion client for Orca and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
 
 ## 2. Embedded HarmonyOS Native Dependencies (`liborca_tsnet.so`)
 

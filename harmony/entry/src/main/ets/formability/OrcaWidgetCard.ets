@@ -3,7 +3,7 @@ const widgetStorage: LocalStorage = new LocalStorage();
 @Entry(widgetStorage)
 @Component
 struct OrcaWidgetCard {
-  @LocalStorageProp('title') title: string = 'Orca Workspace';
+  @LocalStorageProp('title') title: string = 'PodPilot';
   @LocalStorageProp('hostCount') hostCount: number = 0;
   @LocalStorageProp('activeAgents') activeAgents: number = 0;
   @LocalStorageProp('pendingApprovals') pendingApprovals: number = 0;
