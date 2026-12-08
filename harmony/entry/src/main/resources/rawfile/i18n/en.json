@@ -1699,6 +1699,22 @@
       "appearance": {
         "displayAndLanguage": "Display & Language"
       },
+      "demoMode": {
+        "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active.",
+        "clearFilter": "Clear",
+        "effectsSection": "What Gets Masked",
+        "enableToggle": "Enable Demo Mode",
+        "enableToggleDesc": "Anonymize device names and IP addresses, and suppress connection banners and alerts",
+        "filterDesc": "When set while Demo Mode is enabled, only workspaces, agent sessions, feed items, and bots matching these keywords are shown. All other private sessions are hidden.",
+        "filterLabel": "Only show matching sessions",
+        "filterPlaceholder": "e.g. demo (separate multiple with commas)",
+        "filterSection": "Session & Workspace Filter",
+        "maskingBody": "• Paired computers display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "maskingHeadline": "Device names & network addresses",
+        "sectionTitle": "Privacy Mode",
+        "subtitle": "Privacy masking for screenshots & demos",
+        "title": "Demo Mode"
+      },
       "diagnostics": {
         "appVersion": "App Version",
         "clientRuntime": "Client Runtime",
@@ -1715,6 +1731,8 @@
       },
       "menu": {
         "about": "About",
+        "demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
+        "demoModeTitle": "Demo Mode",
         "diagnosticsSubtitle": "Inspect connections, capabilities & export report",
         "diagnosticsTitle": "Diagnostics",
         "general": "General",

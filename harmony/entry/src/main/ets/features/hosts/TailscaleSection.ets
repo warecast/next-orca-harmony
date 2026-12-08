@@ -18,10 +18,12 @@ import {
 } from '../../ui/OrcaPrimitives';
 import { OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { maskDemoIp, maskDemoTailnet } from '../../state/demo-mode-mask';
 
 @Component
 export struct TailscaleSection {
   @Prop language: string = 'en';
+  @Prop demoMode: boolean = false;
   onStatusChanged: (status: TailscaleStatus) => void = () => {};
 
   @State private snapshot: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
@@ -199,7 +201,7 @@ export struct TailscaleSection {
   }
 
   private peersSummaryText(): string {
-    const tailnet = this.snapshot.tailnetName || t('settings.harmony.menu.tailscaleConnected');
+    const tailnet = maskDemoTailnet(this.snapshot.tailnetName, this.demoMode) || t('settings.harmony.menu.tailscaleConnected');
     const params = buildI18nParams('tailnet', tailnet, 'online', this.onlinePeerCount());
     params['total'] = this.snapshot.peers.length;
     return t('hosts.tailscale.peersSummary', params);
@@ -233,7 +235,7 @@ export struct TailscaleSection {
           Blank()
           if (this.snapshot.selfIp) {
             OrcaStatusPill({
-              label: this.snapshot.selfIp,
+              label: maskDemoIp(this.snapshot.selfIp, this.demoMode),
               tone: 'accent'
             })
           }
@@ -299,7 +301,7 @@ export struct TailscaleSection {
           .width('100%')
         }
 
-        if (this.note.length > 0) {
+        if (this.note.length > 0 && !this.demoMode) {
           OrcaInlineBanner({
             message: this.note,
             tone: this.noteIsError ? 'error' : 'info',

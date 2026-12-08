@@ -439,10 +439,10 @@ export struct SessionScreen {
     }
     const bot = this.resolvedActiveBot();
     if (bot) {
-      const hostName = bot.desktopName || this.store.currentHost?.name || '';
+      const hostName = this.store.displayHostName(bot.hostId || this.store.currentHost?.id || '', bot.desktopName || this.store.currentHost?.name || '');
       return hostName ? `${bot.title} · ${hostName}` : bot.title;
     }
-    return this.store.currentHost?.name ?? '';
+    return this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? '');
   }
 
   private panelCount(): number {

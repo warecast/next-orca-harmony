@@ -569,7 +569,7 @@ export struct WorkspacesTabView {
   build() {
     Column() {
       OfflineBanner({
-        visible: this.hosts.length > 0 && this.connectedCount === 0,
+        visible: !this.store.demoModeEnabled && this.hosts.length > 0 && this.connectedCount === 0,
         message: t('home.workspaces.cachedOffline'),
         retryLabel: t('home.harmony.retry'),
         onRetry: () => void this.handleRefresh()

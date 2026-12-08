@@ -3,6 +3,7 @@ import {
   BreakpointType,
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
+  ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
   ROUTE_SETTINGS_SECURITY,
@@ -79,7 +80,7 @@ export struct MeTabView {
 
   private tailscaleTrailingText(): string {
     if (this.tailscaleSnap.state === 'running') {
-      return this.tailscaleSnap.selfIp || t('settings.harmony.menu.tailscaleConnected');
+      return this.store.displayIp(this.tailscaleSnap.selfIp) || t('settings.harmony.menu.tailscaleConnected');
     }
     if (this.tailscaleSnap.state === 'starting' || this.tailscaleSnap.state === 'needs-login') {
       return tailscaleStatusLabel(this.tailscaleSnap.state, this.store.language);
@@ -89,9 +90,18 @@ export struct MeTabView {
 
   private tailscaleSubtitleText(): string {
     if (this.tailscaleSnap.state === 'running' && this.tailscaleSnap.tailnetName) {
-      return this.tailscaleSnap.tailnetName;
+      return this.store.displayTailnet(this.tailscaleSnap.tailnetName);
     }
     return t('settings.harmony.menu.tailscaleSubtitle');
+  }
+
+  private demoModeTrailingText(): string {
+    if (!this.store.demoModeEnabled) {
+      return t('settings.harmony.menu.off');
+    }
+    return this.store.demoSessionFilter
+      ? `${t('settings.harmony.menu.on')} · ${this.store.demoSessionFilter}`
+      : t('settings.harmony.menu.on');
   }
 
   private syncFromStore(): void {
@@ -137,11 +147,13 @@ export struct MeTabView {
     try {
       await this.store.refreshAllHosts();
       this.syncFromStore();
-      showToastMessage(
-        t('hosts.tab.refreshed'),
-        1800,
-        this.getUIContext()
-      );
+      if (!this.store.demoModeEnabled) {
+        showToastMessage(
+          t('hosts.tab.refreshed'),
+          1800,
+          this.getUIContext()
+        );
+      }
     } finally {
       this.refreshing = false;
     }
@@ -369,7 +381,7 @@ export struct MeTabView {
               onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => this.syncFromStore()),
               onLongPressActionSheet: () => this.openHostActionSheet(host)
             })
-          }, (host: PairedHost) => `me-device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}`)
+          }, (host: PairedHost) => `me-device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
         }
       }
     }
@@ -467,6 +479,16 @@ export struct MeTabView {
                     leadingSymbolColor: $r('app.color.orca_done'),
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_SECURITY)
+                  })
+                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  SettingsRowItem({
+                    title: t('settings.harmony.menu.demoModeTitle'),
+                    subtitle: t('settings.harmony.menu.demoModeSubtitle'),
+                    trailingValue: this.demoModeTrailingText(),
+                    leadingSymbol: $r('sys.symbol.eye_slash'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_DEMO_MODE)
                   })
                   Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
                   SettingsRowItem({

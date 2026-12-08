@@ -71,7 +71,7 @@ export struct PairConfirmScreen {
                   .backgroundColor($r('app.color.orca_skill_token_bg'))
 
                   Column({ space: OrcaSpacing.XXS }) {
-                    Text(this.store.pendingOffer.hostName)
+                    Text(this.store.displayHostName('', this.store.pendingOffer.hostName))
                       .fontSize($r('app.float.orca_chatheading1_size'))
                       .fontWeight(FontWeight.Bold)
                       .fontColor($r('app.color.orca_foreground'))
@@ -107,14 +107,14 @@ export struct PairConfirmScreen {
                 .width('100%')
 
                 Column({ space: 4 }) {
-                  Text(this.store.pendingOffer.endpoint)
+                  Text(this.store.displayEndpoint(this.store.pendingOffer.endpoint, ''))
                     .fontSize(13)
                     .fontFamily('monospace')
                     .fontColor($r('app.color.orca_muted'))
                     .wordBreak(WordBreak.BREAK_ALL)
 
                   if (this.store.pendingOffer.relay) {
-                    Text(`Relay: ${this.store.pendingOffer.relay.relayHostId} · ${this.store.pendingOffer.relay.cellUrl}`)
+                    Text(`Relay: ${this.store.demoModeEnabled ? 'demo-relay-host' : this.store.pendingOffer.relay.relayHostId} · ${this.store.displayEndpoint(this.store.pendingOffer.relay.cellUrl, '')}`)
                       .fontSize(11)
                       .fontFamily('monospace')
                       .fontColor($r('app.color.orca_text_tertiary'))

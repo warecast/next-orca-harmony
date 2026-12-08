@@ -5,6 +5,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { BotsFilterPreference } from '../../platform/contracts';
 import { AppStore, BotComputerGroup } from '../../state/AppStore';
+import { homeRowMatchesDemoFilter } from '../../state/demo-mode-mask';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
@@ -83,7 +84,11 @@ export struct BotsTabView {
     const groups: BotComputerGroup[] = [];
     for (const host of targetHosts) {
       const rawBots = this.store.hostBotsByHost.get(host.id) ?? [];
+      const displayHost = this.store.displayHostName(host.id, host.name);
       const filtered = rawBots.filter((row: HomeRow) => {
+        if (!homeRowMatchesDemoFilter(row, this.store.demoModeEnabled, this.store.demoSessionFilter)) {
+          return false;
+        }
         if (filter === 'needs-you' && (row.needsYou ?? 0) <= 0) {
           return false;
         }
@@ -97,13 +102,13 @@ export struct BotsTabView {
           return true;
         }
         return row.title.toLowerCase().includes(words) ||
-          host.name.toLowerCase().includes(words) ||
+          displayHost.toLowerCase().includes(words) ||
           row.detail.toLowerCase().includes(words);
       });
       if (filtered.length > 0) {
         groups.push({
           hostId: host.id,
-          hostName: host.name,
+          hostName: displayHost,
           connected: this.store.connectedIds.includes(host.id),
           offlineSince: this.store.hostOfflineSince.get(host.id) ?? 0,
           bots: filtered
@@ -272,6 +277,7 @@ export struct BotsTabView {
                           BotRowCard({
                             row: row,
                             showComputerSubtitle: !this.catalogHost && this.duplicateBotTitles(this.store.botsCatalog()).has(row.title.trim().toLowerCase()),
+                            computerSubtitleOverride: group.hostName,
                             first: idx === 0,
                             last: idx === group.bots.length - 1,
                             embedded: true,

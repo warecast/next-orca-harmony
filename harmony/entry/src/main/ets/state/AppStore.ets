@@ -408,6 +408,74 @@ export class AppStore {
   get liveViewEnabled(): boolean {
     return this.settingsState.liveViewEnabled;
   }
+
+  get demoModeEnabled(): boolean {
+    return this.settingsState.demoModeEnabled;
+  }
+  set demoModeEnabled(value: boolean) {
+    this.settingsState.demoModeEnabled = value;
+  }
+
+  get demoSessionFilter(): string {
+    return this.settingsState.demoSessionFilter;
+  }
+  set demoSessionFilter(value: string) {
+    this.settingsState.demoSessionFilter = value;
+  }
+
+  displayHostName(hostId: string, fallbackName: string = ''): string {
+    return this.catalogStore.displayHostName(hostId, fallbackName);
+  }
+
+  displayEndpoint(endpoint: string, hostId: string = ''): string {
+    return this.catalogStore.displayEndpoint(endpoint, hostId);
+  }
+
+  displayIp(ip: string): string {
+    return this.catalogStore.displayIp(ip);
+  }
+
+  displayTailnet(tailnet: string): string {
+    return this.catalogStore.displayTailnet(tailnet);
+  }
+
+  maskText(text: string): string {
+    return this.catalogStore.maskText(text);
+  }
+
+  filterWorkspacesForDemo(workspaces: Workspace[]): Workspace[] {
+    return this.catalogStore.filterWorkspacesForDemo(workspaces);
+  }
+
+  private reprojectForDemoMode(): void {
+    this.feedStore.refreshActiveFeed();
+    this.feedStore.rebuildFeedBots();
+    this.catalogStore.refreshAgentCatalog();
+    this.catalogStore.refreshWorkspacesTab();
+    if (this.activeTab === 1) {
+      this.catalog = this.botsCatalog();
+    }
+    this.catalogStore.updateComputerCards();
+    this.recomputeBadgeCounts();
+    void this.feedStore.syncLiveViewStatus();
+    this.notifyImmediate('all');
+  }
+
+  setDemoModeEnabled(enabled: boolean): void {
+    this.settingsState.setDemoModeEnabled(enabled);
+    this.service?.notifications.setDemoModeSuppressed(enabled);
+    if (enabled) {
+      this.bannerMessage = '';
+      this.toastMessage = '';
+      this.feedStore.endUserLiveView();
+    }
+    this.reprojectForDemoMode();
+  }
+
+  setDemoSessionFilter(filter: string): void {
+    this.settingsState.setDemoSessionFilter(filter);
+    this.reprojectForDemoMode();
+  }
   set liveViewEnabled(value: boolean) {
     this.settingsState.liveViewEnabled = value;
   }
@@ -1268,7 +1336,7 @@ export class AppStore {
   }
 
   emitToast(message: string): void {
-    if (!message) {
+    if (!message || this.settingsState.demoModeEnabled) {
       return;
     }
     this.toastMessage = message;
@@ -1278,6 +1346,13 @@ export class AppStore {
   }
 
   setBanner(message: string, isError: boolean = true): void {
+    if (this.settingsState.demoModeEnabled) {
+      if (this.bannerMessage) {
+        this.bannerMessage = '';
+        this.notifyImmediate('all');
+      }
+      return;
+    }
     this.bannerMessage = message;
     this.bannerIsError = isError;
     if (message) {
@@ -1375,6 +1450,7 @@ export class AppStore {
     );
 
     this.service.notifications.setEnabled(this.settingsState.notificationsEnabled);
+    this.service.notifications.setDemoModeSuppressed(this.settingsState.demoModeEnabled);
     this.service.notifications.setDeliveryPreferences(this.settingsState.buildNotificationDeliveryPrefs());
     this.service.onCapabilities = (hostId: string, caps: string[]) => {
       this.sessionStore.commands.setHostCapabilities(hostId, caps);

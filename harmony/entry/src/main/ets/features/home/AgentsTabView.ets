@@ -183,12 +183,12 @@ export struct AgentsTabView {
     const indexByKey: Map<string, number> = new Map();
     const hostNameById: Map<string, string> = new Map();
     for (const host of this.store.hosts) {
-      hostNameById.set(host.id, host.name);
+      hostNameById.set(host.id, this.store.displayHostName(host.id, host.name));
     }
     for (const row of rows) {
       const hostId = row.hostId || '';
       const key = hostId || (row.desktopName || 'default');
-      const baseName = hostNameById.get(hostId) || row.desktopName || t('home.harmony.computer');
+      const baseName = hostNameById.get(hostId) || this.store.displayHostName(hostId, row.desktopName || '') || t('home.harmony.computer');
       const connected = hostId ? this.store.connectedIds.includes(hostId) : !row.offline;
       const title = connected ? baseName : `${baseName} · ${t('home.harmony.offline')}`;
       const existingIdx = indexByKey.get(key);
@@ -227,10 +227,11 @@ export struct AgentsTabView {
       parts.push(row.place);
     }
     if (row.executionHost && !row.place?.includes(row.executionHost)) {
-      parts.push(row.executionHost);
+      parts.push(this.store.maskText(row.executionHost));
     }
-    if (row.desktopName && !row.place?.includes(row.desktopName)) {
-      parts.push(row.desktopName);
+    const desktopLabel = row.desktopName ? this.store.displayHostName(row.hostId ?? '', row.desktopName) : '';
+    if (desktopLabel && !row.place?.includes(desktopLabel)) {
+      parts.push(desktopLabel);
     }
     return parts.join(' · ');
   }

@@ -300,7 +300,7 @@ export struct NewWorkspaceSheet {
                 OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
                   ForEach(this.hosts, (host: PairedHost, idx: number) => {
                     OrcaSelectRow({
-                      title: host.name,
+                      title: this.store.displayHostName(host.id, host.name),
                       subtitle: this.connectedIds.includes(host.id)
                         ? t('home.createSession.connected')
                         : t('home.createWorkspace.offlineReconnect'),

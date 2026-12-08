@@ -15,6 +15,8 @@
         "off": "Off",
         "securityTitle": "Security & Biometrics",
         "securitySubtitle": "Require biometric/PIN before sensitive actions",
+        "demoModeTitle": "Demo Mode",
+        "demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
         "diagnosticsTitle": "Diagnostics",
         "diagnosticsSubtitle": "Inspect connections, capabilities & export report"
       },
@@ -96,6 +98,22 @@
         "multiDeviceTitle": "Multi-Device & Pairing",
         "multiDeviceHeadline": "Sign in once for all Tailnet hosts",
         "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca computer on your Tailnet—even before pairing a new host.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new computer."
+      },
+      "demoMode": {
+        "title": "Demo Mode",
+        "subtitle": "Privacy masking for screenshots & demos",
+        "sectionTitle": "Privacy Mode",
+        "enableToggle": "Enable Demo Mode",
+        "enableToggleDesc": "Anonymize device names and IP addresses, and suppress connection banners and alerts",
+        "filterSection": "Session & Workspace Filter",
+        "filterLabel": "Only show matching sessions",
+        "filterPlaceholder": "e.g. demo (separate multiple with commas)",
+        "clearFilter": "Clear",
+        "filterDesc": "When set while Demo Mode is enabled, only workspaces, agent sessions, feed items, and bots matching these keywords are shown. All other private sessions are hidden.",
+        "effectsSection": "What Gets Masked",
+        "maskingHeadline": "Device names & network addresses",
+        "maskingBody": "• Paired computers display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active."
       },
       "about": {
         "appName": "Next Orca",

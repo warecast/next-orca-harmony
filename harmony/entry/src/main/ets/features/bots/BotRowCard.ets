@@ -17,6 +17,7 @@ const EMPTY_BOT_ROW: HomeRow = {
 export struct BotRowCard {
   @Prop row: HomeRow = EMPTY_BOT_ROW;
   @Prop showComputerSubtitle: boolean = false;
+  @Prop computerSubtitleOverride: string = '';
   @Prop first: boolean = false;
   @Prop last: boolean = false;
   @Prop embedded: boolean = false;
@@ -41,7 +42,7 @@ export struct BotRowCard {
     if (!this.showComputerSubtitle) {
       return '';
     }
-    return this.row.desktopName || this.row.place || '';
+    return this.computerSubtitleOverride || this.row.desktopName || this.row.place || '';
   }
 
   private previewText(): string {

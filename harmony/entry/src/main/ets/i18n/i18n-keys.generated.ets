@@ -1424,6 +1424,20 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.versionDetails"
   | "settings.harmony.about.versionLabel"
   | "settings.harmony.appearance.displayAndLanguage"
+  | "settings.harmony.demoMode.bannersBody"
+  | "settings.harmony.demoMode.clearFilter"
+  | "settings.harmony.demoMode.effectsSection"
+  | "settings.harmony.demoMode.enableToggle"
+  | "settings.harmony.demoMode.enableToggleDesc"
+  | "settings.harmony.demoMode.filterDesc"
+  | "settings.harmony.demoMode.filterLabel"
+  | "settings.harmony.demoMode.filterPlaceholder"
+  | "settings.harmony.demoMode.filterSection"
+  | "settings.harmony.demoMode.maskingBody"
+  | "settings.harmony.demoMode.maskingHeadline"
+  | "settings.harmony.demoMode.sectionTitle"
+  | "settings.harmony.demoMode.subtitle"
+  | "settings.harmony.demoMode.title"
   | "settings.harmony.diagnostics.appVersion"
   | "settings.harmony.diagnostics.clientRuntime"
   | "settings.harmony.diagnostics.exportPdf"
@@ -1437,6 +1451,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.diagnostics.troubleshootingBody"
   | "settings.harmony.diagnostics.troubleshootingTitle"
   | "settings.harmony.menu.about"
+  | "settings.harmony.menu.demoModeSubtitle"
+  | "settings.harmony.menu.demoModeTitle"
   | "settings.harmony.menu.diagnosticsSubtitle"
   | "settings.harmony.menu.diagnosticsTitle"
   | "settings.harmony.menu.general"
@@ -3302,6 +3318,20 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.versionDetails": "Version Details",
   "settings.harmony.about.versionLabel": "Version",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
+  "settings.harmony.demoMode.bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active.",
+  "settings.harmony.demoMode.clearFilter": "Clear",
+  "settings.harmony.demoMode.effectsSection": "What Gets Masked",
+  "settings.harmony.demoMode.enableToggle": "Enable Demo Mode",
+  "settings.harmony.demoMode.enableToggleDesc": "Anonymize device names and IP addresses, and suppress connection banners and alerts",
+  "settings.harmony.demoMode.filterDesc": "When set while Demo Mode is enabled, only workspaces, agent sessions, feed items, and bots matching these keywords are shown. All other private sessions are hidden.",
+  "settings.harmony.demoMode.filterLabel": "Only show matching sessions",
+  "settings.harmony.demoMode.filterPlaceholder": "e.g. demo (separate multiple with commas)",
+  "settings.harmony.demoMode.filterSection": "Session & Workspace Filter",
+  "settings.harmony.demoMode.maskingBody": "• Paired computers display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+  "settings.harmony.demoMode.maskingHeadline": "Device names & network addresses",
+  "settings.harmony.demoMode.sectionTitle": "Privacy Mode",
+  "settings.harmony.demoMode.subtitle": "Privacy masking for screenshots & demos",
+  "settings.harmony.demoMode.title": "Demo Mode",
   "settings.harmony.diagnostics.appVersion": "App Version",
   "settings.harmony.diagnostics.clientRuntime": "Client Runtime",
   "settings.harmony.diagnostics.exportPdf": "Export PDF",
@@ -3315,6 +3345,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.diagnostics.troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
   "settings.harmony.diagnostics.troubleshootingTitle": "Tailscale / Relay Troubleshooting",
   "settings.harmony.menu.about": "About",
+  "settings.harmony.menu.demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
+  "settings.harmony.menu.demoModeTitle": "Demo Mode",
   "settings.harmony.menu.diagnosticsSubtitle": "Inspect connections, capabilities & export report",
   "settings.harmony.menu.diagnosticsTitle": "Diagnostics",
   "settings.harmony.menu.general": "General",

@@ -304,7 +304,7 @@ export struct FeedTabView {
   build() {
     Column() {
       OfflineBanner({
-        visible: this.hostCount > 0 && this.connectedCount === 0,
+        visible: !this.store.demoModeEnabled && this.hostCount > 0 && this.connectedCount === 0,
         message: t('home.feed.allDevicesOffline'),
         retryLabel: t('home.harmony.retry'),
         inset: true,

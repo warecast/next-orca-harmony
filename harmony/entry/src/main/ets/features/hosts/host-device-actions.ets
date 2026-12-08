@@ -108,10 +108,11 @@ export function showHostDiagnosticsDialog(
   const activePath = connectionPathLabel(store.hostPath(host.id), store.language);
   const prefText = connectionPreferenceLabel(host.connectionPreference ?? 'auto', store.language);
   const capsCount = store.service?.capabilities.get(host.id)?.length ?? 0;
+  const displayName = store.displayHostName(host.id, host.name);
   const lines: string[] = [
-    `${t('hosts.tab.host')}: ${host.name}`,
-    `${t('hosts.tab.primary')}: ${host.endpoint}`,
-    host.vpnEndpoint ? `Tailscale / VPN: ${host.vpnEndpoint}` : '',
+    `${t('hosts.tab.host')}: ${displayName}`,
+    `${t('hosts.tab.primary')}: ${store.displayEndpoint(host.endpoint, host.id)}`,
+    host.vpnEndpoint ? `Tailscale / VPN: ${store.displayEndpoint(host.vpnEndpoint, host.id)}` : '',
     `${t('hosts.tab.status')}: ${stateText}`,
     `${t('hosts.tab.activePath')}: ${activePath}`,
     `${t('hosts.tab.mode')}: ${prefText}`,
@@ -134,9 +135,10 @@ export function confirmRemoveHostDialog(
   uiContext: UIContext,
   onRemoved?: () => void
 ): void {
+  const displayName = store.displayHostName(host.id, host.name);
   showConfirmDialog({
     title: t('home.screen.removeComputerTitle'),
-    message: t('hosts.tab.removeConfirm', buildI18nParams('name', host.name)),
+    message: t('hosts.tab.removeConfirm', buildI18nParams('name', displayName)),
     confirmLabel: t('common.remove'),
     cancelLabel: t('common.cancel'),
     destructive: true,
@@ -145,9 +147,9 @@ export function confirmRemoveHostDialog(
         if (onRemoved) {
           onRemoved();
         }
-        if (removed) {
+        if (removed && !store.demoModeEnabled) {
           showToastMessage(
-            t('hosts.tab.removed', buildI18nParams('name', host.name)),
+            t('hosts.tab.removed', buildI18nParams('name', displayName)),
             1800,
             uiContext
           );
@@ -195,7 +197,7 @@ export function showHostActionSheetMenu(
   });
   const statusLine = `${connectionStateLabel(summary.state, store.language)} · ${summary.machineLine}`;
   showNativeActionSheet(
-    host.name,
+    store.displayHostName(host.id, host.name),
     statusLine,
     options,
     t('common.cancel'),
@@ -213,9 +215,13 @@ export async function reconnectHostWithFeedback(
   if (onSynced) {
     onSynced();
   }
+  if (store.demoModeEnabled) {
+    return;
+  }
+  const displayName = store.displayHostName(host.id, host.name);
   if (store.connectedIds.includes(host.id)) {
     showToastMessage(
-      t('hosts.tab.connectedTo', buildI18nParams('name', host.name)),
+      t('hosts.tab.connectedTo', buildI18nParams('name', displayName)),
       1800,
       uiContext
     );
@@ -224,7 +230,7 @@ export async function reconnectHostWithFeedback(
   } else {
     showHarmonySnackBar(
       uiContext,
-      t('hosts.tab.couldNotReach', buildI18nParams('name', host.name)),
+      t('hosts.tab.couldNotReach', buildI18nParams('name', displayName)),
       true
     );
   }

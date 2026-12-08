@@ -126,7 +126,8 @@ export struct BotDetailScreen {
   private resolvedHostName(): string {
     const hId = this.effectiveHostId();
     const host = this.store.hosts.find((h: PairedHost) => h.id === hId);
-    return host?.name ?? this.resolvedBotRow()?.desktopName ?? '';
+    const rawName = host?.name ?? this.resolvedBotRow()?.desktopName ?? '';
+    return this.store.displayHostName(hId, rawName);
   }
 
   private resolvedBotName(): string {

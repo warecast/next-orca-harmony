@@ -169,7 +169,7 @@ export struct HostNetworkSheet {
     this.statusIsError = false;
     this.prefOptions = this.buildPrefOptions();
     if (host) {
-      this.vpnInput = host.vpnEndpoint ?? '';
+      this.vpnInput = this.store.displayEndpoint(host.vpnEndpoint ?? '', host.id);
       const pref = host.connectionPreference ?? 'auto';
       const idx = PREF_OPTIONS.findIndex((item: PreferenceOption) => item.id === pref);
       this.prefIndexes = [idx >= 0 ? idx : 0];
@@ -306,7 +306,7 @@ export struct HostNetworkSheet {
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_muted'))
                   Blank()
-                  Text(this.currentHost()!.name)
+                  Text(this.store.displayHostName(this.currentHost()!.id, this.currentHost()!.name))
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_text_tertiary'))
@@ -333,7 +333,7 @@ export struct HostNetworkSheet {
                 }
                 .width('100%')
 
-                Text(`${t('hosts.tab.primary')}: ${this.currentHost()!.endpoint}`)
+                Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.currentHost()!.endpoint, this.currentHost()!.id)}`)
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontFamily('monospace')
                   .fontColor($r('app.color.orca_muted'))
@@ -400,7 +400,7 @@ export struct HostNetworkSheet {
                   OrcaActivityPill({
                     state: this.tailscaleLiveState(),
                     label: this.tailscaleSnap.state === 'running'
-                      ? (this.tailscaleSnap.selfIp || t('settings.harmony.menu.tailscaleConnected'))
+                      ? (this.store.displayIp(this.tailscaleSnap.selfIp) || t('settings.harmony.menu.tailscaleConnected'))
                       : tailscaleStatusLabel(this.tailscaleSnap.state, this.store.language),
                     compact: true
                   })
@@ -494,7 +494,7 @@ export struct HostNetworkSheet {
                       .fontColor($r('app.color.orca_muted'))
                     ForEach(this.candidates, (ep: string) => {
                       Row({ space: OrcaSpacing.XSM }) {
-                        Text(ep)
+                        Text(this.store.displayEndpoint(ep, this.currentHost()!.id))
                           .fontSize($r('app.float.orca_meta_size'))
                           .fontFamily('monospace')
                           .fontColor($r('app.color.orca_foreground'))
@@ -572,11 +572,11 @@ export struct HostNetworkSheet {
                 .width('100%')
 
                 if (this.currentHost()!.relay) {
-                  Text(`Host ID: ${this.currentHost()!.relay!.relayHostId}`)
+                  Text(`Host ID: ${this.store.demoModeEnabled ? 'demo-relay-host' : this.currentHost()!.relay!.relayHostId}`)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontFamily('monospace')
                     .fontColor($r('app.color.orca_foreground'))
-                  Text(`Cell: ${this.currentHost()!.relay!.cellUrl} (epoch ${this.currentHost()!.relay!.assignmentEpoch})`)
+                  Text(`Cell: ${this.store.displayEndpoint(this.currentHost()!.relay!.cellUrl, this.currentHost()!.id)} (epoch ${this.currentHost()!.relay!.assignmentEpoch})`)
                     .fontSize($r('app.float.orca_badge_size'))
                     .fontFamily('monospace')
                     .fontColor($r('app.color.orca_muted'))

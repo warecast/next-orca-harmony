@@ -40,7 +40,7 @@ export struct TailscaleSettings {
                 .width('100%')
                 .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
 
-              TailscaleSection({ language: this.store.language })
+              TailscaleSection({ language: this.store.language, demoMode: this.store.demoModeEnabled })
             }
             .width('100%')
 

@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { AppStore, connectionStateLabel } from '../state/AppStore';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -39,6 +39,7 @@ import { SecuritySettings } from '../features/settings/SecuritySettings';
 import { DiagnosticsSettings } from '../features/settings/DiagnosticsSettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
+import { DemoModeSettings } from '../features/settings/DemoModeSettings';
 
 @Entry
 @Component
@@ -90,6 +91,9 @@ struct Index {
     this.lastToastSequence = this.store.toastSequence;
     this.store.onToastMessage = (message: string) => {
       this.lastToastSequence = this.store.toastSequence;
+      if (this.store.demoModeEnabled) {
+        return;
+      }
       try {
         showToastMessage(message, 2200, this.getUIContext());
       } catch {
@@ -103,7 +107,7 @@ struct Index {
       }
       if (this.store.toastSequence !== this.lastToastSequence) {
         this.lastToastSequence = this.store.toastSequence;
-        if (this.store.toastMessage) {
+        if (this.store.toastMessage && !this.store.demoModeEnabled) {
           try {
             showToastMessage(this.store.toastMessage, 2200, this.getUIContext());
           } catch {
@@ -124,7 +128,7 @@ struct Index {
       }
       this.activeTab = this.store.activeTab;
       this.deviceSidebarOpen = this.store.deviceSidebarOpen;
-      const msg = this.store.bannerMessage;
+      const msg = this.store.demoModeEnabled ? '' : this.store.bannerMessage;
       const err = this.store.bannerIsError;
       const now = Date.now();
       const shouldShow = msg.length > 0 &&
@@ -192,7 +196,8 @@ struct Index {
         route === ROUTE_SETTINGS_SECURITY ||
         route === ROUTE_SETTINGS_DIAGNOSTICS ||
         route === ROUTE_SETTINGS_ABOUT ||
-        route === ROUTE_SETTINGS_TAILSCALE
+        route === ROUTE_SETTINGS_TAILSCALE ||
+        route === ROUTE_SETTINGS_DEMO_MODE
       ) {
         this.dispatchRouteCommand({ kind: 'settings', route: route });
       } else if (route === 'source-control' || route === ROUTE_SOURCE_CONTROL) {
@@ -330,7 +335,7 @@ struct Index {
                   dotSize: 8
                 })
                 Column({ space: OrcaSpacing.XXS }) {
-                  Text(host.name)
+                  Text(this.store.displayHostName(host.id, host.name))
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
@@ -664,6 +669,14 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_TAILSCALE) {
         TailscaleSettings({
+          store: this.store,
+          rev: this.rev,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_DEMO_MODE) {
+        DemoModeSettings({
           store: this.store,
           rev: this.rev,
           onBack: () => {

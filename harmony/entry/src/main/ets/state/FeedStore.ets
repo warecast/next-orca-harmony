@@ -31,6 +31,7 @@ import {
 } from '../platform/contracts';
 import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
 import { CatalogStore } from './CatalogStore';
+import { feedItemMatchesDemoFilter, homeRowMatchesDemoFilter, isDemoFilterActive } from './demo-mode-mask';
 import { SettingsState, StoreBridge } from './SettingsState';
 
 export interface FeedActionHooks {
@@ -176,6 +177,9 @@ export class FeedStore {
           if (hostConnected && row.offline) {
             row.offline = false;
           }
+          if (!homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+            continue;
+          }
           merged.push(row);
         }
       }
@@ -307,7 +311,7 @@ export class FeedStore {
     if (!task || !this.kits) {
       return;
     }
-    if (!this.settingsState.liveViewEnabled || !this.settingsState.notificationsEnabled) {
+    if (this.settingsState.demoModeEnabled || !this.settingsState.liveViewEnabled || !this.settingsState.notificationsEnabled) {
       this.endUserLiveView();
       return;
     }
@@ -346,20 +350,31 @@ export class FeedStore {
   }
 
   rebuildFeedItems(): void {
-    this.feedItems = buildFeedItems(
+    const demoFilterOn = isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter);
+    const items = buildFeedItems(
       this.feedAgents,
       this.feedBots,
-      this.accessRequestsByHost,
+      demoFilterOn ? new Map() : this.accessRequestsByHost,
       this.catalogStore.hostNameMap(),
       this.feedStripCache,
       this.feedMultiSelectCache,
       this.feedFilterState,
       this.settingsState.language
     );
+    this.feedItems = demoFilterOn
+      ? items.filter((item: FeedItemModel) =>
+          feedItemMatchesDemoFilter(item, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+        )
+      : items;
   }
 
   refreshActiveFeed(): void {
-    this.feedAgents = activeFeedRows(this.catalogStore.allFeedCatalogs(), this.catalogStore.pendingAgentActivity);
+    const rawAgents = activeFeedRows(this.catalogStore.allFeedCatalogs(), this.catalogStore.pendingAgentActivity);
+    this.feedAgents = isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+      ? rawAgents.filter((row: HomeRow) =>
+          homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+        )
+      : rawAgents;
     this.recomputeBadgeCounts();
     this.rebuildFeedItems();
   }

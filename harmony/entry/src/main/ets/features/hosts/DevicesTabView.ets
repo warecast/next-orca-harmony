@@ -142,7 +142,7 @@ export struct DevicesTabView {
         label: t('hosts.devices.reconnect'),
         bgColor: $r('app.color.orca_blue'),
         fgColor: $r('app.color.orca_button_primary_fg'),
-        a11yLabel: t('hosts.tab.reconnectDeviceA11y', buildI18nParams('name', host.name)),
+        a11yLabel: t('hosts.tab.reconnectDeviceA11y', buildI18nParams('name', this.store.displayHostName(host.id, host.name))),
         onTap: () => {
           void this.reconnectDevice(host);
         }
@@ -152,7 +152,7 @@ export struct DevicesTabView {
         label: t('hosts.tab.network'),
         bgColor: $r('app.color.orca_button_secondary_bg'),
         fgColor: $r('app.color.orca_button_secondary_fg'),
-        a11yLabel: t('hosts.tab.networkSettingsA11y', buildI18nParams('name', host.name)),
+        a11yLabel: t('hosts.tab.networkSettingsA11y', buildI18nParams('name', this.store.displayHostName(host.id, host.name))),
         onTap: () => this.openNetworkSettings(host)
       })
     }
@@ -307,7 +307,7 @@ export struct DevicesTabView {
                     },
                     edgeEffect: SwipeEdgeEffect.Spring
                   })
-                }, (host: PairedHost) => `device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}`)
+                }, (host: PairedHost) => `device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
               }
             }
           }

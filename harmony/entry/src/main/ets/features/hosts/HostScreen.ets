@@ -109,9 +109,10 @@ export struct HostScreen {
     if (!host) {
       return;
     }
+    const displayName = this.store.displayHostName(host.id, host.name);
     showConfirmDialog({
       title: t('home.screen.removeComputerTitle'),
-      message: `${t('home.screen.removeComputerTitle')} · ${host.name}`,
+      message: `${t('home.screen.removeComputerTitle')} · ${displayName}`,
       confirmLabel: t('common.remove'),
       cancelLabel: t('common.cancel'),
       destructive: true,
@@ -156,7 +157,7 @@ export struct HostScreen {
             .borderRadius(OrcaRadius.SURFACE)
             .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
-        Text(this.qrDeepLink)
+        Text(this.store.maskText(this.qrDeepLink))
           .fontSize($r('app.float.orca_meta_size'))
           .fontFamily('monospace')
           .fontColor($r('app.color.orca_muted'))
@@ -178,7 +179,7 @@ export struct HostScreen {
             leadingSymbol: $r('sys.symbol.share'),
             onTap: () => {
               void this.store.kits?.share.shareText({
-                title: this.store.currentHost?.name ?? 'Orca Host',
+                title: this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? 'Orca Host'),
                 text: this.qrDeepLink
               });
             }
@@ -533,7 +534,7 @@ export struct HostScreen {
       })
 
       OfflineBanner({
-        visible: !!this.store.currentHost && !this.store.connectedIds.includes(this.store.currentHost.id),
+        visible: !this.store.demoModeEnabled && !!this.store.currentHost && !this.store.connectedIds.includes(this.store.currentHost.id),
         message: this.store.connectionLabel,
         retryLabel: t('hosts.detail.retry'),
         onRetry: () => void this.handleRefresh()
@@ -543,7 +544,7 @@ export struct HostScreen {
         List() {
           ListItem() {
             Column({ space: OrcaSpacing.XSM }) {
-              Text(this.store.currentHost?.name ?? '')
+              Text(this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? ''))
                 .fontSize($r('app.float.orca_pagetitle_size'))
                 .fontWeight(FontWeight.Bold)
                 .fontColor($r('app.color.orca_foreground'))

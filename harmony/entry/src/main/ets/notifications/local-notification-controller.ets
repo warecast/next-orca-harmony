@@ -56,6 +56,7 @@ class NotificationIdentity {
 
 export class LocalNotificationController {
   private enabled: boolean = false;
+  private demoModeSuppressed: boolean = false;
   private deliveryPrefs: NotificationDeliveryPreferences = {
     onlyWhenDesktopAway: DEFAULT_NOTIFICATION_DELIVERY.onlyWhenDesktopAway,
     onlyWhenAgentNeedsInput: DEFAULT_NOTIFICATION_DELIVERY.onlyWhenAgentNeedsInput,
@@ -109,6 +110,10 @@ export class LocalNotificationController {
     this.enabled = enabled;
   }
 
+  setDemoModeSuppressed(suppressed: boolean): void {
+    this.demoModeSuppressed = suppressed;
+  }
+
   setDeliveryPreferences(prefs: NotificationDeliveryPreferences): void {
     this.deliveryPrefs = {
       onlyWhenDesktopAway: prefs.onlyWhenDesktopAway,
@@ -150,7 +155,7 @@ export class LocalNotificationController {
   }
 
   async present(host: PairedHost, event: Record<string, Object>): Promise<void> {
-    if (!this.enabled) {
+    if (!this.enabled || this.demoModeSuppressed) {
       return;
     }
     const pushEvent: Record<string, object> = event as Record<string, object>;

@@ -334,7 +334,7 @@ export struct TasksScreen {
 
   @Builder
   private hostPickerLeadingSlot() {
-    Select(this.connectedHostsList.map((host: PairedHost): SelectOption => ({ value: host.name })))
+    Select(this.connectedHostsList.map((host: PairedHost): SelectOption => ({ value: this.store.displayHostName(host.id, host.name) })))
       .selected(Math.max(0, this.connectedHostsList.findIndex((h: PairedHost) => h.id === this.taskHost)))
       .value(this.currentHostName())
       .layoutWeight(this.breakpoint === 'lg' ? 0 : 1)

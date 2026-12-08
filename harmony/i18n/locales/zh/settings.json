@@ -15,6 +15,8 @@
         "off": "已关闭",
         "securityTitle": "安全与生物识别",
         "securitySubtitle": "移除主机或高风险操作前验证指纹/人脸",
+        "demoModeTitle": "演示模式",
+        "demoModeSubtitle": "隐藏设备名称与 IP、过滤隐私会话，便于截屏演示",
         "diagnosticsTitle": "连接诊断",
         "diagnosticsSubtitle": "查看连接状态、协议版本并导出报告"
       },
@@ -96,6 +98,22 @@
         "multiDeviceTitle": "多设备与配对说明",
         "multiDeviceHeadline": "一次登录，连接全部 Tailnet 电脑",
         "multiDeviceBody": "在此登录 Tailscale 账号后，应用会自动为所有位于同一 Tailnet 的电脑提供直连通道——包括在配对新设备之前。\n配对新设备时，无需再进入已有设备的连接设置，直接登录此处即可扫码或粘贴 Tailnet 配对码。"
+      },
+      "demoMode": {
+        "title": "演示模式",
+        "subtitle": "截屏与演示时的隐私脱敏保护",
+        "sectionTitle": "隐私开关",
+        "enableToggle": "开启演示模式",
+        "enableToggleDesc": "匿名化设备名称与 IP 地址，并隐藏连接通知与状态横幅",
+        "filterSection": "会话与工作区过滤",
+        "filterLabel": "仅显示匹配的演示会话",
+        "filterPlaceholder": "例如 demo（多个关键词用逗号分隔）",
+        "clearFilter": "清除",
+        "filterDesc": "在演示模式开启且设置了关键词时，仅展示名称、分支或标题匹配的工作区、Agent 会话、动态与 Bot，严格隐藏其余私人会话。",
+        "effectsSection": "脱敏范围",
+        "maskingHeadline": "设备名称与网络地址",
+        "maskingBody": "• 已配对电脑将显示为 Demo MacBook、Dev Host #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
+        "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。"
       },
       "about": {
         "appName": "Next Orca",

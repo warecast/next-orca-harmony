@@ -439,6 +439,8 @@ export interface AppSettings {
   smartRail: boolean;
   hiddenTerminalKeys: string[];
   liveViewEnabled: boolean;
+  demoModeEnabled: boolean;
+  demoSessionFilter: string;
 }
 
 export interface AppSettingsPatch {
@@ -470,6 +472,8 @@ export interface AppSettingsPatch {
   smartRail?: boolean;
   hiddenTerminalKeys?: string[];
   liveViewEnabled?: boolean;
+  demoModeEnabled?: boolean;
+  demoSessionFilter?: string;
 }
 
 export interface SettingsStoreService {

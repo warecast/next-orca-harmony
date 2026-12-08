@@ -188,11 +188,11 @@ export struct PairingScreen {
                 title: t('home.pairing.tailnetTitle'),
                 subtitle: this.tailscaleSnap.state === 'running'
                   ? (this.tailscaleSnap.selfIp
-                    ? t('home.pairing.tailnetConnectedWithIp', buildI18nParams('ip', this.tailscaleSnap.selfIp))
+                    ? t('home.pairing.tailnetConnectedWithIp', buildI18nParams('ip', this.store.displayIp(this.tailscaleSnap.selfIp)))
                     : t('home.pairing.tailnetConnected'))
                   : t('home.pairing.tailnetSignInFirst'),
                 trailingValue: this.tailscaleSnap.state === 'running'
-                  ? (this.tailscaleSnap.selfIp || t('home.pairing.connected'))
+                  ? (this.store.displayIp(this.tailscaleSnap.selfIp) || t('home.pairing.connected'))
                   : t('home.pairing.setUp'),
                 leadingSymbol: $r('sys.symbol.link'),
                 leadingSymbolColor: $r('app.color.orca_blue'),

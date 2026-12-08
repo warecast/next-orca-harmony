@@ -46,7 +46,7 @@ export struct HomeTabControlStrip {
     Column() {
       Column() {
         OfflineBanner({
-          visible: this.hostCount > 0 && this.connectedCount === 0,
+          visible: !this.store.demoModeEnabled && this.hostCount > 0 && this.connectedCount === 0,
           message: t('home.harmony.allOfflineReconnecting'),
           retryLabel: t('home.harmony.retry'),
           inset: false,
@@ -62,7 +62,7 @@ export struct HomeTabControlStrip {
             .width(OrcaIconSize.SM)
             .height(OrcaIconSize.SM)
             .opacity(0.75)
-          Text(this.selectedHostName)
+          Text(this.store.displayHostName(this.catalogHost, this.selectedHostName))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))

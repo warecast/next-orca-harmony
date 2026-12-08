@@ -41,6 +41,17 @@ import { readResult } from '../protocol/reply-readers';
 import { PairingOffer, parsePairingCode } from '../security/pairing-codec';
 import { ConnectionState } from '../transport/direct-transport';
 import { ConnectionPath, ConnectionPreference } from '../transport/transport-types';
+import {
+  findHostIndex,
+  homeRowMatchesDemoFilter,
+  isDemoFilterActive,
+  maskDemoEndpoint,
+  maskDemoHostName,
+  maskDemoIp,
+  maskDemoTailnet,
+  maskDemoText,
+  workspaceMatchesDemoFilter
+} from './demo-mode-mask';
 import { buildI18nParams, SettingsState, StoreBridge } from './SettingsState';
 
 export interface BotComputerGroup {
@@ -554,6 +565,41 @@ export class CatalogStore {
     return !!key && this.expandedCoordinators.includes(key);
   }
 
+  displayHostName(hostId: string, fallbackName: string = ''): string {
+    let original = fallbackName;
+    if (!original && hostId) {
+      const host = this.hosts.find((item: PairedHost) => item.id === hostId);
+      original = host?.name ?? '';
+    }
+    return maskDemoHostName(hostId, original, this.hosts, this.settingsState.demoModeEnabled);
+  }
+
+  displayEndpoint(endpoint: string, hostId: string = ''): string {
+    const idx = findHostIndex(hostId, this.hosts);
+    return maskDemoEndpoint(endpoint, this.settingsState.demoModeEnabled, idx);
+  }
+
+  displayIp(ip: string): string {
+    return maskDemoIp(ip, this.settingsState.demoModeEnabled);
+  }
+
+  displayTailnet(tailnet: string): string {
+    return maskDemoTailnet(tailnet, this.settingsState.demoModeEnabled);
+  }
+
+  maskText(text: string): string {
+    return maskDemoText(text, this.hosts, this.settingsState.demoModeEnabled);
+  }
+
+  filterWorkspacesForDemo(workspaces: Workspace[]): Workspace[] {
+    if (!isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+      return workspaces;
+    }
+    return workspaces.filter((w: Workspace) =>
+      workspaceMatchesDemoFilter(w, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+    );
+  }
+
   allFeedCatalogs(): FeedCatalog[] {
     const catalogs: FeedCatalog[] = [];
     for (const host of this.hosts) {
@@ -563,12 +609,13 @@ export class CatalogStore {
       }
       const connected = this.connectedIds.includes(host.id);
       const offlineSince = this.hostOfflineSince.get(host.id);
-      const workspaces: object[] = catalog
-        .filter((w: Workspace) => !w.raw['isArchived'])
-        .map((w: Workspace) => w.raw);
+      const activeWorkspaces = this.filterWorkspacesForDemo(
+        catalog.filter((w: Workspace) => !w.raw['isArchived'])
+      );
+      const workspaces: object[] = activeWorkspaces.map((w: Workspace) => w.raw);
       catalogs.push({
         id: host.id,
-        name: host.name,
+        name: this.displayHostName(host.id, host.name),
         connected: connected,
         offlineSince: offlineSince,
         workspaces: workspaces
@@ -580,17 +627,22 @@ export class CatalogStore {
   hostNameMap(): Map<string, string> {
     const map: Map<string, string> = new Map();
     for (const host of this.hosts) {
-      map.set(host.id, host.name);
+      map.set(host.id, this.displayHostName(host.id, host.name));
     }
     return map;
   }
 
   botsCatalog(): HomeRow[] {
     const feedBots = this.hooks ? this.hooks.getFeedBots() : [];
-    if (!this.catalogHost) {
-      return feedBots.slice();
+    const scoped = !this.catalogHost
+      ? feedBots.slice()
+      : feedBots.filter((row: HomeRow) => row.hostId === this.catalogHost);
+    if (!isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+      return scoped;
     }
-    return feedBots.filter((row: HomeRow) => row.hostId === this.catalogHost);
+    return scoped.filter((row: HomeRow) =>
+      homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+    );
   }
 
   botsGroupedByComputer(): BotComputerGroup[] {
@@ -606,7 +658,7 @@ export class CatalogStore {
       }
       groups.push({
         hostId: host.id,
-        hostName: host.name,
+        hostName: this.displayHostName(host.id, host.name),
         connected: this.connectedIds.includes(host.id),
         offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
         bots: bots
@@ -616,7 +668,9 @@ export class CatalogStore {
   }
 
   worktreeSummary(hostId: string): string {
-    const workspaces = (this.hostCatalogs.get(hostId) ?? []).filter((w: Workspace) => !w.raw['isArchived']);
+    const workspaces = this.filterWorkspacesForDemo(
+      (this.hostCatalogs.get(hostId) ?? []).filter((w: Workspace) => !w.raw['isArchived'])
+    );
     const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
     const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === hostId && !row.stale).length;
     const total = workspaces.length;
@@ -636,9 +690,12 @@ export class CatalogStore {
   }
 
   machineLine(host: PairedHost): string {
-    const endpoint = host.endpoint || '';
+    const endpoint = this.displayEndpoint(host.endpoint || '', host.id);
     const cleaned = endpoint.replace(/^wss?:\/\//, '').replace(/^https?:\/\//, '');
-    return cleaned || host.id;
+    if (cleaned) {
+      return cleaned;
+    }
+    return this.settingsState.demoModeEnabled ? `demo-host-${findHostIndex(host.id, this.hosts) + 1}` : host.id;
   }
 
   hostNeedsYouCount(hostId: string): number {
@@ -651,23 +708,30 @@ export class CatalogStore {
     }
     const bots = this.hostBotsByHost.get(hostId) ?? [];
     for (const bot of bots) {
+      if (!homeRowMatchesDemoFilter(bot, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+        continue;
+      }
       if (!bot.offline && (bot.needsYou ?? 0) > 0) {
         count += bot.needsYou ?? 0;
       }
     }
-    count += this.hooks ? this.hooks.getAccessRequestCount(hostId) : 0;
+    if (!isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+      count += this.hooks ? this.hooks.getAccessRequestCount(hostId) : 0;
+    }
     return count;
   }
 
   hostSummary(host: PairedHost): HostSummary {
     const connected = this.connectedIds.includes(host.id);
     const state: ConnectionState = this.hostStates.get(host.id) ?? (connected ? 'connected' : 'disconnected');
-    const workspaces = (this.hostCatalogs.get(host.id) ?? []).filter((w: Workspace) => !w.raw['isArchived']);
+    const workspaces = this.filterWorkspacesForDemo(
+      (this.hostCatalogs.get(host.id) ?? []).filter((w: Workspace) => !w.raw['isArchived'])
+    );
     const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
     const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === host.id && !row.stale).length;
     return {
       hostId: host.id,
-      hostName: host.name,
+      hostName: this.displayHostName(host.id, host.name),
       connected: connected,
       state: state,
       offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
@@ -768,7 +832,7 @@ export class CatalogStore {
   agentCatalog(id?: string): HomeRow[] {
     const filterHost = id !== undefined ? id : this.catalogHost;
     const effectiveUnreadOnly = this.unreadOnly || this.agentsFilter === 'unread';
-    const rows = agentSections(
+    let rows = agentSections(
       this.allFeedCatalogs(),
       this.agentQuery,
       this.showWorkers,
@@ -777,6 +841,11 @@ export class CatalogStore {
       filterHost ? filterHost : null,
       this.pendingAgentActivity
     );
+    if (isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
+      rows = rows.filter((row: HomeRow) =>
+        homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+      );
+    }
     if (this.agentsFilter === 'all' || this.agentsFilter === 'unread') {
       return rows;
     }
@@ -828,7 +897,7 @@ export class CatalogStore {
   groupName(group: string): string {
     const host = this.hosts.find((item: PairedHost) => item.id === group);
     if (host) {
-      return host.name;
+      return this.displayHostName(host.id, host.name);
     }
     if (group === 'needs-you') {
       return t('common.status.needsYou');
@@ -1104,11 +1173,13 @@ export class CatalogStore {
       }
       inputs.push({
         hostId: host.id,
-        hostName: host.name,
+        hostName: this.displayHostName(host.id, host.name),
         connected: this.connectedIds.includes(host.id),
         offlineSince: this.hostOfflineSince.get(host.id) ?? 0,
-        workspaces: workspaces,
-        bots: this.hostBotsByHost.get(host.id) ?? [],
+        workspaces: this.filterWorkspacesForDemo(workspaces),
+        bots: (this.hostBotsByHost.get(host.id) ?? []).filter((bot: HomeRow) =>
+          homeRowMatchesDemoFilter(bot, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+        ),
         ui: this.hostUiMap.get(host.id) ?? {},
         settings: this.hostSettingsMap.get(host.id) ?? {},
         platform: this.hostPlatformMap.get(host.id) ?? {}
@@ -1331,8 +1402,9 @@ export class CatalogStore {
     const homes = feedBots
       .filter((row: HomeRow) => row.hostId === this.currentHost?.id)
       .map((row: HomeRow) => row.workspace);
+    const filteredWorkspaces = this.filterWorkspacesForDemo(this.workspaces);
     this.computerGroups = computerSections(
-      this.workspaces.map((row: Workspace) => row.raw),
+      filteredWorkspaces.map((row: Workspace) => row.raw),
       this.workspaceSearch,
       this.computerUi,
       this.computerSettings,
@@ -1345,7 +1417,9 @@ export class CatalogStore {
     const feedBots = this.hooks ? this.hooks.getFeedBots() : [];
     const query = this.workspaceSearch.trim().toLowerCase();
     return feedBots.filter(
-      (row: HomeRow) => row.hostId === this.currentHost?.id && row.title.toLowerCase().includes(query)
+      (row: HomeRow) => row.hostId === this.currentHost?.id &&
+        row.title.toLowerCase().includes(query) &&
+        homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
     );
   }
 

@@ -1674,6 +1674,22 @@
       "appearance": {
         "displayAndLanguage": "显示与语言"
       },
+      "demoMode": {
+        "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。",
+        "clearFilter": "清除",
+        "effectsSection": "脱敏范围",
+        "enableToggle": "开启演示模式",
+        "enableToggleDesc": "匿名化设备名称与 IP 地址，并隐藏连接通知与状态横幅",
+        "filterDesc": "在演示模式开启且设置了关键词时，仅展示名称、分支或标题匹配的工作区、Agent 会话、动态与 Bot，严格隐藏其余私人会话。",
+        "filterLabel": "仅显示匹配的演示会话",
+        "filterPlaceholder": "例如 demo（多个关键词用逗号分隔）",
+        "filterSection": "会话与工作区过滤",
+        "maskingBody": "• 已配对电脑将显示为 Demo MacBook、Dev Host #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
+        "maskingHeadline": "设备名称与网络地址",
+        "sectionTitle": "隐私开关",
+        "subtitle": "截屏与演示时的隐私脱敏保护",
+        "title": "演示模式"
+      },
       "diagnostics": {
         "appVersion": "应用版本",
         "clientRuntime": "客户端环境",
@@ -1690,6 +1706,8 @@
       },
       "menu": {
         "about": "关于",
+        "demoModeSubtitle": "隐藏设备名称与 IP、过滤隐私会话，便于截屏演示",
+        "demoModeTitle": "演示模式",
         "diagnosticsSubtitle": "查看连接状态、协议版本并导出报告",
         "diagnosticsTitle": "连接诊断",
         "general": "通用",

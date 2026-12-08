@@ -334,7 +334,7 @@ export struct NewBotSheet {
                         dotSize: 8
                       })
                       Column({ space: OrcaSpacing.XXS }) {
-                        Text(host.name)
+                        Text(this.store.displayHostName(host.id, host.name))
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .fontWeight(this.selectedHostId === host.id ? FontWeight.Bold : FontWeight.Medium)
                           .fontColor($r('app.color.orca_foreground'))
@@ -369,7 +369,7 @@ export struct NewBotSheet {
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
                     .accessibilityGroup(true)
                     .accessibilityText(
-                      `${host.name}, ${this.store.connectedIds.includes(host.id)
+                      `${this.store.displayHostName(host.id, host.name)}, ${this.store.connectedIds.includes(host.id)
                         ? t('bots.harmony.newSheet.connected')
                         : t('bots.harmony.row.offline')}`
                     )

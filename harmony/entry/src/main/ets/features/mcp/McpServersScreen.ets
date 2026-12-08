@@ -171,7 +171,7 @@ export struct McpServersScreen {
     Column({ space: OrcaSpacing.SM }) {
       PageHeaderBar({
         title: t('mcp.harmony.title'),
-        subtitle: this.store.currentHost?.name ?? '',
+        subtitle: this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? ''),
         onBack: () => this.onBack()
       })
 

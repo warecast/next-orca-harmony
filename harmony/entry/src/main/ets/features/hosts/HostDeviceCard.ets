@@ -118,13 +118,13 @@ export struct HostDeviceCard {
         .height(40)
 
         Column({ space: 3 }) {
-          Text(this.host.name)
+          Text(this.store.displayHostName(this.host.id, this.host.name))
             .fontSize($r('app.float.orca_navtitle_size'))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text(this.summary.machineLine || this.host.endpoint)
+          Text(this.summary.machineLine || this.store.displayEndpoint(this.host.endpoint, this.host.id))
             .fontSize($r('app.float.orca_meta_size'))
             .fontFamily('monospace')
             .fontColor($r('app.color.orca_muted'))
@@ -189,20 +189,20 @@ export struct HostDeviceCard {
 
       // Endpoint details
       Column({ space: OrcaSpacing.XS }) {
-        Text(`${t('hosts.tab.primary')}: ${this.host.endpoint}`)
+        Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`)
           .fontSize($r('app.float.orca_badge_size'))
           .fontFamily('monospace')
           .fontColor($r('app.color.orca_muted'))
           .wordBreak(WordBreak.BREAK_ALL)
         if (this.host.vpnEndpoint) {
-          Text(`Tailscale / VPN: ${this.host.vpnEndpoint}`)
+          Text(`Tailscale / VPN: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
             .fontFamily('monospace')
             .fontColor($r('app.color.orca_muted'))
             .wordBreak(WordBreak.BREAK_ALL)
         }
         if (this.host.relay) {
-          Text(`Orca Relay: ${this.host.relay.cellUrl}`)
+          Text(`Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
             .fontFamily('monospace')
             .fontColor($r('app.color.orca_muted'))
@@ -216,7 +216,7 @@ export struct HostDeviceCard {
       .alignItems(HorizontalAlign.Start)
 
       // Full diagnostic / error banner when disconnected or auth-failed
-      if (!this.summary.connected) {
+      if (!this.summary.connected && !this.store.demoModeEnabled) {
         OrcaInlineBanner({
           message: hostOfflineDiagnosticText(this.store, this.host, this.summary),
           tone: this.summary.state === 'auth-failed' ? 'error' : 'warning',

@@ -73,9 +73,10 @@ export struct DeviceSidebar {
   }
 
   private confirmRemoveHost(host: PairedHost): void {
+    const displayName = this.store.displayHostName(host.id, host.name);
     showConfirmDialog({
       title: t('home.screen.removeComputerTitle'),
-      message: `${t('home.screen.removeComputerTitle')} · ${host.name}`,
+      message: `${t('home.screen.removeComputerTitle')} · ${displayName}`,
       confirmLabel: t('common.remove'),
       cancelLabel: t('common.cancel'),
       destructive: true,
@@ -89,7 +90,7 @@ export struct DeviceSidebar {
     const stateText = connectionStateLabel(summary.state, this.store.language);
     const capsCount = this.store.service?.capabilities.get(host.id)?.length ?? 0;
     const lines: string[] = [
-      `${t('home.sidebar.host')}: ${host.name}`,
+      `${t('home.sidebar.host')}: ${this.store.displayHostName(host.id, host.name)}`,
       `${t('home.sidebar.endpoint')}: ${summary.machineLine}`,
       `${t('home.sidebar.status')}: ${stateText}`,
       `${t('home.sidebar.workspaces')}: ${summary.worktreeSummary}`,
@@ -142,7 +143,7 @@ export struct DeviceSidebar {
     });
     const statusLine = `${connectionStateLabel(summary.state, this.store.language)} · ${summary.machineLine}`;
     showNativeActionSheet(
-      host.name,
+      this.store.displayHostName(host.id, host.name),
       statusLine,
       options,
       t('common.cancel'),
@@ -262,7 +263,7 @@ export struct DeviceSidebar {
                 .height(20)
 
                 Column({ space: OrcaSpacing.XXS }) {
-                  Text(host.name)
+                  Text(this.store.displayHostName(host.id, host.name))
                     .fontSize($r('app.float.orca_code_size'))
                     .fontWeight(this.catalogHost === host.id ? FontWeight.Bold : FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
@@ -306,7 +307,7 @@ export struct DeviceSidebar {
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
               .hoverEffect(HoverEffect.Highlight)
               .accessibilityGroup(true)
-              .accessibilityText(host.name)
+              .accessibilityText(this.store.displayHostName(host.id, host.name))
               .onClick(() => this.selectDeviceAndMaybeClose(host.id))
               .gesture(
                 LongPressGesture({ repeat: false, duration: 420 })
@@ -314,7 +315,7 @@ export struct DeviceSidebar {
               )
             }
             .padding({ left: 10, right: 10 })
-          }, (host: PairedHost) => `sidebar-host:${host.id}:${this.catalogHost}:${this.store.hostSummary(host).state}:${this.store.hostNeedsYouCount(host.id)}`)
+          }, (host: PairedHost) => `sidebar-host:${host.id}:${this.catalogHost}:${this.store.hostSummary(host).state}:${this.store.hostNeedsYouCount(host.id)}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
         }
       }
       .layoutWeight(1)

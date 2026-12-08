@@ -46,18 +46,18 @@ export struct DiagnosticsSettings {
       const state = this.store.hostStates.get(host.id) ?? 'disconnected';
       const path = this.store.hostPath(host.id);
       const caps = this.store.service?.capabilities.get(host.id) ?? [];
-      lines.push(`Host: ${host.name} (${host.id})`);
+      lines.push(`Host: ${this.store.displayHostName(host.id, host.name)} (${this.store.demoModeEnabled ? 'demo-host' : host.id})`);
       lines.push(`  State: ${state}`);
       lines.push(`  Active Path: ${path ?? 'offline'}`);
       lines.push(`  Preference: ${host.connectionPreference ?? 'auto'}`);
-      lines.push(`  Endpoint: ${host.endpoint}`);
+      lines.push(`  Endpoint: ${this.store.displayEndpoint(host.endpoint, host.id)}`);
       if (host.vpnEndpoint) {
-        lines.push(`  VPN / Tailscale Endpoint: ${host.vpnEndpoint}`);
+        lines.push(`  VPN / Tailscale Endpoint: ${this.store.displayEndpoint(host.vpnEndpoint, host.id)}`);
       }
       if (host.relay) {
-        lines.push(`  Relay Host ID: ${host.relay.relayHostId}`);
-        lines.push(`  Relay Cell: ${host.relay.cellUrl} (epoch ${host.relay.assignmentEpoch})`);
-        lines.push(`  Relay Director: ${host.relay.directorUrl}`);
+        lines.push(`  Relay Host ID: ${this.store.demoModeEnabled ? 'demo-relay-host' : host.relay.relayHostId}`);
+        lines.push(`  Relay Cell: ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (epoch ${host.relay.assignmentEpoch})`);
+        lines.push(`  Relay Director: ${this.store.displayEndpoint(host.relay.directorUrl, host.id)}`);
       }
       lines.push(`  Capabilities (${caps.length}): ${caps.join(', ')}`);
     }
@@ -182,7 +182,7 @@ export struct DiagnosticsSettings {
                           dotSize: 8
                         })
                         Column({ space: OrcaSpacing.XXS }) {
-                          Text(host.name)
+                          Text(this.store.displayHostName(host.id, host.name))
                             .fontSize($r('app.float.orca_rowtitle_size'))
                             .fontWeight(FontWeight.Medium)
                             .fontColor($r('app.color.orca_foreground'))
@@ -205,7 +205,7 @@ export struct DiagnosticsSettings {
                         .fontColor($r('app.color.orca_muted'))
                         .padding({ left: 18 })
                       if (host.vpnEndpoint) {
-                        Text(`VPN / Tailscale: ${host.vpnEndpoint}`)
+                        Text(`VPN / Tailscale: ${this.store.displayEndpoint(host.vpnEndpoint, host.id)}`)
                           .fontSize($r('app.float.orca_badge_size'))
                           .fontFamily('monospace')
                           .fontColor($r('app.color.orca_muted'))
@@ -213,7 +213,7 @@ export struct DiagnosticsSettings {
                           .wordBreak(WordBreak.BREAK_ALL)
                       }
                       if (host.relay) {
-                        Text(`Relay: ${host.relay.relayHostId} · ${host.relay.cellUrl} (ep ${host.relay.assignmentEpoch})`)
+                        Text(`Relay: ${this.store.demoModeEnabled ? 'demo-relay-host' : host.relay.relayHostId} · ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (ep ${host.relay.assignmentEpoch})`)
                           .fontSize($r('app.float.orca_badge_size'))
                           .fontFamily('monospace')
                           .fontColor($r('app.color.orca_muted'))

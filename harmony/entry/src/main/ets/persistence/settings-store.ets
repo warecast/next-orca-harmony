@@ -105,7 +105,9 @@ export function defaultAppSettings(): AppSettings {
     splitLayout: 'auto',
     smartRail: false,
     hiddenTerminalKeys: [],
-    liveViewEnabled: true
+    liveViewEnabled: true,
+    demoModeEnabled: false,
+    demoSessionFilter: ''
   };
 }
 
@@ -175,7 +177,9 @@ export class SettingsStore implements SettingsStoreService {
       splitLayout: this.cached.splitLayout,
       smartRail: this.cached.smartRail,
       hiddenTerminalKeys: this.cached.hiddenTerminalKeys.slice(),
-      liveViewEnabled: this.cached.liveViewEnabled
+      liveViewEnabled: this.cached.liveViewEnabled,
+      demoModeEnabled: this.cached.demoModeEnabled,
+      demoSessionFilter: this.cached.demoSessionFilter
     });
     await this.persistSettings(this.cached, this.cachedUiLanguage);
     return this.cachedUiLanguage;
@@ -230,7 +234,10 @@ export class SettingsStore implements SettingsStoreService {
       smartRail: partial.smartRail !== undefined ? partial.smartRail : this.cached.smartRail,
       hiddenTerminalKeys: partial.hiddenTerminalKeys !== undefined
         ? partial.hiddenTerminalKeys.slice() : this.cached.hiddenTerminalKeys,
-      liveViewEnabled: partial.liveViewEnabled !== undefined ? partial.liveViewEnabled : this.cached.liveViewEnabled
+      liveViewEnabled: partial.liveViewEnabled !== undefined ? partial.liveViewEnabled : this.cached.liveViewEnabled,
+      demoModeEnabled: partial.demoModeEnabled !== undefined ? partial.demoModeEnabled : this.cached.demoModeEnabled,
+      demoSessionFilter: partial.demoSessionFilter !== undefined
+        ? partial.demoSessionFilter : this.cached.demoSessionFilter
     };
     this.cached = sanitizeSettings(next);
     this.cachedUiLanguage = nextUiLanguage;
@@ -350,7 +357,11 @@ export class SettingsStore implements SettingsStoreService {
           ? parsed['smartRail'] as boolean : base.smartRail,
         hiddenTerminalKeys: readStringArray(parsed['hiddenTerminalKeys'], base.hiddenTerminalKeys),
         liveViewEnabled: typeof parsed['liveViewEnabled'] === 'boolean'
-          ? parsed['liveViewEnabled'] as boolean : base.liveViewEnabled
+          ? parsed['liveViewEnabled'] as boolean : base.liveViewEnabled,
+        demoModeEnabled: typeof parsed['demoModeEnabled'] === 'boolean'
+          ? parsed['demoModeEnabled'] as boolean : base.demoModeEnabled,
+        demoSessionFilter: typeof parsed['demoSessionFilter'] === 'string'
+          ? parsed['demoSessionFilter'] as string : base.demoSessionFilter
       });
       return { settings, uiLanguage };
     } catch {
@@ -393,7 +404,9 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     splitLayout: settings.splitLayout,
     smartRail: settings.smartRail,
     hiddenTerminalKeys: settings.hiddenTerminalKeys,
-    liveViewEnabled: settings.liveViewEnabled
+    liveViewEnabled: settings.liveViewEnabled,
+    demoModeEnabled: settings.demoModeEnabled,
+    demoSessionFilter: settings.demoSessionFilter
   });
 }
 
@@ -480,7 +493,9 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     splitLayout: input.splitLayout === 'split' || input.splitLayout === 'stack' ? input.splitLayout : 'auto',
     smartRail: input.smartRail,
     hiddenTerminalKeys: input.hiddenTerminalKeys.filter((item: string) => item.length > 0),
-    liveViewEnabled: input.liveViewEnabled
+    liveViewEnabled: input.liveViewEnabled,
+    demoModeEnabled: input.demoModeEnabled === true,
+    demoSessionFilter: input.demoSessionFilter.trim()
   };
 }
 
@@ -513,7 +528,9 @@ function cloneSettings(s: AppSettings): AppSettings {
     splitLayout: s.splitLayout,
     smartRail: s.smartRail,
     hiddenTerminalKeys: s.hiddenTerminalKeys.slice(),
-    liveViewEnabled: s.liveViewEnabled
+    liveViewEnabled: s.liveViewEnabled,
+    demoModeEnabled: s.demoModeEnabled,
+    demoSessionFilter: s.demoSessionFilter
   };
 }
 
@@ -570,7 +587,9 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       splitLayout: typeof all['splitLayout'] === 'string' ? all['splitLayout'] as string : base.splitLayout,
       smartRail: typeof all['smartRail'] === 'boolean' ? all['smartRail'] as boolean : base.smartRail,
       hiddenTerminalKeys: hiddenRaw ? hiddenRaw.split(',').filter((id: string) => !!id) : base.hiddenTerminalKeys,
-      liveViewEnabled: typeof all['liveViewEnabled'] === 'boolean' ? all['liveViewEnabled'] as boolean : base.liveViewEnabled
+      liveViewEnabled: typeof all['liveViewEnabled'] === 'boolean' ? all['liveViewEnabled'] as boolean : base.liveViewEnabled,
+      demoModeEnabled: base.demoModeEnabled,
+      demoSessionFilter: base.demoSessionFilter
     });
     return { settings, uiLanguage };
   } catch {

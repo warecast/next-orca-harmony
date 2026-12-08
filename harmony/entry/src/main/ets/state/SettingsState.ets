@@ -73,6 +73,8 @@ export class SettingsState {
   @Trace liveViewEnabled: boolean = true;
   @Trace liveViewSupported: boolean = false;
   @Trace onboardingCompleted: boolean = false;
+  @Trace demoModeEnabled: boolean = false;
+  @Trace demoSessionFilter: string = '';
 
   private context: common.UIAbilityContext | null = null;
   private kits: SystemKitsFacade | null = null;
@@ -137,6 +139,8 @@ export class SettingsState {
       this.notifySound = saved.notifySound;
       this.notifySuppressWhileViewing = saved.notifySuppressWhileViewing;
       this.onboardingCompleted = saved.onboardingCompleted;
+      this.demoModeEnabled = saved.demoModeEnabled;
+      this.demoSessionFilter = saved.demoSessionFilter;
     }
 
     if (kits) {
@@ -303,6 +307,20 @@ export class SettingsState {
     void this.kits?.settings.patch({ liveViewEnabled: enabled });
     this.onLiveViewChanged();
     this.bridge.notify();
+  }
+
+  setDemoModeEnabled(enabled: boolean): void {
+    this.demoModeEnabled = enabled;
+    void this.kits?.settings.patch({ demoModeEnabled: enabled });
+    this.onLiveViewChanged();
+    this.bridge.notifyImmediate('all');
+  }
+
+  setDemoSessionFilter(filter: string): void {
+    const clean = filter.trim();
+    this.demoSessionFilter = clean;
+    void this.kits?.settings.patch({ demoSessionFilter: clean });
+    this.bridge.notifyImmediate('all');
   }
 
   buildNotificationDeliveryPrefs(): NotificationDeliveryPreferences {
