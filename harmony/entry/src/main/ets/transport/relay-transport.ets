@@ -372,6 +372,11 @@ export class RelayTransport extends DirectTransport {
     return this.lastHello;
   }
 
+  // Server rejects clientCapabilities in v2 Relay token e2ee_auth for non-runtime scopes (4001 bad_auth).
+  protected shouldIncludeCapabilitiesInE2eeAuth(): boolean {
+    return false;
+  }
+
   close(): void {
     this.clearCloseGrace();
     this.outerReady = false;

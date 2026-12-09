@@ -2,7 +2,7 @@ import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
 import { ChatRow, projectChatPageFromEntries, readChat, sendChat } from '../application/chat-transcript';
-import { filterOpenBotChats, loadBotChats, startBotHomeChat } from '../application/home-catalog';
+import { filterOpenBotChats, loadBotChats, openBotHomeChat, startBotHomeChat } from '../application/home-catalog';
 import { HostConnectionService } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
 import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../application/workspace-create-service';
@@ -299,7 +299,7 @@ export class SessionStore {
     const isDirectChatTarget = Boolean(resolvedBotSession && (row.botSession || row.botId || this.extractSessionIdFromPane(row.pane)));
     const hostAlreadyReady = prevHostId === host.id && this.catalogStore.connectedIds.includes(host.id);
 
-    if (isDirectChatTarget && hostAlreadyReady) {
+    if (isDirectChatTarget && hostAlreadyReady && !row.botId) {
       this.sessionOpening = false;
       this.sessions = [optimisticTab];
       this.prepareSession(optimisticTab);
@@ -320,20 +320,29 @@ export class SessionStore {
           return false;
         }
       }
-      if (!resolvedBotSession && row.botId && this.service && this.catalogStore.currentHost?.id === host.id) {
+      if (row.botId && this.service && this.catalogStore.currentHost?.id === host.id) {
         const client = this.service.client(host.id);
-        const chats = await loadBotChats(client, row.botId);
+        const opened = await openBotHomeChat(client, row.botId);
         if (token !== this.sessionOpenToken) {
           return false;
         }
-        const openChats = filterOpenBotChats(chats);
-        const homeChat = openChats.find((c: BotChatEntry) => c.home) ?? openChats[0] ?? chats[0];
-        if (homeChat && homeChat.id) {
-          resolvedBotSession = homeChat.id;
-        } else {
-          resolvedBotSession = await startBotHomeChat(client, row.botId);
+        if (opened.sessionId) {
+          resolvedBotSession = opened.sessionId;
+        }
+        if (!resolvedBotSession) {
+          const chats = await loadBotChats(client, row.botId);
           if (token !== this.sessionOpenToken) {
             return false;
+          }
+          const openChats = filterOpenBotChats(chats);
+          const homeChat = openChats.find((c: BotChatEntry) => c.home) ?? openChats[0] ?? chats[0];
+          if (homeChat && homeChat.id) {
+            resolvedBotSession = homeChat.id;
+          } else {
+            resolvedBotSession = await startBotHomeChat(client, row.botId);
+            if (token !== this.sessionOpenToken) {
+              return false;
+            }
           }
         }
       }
@@ -342,7 +351,9 @@ export class SessionStore {
       }
       if (resolvedBotSession && this.catalogStore.currentHost?.id === host.id && (row.botSession || row.botId || this.extractSessionIdFromPane(row.pane))) {
         this.catalogStore.selectedWorkspace = row.workspace || '';
-        const paneKey = row.pane || ('chat:' + resolvedBotSession);
+        const paneKey = (row.botId && resolvedBotSession !== row.botSession)
+          ? ('chat:' + resolvedBotSession)
+          : (row.pane || ('chat:' + resolvedBotSession));
         const botTab = new SessionTab(paneKey, row.title || 'Bot', '', '', row.botAgent || row.agentType || '', resolvedBotSession, '', paneKey);
         this.sessionOpening = false;
         this.sessions = [botTab];

@@ -16,7 +16,7 @@ import {
   HomeRow,
   phoneBotSchema
 } from '../mobile/orca-mobile';
-import { readResult } from '../protocol/reply-readers';
+import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
 
 export { BotItemActivityEvent, BotItemDetailResult };
@@ -331,6 +331,38 @@ export async function readBotItemOpenAsk(
   }
   const raw = readResult(await client.request('bots.items.owner.show', params));
   return botItemOpenAskFromShow(raw);
+}
+
+export interface BotHomeChatOpenResult {
+  sessionId: string;
+  unsupported: boolean;
+}
+
+export async function openBotHomeChat(
+  client: DirectTransport,
+  botId: string
+): Promise<BotHomeChatOpenResult> {
+  const params: Record<string, Object> = { 'botId': botId };
+  try {
+    const opened = readResult(await client.request('bots.chat.open', params));
+    const sid = opened['sessionId'];
+    return {
+      sessionId: typeof sid === 'string' ? sid : '',
+      unsupported: false
+    };
+  } catch (error) {
+    const err = error instanceof RpcRefusal ? error : null;
+    const code = err?.code ?? '';
+    const msg = (error as Error)?.message ?? '';
+    const unsupported = code === 'method_not_found' ||
+      code === 'method_not_supported' ||
+      msg.includes('method_not_found') ||
+      msg.includes('method_not_supported');
+    return {
+      sessionId: '',
+      unsupported
+    };
+  }
 }
 
 export async function loadBotChats(

@@ -55,6 +55,7 @@ interface AuthMessage {
   v: number;
   transcriptHashB64: string;
   deviceToken: string;
+  clientCapabilities?: string[];
 }
 
 interface NotificationUnsubscribeParams {
@@ -507,6 +508,10 @@ export class DirectTransport implements PhysicalTransport {
     this.pendingErrorCode = null;
   }
 
+  protected shouldIncludeCapabilitiesInE2eeAuth(): boolean {
+    return true;
+  }
+
   protected async finishCapabilityAdvertisement(): Promise<void> {
     const capabilityParams: Record<string, Object> = { 'clientCapabilities': chatCapabilities };
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -529,7 +534,9 @@ export class DirectTransport implements PhysicalTransport {
           code,
           msg
         );
-        if (code === 'method_not_found' || code === 'method_not_supported') {
+        if (code === 'method_not_found' || code === 'method_not_supported' ||
+          code === 'client_capabilities_update_unsupported' ||
+          msg.includes('client_capabilities_update_unsupported')) {
           return;
         }
       } catch (error) {
@@ -548,7 +555,9 @@ export class DirectTransport implements PhysicalTransport {
           if (fatal) {
             throw error;
           }
-          if (error.code === 'method_not_found' || error.code === 'method_not_supported') {
+          if (error.code === 'method_not_found' || error.code === 'method_not_supported' ||
+            error.code === 'client_capabilities_update_unsupported' ||
+            errMsg.includes('client_capabilities_update_unsupported')) {
             return;
           }
         } else {
@@ -875,12 +884,20 @@ export class DirectTransport implements PhysicalTransport {
           return;
         }
         this.noteInboundFrame();
-        const auth: AuthMessage = {
-          type: 'e2ee_auth',
-          v: 2,
-          transcriptHashB64: this.codec.transcriptHashB64(),
-          deviceToken: this.offer!.deviceToken
-        };
+        const auth: AuthMessage = this.shouldIncludeCapabilitiesInE2eeAuth()
+          ? {
+              type: 'e2ee_auth',
+              v: 2,
+              transcriptHashB64: this.codec.transcriptHashB64(),
+              deviceToken: this.offer!.deviceToken,
+              clientCapabilities: chatCapabilities
+            }
+          : {
+              type: 'e2ee_auth',
+              v: 2,
+              transcriptHashB64: this.codec.transcriptHashB64(),
+              deviceToken: this.offer!.deviceToken
+            };
         try {
           await this.sendSealedText(JSON.stringify(auth));
         } catch (error) {
