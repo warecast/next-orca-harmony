@@ -2,6 +2,7 @@ import { bundleManager, common, WantAgent, wantAgent } from '@kit.AbilityKit';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { liveViewManager } from '@kit.LiveViewKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { t } from '../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../mobile/agent-icons';
 import { BOT_MASCOTS } from '../mobile/bot-mascots';
@@ -187,9 +188,28 @@ export class HarmonyLiveViewService implements LiveViewService {
         lastAlertKey: shouldAlert ? alertKey : (existing?.lastAlertKey ?? '')
       });
       this.supportIssue = 'none';
+      hilog.info(
+        0x0001,
+        'OrcaLiveView',
+        'upsert ok id=%{public}d phase=%{public}s seq=%{public}d hasActive=%{public}s customDisabled=%{public}s',
+        id,
+        payload.phase,
+        finalSequence,
+        String(hasActive),
+        String(this.customCardDisabled)
+      );
       return { ok: true, message: this.phaseSuccessMessage(payload.phase) };
     } catch (err) {
       const error = err as BusinessError;
+      hilog.error(
+        0x0001,
+        'OrcaLiveView',
+        'upsert failed id=%{public}d phase=%{public}s code=%{public}d msg=%{public}s',
+        id,
+        payload.phase,
+        error.code ?? -1,
+        error.message ?? String(err)
+      );
       this.recordSupportError(error.code);
       return {
         ok: false,
@@ -321,6 +341,8 @@ export class HarmonyLiveViewService implements LiveViewService {
       await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(liveView));
     } catch (startErr) {
       const code = (startErr as BusinessError).code;
+      hilog.warn(0x0001, 'OrcaLiveView', 'startLiveView err id=%{public}d code=%{public}d msg=%{public}s',
+        id, code ?? -1, (startErr as BusinessError).message ?? '');
       if (code === ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND && !this.customCardDisabled) {
         this.customCardDisabled = true;
         const fallbackPayload = this.buildLiveViewPayload(id, sequence, payload, clickAction, icon, isMute);

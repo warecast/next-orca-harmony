@@ -78,6 +78,32 @@ export struct NotificationSettings {
       });
   }
 
+  private async triggerTestLiveView(): Promise<void> {
+    if (!this.store.kits) {
+      return;
+    }
+    const isZh = this.store.language.startsWith('zh');
+    const result = await this.store.kits.liveView.upsertAgentStatus({
+      liveViewId: 402601,
+      hostId: 'test',
+      hostName: 'Test',
+      worktreeId: 'test',
+      paneKey: 'test',
+      agentName: 'Orca',
+      agentType: 'claude',
+      title: isZh ? '实况窗测试' : 'Live View Test',
+      statusText: t('platform.state.liveViewInProgress'),
+      phase: 'running',
+      startedAtMs: Date.now(),
+      sound: false
+    });
+    await this.refreshSupportState();
+    const msg = result.ok
+      ? `OK: ${result.message}`
+      : `ERR ${result.code ?? -1}: ${result.message}`;
+    showToastMessage(msg, 3500, this.getUIContext());
+  }
+
   build() {
     Column({ space: 0 }) {
       PageHeaderBar({
@@ -261,6 +287,26 @@ export struct NotificationSettings {
                     leadingSymbolColor: $r('app.color.orca_question'),
                     grouped: true,
                     onTap: () => this.openSystemNotificationSettings()
+                  })
+                }
+
+                if (this.store.liveViewEnabled) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                  SettingsRowItem({
+                    title: this.store.language.startsWith('zh') ? '发送测试实况窗' : 'Send Test Live View',
+                    subtitle: this.store.language.startsWith('zh')
+                      ? '立即测试系统实况窗权限并显示返回码'
+                      : 'Trigger a test Live View and display the result code',
+                    leadingSymbol: $r('sys.symbol.play_circle'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => {
+                      void this.triggerTestLiveView();
+                    }
                   })
                 }
               }
