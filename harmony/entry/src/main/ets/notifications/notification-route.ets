@@ -2,6 +2,7 @@ export interface NotificationRoute {
   hostId: string;
   worktreeId: string;
   paneKey: string;
+  botId?: string;
 }
 
 class NotificationRouteStore {

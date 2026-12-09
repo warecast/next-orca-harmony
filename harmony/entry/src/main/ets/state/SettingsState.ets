@@ -19,6 +19,7 @@ import { AppRouteCommand } from '../navigation/Routes';
 import { normalizeUiLanguagePreference } from '../persistence/settings-store';
 import {
   AppSettings,
+  LiveViewSupportIssue,
   SystemKitsFacade,
   TerminalCustomKey,
   ThemePreference,
@@ -72,6 +73,7 @@ export class SettingsState {
   @Trace notifySuppressWhileViewing: boolean = DEFAULT_NOTIFICATION_DELIVERY.suppressWhileViewing;
   @Trace liveViewEnabled: boolean = true;
   @Trace liveViewSupported: boolean = false;
+  @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
   @Trace onboardingCompleted: boolean = false;
   @Trace demoModeEnabled: boolean = false;
   @Trace demoSessionFilter: string = '';
@@ -144,10 +146,7 @@ export class SettingsState {
     }
 
     if (kits) {
-      void kits.liveView.isSupported().then((supported: boolean) => {
-        this.liveViewSupported = supported;
-        this.bridge.notify();
-      }).catch(() => {});
+      void this.refreshLiveViewSupport();
     }
 
     this.applyTheme();
@@ -302,9 +301,31 @@ export class SettingsState {
     this.bridge.notify();
   }
 
+  async refreshLiveViewSupport(): Promise<boolean> {
+    if (!this.kits) {
+      return false;
+    }
+    try {
+      const supported = await this.kits.liveView.isSupported();
+      const issue = this.kits.liveView.getSupportIssue();
+      const changed = supported !== this.liveViewSupported || issue !== this.liveViewSupportIssue;
+      this.liveViewSupported = supported;
+      this.liveViewSupportIssue = issue;
+      if (changed) {
+        this.bridge.notify();
+      }
+      return supported;
+    } catch {
+      return this.liveViewSupported;
+    }
+  }
+
   setLiveViewEnabled(enabled: boolean): void {
     this.liveViewEnabled = enabled;
     void this.kits?.settings.patch({ liveViewEnabled: enabled });
+    if (enabled) {
+      void this.refreshLiveViewSupport();
+    }
     this.onLiveViewChanged();
     this.bridge.notify();
   }

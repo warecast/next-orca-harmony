@@ -1,6 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { AppStore, connectionStateLabel } from '../state/AppStore';
+import {
+  getWindowStorageString,
+  setWindowStorageString,
+  WINDOW_STORAGE_KEYS
+} from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
 import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
@@ -66,6 +71,9 @@ struct Index {
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
   @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
   @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
+  @StorageProp(WINDOW_STORAGE_KEYS.PENDING_TAB) @Watch('onPendingTabChange') private pendingTab: string = '';
+
+  private storeInitialized: boolean = false;
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -214,16 +222,41 @@ struct Index {
     };
 
     void this.store.init(context, systemKits).then(() => {
+      this.storeInitialized = true;
       this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0;
       this.activeTab = this.store.activeTab;
       this.lastActiveTab = this.store.activeTab;
       this.deviceSidebarOpen = this.store.deviceSidebarOpen;
       this.ensureSplitDetailRoot();
+      this.consumePendingTab();
       this.homeRev = this.store.homeRev;
       this.chatRev = this.store.chatRev;
       this.hostRev = this.store.hostRev;
       this.rev = this.store.rev;
     });
+  }
+
+  private onPendingTabChange(): void {
+    if (!this.storeInitialized) {
+      return;
+    }
+    this.consumePendingTab();
+  }
+
+  private consumePendingTab(): void {
+    const raw = (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB) || this.pendingTab || '').trim().toLowerCase();
+    if (!raw) {
+      return;
+    }
+    setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB, '');
+    const tabIndex = raw === 'bots' ? 1 : (raw === 'agents' ? 2 : (raw === 'feed' ? 0 : -1));
+    if (tabIndex < 0) {
+      return;
+    }
+    this.nav.clearToHome(false);
+    this.store.setActiveTab(tabIndex);
+    this.activeTab = this.store.activeTab;
+    this.lastActiveTab = this.store.activeTab;
   }
 
   private dispatchRouteCommand(command: AppRouteCommand): void {

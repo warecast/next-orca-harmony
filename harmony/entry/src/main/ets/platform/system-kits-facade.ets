@@ -196,6 +196,7 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
     this.dictation.setContext(context);
     this.share.setContext(context);
     this.pdf.setContext(context);
+    this.liveView.setContext(context);
     this.settings.init(context);
 
     const loaded = await this.settings.load();

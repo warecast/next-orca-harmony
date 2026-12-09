@@ -238,6 +238,7 @@ export interface AppLinkingService {
 // LiveViewKit (liveViewManager agent status / approval)
 // ---------------------------------------------------------------------------
 export type LiveViewPhase = 'running' | 'approval' | 'completed' | 'error';
+export type LiveViewSupportIssue = 'none' | 'system-disabled' | 'no-entitlement';
 
 export interface LiveViewAgentPayload {
   liveViewId?: number;
@@ -246,15 +247,24 @@ export interface LiveViewAgentPayload {
   worktreeId: string;
   paneKey: string;
   agentName: string;
+  agentType?: string;
+  botId?: string;
+  botMascot?: string;
+  isBot?: boolean;
   title: string;
   statusText: string;
   phase: LiveViewPhase;
+  progress?: number;
+  startedAtMs?: number;
+  sound?: boolean;
 }
 
 export interface LiveViewService {
   isSupported(): Promise<boolean>;
+  getSupportIssue(): LiveViewSupportIssue;
   upsertAgentStatus(payload: LiveViewAgentPayload): Promise<KitOperationResult>;
   stopAgentStatus(liveViewId?: number): Promise<KitOperationResult>;
+  stopAll(): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
