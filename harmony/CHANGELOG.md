@@ -9,11 +9,17 @@
 
 - 新增反馈与日志收集：在「反馈与诊断」页面接入系统 Hilog、HiAppEvent 崩溃/卡死订阅与未捕获 ArkTS 异常记录，支持一键导出并分享脱敏 `.log` 诊断包、直达 GitHub 问题反馈及清理本地日志。
 - 新增版本更新说明管线：建立 `harmony/CHANGELOG.md` 规范，自动同步到 GitHub Release、AGC 邀请测试「新版特性」及应用内「关于」页的「本版更新说明」。
+- 优化通知与实况窗文本：自动剥离 Markdown 格式字符并收敛折叠/展开内容长度（展开最多 4 行 / 160 字），确保通知简洁易读。
+- 修复 BOT / 智能体图标：支持更多 Agent 别名与大小写归一化匹配，并将缺省“通讯录”图标（`person_2`）替换为鸿蒙官方 AI 对话图标（`AI_message`）。
+- 适配手机与折叠屏（一多布局）：按 `sm`/`md`/`lg` 断点分级页头字号与卡片密度，放宽窄屏底部悬浮导航宽度，修正折叠屏 `md` 分栏最小宽度冲突，并在横向紧凑窗口下自动折叠会话副标题。
 
 ### English Release Notes
 
 - Feedback & diagnostic logging: integrated Hilog, HiAppEvent crash/freeze watchers, and ArkTS unhandled-error capture with redacted `.log` bundle export/share, pre-filled GitHub feedback, and local log cleanup under Feedback & Diagnostics.
 - Structured release notes pipeline: introduced `harmony/CHANGELOG.md`, automatically feeding GitHub Releases, AGC App Test `newFeatures`, and the in-app About page's What's New card.
+- Notification text cleanup: stripped raw Markdown syntax and capped notification summary & expanded body length (max 4 lines / 160 chars), plus Live View text sanitization.
+- BOT / Agent icon fixes: expanded `resolveAgentIcon` alias/case matching and replaced the contacts-like `person_2` fallback symbol with HarmonyOS's `AI_message` icon.
+- Multi-device adaptation: tuned responsive `sm`/`md`/`lg` header typography, card density, phone floating tab width, `md` split-pane thresholds, and compact-height session headers.
 
 ## [0.1.3] - 2026-12-10
 

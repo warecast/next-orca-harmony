@@ -45,7 +45,15 @@ export const AGENT_ICONS: Record<string, Resource> = {
   'dsb': $r('app.media.agent_dsh'),
   'deepseek': $r('app.media.agent_dsh'),
   'opencode-go': $r('app.media.agent_opencode'),
-  'minimax': $r('app.media.agent_minimax')
+  'minimax': $r('app.media.agent_minimax'),
+  'claude-code': $r('app.media.agent_claude'),
+  'claudecode': $r('app.media.agent_claude'),
+  'codex-cli': $r('app.media.agent_codex'),
+  'openai': $r('app.media.agent_codex'),
+  'gemini-cli': $r('app.media.agent_gemini'),
+  'opencode-cli': $r('app.media.agent_opencode'),
+  'github-copilot': $r('app.media.agent_copilot'),
+  'cursor-agent': $r('app.media.agent_cursor')
 };
 
 export function resolveAgentIcon(agentOrProvider: string): Resource | undefined {
@@ -62,6 +70,10 @@ export function resolveAgentIcon(agentOrProvider: string): Resource | undefined 
   if (byNormalized) {
     return byNormalized;
   }
-  const stripped = normalized.replace(/\d+$/, '');
-  return AGENT_ICONS[stripped];
+  const strippedDigits = normalized.replace(/\d+$/, '');
+  if (AGENT_ICONS[strippedDigits]) {
+    return AGENT_ICONS[strippedDigits];
+  }
+  const strippedSuffix = strippedDigits.replace(/-(cli|code|agent)$/, '');
+  return AGENT_ICONS[strippedSuffix];
 }

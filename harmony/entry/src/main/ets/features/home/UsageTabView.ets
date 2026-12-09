@@ -28,7 +28,9 @@ import {
   OrcaTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
-  horizontalInset
+  horizontalInset,
+  responsiveCardPadding,
+  responsiveSectionGap
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 
@@ -238,7 +240,7 @@ export struct UsageTabView {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: 160 })
+              .constraintSize({ maxWidth: this.breakpoint === 'sm' ? 124 : 160 })
             SymbolGlyph($r('sys.symbol.chevron_down'))
               .fontSize(OrcaIconSize.XS)
               .fontColor([$r('app.color.orca_muted')])
@@ -263,7 +265,7 @@ export struct UsageTabView {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: 180 })
+              .constraintSize({ maxWidth: this.breakpoint === 'sm' ? 124 : 180 })
           }
           .height(34)
           .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
@@ -647,7 +649,12 @@ export struct UsageTabView {
       }
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
+    .padding({
+      left: responsiveCardPadding(this.breakpoint),
+      right: responsiveCardPadding(this.breakpoint),
+      top: this.breakpoint === 'sm' ? OrcaSpacing.MD : 14,
+      bottom: this.breakpoint === 'sm' ? OrcaSpacing.MD : 14
+    })
   }
 
   @Builder
@@ -746,7 +753,7 @@ export struct UsageTabView {
       Refresh({ refreshing: $$this.refreshing }) {
         Scroll() {
           Column() {
-            Column({ space: OrcaSpacing.MD }) {
+            Column({ space: responsiveSectionGap(this.breakpoint) }) {
               if (this.hosts.length > 0) {
                 this.controlBar()
               }

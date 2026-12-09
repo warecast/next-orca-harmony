@@ -37,7 +37,8 @@ import {
   OrcaTouch,
   contentMaxWidth,
   floatingTabBottomClearance,
-  horizontalInset
+  horizontalInset,
+  responsiveSectionGap
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
@@ -334,7 +335,7 @@ export struct MeTabView {
       Refresh({ refreshing: $$this.refreshing }) {
         Scroll() {
           Column() {
-            Column({ space: OrcaSpacing.LG }) {
+            Column({ space: responsiveSectionGap(this.breakpoint) }) {
               this.deviceOverviewCard()
 
               // Workspaces grouped card

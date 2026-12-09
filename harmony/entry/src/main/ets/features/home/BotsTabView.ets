@@ -301,6 +301,7 @@ export struct BotsTabView {
                             embedded: true,
                             dimmed: !group.connected,
                             isSelected: this.isBotRowSelected(row),
+                            breakpoint: this.breakpoint,
                             onSelect: () => this.openBotRow(row)
                           })
                             .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())

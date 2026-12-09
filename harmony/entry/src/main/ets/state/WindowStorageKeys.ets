@@ -7,6 +7,7 @@ export class WINDOW_STORAGE_KEYS {
   static readonly CUTOUT_RIGHT_VP: string = 'cutoutRightVp';
   static readonly WINDOW_WIDTH_VP: string = 'windowWidthVp';
   static readonly WINDOW_HEIGHT_VP: string = 'windowHeightVp';
+  static readonly WINDOW_HEIGHT_COMPACT: string = 'windowHeightCompact';
   static readonly WINDOW_BREAKPOINT: string = 'windowBreakpoint';
   static readonly IS_FOLDABLE: string = 'isFoldable';
   static readonly FOLD_STATUS: string = 'foldStatus';

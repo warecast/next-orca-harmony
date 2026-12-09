@@ -1,6 +1,6 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -38,6 +38,7 @@ export struct SessionHeaderBar {
   @Prop menuEnabled: boolean = true;
 
   @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
+  @StorageProp('windowHeightCompact') private heightCompact: boolean = false;
   @State private backBounceTrigger: number = 0;
 
   onBackTap: () => void = () => {};
@@ -238,8 +239,8 @@ export struct SessionHeaderBar {
           avatarText: this.activeBot.avatarText ?? '',
           avatarSize: 28
         })
-      } else if (this.agentId && AGENT_ICONS[this.agentId]) {
-        Image(AGENT_ICONS[this.agentId])
+      } else if (this.agentId && resolveAgentIcon(this.agentId) !== undefined) {
+        Image(resolveAgentIcon(this.agentId) as Resource)
           .width(OrcaIconSize.LG)
           .height(OrcaIconSize.LG)
           .accessibilityText(this.agentId)
@@ -252,23 +253,25 @@ export struct SessionHeaderBar {
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        Row({ space: 5 }) {
-          if (this.liveState === 'working' || this.liveState === 'monitoring' || this.liveState === 'needs_you') {
-            OrcaActivityGlyph({
-              state: this.liveState,
-              glyphSize: 11
-            })
+        if (!this.heightCompact) {
+          Row({ space: 5 }) {
+            if (this.liveState === 'working' || this.liveState === 'monitoring' || this.liveState === 'needs_you') {
+              OrcaActivityGlyph({
+                state: this.liveState,
+                glyphSize: 11
+              })
+            }
+            Text(this.subtitle)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
           }
-          Text(this.subtitle)
-            .fontSize($r('app.float.orca_badge_size'))
-            .fontColor($r('app.color.orca_muted'))
-            .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -448,7 +451,7 @@ export struct SessionHeaderBar {
       }
     }
     .width('100%')
-    .height(56 + this.statusBarHeightVp)
+    .height((this.heightCompact ? 46 : 56) + this.statusBarHeightVp)
     .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: this.statusBarHeightVp })
     .backgroundColor(this.chatMode ? $r('app.color.orca_chat_canvas') : $r('app.color.orca_background'))
     .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })

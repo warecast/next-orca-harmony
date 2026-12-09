@@ -298,6 +298,7 @@ export struct DevicesTabView {
                       embedded: false,
                       showCopyAction: true,
                       useLongPressActionSheet: false,
+                      breakpoint: this.breakpoint,
                       onOpenNetwork: () => this.openNetworkSettings(host),
                       onReconnect: () => void this.reconnectDevice(host),
                       onDisconnect: () => this.disconnectDevice(host),

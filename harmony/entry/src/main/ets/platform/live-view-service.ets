@@ -4,8 +4,9 @@ import { image } from '@kit.ImageKit';
 import { liveViewManager } from '@kit.LiveViewKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { t } from '../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../mobile/agent-icons';
+import { resolveAgentIcon } from '../mobile/agent-icons';
 import { BOT_MASCOTS } from '../mobile/bot-mascots';
+import { stripMarkdownForNotification } from '../notifications/notification-text-formatter';
 import {
   KitOperationResult,
   LiveViewAgentPayload,
@@ -708,9 +709,10 @@ export class HarmonyLiveViewService implements LiveViewService {
       }
     } else {
       const normalizedAgent = (payload.agentType || payload.agentName || '').trim().toLowerCase();
-      if (normalizedAgent && AGENT_ICONS[normalizedAgent]) {
+      const agentResource = resolveAgentIcon(normalizedAgent);
+      if (agentResource) {
         cacheKey = `agent:${normalizedAgent}:${iconSizePx}`;
-        resource = AGENT_ICONS[normalizedAgent];
+        resource = agentResource;
       } else {
         cacheKey = `agent:default:${iconSizePx}`;
         resource = $r('app.media.orca_chat');
@@ -779,9 +781,12 @@ export class HarmonyLiveViewService implements LiveViewService {
   }
 
   private sanitizeText(raw: string | undefined, fallback: string, maxLen: number): string {
-    const trimmed = (raw || '').trim();
+    const trimmed = stripMarkdownForNotification(raw || '').replace(/\s+/g, ' ').trim();
     const value = trimmed.length > 0 ? trimmed : fallback;
-    return value.slice(0, maxLen);
+    if (value.length <= maxLen) {
+      return value;
+    }
+    return `${value.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
   }
 
   private accentColorFor(phase: LiveViewPhase): string {

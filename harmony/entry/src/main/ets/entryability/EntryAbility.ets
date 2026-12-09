@@ -77,6 +77,7 @@ export default class EntryAbility extends UIAbility {
     const heightVp = this.pxToVp(this.mainWin, size.height);
     setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
     setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
+    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_COMPACT, heightVp > 0 && heightVp < 500);
     setWindowBreakpointStorage(computeBreakpoint(widthVp));
     this.syncKeyboardAvoidMode(this.mainWin);
   };
@@ -289,6 +290,7 @@ export default class EntryAbility extends UIAbility {
       if (widthVp > 0) {
         setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
         setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
+        setWindowStorageBoolean(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_COMPACT, heightVp > 0 && heightVp < 500);
         setWindowBreakpointStorage(computeBreakpoint(widthVp));
       }
     } catch {

@@ -16,6 +16,8 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  responsivePageTitleLine,
+  responsivePageTitleSize,
   safeBottomInset
 } from './OrcaTheme';
 
@@ -555,8 +557,8 @@ export struct OrcaSearchHeader {
 
         if (this.title) {
           Text(this.title)
-            .fontSize(OrcaTypography.PAGE_TITLE)
-            .lineHeight(OrcaTypography.PAGE_TITLE_LINE)
+            .fontSize(responsivePageTitleSize(this.breakpoint))
+            .lineHeight(responsivePageTitleLine(this.breakpoint))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)

@@ -205,13 +205,21 @@ for (const [id, file] of Object.entries(MOBILE_AGENT_ICON_ASSETS)) {
 agentMap.deepseek = agentMap.dsb = agentMap.dsh
 agentMap['opencode-go'] = agentMap.opencode
 agentMap.minimax = 'agent_minimax'
+agentMap['claude-code'] = agentMap.claude
+agentMap.claudecode = agentMap.claude
+agentMap['codex-cli'] = agentMap.codex
+agentMap.openai = agentMap.codex
+agentMap['gemini-cli'] = agentMap.gemini
+agentMap['opencode-cli'] = agentMap.opencode
+agentMap['github-copilot'] = agentMap.copilot
+agentMap['cursor-agent'] = agentMap.cursor
 write(
   resolve(main, 'ets/mobile/agent-icons.ets'),
   `export const AGENT_ICONS: Record<string, Resource> = {\n${Object.entries(agentMap)
     .map(([id, name]) => `  '${id}': $r('app.media.${name}')`)
     .join(
       ',\n'
-    )}\n};\n\nexport function resolveAgentIcon(agentOrProvider: string): Resource | undefined {\n  const raw = agentOrProvider.trim().toLowerCase();\n  if (!raw) {\n    return undefined;\n  }\n  const direct = AGENT_ICONS[raw];\n  if (direct) {\n    return direct;\n  }\n  const normalized = raw.replace(/[\\s_]+/g, '-');\n  const byNormalized = AGENT_ICONS[normalized];\n  if (byNormalized) {\n    return byNormalized;\n  }\n  const stripped = normalized.replace(/\\d+$/, '');\n  return AGENT_ICONS[stripped];\n}\n`
+    )}\n};\n\nexport function resolveAgentIcon(agentOrProvider: string): Resource | undefined {\n  const raw = agentOrProvider.trim().toLowerCase();\n  if (!raw) {\n    return undefined;\n  }\n  const direct = AGENT_ICONS[raw];\n  if (direct) {\n    return direct;\n  }\n  const normalized = raw.replace(/[\\s_]+/g, '-');\n  const byNormalized = AGENT_ICONS[normalized];\n  if (byNormalized) {\n    return byNormalized;\n  }\n  const strippedDigits = normalized.replace(/\\d+$/, '');\n  if (AGENT_ICONS[strippedDigits]) {\n    return AGENT_ICONS[strippedDigits];\n  }\n  const strippedSuffix = strippedDigits.replace(/-(cli|code|agent)$/, '');\n  return AGENT_ICONS[strippedSuffix];\n}\n`
 )
 for (const [dir, scheme] of [
   ['base', 'light'],
