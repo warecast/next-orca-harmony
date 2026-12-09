@@ -9,33 +9,34 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
+  <a href="https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw"><img src="https://img.shields.io/badge/App%20Test-v0.1.2%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.2 已开放" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
 </p>
 
 ## 当前分发状态
 
-- **App Test（华为「应用尝鲜」/ AGC 邀请测试）**：**测试应用已通过审核，即将开放 App Test 邀请测试**。
-- **当前可用安装路径**：邀请测试链接正式开放前，可直接下载 GitHub Releases 预编译 `.hap` 后通过电脑自签名安装，或使用 DevEco Studio 从源码编译签名运行。
+- **App Test（华为「应用尝鲜」/ 邀请测试）**：**已通过审核并开放测试（v0.1.2）**，邀请链接：[`https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw`](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw)。
+- **其他安装路径**：也可以在 GitHub Releases 下载 `.hap` 自行重签名安装，或使用 DevEco Studio 从源码编译安装。
 
 ---
 
 ## 核心功能
 
-客户端作为桌面端 Orca 的移动控制终端，目前已覆盖以下核心能力：
+作为桌面端 Orca 的鸿蒙伴侣客户端，主要提供以下能力：
 
-- **HarmonyOS 实况窗（Live View）**：实时呈现活跃智能体进度与待审批状态。
-- **统一动态流（Unified Feed）**：将 **Bots 与智能体动态**整合至统一实时 Feed，集中查看运行状态、事件等待与待处理审批。
-- **Bots 与智能体统一列表体验**：Bots 与智能体采用一致的三层行布局与元信息展示，支持 Bot 任务调度、AI Agent 对话、Rich Composer（`@` 引用工作区文件/技能/指令与语音听写）、审批交互、终端会话控制及 MCP/内置浏览器管理。
-- **多设备连接与全新「我的」页面**：支持局域网（LAN）直连、内置 `liborca_tsnet.so`（Tailscale）、Orca Relay 多通道自动切换与连接诊断；全新设计的 **「我的（Me）」** 标签页配备独立二级 **「设备详情（Device Details）」** 页面，清晰管理已配对主机与连接状态。
-- **工作区与文件浏览**：支持工作区搜索/筛选、新建工作区与文件夹工作区、目录浏览、文件内容预览/复制/分享，以及基础源码管理（Source Control）与桌面任务列表。
-- **统一 HarmonyOS 排版与多端适配**：建立统一的 HarmonyOS 字体排版规范（Typography System），适配手机、折叠屏与平板双栏布局，支持生物识别锁保护、深浅色主题与中/英文切换。
+- **通知与实况窗**：支持本地通知提醒与快捷回复；在已加入 AGC 调测白名单的设备或正式上架后，支持通过系统实况窗跟踪运行中的任务与待审批状态。
+- **统一动态**：集中查看所有主机上的 Bots 与 AI 智能体动态，优先呈现待确认审批、未读更新和正在运行中的任务。
+- **用量统计**：支持查看各配对主机的账号配额使用情况、重置倒计时、预付费余额与使用统计。
+- **智能体对话、审批与终端**：支持查看和参与 Bots / AI 会话、文件/技能引用、语音听写输入、审批与问答交互、远程终端操作以及基础 Git 状态查看。
+- **工作区与文件管理**：在 **我的 → 工作区** 中管理所有工作区（搜索、筛选、新建与归档），并支持目录浏览、Markdown 与代码文件预览。
+- **多通道远程连接与多端适配**：支持局域网直连、内置 `liborca_tsnet.so`（Tailscale）与 Orca Relay 自动切换，适配手机、折叠屏与平板布局，支持指纹/面容锁与深浅色主题切换。
 
 ---
 
 ## 应用截图
 
-以下均为 HarmonyOS 6.0 真机实拍（开启内置演示模式脱敏）：
+以下均为 HarmonyOS 6.0 真机实拍（已开启内置演示模式脱敏）：
 
 |                     智能体会话列表                      |                        工作区管理                         |
 | :-----------------------------------------------------: | :-------------------------------------------------------: |
@@ -45,29 +46,27 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 ---
 
-## 功能取舍与已知限制
+## 使用说明与已知限制
 
-为确保个人开源版本顺利在真机运行并降低社区自签门槛，当前版本在功能与工程上做了以下显式取舍：
+为保证社区自签可用性与真机稳定运行，当前版本存在以下限制：
 
 1. **分发方式与签名差异**  
-   HarmonyOS NEXT 要求安装包经过证书签名。测试应用现已通过审核并**即将开放 AGC App Test 邀请测试**；在公开邀请链接放出前，社区用户仍可使用电脑端一键重签名工具或 DevEco Studio 个人签名安装（未实名账号调试证书有效期约 **14 天**，实名个人华为账号约 **180 天 ~ 1 年**，过期后重新签名覆盖安装即可保留数据）。
-2. **后台离线推送与系统实况窗（Live View）**
-   - **App Test 签名分发包**：支持系统实况窗展示运行中的智能体状态。
-   - **社区自签名分发包**：未包含 AGC 实况窗与 Push Kit 系统级托管权限，应用被系统彻底冻结或杀进程后不支持离线推送唤醒，运行中状态更新会自动降级为**应用内实时状态条与本地通知**。
-3. **API 20–22 与 API 23+ 视觉特效降级**  
-   工程已将最低兼容版本下调至 `6.0.0(20)`（API 20）：在 API 23+ 设备上启用原生沉浸式浮动底栏（`HdsTabs` + `hdsMaterial`），在 API 20–22 设备上自动降级为标准材质模糊底栏，功能与导航行为保持一致。
-4. **仅限桌面端伴侣架构（无本地代理运行时）**  
-   所有代码执行、AI Agent 运行与终端环境均托管在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或仓库服务端。
-5. **仅申请普通权限（无受限 ACL 权限）**  
-   [module.json5](./harmony/entry/src/main/module.json5) 仅声明网络、振动、生物识别、手势、麦克风等常规权限，**未申请受限 ACL 权限**，以保证社区用户使用个人普通华为账号即可顺利自签名安装。
-6. **桌面端协议版本兼容回退**  
-   部分较新功能（例如 Bot Items 与多线程对话列表）依赖桌面端 Orca 对应版本协议支持；若连接的桌面端版本不支持，客户端会自动给出明确提示并隐藏对应入口。
+   HarmonyOS NEXT 要求安装包经过证书签名。通过 [**App Test 邀请测试**](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw) 可直接在华为应用市场下载安装；如果使用 GitHub Releases 未签名 `.hap` 自行重签名安装，个人账号调试证书存在有效期限制（未实名约 **14 天**，实名约 **180 天 ~ 1 年**，过期后重新签名覆盖安装即可保留数据）。
+2. **实况窗与后台保活**
+   - **实况窗权限说明**：华为仅向已在应用市场**正式上架**的应用开放全量实况窗权限。在 App Test 测试与社区自签阶段，仅被添加到 AGC **调测设备管理**（Push Token 白名单）的设备可触发系统实况窗；其余设备会自动回退为本地通知（支持快捷回复）与应用内实时状态提示。
+   - **后台保活**：未开通系统级 Push 权限前，应用被系统彻底清理后无法离线唤醒。
+3. **仅限桌面端伴侣架构**  
+   所有代码执行、AI 智能体与终端会话均运行在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或本地模型运行时。
+4. **仅申请常规权限**  
+   [module.json5](./harmony/entry/src/main/module.json5) 仅申请网络、振动、生物识别、手势、麦克风等常规权限，未申请受限权限，社区用户使用普通个人华为账号即可完成自签名安装。
+5. **桌面端版本兼容**  
+   部分较新交互能力依赖桌面端 Orca 对应版本的协议支持；若桌面端版本较旧，客户端会自动提示或隐藏对应入口。
 
 ---
 
 ## 支持设备与系统要求
 
-- **系统版本**：HarmonyOS `6.0.0(20)`（API 20）及以上（基于 API 26 SDK 编译，已做 API 20–22 降级兼容）
+- **系统版本**：HarmonyOS `6.0.0(20)`（API 20）及以上
 - **设备类型**：手机（Phone）、平板 / 折叠屏（Tablet），`arm64-v8a`
 - **包名（Bundle Name）**：`io.github.warecast.nextorca`
 
@@ -75,54 +74,47 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 ## 安装方式
 
-### 方式一：华为「应用尝鲜」/ AGC 邀请测试（已通过审核，即将开放）
+### 方式一：华为「应用尝鲜」/ AGC 邀请测试（推荐，已开放）
 
-> **状态**：**测试应用已通过审核，即将开放 App Test 邀请测试**。
+> **状态**：**v0.1.2 已通过审核并开放测试**  
+> **邀请测试链接**：[`https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw`](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw)
 
-邀请链接开放后，可直接点击邀请链接通过华为应用市场安装更新。
+1. 在鸿蒙手机 / 平板 **自带系统浏览器** 中打开上方邀请测试链接。
+2. 点击 **开始测试（Start test）** 后通过华为应用市场下载安装。
 
-### 方式二：下载 GitHub Releases 预编译 `.hap` + 一键重签名安装（立即可用）
+### 方式二：下载 GitHub Releases 预编译 `.hap` + 一键重签名安装（备选）
 
-Release 中的 `entry-default-unsigned.hap` 已内置 `liborca_tsnet.so` 与前端资源，**无需配置 Go / NDK / DevEco Studio 编译环境**。
+Release 中的 `entry-default-unsigned.hap` 已内置原生库与前端资源，**无需配置 Go / NDK / DevEco Studio 编译环境**。
 
 1. 前往本仓库 [Releases](https://github.com/warecast/next-orca-harmony/releases) 下载最新的 `entry-default-unsigned.hap`。
-2. 在鸿蒙手机 / 平板上开启 **开发者模式** 与 **USB 调试 / 无线调试**（`设置 → 系统 → 开发者选项`）。
-3. 在电脑上使用社区开源的鸿蒙一键签名安装工具（如 `auto-installer` 或 `HapSign`），登录你的**个人华为账号**（建议已完成实名认证），连接设备后选择下载的 `.hap` 一键重签名并安装。
+2. 在鸿蒙设备上开启 **开发者模式** 与 **USB 调试 / 无线调试**（`设置 → 系统 → 开发者选项`）。
+3. 在电脑上使用开源重签名工具（如 `auto-installer` 或 `HapSign`）登录个人华为账号，选择下载的 `.hap` 重签名并安装。
 
 ### 方式三：开发者从源码构建
 
-若你希望自行修改代码或核验源码构建：
-
-1. **安装根目录前端依赖**（构建时会通过 `harmony/mobile-adapter/generate.mjs` 打包 `mobile/` 与 `src/shared/` 资源）：
+1. **安装依赖**：
    ```bash
    pnpm install
    ```
-2. **（可选）交叉编译嵌入式 Tailscale 原生库 `liborca_tsnet.so`**：
-   - 需要 **Go 1.27+** 与 **DevEco Studio OHOS NDK**：
+2. **（可选）交叉编译 `liborca_tsnet.so`**（需要 Go 1.27+ 与 DevEco OHOS NDK）：
    ```bash
    ./harmony/tailscale-go/build_ohos.sh
    ```
-3. **构建未签名 `.hap` 或 `.app`**：
-   - 方式 A：使用 **DevEco Studio**（26.0.1+）打开 `harmony/` 目录，配置你自己的自动签名后直接 Run 到真机。
-   - 方式 B：命令行构建未签名产物：
+3. **编译运行 / 打包**：
+   - 方式 A：使用 **DevEco Studio** 打开 `harmony/` 目录，配置个人签名后运行到真机。
+   - 方式 B：使用根目录脚本构建与安装：
      ```bash
-     export DEVECO_SDK_HOME=/Applications/DevEco-Studio.app/Contents/sdk
-     export JAVA_HOME=/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home
-     export PATH="$JAVA_HOME/bin:/Applications/DevEco-Studio.app/Contents/tools/node/bin:/Applications/DevEco-Studio.app/Contents/tools/hvigor/bin:$PATH"
-     cd harmony
-     hvigorw assembleApp --mode project -p product=default -p buildMode=release --no-daemon
+     pnpm harmony:dev -- --build-only   # 构建 Debug HAP
+     pnpm harmony:dev                  # 构建并安装启动到已连接设备
      ```
-     产物路径：
-     - `harmony/entry/build/default/outputs/default/entry-default-unsigned.hap`
-     - `harmony/build/outputs/default/harmony-default-unsigned.app`
 
 ---
 
 ## 赞助支持 / Sponsor
 
-PodPilot 是一项由个人在业余时间持续维护的开源社区项目。如果它帮助你更顺手地在鸿蒙设备上随时掌控 Orca 智能体与工作区，欢迎请作者喝杯咖啡（更多说明见 [SPONSOR.md](./SPONSOR.md)）：
+PodPilot 是一项由个人在业余时间持续维护的开源社区项目。如果它对你有帮助，欢迎请作者喝杯咖啡（详情见 [SPONSOR.md](./SPONSOR.md)）：
 
-- **爱发电（推荐，支持微信 / 支付宝）**：<https://afdian.com/a/floyd4900>
+- **爱发电（支持微信 / 支付宝）**：<https://afdian.com/a/floyd4900>
 - **微信赞赏码**：
 
 <p align="left">
@@ -130,8 +122,6 @@ PodPilot 是一项由个人在业余时间持续维护的开源社区项目。�
 </p>
 
 > **声明**：以上渠道均为**纯自愿打赏**，不对应任何付费功能解锁、商业授权或技术支持 SLA，且不支持退款。
-
-你的 Star、Issue 反馈、PR 贡献或赞助，都是这个项目持续前进的动力。
 
 ---
 
