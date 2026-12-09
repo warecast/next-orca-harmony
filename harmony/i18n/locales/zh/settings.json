@@ -9,8 +9,8 @@
         "tailscaleConnected": "已连接",
         "tailscaleNotConnected": "未连接",
         "tailscaleSubtitle": "登录一次即可连接 Tailnet 中的所有设备",
-        "notificationsTitle": "通知与实况窗",
-        "notificationsSubtitle": "推送提醒、Live View 实况胶囊与系统通知",
+        "notificationsTitle": "通知提醒",
+        "notificationsSubtitle": "本地通知提醒、投递规则与系统通知",
         "on": "已开启",
         "off": "已关闭",
         "securityTitle": "安全与生物识别",
@@ -18,7 +18,7 @@
         "demoModeTitle": "演示模式",
         "demoModeSubtitle": "隐藏设备名称与 IP、过滤隐私会话，便于截屏演示",
         "diagnosticsTitle": "连接诊断",
-        "diagnosticsSubtitle": "查看连接状态、协议版本并导出报告"
+        "diagnosticsSubtitle": "查看连接状态、实况窗测试并导出报告"
       },
       "appearance": {
         "displayAndLanguage": "显示与语言"
@@ -41,7 +41,7 @@
         "muteViewingDesc": "前台正在查看同一会话时不再重复弹系统通知",
         "sound": "通知提示音",
         "soundDesc": "关闭后通知仍会在通知栏显示，但不发出提示音",
-        "pushAndLive": "推送与实时状态",
+        "pushAndLive": "推送服务",
         "registered": "已注册",
         "localOnly": "仅本地通知 (未注册推送)",
         "liveViewTitle": "实况窗",
@@ -97,7 +97,18 @@
         "troubleshootingBody": "• Tailscale 地址通常为 100.64.0.0/10 (100.x.x.x) 或 MagicDNS (*.ts.net)，请在设备连接设置中发现或测试保存。\n• 离开局域网时，自动模式会依次尝试 局域网直连 → Tailscale/VPN → Orca Relay，并在局域网恢复后自动切回直连。",
         "shareReport": "分享诊断文本",
         "exporting": "导出中…",
-        "exportPdf": "导出 PDF"
+        "exportPdf": "导出 PDF",
+        "liveViewLabTitle": "实况窗测试（白名单）",
+        "liveViewLabNotice": "实况窗需待应用正式上架后全量开放，当前仅限已加入 AGC 调测白名单的设备使用。",
+        "copyPushTokenTitle": "复制本机 Push Token",
+        "copyPushTokenSubtitleWithValue": "当前 Token：{{token}}（用于 AGC 调测设备白名单）",
+        "copyPushTokenSubtitleEmpty": "获取并复制本机 Token，用于加入 AGC 实况窗调测白名单",
+        "pushTokenUnavailable": "暂未获取到 Push Token",
+        "pushTokenCopied": "已复制本机 Push Token",
+        "pushTokenCopyFailed": "复制 Push Token 失败",
+        "sendTestLiveViewTitle": "发送测试实况窗",
+        "sendTestLiveViewSubtitle": "立即测试系统实况窗权限并显示返回码",
+        "testLiveViewTitle": "实况窗测试"
       },
       "tailscale": {
         "subtitle": "全局 Tailnet 连接管理",
@@ -132,7 +143,13 @@
         "versionDetails": "版本信息",
         "versionLabel": "版本",
         "sdkLabel": "HarmonyOS SDK",
-        "mobileProtocol": "移动协议"
+        "mobileProtocol": "移动协议",
+        "bundleNameLabel": "应用包名",
+        "projectInfo": "项目与开源信息",
+        "repositoryLabel": "开源仓库",
+        "licenseLabel": "开源协议",
+        "upstreamLabel": "上游项目",
+        "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。"
       }
     }
   }

@@ -146,6 +146,25 @@ export struct BotsTabView {
     return true;
   }
 
+  private botRowAvatarSig(row: HomeRow): string {
+    const uri = row.avatarUri ?? '';
+    const uriSig = uri.length > 0 ? `${uri.length}:${uri.slice(-16)}` : '';
+    return `${uriSig}:${row.avatarVersion ?? ''}:${row.mascot ?? ''}:${row.avatarColor ?? ''}:${row.avatarText ?? ''}`;
+  }
+
+  private botRowKey(groupHostId: string, row: HomeRow, idx: number): string {
+    return `bot:${groupHostId}:${idx}:${row.botId ?? row.title}:${this.isBotRowSelected(row) ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.paused ? 1 : 0}:${row.offline ? 1 : 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${row.botAgent ?? ''}:${this.botRowAvatarSig(row)}`;
+  }
+
+  private botGroupKey(group: BotComputerGroup): string {
+    const rowSigs: string[] = [];
+    for (let i = 0; i < group.bots.length; i++) {
+      const row = group.bots[i];
+      rowSigs.push(`${row.botId ?? row.title}:${row.offline ? 1 : 0}:${row.paused ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${this.botRowAvatarSig(row)}`);
+    }
+    return `bot-group:${group.hostId}:${group.bots.length}:${group.connected ? 1 : 0}:${this.catalogHost}:${this.activeBotHostId === group.hostId ? this.activeBotId : ''}:${this.botsFilter}:${rowSigs.join('|')}`;
+  }
+
   private openBotRow(row: HomeRow): void {
     const hostId = row.hostId || this.store.catalogHost || this.store.connectedIds[0] || this.store.hosts[0]?.id || '';
     this.store.kits?.haptics.impact('selection');
@@ -285,7 +304,7 @@ export struct BotsTabView {
                             onSelect: () => this.openBotRow(row)
                           })
                             .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
-                        }, (row: HomeRow, idx: number) => `bot:${group.hostId}:${idx}:${row.botId ?? row.title}:${this.isBotRowSelected(row) ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.paused ? 1 : 0}:${row.offline ? 1 : 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${row.botAgent ?? ''}:${row.avatarUri ?? ''}`)
+                        }, (row: HomeRow, idx: number) => this.botRowKey(group.hostId, row, idx))
                       }
                     }
                     .width('100%')
@@ -293,7 +312,7 @@ export struct BotsTabView {
                   }
                   .width('100%')
                 }
-              }, (group: BotComputerGroup) => `bot-group:${group.hostId}:${group.bots.length}:${group.connected ? 1 : 0}:${this.catalogHost}:${this.activeBotHostId === group.hostId ? this.activeBotId : ''}:${this.botsFilter}`)
+              }, (group: BotComputerGroup) => this.botGroupKey(group))
             }
           }
           .cachedCount(6)

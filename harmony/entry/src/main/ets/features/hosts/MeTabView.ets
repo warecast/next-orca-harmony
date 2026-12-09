@@ -13,7 +13,7 @@ import {
   ROUTE_SETTINGS_WORKSPACES
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { APP_VERSION } from '../../protocol/build-info';
+import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
@@ -337,9 +337,9 @@ export struct MeTabView {
             Column({ space: OrcaSpacing.LG }) {
               this.deviceOverviewCard()
 
-              // Devices & Network grouped card
+              // Workspaces grouped card
               Column() {
-                this.sectionLabel(t('settings.harmony.menu.network'))
+                this.sectionLabel(t('home.tabs.workspaces'))
                 OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('home.tabs.workspaces'),
@@ -350,7 +350,14 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_WORKSPACES)
                   })
-                  this.rowDivider()
+                }
+              }
+              .width('100%')
+
+              // Devices & Network grouped card
+              Column() {
+                this.sectionLabel(t('settings.harmony.menu.network'))
+                OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('hosts.tab.myDevices'),
                     subtitle: t('hosts.tab.subtitle'),
@@ -423,18 +430,20 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_SECURITY)
                   })
-                  this.rowDivider()
-                  SettingsRowItem({
-                    title: t('settings.harmony.menu.demoModeTitle'),
-                    subtitle: t('settings.harmony.menu.demoModeSubtitle'),
-                    trailingValue: this.store.demoModeEnabled
-                      ? t('settings.harmony.menu.on')
-                      : t('settings.harmony.menu.off'),
-                    leadingSymbol: $r('sys.symbol.eye_slash'),
-                    leadingSymbolColor: $r('app.color.orca_blue'),
-                    grouped: true,
-                    onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_DEMO_MODE)
-                  })
+                  if (DEMO_MODE_AVAILABLE) {
+                    this.rowDivider()
+                    SettingsRowItem({
+                      title: t('settings.harmony.menu.demoModeTitle'),
+                      subtitle: t('settings.harmony.menu.demoModeSubtitle'),
+                      trailingValue: this.store.demoModeEnabled
+                        ? t('settings.harmony.menu.on')
+                        : t('settings.harmony.menu.off'),
+                      leadingSymbol: $r('sys.symbol.eye_slash'),
+                      leadingSymbolColor: $r('app.color.orca_blue'),
+                      grouped: true,
+                      onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_DEMO_MODE)
+                    })
+                  }
                   this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.harmony.menu.diagnosticsTitle'),

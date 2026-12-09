@@ -17,6 +17,7 @@ import {
 } from '../mobile/orca-mobile';
 import { AppRouteCommand } from '../navigation/Routes';
 import { normalizeUiLanguagePreference } from '../persistence/settings-store';
+import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
 import {
   AppSettings,
   LiveViewSupportIssue,
@@ -141,7 +142,7 @@ export class SettingsState {
       this.notifySound = saved.notifySound;
       this.notifySuppressWhileViewing = saved.notifySuppressWhileViewing;
       this.onboardingCompleted = saved.onboardingCompleted;
-      this.demoModeEnabled = saved.demoModeEnabled;
+      this.demoModeEnabled = DEMO_MODE_AVAILABLE ? saved.demoModeEnabled : false;
       this.demoSessionFilter = saved.demoSessionFilter;
     }
 
@@ -331,8 +332,11 @@ export class SettingsState {
   }
 
   setDemoModeEnabled(enabled: boolean): void {
-    this.demoModeEnabled = enabled;
-    void this.kits?.settings.patch({ demoModeEnabled: enabled });
+    const effective = DEMO_MODE_AVAILABLE ? enabled : false;
+    this.demoModeEnabled = effective;
+    if (DEMO_MODE_AVAILABLE) {
+      void this.kits?.settings.patch({ demoModeEnabled: effective });
+    }
     this.onLiveViewChanged();
     this.bridge.notifyImmediate('all');
   }

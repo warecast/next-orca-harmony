@@ -6,9 +6,9 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaIconButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import {
   hostLiveState,
@@ -49,7 +49,6 @@ export struct HostDeviceCard {
 
   onOpenNetwork: () => void = () => {};
   onReconnect: () => void = () => {};
-  onOpenManage: () => void = () => {};
   onDisconnect: () => void = () => {};
   onDiagnostics: () => void = () => {};
   onRemove: () => void = () => {};
@@ -59,18 +58,10 @@ export struct HostDeviceCard {
   @Builder
   private hostOverflowMenu() {
     Menu() {
-      if (this.showCopyAction) {
-        MenuItem({ content: t('hosts.tab.openHost') })
-          .onClick(() => this.onOpenManage())
-      }
       MenuItem({ content: t('hosts.devices.connectionSettings') })
         .onClick(() => this.onOpenNetwork())
       MenuItem({ content: t('hosts.devices.reconnect') })
         .onClick(() => this.onReconnect())
-      if (!this.showCopyAction) {
-        MenuItem({ content: t('hosts.tab.manageComputer') })
-          .onClick(() => this.onOpenManage())
-      }
       if (this.showCopyAction) {
         MenuItem({ content: t('hosts.tab.copyEndpoint') })
           .onClick(() => this.onCopyEndpoint())
@@ -137,17 +128,38 @@ export struct HostDeviceCard {
         }
         .layoutWeight(1)
         .alignItems(VerticalAlign.Center)
-        .onClick(() => this.onOpenManage())
 
-        OrcaIconButton({
-          symbol: $r('sys.symbol.ellipsis_circle'),
-          iconSize: OrcaIconSize.XL,
-          buttonSize: 40,
-          glass: true,
-          iconColor: $r('app.color.orca_button_secondary_fg'),
-          a11yLabel: t('common.more')
+        // Use native Button directly so .bindMenu is not shadowed by OrcaIconButton's inner Button.onClick
+        Button({ type: ButtonType.Circle }) {
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+              .fontSize(OrcaIconSize.XL)
+              .fontWeight(FontWeight.Medium)
+              .fontColor([$r('app.color.orca_button_secondary_fg')])
+          }
+          .width(40)
+          .height(40)
+        }
+        .width(40)
+        .height(40)
+        .padding(0)
+        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+        .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+        .stateEffect(false)
+        .stateStyles({
+          normal: {
+            .backgroundColor($r('app.color.orca_button_secondary_bg'))
+          },
+          pressed: {
+            .backgroundColor($r('app.color.orca_pressed'))
+          }
         })
-          .bindMenu(this.hostOverflowMenu())
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+        .hoverEffect(HoverEffect.Scale)
+        .accessibilityText(t('common.more'))
+        .bindMenu(this.hostOverflowMenu())
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
@@ -229,7 +241,7 @@ export struct HostDeviceCard {
         })
       }
 
-      // Direct Capsule actions: Connection Settings / Reconnect / Manage
+      // Direct Capsule actions: Connection Settings / Reconnect
       Row({ space: OrcaSpacing.SM }) {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 5 }) {
@@ -245,7 +257,7 @@ export struct HostDeviceCard {
           .justifyContent(FlexAlign.Center)
           .alignItems(VerticalAlign.Center)
         }
-        .layoutWeight(1.2)
+        .layoutWeight(1)
         .height(38)
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
         .stateEffect(false)
@@ -287,27 +299,6 @@ export struct HostDeviceCard {
           .hoverEffect(HoverEffect.Highlight)
           .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
           .onClick(() => this.onReconnect())
-
-        Button(t('hosts.devices.manage'), { type: ButtonType.Capsule })
-          .layoutWeight(0.9)
-          .height(38)
-          .fontSize($r('app.float.orca_meta_size'))
-          .fontWeight(FontWeight.Medium)
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
-          .fontColor($r('app.color.orca_button_primary_fg'))
-          .stateEffect(false)
-          .stateStyles({
-            normal: {
-              .opacity(1)
-            },
-            pressed: {
-              .opacity(0.88)
-            }
-          })
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-          .hoverEffect(HoverEffect.Highlight)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-          .onClick(() => this.onOpenManage())
       }
       .width('100%')
     }

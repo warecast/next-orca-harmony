@@ -315,7 +315,7 @@ export struct DeviceSidebar {
               )
             }
             .padding({ left: 10, right: 10 })
-          }, (host: PairedHost) => `sidebar-host:${host.id}:${this.catalogHost}:${this.store.hostSummary(host).state}:${this.store.hostNeedsYouCount(host.id)}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
+          }, (host: PairedHost) => `sidebar-host:${host.id}:${this.catalogHost}:${this.store.hostSummary(host).connected ? 1 : 0}:${this.store.hostSummary(host).state}:${this.store.hostSummary(host).worktreeSummary}:${this.store.hostNeedsYouCount(host.id)}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
         }
       }
       .layoutWeight(1)

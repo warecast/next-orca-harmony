@@ -1,10 +1,17 @@
+import { common } from '@kit.AbilityKit';
+import { notificationManager } from '@kit.NotificationKit';
 import { t } from '../../i18n/harmony-i18n';
 import { redactConnectionLogText } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
+import { LiveViewSupportIssue } from '../../platform/contracts';
 import { APP_VERSION, HARMONY_API_VERSION, MOBILE_PROTOCOL, ORCA_BASELINE } from '../../protocol/build-info';
 import { AppStore, connectionStateLabel } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
+import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
+import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
+import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import {
   OrcaGroupedCard,
   OrcaPrimaryButton,
@@ -20,6 +27,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
+import { SettingsRowItem } from '../../ui/SwipeRows';
 
 @Component
 export struct DiagnosticsSettings {
@@ -28,8 +36,128 @@ export struct DiagnosticsSettings {
   onBack: () => void = () => {};
 
   @State private exporting: boolean = false;
+  @State private pushNote: string = '';
+  @State private pushTokenPreview: string = '';
+  @State private liveViewSupported: boolean = false;
+  @State private liveViewSupportIssue: LiveViewSupportIssue = 'none';
+  @StorageProp('appForeground') @Watch('onForegroundChange') private appForeground: boolean = true;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
   @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+
+  aboutToAppear(): void {
+    this.liveViewSupported = this.store.liveViewSupported;
+    this.liveViewSupportIssue = this.store.liveViewSupportIssue;
+    if (this.store.kits) {
+      this.pushNote = this.store.kits.push.getStatusNote();
+      this.pushTokenPreview = this.formatPushTokenPreview(this.store.kits.push.getCachedToken());
+      void this.refreshSupportState();
+    }
+  }
+
+  private onForegroundChange(): void {
+    if (this.appForeground) {
+      void this.refreshSupportState();
+    }
+  }
+
+  private async refreshSupportState(): Promise<void> {
+    const supported = await this.store.refreshLiveViewSupport();
+    this.liveViewSupported = supported;
+    this.liveViewSupportIssue = this.store.liveViewSupportIssue;
+  }
+
+  private liveViewSubtitle(): string {
+    if (this.liveViewSupported) {
+      return t('settings.harmony.notifications.liveViewDescAvailable');
+    }
+    if (this.liveViewSupportIssue === 'no-entitlement') {
+      return t('settings.harmony.notifications.liveViewNoEntitlementDesc');
+    }
+    return t('settings.harmony.notifications.liveViewSystemOffDesc');
+  }
+
+  private liveViewCapabilityLabel(): string {
+    if (this.liveViewSupported) {
+      return t('settings.harmony.notifications.supported');
+    }
+    if (this.liveViewSupportIssue === 'no-entitlement') {
+      return t('settings.harmony.notifications.liveViewEntitlementMissing');
+    }
+    return t('settings.harmony.notifications.liveViewSystemDisabled');
+  }
+
+  private openSystemNotificationSettings(): void {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    notificationManager.openNotificationSettings(ctx)
+      .catch((error: Error) => {
+        showHarmonySnackBar(this.getUIContext(), error.message, true);
+      });
+  }
+
+  private formatPushTokenPreview(token: string): string {
+    const trimmed = token.trim();
+    if (trimmed.length === 0) {
+      return '';
+    }
+    if (trimmed.length <= 16) {
+      return trimmed;
+    }
+    return `${trimmed.slice(0, 8)}...${trimmed.slice(-6)}`;
+  }
+
+  private async copyDevicePushToken(): Promise<void> {
+    if (!this.store.kits) {
+      return;
+    }
+    let token = this.store.kits.push.getCachedToken().trim();
+    if (token.length === 0) {
+      const initResult = await this.store.kits.push.initialize();
+      this.pushNote = initResult.statusNote;
+      token = initResult.token.trim();
+    }
+    this.pushTokenPreview = this.formatPushTokenPreview(token);
+    if (token.length === 0) {
+      showToastMessage(
+        this.pushNote || t('settings.harmony.diagnostics.pushTokenUnavailable'),
+        2800,
+        this.getUIContext()
+      );
+      return;
+    }
+    const copied = await this.store.kits.pasteboard.copyText(token);
+    showToastMessage(
+      copied
+        ? t('settings.harmony.diagnostics.pushTokenCopied')
+        : t('settings.harmony.diagnostics.pushTokenCopyFailed'),
+      2400,
+      this.getUIContext()
+    );
+  }
+
+  private async triggerTestLiveView(): Promise<void> {
+    if (!this.store.kits) {
+      return;
+    }
+    const result = await this.store.kits.liveView.upsertAgentStatus({
+      liveViewId: 402601,
+      hostId: 'test',
+      hostName: 'Test',
+      worktreeId: 'test',
+      paneKey: 'test',
+      agentName: 'Orca',
+      agentType: 'claude',
+      title: t('settings.harmony.diagnostics.testLiveViewTitle'),
+      statusText: t('platform.state.liveViewInProgress'),
+      phase: 'running',
+      startedAtMs: Date.now(),
+      sound: false
+    });
+    await this.refreshSupportState();
+    const msg = result.ok
+      ? `OK: ${result.message}`
+      : `ERR ${result.code ?? -1}: ${result.message}`;
+    showToastMessage(msg, 3500, this.getUIContext());
+  }
 
   private buildReportText(): string {
     const lines: string[] = [
@@ -41,13 +169,15 @@ export struct DiagnosticsSettings {
       `Paired Hosts: ${this.store.hosts.length}`,
       `Connected Hosts: ${this.store.connectedIds.length}`,
       `Push Status: ${this.store.kits?.push.getStatusNote() ?? 'N/A'}`,
+      `Live View: ${this.store.liveViewEnabled ? 'enabled' : 'disabled'} (${this.liveViewSupported ? 'supported' : this.liveViewSupportIssue})`,
       ''
     ];
+    const demoMasked = isDemoModeEffective(this.store.demoModeEnabled);
     for (const host of this.store.hosts) {
       const state = this.store.hostStates.get(host.id) ?? 'disconnected';
       const path = this.store.hostPath(host.id);
       const caps = this.store.service?.capabilities.get(host.id) ?? [];
-      lines.push(`Host: ${this.store.displayHostName(host.id, host.name)} (${this.store.demoModeEnabled ? 'demo-host' : host.id})`);
+      lines.push(`Host: ${this.store.displayHostName(host.id, host.name)} (${demoMasked ? 'demo-host' : host.id})`);
       lines.push(`  State: ${state}`);
       lines.push(`  Active Path: ${path ?? 'offline'}`);
       lines.push(`  Preference: ${host.connectionPreference ?? 'auto'}`);
@@ -56,7 +186,7 @@ export struct DiagnosticsSettings {
         lines.push(`  VPN / Tailscale Endpoint: ${this.store.displayEndpoint(host.vpnEndpoint, host.id)}`);
       }
       if (host.relay) {
-        lines.push(`  Relay Host ID: ${this.store.demoModeEnabled ? 'demo-relay-host' : host.relay.relayHostId}`);
+        lines.push(`  Relay Host ID: ${demoMasked ? 'demo-relay-host' : host.relay.relayHostId}`);
         lines.push(`  Relay Cell: ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (epoch ${host.relay.assignmentEpoch})`);
         lines.push(`  Relay Director: ${this.store.displayEndpoint(host.relay.directorUrl, host.id)}`);
       }
@@ -214,7 +344,7 @@ export struct DiagnosticsSettings {
                           .wordBreak(WordBreak.BREAK_ALL)
                       }
                       if (host.relay) {
-                        Text(`Relay: ${this.store.demoModeEnabled ? 'demo-relay-host' : host.relay.relayHostId} · ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (ep ${host.relay.assignmentEpoch})`)
+                        Text(`Relay: ${isDemoModeEffective(this.store.demoModeEnabled) ? 'demo-relay-host' : host.relay.relayHostId} · ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (ep ${host.relay.assignmentEpoch})`)
                           .fontSize($r('app.float.orca_badge_size'))
                           .fontFamily(OrcaTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_muted'))
@@ -228,6 +358,111 @@ export struct DiagnosticsSettings {
                     .hoverEffect(HoverEffect.Highlight)
                     .accessibilityGroup(true)
                   }, (host: PairedHost) => host.id)
+                }
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.diagnostics.liveViewLabTitle'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard() {
+                Text(t('settings.harmony.diagnostics.liveViewLabNotice'))
+                  .fontSize($r('app.float.orca_rowsubtitle_size'))
+                  .lineHeight(19)
+                  .fontColor($r('app.color.orca_muted'))
+                  .width('100%')
+                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                OrcaToggleRow({
+                  title: t('settings.harmony.notifications.liveViewTitle'),
+                  subtitle: this.liveViewSubtitle(),
+                  isOn: this.store.liveViewEnabled,
+                  grouped: true,
+                  showDivider: true,
+                  onChange: (checked: boolean) => {
+                    this.store.setLiveViewEnabled(checked);
+                    void this.refreshSupportState();
+                    showToastMessage(
+                      checked
+                        ? t('settings.harmony.notifications.liveViewEnabled')
+                        : t('settings.harmony.notifications.liveViewDisabled'),
+                      1800,
+                      this.getUIContext()
+                    );
+                  }
+                })
+
+                Row({ space: OrcaSpacing.SM }) {
+                  Text(t('settings.harmony.notifications.liveViewCapability'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  OrcaStatusPill({
+                    label: this.liveViewCapabilityLabel(),
+                    tone: this.liveViewSupported ? 'done' : 'muted'
+                  })
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 56 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                .accessibilityGroup(true)
+
+                if (this.store.liveViewEnabled && !this.liveViewSupported && this.liveViewSupportIssue !== 'no-entitlement') {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                  SettingsRowItem({
+                    title: t('settings.harmony.notifications.liveViewOpenSystemSettings'),
+                    subtitle: t('settings.harmony.notifications.liveViewOpenSystemSettingsHint'),
+                    leadingSymbol: $r('sys.symbol.gearshape'),
+                    leadingSymbolColor: $r('app.color.orca_question'),
+                    grouped: true,
+                    onTap: () => this.openSystemNotificationSettings()
+                  })
+                }
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                SettingsRowItem({
+                  title: t('settings.harmony.diagnostics.copyPushTokenTitle'),
+                  subtitle: this.pushTokenPreview
+                    ? t('settings.harmony.diagnostics.copyPushTokenSubtitleWithValue', buildI18nParams('token', this.pushTokenPreview))
+                    : t('settings.harmony.diagnostics.copyPushTokenSubtitleEmpty'),
+                  leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
+                  leadingSymbolColor: $r('app.color.orca_blue'),
+                  grouped: true,
+                  onTap: () => {
+                    void this.copyDevicePushToken();
+                  }
+                })
+
+                if (this.store.liveViewEnabled) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                  SettingsRowItem({
+                    title: t('settings.harmony.diagnostics.sendTestLiveViewTitle'),
+                    subtitle: t('settings.harmony.diagnostics.sendTestLiveViewSubtitle'),
+                    leadingSymbol: $r('sys.symbol.play_circle'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => {
+                      void this.triggerTestLiveView();
+                    }
+                  })
                 }
               }
             }

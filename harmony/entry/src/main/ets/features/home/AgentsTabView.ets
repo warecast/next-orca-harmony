@@ -132,6 +132,35 @@ export struct AgentsTabView {
     return `${this.activeHostId}:${this.activeSessionPane || this.activeSessionId || this.activeWorkspaceId}`;
   }
 
+  private agentRowAvatarSig(row: HomeRow): string {
+    const uri = row.avatarUri ?? '';
+    const uriSig = uri.length > 0 ? `${uri.length}:${uri.slice(-16)}` : '';
+    return `${uriSig}:${row.mascot ?? ''}:${row.avatarColor ?? ''}:${row.avatarText ?? ''}`;
+  }
+
+  private agentRowSummarySig(row: HomeRow): string {
+    const id = this.rowIdentifier(row);
+    const expanded = this.expandedCoordinators.includes(id) ? 1 : 0;
+    let workerSig = '';
+    if (expanded === 1 && row.workers && row.workers.length > 0) {
+      const parts: string[] = [];
+      for (let i = 0; i < row.workers.length; i++) {
+        const w = row.workers[i];
+        parts.push(`${this.rowIdentifier(w)}:${w.offline ? 1 : 0}:${w.state ?? ''}:${w.unread ? 1 : 0}:${w.needsYou ?? 0}:${w.detail}`);
+      }
+      workerSig = parts.join(',');
+    }
+    return `${id}:${row.offline ? 1 : 0}:${row.stale ? 1 : 0}:${row.state ?? ''}:${row.stateWord ?? ''}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.detail}:${row.age ?? ''}:${this.agentRowAvatarSig(row)}:${expanded}:${row.workerCount ?? row.workers?.length ?? 0}:${workerSig}`;
+  }
+
+  private agentBucketKey(bucket: AgentGroupBucket): string {
+    const rowSigs: string[] = [];
+    for (let i = 0; i < bucket.rows.length; i++) {
+      rowSigs.push(this.agentRowSummarySig(bucket.rows[i]));
+    }
+    return `agent-bucket:${bucket.key}:${bucket.title}:${bucket.rows.length}:${this.catalogHost}:${this.activeAgentSelectionKey()}:${rowSigs.join('|')}`;
+  }
+
   private openAgentRow(row: HomeRow): void {
     this.store.kits?.haptics.impact('selection');
     this.activeBotId = '';
@@ -514,7 +543,7 @@ export struct AgentsTabView {
           ForEach(row.workers, (worker: HomeRow, wIdx: number) => {
             Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: 42 })
             this.agentRowContent(worker, true, this.isAgentRowSelected(worker))
-          }, (worker: HomeRow, wIdx: number) => `worker:${wIdx}:${this.rowIdentifier(worker)}:${this.isAgentRowSelected(worker) ? 1 : 0}`)
+          }, (worker: HomeRow, wIdx: number) => `worker:${wIdx}:${this.isAgentRowSelected(worker) ? 1 : 0}:${this.agentRowSummarySig(worker)}`)
         }
         .width('100%')
       }
@@ -611,7 +640,7 @@ export struct AgentsTabView {
                             Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                           }
                           this.agentRowContent(row, false, this.isAgentRowSelected(row))
-                        }, (row: HomeRow, idx: number) => `agent:${bucket.key}:${idx}:${this.rowIdentifier(row)}:${this.isAgentRowSelected(row) ? 1 : 0}:${row.state ?? ''}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${this.catalogHost}`)
+                        }, (row: HomeRow, idx: number) => `agent:${bucket.key}:${idx}:${this.isAgentRowSelected(row) ? 1 : 0}:${this.catalogHost}:${this.agentRowSummarySig(row)}`)
                       }
                     }
                     .width('100%')
@@ -619,7 +648,7 @@ export struct AgentsTabView {
                   }
                   .width('100%')
                 }
-              }, (bucket: AgentGroupBucket) => `agent-bucket:${bucket.key}:${bucket.rows.length}:${this.catalogHost}:${this.activeAgentSelectionKey()}`)
+              }, (bucket: AgentGroupBucket) => this.agentBucketKey(bucket))
 
               if (this.idleAgents.length > 0 && !this.agentQuery.trim()) {
                 ListItem() {
@@ -657,7 +686,7 @@ export struct AgentsTabView {
                         ForEach(this.idleAgents, (row: HomeRow, idx: number) => {
                           Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                           this.agentRowContent(row, false, this.isAgentRowSelected(row))
-                        }, (row: HomeRow, idx: number) => `idle:${idx}:${this.rowIdentifier(row)}:${this.isAgentRowSelected(row) ? 1 : 0}:${row.state ?? ''}`)
+                        }, (row: HomeRow, idx: number) => `idle:${idx}:${this.isAgentRowSelected(row) ? 1 : 0}:${this.agentRowSummarySig(row)}`)
                       }
                     }
                   }

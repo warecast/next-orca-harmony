@@ -10,7 +10,7 @@ import {
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
-import { APP_VERSION } from '../../protocol/build-info';
+import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
@@ -165,18 +165,20 @@ export struct SettingsScreen {
                   grouped: true,
                   onTap: () => this.onNavigate(ROUTE_SETTINGS_SECURITY)
                 })
-                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
-                SettingsRowItem({
-                  title: t('settings.harmony.menu.demoModeTitle'),
-                  subtitle: t('settings.harmony.menu.demoModeSubtitle'),
-                  trailingValue: this.store.demoModeEnabled
-                    ? t('settings.harmony.menu.on')
-                    : t('settings.harmony.menu.off'),
-                  leadingSymbol: $r('sys.symbol.eye_slash'),
-                  leadingSymbolColor: $r('app.color.orca_blue'),
-                  grouped: true,
-                  onTap: () => this.onNavigate(ROUTE_SETTINGS_DEMO_MODE)
-                })
+                if (DEMO_MODE_AVAILABLE) {
+                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  SettingsRowItem({
+                    title: t('settings.harmony.menu.demoModeTitle'),
+                    subtitle: t('settings.harmony.menu.demoModeSubtitle'),
+                    trailingValue: this.store.demoModeEnabled
+                      ? t('settings.harmony.menu.on')
+                      : t('settings.harmony.menu.off'),
+                    leadingSymbol: $r('sys.symbol.eye_slash'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => this.onNavigate(ROUTE_SETTINGS_DEMO_MODE)
+                  })
+                }
                 Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
                 SettingsRowItem({
                   title: t('settings.harmony.menu.diagnosticsTitle'),

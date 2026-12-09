@@ -1,6 +1,6 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {
   HomeStatsSummaryView,
   UsageBalanceRowView,
@@ -15,6 +15,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { showToastMessage } from '../../ui/Feedback';
+import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   OrcaGroupedCard,
   OrcaIconButton,
@@ -24,13 +25,21 @@ import {
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
-  OrcaTouch,
   OrcaTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
+
+// Keep header title and non-wide progress bars on the same 48vp left grid.
+const USAGE_ICON_TILE_SIZE: number = 36;
+const USAGE_HEADER_GAP: number = OrcaSpacing.MD;
+const USAGE_LEADING_GUTTER: number = USAGE_ICON_TILE_SIZE + USAGE_HEADER_GAP;
+const USAGE_WINDOW_GAP: number = OrcaSpacing.SM;
+const USAGE_WINDOW_LABEL_WIDTH: number = USAGE_LEADING_GUTTER - USAGE_WINDOW_GAP;
+const USAGE_VALUE_WIDTH_USED: number = 44;
+const USAGE_VALUE_WIDTH_REMAINING: number = 68;
 
 @Component
 export struct UsageTabView {
@@ -143,6 +152,15 @@ export struct UsageTabView {
       return $r('app.color.orca_done');
     }
     return $r('app.color.orca_muted');
+  }
+
+  private meterValueSlotWidth(): number {
+    return this.displayMode === 'remaining' ? USAGE_VALUE_WIDTH_REMAINING : USAGE_VALUE_WIDTH_USED;
+  }
+
+  private providerInitial(card: UsageCardView): string {
+    const label = (card.title || card.provider).trim();
+    return label.length > 0 ? label.charAt(0).toUpperCase() : '';
   }
 
   private cardRenderKey(sectionId: string, card: UsageCardView): string {
@@ -371,6 +389,7 @@ export struct UsageTabView {
       Column({ space: OrcaSpacing.XS }) {
         Text(win.label)
           .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
           .fontColor($r('app.color.orca_muted'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -381,6 +400,7 @@ export struct UsageTabView {
         if (win.resetLabel) {
           Text(win.resetLabel)
             .fontSize($r('app.float.orca_badge_size'))
+            .lineHeight($r('app.float.orca_badge_line'))
             .fontColor($r('app.color.orca_text_tertiary'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -391,30 +411,39 @@ export struct UsageTabView {
       .accessibilityGroup(true)
       .accessibilityText(`${win.label}, ${win.valueLabel}${win.resetLabel ? `, ${win.resetLabel}` : ''}`)
     } else {
-      Row({ space: OrcaSpacing.SM }) {
-        Text(win.label)
-          .fontSize($r('app.float.orca_meta_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_muted'))
-          .width(42)
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      Column({ space: OrcaSpacing.XXS }) {
+        Row({ space: USAGE_WINDOW_GAP }) {
+          Text(win.label)
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_muted'))
+            .width(USAGE_WINDOW_LABEL_WIDTH)
+            .flexShrink(0)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-        Column({ space: OrcaSpacing.XXS }) {
-          this.meterTrackAndValue(win)
-          if (win.resetLabel) {
-            Text(win.resetLabel)
-              .fontSize($r('app.float.orca_badge_size'))
-              .fontColor($r('app.color.orca_text_tertiary'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
+          Row() {
+            this.meterTrackAndValue(win)
           }
+          .layoutWeight(1)
+          .alignItems(VerticalAlign.Center)
         }
-        .layoutWeight(1)
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        if (win.resetLabel) {
+          Text(win.resetLabel)
+            .fontSize($r('app.float.orca_badge_size'))
+            .lineHeight($r('app.float.orca_badge_line'))
+            .fontColor($r('app.color.orca_text_tertiary'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+            .padding({ left: USAGE_LEADING_GUTTER })
+        }
       }
       .width('100%')
-      .alignItems(VerticalAlign.Top)
       .accessibilityGroup(true)
       .accessibilityText(`${win.label}, ${win.valueLabel}${win.resetLabel ? `, ${win.resetLabel}` : ''}`)
     }
@@ -434,21 +463,28 @@ export struct UsageTabView {
         .backgroundColor($r('app.color.orca_translucent_fill'))
         .style({ strokeWidth: 6, enableSmoothEffect: true })
 
-      if (win.loading) {
-        LoadingProgress()
-          .width(16)
-          .height(16)
-          .color($r('app.color.orca_muted'))
-      } else {
-        Text(win.valueLabel)
-          .fontSize($r('app.float.orca_meta_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor(win.unavailable ? $r('app.color.orca_text_tertiary') : $r('app.color.orca_foreground'))
-          .fontFeature('"tnum" on')
-          .textAlign(TextAlign.End)
-          .constraintSize({ minWidth: this.displayMode === 'remaining' ? 58 : 38 })
-          .maxLines(1)
+      Row() {
+        if (win.loading) {
+          LoadingProgress()
+            .width(14)
+            .height(14)
+            .color($r('app.color.orca_muted'))
+        } else {
+          Text(win.valueLabel)
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(win.unavailable ? $r('app.color.orca_text_tertiary') : $r('app.color.orca_foreground'))
+            .fontFeature('"tnum" on')
+            .textAlign(TextAlign.End)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
       }
+      .width(this.meterValueSlotWidth())
+      .justifyContent(FlexAlign.End)
+      .alignItems(VerticalAlign.Center)
+      .flexShrink(0)
     }
     .width('100%')
     .alignItems(VerticalAlign.Center)
@@ -462,21 +498,27 @@ export struct UsageTabView {
           Row({ space: OrcaSpacing.SM }) {
             Text(entry.label)
               .fontSize($r('app.float.orca_meta_size'))
+              .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_muted'))
               .layoutWeight(1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(entry.totalText)
               .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .lineHeight($r('app.float.orca_rowsubtitle_line'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .fontFeature('"tnum" on')
+              .flexShrink(0)
+              .maxLines(1)
           }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
 
           if (entry.breakdownText) {
             Text(entry.breakdownText)
               .fontSize($r('app.float.orca_badge_size'))
+              .lineHeight($r('app.float.orca_badge_line'))
               .fontColor($r('app.color.orca_text_tertiary'))
               .fontFeature('"tnum" on')
               .width('100%')
@@ -490,6 +532,7 @@ export struct UsageTabView {
       if (card.balanceNotice) {
         Text(card.balanceNotice)
           .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
           .fontColor(card.balanceWarning ? $r('app.color.orca_question') : $r('app.color.orca_text_tertiary'))
           .width('100%')
       }
@@ -499,38 +542,55 @@ export struct UsageTabView {
   }
 
   @Builder
+  private providerIconTile(card: UsageCardView) {
+    Stack({ alignContent: Alignment.Center }) {
+      if (resolveAgentIcon(card.provider)) {
+        Image(resolveAgentIcon(card.provider)!)
+          .width(20)
+          .height(20)
+          .borderRadius(OrcaRadius.MARK)
+          .objectFit(ImageFit.Contain)
+      } else if (this.providerInitial(card).length > 0) {
+        Text(this.providerInitial(card))
+          .fontSize($r('app.float.orca_rowsubtitle_size'))
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+      } else {
+        SymbolGlyph(OrcaIcons.AGENT)
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([$r('app.color.orca_muted')])
+      }
+    }
+    .width(USAGE_ICON_TILE_SIZE)
+    .height(USAGE_ICON_TILE_SIZE)
+    .flexShrink(0)
+    .borderRadius(OrcaRadius.TILE)
+    .backgroundColor($r('app.color.orca_accent'))
+  }
+
+  @Builder
   private usageAccountCard(card: UsageCardView) {
     Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.MD }) {
-        Stack({ alignContent: Alignment.Center }) {
-          if (AGENT_ICONS[card.provider]) {
-            Image(AGENT_ICONS[card.provider])
-              .width(18)
-              .height(18)
-              .borderRadius(4)
-          } else {
-            SymbolGlyph($r('sys.symbol.average_speed'))
-              .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_muted')])
-          }
-        }
-        .width(34)
-        .height(34)
-        .borderRadius(OrcaRadius.TILE)
-        .backgroundColor($r('app.color.orca_accent'))
+      Row({ space: USAGE_HEADER_GAP }) {
+        this.providerIconTile(card)
 
         Column({ space: OrcaSpacing.XXS }) {
           Text(this.store.maskText(card.title))
             .fontSize($r('app.float.orca_rowtitle_size'))
+            .lineHeight($r('app.float.orca_rowtitle_line'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))
+            .width('100%')
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (card.subtitle) {
             Text(this.store.maskText(card.subtitle))
               .fontSize($r('app.float.orca_meta_size'))
+              .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_muted'))
+              .width('100%')
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
@@ -594,7 +654,7 @@ export struct UsageTabView {
   private hostUsageContent() {
     if (this.hosts.length === 0) {
       EmptyStateView({
-        symbolIcon: $r('sys.symbol.average_speed'),
+        symbolIcon: OrcaIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.pairComputer'),
         actionLabel: t('hosts.tab.addDevice'),
@@ -606,7 +666,7 @@ export struct UsageTabView {
         .margin({ top: OrcaSpacing.XL })
     } else if (!this.isHostConnected(this.activeHostId)) {
       EmptyStateView({
-        symbolIcon: $r('sys.symbol.average_speed'),
+        symbolIcon: OrcaIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.connectDesktop', buildI18nParams('desktop', this.activeHostTitle())),
         actionLabel: t('home.harmony.retry'),
@@ -643,7 +703,7 @@ export struct UsageTabView {
         .margin({ top: OrcaSpacing.XL })
     } else if (this.sections.length === 0) {
       EmptyStateView({
-        symbolIcon: $r('sys.symbol.average_speed'),
+        symbolIcon: OrcaIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.addAccountsOnComputer'),
         actionLabel: t('home.usage.refresh'),

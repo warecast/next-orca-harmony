@@ -1,6 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
+import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import {
   OrcaIconSize,
@@ -40,7 +41,7 @@ export struct TailscaleSettings {
                 .width('100%')
                 .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
 
-              TailscaleSection({ language: this.store.language, demoMode: this.store.demoModeEnabled })
+              TailscaleSection({ language: this.store.language, demoMode: isDemoModeEffective(this.store.demoModeEnabled) })
             }
             .width('100%')
 

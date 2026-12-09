@@ -72,12 +72,6 @@ export struct DevicesTabView {
     this.networkSheetOpen = true;
   }
 
-  private openManageHost(host: PairedHost): void {
-    this.store.kits?.haptics.impact('selection');
-    void this.store.openHost(host);
-    this.store.openRoute({ kind: 'host', hostId: host.id });
-  }
-
   private async handleRefreshAll(): Promise<void> {
     if (this.refreshing) {
       return;
@@ -306,7 +300,6 @@ export struct DevicesTabView {
                       useLongPressActionSheet: false,
                       onOpenNetwork: () => this.openNetworkSettings(host),
                       onReconnect: () => void this.reconnectDevice(host),
-                      onOpenManage: () => this.openManageHost(host),
                       onDisconnect: () => this.disconnectDevice(host),
                       onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
                       onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => this.syncFromStore()),

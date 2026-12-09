@@ -87,15 +87,11 @@ export class HarmonyLiveViewService implements LiveViewService {
         }
         return true;
       }
-      if (this.supportIssue !== 'no-entitlement') {
-        this.supportIssue = 'system-disabled';
-      }
+      this.supportIssue = 'system-disabled';
       return false;
     } catch {
       // LiveViewKit requires AGC LiveView entitlement + system toggle; degrade gracefully
-      if (this.supportIssue !== 'no-entitlement') {
-        this.supportIssue = 'system-disabled';
-      }
+      this.supportIssue = 'system-disabled';
       return false;
     }
   }
@@ -779,7 +775,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     if (error.code === ERR_LIVE_VIEW_RATE_LIMIT) {
       return t('platform.liveView.rateLimited');
     }
-    return error.message || t('platform.liveView.updateFailed');
+    return error.message || `Error ${error.code ?? -1}`;
   }
 
   private sanitizeText(raw: string | undefined, fallback: string, maxLen: number): string {

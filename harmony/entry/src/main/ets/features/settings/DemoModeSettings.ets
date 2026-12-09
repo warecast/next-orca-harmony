@@ -1,5 +1,6 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import { DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard, OrcaTextField } from '../../ui/OrcaPrimitives';
@@ -24,10 +25,22 @@ export struct DemoModeSettings {
   @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
 
   aboutToAppear(): void {
+    if (!DEMO_MODE_AVAILABLE) {
+      this.demoEnabled = false;
+      if (this.store.demoModeEnabled) {
+        this.store.setDemoModeEnabled(false);
+      }
+      this.onBack();
+      return;
+    }
     this.syncFromStore();
   }
 
   private syncFromStore(): void {
+    if (!DEMO_MODE_AVAILABLE) {
+      this.demoEnabled = false;
+      return;
+    }
     this.demoEnabled = this.store.demoModeEnabled;
     if (this.filterInput.trim() !== this.store.demoSessionFilter) {
       this.filterInput = this.store.demoSessionFilter;
@@ -35,6 +48,9 @@ export struct DemoModeSettings {
   }
 
   private applyFilter(value: string): void {
+    if (!DEMO_MODE_AVAILABLE) {
+      return;
+    }
     this.filterInput = value;
     this.store.setDemoSessionFilter(value);
   }
@@ -67,6 +83,10 @@ export struct DemoModeSettings {
                   grouped: true,
                   showDivider: false,
                   onChange: (enabled: boolean) => {
+                    if (!DEMO_MODE_AVAILABLE) {
+                      this.demoEnabled = false;
+                      return;
+                    }
                     this.demoEnabled = enabled;
                     this.store.setDemoModeEnabled(enabled);
                   }

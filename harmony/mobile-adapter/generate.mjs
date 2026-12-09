@@ -121,7 +121,7 @@ write(resolve(main, 'ets/mobile/orca-mobile.js'), runtime.outputFiles[0].text)
 const assets = await build({
   stdin: {
     contents:
-      "export {ClaudeIcon, OpenAIIcon} from './mobile/src/components/icons/AgentIcons'; export {HOME_TAB_ICONS} from './mobile/src/home/tabs/home-tab-icons'; export {HOME_TABS} from './mobile/src/home/tabs/home-tabs'; export {paletteForScheme,type as typography,layout} from './mobile/src/theme/mobile-theme';",
+      "export {ClaudeIcon, MiniMaxIcon, OpenAIIcon} from './mobile/src/components/icons/AgentIcons'; export {HOME_TAB_ICONS} from './mobile/src/home/tabs/home-tab-icons'; export {HOME_TABS} from './mobile/src/home/tabs/home-tabs'; export {paletteForScheme,type as typography,layout} from './mobile/src/theme/mobile-theme';",
     resolveDir: root
   },
   jsx: 'transform',
@@ -137,17 +137,19 @@ const assets = await build({
           path: 'palette',
           namespace: 'static'
         }))
-        b.onResolve({ filter: /^(react-native-svg|react-native-reanimated)$/ }, (a) => ({
+        b.onResolve({ filter: /^(react|react-native-svg|react-native-reanimated)$/ }, (a) => ({
           path: a.path,
           namespace: 'static'
         }))
         b.onLoad({ filter: /.*/, namespace: 'static' }, (a) => ({
           contents:
-            a.path === 'react-native-svg'
-              ? "export default 'svg';export const Path='path',Ellipse='ellipse',Defs='defs',LinearGradient='linearGradient',Stop='stop';"
-              : a.path === 'palette'
-                ? 'export const useMobileColors=()=>globalThis.__orcaIconColors;'
-                : 'export const Easing={bezier(){}};'
+            a.path === 'react'
+              ? "export const useId=()=>'static';"
+              : a.path === 'react-native-svg'
+                ? "export default 'svg';export const Path='path',Ellipse='ellipse',Defs='defs',LinearGradient='linearGradient',Stop='stop';"
+                : a.path === 'palette'
+                  ? 'export const useMobileColors=()=>globalThis.__orcaIconColors;'
+                  : 'export const Easing={bezier(){}};'
         }))
       }
     }
@@ -158,8 +160,16 @@ globalThis.__orcaCreateElement = createElement
 const reactBinding =
   'const createElement=globalThis.__orcaCreateElement, React={createElement,Fragment:Symbol.for("react.fragment")};'
 const moduleUrl = Buffer.from([reactBinding, source].join('\n')).toString('base64')
-const { ClaudeIcon, OpenAIIcon, HOME_TAB_ICONS, HOME_TABS, paletteForScheme, typography, layout } =
-  await import(`data:text/javascript;base64,${moduleUrl}`)
+const {
+  ClaudeIcon,
+  MiniMaxIcon,
+  OpenAIIcon,
+  HOME_TAB_ICONS,
+  HOME_TABS,
+  paletteForScheme,
+  typography,
+  layout
+} = await import(`data:text/javascript;base64,${moduleUrl}`)
 const agentAssets = await build({
   entryPoints: [resolve(root, 'mobile/src/components/icons/mobile-agent-icon-assets.ts')],
   bundle: true,
@@ -188,11 +198,15 @@ for (const [id, file] of Object.entries(MOBILE_AGENT_ICON_ASSETS)) {
   agentMap[id] = name
 }
 agentMap.deepseek = agentMap.dsb = agentMap.dsh
+agentMap['opencode-go'] = agentMap.opencode
+agentMap.minimax = 'agent_minimax'
 write(
   resolve(main, 'ets/mobile/agent-icons.ets'),
   `export const AGENT_ICONS: Record<string, Resource> = {\n${Object.entries(agentMap)
     .map(([id, name]) => `  '${id}': $r('app.media.${name}')`)
-    .join(',\n')}\n};\n`
+    .join(
+      ',\n'
+    )}\n};\n\nexport function resolveAgentIcon(agentOrProvider: string): Resource | undefined {\n  const raw = agentOrProvider.trim().toLowerCase();\n  if (!raw) {\n    return undefined;\n  }\n  const direct = AGENT_ICONS[raw];\n  if (direct) {\n    return direct;\n  }\n  const normalized = raw.replace(/[\\s_]+/g, '-');\n  const byNormalized = AGENT_ICONS[normalized];\n  if (byNormalized) {\n    return byNormalized;\n  }\n  const stripped = normalized.replace(/\\d+$/, '');\n  return AGENT_ICONS[stripped];\n}\n`
 )
 for (const [dir, scheme] of [
   ['base', 'light'],
@@ -202,7 +216,8 @@ for (const [dir, scheme] of [
   globalThis.__orcaIconColors = palette
   for (const [name, component] of [
     ['codex', OpenAIIcon],
-    ['claude', ClaudeIcon]
+    ['claude', ClaudeIcon],
+    ['minimax', MiniMaxIcon]
   ]) {
     const svg = renderToStaticMarkup(createElement(component, { size: 16 })).replace(
       '<svg ',
