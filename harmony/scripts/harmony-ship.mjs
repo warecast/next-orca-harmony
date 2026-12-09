@@ -36,14 +36,16 @@ export async function runHarmonyShip(argv = process.argv.slice(2)) {
   const releaseResult = await runHarmonyRelease(releaseArgs)
 
   if (withAgc) {
-    console.log('[harmony:ship] Step 3/4: AGC upload & submit')
+    console.log('[harmony:ship] Step 3/4: AGC upload & invite-test submit')
     const uploadArgs = ['upload', '--file', releaseResult.signedAppPath]
-    const submitArgs = ['submit']
     if (dryRun) {
       uploadArgs.push('--dry-run')
+    }
+    const uploadResult = await runAgcCommand(uploadArgs)
+    const submitArgs = ['submit', '--pkg-id', String(uploadResult?.pkgId ?? '')]
+    if (dryRun) {
       submitArgs.push('--dry-run')
     }
-    await runAgcCommand(uploadArgs)
     await runAgcCommand(submitArgs)
   } else {
     console.log('[harmony:ship] Step 3/4: AGC upload/submit skipped (pass --agc to enable)')
