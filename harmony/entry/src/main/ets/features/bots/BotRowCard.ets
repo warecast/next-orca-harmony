@@ -1,11 +1,21 @@
 import { sanitizeActivityDetail } from '../../application/activity-ranking';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
+import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTypography,
+  responsiveRowTitleLine,
+  responsiveRowTitleSize,
+  responsiveSecondaryLine,
+  responsiveSecondarySize
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
 
 const EMPTY_BOT_ROW: HomeRow = {
@@ -25,6 +35,7 @@ export struct BotRowCard {
   @Prop embedded: boolean = false;
   @Prop dimmed: boolean = false;
   @Prop isSelected: boolean = false;
+  @Prop breakpoint: BreakpointType = 'sm';
   onSelect: () => void = () => {};
   onLongPress: () => void = () => {};
 
@@ -81,11 +92,7 @@ export struct BotRowCard {
   }
 
   private resolvedAgentIcon(): Resource | undefined {
-    const key = this.resolvedBotAgent().toLowerCase();
-    if (!key) {
-      return undefined;
-    }
-    return AGENT_ICONS[key] ?? AGENT_ICONS[key.replace(/\d+$/, '')];
+    return resolveAgentIcon(this.resolvedBotAgent());
   }
 
   private previewText(): string {
@@ -185,8 +192,8 @@ export struct BotRowCard {
 
           Text(this.row.title)
             .layoutWeight(1)
-            .fontSize($r('app.float.orca_rowtitle_size'))
-            .lineHeight($r('app.float.orca_rowtitle_line'))
+            .fontSize(responsiveRowTitleSize(this.breakpoint))
+            .lineHeight(responsiveRowTitleLine(this.breakpoint))
             .fontWeight(this.row.unread ? FontWeight.Bold : FontWeight.Medium)
             .fontColor(this.isRowDimmed() ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
             .opacity(this.isRowDimmed() ? 0.78 : 1)
@@ -230,8 +237,8 @@ export struct BotRowCard {
         if (this.previewText().length > 0) {
           Text(this.previewText())
             .width('100%')
-            .fontSize($r('app.float.orca_rowsubtitle_size'))
-            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontSize(responsiveSecondarySize(this.breakpoint))
+            .lineHeight(responsiveSecondaryLine(this.breakpoint))
             .fontColor(
               this.row.asking && !this.isRowDimmed()
                 ? $r('app.color.orca_question_text')
@@ -276,8 +283,13 @@ export struct BotRowCard {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .constraintSize({ minHeight: 62 })
-    .padding({ left: this.isSelected ? 13 : OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+    .constraintSize({ minHeight: this.breakpoint === 'sm' ? 56 : 62 })
+    .padding({
+      left: this.isSelected ? (this.breakpoint === 'sm' ? 9 : 13) : (this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG),
+      right: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
+      top: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10,
+      bottom: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10
+    })
     .backgroundColor(
       this.isSelected
         ? $r('app.color.orca_selected')

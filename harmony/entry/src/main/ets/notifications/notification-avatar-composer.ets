@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { common2D, drawing } from '@kit.ArkGraphics2D';
 import { image } from '@kit.ImageKit';
-import { AGENT_ICONS } from '../mobile/agent-icons';
+import { resolveAgentIcon } from '../mobile/agent-icons';
 import { BOT_MASCOTS } from '../mobile/bot-mascots';
 
 export interface NotificationSubjectMeta {
@@ -32,16 +32,7 @@ interface DecodedSourceAvatar {
 }
 
 export function resolveAgentIconResource(rawAgent: string): Resource | null {
-  const key = rawAgent.trim().toLowerCase();
-  if (!key) {
-    return null;
-  }
-  const direct = AGENT_ICONS[key];
-  if (direct) {
-    return direct;
-  }
-  const stripped = key.replace(/\d+$/, '');
-  return AGENT_ICONS[stripped] ?? null;
+  return resolveAgentIcon(rawAgent) ?? null;
 }
 
 function parseHexColor(hex: string | undefined, fallback: common2D.Color): common2D.Color {

@@ -123,6 +123,50 @@ export function horizontalInset(breakpoint: BreakpointType): number {
   return breakpoint === 'sm' ? OrcaSpacing.LG : OrcaSpacing.XL;
 }
 
+export function responsivePageTitleSize(breakpoint: BreakpointType): Length {
+  if (breakpoint === 'sm') {
+    return 20;
+  }
+  if (breakpoint === 'md') {
+    return 22;
+  }
+  return OrcaTypography.PAGE_TITLE;
+}
+
+export function responsivePageTitleLine(breakpoint: BreakpointType): Length {
+  if (breakpoint === 'sm') {
+    return 26;
+  }
+  if (breakpoint === 'md') {
+    return 28;
+  }
+  return OrcaTypography.PAGE_TITLE_LINE;
+}
+
+export function responsiveRowTitleSize(breakpoint: BreakpointType): Length {
+  return breakpoint === 'sm' ? 14 : OrcaTypography.ROW_TITLE;
+}
+
+export function responsiveRowTitleLine(breakpoint: BreakpointType): Length {
+  return breakpoint === 'sm' ? 19 : OrcaTypography.ROW_TITLE_LINE;
+}
+
+export function responsiveSecondarySize(breakpoint: BreakpointType): Length {
+  return breakpoint === 'sm' ? 12 : OrcaTypography.SECONDARY;
+}
+
+export function responsiveSecondaryLine(breakpoint: BreakpointType): Length {
+  return breakpoint === 'sm' ? 16 : OrcaTypography.SECONDARY_LINE;
+}
+
+export function responsiveCardPadding(breakpoint: BreakpointType): number {
+  return breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG;
+}
+
+export function responsiveSectionGap(breakpoint: BreakpointType): number {
+  return breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG;
+}
+
 export function gridLanes(breakpoint: BreakpointType, inSplitPane: boolean = false): number {
   if (breakpoint === 'sm' || inSplitPane) {
     return 1;

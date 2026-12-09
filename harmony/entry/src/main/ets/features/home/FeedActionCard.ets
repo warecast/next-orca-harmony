@@ -5,7 +5,7 @@ import {
   FEED_BOT_SNOOZE_OPTION_ID
 } from '../../application/feed-action-service';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import {
   FeedCardActionStrip,
@@ -364,9 +364,9 @@ export struct FeedActionCard {
           avatarText: this.item.avatarText || this.item.row.avatarText || '',
           avatarSize: 36
         })
-      } else if (this.item.agentType && AGENT_ICONS[this.item.agentType]) {
+      } else if (this.item.agentType && resolveAgentIcon(this.item.agentType) !== undefined) {
         Stack({ alignContent: Alignment.Center }) {
-          Image(AGENT_ICONS[this.item.agentType])
+          Image(resolveAgentIcon(this.item.agentType) as Resource)
             .width(22)
             .height(22)
         }

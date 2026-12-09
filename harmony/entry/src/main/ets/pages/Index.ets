@@ -878,9 +878,9 @@ struct Index {
                 })
               }
               .mode(this.breakpoint !== 'sm' && this.navDepth > 0 ? NavigationMode.Split : NavigationMode.Stack)
-              .navBarWidth(this.breakpoint === 'lg' ? 380 : 320)
-              .navBarWidthRange([300, 480])
-              .minContentWidth(380)
+              .navBarWidth(this.breakpoint === 'lg' ? 380 : 280)
+              .navBarWidthRange([260, 440])
+              .minContentWidth(320)
               .enableDragBar(true)
               .hideTitleBar(true)
               .hideToolBar(true)

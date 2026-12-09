@@ -19,6 +19,11 @@ import {
   NotificationAvatarComposer,
   NotificationSubjectMeta
 } from './notification-avatar-composer';
+import {
+  formatNotificationExpandedBody,
+  formatNotificationPreview,
+  formatNotificationTitle
+} from './notification-text-formatter';
 
 const ERR_NOTIFICATION_DISABLED = 1600004;
 const ERR_NOTIFICATION_NOT_FOUND = 1600007;
@@ -269,26 +274,27 @@ export class LocalNotificationController {
       const notificationIcon: image.PixelMap | null = (this.appContext && subject)
         ? await this.avatarComposer.compose(this.appContext, subject)
         : null;
-      const safeTitle = content.title || (subject?.name ?? 'PodPilot');
-      const safeBody = content.body || safeTitle;
-      const isLongText = safeBody.length > 42 || safeBody.includes('\n');
+      const safeTitle = formatNotificationTitle(content.title, subject?.name ?? 'PodPilot', 40);
+      const previewText = formatNotificationPreview(content.body || safeTitle, 48);
+      const expandedText = formatNotificationExpandedBody(content.body || safeTitle, 4, 160);
+      const isLongText = expandedText.length > 42 || expandedText.includes('\n');
       const notificationContent: notificationManager.NotificationContent = isLongText
         ? {
           notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
           longText: {
             title: safeTitle,
-            text: clipSingleLine(safeBody, 48),
+            text: previewText,
             additionalText: host.name || 'PodPilot',
             briefText: host.name || 'PodPilot',
             expandedTitle: safeTitle,
-            longText: safeBody
+            longText: expandedText
           }
         }
         : {
           notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
           normal: {
             title: safeTitle,
-            text: safeBody,
+            text: previewText,
             additionalText: host.name || 'PodPilot'
           }
         };
@@ -487,14 +493,6 @@ export class LocalNotificationController {
       }
     }
   }
-}
-
-function clipSingleLine(value: string, maxChars: number): string {
-  const singleLine = value.replace(/\s+/g, ' ').trim();
-  if (singleLine.length <= maxChars) {
-    return singleLine || ' ';
-  }
-  return singleLine.slice(0, maxChars - 1) + '…';
 }
 
 function notificationNumber(value: string): number {

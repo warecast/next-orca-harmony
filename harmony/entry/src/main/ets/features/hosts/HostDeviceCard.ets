@@ -1,5 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
+import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
@@ -8,7 +9,14 @@ import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography,
+  responsiveCardPadding
+} from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import {
   hostLiveState,
@@ -46,6 +54,7 @@ export struct HostDeviceCard {
   @Prop embedded: boolean = false;
   @Prop showCopyAction: boolean = false;
   @Prop useLongPressActionSheet: boolean = false;
+  @Prop breakpoint: BreakpointType = 'sm';
 
   onOpenNetwork: () => void = () => {};
   onReconnect: () => void = () => {};
@@ -54,6 +63,17 @@ export struct HostDeviceCard {
   onRemove: () => void = () => {};
   onCopyEndpoint: () => void = () => {};
   onLongPressActionSheet: () => void = () => {};
+
+  private activeEndpointLine(): string {
+    const activePath = this.store.hostPath(this.host.id);
+    if (activePath === 'tailscale' && this.host.vpnEndpoint) {
+      return `Tailscale / VPN: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`;
+    }
+    if (activePath === 'relay' && this.host.relay) {
+      return `Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`;
+    }
+    return `${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`;
+  }
 
   @Builder
   private hostOverflowMenu() {
@@ -181,10 +201,12 @@ export struct HostDeviceCard {
           })
         }
 
-        OrcaStatusPill({
-          label: connectionPreferenceLabel(this.host.connectionPreference ?? 'auto', this.store.language),
-          tone: 'muted'
-        })
+        if (this.breakpoint !== 'sm' || !(this.summary.connected && this.store.hostPath(this.host.id) !== null)) {
+          OrcaStatusPill({
+            label: connectionPreferenceLabel(this.host.connectionPreference ?? 'auto', this.store.language),
+            tone: 'muted'
+          })
+        }
 
         if (this.summary.worktreeCount > 0) {
           OrcaStatusPill({
@@ -204,30 +226,39 @@ export struct HostDeviceCard {
       }
       .width('100%')
 
-      // Endpoint details
+      // Endpoint details (single active line on sm phones; full list on md/lg)
       Column({ space: OrcaSpacing.XS }) {
-        Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`)
-          .fontSize($r('app.float.orca_badge_size'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
-          .fontColor($r('app.color.orca_muted'))
-          .wordBreak(WordBreak.BREAK_ALL)
-        if (this.host.vpnEndpoint) {
-          Text(`Tailscale / VPN: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`)
+        if (this.breakpoint === 'sm') {
+          Text(this.activeEndpointLine())
+            .fontSize($r('app.float.orca_badge_size'))
+            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        } else {
+          Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
             .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .wordBreak(WordBreak.BREAK_ALL)
-        }
-        if (this.host.relay) {
-          Text(`Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`)
-            .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
-            .fontColor($r('app.color.orca_muted'))
-            .wordBreak(WordBreak.BREAK_ALL)
+          if (this.host.vpnEndpoint) {
+            Text(`Tailscale / VPN: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_muted'))
+              .wordBreak(WordBreak.BREAK_ALL)
+          }
+          if (this.host.relay) {
+            Text(`Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_muted'))
+              .wordBreak(WordBreak.BREAK_ALL)
+          }
         }
       }
       .width('100%')
-      .padding(10)
+      .padding(this.breakpoint === 'sm' ? OrcaSpacing.SM : 10)
       .borderRadius(OrcaRadius.SURFACE)
       .backgroundColor($r('app.color.orca_panel'))
       .alignItems(HorizontalAlign.Start)
@@ -303,7 +334,7 @@ export struct HostDeviceCard {
       .width('100%')
     }
     .width('100%')
-    .padding(OrcaSpacing.LG)
+    .padding(responsiveCardPadding(this.breakpoint))
     .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
     .borderRadius(this.embedded ? 0 : OrcaRadius.CARD)
     .border(this.embedded ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })

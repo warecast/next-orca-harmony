@@ -5,7 +5,7 @@ import {
   sanitizeActivityDetail
 } from '../../application/activity-ranking';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -473,8 +473,8 @@ export struct AgentsTabView {
                   avatarText: row.avatarText ?? '',
                   avatarSize: 15
                 })
-              } else if (row.agentType && AGENT_ICONS[row.agentType]) {
-                Image(AGENT_ICONS[row.agentType])
+              } else if (row.agentType && resolveAgentIcon(row.agentType) !== undefined) {
+                Image(resolveAgentIcon(row.agentType) as Resource)
                   .width(OrcaIconSize.SM)
                   .height(OrcaIconSize.SM)
               }

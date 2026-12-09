@@ -31,22 +31,21 @@ import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { UsageTabView } from './UsageTabView';
 
 class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
-  private readonly narrow: boolean;
+  private readonly barWidthVp: number;
   private readonly bottomMargin: number;
   private readonly adaptToHandedness: boolean;
 
-  constructor(narrow: boolean, bottomMargin: number, adaptToHandedness: boolean) {
-    this.narrow = narrow;
+  constructor(barWidthVp: number, bottomMargin: number, adaptToHandedness: boolean) {
+    this.barWidthVp = barWidthVp;
     this.bottomMargin = bottomMargin;
     this.adaptToHandedness = adaptToHandedness;
   }
 
   applyNormalAttribute(instance: HdsTabsAttribute): void {
     if (deviceInfo.sdkApiVersion >= 23) {
+      const phoneBarWidth = this.barWidthVp > 0 ? this.barWidthVp : 336;
       instance.barFloatingStyle({
-        barWidth: this.narrow
-          ? { smallWidth: 304, mediumWidth: 304, largeWidth: 340 }
-          : { smallWidth: 340, mediumWidth: 400, largeWidth: 440 },
+        barWidth: { smallWidth: phoneBarWidth, mediumWidth: 400, largeWidth: 440 },
         barBottomMargin: this.bottomMargin,
         adaptToHandedness: this.adaptToHandedness,
         systemMaterialEffect: {
@@ -93,7 +92,7 @@ export struct HomeScreen {
   @State private leftHandHeld: boolean = false;
   @State private localWidthVp: number = 0;
   @StorageProp('navIndicatorHeightVp') @Watch('updateTabsModifier') private navIndicatorHeightVp: number = 0;
-  @State private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(false, 8, true);
+  @State private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 8, true);
 
   private readonly holdingHandCallback = (status: number): void => {
     const nextLeft = canIUse('SystemCapability.MultimodalAwareness.Motion')
@@ -108,24 +107,26 @@ export struct HomeScreen {
     }
   };
 
-  private cachedTabsNarrow: boolean = false;
+  private cachedTabsBarWidth: number = 336;
   private cachedTabsBottomMargin: number = -1;
   private cachedTabsPhone: boolean = true;
 
   private updateTabsModifier(): void {
-    const narrow = this.localWidthVp > 0 && this.localWidthVp < 420;
+    const barWidthVp = this.localWidthVp > 0
+      ? Math.max(304, Math.min(372, Math.floor(this.localWidthVp) - 24))
+      : 336;
     const bottomMargin = Math.max(8, this.navIndicatorHeightVp);
     const isPhone = this.breakpoint === 'sm';
     if (
       this.cachedTabsBottomMargin < 0 ||
-      this.cachedTabsNarrow !== narrow ||
+      this.cachedTabsBarWidth !== barWidthVp ||
       this.cachedTabsBottomMargin !== bottomMargin ||
       this.cachedTabsPhone !== isPhone
     ) {
-      this.cachedTabsNarrow = narrow;
+      this.cachedTabsBarWidth = barWidthVp;
       this.cachedTabsBottomMargin = bottomMargin;
       this.cachedTabsPhone = isPhone;
-      this.tabsModifier = new HomeTabsFloatingModifier(narrow, bottomMargin, isPhone);
+      this.tabsModifier = new HomeTabsFloatingModifier(barWidthVp, bottomMargin, isPhone);
     }
   }
 

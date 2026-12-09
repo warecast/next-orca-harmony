@@ -4,7 +4,7 @@ import {
   WorkspaceHostGroup
 } from '../../application/workspace-create-service';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -462,8 +462,8 @@ export struct WorkspacesTabView {
               ForEach(card.agents.slice(0, 2), (agent: CardAgent, idx: number) => {
                 Row({ space: OrcaSpacing.XSM }) {
                   StatusDot({ state: agent.state, dotSize: 6 })
-                  if (agent.agent && AGENT_ICONS[agent.agent]) {
-                    Image(AGENT_ICONS[agent.agent])
+                  if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
+                    Image(resolveAgentIcon(agent.agent) as Resource)
                       .width(13)
                       .height(13)
                       .borderRadius(3)

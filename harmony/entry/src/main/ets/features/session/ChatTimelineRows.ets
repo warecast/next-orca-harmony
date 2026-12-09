@@ -11,7 +11,7 @@ import {
   ChatToolItem
 } from '../../application/chat-transcript';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {
   ChatAgent,
   chatAgents,
@@ -94,7 +94,7 @@ function toolCategorySymbol(category: ChatToolCategory): Resource {
     return $r('sys.symbol.puzzle');
   }
   if (category === 'subAgentActivity') {
-    return $r('sys.symbol.person_2');
+    return OrcaIcons.BOT;
   }
   if (category === 'todoList') {
     return $r('sys.symbol.list_checkmask');
@@ -218,8 +218,8 @@ export struct ChatEmptyStateView {
           .fontSize($r('app.float.orca_detailtitle_size'))
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.orca_foreground'))
-      } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
-        Image(AGENT_ICONS[this.sessionAgent])
+      } else if (this.sessionAgent && resolveAgentIcon(this.sessionAgent) !== undefined) {
+        Image(resolveAgentIcon(this.sessionAgent) as Resource)
           .width(42)
           .height(42)
           .borderRadius(OrcaRadius.CONTROL)
@@ -768,7 +768,7 @@ export struct ChatTimelineRowView {
                 .fontSize(OrcaIconSize.SM)
                 .fontColor([$r('app.color.orca_green')])
             } else {
-              SymbolGlyph($r('sys.symbol.person_2'))
+              SymbolGlyph(OrcaIcons.BOT)
                 .fontSize(OrcaIconSize.SM)
                 .fontColor([$r('app.color.orca_blue')])
             }
@@ -1107,8 +1107,8 @@ export struct ChatTimelineRowView {
               avatarUri: row.peerBotAvatar,
               avatarSize: OrcaIconSize.XL
             })
-          } else if (sender.agent && AGENT_ICONS[sender.agent]) {
-            Image(AGENT_ICONS[sender.agent])
+          } else if (sender.agent && resolveAgentIcon(sender.agent) !== undefined) {
+            Image(resolveAgentIcon(sender.agent) as Resource)
               .width(OrcaIconSize.LG)
               .height(OrcaIconSize.LG)
               .borderRadius(5)
@@ -1358,14 +1358,14 @@ export struct ChatTimelineRowView {
       this.agentMailMessageView(row, row.agentSender)
     } else {
       Column({ space: OrcaSpacing.SM }) {
-        if (this.activeBot || row.agentFromName || (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) || row.messageCategory === 'handoff' || row.subagentOwner) {
+        if (this.activeBot || row.agentFromName || (this.sessionAgent && resolveAgentIcon(this.sessionAgent) !== undefined) || row.messageCategory === 'handoff' || row.subagentOwner) {
           Row({ space: OrcaSpacing.SM }) {
             if (row.messageCategory === 'handoff') {
               SymbolGlyph($r('sys.symbol.arrow_up_right'))
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([$r('app.color.orca_blue')])
             } else if (row.subagentOwner) {
-              SymbolGlyph($r('sys.symbol.person_2'))
+              SymbolGlyph(OrcaIcons.BOT)
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([$r('app.color.orca_blue')])
             } else if (this.activeBot) {
@@ -1376,13 +1376,13 @@ export struct ChatTimelineRowView {
                 avatarText: this.activeBot.avatarText ?? '',
                 avatarSize: 24
               })
-            } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
-              Image(AGENT_ICONS[this.sessionAgent])
+            } else if (this.sessionAgent && resolveAgentIcon(this.sessionAgent) !== undefined) {
+              Image(resolveAgentIcon(this.sessionAgent) as Resource)
                 .width(OrcaIconSize.LG)
                 .height(OrcaIconSize.LG)
                 .borderRadius(5)
             } else if (row.agentFromName) {
-              SymbolGlyph($r('sys.symbol.person_2'))
+              SymbolGlyph(OrcaIcons.BOT)
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([$r('app.color.orca_blue')])
             } else {
@@ -1396,7 +1396,7 @@ export struct ChatTimelineRowView {
                 .fontSize($r('app.float.orca_chatauthor_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
-            } else if (this.sessionAgent && AGENT_ICONS[this.sessionAgent]) {
+            } else if (this.sessionAgent && resolveAgentIcon(this.sessionAgent) !== undefined) {
               Text(row.agentFromName || agentDisplayLabel(this.sessionAgent))
                 .fontSize($r('app.float.orca_chatauthor_size'))
                 .fontWeight(FontWeight.Medium)
