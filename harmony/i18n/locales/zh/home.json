@@ -3,18 +3,35 @@
     "filterSheet": {
       "groupBy": "分组方式",
       "showWorkers": "显示子智能体",
-      "unreadOnly": "仅看未读"
+      "unreadOnly": "仅未读"
+    },
+    "sections": {
+      "needsYou": "待你处理"
     }
   },
   "home": {
     "bots": {
       "search": "搜索 Bot",
-      "filterNeedsYou": "仅待你处理",
+      "filterNeedsYou": "待你处理",
       "filterPaused": "已暂停",
-      "filterPausedLabel": "显示已暂停的 bots",
+      "filterPausedLabel": "显示已暂停的 Bots",
       "clearSearchAndFilters": "清除搜索和筛选",
       "newGroupOn": "新建群组于",
-      "new": "新建 bot 或群组"
+      "new": "新建 Bot 或群组",
+      "waits": {
+        "workers_one": "{{count}} 个子智能体",
+        "workers_other": "{{count}} 个子智能体"
+      }
+    },
+    "computers": {
+      "pairComputer": "配对设备"
+    },
+    "emptyState": {
+      "connectComputer": "连接你的设备",
+      "openSettingsMobile": "在设备上打开 Orca 桌面端，然后前往“设置” → “移动端”"
+    },
+    "screen": {
+      "removeComputerTitle": "移除设备"
     },
     "tabs": {
       "workspaces": "工作区",
@@ -30,14 +47,14 @@
     "harmony": {
       "appName": "PodPilot",
       "toggleSidebar": "切换设备侧边栏",
-      "pairedOnline": "已配对 {{paired}} 台电脑 · {{online}} 台在线",
-      "selectDesktopHint": "选择左侧会话或配对桌面电脑，在此查看工作区、智能体与终端。",
+      "pairedOnline": "已配对 {{paired}} 台设备 · {{online}} 台在线",
+      "selectDesktopHint": "选择左侧会话或配对设备，在此查看工作区、智能体与终端。",
       "scanFailed": "扫码未完成，可重新扫描或粘贴配对码",
       "search": "搜索",
       "searchFeed": "搜索动态",
       "searchWorkspaces": "搜索工作区",
-      "connectComputerFirst": "请先连接至少一台电脑",
-      "allOfflineReconnecting": "当前所有电脑均未连接，正在后台重连…",
+      "connectComputerFirst": "请先连接至少一台设备",
+      "allOfflineReconnecting": "当前所有设备均未连接，正在后台重连…",
       "retry": "重连",
       "offline": "离线",
       "online": "在线",
@@ -61,34 +78,33 @@
       "shareSummary": "系统分享摘要",
       "clearFinished": "清除已完成项",
       "clearSession": "清除已结束会话",
-      "clearFinishedSessions": "清理已结束会话",
+      "clearFinishedSessions": "清除已结束会话",
       "newBot": "新建 Bot",
       "newAgentSession": "新建智能体会话",
       "newWorkspace": "新建工作区",
-      "unreadCount": "{{count}} 个未读会话",
       "markAllRead": "全部标为已读",
       "pullToRefreshBot": "下拉刷新或点击右下角 + 新建 Bot",
       "pullToRefreshSession": "下拉刷新或点击右下角 + 新建会话",
-      "computer": "本机设备",
+      "computer": "设备",
       "fork": "分支",
       "workersCount": "{{count}} 个子智能体"
     },
     "botsFilter": {
-      "needsYou": "需要我处理",
+      "needsYou": "待你处理",
       "activeOnly": "仅活跃 Bots",
       "pausedOnly": "仅已暂停",
       "allBots": "全部 Bots"
     },
     "agentsFilter": {
       "status": "状态筛选",
-      "needsYou": "需要我处理",
+      "needsYou": "待你处理",
       "running": "运行中",
       "unread": "仅未读",
       "all": "全部",
       "groupStatus": "按状态",
       "groupWorkspace": "按工作区",
       "groupProject": "按项目",
-      "groupAgent": "按 Agent 类型",
+      "groupAgent": "按智能体类型",
       "groupDevice": "按设备"
     },
     "sidebar": {
@@ -96,17 +112,17 @@
       "onlineProgress": "{{online}}/{{total}} 台在线",
       "closeSidebar": "关闭侧边栏",
       "allDevices": "全部设备",
-      "noPairedDevices": "尚未配对电脑",
+      "noPairedDevices": "尚未配对设备",
       "addNewDevice": "添加新设备",
-      "addDeviceSubtitle": "通过二维码或配对码连接桌面端 Orca",
+      "addDeviceSubtitle": "通过二维码或配对码连接 Orca 桌面端",
       "diagnosticsTitle": "连接诊断",
-      "host": "主机名称",
+      "host": "设备名称",
       "endpoint": "连接地址",
       "status": "连接状态",
       "workspaces": "工作区摘要",
       "needsYou": "待处理项",
       "capabilities": "已协商能力",
-      "openDetails": "打开电脑详情",
+      "openDetails": "打开设备详情",
       "reconnect": "重新连接",
       "disconnect": "断开连接",
       "diagnostics": "连接诊断"
@@ -122,7 +138,7 @@
       "approval": "审批",
       "question": "提问",
       "access": "访问请求",
-      "needsYou": "需要处理",
+      "needsYou": "待你处理",
       "working": "运行中",
       "other": "其他…",
       "submit": "提交",
@@ -140,13 +156,13 @@
       "noMatchingSubtitle": "尝试调整筛选条件或清除搜索关键词",
       "resetFilters": "重置筛选",
       "allCaughtUpTitle": "暂无待处理动态",
-      "allCaughtUpSubtitle": "需要你审批、回答或正在运行的智能体与 Bot 会显示在这里。"
+      "allCaughtUpSubtitle": "待你审批、回答或正在运行的智能体与 Bot 会显示在这里。"
     },
     "workspaces": {
       "filterTitle": "工作区筛选",
       "groupBy": "分组方式",
       "byDevice": "按设备分组",
-      "byDeviceDesc": "在每台电脑标题下展示工作区",
+      "byDeviceDesc": "在每台设备标题下展示工作区",
       "recent": "最近活跃",
       "recentDesc": "置顶优先，按最近活动时间排序",
       "display": "显示选项",
@@ -154,7 +170,7 @@
       "activeOnlyDesc": "只显示运行中或有未读状态的工作区",
       "hideFolders": "隐藏文件夹工作区",
       "hideFoldersDesc": "仅展示 Git 工作区",
-      "needsYouCount": "{{count}} 项需要处理",
+      "needsYouCount": "{{count}} 项待你处理",
       "agentCount_one": "{{count}} 个智能体",
       "agentCount_other": "{{count}} 个智能体",
       "terminalCount_one": "{{count}} 个终端",
@@ -172,11 +188,11 @@
       "archiveTitle": "归档工作区",
       "archiveMessage": "确定要归档「{{name}}」吗？归档后可在桌面端恢复。",
       "archivedToast": "工作区已归档",
-      "cachedOffline": "当前所有电脑均未连接，展示最近缓存工作区",
+      "cachedOffline": "当前所有设备均未连接，展示最近缓存工作区",
       "noMatchingTitle": "没有匹配的工作区",
       "noMatchingSubtitle": "尝试修改搜索词或清除筛选条件",
       "noWorkspacesTitle": "暂无工作区",
-      "pairFirstSubtitle": "请先在侧边栏配对并连接一台电脑",
+      "pairFirstSubtitle": "请先在侧边栏配对并连接一台设备",
       "createFirstSubtitle": "点击下方按钮创建你的第一个工作区",
       "newWorkspace": "新建工作区",
       "noOnDevice": "该设备暂无工作区",
@@ -189,17 +205,17 @@
       "start": "开始",
       "startSession": "开始会话",
       "targetDevice": "目标设备",
-      "pairFirst": "请先配对并连接一台电脑",
+      "pairFirst": "请先配对并连接一台设备",
       "connected": "已连接",
       "offline": "离线",
       "workspace": "选择工作区",
       "newWorkspaceEllipsis": "新建工作区…",
       "noWorkspacesHint": "该设备暂无工作区，请先点击右上角“新建工作区…”",
       "sessionMode": "会话模式",
-      "selectAgentChat": "选择 Agent（Chat 模式）",
-      "tuiOnlyHint": "当前 Agent 仅支持 TUI",
-      "selectAgentTui": "选择 Agent（TUI 模式，或纯终端）",
-      "shellOnly": "纯终端 (Shell)",
+      "selectAgentChat": "选择智能体（对话模式）",
+      "tuiOnlyHint": "当前智能体仅支持 TUI",
+      "selectAgentTui": "选择智能体（TUI 模式，或纯终端）",
+      "shellOnly": "纯终端",
       "initialPrompt": "初始提示词（可选）",
       "initialPromptPlaceholder": "输入第一条消息或任务指令，留空则直接进入会话…",
       "sessionStarted": "会话已启动",
@@ -233,7 +249,7 @@
       "hookRun": "运行",
       "hookSkip": "跳过",
       "createdToast": "工作区已创建",
-      "createFailed": "创建工作区失败，请检查配置与电脑连接"
+      "createFailed": "创建工作区失败，请检查配置与设备连接"
     },
     "onboarding": {
       "skip": "跳过",
@@ -241,13 +257,13 @@
       "welcomeTitle": "欢迎使用 PodPilot",
       "welcomeBody": "在鸿蒙手机、折叠屏与平板上随时监控并控制你的 Orca 桌面工作区、AI 智能体与终端。",
       "pairingTitle": "端到端加密直连配对",
-      "pairingBody": "在桌面端打开 Orca → 设置 → Mobile，扫描二维码或粘贴配对码并核对公钥指纹即可完成配对。",
+      "pairingBody": "在 Orca 桌面端打开 设置 → Mobile，扫描二维码或粘贴配对码并核对公钥指纹即可完成配对。",
       "notifyTitle": "开启智能体审批与完成通知",
       "notifyBody": "当智能体需要审批、提问或任务完成时，第一时间收到鸿蒙系统通知并直达对应会话。",
       "enableNotifications": "允许通知",
       "notificationsUpdated": "已配置通知权限",
       "next": "下一步",
-      "pairNow": "立即配对电脑",
+      "pairNow": "立即配对设备",
       "continueHome": "稍后配对，进入主页"
     },
     "pairing": {
@@ -257,17 +273,17 @@
       "pasteTitle": "粘贴配对码或 orca://pair 链接",
       "pastePlaceholder": "配对码只会用于本次配对，确认指纹后才保存",
       "tailnetTitle": "配对 Tailnet 设备？前往 Tailscale 设置",
-      "tailnetConnectedWithIp": "Tailscale 已连接 ({{ip}})，可直接配对 Tailnet 电脑",
-      "tailnetConnected": "Tailscale 已连接，可直接配对 Tailnet 电脑",
+      "tailnetConnectedWithIp": "Tailscale 已连接 ({{ip}})，可直接配对 Tailnet 设备",
+      "tailnetConnected": "Tailscale 已连接，可直接配对 Tailnet 设备",
       "tailnetSignInFirst": "先登录全局 Tailscale，再扫码或粘贴 Tailnet 配对码",
       "connected": "已连接",
       "setUp": "去设置",
       "howToTitle": "如何获取配对码？",
-      "howToBody": "1. 在电脑端打开 Orca 桌面应用\n2. 进入 Settings → Mobile\n3. 点击添加设备并使用上方扫码或复制配对码",
+      "howToBody": "1. 在目标设备上打开 Orca 桌面端\n2. 进入 设置 → Mobile\n3. 点击添加设备并使用上方扫码或复制配对码",
       "e2eeVerification": "端到端加密身份核验",
       "directRelay": "直连 + Orca Relay",
       "directLan": "直连 · 局域网",
-      "compareFingerprint": "请与 Orca 桌面显示的指纹核对。指纹不符时不要继续。",
+      "compareFingerprint": "请与 Orca 桌面端显示的指纹核对。指纹不符时不要继续。",
       "connectingVerifying": "正在连接并验证…",
       "fingerprintMatches": "指纹一致，完成配对"
     }

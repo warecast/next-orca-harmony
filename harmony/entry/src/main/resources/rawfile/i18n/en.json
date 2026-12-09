@@ -29,7 +29,7 @@
   "app": {
     "pairConfirm": {
       "fingerprint": "Public key fingerprint",
-      "title": "Confirm computer"
+      "title": "Confirm device"
     },
     "pairScan": {
       "pasteCode": "Paste code",
@@ -62,7 +62,7 @@
       "item": "Item",
       "itemUpdate": "Item update",
       "linkedItem": "Linked items to {{item}}",
-      "missingHistory": "Desktop did not return conversation history",
+      "missingHistory": "Device did not return conversation history",
       "movedItem": "Moved {{item}} -> {{status}}",
       "notConnected": "Wasn't connected",
       "runFailed": "{{autoName}} run could not start",
@@ -85,7 +85,7 @@
       "botAccessRequestState": "Access request",
       "botAccessRequestTitle": "Bot access request",
       "completedUnread": "Completed · Unread",
-      "markRead": "Mark Read",
+      "markRead": "Mark as read",
       "needsYou": "Needs you",
       "openChat": "Open Chat",
       "pause": "Pause",
@@ -97,15 +97,15 @@
       "viewChat": "View Chat"
     },
     "hostConnection": {
-      "connectFailed": "Unable to connect to desktop via LAN or Orca Relay",
+      "connectFailed": "Unable to connect to device via LAN or Orca Relay",
       "invalidWsUrl": "Address must start with ws:// or wss://",
-      "notConnected": "Computer not connected",
+      "notConnected": "Device not connected",
       "pairedElsewhere": "Pairing was completed via another path",
       "protocolIncompatible": "Desktop and client protocols are incompatible",
       "requestFailed": "Request failed",
       "requestRefused": "Request refused",
-      "saveCredentialsFailed": "Failed to save computer credentials ({{code}}): {{message}}",
-      "upgradeDesktop": "Please update Orca desktop",
+      "saveCredentialsFailed": "Failed to save device credentials ({{code}}): {{message}}",
+      "upgradeDesktop": "Please update Orca Desktop",
       "upgradeHarmony": "Please update the HarmonyOS client"
     },
     "sessionOptions": {
@@ -313,7 +313,7 @@
         "openChats": "Open Chats",
         "title": "Chats History",
         "unsupportedSubtitle": "Update Orca Desktop to inspect chat threads.",
-        "unsupportedTitle": "Chat history not supported on this host"
+        "unsupportedTitle": "Chat history not supported on this device"
       },
       "detailScreen": {
         "activeLabel": "Active",
@@ -401,7 +401,7 @@
         "sectionWaiting": "Waiting",
         "title": "Items",
         "unsupportedSubtitle": "Update Orca Desktop to manage bot items here.",
-        "unsupportedTitle": "Items not supported on this host"
+        "unsupportedTitle": "Items not supported on this device"
       },
       "newSheet": {
         "agent": "Agent",
@@ -416,7 +416,7 @@
         "mascotA11y": "Mascot {{key}}",
         "namePlaceholder": "Bot name (e.g. PR Reviewer)",
         "offlineReconnect": "Offline (will attempt reconnect)",
-        "pairFirst": "Pair and connect a computer first",
+        "pairFirst": "Pair and connect a device first",
         "purposeLabel": "Purpose / SOUL (optional)",
         "purposePlaceholder": "Describe what this bot owns, its habits, and how it should work…",
         "runsOn": "Runs on",
@@ -616,10 +616,10 @@
     },
     "bots": {
       "clearSearchAndFilters": "Clear search and filters",
-      "filterNeedsYou": "Needs you only",
+      "filterNeedsYou": "Needs you",
       "filterPaused": "Paused",
-      "filterPausedLabel": "Show paused bots",
-      "new": "New bot or group",
+      "filterPausedLabel": "Show paused Bots",
+      "new": "New Bot or group",
       "newGroupOn": "New group on",
       "search": "Search bots",
       "waits": {
@@ -640,7 +640,7 @@
       "pausedOnly": "Paused only"
     },
     "computers": {
-      "pairComputer": "Pair a computer"
+      "pairComputer": "Pair a device"
     },
     "createSession": {
       "connected": "Connected",
@@ -649,7 +649,7 @@
       "newWorkspaceEllipsis": "New Workspace...",
       "noWorkspacesHint": "No workspaces on this device yet. Tap \"New Workspace...\" above.",
       "offline": "Offline",
-      "pairFirst": "Pair and connect a computer first",
+      "pairFirst": "Pair and connect a device first",
       "selectAgentChat": "Select Agent (Chat mode)",
       "selectAgentTui": "Select Agent (TUI mode, or shell only)",
       "sessionMode": "Session Mode",
@@ -683,7 +683,7 @@
       "initialPrompt": "Initial prompt / note (optional)",
       "initialPromptPlaceholder": "Describe the goal or initial prompt for this workspace…",
       "noGitRepos": "No Git repositories found on this device",
-      "noSetupHook": "No custom setup script detected; using host default policy",
+      "noSetupHook": "No custom setup script detected; using device default policy",
       "noneBlank": "None / Blank",
       "offlineReconnect": "Offline (will reconnect on create)",
       "setupHooks": "Setup Hooks",
@@ -702,8 +702,8 @@
       "workspaces": "No workspaces yet"
     },
     "emptyState": {
-      "connectComputer": "Connect your computer",
-      "openSettingsMobile": "Open Orca on your computer, then Settings → Mobile."
+      "connectComputer": "Connect your device",
+      "openSettingsMobile": "Open Orca Desktop on your device, then go to Settings → Mobile."
     },
     "feed": {
       "access": "Access",
@@ -737,14 +737,14 @@
       "working": "Working"
     },
     "harmony": {
-      "allOfflineReconnecting": "All computers offline; reconnecting…",
+      "allOfflineReconnecting": "All devices offline; reconnecting…",
       "appName": "PodPilot",
       "clear": "Clear",
       "clearFinished": "Clear",
       "clearFinishedSessions": "Clear finished sessions",
       "clearSession": "Clear Session",
-      "computer": "Computer",
-      "connectComputerFirst": "Connect a computer first",
+      "computer": "Device",
+      "connectComputerFirst": "Connect a device first",
       "copiedTitle": "Copied title",
       "copyTitle": "Copy title",
       "done": "Done",
@@ -773,11 +773,10 @@
       "search": "Search",
       "searchFeed": "Search feed",
       "searchWorkspaces": "Search workspaces",
-      "selectDesktopHint": "Select a session on the left or pair a desktop computer to view workspaces, agents, and terminals here.",
+      "selectDesktopHint": "Select a session on the left or pair a device to view workspaces, agents, and terminals here.",
       "shareSummary": "Share summary",
       "toggleSidebar": "Toggle device sidebar",
       "unread": "Unread",
-      "unreadCount": "{{count}} unread",
       "viewBotDetails": "View Bot Details & Items",
       "viewChat": "View Chat",
       "workersCount": "{{count}} workers"
@@ -789,7 +788,7 @@
       "notificationsUpdated": "Notification preference updated",
       "notifyBody": "Receive timely HarmonyOS notifications when agents need approval, ask questions, or complete work.",
       "notifyTitle": "Stay Notified on Agent Approvals",
-      "pairNow": "Pair a Computer Now",
+      "pairNow": "Pair a Device Now",
       "pairingBody": "Open Orca on your desktop → Settings → Mobile, scan the QR code or paste the pairing code, and verify the public key fingerprint.",
       "pairingTitle": "Direct E2EE Pairing",
       "skip": "Skip",
@@ -806,20 +805,20 @@
       "directRelay": "Direct + Orca Relay",
       "e2eeVerification": "End-to-End Encrypted Verification",
       "fingerprintMatches": "Fingerprint matches, complete pairing",
-      "howToBody": "1. Open Orca desktop app on your computer\n2. Go to Settings → Mobile\n3. Scan the QR code or copy the Direct pairing code",
+      "howToBody": "1. Open Orca Desktop on your device\n2. Go to Settings → Mobile\n3. Scan the QR code or copy the Direct pairing code",
       "howToTitle": "How to get a pairing code?",
       "pastePlaceholder": "Pairing code is only used once; saved only after fingerprint verification",
       "pasteTitle": "Paste pairing code or orca://pair link",
       "scanFailed": "Scan cancelled or failed",
       "setUp": "Set up",
       "subtitle": "Direct E2EE Pairing",
-      "tailnetConnected": "Tailscale connected; ready to pair Tailnet hosts",
-      "tailnetConnectedWithIp": "Tailscale connected ({{ip}}); ready to pair Tailnet hosts",
+      "tailnetConnected": "Tailscale connected; ready to pair Tailnet devices",
+      "tailnetConnectedWithIp": "Tailscale connected ({{ip}}); ready to pair Tailnet devices",
       "tailnetSignInFirst": "Sign in to global Tailscale first, then scan or paste code",
-      "tailnetTitle": "Pairing a Tailnet host? Open Tailscale Settings"
+      "tailnetTitle": "Pairing a Tailnet device? Open Tailscale Settings"
     },
     "screen": {
-      "removeComputerTitle": "Remove computer"
+      "removeComputerTitle": "Remove device"
     },
     "sections": {
       "tasks": "Tasks"
@@ -835,11 +834,11 @@
       "diagnosticsTitle": "Connection diagnostics",
       "disconnect": "Disconnect",
       "endpoint": "Endpoint",
-      "host": "Host",
+      "host": "Device",
       "needsYou": "Needs you",
       "noPairedDevices": "No paired devices yet",
       "onlineProgress": "{{online}}/{{total}} online",
-      "openDetails": "Open computer details",
+      "openDetails": "Open device details",
       "reconnect": "Reconnect",
       "status": "Status",
       "workspaces": "Workspaces"
@@ -862,8 +861,8 @@
       "archiveTitle": "Archive Workspace",
       "archivedToast": "Workspace archived",
       "byDevice": "By Device",
-      "byDeviceDesc": "Group workspaces under each computer",
-      "cachedOffline": "All computers offline; showing cached workspaces",
+      "byDeviceDesc": "Group workspaces under each device",
+      "cachedOffline": "All devices offline; showing cached workspaces",
       "createFirstSubtitle": "Create a new workspace to start coding",
       "display": "Display",
       "files": "Files",
@@ -878,7 +877,7 @@
       "noMatchingTitle": "No matching workspaces",
       "noOnDevice": "No workspaces on this device",
       "noWorkspacesTitle": "No workspaces yet",
-      "pairFirstSubtitle": "Pair a computer first from the device sidebar",
+      "pairFirstSubtitle": "Pair a device first from the device sidebar",
       "pin": "Pin",
       "pinned": "Pinned",
       "pinnedToast": "Workspace pinned",
@@ -913,13 +912,13 @@
       "creating": "Creating…",
       "files": "Files",
       "networkSettingsA11y": "Network & Connection Settings",
-      "newChatTitle": "New Chat Session",
+      "newChatTitle": "New Chat",
       "newSession": "New session",
       "noWorkspaces": "No workspaces returned yet",
       "pullToRefresh": "Pull to refresh workspace list",
       "retry": "Retry",
-      "shareHostQr": "Share Host QR",
-      "shareQrTitle": "Share Computer Link"
+      "shareHostQr": "Share Device QR",
+      "shareQrTitle": "Share Device Link"
     },
     "devices": {
       "addNew": "Add New Device",
@@ -936,7 +935,7 @@
       "relayStatus": "Orca Relay",
       "tailscaleEndpoint": "Tailscale / VPN Endpoint",
       "title": "Network & Connection",
-      "transportMode": "Transport Mode"
+      "transportMode": "Connection Mode"
     },
     "networkSheet": {
       "activePath": "Active Path",
@@ -948,7 +947,7 @@
       "discoveredCandidates": "Discovered endpoints (tap to fill):",
       "discovering": "Discovering…",
       "globalTailscale": "Global Tailscale",
-      "globalTailscaleDesc": "Tailscale sign-in is managed globally in Settings and connects all hosts on your Tailnet.",
+      "globalTailscaleDesc": "Tailscale sign-in is managed globally in Settings and connects all devices on your Tailnet.",
       "lanShort": "LAN",
       "modeAuto": "Auto",
       "modeAutoDesc": "LAN → Tailscale → Orca Relay fallback",
@@ -958,7 +957,7 @@
       "modeRelayDesc": "Force Orca Relay E2EE tunnel",
       "modeTailscale": "Tailscale only",
       "modeTailscaleDesc": "Configured Tailscale / private VPN only",
-      "noVpnOffline": "Computer is offline; enter ws://100.x.x.x:port manually and tap Verify & Save to test.",
+      "noVpnOffline": "Device is offline; enter ws://100.x.x.x:port manually and tap Verify & Save to test.",
       "noVpnOnline": "No Tailscale / VPN endpoints discovered. Enter ws://100.x.x.x:port or wss://host.ts.net:port manually.",
       "openTailscaleSettings": "Open Tailscale Settings",
       "relayHint": "Enable Relay on Orca Desktop and re-pair to automatically connect over E2EE Relay when away from LAN.",
@@ -972,7 +971,7 @@
     "tab": {
       "activePath": "Active path",
       "addDevice": "Add Device",
-      "authFailedDiag": "Device authorization failed or was revoked. Remove and re-pair this computer.",
+      "authFailedDiag": "Device authorization failed or was revoked. Remove and re-pair this device.",
       "capabilities": "Capabilities",
       "clearSearch": "Clear search",
       "clearSearchHint": "Try clearing your search query",
@@ -986,8 +985,8 @@
       "diagnosticsTitle": "Connection Diagnostics",
       "disconnect": "Disconnect",
       "endpointCopied": "Endpoint copied",
-      "host": "Host",
-      "manageComputer": "Manage Computer",
+      "host": "Device",
+      "manageComputer": "Manage Device",
       "mode": "Mode",
       "myDevices": "My Devices",
       "needsYou": "Needs you",
@@ -998,8 +997,8 @@
       "noPairedDevices": "No paired devices yet",
       "noRemoteDiag": "Primary LAN endpoint is unreachable. Configure Tailscale or Orca Relay in Connection Settings.",
       "notConfigured": "Not configured",
-      "offlineDiag": "Computer is offline or unreachable. Try Reconnect or adjust Direct / Relay mode in Connection Settings.",
-      "openHost": "Open Host",
+      "offlineDiag": "Device is offline or unreachable. Try Reconnect or adjust Direct / Relay mode in Connection Settings.",
+      "openHost": "Open Device",
       "primary": "Primary",
       "reconnectDeviceA11y": "Reconnect {{name}}",
       "reconnecting": "Reconnecting…",
@@ -1012,7 +1011,7 @@
       "removed": "Removed {{name}}",
       "settingsShort": "Settings",
       "status": "Status",
-      "subtitle": "Manage LAN, Tailscale, and Orca Relay links per computer",
+      "subtitle": "Manage LAN, Tailscale, and Orca Relay links per device",
       "workspaces": "Workspaces"
     },
     "tailscale": {
@@ -1137,8 +1136,8 @@
       "liveViewWaiting": "Waiting for you",
       "newNoteTitle": "New Note",
       "notConnected": "Disconnected",
-      "notificationHostRemoved": "Computer for this notification was removed",
-      "notificationWorkspaceMissing": "Workspace not found; host refreshed",
+      "notificationHostRemoved": "Device for this notification was removed",
+      "notificationWorkspaceMissing": "Workspace not found; device refreshed",
       "pairedHost": "Paired {{name}}",
       "permissionAuto": "Auto",
       "permissionBypass": "Bypass",
@@ -1173,16 +1172,16 @@
       "metricActiveAgents": "Active Agents",
       "metricAgents": "Agents",
       "metricApprovals": "Approvals",
-      "metricComputersPaired": "Paired Hosts",
-      "metricComputersShort": "Hosts",
+      "metricComputersPaired": "Paired Devices",
+      "metricComputersShort": "Devices",
       "pendingApprovalsStatus": "{{count}} pending approvals · Tap to open Bots",
       "pendingItems": "{{count}} pending",
-      "readyHostsStatus": "{{hostCount}} computers ready · Start a task anytime",
+      "readyHostsStatus": "{{hostCount}} devices ready · Start a task anytime",
       "tabAgents": "Agents",
       "tabBots": "Bots",
       "tabFeed": "Feed",
       "title": "PodPilot",
-      "unpairedStatus": "Tap to scan and pair your Orca desktop"
+      "unpairedStatus": "Tap to scan and pair your Orca Desktop"
     }
   },
   "pullRequest": {
@@ -1710,7 +1709,7 @@
         "filterLabel": "Only show matching sessions",
         "filterPlaceholder": "e.g. demo (separate multiple with commas)",
         "filterSection": "Session & Workspace Filter",
-        "maskingBody": "• Paired computers display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "maskingBody": "• Paired devices display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
         "maskingHeadline": "Device names & network addresses",
         "sectionTitle": "Privacy Mode",
         "subtitle": "Privacy masking for screenshots & demos",
@@ -1722,8 +1721,8 @@
         "exportPdf": "Export PDF",
         "exporting": "Exporting…",
         "mode": "Mode",
-        "noPairedComputers": "No paired computers",
-        "pairedComputers": "Paired Computers",
+        "noPairedComputers": "No paired devices",
+        "pairedComputers": "Paired Devices",
         "protocolAndBaseline": "Protocol & Baseline",
         "shareReport": "Share Report",
         "title": "Diagnostics",
@@ -1747,7 +1746,7 @@
         "securityTitle": "Security & Biometrics",
         "tailscaleConnected": "Connected",
         "tailscaleNotConnected": "Not connected",
-        "tailscaleSubtitle": "Sign in once to reach all computers on your Tailnet"
+        "tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet"
       },
       "notifications": {
         "deliveryRules": "Delivery Rules",
@@ -1781,9 +1780,9 @@
       "security": {
         "authSection": "Authentication",
         "biometricGuard": "Biometric Guard for Sensitive Actions",
-        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing computers or sensitive actions",
+        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
         "e2eeStorage": "E2EE & Credential Storage",
-        "e2eeStorageDesc": "All host tokens are encrypted with HarmonyOS HUKS (AES-256-GCM), and all host traffic uses X25519 + AES-256-GCM end-to-end encryption.",
+        "e2eeStorageDesc": "All device credentials are encrypted with HarmonyOS HUKS (AES-256-GCM), and all traffic uses X25519 + AES-256-GCM end-to-end encryption.",
         "enableReason": "Verify identity to enable protection",
         "enableTitle": "Enable Biometric Protection",
         "encryptionSection": "Encryption & Credentials",
@@ -1793,8 +1792,8 @@
       },
       "tailscale": {
         "embeddedTitle": "Embedded Tailscale",
-        "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca computer on your Tailnet—even before pairing a new host.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new computer.",
-        "multiDeviceHeadline": "Sign in once for all Tailnet hosts",
+        "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca device on your Tailnet—even before pairing a new device.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new device.",
+        "multiDeviceHeadline": "Sign in once for all Tailnet devices",
         "multiDeviceTitle": "Multi-Device & Pairing",
         "subtitle": "Global Tailnet connection"
       },
@@ -1864,7 +1863,7 @@
         "branch": "Branch",
         "commentFailed": "Failed to post comment",
         "commentPosted": "Comment posted",
-        "connectDesktopFirst": "Connect a desktop computer first",
+        "connectDesktopFirst": "Connect a device first",
         "copyLink": "Copy Link",
         "copyTitle": "Copy Title",
         "description": "Description",
@@ -1896,15 +1895,15 @@
       "filtersTitle": "Task Filters",
       "gitReposCount": "{{count}} Git repositories",
       "groupBy": "Group by",
-      "jiraNotConnected": "Jira is not connected on this computer. Connect it in desktop Settings.",
+      "jiraNotConnected": "Jira is not connected on this device. Connect it in Orca Desktop Settings.",
       "jiraSite": "Site",
-      "linearNotConnected": "Linear is not connected on this computer. Connect it in desktop Settings.",
+      "linearNotConnected": "Linear is not connected on this device. Connect it in Orca Desktop Settings.",
       "linearWorkspace": "Workspace",
       "loadFailedTitle": "Failed to load tasks",
       "loadMore": "Load more",
       "loadingMore": "Loading more…",
-      "noHostSubtitle": "Connect a paired desktop computer to view and filter tasks",
-      "noHostTitle": "No computer connected",
+      "noHostSubtitle": "Connect a paired device to view and filter tasks",
+      "noHostTitle": "No device connected",
       "orderBy": "Order by",
       "presets": {
         "all": "All",
@@ -1978,7 +1977,7 @@
     "workspaceOptions": {
       "customize": "Customize",
       "hide": "Hide",
-      "noReposOnHost": "No Git repositories found on this host",
+      "noReposOnHost": "No Git repositories found on this device",
       "setupHook": "Setup Hook",
       "startupAgent": "Startup Agent",
       "targetRepo": "Target Repository",
@@ -2153,7 +2152,7 @@
     },
     "dialer": {
       "cannotConnectDesktop": "Unable to connect to desktop",
-      "missingRelay": "Orca Relay is not configured for this computer; re-pair or switch to Auto mode",
+      "missingRelay": "Orca Relay is not configured for this device; re-pair or switch to Auto mode",
       "missingRelayCredential": "Missing Relay credential",
       "missingTailscale": "Tailscale / VPN address is not configured; set it in Network & Connection",
       "noAvailablePath": "No available connection path"
@@ -2166,12 +2165,12 @@
       "tailscaleOnly": "Tailscale only"
     },
     "pairing": {
-      "defaultComputerName": "Orca Computer"
+      "defaultComputerName": "Orca Device"
     },
     "persistence": {
       "credentialCorrupted": "Credential corrupted; please re-pair",
       "credentialInvalid": "Invalid credential format; please re-pair",
-      "credentialUnavailable": "Credentials for this computer are unavailable; please re-pair",
+      "credentialUnavailable": "Credentials for this device are unavailable; please re-pair",
       "huksDecryptError": "HUKS decryption failed",
       "huksDecryptFailed": "HUKS returned no decrypted result",
       "huksEncryptError": "HUKS encryption failed",
@@ -2197,7 +2196,7 @@
       "notAccepted": "Desktop did not accept the request"
     },
     "rpc": {
-      "hostDisconnected": "Host is disconnected",
+      "hostDisconnected": "Device is disconnected",
       "requestRefused": "Request refused"
     },
     "security": {

@@ -20,6 +20,7 @@ export const ROUTE_SETTINGS_DIAGNOSTICS: string = 'settings/diagnostics';
 export const ROUTE_SETTINGS_ABOUT: string = 'settings/about';
 export const ROUTE_SETTINGS_TAILSCALE: string = 'settings-tailscale';
 export const ROUTE_SETTINGS_DEMO_MODE: string = 'settings/demo-mode';
+export const ROUTE_SETTINGS_DEVICES: string = 'settings/devices';
 
 export interface HostRouteCommand {
   kind: 'host';

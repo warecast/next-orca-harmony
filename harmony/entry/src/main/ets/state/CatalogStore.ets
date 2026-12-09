@@ -667,12 +667,23 @@ export class CatalogStore {
     return groups;
   }
 
+  private isActiveFeedAgentRow(row: HomeRow): boolean {
+    if (row.stale || row.offline) {
+      return false;
+    }
+    if ((row.needsYou ?? 0) > 0) {
+      return true;
+    }
+    return row.state === 'waiting' || row.state === 'blocked' || row.state === 'permission' ||
+      row.state === 'working' || row.state === 'monitoring';
+  }
+
   worktreeSummary(hostId: string): string {
     const workspaces = this.filterWorkspacesForDemo(
       (this.hostCatalogs.get(hostId) ?? []).filter((w: Workspace) => !w.raw['isArchived'])
     );
     const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
-    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === hostId && !row.stale).length;
+    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === hostId && this.isActiveFeedAgentRow(row)).length;
     const total = workspaces.length;
     if (total === 0) {
       return activeCount > 0
@@ -728,7 +739,7 @@ export class CatalogStore {
       (this.hostCatalogs.get(host.id) ?? []).filter((w: Workspace) => !w.raw['isArchived'])
     );
     const feedAgents = this.hooks ? this.hooks.getFeedAgents() : [];
-    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === host.id && !row.stale).length;
+    const activeCount = feedAgents.filter((row: HomeRow) => row.hostId === host.id && this.isActiveFeedAgentRow(row)).length;
     return {
       hostId: host.id,
       hostName: this.displayHostName(host.id, host.name),

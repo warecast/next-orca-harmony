@@ -6,6 +6,7 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { showToastMessage } from '../../ui/Feedback';
 import {
   OrcaGroupedCard,
+  OrcaIconButton,
   OrcaPrimaryButton,
   OrcaSecondaryButton
 } from '../../ui/OrcaPrimitives';
@@ -15,11 +16,11 @@ import {
   OrcaSpacing,
   OrcaTouch,
   contentMaxWidth,
-  floatingTabBottomClearance,
   gridLanes,
-  horizontalInset
+  horizontalInset,
+  safeBottomInset
 } from '../../ui/OrcaTheme';
-import { EmptyStateView } from '../../ui/StatusViews';
+import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import { HostDeviceCard } from './HostDeviceCard';
 import { HostNetworkSheet } from './HostNetworkSheet';
@@ -27,7 +28,6 @@ import {
   confirmRemoveHostDialog,
   copyHostEndpoint,
   countConnectedHosts,
-  filterHostsByQuery,
   reconnectHostWithFeedback,
   showHostDiagnosticsDialog
 } from './host-device-actions';
@@ -38,11 +38,11 @@ export struct DevicesTabView {
   @Prop @Watch('syncFromStore') rev: number = 0;
   @Prop breakpoint: BreakpointType = 'sm';
   @Prop inSplitPane: boolean = false;
+  onBack: () => void = () => {};
   onOpenPairSheet: () => void = () => {};
 
   @State private hosts: PairedHost[] = [];
   @State private connectedIds: string[] = [];
-  @State private searchQuery: string = '';
   @State private refreshing: boolean = false;
   @State private reconnectingIds: string[] = [];
   @State private networkSheetOpen: boolean = false;
@@ -56,11 +56,6 @@ export struct DevicesTabView {
   private syncFromStore(): void {
     this.hosts = this.store.hosts.slice();
     this.connectedIds = this.store.connectedIds.slice();
-    this.searchQuery = this.store.getSearchQueryForTab(4);
-  }
-
-  private filteredHosts(): PairedHost[] {
-    return filterHostsByQuery(this.store, this.hosts, this.searchQuery);
   }
 
   private connectedCount(): number {
@@ -91,11 +86,13 @@ export struct DevicesTabView {
     try {
       await this.store.refreshAllHosts();
       this.syncFromStore();
-      showToastMessage(
-        t('hosts.tab.refreshed'),
-        1800,
-        this.getUIContext()
-      );
+      if (!this.store.demoModeEnabled) {
+        showToastMessage(
+          t('hosts.tab.refreshed'),
+          1800,
+          this.getUIContext()
+        );
+      }
     } finally {
       this.refreshing = false;
     }
@@ -130,6 +127,21 @@ export struct DevicesTabView {
       hostId: this.networkSheetHostId,
       onClose: () => {
         this.networkSheetOpen = false;
+      }
+    })
+  }
+
+  @Builder
+  private headerTrailing() {
+    OrcaIconButton({
+      symbol: $r('sys.symbol.plus'),
+      iconSize: OrcaIconSize.LG,
+      glass: true,
+      iconColor: $r('app.color.orca_blue'),
+      a11yLabel: t('hosts.tab.addDevice'),
+      onTap: () => {
+        this.store.kits?.haptics.impact('selection');
+        this.onOpenPairSheet();
       }
     })
   }
@@ -182,7 +194,7 @@ export struct DevicesTabView {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.computer'))
               .fontSize(OrcaIconSize.XXL)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([this.connectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
           }
           .width(44)
           .height(44)
@@ -242,7 +254,20 @@ export struct DevicesTabView {
   }
 
   build() {
-    Column() {
+    Column({ space: 0 }) {
+      PageHeaderBar({
+        title: t('hosts.tab.myDevices'),
+        subtitle: this.hosts.length > 0
+          ? t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.hosts.length))
+          : '',
+        showBack: true,
+        backA11y: t('common.back'),
+        onBack: () => this.onBack(),
+        trailing: () => {
+          this.headerTrailing();
+        }
+      })
+
       if (this.hosts.length === 0) {
         Column() {
           EmptyStateView({
@@ -258,30 +283,19 @@ export struct DevicesTabView {
         }
         .layoutWeight(1)
         .width('100%')
+        .justifyContent(FlexAlign.Center)
         .padding({
           left: horizontalInset(this.breakpoint),
           right: horizontalInset(this.breakpoint),
-          bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
         })
       } else {
         Refresh({ refreshing: $$this.refreshing }) {
           List({ space: OrcaSpacing.MD }) {
             ListItemGroup({ header: this.summaryHeader(), space: OrcaSpacing.MD }) {
-              if (this.filteredHosts().length === 0) {
+              ForEach(this.hosts, (host: PairedHost) => {
                 ListItem() {
-                  EmptyStateView({
-                    title: t('hosts.tab.noMatching'),
-                    subtitle: t('hosts.tab.clearSearchHint'),
-                    actionLabel: t('hosts.tab.clearSearch'),
-                    onAction: () => {
-                      this.store.setSearchQueryForTab(4, '');
-                      this.syncFromStore();
-                    }
-                  })
-                }
-              } else {
-                ForEach(this.filteredHosts(), (host: PairedHost) => {
-                  ListItem() {
+                  Column() {
                     HostDeviceCard({
                       store: this.store,
                       host: host,
@@ -299,19 +313,23 @@ export struct DevicesTabView {
                       onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
                     })
                   }
-                  .swipeAction({
-                    end: {
-                      builder: () => {
-                        this.deviceSwipeActions(host);
-                      }
-                    },
-                    edgeEffect: SwipeEdgeEffect.Spring
-                  })
-                }, (host: PairedHost) => `device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
-              }
+                  .width('100%')
+                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                }
+                .width('100%')
+                .swipeAction({
+                  end: {
+                    builder: () => {
+                      this.deviceSwipeActions(host);
+                    }
+                  },
+                  edgeEffect: SwipeEdgeEffect.Spring
+                })
+              }, (host: PairedHost) => `device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
             }
           }
-          .lanes(this.filteredHosts().length === 0 ? 1 : gridLanes(this.breakpoint, this.inSplitPane), OrcaSpacing.MD)
+          .lanes(gridLanes(this.breakpoint, this.inSplitPane), OrcaSpacing.MD)
+          .alignListItem(ListItemAlign.Center)
           .cachedCount(6)
           .chainAnimation(true)
           .width('100%')
@@ -319,7 +337,7 @@ export struct DevicesTabView {
           .padding({
             left: horizontalInset(this.breakpoint),
             right: horizontalInset(this.breakpoint),
-            bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
           })
           .scrollBar(BarState.Auto)
           .scrollBarWidth(3)
@@ -333,6 +351,7 @@ export struct DevicesTabView {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet($$this.networkSheetOpen, this.networkSheetBuilder(), orcaSheetOptions(this.breakpoint, SheetSize.LARGE))
   }
 }

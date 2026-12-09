@@ -40,7 +40,7 @@
       "detailApproval": "等待你的确认与审批",
       "detailFailed": "执行异常，点击查看详情",
       "detailDone": "任务已完成",
-      "detailWorking": "Agent 正在执行中",
+      "detailWorking": "智能体正在执行中",
       "toastApproval": "实况窗已切换为待审批提醒",
       "toastDone": "实况窗已标记完成并将在 15 秒后自动收起",
       "toastError": "实况窗已更新为异常提示",
@@ -80,22 +80,22 @@
     },
     "widget": {
       "title": "PodPilot",
-      "defaultStatus": "轻触卡片打开 PodPilot 查看活跃 Agent",
+      "defaultStatus": "轻触卡片打开 PodPilot 查看活跃智能体",
       "pendingApprovalsStatus": "{{count}} 项审批待确认 · 点击进入 Bots",
-      "activeAgentsStatus": "{{activeAgents}} 个 Agent 正在运行 · {{hostCount}} 台已配对",
-      "readyHostsStatus": "{{hostCount}} 台电脑已就绪 · 随时启动任务",
+      "activeAgentsStatus": "{{activeAgents}} 个智能体正在运行 · {{hostCount}} 台已配对",
+      "readyHostsStatus": "{{hostCount}} 台设备已就绪 · 随时启动任务",
       "unpairedStatus": "轻触扫码配对你的 Orca 桌面端",
       "badgePending": "待审批 {{count}}",
       "badgeActive": "{{count}} 活跃",
-      "metricComputersShort": "电脑",
-      "metricComputersPaired": "已配对电脑",
-      "metricAgents": "Agents",
-      "metricActiveAgents": "活跃 Agents",
+      "metricComputersShort": "设备",
+      "metricComputersPaired": "已配对设备",
+      "metricAgents": "智能体",
+      "metricActiveAgents": "活跃智能体",
       "metricApprovals": "待审批",
       "pendingItems": "{{count}} 项待确认",
       "tabFeed": "动态",
       "tabBots": "Bots",
-      "tabAgents": "Agents"
+      "tabAgents": "智能体"
     },
     "state": {
       "notConnected": "未连接",
@@ -110,13 +110,13 @@
       "worktreePluralActive": "{{count}} 个工作区 · {{activeCount}} 个活跃",
       "groupFailed": "失败",
       "automationQueued": "已触发自动化运行",
-      "botFolderUnavailable": "无法定位机器人目录，请刷新后重试",
+      "botFolderUnavailable": "无法定位 Bot 目录，请刷新后重试",
       "invalidPairingCode": "无法读取配对码，请使用桌面 Direct 配对码",
       "pairedHost": "已配对 {{name}}",
       "vpnVerified": "Tailscale / VPN 地址验证成功并已保存",
       "sessionMissing": "会话已不在工作区中",
       "workspaceNoTabs": "这个工作区还没有对话或终端",
-      "tuiModeOnly": "该 Agent 仅支持 TUI 模式",
+      "tuiModeOnly": "该智能体仅支持 TUI 模式",
       "sessionCreateUnconfirmed": "创建结果未确认",
       "sessionListPending": "会话列表尚未更新",
       "refreshBeforeRetry": "；请先刷新会话列表再重试",
@@ -132,8 +132,8 @@
       "sendRejected": "桌面未接受输入，草稿已保留",
       "sendUnconfirmed": "输入结果未确认，请先刷新会话；不会自动重发",
       "selectTargetRepo": "请选择目标仓库",
-      "notificationHostRemoved": "通知对应的电脑已移除",
-      "notificationWorkspaceMissing": "通知对应的工作区已消失，已刷新电脑状态"
+      "notificationHostRemoved": "通知对应的设备已移除",
+      "notificationWorkspaceMissing": "通知对应的工作区已消失，已刷新设备状态"
     }
   }
 }

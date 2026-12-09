@@ -24,7 +24,7 @@
     },
     "dialer": {
       "missingTailscale": "未配置 Tailscale / VPN 地址，请在“网络与连接”中设置",
-      "missingRelay": "此电脑未配置 Orca Relay，请重新扫码配对或切换为自动模式",
+      "missingRelay": "此设备未配置 Orca Relay，请重新扫码配对或切换为自动模式",
       "noAvailablePath": "无可用的连接路径",
       "cannotConnectDesktop": "无法连接到桌面",
       "missingRelayCredential": "缺少 Relay 凭据"
@@ -41,7 +41,7 @@
       "disconnectedUnconfirmed": "Relay 连接中断，写入结果未确认，请先刷新会话"
     },
     "rpc": {
-      "hostDisconnected": "主机未连接",
+      "hostDisconnected": "设备未连接",
       "requestRefused": "请求被拒绝"
     },
     "reply": {
@@ -52,7 +52,7 @@
       "missingTabs": "桌面会话响应缺少 tabs"
     },
     "persistence": {
-      "credentialUnavailable": "此电脑的凭据不可用，请重新配对",
+      "credentialUnavailable": "此设备的凭据不可用，请重新配对",
       "huksKeyGenFailed": "HUKS 密钥生成失败",
       "huksEncryptFailed": "HUKS 未返回加密结果",
       "huksEncryptError": "HUKS 加密失败",
@@ -67,7 +67,7 @@
       "handshakeValidationFailed": "E2EE 握手校验失败"
     },
     "pairing": {
-      "defaultComputerName": "Orca 电脑"
+      "defaultComputerName": "Orca 设备"
     },
     "state": {
       "connected": "已连接",

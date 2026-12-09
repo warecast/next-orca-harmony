@@ -91,48 +91,53 @@ export struct HostDeviceCard {
     Column({ space: OrcaSpacing.MD }) {
       // Header row: icon + name + overflow menu
       Row({ space: OrcaSpacing.MD }) {
-        Stack({ alignContent: Alignment.BottomEnd }) {
-          Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph($r('sys.symbol.desktop'))
-              .fontSize(OrcaIconSize.XL)
-              .fontColor([this.summary.connected ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+        Row({ space: OrcaSpacing.MD }) {
+          Stack({ alignContent: Alignment.BottomEnd }) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph($r('sys.symbol.desktop'))
+                .fontSize(OrcaIconSize.XL)
+                .fontColor([this.summary.connected ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+            }
+            .width(40)
+            .height(40)
+            .borderRadius(14)
+            .backgroundColor($r('app.color.orca_accent'))
+
+            Stack({ alignContent: Alignment.Center }) {
+              StatusDot({
+                state: hostStatusDotState(this.summary, this.reconnecting),
+                dotSize: 8
+              })
+            }
+            .width(14)
+            .height(14)
+            .borderRadius(7)
+            .backgroundColor($r('app.color.orca_card'))
+            .translate({ x: 3, y: 3 })
           }
           .width(40)
           .height(40)
-          .borderRadius(14)
-          .backgroundColor($r('app.color.orca_accent'))
 
-          Stack({ alignContent: Alignment.Center }) {
-            StatusDot({
-              state: hostStatusDotState(this.summary, this.reconnecting),
-              dotSize: 8
-            })
+          Column({ space: 3 }) {
+            Text(this.store.displayHostName(this.host.id, this.host.name))
+              .fontSize($r('app.float.orca_navtitle_size'))
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(this.summary.machineLine || this.store.displayEndpoint(this.host.endpoint, this.host.id))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontFamily('monospace')
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
-          .width(14)
-          .height(14)
-          .borderRadius(7)
-          .backgroundColor($r('app.color.orca_card'))
-          .translate({ x: 3, y: 3 })
-        }
-        .width(40)
-        .height(40)
-
-        Column({ space: 3 }) {
-          Text(this.store.displayHostName(this.host.id, this.host.name))
-            .fontSize($r('app.float.orca_navtitle_size'))
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.orca_foreground'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-          Text(this.summary.machineLine || this.store.displayEndpoint(this.host.endpoint, this.host.id))
-            .fontSize($r('app.float.orca_meta_size'))
-            .fontFamily('monospace')
-            .fontColor($r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
         }
         .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.onOpenManage())
 
         OrcaIconButton({
           symbol: $r('sys.symbol.ellipsis_circle'),

@@ -21,7 +21,6 @@ import { BotRowCard } from '../bots/BotRowCard';
 import { HOME_TAB_BOTS } from './HomeTabConfig';
 import {
   HomeTabControlStrip,
-  countUnreadAgentRows,
   resolveSelectedHostName
 } from './HomeTabControlStrip';
 
@@ -43,7 +42,6 @@ export struct BotsTabView {
   @State private botGroups: BotComputerGroup[] = [];
   @State private activeBotId: string = '';
   @State private activeBotHostId: string = '';
-  @State private unreadAgentCount: number = 0;
   @State private refreshing: boolean = false;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
 
@@ -62,7 +60,6 @@ export struct BotsTabView {
     this.botsFilterCount = this.store.activeBotsFilterCount();
     this.activeBotId = this.store.activeBotRow?.botId ?? this.store.activeBotId ?? '';
     this.activeBotHostId = this.store.activeBotRow?.hostId ?? this.store.activeBotHostId ?? '';
-    this.unreadAgentCount = countUnreadAgentRows(this.store.agentCatalog(this.store.catalogHost));
     this.botGroups = this.visibleBotsGrouped();
   }
 
@@ -214,7 +211,6 @@ export struct BotsTabView {
         connectedCount: this.connectedCount,
         catalogHost: this.catalogHost,
         selectedHostName: resolveSelectedHostName(this.hosts, this.catalogHost),
-        unreadCount: this.unreadAgentCount,
         onRetry: () => void this.handleRefresh()
       })
 

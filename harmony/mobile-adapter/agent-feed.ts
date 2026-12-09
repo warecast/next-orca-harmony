@@ -9,7 +9,10 @@ import {
 } from '../../mobile/src/worktree/agent-lineage/agent-row-display'
 import {
   agentStatusGroup,
-  selectActiveAgents,
+  asTopLevel,
+  byStatusThenRecent,
+  everyRow,
+  hostAgents,
   type AgentActivityChange,
   type AgentListInput,
   type AgentListRow
@@ -202,7 +205,19 @@ export function activeFeedRows(
       hostNames.set(catalog.id, catalog.name)
     }
   }
-  return selectActiveAgents(agentListInput(catalogs, pendingActivity)).map((row) =>
+  const input = agentListInput(catalogs, pendingActivity)
+  const rows = input.hosts
+    .flatMap((host) => everyRow(hostAgents(input, host.id).roots))
+    .filter((row) => {
+      if (row.stale) {
+        return false
+      }
+      const group = agentStatusGroup(row.dotState)
+      return group === 'needs-you' || group === 'working' || row.unread === true
+    })
+    .map(asTopLevel)
+    .sort(byStatusThenRecent)
+  return rows.map((row) =>
     mapAgentRow(row, agentStatusGroup(row.dotState), undefined, hostNames, now)
   )
 }

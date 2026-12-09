@@ -9,7 +9,7 @@
       "snooze1h": "推迟 1 小时",
       "botAccessRequestTitle": "Bot 访问请求",
       "botAccessRequestState": "请求访问",
-      "needsYou": "需要处理",
+      "needsYou": "待你处理",
       "running": "运行中",
       "completedUnread": "已完成 · 未读",
       "actionUnavailable": "操作不可用",
@@ -27,20 +27,20 @@
       "folderUnconfirmed": "文件夹工作区创建未确认",
       "setupTrustChanged": "初始化脚本内容已变更，已跳过自动执行，请在桌面端确认信任",
       "sessionListPending": "会话列表尚未更新",
-      "launchFailed": "启动 Agent 会话失败",
+      "launchFailed": "启动智能体会话失败",
       "sessionCreateUnconfirmed": "创建结果未确认",
       "terminalListPending": "终端会话列表尚未更新"
     },
     "hostConnection": {
       "requestRefused": "请求被拒绝",
       "requestFailed": "请求失败",
-      "notConnected": "电脑尚未连接",
+      "notConnected": "设备尚未连接",
       "invalidWsUrl": "地址必须以 ws:// 或 wss:// 开头",
       "upgradeHarmony": "请升级 HarmonyOS 客户端",
       "upgradeDesktop": "请升级 Orca 桌面端",
-      "saveCredentialsFailed": "保存电脑凭据失败 ({{code}})：{{message}}",
-      "protocolIncompatible": "桌面与客户端协议不兼容",
-      "connectFailed": "无法通过局域网或 Orca Relay 连接桌面",
+      "saveCredentialsFailed": "保存设备凭据失败 ({{code}})：{{message}}",
+      "protocolIncompatible": "桌面端与客户端协议不兼容",
+      "connectFailed": "无法通过局域网或 Orca Relay 连接设备",
       "pairedElsewhere": "配对已由其他路径完成"
     },
     "agentCatalog": {
@@ -49,7 +49,7 @@
     },
     "chatTranscript": {
       "conversationMismatch": "对话标识不一致",
-      "missingHistory": "电脑未返回对话记录",
+      "missingHistory": "设备未返回对话记录",
       "startedTask": "已启动任务",
       "task": "任务",
       "createdAutomation": "已创建自动化",
@@ -96,7 +96,7 @@
       "newNoteTitle": "新建笔记"
     },
     "sessionOptions": {
-      "tuiOnly": "该 Agent 仅支持 TUI 模式",
+      "tuiOnly": "该智能体仅支持 TUI 模式",
       "createUnconfirmed": "创建结果未确认",
       "clearFailed": "无法清屏终端",
       "invalidQuickCommand": "无效的快捷命令",

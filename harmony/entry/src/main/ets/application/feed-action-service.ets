@@ -418,6 +418,7 @@ export function buildFeedItems(
     }
   });
 
+  const emittedBotPanes: Set<string> = new Set();
   for (const row of feedBots) {
     if (row.offline) {
       continue;
@@ -429,6 +430,9 @@ export function buildFeedItems(
       continue;
     }
     const hostId = row.hostId ?? '';
+    if (row.pane) {
+      emittedBotPanes.add(`${hostId}:${row.pane}`);
+    }
     const hostName = row.desktopName || hostNames.get(hostId) || '';
     const botId = row.botId ?? '';
     const id = `bot:${hostId}:${botId || row.key || row.title}`;
@@ -477,13 +481,16 @@ export function buildFeedItems(
     if (row.stale || row.offline) {
       continue;
     }
+    const hostId = row.hostId ?? '';
+    if (row.pane && emittedBotPanes.has(`${hostId}:${row.pane}`)) {
+      continue;
+    }
     const needsYou = isAgentNeedsYou(row);
     const running = !needsYou && isAgentRunning(row);
     const unread = !needsYou && !running && row.unread === true;
     if (!needsYou && !running && !unread) {
       continue;
     }
-    const hostId = row.hostId ?? '';
     const hostName = row.desktopName || hostNames.get(hostId) || '';
     const id = `agent:${hostId}:${row.pane || row.key || row.workspace}`;
     const category: FeedRowCategory = needsYou ? 'needs-you' : (running ? 'running' : 'unread');

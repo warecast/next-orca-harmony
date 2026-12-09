@@ -2,7 +2,7 @@
   "application": {
     "feedAction": {
       "viewChat": "View Chat",
-      "markRead": "Mark Read",
+      "markRead": "Mark as read",
       "openChat": "Open Chat",
       "pause": "Pause",
       "approveDone": "Approve / Done",
@@ -34,13 +34,13 @@
     "hostConnection": {
       "requestRefused": "Request refused",
       "requestFailed": "Request failed",
-      "notConnected": "Computer not connected",
+      "notConnected": "Device not connected",
       "invalidWsUrl": "Address must start with ws:// or wss://",
       "upgradeHarmony": "Please update the HarmonyOS client",
-      "upgradeDesktop": "Please update Orca desktop",
-      "saveCredentialsFailed": "Failed to save computer credentials ({{code}}): {{message}}",
+      "upgradeDesktop": "Please update Orca Desktop",
+      "saveCredentialsFailed": "Failed to save device credentials ({{code}}): {{message}}",
       "protocolIncompatible": "Desktop and client protocols are incompatible",
-      "connectFailed": "Unable to connect to desktop via LAN or Orca Relay",
+      "connectFailed": "Unable to connect to device via LAN or Orca Relay",
       "pairedElsewhere": "Pairing was completed via another path"
     },
     "agentCatalog": {
@@ -49,7 +49,7 @@
     },
     "chatTranscript": {
       "conversationMismatch": "Conversation ID mismatch",
-      "missingHistory": "Desktop did not return conversation history",
+      "missingHistory": "Device did not return conversation history",
       "startedTask": "Started Task",
       "task": "Task",
       "createdAutomation": "Created automation",

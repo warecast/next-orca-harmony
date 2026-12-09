@@ -8,7 +8,7 @@
         "about": "About",
         "tailscaleConnected": "Connected",
         "tailscaleNotConnected": "Not connected",
-        "tailscaleSubtitle": "Sign in once to reach all computers on your Tailnet",
+        "tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet",
         "notificationsTitle": "Notifications & Live View",
         "notificationsSubtitle": "Push alerts, HarmonyOS Live View & system settings",
         "on": "On",
@@ -60,10 +60,10 @@
         "enableReason": "Verify identity to enable protection",
         "authSection": "Authentication",
         "biometricGuard": "Biometric Guard for Sensitive Actions",
-        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing computers or sensitive actions",
+        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
         "encryptionSection": "Encryption & Credentials",
         "e2eeStorage": "E2EE & Credential Storage",
-        "e2eeStorageDesc": "All host tokens are encrypted with HarmonyOS HUKS (AES-256-GCM), and all host traffic uses X25519 + AES-256-GCM end-to-end encryption."
+        "e2eeStorageDesc": "All device credentials are encrypted with HarmonyOS HUKS (AES-256-GCM), and all traffic uses X25519 + AES-256-GCM end-to-end encryption."
       },
       "terminal": {
         "layoutAuto": "Auto",
@@ -83,8 +83,8 @@
         "clientRuntime": "Client Runtime",
         "appVersion": "App Version",
         "protocolAndBaseline": "Protocol & Baseline",
-        "pairedComputers": "Paired Computers",
-        "noPairedComputers": "No paired computers",
+        "pairedComputers": "Paired Devices",
+        "noPairedComputers": "No paired devices",
         "mode": "Mode",
         "troubleshootingTitle": "Tailscale / Relay Troubleshooting",
         "troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
@@ -96,8 +96,8 @@
         "subtitle": "Global Tailnet connection",
         "embeddedTitle": "Embedded Tailscale",
         "multiDeviceTitle": "Multi-Device & Pairing",
-        "multiDeviceHeadline": "Sign in once for all Tailnet hosts",
-        "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca computer on your Tailnet—even before pairing a new host.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new computer."
+        "multiDeviceHeadline": "Sign in once for all Tailnet devices",
+        "multiDeviceBody": "Signing in to Tailscale here enables direct connectivity to every Orca device on your Tailnet—even before pairing a new device.\nSign in once here, then scan a QR code or paste a Tailnet pairing code for any new device."
       },
       "demoMode": {
         "title": "Demo Mode",
@@ -112,7 +112,7 @@
         "filterDesc": "When set while Demo Mode is enabled, only workspaces, agent sessions, feed items, and bots matching these keywords are shown. All other private sessions are hidden.",
         "effectsSection": "What Gets Masked",
         "maskingHeadline": "Device names & network addresses",
-        "maskingBody": "• Paired computers display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "maskingBody": "• Paired devices display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
         "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active."
       },
       "about": {

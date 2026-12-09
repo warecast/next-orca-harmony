@@ -52,7 +52,7 @@
         "purposePlaceholder": "Describe what this bot owns, its habits, and how it should work…",
         "agent": "Agent",
         "runsOn": "Runs on",
-        "pairFirst": "Pair and connect a computer first",
+        "pairFirst": "Pair and connect a device first",
         "connected": "Connected",
         "offlineReconnect": "Offline (will attempt reconnect)"
       },
@@ -71,7 +71,7 @@
         "title": "Chats History",
         "countSubtitle": "{{count}} chats",
         "newChat": "New",
-        "unsupportedTitle": "Chat history not supported on this host",
+        "unsupportedTitle": "Chat history not supported on this device",
         "unsupportedSubtitle": "Update Orca Desktop to inspect chat threads.",
         "emptyTitle": "No chats yet",
         "emptySubtitle": "Tap New to start a conversation.",
@@ -93,7 +93,7 @@
       "itemsSheet": {
         "title": "Items",
         "openCount": "{{count}} open",
-        "unsupportedTitle": "Items not supported on this host",
+        "unsupportedTitle": "Items not supported on this device",
         "unsupportedSubtitle": "Update Orca Desktop to manage bot items here.",
         "sectionNeedsYou": "Needs You",
         "nothingNeedsYou": "Nothing needs you",

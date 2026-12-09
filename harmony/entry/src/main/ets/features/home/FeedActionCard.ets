@@ -118,6 +118,9 @@ export struct FeedActionCard {
   }
 
   private resolvedDotState(): string {
+    if (this.item.state === 'failed' || this.item.state === 'error') {
+      return this.item.state;
+    }
     if (this.isUnreadCompleted()) {
       return 'completed';
     }
@@ -665,7 +668,7 @@ export struct FeedActionCard {
               OrcaActivityPill({
                 state: this.isNeedsYou()
                   ? 'needs_you'
-                  : (this.isUnreadCompleted() ? 'completed' : normalizeOrcaLiveState(this.resolvedDotState())),
+                  : normalizeOrcaLiveState(this.resolvedDotState()),
                 label: this.statusPillLabel(),
                 compact: true
               })

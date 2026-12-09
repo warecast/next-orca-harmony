@@ -29,7 +29,6 @@ import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import { HOME_TAB_AGENTS } from './HomeTabConfig';
 import {
   HomeTabControlStrip,
-  countUnreadAgentRows,
   resolveSelectedHostName
 } from './HomeTabControlStrip';
 
@@ -62,7 +61,6 @@ export struct AgentsTabView {
   @State private activeWorkspaceId: string = '';
   @State private activeSessionPane: string = '';
   @State private activeSessionId: string = '';
-  @State private unreadAgentCount: number = 0;
   @State private refreshing: boolean = false;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
 
@@ -87,7 +85,6 @@ export struct AgentsTabView {
     this.activeSessionId = this.store.currentSession?.id ?? '';
     this.agentBuckets = this.groupedAgentBuckets();
     this.idleAgents = this.idleAgentRows();
-    this.unreadAgentCount = countUnreadAgentRows(this.currentAgentRows());
   }
 
   private async handleRefresh(): Promise<void> {
@@ -546,7 +543,6 @@ export struct AgentsTabView {
         connectedCount: this.connectedCount,
         catalogHost: this.catalogHost,
         selectedHostName: resolveSelectedHostName(this.hosts, this.catalogHost),
-        unreadCount: this.unreadAgentCount,
         onRetry: () => void this.handleRefresh()
       })
 

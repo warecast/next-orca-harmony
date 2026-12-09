@@ -26,7 +26,7 @@
     },
     {
       "name": "form_widget_desc",
-      "value": "View paired computers, active agents, and pending approvals"
+      "value": "View paired devices, active agents, and pending approvals"
     }
   ]
 }

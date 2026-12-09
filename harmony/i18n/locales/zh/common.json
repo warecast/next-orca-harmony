@@ -1,7 +1,7 @@
 {
   "app": {
     "pairConfirm": {
-      "title": "确认电脑",
+      "title": "确认设备",
       "fingerprint": "公钥指纹"
     }
   },
@@ -23,7 +23,7 @@
     "status": {
       "working": "运行中",
       "monitoring": "监控中",
-      "needsYou": "需要你",
+      "needsYou": "待你处理",
       "done": "已完成",
       "error": "出错",
       "offline": "离线",

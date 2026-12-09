@@ -1,5 +1,42 @@
 {
+  "agentHistory": {
+    "resumeTarget": {
+      "differentHost": "此会话属于其他设备。请打开同一设备上的工作区以恢复它"
+    }
+  },
+  "chat": {
+    "streamFrame": {
+      "streamEnded": "对话记录流传输已结束",
+      "streamFailed": "对话记录流传输失败"
+    }
+  },
+  "chats": {
+    "delete": {
+      "failed": "无法删除对话",
+      "groupRoom": "群组对话无法删除",
+      "home": "托管智能体的主对话无法删除",
+      "workerOwed": "仍有编排在等待此对话"
+    }
+  },
+  "components": {
+    "native-chat": {
+      "typedBy": {
+        "anotherComputer": "另一台设备"
+      }
+    }
+  },
   "session": {
+    "failure": {
+      "accountSwitchInProgress": "正在此设备上更改 {{agent}} 的设置。请在完成后重试",
+      "botToolsGatewayOutdated": "{{agent}} 的网关仍在运行旧版 Orca 插件，因此此 Bot 的工具无法以 Bot 身份运行。请运行 `hermes gateway stop`，然后开始新的对话",
+      "botToolsNeedStatusHooks": "{{agent}} Bot 需要智能体状态钩子：Bot 的工具正是通过它们以 Bot 身份运行。请在“设置”→“智能体”中为 {{agent}} 开启，然后开始新的对话"
+    },
+    "terminalChatContinuation": {
+      "continueInChat": "在对话中继续"
+    },
+    "terminalTabAgent": {
+      "chat": "对话"
+    },
     "errors": {
       "invalidQuickCommand": "无效的快捷指令",
       "invalidQuickCommandsReply": "快捷指令响应格式无效",
@@ -90,11 +127,11 @@
     },
     "screen": {
       "runningTool": "正在执行工具...",
-      "subagentWorking": "子代理正在执行...",
+      "subagentWorking": "子智能体正在执行...",
       "thinking": "正在思考...",
       "panelItems": "待处理",
       "panelHistory": "历史",
-      "panelAuto": "定时",
+      "panelAuto": "自动化",
       "panelTabs": "标签页",
       "panelQuick": "指令",
       "tabClosed": "已关闭标签页",
@@ -118,7 +155,7 @@
       "rename": "重命名",
       "clearTerminal": "清空终端",
       "allowAutoClose": "允许自动关闭",
-      "agentHistory": "Agent 历史",
+      "agentHistory": "智能体历史",
       "quickCommands": "快捷命令",
       "terminalLayout": "终端布局",
       "closeTab": "关闭标签页",
@@ -130,15 +167,15 @@
       "back": "返回",
       "terminal": "终端",
       "botItems": "Bot 待处理事项",
-      "chatsHistory": "聊天历史",
+      "chatsHistory": "对话历史",
       "files": "文件",
-      "automations": "定时任务",
+      "automations": "自动化",
       "botTools": "Bot 工具",
       "workspaceTools": "工作区工具",
       "tabsAndWorkspaces": "会话与工作区管理",
       "previousPanel": "上一个面板",
       "nextPanel": "下一个面板",
-      "chooseNewAgentTitle": "选择要新建的 Agent（Chat）",
+      "chooseNewAgentTitle": "选择要新建的智能体（对话模式）",
       "sendMessageToStart": "发送消息开始对话",
       "thinkingProcess": "思考过程",
       "toolInput": "参数",
@@ -154,7 +191,7 @@
       "notSentTo": "未发送给 {{name}}",
       "nothingToReport": "无需汇报",
       "plan": "方案",
-      "subagentBadge": "子代理",
+      "subagentBadge": "子智能体",
       "handoffBadge": "交接",
       "workedFor": "已工作 {{duration}}",
       "ranTools_one": "已执行 {{count}} 个工具",

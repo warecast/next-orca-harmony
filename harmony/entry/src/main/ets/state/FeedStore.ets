@@ -406,16 +406,34 @@ export class FeedStore {
     }
   }
 
-  async refreshFeed(): Promise<void> {
+  async refreshFeed(refreshHosts: boolean = false): Promise<void> {
     if (!this.service) {
       return;
     }
     const rev = ++this.feedHydrationRevision;
     this.feedLoading = true;
-    this.rebuildFeedItems();
+    this.refreshActiveFeed();
     this.bridge.notify();
 
     try {
+      if (refreshHosts && this.catalogStore.connectedIds.length > 0) {
+        const targets = this.catalogStore.connectedIds.slice();
+        await Promise.allSettled(
+          targets.map(async (hostId: string): Promise<void> => {
+            if (!this.service) {
+              return;
+            }
+            await Promise.allSettled([
+              this.service.refresh(hostId),
+              this.loadFeedBots(hostId, true)
+            ]);
+          })
+        );
+        if (rev !== this.feedHydrationRevision) {
+          return;
+        }
+        this.refreshActiveFeed();
+      }
       const accessMap = await loadAllHostAccessRequests(
         this.catalogStore.connectedIds,
         (hostId: string) => {

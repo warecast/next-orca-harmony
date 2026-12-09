@@ -6,6 +6,7 @@ import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import { OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import { countUnreadAgentRows } from './HomeTabControlStrip';
 
 const AGENT_GROUP_IDS: AgentGroupByPreference[] = ['status', 'workspace', 'project', 'agent', 'desktop'];
 const AGENT_FILTER_IDS: AgentsFilterPreference[] = ['all', 'needs-you', 'running', 'unread'];
@@ -50,6 +51,7 @@ export struct AgentsFilterSheet {
   @State private agentShowWorkers: boolean = true;
   @State private agentUnreadOnly: boolean = false;
   @State private agentsFilterCount: number = 0;
+  @State private unreadAgentCount: number = 0;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
 
   aboutToAppear(): void {
@@ -62,6 +64,7 @@ export struct AgentsFilterSheet {
     this.agentShowWorkers = this.store.showWorkers;
     this.agentUnreadOnly = this.store.unreadOnly;
     this.agentsFilterCount = this.store.activeAgentFilterCount();
+    this.unreadAgentCount = countUnreadAgentRows(this.store.agentCatalog(this.store.catalogHost));
   }
 
   build() {
@@ -142,6 +145,17 @@ export struct AgentsFilterSheet {
               onChange: (v: boolean) => {
                 this.agentUnreadOnly = v;
                 this.store.setAgentUnreadOnly(v);
+              }
+            })
+          }
+
+          if (this.unreadAgentCount > 0) {
+            OrcaSecondaryButton({
+              label: `${t('home.harmony.markAllRead')} (${this.unreadAgentCount})`,
+              leadingSymbol: $r('sys.symbol.checkmark'),
+              onTap: () => {
+                this.onClose();
+                void this.store.markAllAgentsRead();
               }
             })
           }

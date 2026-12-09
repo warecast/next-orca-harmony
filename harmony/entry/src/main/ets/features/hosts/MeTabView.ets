@@ -4,6 +4,7 @@ import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
   ROUTE_SETTINGS_DEMO_MODE,
+  ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
   ROUTE_SETTINGS_SECURITY,
@@ -11,7 +12,9 @@ import {
   ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
+import { APP_VERSION } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
   createInitialTailscaleSnapshot,
@@ -20,29 +23,24 @@ import {
 } from '../../tailscale/tailscale-types';
 import { showToastMessage } from '../../ui/Feedback';
 import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import {
+  OrcaGroupedCard,
+  OrcaPrimaryButton,
+  OrcaSecondaryButton
+} from '../../ui/OrcaPrimitives';
+import { OrcaActivityPill, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import {
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
   OrcaTouch,
-  OrcaTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset
 } from '../../ui/OrcaTheme';
+import { StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
-import { HostDeviceCard } from './HostDeviceCard';
-import { HostNetworkSheet } from './HostNetworkSheet';
-import {
-  confirmRemoveHostDialog,
-  countConnectedHosts,
-  filterHostsByQuery,
-  reconnectHostWithFeedback,
-  showHostActionSheetMenu,
-  showHostDiagnosticsDialog
-} from './host-device-actions';
+import { countConnectedHosts } from './host-device-actions';
 
 @Component
 export struct MeTabView {
@@ -53,11 +51,7 @@ export struct MeTabView {
 
   @State private hosts: PairedHost[] = [];
   @State private connectedIds: string[] = [];
-  @State private searchQuery: string = '';
   @State private refreshing: boolean = false;
-  @State private reconnectingIds: string[] = [];
-  @State private networkSheetOpen: boolean = false;
-  @State private networkSheetHostId: string = '';
   @State private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
 
@@ -76,6 +70,56 @@ export struct MeTabView {
       this.unsubscribeTailscale();
       this.unsubscribeTailscale = null;
     }
+  }
+
+  private syncFromStore(): void {
+    this.hosts = this.store.hosts.slice();
+    this.connectedIds = this.store.connectedIds.slice();
+  }
+
+  private connectedCount(): number {
+    return countConnectedHosts(this.hosts, this.connectedIds);
+  }
+
+  private hostsPreviewLine(): string {
+    if (this.hosts.length === 0) {
+      return t('home.emptyState.openSettingsMobile');
+    }
+    const names = this.hosts.slice(0, 2).map((host: PairedHost) => this.store.displayHostName(host.id, host.name));
+    if (this.hosts.length > 2) {
+      return `${names.join(' · ')} +${this.hosts.length - 2}`;
+    }
+    return names.join(' · ');
+  }
+
+  private overviewDotState(): string {
+    if (this.refreshing) {
+      return 'working';
+    }
+    if (this.connectedCount() > 0) {
+      return 'connected';
+    }
+    return 'inactive';
+  }
+
+  private overviewLiveState(): OrcaLiveState {
+    if (this.refreshing) {
+      return 'working';
+    }
+    if (this.connectedCount() > 0) {
+      return 'completed';
+    }
+    return 'offline';
+  }
+
+  private overviewStatusLabel(): string {
+    if (this.refreshing) {
+      return t('hosts.tab.refreshingShort');
+    }
+    if (this.connectedCount() > 0) {
+      return t('settings.harmony.menu.tailscaleConnected');
+    }
+    return t('settings.harmony.menu.tailscaleNotConnected');
   }
 
   private tailscaleTrailingText(): string {
@@ -104,36 +148,6 @@ export struct MeTabView {
       : t('settings.harmony.menu.on');
   }
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedIds = this.store.connectedIds.slice();
-    this.searchQuery = this.store.getSearchQueryForTab(4);
-  }
-
-  private filteredHosts(): PairedHost[] {
-    return filterHostsByQuery(this.store, this.hosts, this.searchQuery);
-  }
-
-  private connectedCount(): number {
-    return countConnectedHosts(this.hosts, this.connectedIds);
-  }
-
-  private isHostReconnecting(hostId: string): boolean {
-    return this.reconnectingIds.includes(hostId);
-  }
-
-  private openNetworkSettings(host: PairedHost): void {
-    this.store.kits?.haptics.impact('selection');
-    this.networkSheetHostId = host.id;
-    this.networkSheetOpen = true;
-  }
-
-  private openManageHost(host: PairedHost): void {
-    this.store.kits?.haptics.impact('selection');
-    void this.store.openHost(host);
-    this.store.openRoute({ kind: 'host', hostId: host.id });
-  }
-
   private openSettingsRoute(route: string): void {
     this.store.kits?.haptics.impact('selection');
     this.store.openRoute({ kind: 'settings', route: route });
@@ -159,233 +173,162 @@ export struct MeTabView {
     }
   }
 
-  private async reconnectDevice(host: PairedHost): Promise<void> {
-    if (this.isHostReconnecting(host.id)) {
-      return;
-    }
-    this.store.kits?.haptics.impact('light');
-    this.reconnectingIds = this.reconnectingIds.concat(host.id);
-    try {
-      await reconnectHostWithFeedback(this.store, host, this.getUIContext(), () => {
-        this.syncFromStore();
-      });
-    } finally {
-      this.reconnectingIds = this.reconnectingIds.filter((id: string) => id !== host.id);
-    }
-  }
-
-  private disconnectDevice(host: PairedHost): void {
-    this.store.kits?.haptics.impact('light');
-    this.store.disconnectHost(host.id);
-    this.syncFromStore();
-  }
-
-  private openHostActionSheet(host: PairedHost): void {
-    const uiContext = this.getUIContext();
-    showHostActionSheetMenu(this.store, host, uiContext, {
-      onOpenNetwork: () => this.openNetworkSettings(host),
-      onReconnect: () => void this.reconnectDevice(host),
-      onOpenManage: () => this.openManageHost(host),
-      onDisconnect: () => this.disconnectDevice(host),
-      onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), uiContext),
-      onRemove: () => confirmRemoveHostDialog(this.store, host, uiContext, () => this.syncFromStore())
-    });
+  @Builder
+  private sectionLabel(title: string) {
+    Text(title)
+      .fontSize($r('app.float.orca_sectionheader_size'))
+      .fontWeight(FontWeight.Medium)
+      .fontColor($r('app.color.orca_muted'))
+      .width('100%')
+      .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
   }
 
   @Builder
-  private networkSheetBuilder() {
-    HostNetworkSheet({
-      store: this.store,
-      rev: this.rev,
-      hostId: this.networkSheetHostId,
-      onClose: () => {
-        this.networkSheetOpen = false;
-      }
-    })
+  private rowDivider() {
+    Divider()
+      .color($r('app.color.orca_separator'))
+      .strokeWidth(0.5)
+      .margin({ left: 60, right: OrcaSpacing.LG })
   }
 
   @Builder
-  private devicesSection() {
-    Column() {
-      Row({ space: OrcaSpacing.SM }) {
-        Text(t('hosts.tab.myDevices'))
-          .fontSize($r('app.float.orca_sectionheader_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_muted'))
-        if (this.hosts.length > 0) {
-          Text(`${this.connectedCount()}/${this.hosts.length}`)
-            .fontSize($r('app.float.orca_badge_size'))
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_muted'))
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
-            .borderRadius(OrcaRadius.PILL)
+  private deviceOverviewCard() {
+    OrcaGroupedCard() {
+      Column({ space: 0 }) {
+        Row({ space: OrcaSpacing.MD }) {
+          Stack({ alignContent: Alignment.BottomEnd }) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph($r('sys.symbol.computer'))
+                .fontSize(OrcaIconSize.XXL)
+                .fontColor([this.connectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+            }
+            .width(46)
+            .height(46)
+            .borderRadius(OrcaRadius.SURFACE)
             .backgroundColor($r('app.color.orca_accent'))
-        }
-        Blank()
-        if (this.hosts.length > 0) {
-          Button({ type: ButtonType.Capsule }) {
+
+            if (this.hosts.length > 0) {
+              Stack({ alignContent: Alignment.Center }) {
+                StatusDot({
+                  state: this.overviewDotState(),
+                  dotSize: 8
+                })
+              }
+              .width(14)
+              .height(14)
+              .borderRadius(7)
+              .backgroundColor($r('app.color.orca_card'))
+              .translate({ x: 3, y: 3 })
+            }
+          }
+          .width(46)
+          .height(46)
+
+          Column({ space: OrcaSpacing.XXS }) {
+            Text(
+              this.hosts.length === 0
+                ? t('hosts.tab.noPairedDevices')
+                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.hosts.length))
+            )
+              .fontSize($r('app.float.orca_navtitle_size'))
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+            Text(this.hostsPreviewLine())
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(this.hosts.length === 0 ? 2 : 1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          if (this.hosts.length > 0) {
             Row({ space: OrcaSpacing.XS }) {
-              SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                .fontSize(OrcaIconSize.XS)
-                .fontColor([$r('app.color.orca_button_secondary_fg')])
-              Text(this.refreshing ? t('hosts.tab.refreshingShort') : t('hosts.tab.refresh'))
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_button_secondary_fg'))
+              OrcaActivityPill({
+                state: this.overviewLiveState(),
+                label: this.overviewStatusLabel(),
+                compact: true
+              })
+              SymbolGlyph($r('sys.symbol.chevron_right'))
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_muted')])
             }
             .alignItems(VerticalAlign.Center)
           }
-          .height(30)
-          .padding({ left: 10, right: 10 })
-          .backgroundColor($r('app.color.orca_button_secondary_bg'))
-          .responseRegion({ x: 0, y: -7, width: '100%', height: OrcaTouch.ICON_BUTTON })
-          .enabled(!this.refreshing)
-          .stateEffect(false)
-          .stateStyles({
-            normal: {
-              .backgroundColor($r('app.color.orca_button_secondary_bg'))
-            },
-            pressed: {
-              .backgroundColor($r('app.color.orca_pressed'))
-            }
-          })
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-          .hoverEffect(HoverEffect.Highlight)
-          .onClick(() => {
-            this.store.kits?.haptics.impact('light');
-            void this.handleRefreshAll();
-          })
         }
-        Button({ type: ButtonType.Capsule }) {
-          Row({ space: OrcaSpacing.XS }) {
-            SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(OrcaIconSize.XS)
-              .fontColor([$r('app.color.orca_button_primary_fg')])
-            Text(t('hosts.tab.addDevice'))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_button_primary_fg'))
-          }
-          .alignItems(VerticalAlign.Center)
-        }
-        .height(30)
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-        .backgroundColor($r('app.color.orca_button_primary_bg'))
-        .responseRegion({ x: 0, y: -7, width: '100%', height: OrcaTouch.ICON_BUTTON })
-        .stateEffect(false)
+        .width('100%')
+        .padding(OrcaSpacing.LG)
+        .alignItems(VerticalAlign.Center)
         .stateStyles({
-          normal: {
-            .opacity(1)
-          },
-          pressed: {
-            .opacity(0.88)
+          normal: { .backgroundColor(Color.Transparent) },
+          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+        })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+        .hoverEffect(HoverEffect.Highlight)
+        .accessibilityGroup(true)
+        .onClick(() => {
+          if (this.hosts.length > 0) {
+            this.openSettingsRoute(ROUTE_SETTINGS_DEVICES);
+          } else {
+            this.store.kits?.haptics.impact('selection');
+            this.onOpenPairSheet();
           }
         })
-        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-        .hoverEffect(HoverEffect.Highlight)
-        .onClick(() => {
-          this.store.kits?.haptics.impact('selection');
-          this.onOpenPairSheet();
-        })
+
+        Divider()
+          .color($r('app.color.orca_separator'))
+          .strokeWidth(0.5)
+          .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+        if (this.hosts.length === 0) {
+          Column() {
+            OrcaPrimaryButton({
+              label: t('hosts.tab.addDevice'),
+              leadingSymbol: $r('sys.symbol.plus'),
+              buttonHeight: OrcaTouch.COMPACT_CHIP,
+              onTap: () => {
+                this.onOpenPairSheet();
+              }
+            })
+          }
+          .width('100%')
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.LG })
+        } else {
+          Row({ space: OrcaSpacing.SM }) {
+            Column() {
+              OrcaSecondaryButton({
+                label: this.refreshing ? t('hosts.tab.refreshingShort') : t('hosts.tab.refresh'),
+                leadingSymbol: $r('sys.symbol.arrow_clockwise'),
+                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                isEnabled: !this.refreshing,
+                onTap: () => {
+                  void this.handleRefreshAll();
+                }
+              })
+            }
+            .layoutWeight(1)
+
+            Column() {
+              OrcaPrimaryButton({
+                label: t('hosts.tab.addDevice'),
+                leadingSymbol: $r('sys.symbol.plus'),
+                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                onTap: () => {
+                  this.onOpenPairSheet();
+                }
+              })
+            }
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.LG })
+        }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, bottom: OrcaSpacing.SM })
-      .alignItems(VerticalAlign.Center)
-
-      if (this.hosts.length === 0) {
-        OrcaGroupedCard({ cardPadding: OrcaSpacing.LGX }) {
-          Column({ space: 10 }) {
-            SymbolGlyph($r('sys.symbol.computer'))
-              .fontSize(30)
-              .fontColor([$r('app.color.orca_muted')])
-            Text(t('hosts.tab.noPairedDevices'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-            Text(t('home.emptyState.openSettingsMobile'))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
-              .textAlign(TextAlign.Center)
-            Button(t('hosts.tab.addDevice'), { type: ButtonType.Capsule })
-              .height(OrcaTouch.COMPACT_CHIP)
-              .padding({ left: OrcaSpacing.LGX, right: OrcaSpacing.LGX })
-              .fontSize($r('app.float.orca_buttoncompact_size'))
-              .fontWeight(FontWeight.Medium)
-              .backgroundColor($r('app.color.orca_button_primary_bg'))
-              .fontColor($r('app.color.orca_button_primary_fg'))
-              .margin({ top: OrcaSpacing.XS })
-              .stateEffect(false)
-              .stateStyles({
-                normal: { .opacity(1) },
-                pressed: { .opacity(0.88) }
-              })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-              .onClick(() => {
-                this.store.kits?.haptics.impact('selection');
-                this.onOpenPairSheet();
-              })
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Center)
-        }
-      } else if (this.filteredHosts().length === 0) {
-        OrcaGroupedCard({ cardPadding: OrcaSpacing.LGX }) {
-          Column({ space: OrcaSpacing.SM }) {
-            Text(t('hosts.tab.noMatching'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-            Button(t('hosts.tab.clearSearch'), { type: ButtonType.Capsule })
-              .height(36)
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-              .fontSize($r('app.float.orca_meta_size'))
-              .backgroundColor($r('app.color.orca_button_secondary_bg'))
-              .fontColor($r('app.color.orca_button_secondary_fg'))
-              .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-              .stateEffect(false)
-              .stateStyles({
-                normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
-                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-              })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-              .hoverEffect(HoverEffect.Highlight)
-              .onClick(() => {
-                this.store.setSearchQueryForTab(4, '');
-                this.syncFromStore();
-              })
-          }
-          .width('100%')
-          .alignItems(HorizontalAlign.Center)
-        }
-      } else {
-        OrcaGroupedCard() {
-          ForEach(this.filteredHosts(), (host: PairedHost, idx: number) => {
-            if (idx > 0) {
-              Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-            }
-            HostDeviceCard({
-              store: this.store,
-              host: host,
-              summary: this.store.hostSummary(host),
-              reconnecting: this.isHostReconnecting(host.id),
-              embedded: true,
-              showCopyAction: false,
-              useLongPressActionSheet: true,
-              onOpenNetwork: () => this.openNetworkSettings(host),
-              onReconnect: () => void this.reconnectDevice(host),
-              onOpenManage: () => this.openManageHost(host),
-              onDisconnect: () => this.disconnectDevice(host),
-              onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
-              onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => this.syncFromStore()),
-              onLongPressActionSheet: () => this.openHostActionSheet(host)
-            })
-          }, (host: PairedHost) => `me-device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
-        }
-      }
     }
-    .width('100%')
   }
 
   build() {
@@ -394,17 +337,24 @@ export struct MeTabView {
         Scroll() {
           Column() {
             Column({ space: OrcaSpacing.LG }) {
-              this.devicesSection()
+              this.deviceOverviewCard()
 
-              // Network (global Tailscale) grouped inset card
+              // Devices & Network grouped card
               Column() {
-                Text(t('settings.harmony.menu.network'))
-                  .fontSize($r('app.float.orca_sectionheader_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_muted'))
-                  .width('100%')
-                  .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+                this.sectionLabel(t('settings.harmony.menu.network'))
                 OrcaGroupedCard() {
+                  SettingsRowItem({
+                    title: t('hosts.tab.myDevices'),
+                    subtitle: t('hosts.tab.subtitle'),
+                    trailingValue: this.hosts.length > 0
+                      ? `${this.connectedCount()}/${this.hosts.length}`
+                      : t('hosts.devices.noPaired'),
+                    leadingSymbol: $r('sys.symbol.desktop'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_DEVICES)
+                  })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: 'Tailscale',
                     subtitle: this.tailscaleSubtitleText(),
@@ -418,14 +368,9 @@ export struct MeTabView {
               }
               .width('100%')
 
-              // General settings grouped inset card
+              // General settings grouped card
               Column() {
-                Text(t('settings.harmony.menu.general'))
-                  .fontSize($r('app.float.orca_sectionheader_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_muted'))
-                  .width('100%')
-                  .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+                this.sectionLabel(t('settings.harmony.menu.general'))
                 OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('settings.menuItems.appearance'),
@@ -435,7 +380,7 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_APPEARANCE)
                   })
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.harmony.menu.notificationsTitle'),
                     subtitle: t('settings.harmony.menu.notificationsSubtitle'),
@@ -447,7 +392,7 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_NOTIFICATIONS)
                   })
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.menuItems.terminal'),
                     trailingValue: `${this.store.terminalFont} pt`,
@@ -460,14 +405,9 @@ export struct MeTabView {
               }
               .width('100%')
 
-              // Security & Diagnostics grouped inset card
+              // Security & Diagnostics grouped card
               Column() {
-                Text(t('settings.harmony.menu.securityAndDiagnostics'))
-                  .fontSize($r('app.float.orca_sectionheader_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_muted'))
-                  .width('100%')
-                  .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+                this.sectionLabel(t('settings.harmony.menu.securityAndDiagnostics'))
                 OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('settings.harmony.menu.securityTitle'),
@@ -480,7 +420,7 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_SECURITY)
                   })
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.harmony.menu.demoModeTitle'),
                     subtitle: t('settings.harmony.menu.demoModeSubtitle'),
@@ -490,7 +430,7 @@ export struct MeTabView {
                     grouped: true,
                     onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_DEMO_MODE)
                   })
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.harmony.menu.diagnosticsTitle'),
                     subtitle: t('settings.harmony.menu.diagnosticsSubtitle'),
@@ -503,17 +443,13 @@ export struct MeTabView {
               }
               .width('100%')
 
-              // About grouped inset card
+              // About grouped card
               Column() {
-                Text(t('settings.harmony.menu.about'))
-                  .fontSize($r('app.float.orca_sectionheader_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_muted'))
-                  .width('100%')
-                  .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+                this.sectionLabel(t('settings.harmony.menu.about'))
                 OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('settings.menuItems.about'),
+                    trailingValue: `v${APP_VERSION}`,
                     leadingSymbol: $r('sys.symbol.info_circle'),
                     leadingSymbolColor: $r('app.color.orca_muted'),
                     grouped: true,
@@ -549,6 +485,5 @@ export struct MeTabView {
     }
     .width('100%')
     .height('100%')
-    .bindSheet($$this.networkSheetOpen, this.networkSheetBuilder(), orcaSheetOptions(this.breakpoint, SheetSize.LARGE))
   }
 }

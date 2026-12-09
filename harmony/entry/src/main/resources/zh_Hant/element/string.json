@@ -6,7 +6,7 @@
     },
     {
       "name": "EntryAbility_desc",
-      "value": "用於在 PodPilot 對話與終端機中進行語音聽寫輸入"
+      "value": "用於在 PodPilot 會話與終端機中進行語音聽寫輸入"
     },
     {
       "name": "EntryAbility_label",
@@ -26,7 +26,7 @@
     },
     {
       "name": "form_widget_desc",
-      "value": "檢視已配對電腦、活躍 Agent 與待審批提醒"
+      "value": "檢視已配對裝置、活躍智能體與待審批提醒"
     }
   ]
 }

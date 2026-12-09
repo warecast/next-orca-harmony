@@ -81,7 +81,7 @@ export struct FeedTabView {
   private async handleRefresh(): Promise<void> {
     this.refreshing = true;
     try {
-      await this.store.refreshFeed();
+      await this.store.refreshFeed(true);
     } finally {
       this.refreshing = false;
     }

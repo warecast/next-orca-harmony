@@ -2,7 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { AppStore, connectionStateLabel } from '../state/AppStore';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -22,6 +22,7 @@ import { Workspace } from '../application/agent-catalog-service';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
 import { HostScreen } from '../features/hosts/HostScreen';
+import { DevicesTabView } from '../features/hosts/DevicesTabView';
 import { SessionScreen } from '../features/session/SessionScreen';
 import { PairingScreen } from '../features/pairing/PairingScreen';
 import { PairConfirmScreen } from '../features/pairing/PairConfirmScreen';
@@ -197,7 +198,8 @@ struct Index {
         route === ROUTE_SETTINGS_DIAGNOSTICS ||
         route === ROUTE_SETTINGS_ABOUT ||
         route === ROUTE_SETTINGS_TAILSCALE ||
-        route === ROUTE_SETTINGS_DEMO_MODE
+        route === ROUTE_SETTINGS_DEMO_MODE ||
+        route === ROUTE_SETTINGS_DEVICES
       ) {
         this.dispatchRouteCommand({ kind: 'settings', route: route });
       } else if (route === 'source-control' || route === ROUTE_SOURCE_CONTROL) {
@@ -681,6 +683,18 @@ struct Index {
           rev: this.rev,
           onBack: () => {
             this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_DEVICES) {
+        DevicesTabView({
+          store: this.store,
+          rev: this.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onOpenPairSheet: () => {
+            this.store.openPairingSheet();
           }
         })
       } else if (name === ROUTE_ONBOARDING) {

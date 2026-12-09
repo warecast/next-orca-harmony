@@ -1,7 +1,7 @@
 {
   "app": {
     "pairConfirm": {
-      "title": "Confirm computer",
+      "title": "Confirm device",
       "fingerprint": "Public key fingerprint"
     }
   },

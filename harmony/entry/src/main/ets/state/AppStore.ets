@@ -2149,8 +2149,8 @@ export class AppStore {
     this.feedStore.refreshActiveFeed();
   }
 
-  async refreshFeed(): Promise<void> {
-    await this.feedStore.refreshFeed();
+  async refreshFeed(refreshHosts: boolean = false): Promise<void> {
+    await this.feedStore.refreshFeed(refreshHosts);
   }
 
   toggleFeedQuestionOption(item: FeedItemModel, optionId: string): void {

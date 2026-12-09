@@ -83,12 +83,12 @@
       "defaultStatus": "Tap card to open PodPilot and view active agents",
       "pendingApprovalsStatus": "{{count}} pending approvals · Tap to open Bots",
       "activeAgentsStatus": "{{activeAgents}} agents running · {{hostCount}} paired",
-      "readyHostsStatus": "{{hostCount}} computers ready · Start a task anytime",
-      "unpairedStatus": "Tap to scan and pair your Orca desktop",
+      "readyHostsStatus": "{{hostCount}} devices ready · Start a task anytime",
+      "unpairedStatus": "Tap to scan and pair your Orca Desktop",
       "badgePending": "{{count}} pending",
       "badgeActive": "{{count}} active",
-      "metricComputersShort": "Hosts",
-      "metricComputersPaired": "Paired Hosts",
+      "metricComputersShort": "Devices",
+      "metricComputersPaired": "Paired Devices",
       "metricAgents": "Agents",
       "metricActiveAgents": "Active Agents",
       "metricApprovals": "Approvals",
@@ -132,8 +132,8 @@
       "sendRejected": "Desktop rejected input; draft kept",
       "sendUnconfirmed": "Input unconfirmed; refresh session before retrying",
       "selectTargetRepo": "Select a target repository",
-      "notificationHostRemoved": "Computer for this notification was removed",
-      "notificationWorkspaceMissing": "Workspace not found; host refreshed"
+      "notificationHostRemoved": "Device for this notification was removed",
+      "notificationWorkspaceMissing": "Workspace not found; device refreshed"
     }
   }
 }

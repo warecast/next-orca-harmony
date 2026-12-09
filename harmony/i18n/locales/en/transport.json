@@ -24,7 +24,7 @@
     },
     "dialer": {
       "missingTailscale": "Tailscale / VPN address is not configured; set it in Network & Connection",
-      "missingRelay": "Orca Relay is not configured for this computer; re-pair or switch to Auto mode",
+      "missingRelay": "Orca Relay is not configured for this device; re-pair or switch to Auto mode",
       "noAvailablePath": "No available connection path",
       "cannotConnectDesktop": "Unable to connect to desktop",
       "missingRelayCredential": "Missing Relay credential"
@@ -41,7 +41,7 @@
       "disconnectedUnconfirmed": "Relay connection interrupted; write outcome unconfirmed, please refresh session"
     },
     "rpc": {
-      "hostDisconnected": "Host is disconnected",
+      "hostDisconnected": "Device is disconnected",
       "requestRefused": "Request refused"
     },
     "reply": {
@@ -52,7 +52,7 @@
       "missingTabs": "Desktop session response is missing tabs"
     },
     "persistence": {
-      "credentialUnavailable": "Credentials for this computer are unavailable; please re-pair",
+      "credentialUnavailable": "Credentials for this device are unavailable; please re-pair",
       "huksKeyGenFailed": "HUKS key generation failed",
       "huksEncryptFailed": "HUKS returned no encrypted result",
       "huksEncryptError": "HUKS encryption failed",
@@ -67,7 +67,7 @@
       "handshakeValidationFailed": "E2EE handshake validation failed"
     },
     "pairing": {
-      "defaultComputerName": "Orca Computer"
+      "defaultComputerName": "Orca Device"
     },
     "state": {
       "connected": "Connected",

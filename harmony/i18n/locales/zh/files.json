@@ -42,7 +42,7 @@
       "toolsCount": "{{count}} 个工具",
       "commandLabel": "启动命令 / 端点",
       "emptyTitle": "未配置 MCP 服务",
-      "emptySubtitle": "在桌面端 Orca 中配置 MCP 服务器后，下拉刷新查看状态"
+      "emptySubtitle": "在 Orca 桌面端中配置 MCP 服务器后，下拉刷新查看状态"
     }
   }
 }
