@@ -1,6 +1,6 @@
 import { BusinessError } from '@kit.BasicServicesKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
 import { I18nParams, t } from '../i18n/harmony-i18n';
+import { appLog } from '../platform/diagnostic-log-service';
 import { RELAY_FOREGROUND_HEDGE_MS, RelayRetryDelays } from '../mobile/orca-mobile';
 import { HostStore, PairedHost } from '../persistence/host-store';
 import { evaluateCompat } from '../protocol/protocol-version';
@@ -234,8 +234,7 @@ export class HostDialService {
             token = candidateToken;
           }
         } catch (exchangeError) {
-          hilog.warn(0x0001, 'OrcaConn', 'ticket exchange failed, falling back to scanned token: %{public}s',
-            (exchangeError as Error).message);
+          appLog.warn('OrcaConn', `ticket exchange failed, falling back to scanned token: ${(exchangeError as Error).message}`);
         }
       }
 
@@ -403,8 +402,7 @@ export class HostDialService {
         return;
       }
       void this.deps.refreshHost(hostId).catch((retryErr: Error) => {
-        hilog.warn(0x0001, 'OrcaConn', 'post-connect refresh retry failed host=%{public}s err=%{public}s',
-          hostId, retryErr.message);
+        appLog.warn('OrcaConn', `post-connect refresh retry failed host=${hostId} err=${retryErr.message}`);
       });
     }, POST_CONNECT_REFRESH_RETRY_MS);
     this.postConnectRefreshTimers.set(hostId, timer);
@@ -454,8 +452,7 @@ export class HostDialService {
       existingLogical.setCutoverPending(true);
     }
     this.deps.onStateChange(host.id, 'connecting');
-    hilog.info(0x0001, 'OrcaConn', 'connectHostWithSlot start host=%{public}s pref=%{public}s forceFresh=%{public}s',
-      host.id, host.connectionPreference ?? 'auto', String(forceFresh));
+    appLog.info('OrcaConn', `connectHostWithSlot start host=${host.id} pref=${host.connectionPreference ?? 'auto'} forceFresh=${String(forceFresh)}`);
 
     try {
       const latestHost = this.deps.listHosts().find((item: PairedHost) => item.id === host.id) ?? host;
@@ -486,8 +483,7 @@ export class HostDialService {
         return;
       }
 
-      hilog.info(0x0001, 'OrcaConn', 'dial winner host=%{public}s path=%{public}s rtt=%{public}dms',
-        latestHost.id, result.path, result.rttMs);
+      appLog.info('OrcaConn', `dial winner host=${latestHost.id} path=${result.path} rtt=${result.rttMs}ms`);
       const isHardReconnect = existingLogical !== undefined && (forceFresh || !wasAuthenticatedBefore);
       this.deps.attachPhysical(latestHost, result.client, result.path, false);
       if (result.path === 'relay' && relayCred && result.client instanceof RelayTransport) {
@@ -518,8 +514,7 @@ export class HostDialService {
       try {
         await this.deps.refreshHost(latestHost.id);
       } catch (refreshError) {
-        hilog.warn(0x0001, 'OrcaConn', 'post-connect refresh failed host=%{public}s err=%{public}s',
-          latestHost.id, (refreshError as Error).message);
+        appLog.warn('OrcaConn', `post-connect refresh failed host=${latestHost.id} err=${(refreshError as Error).message}`);
         this.schedulePostConnectRefreshRetry(latestHost.id);
       }
     } catch (error) {
@@ -535,8 +530,7 @@ export class HostDialService {
           this.opening.delete(host.id);
         }
         if (nextAuthCount >= AUTH_REJECTION_BUDGET) {
-          hilog.error(0x0001, 'OrcaConn', 'connectHostWithSlot auth-failed host=%{public}s count=%{public}d err=%{public}s',
-            host.id, nextAuthCount, error.message);
+          appLog.error('OrcaConn', `connectHostWithSlot auth-failed host=${host.id} count=${nextAuthCount} err=${error.message}`);
           this.deps.pathHealth.markAuthBlocked(host.id);
           this.deps.stopDirectReturnProbe(host.id);
           this.clearReconnectTimer(host.id);
@@ -544,19 +538,16 @@ export class HostDialService {
           this.deps.onError(host.id, error.message);
           throw error;
         }
-        hilog.warn(0x0001, 'OrcaConn', 'connectHostWithSlot auth rejection %{public}d/%{public}d host=%{public}s',
-          nextAuthCount, AUTH_REJECTION_BUDGET, host.id);
+        appLog.warn('OrcaConn', `connectHostWithSlot auth rejection ${nextAuthCount}/${AUTH_REJECTION_BUDGET} host=${host.id}`);
         this.deps.onStateChange(host.id, 'disconnected');
         this.scheduleReconnect(host.id);
         throw error;
       }
       if (error instanceof RelayAuthFailedError) {
-        hilog.warn(0x0001, 'OrcaConn', 'connectHostWithSlot relay-auth-failed host=%{public}s err=%{public}s',
-          host.id, error.message);
+        appLog.warn('OrcaConn', `connectHostWithSlot relay-auth-failed host=${host.id} err=${error.message}`);
         this.deps.pathHealth.markRelayAuthRejected(host.id);
       } else {
-        hilog.error(0x0001, 'OrcaConn', 'connectHostWithSlot failed host=%{public}s err=%{public}s',
-          host.id, (error as Error).message);
+        appLog.error('OrcaConn', `connectHostWithSlot failed host=${host.id} err=${(error as Error).message}`);
       }
       if (error instanceof RelayOuterError && error.isHostOffline()) {
         this.reconnectHostOffline.set(host.id, true);

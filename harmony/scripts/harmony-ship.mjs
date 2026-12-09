@@ -30,6 +30,9 @@ export async function runHarmonyShip(argv = process.argv.slice(2)) {
   if (flags['notes-file']) {
     releaseArgs.push('--notes-file', String(flags['notes-file']))
   }
+  if (flags.notes) {
+    releaseArgs.push('--notes', String(flags.notes))
+  }
   if (dryRun) {
     releaseArgs.push('--dry-run')
   }
@@ -43,6 +46,12 @@ export async function runHarmonyShip(argv = process.argv.slice(2)) {
     }
     const uploadResult = await runAgcCommand(uploadArgs)
     const submitArgs = ['submit', '--pkg-id', String(uploadResult?.pkgId ?? '')]
+    if (flags['notes-file']) {
+      submitArgs.push('--notes-file', String(flags['notes-file']))
+    }
+    if (flags.notes) {
+      submitArgs.push('--notes', String(flags.notes))
+    }
     if (dryRun) {
       submitArgs.push('--dry-run')
     }

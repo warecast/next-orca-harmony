@@ -9,6 +9,7 @@ import {
   printDoctorReport,
   readAppManifest
 } from './deveco-toolchain.mjs'
+import { extractAgcNewFeatures, resolveReleaseNotes } from './release-notes.mjs'
 
 const README_PATH = resolve(ROOT_DIR, 'README.md')
 
@@ -85,10 +86,16 @@ async function handleInviteTestSubmit(cfg, flags, dryRun) {
   const testDesc = (
     typeof flags.desc === 'string' ? flags.desc : `v${manifest.versionName} PodPilot Invite Test`
   ).slice(0, 50)
-  const notes =
-    typeof flags.notes === 'string'
-      ? flags.notes
-      : `PodPilot v${manifest.versionName} 邀请测试版本。`
+  const notesFile =
+    typeof flags['notes-file'] === 'string' ? resolve(flags['notes-file']) : undefined
+  const inlineNotes = typeof flags.notes === 'string' ? flags.notes : undefined
+  const resolvedNotes = resolveReleaseNotes({
+    versionName: manifest.versionName,
+    notesFile,
+    inlineNotes,
+    allowMissing: dryRun
+  })
+  const notes = extractAgcNewFeatures(resolvedNotes, 500)
   const days = flags.days ? Number(flags.days) : 30
   const startTime = Date.now()
   const endTime = startTime + days * 24 * 60 * 60 * 1000

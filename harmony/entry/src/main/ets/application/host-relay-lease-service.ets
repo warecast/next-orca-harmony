@@ -1,4 +1,4 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import {
   applyResumeConfirmation,
   confirmRelayResume,
@@ -216,8 +216,7 @@ export class HostRelayLeaseService {
         await this.deps.hosts.setRelayEndpoint(host.id, rotated.relay);
         this.deps.pathHealth.clearRelayAuthRejected(host.id);
         this.deps.onHostsChanged();
-        hilog.info(0x0001, 'OrcaConn', 'relay resume credential rotated host=%{public}s version=%{public}d',
-          host.id, rotated.bundle.current.version);
+        appLog.info('OrcaConn', `relay resume credential rotated host=${host.id} version=${rotated.bundle.current.version}`);
       } else {
         const provisioned = await this.provisionRelayResumeCredential(client);
         await this.deps.hosts.saveRelayCredential(
@@ -229,12 +228,10 @@ export class HostRelayLeaseService {
         await this.deps.hosts.setRelayEndpoint(host.id, provisioned.relay);
         this.deps.pathHealth.clearRelayAuthRejected(host.id);
         this.deps.onHostsChanged();
-        hilog.info(0x0001, 'OrcaConn', 'relay resume credential provisioned host=%{public}s version=%{public}d',
-          host.id, provisioned.version);
+        appLog.info('OrcaConn', `relay resume credential provisioned host=${host.id} version=${provisioned.version}`);
       }
     } catch (error) {
-      hilog.warn(0x0001, 'OrcaConn', 'relay resume credential rotation failed host=%{public}s err=%{public}s',
-        host.id, (error as Error).message);
+      appLog.warn('OrcaConn', `relay resume credential rotation failed host=${host.id} err=${(error as Error).message}`);
     } finally {
       this.rotatingRelayCred.delete(host.id);
     }
@@ -358,7 +355,7 @@ export class HostRelayLeaseService {
           replacement.close();
           return;
         }
-        hilog.info(0x0001, 'OrcaConn', 'relay lease rotated seamlessly host=%{public}s', hostId);
+        appLog.info('OrcaConn', `relay lease rotated seamlessly host=${hostId}`);
         await this.confirmRelayResumeInBackground(host, replacement, token);
         if (cancel.cancelled || !this.deps.isAlive(hostId) ||
           !this.deps.isCurrentOpeningSlot(hostId, generation) ||
@@ -376,8 +373,7 @@ export class HostRelayLeaseService {
         if (error instanceof RelayAuthFailedError) {
           this.deps.pathHealth.markRelayAuthRejected(hostId);
         }
-        hilog.warn(0x0001, 'OrcaConn', 'relay lease rotation failed host=%{public}s err=%{public}s',
-          hostId, (error as Error).message);
+        appLog.warn('OrcaConn', `relay lease rotation failed host=${hostId} err=${(error as Error).message}`);
         const logical = this.deps.clients.get(hostId);
         if (logical && logical.getPhysical() === oldClient && oldClient.isAuthenticated()) {
           this.scheduleRelayLeaseRetry(hostId, oldClient, fallbackResumeToken);

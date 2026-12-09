@@ -1,0 +1,185 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { HARMONY_DIR } from './deveco-toolchain.mjs'
+
+export const CHANGELOG_PATH = resolve(HARMONY_DIR, 'CHANGELOG.md')
+
+function extractSubSection(body, headingRegex) {
+  const lines = body.split(/\r?\n/)
+  const collected = []
+  let active = false
+  for (const line of lines) {
+    if (/^###\s+/.test(line)) {
+      if (active) {
+        break
+      }
+      if (headingRegex.test(line)) {
+        active = true
+      }
+      continue
+    }
+    if (active) {
+      collected.push(line)
+    }
+  }
+  return collected.join('\n').trim()
+}
+
+export function parseChangelogSections(markdown) {
+  const sections = []
+  const lines = markdown.split(/\r?\n/)
+  let current = null
+
+  for (const line of lines) {
+    const headingMatch = /^##\s+\[([^\]]+)\](?:\s*-\s*(.+))?$/.exec(line.trim())
+    if (headingMatch) {
+      if (current) {
+        const rawBody = current.lines.join('\n').trim()
+        sections.push({
+          version: current.version,
+          date: current.date,
+          rawBody,
+          zhText: extractSubSection(rawBody, /^###\s+.*中文/i),
+          enText: extractSubSection(rawBody, /^###\s+.*english/i)
+        })
+      }
+      current = {
+        version: headingMatch[1].trim(),
+        date: (headingMatch[2] ?? '').trim(),
+        lines: []
+      }
+      continue
+    }
+    if (current) {
+      current.lines.push(line)
+    }
+  }
+
+  if (current) {
+    const rawBody = current.lines.join('\n').trim()
+    sections.push({
+      version: current.version,
+      date: current.date,
+      rawBody,
+      zhText: extractSubSection(rawBody, /^###\s+.*中文/i),
+      enText: extractSubSection(rawBody, /^###\s+.*english/i)
+    })
+  }
+  return sections
+}
+
+export function findChangelogSection(markdown, versionName) {
+  const sections = parseChangelogSections(markdown)
+  const cleanTarget = String(versionName ?? '')
+    .replace(/^v/i, '')
+    .trim()
+  return sections.find(
+    (s) => s.version.replace(/^v/i, '').toLowerCase() === cleanTarget.toLowerCase()
+  )
+}
+
+export function resolveReleaseNotes({ versionName, notesFile, inlineNotes, allowMissing = false }) {
+  if (typeof inlineNotes === 'string' && inlineNotes.trim().length > 0) {
+    const clean = inlineNotes.trim()
+    return {
+      source: 'inline',
+      version: versionName,
+      rawBody: clean,
+      zhText: clean,
+      enText: clean
+    }
+  }
+
+  if (typeof notesFile === 'string' && notesFile.trim().length > 0) {
+    const resolvedPath = resolve(notesFile)
+    if (!existsSync(resolvedPath)) {
+      throw new Error(`Release notes file not found: ${resolvedPath}`)
+    }
+    const content = readFileSync(resolvedPath, 'utf8').trim()
+    if (!content) {
+      throw new Error(`Release notes file is empty: ${resolvedPath}`)
+    }
+    const zh = extractSubSection(content, /^###\s+.*中文/i)
+    const en = extractSubSection(content, /^###\s+.*english/i)
+    return {
+      source: resolvedPath,
+      version: versionName,
+      rawBody: content,
+      zhText: zh || content,
+      enText: en || content
+    }
+  }
+
+  if (existsSync(CHANGELOG_PATH)) {
+    const markdown = readFileSync(CHANGELOG_PATH, 'utf8')
+    const matched = findChangelogSection(markdown, versionName)
+    if (matched && matched.rawBody.length > 0) {
+      return {
+        source: CHANGELOG_PATH,
+        version: matched.version,
+        rawBody: matched.rawBody,
+        zhText: matched.zhText || matched.rawBody,
+        enText: matched.enText || matched.rawBody
+      }
+    }
+    if (allowMissing) {
+      const unreleased = findChangelogSection(markdown, 'Unreleased')
+      if (unreleased && unreleased.rawBody.length > 0) {
+        return {
+          source: `${CHANGELOG_PATH}#Unreleased`,
+          version: versionName,
+          rawBody: unreleased.rawBody,
+          zhText: unreleased.zhText || unreleased.rawBody,
+          enText: unreleased.enText || unreleased.rawBody
+        }
+      }
+    }
+  }
+
+  if (allowMissing) {
+    const fallback = `PodPilot v${versionName} 邀请测试版本。`
+    return {
+      source: 'fallback',
+      version: versionName,
+      rawBody: fallback,
+      zhText: fallback,
+      enText: `PodPilot v${versionName} test release.`
+    }
+  }
+
+  throw new Error(
+    `Missing release notes for version "${versionName}". Add a "## [${versionName}]" section in ${CHANGELOG_PATH} or pass --notes-file / --notes.`
+  )
+}
+
+export function extractAgcNewFeatures(resolved, maxLen = 500) {
+  const raw = (resolved.zhText || resolved.rawBody || '').trim()
+  const normalized = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.startsWith('#'))
+    .join('\n')
+  if (normalized.length <= maxLen) {
+    return normalized
+  }
+  return `${normalized.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`
+}
+
+export function formatGitHubReleaseNotes(resolved, manifest, hapDigest) {
+  const mib = (hapDigest.size / (1024 * 1024)).toFixed(1)
+  const zhBlock = resolved.zhText || resolved.rawBody
+  const enBlock = resolved.enText || resolved.rawBody
+  return `## PodPilot v${manifest.versionName} (HarmonyOS 6.0+ / API 20+)
+
+### 中文更新说明
+${zhBlock}
+
+### English Release Notes
+${enBlock}
+
+### 安装包校验 / Checksum
+- **Asset**: \`entry-default-unsigned.hap\` (\`versionCode: ${manifest.versionCode}\`, \`versionName: ${manifest.versionName}\`, \`phone\` & \`tablet\`, \`arm64-v8a\`, \`HarmonyOS 6.0.0(${manifest.compatibleApi})+\` / target API 26)
+- **Size**: \`${hapDigest.size}\` bytes (~${mib} MiB)
+- **SHA-256**: \`${hapDigest.sha256}\`
+`
+}

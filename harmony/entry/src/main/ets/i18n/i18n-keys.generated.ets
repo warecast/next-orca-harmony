@@ -1627,6 +1627,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.version"
   | "settings.harmony.about.versionDetails"
   | "settings.harmony.about.versionLabel"
+  | "settings.harmony.about.whatsNewEmpty"
+  | "settings.harmony.about.whatsNewTitle"
   | "settings.harmony.appearance.displayAndLanguage"
   | "settings.harmony.demoMode.bannersBody"
   | "settings.harmony.demoMode.clearFilter"
@@ -1643,14 +1645,24 @@ export type HarmonyI18nKey =
   | "settings.harmony.demoMode.subtitle"
   | "settings.harmony.demoMode.title"
   | "settings.harmony.diagnostics.appVersion"
+  | "settings.harmony.diagnostics.clearLogsSubtitle"
+  | "settings.harmony.diagnostics.clearLogsTitle"
   | "settings.harmony.diagnostics.clientRuntime"
+  | "settings.harmony.diagnostics.collectedLogsSummary"
   | "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty"
   | "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue"
   | "settings.harmony.diagnostics.copyPushTokenTitle"
+  | "settings.harmony.diagnostics.exportLogFailed"
   | "settings.harmony.diagnostics.exportPdf"
+  | "settings.harmony.diagnostics.exportShareLogSubtitle"
+  | "settings.harmony.diagnostics.exportShareLogTitle"
   | "settings.harmony.diagnostics.exporting"
+  | "settings.harmony.diagnostics.feedbackAndLogsDesc"
+  | "settings.harmony.diagnostics.feedbackAndLogsTitle"
+  | "settings.harmony.diagnostics.feedbackFallbackCopied"
   | "settings.harmony.diagnostics.liveViewLabNotice"
   | "settings.harmony.diagnostics.liveViewLabTitle"
+  | "settings.harmony.diagnostics.logsCleared"
   | "settings.harmony.diagnostics.mode"
   | "settings.harmony.diagnostics.noPairedComputers"
   | "settings.harmony.diagnostics.pairedComputers"
@@ -1661,6 +1673,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.diagnostics.sendTestLiveViewSubtitle"
   | "settings.harmony.diagnostics.sendTestLiveViewTitle"
   | "settings.harmony.diagnostics.shareReport"
+  | "settings.harmony.diagnostics.submitFeedbackSubtitle"
+  | "settings.harmony.diagnostics.submitFeedbackTitle"
   | "settings.harmony.diagnostics.testLiveViewTitle"
   | "settings.harmony.diagnostics.title"
   | "settings.harmony.diagnostics.troubleshootingBody"
@@ -3743,6 +3757,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.version": "Version {{version}}",
   "settings.harmony.about.versionDetails": "Version Details",
   "settings.harmony.about.versionLabel": "Version",
+  "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
+  "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
   "settings.harmony.demoMode.bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active.",
   "settings.harmony.demoMode.clearFilter": "Clear",
@@ -3759,14 +3775,24 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.demoMode.subtitle": "Privacy masking for screenshots & demos",
   "settings.harmony.demoMode.title": "Demo Mode",
   "settings.harmony.diagnostics.appVersion": "App Version",
+  "settings.harmony.diagnostics.clearLogsSubtitle": "Remove buffered and persisted diagnostic log files",
+  "settings.harmony.diagnostics.clearLogsTitle": "Clear Local Logs",
   "settings.harmony.diagnostics.clientRuntime": "Client Runtime",
+  "settings.harmony.diagnostics.collectedLogsSummary": "{{lines}} log lines collected · {{faults}} fault(s) captured",
   "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty": "Fetch and copy device token for AGC Live View test allowlist",
   "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue": "Token: {{token}} (for AGC test-device allowlist)",
   "settings.harmony.diagnostics.copyPushTokenTitle": "Copy Device Push Token",
+  "settings.harmony.diagnostics.exportLogFailed": "Failed to export diagnostic log: {{message}}",
   "settings.harmony.diagnostics.exportPdf": "Export PDF",
+  "settings.harmony.diagnostics.exportShareLogSubtitle": "Includes device info, connection states, fault traces & redacted logs",
+  "settings.harmony.diagnostics.exportShareLogTitle": "Export & Share Log Bundle (.log)",
   "settings.harmony.diagnostics.exporting": "Exporting…",
+  "settings.harmony.diagnostics.feedbackAndLogsDesc": "Collects Hilog events, HiAppEvent crash/freeze reports, and unhandled ArkTS errors locally with automatic secret and endpoint redaction.",
+  "settings.harmony.diagnostics.feedbackAndLogsTitle": "Feedback & Log Collection",
+  "settings.harmony.diagnostics.feedbackFallbackCopied": "Could not open browser; feedback template copied to clipboard",
   "settings.harmony.diagnostics.liveViewLabNotice": "Live View requires official AppGallery release for general availability and is currently limited to AGC allowlisted test devices.",
   "settings.harmony.diagnostics.liveViewLabTitle": "Live View Lab (Allowlist Beta)",
+  "settings.harmony.diagnostics.logsCleared": "Local diagnostic logs cleared",
   "settings.harmony.diagnostics.mode": "Mode",
   "settings.harmony.diagnostics.noPairedComputers": "No paired devices",
   "settings.harmony.diagnostics.pairedComputers": "Paired Devices",
@@ -3777,15 +3803,17 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.diagnostics.sendTestLiveViewSubtitle": "Trigger a test Live View and display the result code",
   "settings.harmony.diagnostics.sendTestLiveViewTitle": "Send Test Live View",
   "settings.harmony.diagnostics.shareReport": "Share Report",
+  "settings.harmony.diagnostics.submitFeedbackSubtitle": "Opens pre-filled issue form; attach the exported .log file if needed",
+  "settings.harmony.diagnostics.submitFeedbackTitle": "Submit Feedback (GitHub Issue)",
   "settings.harmony.diagnostics.testLiveViewTitle": "Live View Test",
-  "settings.harmony.diagnostics.title": "Diagnostics",
+  "settings.harmony.diagnostics.title": "Feedback & Diagnostics",
   "settings.harmony.diagnostics.troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
   "settings.harmony.diagnostics.troubleshootingTitle": "Tailscale / Relay Troubleshooting",
   "settings.harmony.menu.about": "About",
   "settings.harmony.menu.demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
   "settings.harmony.menu.demoModeTitle": "Demo Mode",
-  "settings.harmony.menu.diagnosticsSubtitle": "Inspect connections, Live View beta lab & export report",
-  "settings.harmony.menu.diagnosticsTitle": "Diagnostics",
+  "settings.harmony.menu.diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab",
+  "settings.harmony.menu.diagnosticsTitle": "Feedback & Diagnostics",
   "settings.harmony.menu.general": "General",
   "settings.harmony.menu.network": "Network",
   "settings.harmony.menu.notificationsSubtitle": "Local alerts, delivery rules & system notification settings",

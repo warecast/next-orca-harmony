@@ -17,6 +17,7 @@ import {
   readAppManifest,
   resolveToolchain
 } from './deveco-toolchain.mjs'
+import { formatGitHubReleaseNotes, resolveReleaseNotes } from './release-notes.mjs'
 
 const GITHUB_REPO = 'warecast/next-orca-harmony'
 const UNSIGNED_HAP = resolve(
@@ -74,25 +75,22 @@ function signArtifact(tc, env, storePwd, opts) {
   execFileSync(tc.javaBin, args, { env, stdio: 'inherit' })
 }
 
-function buildDefaultReleaseNotes(manifest, hapDigest) {
-  const mib = (hapDigest.size / (1024 * 1024)).toFixed(1)
-  return `## PodPilot v${manifest.versionName} (HarmonyOS 6.0+ / API 20+)
-
-### 中文更新说明
-- 详见 [CHANGELOG / 提交记录](https://github.com/${GITHUB_REPO}/commits/v${manifest.versionName})。
-
-### English Release Notes
-- See commits in [v${manifest.versionName}](https://github.com/${GITHUB_REPO}/commits/v${manifest.versionName}).
-
-### 安装包校验 / Checksum
-- **Asset**: \`entry-default-unsigned.hap\` (\`versionCode: ${manifest.versionCode}\`, \`versionName: ${manifest.versionName}\`, \`phone\` & \`tablet\`, \`arm64-v8a\`, \`HarmonyOS 6.0.0(${manifest.compatibleApi})+\` / target API 26)
-- **Size**: \`${hapDigest.size}\` bytes (~${mib} MiB)
-- **SHA-256**: \`${hapDigest.sha256}\`
-`
-}
-
-export function publishGitHubRelease({ manifest, hapPath, hapDigest, notesFile, dryRun }) {
+export function publishGitHubRelease({
+  manifest,
+  hapPath,
+  hapDigest,
+  notesFile,
+  inlineNotes,
+  dryRun
+}) {
   const tag = `v${manifest.versionName}`
+  const resolvedNotes = resolveReleaseNotes({
+    versionName: manifest.versionName,
+    notesFile,
+    inlineNotes,
+    allowMissing: Boolean(dryRun)
+  })
+  const notes = formatGitHubReleaseNotes(resolvedNotes, manifest, hapDigest)
   const ghUser = detectGhUser()
   if (ghUser !== 'warecast' && !dryRun) {
     throw new Error(
@@ -106,10 +104,11 @@ export function publishGitHubRelease({ manifest, hapPath, hapDigest, notesFile, 
   if (dryRun) {
     console.log(`[dry-run] gh user check: ${ghUser ?? 'not logged in'} (required: warecast)`)
     console.log(`[dry-run] tag ${tag}: ${existingTag ? 'exists locally' : 'would create & push'}`)
+    console.log(`[dry-run] release notes source: ${resolvedNotes.source}`)
     console.log(
       `[dry-run] gh release create ${tag} ${hapPath} --repo ${GITHUB_REPO} --title "PodPilot ${tag}"`
     )
-    return { tag, published: false, dryRun: true }
+    return { tag, published: false, dryRun: true, notesSource: resolvedNotes.source }
   }
   if (!existingTag) {
     execFileSync('git', ['tag', '-a', tag, '-m', `PodPilot ${tag}`], {
@@ -119,9 +118,6 @@ export function publishGitHubRelease({ manifest, hapPath, hapDigest, notesFile, 
   }
   execFileSync('git', ['push', 'origin', tag], { cwd: ROOT_DIR, stdio: 'inherit' })
 
-  const notes = notesFile
-    ? readFileSync(notesFile, 'utf8')
-    : buildDefaultReleaseNotes(manifest, hapDigest)
   const tmpDir = mkdtempSync(join(tmpdir(), 'podpilot-notes-'))
   try {
     const tmpNotes = join(tmpDir, 'notes.md')
@@ -156,11 +152,21 @@ export async function runHarmonyRelease(argv = process.argv.slice(2)) {
   const bump = typeof flags.bump === 'string' ? flags.bump : undefined
   const notesFile =
     typeof flags['notes-file'] === 'string' ? resolve(flags['notes-file']) : undefined
+  const inlineNotes = typeof flags.notes === 'string' ? flags.notes : undefined
 
   const tc = resolveToolchain()
   const env = buildToolchainEnv(tc)
   const manifest = bump && !dryRun ? bumpAppVersion(bump) : readAppManifest()
   const targetVer = bump ?? manifest.versionName
+  if (withGithub) {
+    // Validate changelog/notes presence before running full build & sign.
+    resolveReleaseNotes({
+      versionName: targetVer,
+      notesFile,
+      inlineNotes,
+      allowMissing: dryRun
+    })
+  }
   const signedAppPath = resolve(
     HARMONY_DIR,
     `build/outputs/default/podpilot-${targetVer}-release-signed.app`
@@ -272,7 +278,14 @@ export async function runHarmonyRelease(argv = process.argv.slice(2)) {
   )
 
   if (withGithub) {
-    publishGitHubRelease({ manifest, hapPath: UNSIGNED_HAP, hapDigest, notesFile, dryRun })
+    publishGitHubRelease({
+      manifest,
+      hapPath: UNSIGNED_HAP,
+      hapDigest,
+      notesFile,
+      inlineNotes,
+      dryRun
+    })
   }
   return { manifest, unsignedHapPath: UNSIGNED_HAP, signedAppPath, hapDigest, appDigest }
 }

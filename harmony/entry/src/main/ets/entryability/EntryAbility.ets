@@ -4,6 +4,7 @@ import { computeBreakpoint } from '../navigation/Routes';
 import { registerFallbackUIContext } from '../ui/Feedback';
 import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
 import { notificationRoutes } from '../notifications/notification-route';
+import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { systemKits } from '../platform/system-kits-facade';
 import {
   setWindowBreakpointStorage,
@@ -81,6 +82,8 @@ export default class EntryAbility extends UIAbility {
   };
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    diagnosticLogService.init(this.context);
+    diagnosticLogService.info('OrcaLifecycle', `onCreate launchReason=${launchParam.launchReason}`);
     this.currentColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     this.currentSystemLanguage = (this.context.config?.language ?? '').trim();
     setWindowStorageBoolean(
@@ -316,18 +319,21 @@ export default class EntryAbility extends UIAbility {
   }
 
   onForeground(): void {
+    diagnosticLogService.info('OrcaLifecycle', 'onForeground');
     setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, true);
     networkMonitor.start();
     appLifecycleBus.notifyForeground();
   }
 
   onBackground(): void {
+    diagnosticLogService.info('OrcaLifecycle', 'onBackground');
     setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, false);
     appLifecycleBus.notifyBackground();
     void systemKits.dictation.stopListening().catch(() => {});
   }
 
   onDestroy(): void {
+    diagnosticLogService.info('OrcaLifecycle', 'onDestroy');
     registerFallbackUIContext(null);
     if (this.deferredServicesTimer !== -1) {
       clearTimeout(this.deferredServicesTimer);
@@ -356,6 +362,7 @@ export default class EntryAbility extends UIAbility {
     }
     networkMonitor.stop();
     void systemKits.liveView.stopAll();
+    diagnosticLogService.dispose();
   }
 
   private restoreContinuation(want: Want): void {
