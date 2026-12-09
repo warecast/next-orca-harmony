@@ -216,13 +216,33 @@ export struct FeedTabView {
     .width('100%')
   }
 
+  private sectionTitle(section: string): string {
+    if (section === 'needs-you') {
+      return t('home.feed.needsYourAction');
+    }
+    if (section === 'running') {
+      return t('home.feed.running');
+    }
+    return t('home.feed.completedUnread');
+  }
+
+  private sectionItems(section: string): FeedItemModel[] {
+    if (section === 'needs-you') {
+      return this.needsYouItems;
+    }
+    if (section === 'running') {
+      return this.runningItems;
+    }
+    return this.unreadItems;
+  }
+
   @Builder
-  private feedSectionHeader(title: string, count: number) {
+  private feedSectionHeader(section: string) {
     Column() {
       Column() {
         SectionHeaderView({
-          title: title,
-          countText: String(count)
+          title: this.sectionTitle(section),
+          countText: String(this.sectionItems(section).length)
         })
       }
       .width('100%')
@@ -233,11 +253,11 @@ export struct FeedTabView {
   }
 
   @Builder
-  private feedSectionCard(items: FeedItemModel[]) {
+  private feedSectionCard(section: string) {
     ListItem() {
       Column() {
         OrcaGroupedCard() {
-          ForEach(items, (item: FeedItemModel, idx: number) => {
+          ForEach(this.sectionItems(section), (item: FeedItemModel, idx: number) => {
             if (idx > 0) {
               Divider()
                 .color($r('app.color.orca_separator'))
@@ -352,25 +372,25 @@ export struct FeedTabView {
             } else {
               if (this.needsYouItems.length > 0) {
                 ListItemGroup({
-                  header: this.feedSectionHeader(t('home.feed.needsYourAction'), this.needsYouItems.length)
+                  header: this.feedSectionHeader('needs-you')
                 }) {
-                  this.feedSectionCard(this.needsYouItems)
+                  this.feedSectionCard('needs-you')
                 }
               }
 
               if (this.runningItems.length > 0) {
                 ListItemGroup({
-                  header: this.feedSectionHeader(t('home.feed.running'), this.runningItems.length)
+                  header: this.feedSectionHeader('running')
                 }) {
-                  this.feedSectionCard(this.runningItems)
+                  this.feedSectionCard('running')
                 }
               }
 
               if (this.unreadItems.length > 0) {
                 ListItemGroup({
-                  header: this.feedSectionHeader(t('home.feed.completedUnread'), this.unreadItems.length)
+                  header: this.feedSectionHeader('unread')
                 }) {
-                  this.feedSectionCard(this.unreadItems)
+                  this.feedSectionCard('unread')
                 }
               }
             }

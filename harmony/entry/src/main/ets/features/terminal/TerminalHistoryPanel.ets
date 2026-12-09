@@ -243,14 +243,18 @@ export struct TerminalHistoryPanel {
     return this.fallbackGroupedHistory(preFiltered);
   }
 
+  private historyGroupMeta(groupKey: string): HistoryTimeGroup | undefined {
+    return this.groupedHistory().find((g: HistoryTimeGroup) => g.key === groupKey);
+  }
+
   @Builder
-  private historyGroupHeader(label: string, count: number) {
+  private historyGroupHeader(groupKey: string) {
     Row({ space: OrcaSpacing.XSM }) {
-      Text(label)
+      Text(this.historyGroupMeta(groupKey)?.label ?? '')
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
-      Text(String(count))
+      Text(String(this.historyGroupMeta(groupKey)?.rows.length ?? 0))
         .fontSize($r('app.float.orca_meta_size'))
         .fontColor($r('app.color.orca_muted'))
     }
@@ -411,7 +415,7 @@ export struct TerminalHistoryPanel {
       } else {
         List({ space: OrcaSpacing.XSM }) {
           ForEach(this.groupedHistory(), (group: HistoryTimeGroup) => {
-            ListItemGroup({ header: this.historyGroupHeader(group.label, group.rows.length) }) {
+            ListItemGroup({ header: this.historyGroupHeader(group.key) }) {
               ForEach(group.rows, (row: Record<string, Object>, idx: number) => {
                 ListItem() {
                   Row({ space: 10 }) {
@@ -464,7 +468,7 @@ export struct TerminalHistoryPanel {
                 })
               }, (row: Record<string, Object>, idx: number) => `${group.key}:${idx}:${String(row['id'] ?? row['sessionId'] ?? '')}`)
             }
-          }, (group: HistoryTimeGroup) => `${group.key}:${group.rows.length}`)
+          }, (group: HistoryTimeGroup) => `${group.key}:${group.label}:${group.rows.length}`)
         }
         .cachedCount(6)
         .scrollBar(BarState.Auto)

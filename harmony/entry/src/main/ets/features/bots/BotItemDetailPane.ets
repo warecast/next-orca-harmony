@@ -85,16 +85,16 @@ export struct BotItemDetailPane {
   }
 
   @Builder
-  private sectionHeader(title: string, count: number) {
+  private activitySectionHeader() {
     Row({ space: OrcaSpacing.XSM }) {
-      Text(title)
+      Text(t('bots.harmony.itemDetail.activity'))
         .fontSize($r('app.float.orca_sectionheader_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
         .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         .layoutWeight(1)
       OrcaStatusPill({
-        label: String(count),
+        label: String(this.detailEvents.length),
         tone: 'muted'
       })
     }
@@ -168,20 +168,57 @@ export struct BotItemDetailPane {
     .bindMenu(this.statusActionMenu())
   }
 
+  private calloutSymbol(kind: string): Resource {
+    if (kind === 'doneMeans') {
+      return $r('sys.symbol.checkmark_circle');
+    }
+    if (kind === 'closeNote') {
+      return this.item.status === 'done' ? $r('sys.symbol.checkmark_circle') : $r('sys.symbol.nosign');
+    }
+    return $r('sys.symbol.minus_circle_fill');
+  }
+
+  private calloutColor(kind: string): Resource {
+    if (kind === 'doneMeans' || (kind === 'closeNote' && this.item.status === 'done')) {
+      return $r('app.color.orca_merge_green');
+    }
+    return $r('app.color.orca_muted');
+  }
+
+  private calloutTitle(kind: string): string {
+    if (kind === 'doneMeans') {
+      return t('bots.harmony.itemDetail.doneMeans');
+    }
+    if (kind === 'closeNote') {
+      return t('bots.harmony.itemDetail.closeNote');
+    }
+    return t('bots.harmony.itemDetail.waitingOn');
+  }
+
+  private calloutBody(kind: string): string {
+    if (kind === 'doneMeans') {
+      return this.item.doneMeans ?? '';
+    }
+    if (kind === 'closeNote') {
+      return this.item.closeNote ?? '';
+    }
+    return this.item.wait ?? '';
+  }
+
   @Builder
-  private infoCallout(symbol: Resource, symbolColor: Resource, title: string, body: string) {
+  private infoCallout(kind: string) {
     Column({ space: OrcaSpacing.XS }) {
       Row({ space: OrcaSpacing.XSM }) {
-        SymbolGlyph(symbol)
+        SymbolGlyph(this.calloutSymbol(kind))
           .fontSize(OrcaIconSize.SM)
-          .fontColor([symbolColor])
-        Text(title)
+          .fontColor([this.calloutColor(kind)])
+        Text(this.calloutTitle(kind))
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
       }
       .alignItems(VerticalAlign.Center)
-      Text(body)
+      Text(this.calloutBody(kind))
         .width('100%')
         .fontSize($r('app.float.orca_footnote_size'))
         .lineHeight($r('app.float.orca_footnote_line'))
@@ -310,30 +347,15 @@ export struct BotItemDetailPane {
               }
 
               if (this.item.wait && this.item.wait.trim().length > 0) {
-                this.infoCallout(
-                  $r('sys.symbol.minus_circle_fill'),
-                  $r('app.color.orca_muted'),
-                  t('bots.harmony.itemDetail.waitingOn'),
-                  this.item.wait
-                )
+                this.infoCallout('wait')
               }
 
               if (this.item.doneMeans && this.item.doneMeans.trim().length > 0) {
-                this.infoCallout(
-                  $r('sys.symbol.checkmark_circle'),
-                  $r('app.color.orca_merge_green'),
-                  t('bots.harmony.itemDetail.doneMeans'),
-                  this.item.doneMeans
-                )
+                this.infoCallout('doneMeans')
               }
 
               if (this.item.closeNote && this.item.closeNote.trim().length > 0) {
-                this.infoCallout(
-                  this.item.status === 'done' ? $r('sys.symbol.checkmark_circle') : $r('sys.symbol.nosign'),
-                  this.item.status === 'done' ? $r('app.color.orca_merge_green') : $r('app.color.orca_muted'),
-                  t('bots.harmony.itemDetail.closeNote'),
-                  this.item.closeNote
-                )
+                this.infoCallout('closeNote')
               }
             }
             .width('100%')
@@ -598,7 +620,7 @@ export struct BotItemDetailPane {
           if (this.detailLoading && this.detailEvents.length === 0) {
             OrcaSkeletonCard({ rowCount: 2 })
           } else if (this.detailEvents.length > 0) {
-            this.sectionHeader(t('bots.harmony.itemDetail.activity'), this.detailEvents.length)
+            this.activitySectionHeader()
             OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
               ForEach(this.detailEvents, (ev: BotItemActivityEvent, idx: number) => {
                 if (idx > 0) {

@@ -59,16 +59,22 @@ export struct BotChatsHistorySheet {
     return this.botName ? `${this.botName} · ${countText}` : countText;
   }
 
+  private chatsForGroup(group: string): BotChatEntry[] {
+    return group === 'open' ? this.openChats() : this.closedChats();
+  }
+
   @Builder
-  private chatSectionHeader(title: string, count: number) {
+  private chatSectionHeader(group: string) {
     Row({ space: OrcaSpacing.XSM }) {
-      Text(title)
+      Text(group === 'open'
+        ? t('bots.harmony.chatsSheet.openChats')
+        : t('bots.harmony.chatsSheet.closedHistory'))
         .fontSize($r('app.float.orca_sectionheader_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
         .layoutWeight(1)
       OrcaStatusPill({
-        label: String(count),
+        label: String(this.chatsForGroup(group).length),
         tone: 'muted'
       })
     }
@@ -77,9 +83,9 @@ export struct BotChatsHistorySheet {
   }
 
   @Builder
-  private chatGroupList(chats: BotChatEntry[], prefix: string) {
+  private chatGroupList(group: string) {
     OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-      ForEach(chats, (chat: BotChatEntry, idx: number) => {
+      ForEach(this.chatsForGroup(group), (chat: BotChatEntry, idx: number) => {
         Column() {
           if (idx > 0) {
             Divider()
@@ -161,7 +167,7 @@ export struct BotChatsHistorySheet {
           })
         }
         .width('100%')
-      }, (chat: BotChatEntry) => `${prefix}:${chat.id}:${chat.lastActivityAt}:${chat.closed}`)
+      }, (chat: BotChatEntry) => `${group}:${chat.id}:${chat.lastActivityAt}:${chat.closed}`)
     }
   }
 
@@ -252,12 +258,12 @@ export struct BotChatsHistorySheet {
             })
           } else {
             if (this.openChats().length > 0) {
-              this.chatSectionHeader(t('bots.harmony.chatsSheet.openChats'), this.openChats().length)
-              this.chatGroupList(this.openChats(), 'open')
+              this.chatSectionHeader('open')
+              this.chatGroupList('open')
             }
             if (this.closedChats().length > 0) {
-              this.chatSectionHeader(t('bots.harmony.chatsSheet.closedHistory'), this.closedChats().length)
-              this.chatGroupList(this.closedChats(), 'closed')
+              this.chatSectionHeader('closed')
+              this.chatGroupList('closed')
             }
           }
         }

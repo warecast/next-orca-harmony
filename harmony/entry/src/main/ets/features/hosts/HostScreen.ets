@@ -269,14 +269,28 @@ export struct HostScreen {
     .width('100%')
   }
 
+  private sectionTitle(key: string): string {
+    if (key === 'bots') {
+      return this.store.tabLabel(1);
+    }
+    return this.store.computerGroups.find((section: ComputerSection) => section.key === key)?.title ?? '';
+  }
+
+  private sectionCount(key: string): number {
+    if (key === 'bots') {
+      return this.store.hostBots().length;
+    }
+    return this.store.computerGroups.find((section: ComputerSection) => section.key === key)?.cards.length ?? 0;
+  }
+
   @Builder
-  computerHeading(key: string, title: string, count: number) {
+  computerHeading(key: string) {
     Row({ space: OrcaSpacing.XSM }) {
       if (key === 'pinned') {
         Image($r('app.media.orca_pin')).width(OrcaIconSize.XS).height(OrcaIconSize.XS)
       }
-      Text(title).fontSize($r('app.float.orca_sectionheader_size')).fontColor($r('app.color.orca_muted'))
-      Text(String(count)).fontSize($r('app.float.orca_meta_size')).fontColor($r('app.color.orca_muted'))
+      Text(this.sectionTitle(key)).fontSize($r('app.float.orca_sectionheader_size')).fontColor($r('app.color.orca_muted'))
+      Text(String(this.sectionCount(key))).fontSize($r('app.float.orca_meta_size')).fontColor($r('app.color.orca_muted'))
       Blank()
       Image($r('app.media.orca_next'))
         .width(OrcaIconSize.SM)
@@ -648,7 +662,7 @@ export struct HostScreen {
 
           if (this.store.hostBots().length > 0) {
             ListItem() {
-              this.computerHeading('bots', this.store.tabLabel(1), this.store.hostBots().length)
+              this.computerHeading('bots')
             }
             if (!this.store.foldedSections.includes('bots')) {
               ForEach(this.store.hostBots().slice(0, this.store.allHostBots ? undefined : 3), (bot: HomeRow) => {
@@ -748,7 +762,7 @@ export struct HostScreen {
           }
 
           ForEach(this.store.computerGroups, (section: ComputerSection) => {
-            ListItemGroup({ header: this.computerHeading(section.key, section.title, section.cards.length) }) {
+            ListItemGroup({ header: this.computerHeading(section.key) }) {
               if (!this.store.foldedSections.includes(section.key)) {
                 ForEach(section.cards, (card: ComputerCard) => {
                   ListItem() {
@@ -758,7 +772,7 @@ export struct HostScreen {
                 }, (card: ComputerCard) => card.id)
               }
             }
-          }, (section: ComputerSection) => section.key)
+          }, (section: ComputerSection) => `${section.key}:${section.title}:${section.cards.length}:${this.store.foldedSections.includes(section.key) ? 1 : 0}`)
 
           if (!this.store.busy && this.store.workspaces.length === 0) {
             ListItem() {

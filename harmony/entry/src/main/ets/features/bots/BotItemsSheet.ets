@@ -300,19 +300,61 @@ export struct BotItemsSheet {
     }
   }
 
+  private sectionTitleForKey(sectionKey: string): string {
+    if (sectionKey === 'need') {
+      return t('bots.harmony.itemsSheet.sectionNeedsYou');
+    }
+    if (sectionKey === 'progress') {
+      return t('bots.harmony.itemsSheet.sectionInProgress');
+    }
+    if (sectionKey === 'waiting') {
+      return t('bots.harmony.itemsSheet.sectionWaiting');
+    }
+    if (sectionKey === 'planned') {
+      return t('bots.harmony.itemsSheet.sectionPlanned');
+    }
+    if (sectionKey === 'snoozed') {
+      return t('bots.harmony.itemsSheet.sectionSnoozed');
+    }
+    return t('bots.harmony.itemsSheet.sectionClosed');
+  }
+
+  private sectionItemsForKey(sectionKey: string): BotItemEntry[] {
+    if (sectionKey === 'need') {
+      return this.needsYouItems();
+    }
+    if (sectionKey === 'progress') {
+      return this.inProgressItems();
+    }
+    if (sectionKey === 'waiting') {
+      return this.waitingItems();
+    }
+    if (sectionKey === 'planned') {
+      return this.plannedItems();
+    }
+    if (sectionKey === 'snoozed') {
+      return this.snoozedItems();
+    }
+    return this.closedItems();
+  }
+
+  private isSectionHighlighted(sectionKey: string): boolean {
+    return sectionKey === 'need' && this.needsYouItems().length > 0;
+  }
+
   @Builder
-  private sectionHeader(title: string, count: number, highlight: boolean) {
+  private sectionHeader(sectionKey: string) {
     Row({ space: OrcaSpacing.XSM }) {
-      Text(title)
+      Text(this.sectionTitleForKey(sectionKey))
         .fontSize($r('app.float.orca_sectionheader_size'))
         .fontWeight(FontWeight.Medium)
-        .fontColor(highlight ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
+        .fontColor(this.isSectionHighlighted(sectionKey) ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
         .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         .layoutWeight(1)
       OrcaStatusPill({
-        label: String(count),
-        tone: highlight ? 'question' : 'muted',
-        solid: highlight
+        label: String(this.sectionItemsForKey(sectionKey).length),
+        tone: this.isSectionHighlighted(sectionKey) ? 'question' : 'muted',
+        solid: this.isSectionHighlighted(sectionKey)
       })
     }
     .width('100%')
@@ -354,9 +396,9 @@ export struct BotItemsSheet {
   }
 
   @Builder
-  private titleOnlySectionCard(items: BotItemEntry[], keyPrefix: string) {
+  private titleOnlySectionCard(sectionKey: string) {
     OrcaGroupedCard() {
-      ForEach(items, (item: BotItemEntry, idx: number) => {
+      ForEach(this.sectionItemsForKey(sectionKey), (item: BotItemEntry, idx: number) => {
         if (idx > 0) {
           Divider()
             .color($r('app.color.orca_separator'))
@@ -409,7 +451,7 @@ export struct BotItemsSheet {
         .accessibilityGroup(true)
         .accessibilityText(`${item.number > 0 ? `#${item.number} ` : ''}${item.title}`)
         .onClick(() => this.openItemDetail(item))
-      }, (item: BotItemEntry) => `${keyPrefix}:${item.uid}:${item.updatedAt}:${item.status}:${item.needsYou ? 1 : 0}`)
+      }, (item: BotItemEntry) => `${sectionKey}:${item.uid}:${item.updatedAt}:${item.status}:${item.needsYou ? 1 : 0}`)
     }
   }
 
@@ -527,11 +569,7 @@ export struct BotItemsSheet {
             } else if (this.store.botDetailLoading && this.store.botDetailItems.length === 0) {
               OrcaSkeletonCard({ rowCount: 3 })
             } else {
-              this.sectionHeader(
-                t('bots.harmony.itemsSheet.sectionNeedsYou'),
-                this.needsYouItems().length,
-                this.needsYouItems().length > 0
-              )
+              this.sectionHeader('need')
               if (this.needsYouItems().length === 0) {
                 OrcaGroupedCard() {
                   Row({ space: 10 }) {
@@ -549,50 +587,30 @@ export struct BotItemsSheet {
                   .alignItems(VerticalAlign.Center)
                 }
               } else {
-                this.titleOnlySectionCard(this.needsYouItems(), 'need')
+                this.titleOnlySectionCard('need')
               }
 
               if (this.inProgressItems().length > 0) {
-                this.sectionHeader(
-                  t('bots.harmony.itemsSheet.sectionInProgress'),
-                  this.inProgressItems().length,
-                  false
-                )
-                this.titleOnlySectionCard(this.inProgressItems(), 'progress')
+                this.sectionHeader('progress')
+                this.titleOnlySectionCard('progress')
               }
 
               if (this.waitingItems().length > 0) {
-                this.sectionHeader(
-                  t('bots.harmony.itemsSheet.sectionWaiting'),
-                  this.waitingItems().length,
-                  false
-                )
-                this.titleOnlySectionCard(this.waitingItems(), 'waiting')
+                this.sectionHeader('waiting')
+                this.titleOnlySectionCard('waiting')
               }
 
               if (this.plannedItems().length > 0) {
-                this.sectionHeader(
-                  t('bots.harmony.itemsSheet.sectionPlanned'),
-                  this.plannedItems().length,
-                  false
-                )
-                this.titleOnlySectionCard(this.plannedItems(), 'planned')
+                this.sectionHeader('planned')
+                this.titleOnlySectionCard('planned')
               }
 
               if (this.snoozedItems().length > 0) {
-                this.sectionHeader(
-                  t('bots.harmony.itemsSheet.sectionSnoozed'),
-                  this.snoozedItems().length,
-                  false
-                )
-                this.titleOnlySectionCard(this.snoozedItems(), 'snoozed')
+                this.sectionHeader('snoozed')
+                this.titleOnlySectionCard('snoozed')
               }
 
-              this.sectionHeader(
-                t('bots.harmony.itemsSheet.sectionClosed'),
-                this.closedItems().length,
-                false
-              )
+              this.sectionHeader('closed')
               if (this.closedItems().length === 0) {
                 OrcaGroupedCard() {
                   Row() {
@@ -606,7 +624,7 @@ export struct BotItemsSheet {
                   .alignItems(VerticalAlign.Center)
                 }
               } else {
-                this.titleOnlySectionCard(this.closedItems(), 'closed')
+                this.titleOnlySectionCard('closed')
               }
             }
           }

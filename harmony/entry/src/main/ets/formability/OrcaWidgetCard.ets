@@ -47,23 +47,47 @@ struct OrcaWidgetCard {
     return this.dimension === 2;
   }
 
+  private metricValue(kind: string): string {
+    if (kind === 'hosts') {
+      return `${this.hostCount}`;
+    }
+    if (kind === 'agents') {
+      return `${this.activeAgents}`;
+    }
+    return `${this.pendingApprovals}`;
+  }
+
+  private metricLabel(kind: string): string {
+    if (kind === 'hosts') {
+      return this.isCompact() ? this.metricComputersShort : this.metricComputersPaired;
+    }
+    if (kind === 'agents') {
+      return this.isCompact() ? this.metricAgents : this.metricActiveAgents;
+    }
+    return this.metricApprovals;
+  }
+
+  private isMetricHighlighted(kind: string): boolean {
+    return kind === 'approvals' && this.pendingApprovals > 0;
+  }
+
   @Builder
-  private metricTile(value: string, label: string, highlight: boolean) {
+  private metricTile(kind: string) {
     Column({ space: 2 }) {
-      Text(value)
+      Text(this.metricValue(kind))
         .fontSize(this.isCompact() ? WIDGET_METRIC_VALUE_COMPACT_FP : WIDGET_METRIC_VALUE_FP)
         .fontWeight(FontWeight.Bold)
-        .fontColor(highlight ? $r('app.color.orca_question_text') : $r('app.color.orca_foreground'))
+        .fontColor(this.isMetricHighlighted(kind) ? $r('app.color.orca_question_text') : $r('app.color.orca_foreground'))
         .maxLines(1)
-      Text(label)
+      Text(this.metricLabel(kind))
         .fontSize(WIDGET_MICRO_FP)
-        .fontColor(highlight ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
+        .fontColor(this.isMetricHighlighted(kind) ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
         .maxLines(1)
     }
     .layoutWeight(1)
     .padding({ top: 6, bottom: 6, left: 6, right: 6 })
     .borderRadius(12)
-    .backgroundColor(highlight ? $r('app.color.orca_question_tint') : $r('app.color.orca_surface_raised'))
+    .backgroundColor(this.isMetricHighlighted(kind) ? $r('app.color.orca_question_tint') : $r('app.color.orca_surface_raised'))
     .alignItems(HorizontalAlign.Center)
   }
 
@@ -136,8 +160,8 @@ struct OrcaWidgetCard {
       if (this.isCompact()) {
         // 2x2 Compact Card
         Row({ space: 6 }) {
-          this.metricTile(`${this.hostCount}`, this.metricComputersShort, false)
-          this.metricTile(`${this.activeAgents}`, this.metricAgents, false)
+          this.metricTile('hosts')
+          this.metricTile('agents')
         }
         .width('100%')
 
@@ -162,9 +186,9 @@ struct OrcaWidgetCard {
       } else {
         // 2x4 Wide Card with 3 live metrics + 3 tab deep-link buttons
         Row({ space: 8 }) {
-          this.metricTile(`${this.hostCount}`, this.metricComputersPaired, false)
-          this.metricTile(`${this.activeAgents}`, this.metricActiveAgents, false)
-          this.metricTile(`${this.pendingApprovals}`, this.metricApprovals, this.pendingApprovals > 0)
+          this.metricTile('hosts')
+          this.metricTile('agents')
+          this.metricTile('approvals')
         }
         .width('100%')
 
