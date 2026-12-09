@@ -98,9 +98,17 @@ export struct PairingScreen {
       return;
     }
     this.store.kits.haptics.impact('light');
-    const text = await this.store.kits.pasteboard.readText();
-    if (text.trim()) {
-      this.code = text.trim();
+    const result = await this.store.kits.pasteboard.readTextDetailed();
+    if (!result.ok) {
+      const msg = result.denied
+        ? t('home.pairing.clipboardDenied')
+        : (result.error || t('home.pairing.clipboardReadFailed'));
+      this.store.setBanner(msg, true);
+      return;
+    }
+    const trimmed = result.text.trim();
+    if (trimmed.length > 0) {
+      this.code = trimmed;
       this.store.pairingCode = this.code;
     } else {
       this.store.setBanner(t('home.pairing.clipboardEmpty'), false);
@@ -151,6 +159,8 @@ export struct PairingScreen {
                     .onClick((_event: ClickEvent, result: PasteButtonOnClickResult) => {
                       if (result === PasteButtonOnClickResult.SUCCESS) {
                         void this.pasteFromClipboard();
+                      } else {
+                        this.store.setBanner(t('home.pairing.clipboardDenied'), true);
                       }
                     })
                 }

@@ -1,6 +1,8 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { display, KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { computeBreakpoint } from '../navigation/Routes';
+import { registerFallbackUIContext } from '../ui/Feedback';
+import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
 import { notificationRoutes } from '../notifications/notification-route';
 import { systemKits } from '../platform/system-kits-facade';
 import {
@@ -183,6 +185,11 @@ export default class EntryAbility extends UIAbility {
           this.syncAvoidAreas(this.mainWin);
           this.syncWindowMetrics(this.mainWin);
           this.syncKeyboardAvoidMode(this.mainWin);
+          try {
+            registerFallbackUIContext(this.mainWin.getUIContext());
+          } catch {
+            // Ignore UIContext registration failure
+          }
         }
         this.scheduleDeferredServices();
       });
@@ -317,9 +324,11 @@ export default class EntryAbility extends UIAbility {
   onBackground(): void {
     setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, false);
     appLifecycleBus.notifyBackground();
+    void systemKits.dictation.stopListening().catch(() => {});
   }
 
   onDestroy(): void {
+    registerFallbackUIContext(null);
     if (this.deferredServicesTimer !== -1) {
       clearTimeout(this.deferredServicesTimer);
       this.deferredServicesTimer = -1;
@@ -432,8 +441,15 @@ export default class EntryAbility extends UIAbility {
     const worktreeId = this.readStringParam(parameters, 'worktreeId');
     const paneKey = this.readStringParam(parameters, 'paneKey');
     const botId = this.readStringParam(parameters, 'botId');
+    const replyText = this.extractNotificationReplyText(parameters);
     systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
-    notificationRoutes.publish({ hostId, worktreeId, paneKey, botId: botId || undefined });
+    notificationRoutes.publish({
+      hostId,
+      worktreeId,
+      paneKey,
+      botId: botId || undefined,
+      replyText: replyText || undefined
+    });
   }
 
   private handleOrcaUri(uri: string): boolean {
@@ -495,6 +511,22 @@ export default class EntryAbility extends UIAbility {
     const lower = value.trim().toLowerCase();
     if (lower === 'feed' || lower === 'bots' || lower === 'agents') {
       return lower;
+    }
+    return '';
+  }
+
+  private extractNotificationReplyText(parameters: Record<string, Object>): string {
+    const direct = parameters[QUICK_REPLY_INPUT_KEY];
+    if (typeof direct === 'string' && direct.trim().length > 0) {
+      return direct.trim();
+    }
+    const nested = parameters['ohos.notification.userInput'];
+    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+      const inputMap = nested as Record<string, Object>;
+      const nestedValue = inputMap[QUICK_REPLY_INPUT_KEY];
+      if (typeof nestedValue === 'string' && nestedValue.trim().length > 0) {
+        return nestedValue.trim();
+      }
     }
     return '';
   }

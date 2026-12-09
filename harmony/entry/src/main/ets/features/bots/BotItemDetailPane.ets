@@ -376,10 +376,11 @@ export struct BotItemDetailPane {
                     })
                   }
                   Row({ space: 5 }) {
-                    Circle()
+                    Row()
                       .width(7)
                       .height(7)
-                      .fill($r('app.color.orca_question'))
+                      .borderRadius(99)
+                      .backgroundColor($r('app.color.orca_question'))
                     Text(t('bots.harmony.itemDetail.needsYourDecision'))
                       .fontSize($r('app.float.orca_meta_size'))
                       .fontWeight(FontWeight.Medium)
@@ -640,10 +641,11 @@ export struct BotItemDetailPane {
                         avatarSize: 20
                       })
                     } else {
-                      Circle()
+                      Row()
                         .width(8)
                         .height(8)
-                        .fill($r('app.color.orca_border'))
+                        .borderRadius(99)
+                        .backgroundColor($r('app.color.orca_border'))
                     }
                     if (idx < this.detailEvents.length - 1) {
                       Column()

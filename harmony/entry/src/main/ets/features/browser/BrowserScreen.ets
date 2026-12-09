@@ -19,6 +19,7 @@ export struct BrowserScreen {
   @State private currentUrl: string = 'http://localhost:3000';
   @State private progress: number = 0;
   @State private pageError: string = '';
+  @State private renderCrashCount: number = 0;
 
   aboutToAppear(): void {
     const start = this.initialUrl.trim() || 'http://localhost:3000';
@@ -38,11 +39,46 @@ export struct BrowserScreen {
     this.urlInput = target;
     this.currentUrl = target;
     this.pageError = '';
+    this.renderCrashCount = 0;
     try {
       this.controller.loadUrl(target);
     } catch (err) {
       this.pageError = (err as Error).message;
     }
+  }
+
+  private isLocalDevUrl(url: string): boolean {
+    const match = url.trim().toLowerCase().match(/^https?:\/\/(\[[^\]]+\]|[^/:?#]+)/);
+    if (!match || !match[1]) {
+      return false;
+    }
+    const host = match[1].replace(/^\[|\]$/g, '');
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
+      return true;
+    }
+    if (host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('100.')) {
+      return true;
+    }
+    const parts = host.split('.');
+    if (parts.length === 4 && parts[0] === '172') {
+      const second = Number(parts[1]);
+      return second >= 16 && second <= 31;
+    }
+    return false;
+  }
+
+  private recoverRenderer(reason: string): void {
+    if (this.renderCrashCount < 2) {
+      this.renderCrashCount++;
+      this.pageError = '';
+      try {
+        this.controller.refresh();
+        return;
+      } catch {
+        // Fall through to error banner if refresh throws
+      }
+    }
+    this.pageError = reason || t('session.browser.loadFailed');
   }
 
   build() {
@@ -141,7 +177,7 @@ export struct BrowserScreen {
       Web({ src: this.currentUrl, controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)
-        .mixedMode(MixedMode.Compatible)
+        .mixedMode(this.isLocalDevUrl(this.currentUrl) ? MixedMode.Compatible : MixedMode.None)
         .layoutWeight(1)
         .width('100%')
         .onProgressChange((event) => {
@@ -156,6 +192,12 @@ export struct BrowserScreen {
         })
         .onErrorReceive((event) => {
           this.pageError = event?.error?.getErrorInfo() ?? t('session.browser.loadFailed');
+        })
+        .onRenderExited(() => {
+          this.recoverRenderer(t('session.browser.loadFailed'));
+        })
+        .onRenderProcessNotResponding(() => {
+          this.recoverRenderer(t('session.browser.loadFailed'));
         })
     }
     .width('100%')

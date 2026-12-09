@@ -72,7 +72,17 @@ export class HarmonyFilePickerService implements FilePickerService {
       const file = fileIo.openSync(targetUri, fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
       try {
         const bytes = utf8(options.content);
-        fileIo.writeSync(file.fd, bytes.buffer);
+        let written = 0;
+        while (written < bytes.byteLength) {
+          const chunkWritten = fileIo.writeSync(file.fd, bytes.buffer, {
+            offset: bytes.byteOffset + written,
+            length: bytes.byteLength - written
+          });
+          if (chunkWritten <= 0) {
+            throw new Error(t('platform.filePicker.saveFailed'));
+          }
+          written += chunkWritten;
+        }
       } finally {
         try {
           fileIo.closeSync(file);

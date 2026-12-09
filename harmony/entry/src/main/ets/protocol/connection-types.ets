@@ -6,6 +6,7 @@ export type CircuitState = 'closed' | 'open' | 'half-open';
 
 export interface NetworkSnapshot {
   online: boolean;
+  hasInternet?: boolean;
   bearer: NetworkBearer;
   fingerprint: string | null;
   updatedAt: number;

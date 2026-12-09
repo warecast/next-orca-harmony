@@ -263,6 +263,8 @@
       "subtitle": "Direct E2EE Pairing",
       "scanFailed": "Scan cancelled or failed",
       "clipboardEmpty": "Clipboard is empty",
+      "clipboardDenied": "Clipboard authorization failed",
+      "clipboardReadFailed": "Failed to read clipboard",
       "pasteTitle": "Paste pairing code or orca://pair link",
       "pastePlaceholder": "Pairing code is only used once; saved only after fingerprint verification",
       "tailnetTitle": "Pairing a Tailnet device? Open Tailscale Settings",

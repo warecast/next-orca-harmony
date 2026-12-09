@@ -173,7 +173,7 @@ export async function createWorkspaceMarkdownNote(
     'path': notePath,
     'content': `# ${heading}\n\n`
   };
-  await client.request('files.createFile', params);
+  readResult(await client.request('files.createFile', params));
 }
 
 export async function listWorkspaceFilesAndSkills(
@@ -310,7 +310,7 @@ export async function setGitFileStaged(
     'worktree': 'id:' + worktreeId,
     'filePath': filePath
   };
-  await client.request(method, params);
+  readResult(await client.request(method, params));
 }
 
 export async function commitGitChanges(
@@ -322,7 +322,10 @@ export async function commitGitChanges(
     'worktree': 'id:' + worktreeId,
     'message': message.trim()
   };
-  await client.request('git.commit', params);
+  const res = readResult(await client.request('git.commit', params));
+  if (res['ok'] === false || res['accepted'] === false) {
+    throw new Error('git.commit rejected');
+  }
 }
 
 export async function loadMcpServers(client: DirectTransport): Promise<McpServerItem[]> {

@@ -1,8 +1,12 @@
 import { util } from '@kit.ArkTS';
 import {
+  AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   ApprovalCard,
   approvalCards,
+  attachmentUploadChunks,
+  base64DecodedByteLength,
   createToolInputDisplay,
+  MessageAttachmentRef,
   messageRequest,
   messageOutcome,
   nativeChatToolCategory,
@@ -1432,17 +1436,104 @@ export function projectChatPageFromEntries(
   return { rows, fence, approvals, questions };
 }
 
+export interface UploadedSessionAttachment {
+  path: string;
+  name: string;
+  byteLength: number;
+  previewUri: string;
+  isImage: boolean;
+}
+
+export function formatSessionFileReference(filePath: string): string {
+  if (!/[\s@]/.test(filePath) && !/^["']/.test(filePath)) {
+    return `@${filePath}`;
+  }
+  if (!filePath.includes('"')) {
+    return `@"${filePath}"`;
+  }
+  return `@'${filePath}'`;
+}
+
+export async function uploadSessionAttachment(
+  client: DirectTransport,
+  sessionId: string,
+  name: string,
+  base64: string,
+  previewUri: string,
+  isImage: boolean
+): Promise<UploadedSessionAttachment> {
+  const byteLength = base64DecodedByteLength(base64);
+  if (byteLength > AGENT_SESSION_ATTACHMENT_MAX_BYTES) {
+    throw new Error(`Attachment "${name}" exceeds max size`);
+  }
+  const startParams: Record<string, Object> = {
+    'sessionId': sessionId,
+    'name': name,
+    'byteLength': byteLength
+  };
+  const startRes = readResult(await client.request('agentSessionAttachment.uploadStart', startParams));
+  const uploadId = typeof startRes['uploadId'] === 'string' ? (startRes['uploadId'] as string) : '';
+  if (!uploadId) {
+    throw new Error('Missing attachment uploadId');
+  }
+  try {
+    const chunks = attachmentUploadChunks(base64);
+    for (let i = 0; i < chunks.length; i++) {
+      const appendParams: Record<string, Object> = {
+        'uploadId': uploadId,
+        'offset': chunks[i].offset,
+        'contentBase64': chunks[i].contentBase64
+      };
+      readResult(await client.request('agentSessionAttachment.uploadAppend', appendParams));
+    }
+    const commitParams: Record<string, Object> = { 'uploadId': uploadId };
+    const commitRes = readResult(await client.request('agentSessionAttachment.uploadCommit', commitParams));
+    const committedPath = typeof commitRes['path'] === 'string' ? (commitRes['path'] as string) : '';
+    if (!committedPath) {
+      throw new Error('Missing committed attachment path');
+    }
+    return {
+      path: committedPath,
+      name: typeof commitRes['name'] === 'string' ? (commitRes['name'] as string) : name,
+      byteLength: typeof commitRes['byteLength'] === 'number' ? (commitRes['byteLength'] as number) : byteLength,
+      previewUri,
+      isImage
+    };
+  } catch (err) {
+    const abortParams: Record<string, Object> = { 'uploadId': uploadId };
+    await client.request('agentSessionAttachment.uploadAbort', abortParams).catch(() => {});
+    if (err instanceof Error) {
+      throw err;
+    }
+    throw new Error(String(err));
+  }
+}
+
 export async function sendChat(
   client: DirectTransport,
   sessionId: string,
   fence: number,
-  text: string
+  text: string,
+  attachments: UploadedSessionAttachment[] = []
 ): Promise<SendOutcome> {
-  if (fence < 0 || !text.trim()) {
+  const imageRefs: MessageAttachmentRef[] = [];
+  const fileRefs: string[] = [];
+  for (let i = 0; i < attachments.length; i++) {
+    const item = attachments[i];
+    if (item.isImage) {
+      imageRefs.push({ path: item.path, previewUri: item.previewUri });
+    } else {
+      fileRefs.push(formatSessionFileReference(item.path));
+    }
+  }
+  const effectiveText = fileRefs.length > 0
+    ? (text.trim().length > 0 ? `${text.trimEnd()}\n${fileRefs.join(' ')}` : fileRefs.join(' '))
+    : text;
+  if (fence < 0 || (!effectiveText.trim() && imageRefs.length === 0)) {
     return 'rejected';
   }
   try {
-    const params = messageRequest(sessionId, fence, text, util.generateRandomUUID());
+    const params = messageRequest(sessionId, fence, effectiveText, util.generateRandomUUID(), imageRefs);
     return messageOutcome(await client.request('agentSession.send', params));
   } catch {
     return 'unknown';

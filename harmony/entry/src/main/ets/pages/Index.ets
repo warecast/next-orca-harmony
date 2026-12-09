@@ -260,6 +260,9 @@ struct Index {
       this.chatRev = this.store.chatRev;
       this.hostRev = this.store.hostRev;
       this.rev = this.store.rev;
+    }).catch((err: Error) => {
+      this.storeInitialized = true;
+      this.store.setBanner(err?.message || 'Initialization failed', true);
     });
   }
 

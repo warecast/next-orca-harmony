@@ -4,8 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AGENT_ICONS } from '../mobile/agent-icons';
-import { BOT_MASCOTS } from '../mobile/bot-mascots';
+import { t } from '../i18n/harmony-i18n';
 import {
   allowsMobilePushDelivery,
   DEFAULT_NOTIFICATION_DELIVERY,
@@ -16,14 +15,24 @@ import {
 } from '../mobile/orca-mobile';
 import { WINDOW_STORAGE_KEYS, getWindowStorageBoolean } from '../state/WindowStorageKeys';
 import { PairedHost } from '../persistence/host-store';
-
-const MAX_ICON_CACHE_ENTRIES = 32;
+import {
+  NotificationAvatarComposer,
+  NotificationSubjectMeta
+} from './notification-avatar-composer';
 
 const ERR_NOTIFICATION_DISABLED = 1600004;
 const ERR_NOTIFICATION_NOT_FOUND = 1600007;
 const DISMISSED_PREFS_NAME = 'orca-harmony-notif-dismissed';
 const DISMISSED_PREFS_KEY = 'dismissed_seq_v1';
 const DISMISSED_TTL_MS = 24 * 60 * 60 * 1000;
+export const QUICK_REPLY_INPUT_KEY = 'orca_quick_reply';
+
+export type NotificationMetadataResolver = (
+  hostId: string,
+  worktreeId: string,
+  paneKey: string,
+  event: Record<string, Object>
+) => NotificationSubjectMeta | null;
 
 interface PersistedDismissedEntry {
   seq: number;
@@ -72,9 +81,14 @@ export class LocalNotificationController {
   private readonly dismissedUpdatedAt: Map<string, number> = new Map();
   private readonly recentCooldowns: Map<string, number> = new Map();
   private readonly presenting: Set<string> = new Set();
-  private readonly iconCache: Map<string, image.PixelMap> = new Map();
+  private readonly avatarComposer: NotificationAvatarComposer = new NotificationAvatarComposer();
+  private metadataResolver: NotificationMetadataResolver | null = null;
   private appContext: common.Context | null = null;
   private dismissedPrefs: preferences.Preferences | null = null;
+
+  setMetadataResolver(resolver: NotificationMetadataResolver | null): void {
+    this.metadataResolver = resolver;
+  }
 
   initPersistence(context: common.Context): void {
     this.appContext = context;
@@ -195,14 +209,21 @@ export class LocalNotificationController {
     this.presenting.add(key);
     const systemId = notificationNumber(key);
     try {
-      const agent = await wantAgent.getWantAgent({
+      const catalogSubject = this.metadataResolver
+        ? this.metadataResolver(host.id, worktreeId, paneKey, event)
+        : null;
+      const subject = catalogSubject ?? this.fallbackSubjectMeta(event, content.source, content.title);
+      const resolvedBotId = subject?.botId ?? '';
+      const bundleName = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name;
+      const openAgent = await wantAgent.getWantAgent({
         wants: [{
-          bundleName: bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name,
+          bundleName: bundleName,
           abilityName: 'EntryAbility',
           parameters: {
             hostId: host.id,
             worktreeId: worktreeId,
-            paneKey: paneKey
+            paneKey: paneKey,
+            botId: resolvedBotId
           }
         }],
         actionType: wantAgent.OperationType.START_ABILITY,
@@ -212,26 +233,80 @@ export class LocalNotificationController {
       if ((this.dismissedSeq.get(key) ?? -1) >= seq) {
         return;
       }
-      const notificationIcon = await this.resolveNotificationIcon(event, content.source);
-      const request: notificationManager.NotificationRequest = {
-        id: systemId,
-        notificationSlotType: this.deliveryPrefs.sound
-          ? notificationManager.SlotType.SOCIAL_COMMUNICATION
-          : notificationManager.SlotType.SERVICE_INFORMATION,
-        isAlertOnce: !this.deliveryPrefs.sound,
-        content: {
+
+      const actionButtons: Array<notificationManager.NotificationActionButton> = [
+        {
+          title: t('application.feedAction.viewChat'),
+          wantAgent: openAgent
+        }
+      ];
+      if (content.agentState === 'needs-input' && (paneKey.length > 0 || worktreeId.length > 0 || resolvedBotId.length > 0)) {
+        const replyAgent = await wantAgent.getWantAgent({
+          wants: [{
+            bundleName: bundleName,
+            abilityName: 'EntryAbility',
+            parameters: {
+              hostId: host.id,
+              worktreeId: worktreeId,
+              paneKey: paneKey,
+              botId: resolvedBotId,
+              notificationAction: 'reply'
+            }
+          }],
+          actionType: wantAgent.OperationType.START_ABILITY,
+          requestCode: (systemId % 2147483646) + 1,
+          actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+        });
+        actionButtons.push({
+          title: t('bots.harmony.detailScreen.reply'),
+          wantAgent: replyAgent,
+          userInput: {
+            inputKey: QUICK_REPLY_INPUT_KEY
+          }
+        });
+      }
+
+      const notificationIcon: image.PixelMap | null = (this.appContext && subject)
+        ? await this.avatarComposer.compose(this.appContext, subject)
+        : null;
+      const safeTitle = content.title || (subject?.name ?? 'PodPilot');
+      const safeBody = content.body || safeTitle;
+      const isLongText = safeBody.length > 42 || safeBody.includes('\n');
+      const notificationContent: notificationManager.NotificationContent = isLongText
+        ? {
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
+          longText: {
+            title: safeTitle,
+            text: clipSingleLine(safeBody, 48),
+            additionalText: host.name || 'PodPilot',
+            briefText: host.name || 'PodPilot',
+            expandedTitle: safeTitle,
+            longText: safeBody
+          }
+        }
+        : {
           notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
           normal: {
-            title: content.title,
-            text: content.body,
-            additionalText: host.name
+            title: safeTitle,
+            text: safeBody,
+            additionalText: host.name || 'PodPilot'
           }
-        },
-        wantAgent: agent
+        };
+      const slotType = (content.agentState === 'needs-input' || this.deliveryPrefs.sound)
+        ? notificationManager.SlotType.SOCIAL_COMMUNICATION
+        : notificationManager.SlotType.SERVICE_INFORMATION;
+      const request: notificationManager.NotificationRequest = {
+        id: systemId,
+        notificationSlotType: slotType,
+        isAlertOnce: true,
+        groupName: `host:${host.id}`,
+        appMessageId: key.slice(0, 200),
+        content: notificationContent,
+        wantAgent: openAgent,
+        actionButtons: actionButtons
       };
       if (notificationIcon !== null) {
         request.largeIcon = notificationIcon;
-        request.overlayIcon = notificationIcon;
       }
       try {
         await notificationManager.publish(request);
@@ -352,68 +427,43 @@ export class LocalNotificationController {
     }
   }
 
-  private async resolveNotificationIcon(
+  private fallbackSubjectMeta(
     event: Record<string, Object>,
-    source: string
-  ): Promise<image.PixelMap | null> {
-    if (!this.appContext) {
-      return null;
-    }
+    source: string,
+    title: string
+  ): NotificationSubjectMeta | null {
     const lowerSource = (source || '').trim().toLowerCase();
-    const botId = typeof event['botId'] === 'string' ? (event['botId'] as string).trim() : '';
-    const mascot = typeof event['mascot'] === 'string' ? (event['mascot'] as string).trim() : '';
-    const isBotEvent = lowerSource.includes('bot') || botId.length > 0 || mascot.length > 0;
-
-    let cacheKey = '';
-    let resource: Resource | null = null;
-    if (isBotEvent) {
-      if (mascot && BOT_MASCOTS[mascot]) {
-        cacheKey = `bot:mascot:${mascot}`;
-        resource = BOT_MASCOTS[mascot];
-      } else {
-        cacheKey = 'bot:default';
-        resource = $r('app.media.orca_bot');
-      }
-    } else {
-      const rawAgent = this.readFirstString(event, ['agentType', 'agent', 'agentId', 'provider']);
-      const normalizedAgent = rawAgent.trim().toLowerCase();
-      if (normalizedAgent && AGENT_ICONS[normalizedAgent]) {
-        cacheKey = `agent:${normalizedAgent}`;
-        resource = AGENT_ICONS[normalizedAgent];
-      } else if (lowerSource.includes('agent') || lowerSource.includes('chat') || lowerSource.includes('session')) {
-        cacheKey = 'agent:default';
-        resource = $r('app.media.orca_chat');
-      }
+    const botId = this.readFirstString(event, ['botId']).trim();
+    const mascot = this.readFirstString(event, ['mascot']).trim();
+    const avatarColor = this.readFirstString(event, ['avatarColor']).trim();
+    const avatarUri = this.readFirstString(event, ['avatarUri']).trim();
+    const rawAgent = this.readFirstString(event, ['agentType', 'agent', 'agentId', 'provider']).trim();
+    if (lowerSource.includes('bot') || botId.length > 0 || mascot.length > 0) {
+      return {
+        kind: 'bot',
+        name: title || 'Bot',
+        botId: botId || undefined,
+        mascot: mascot || undefined,
+        avatarColor: avatarColor || undefined,
+        avatarUri: avatarUri || undefined,
+        agentType: rawAgent || undefined
+      };
     }
-
-    if (!cacheKey || resource === null) {
-      return null;
+    if (
+      rawAgent.length > 0 ||
+      lowerSource.includes('agent') ||
+      lowerSource.includes('chat') ||
+      lowerSource.includes('session') ||
+      lowerSource.includes('terminal') ||
+      lowerSource === 'test'
+    ) {
+      return {
+        kind: 'agent',
+        name: title || 'Agent',
+        agentType: rawAgent || undefined
+      };
     }
-    const cached = this.iconCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-    try {
-      const bytes = await this.appContext.resourceManager.getMediaContent(resource.id);
-      const imageSource = image.createImageSource(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-      try {
-        const pixelMap = await imageSource.createPixelMap({
-          desiredSize: { width: 96, height: 96 }
-        });
-        if (this.iconCache.size >= MAX_ICON_CACHE_ENTRIES) {
-          const oldestKey = this.iconCache.keys().next().value as string | undefined;
-          if (oldestKey) {
-            this.iconCache.delete(oldestKey);
-          }
-        }
-        this.iconCache.set(cacheKey, pixelMap);
-        return pixelMap;
-      } finally {
-        imageSource.release().catch(() => {});
-      }
-    } catch {
-      return null;
-    }
+    return null;
   }
 
   private readFirstString(record: Record<string, Object>, keys: ReadonlyArray<string>): string {
@@ -437,6 +487,14 @@ export class LocalNotificationController {
       }
     }
   }
+}
+
+function clipSingleLine(value: string, maxChars: number): string {
+  const singleLine = value.replace(/\s+/g, ' ').trim();
+  if (singleLine.length <= maxChars) {
+    return singleLine || ' ';
+  }
+  return singleLine.slice(0, maxChars - 1) + '…';
 }
 
 function notificationNumber(value: string): number {

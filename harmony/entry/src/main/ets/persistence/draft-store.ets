@@ -10,6 +10,7 @@ export class DraftStore {
   private readonly dirtySets: Map<string, string> = new Map();
   private readonly dirtyDeletes: Set<string> = new Set();
   private flushTimer: number = -1;
+  private retryCount: number = 0;
 
   constructor(context: common.Context) {
     try {
@@ -135,14 +136,14 @@ export class DraftStore {
     }
   }
 
-  private scheduleFlush(): void {
+  private scheduleFlush(delayMs: number = FLUSH_DEBOUNCE_MS): void {
     if (this.flushTimer >= 0) {
       clearTimeout(this.flushTimer);
     }
     this.flushTimer = setTimeout(() => {
       this.flushTimer = -1;
       this.flushNow();
-    }, FLUSH_DEBOUNCE_MS);
+    }, delayMs);
   }
 
   private flushNow(): void {
@@ -159,19 +160,45 @@ export class DraftStore {
       return;
     }
     const store = this.store;
+    const flushedDeletes = Array.from(this.dirtyDeletes);
+    const flushedSets = new Map<string, string>();
+    this.dirtySets.forEach((val: string, key: string) => {
+      flushedSets.set(key, val);
+    });
     try {
-      this.dirtyDeletes.forEach((key: string) => {
-        store.deleteSync(key);
-      });
-      this.dirtySets.forEach((val: string, key: string) => {
+      for (let i = 0; i < flushedDeletes.length; i++) {
+        store.deleteSync(flushedDeletes[i]);
+      }
+      flushedSets.forEach((val: string, key: string) => {
         store.putSync(key, val);
       });
-      this.dirtyDeletes.clear();
-      this.dirtySets.clear();
-      store.flush().catch(() => {});
+      store.flush().then(() => {
+        this.retryCount = 0;
+        for (let i = 0; i < flushedDeletes.length; i++) {
+          const delKey = flushedDeletes[i];
+          if (!this.dirtySets.has(delKey)) {
+            this.dirtyDeletes.delete(delKey);
+          }
+        }
+        flushedSets.forEach((flushedVal: string, key: string) => {
+          if (this.dirtySets.get(key) === flushedVal) {
+            this.dirtySets.delete(key);
+          }
+        });
+      }).catch(() => {
+        this.scheduleRetryFlush();
+      });
     } catch {
-      // Best-effort draft persistence
+      this.scheduleRetryFlush();
     }
+  }
+
+  private scheduleRetryFlush(): void {
+    if (this.retryCount >= 3) {
+      return;
+    }
+    this.retryCount++;
+    this.scheduleFlush(FLUSH_DEBOUNCE_MS * (1 << this.retryCount));
   }
 
   private key(hostId: string, terminal: string): string {

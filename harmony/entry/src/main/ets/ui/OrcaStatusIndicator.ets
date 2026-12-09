@@ -230,15 +230,17 @@ export struct OrcaActivityGlyph {
       .alignItems(VerticalAlign.Center)
     } else if (this.state === 'monitoring' || this.state === 'needs_you') {
       Stack({ alignContent: Alignment.Center }) {
-        Circle()
+        Row()
           .width(this.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
           .height(this.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
-          .fill(this.resolveColor())
+          .borderRadius(99)
+          .backgroundColor(this.resolveColor())
           .opacity(this.haloExpanded ? 0.16 : 0.34)
-        Circle()
+        Row()
           .width(Math.max(5, Math.round(this.glyphSize * 0.48)))
           .height(Math.max(5, Math.round(this.glyphSize * 0.48)))
-          .fill(this.resolveColor())
+          .borderRadius(99)
+          .backgroundColor(this.resolveColor())
       }
       .width(this.glyphSize)
       .height(this.glyphSize)
@@ -252,22 +254,23 @@ export struct OrcaActivityGlyph {
         .fontColor([this.resolveColor()])
     } else if (this.state === 'offline') {
       Stack({ alignContent: Alignment.Center }) {
-        Circle()
+        Row()
           .width(Math.max(6, Math.round(this.glyphSize * 0.56)))
           .height(Math.max(6, Math.round(this.glyphSize * 0.56)))
-          .fill(Color.Transparent)
-          .stroke(this.resolveColor())
-          .strokeWidth(1.5)
+          .borderRadius(99)
+          .backgroundColor(Color.Transparent)
+          .border({ width: 1.5, color: this.resolveColor() })
           .opacity(0.7)
       }
       .width(this.glyphSize)
       .height(this.glyphSize)
     } else {
       Stack({ alignContent: Alignment.Center }) {
-        Circle()
+        Row()
           .width(Math.max(6, Math.round(this.glyphSize * 0.54)))
           .height(Math.max(6, Math.round(this.glyphSize * 0.54)))
-          .fill(this.resolveColor())
+          .borderRadius(99)
+          .backgroundColor(this.resolveColor())
           .opacity(0.55)
       }
       .width(this.glyphSize)

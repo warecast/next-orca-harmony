@@ -112,6 +112,7 @@ export struct SessionScreen {
   @State private firstUnreadRowId: string = '';
   private lastOptionsSessionKey: string = '';
   @State private isDictating: boolean = false;
+  @StorageProp('appForeground') @Watch('onAppForegroundChanged') private appForeground: boolean = true;
   @State private leaveSheetOpen: boolean = false;
   @State private moreKeysOpen: boolean = false;
   @State private newAgentSheetOpen: boolean = false;
@@ -171,6 +172,16 @@ export struct SessionScreen {
       }
       if (!this.store.botDetailLoading && (this.store.botDetailChats.length === 0 || this.store.botDetailSettings?.botId !== botId)) {
         void this.store.loadBotDetail(hostId, botId);
+      }
+    }
+  }
+
+  private onAppForegroundChanged(): void {
+    if (!this.appForeground && this.isDictating) {
+      this.isDictating = false;
+      void this.store.kits?.dictation.stopListening();
+      if (!this.store.keepScreenOn) {
+        void this.store.kits?.keepAwake.setKeepScreenOn(false);
       }
     }
   }
@@ -1788,10 +1799,7 @@ export struct SessionScreen {
                     }
                   },
                   onSend: (text: string, picked: PickedAttachment[], enter: boolean) => {
-                    const attachmentNote = picked.length > 0
-                      ? '\n' + picked.map((a: PickedAttachment) => `[Attachment: ${a.name}]`).join('\n')
-                      : '';
-                    void this.store.sendText(text + attachmentNote, enter).then((outcome) => {
+                    void this.store.sendText(text, enter, picked).then((outcome) => {
                       if (outcome === 'accepted') {
                         this.attachments = [];
                       }

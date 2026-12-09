@@ -797,7 +797,9 @@
       "welcomeTitle": "Welcome to PodPilot"
     },
     "pairing": {
+      "clipboardDenied": "Clipboard authorization failed",
       "clipboardEmpty": "Clipboard is empty",
+      "clipboardReadFailed": "Failed to read clipboard",
       "compareFingerprint": "Compare this fingerprint with the one shown on Orca desktop. Do not proceed if they do not match.",
       "connected": "Connected",
       "connectingVerifying": "Connecting & verifying…",
@@ -1779,6 +1781,7 @@
         "onlyDesktopAwayDesc": "Mute mobile alerts while you are active on desktop",
         "onlyNeedsInput": "Only when agent needs input",
         "onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
+        "permissionDenied": "Notification permission denied; enable it in System Settings",
         "pushAndLive": "Push & Live Updates",
         "registered": "Registered",
         "sound": "Notification sound",

@@ -32,10 +32,11 @@ export struct TerminalDpadCrossIcon {
         .height(6)
         .borderRadius(2)
         .backgroundColor(this.iconColor)
-      Circle()
+      Row()
         .width(3.5)
         .height(3.5)
-        .fill(this.active ? $r('app.color.orca_primary') : $r('app.color.orca_composer_control'))
+        .borderRadius(99)
+        .backgroundColor(this.active ? $r('app.color.orca_primary') : $r('app.color.orca_composer_control'))
     }
     .width(20)
     .height(20)

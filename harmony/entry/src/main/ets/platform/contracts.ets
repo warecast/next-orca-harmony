@@ -88,9 +88,18 @@ export interface PhotoPickerService {
 // ---------------------------------------------------------------------------
 // Pasteboard (BasicServicesKit pasteboard)
 // ---------------------------------------------------------------------------
+export interface PasteboardReadResult {
+  ok: boolean;
+  text: string;
+  empty: boolean;
+  denied: boolean;
+  error: string;
+}
+
 export interface PasteboardService {
   copyText(text: string): Promise<boolean>;
   readText(): Promise<string>;
+  readTextDetailed(): Promise<PasteboardReadResult>;
   copyUri(uri: string, mimeType?: string): Promise<boolean>;
   hasText(): Promise<boolean>;
 }

@@ -325,16 +325,38 @@ void CallJsEventCallback(napi_env env, napi_value jsCallback, void* /*context*/,
     delete payload;
 }
 
+static std::string ExtractSafeField(const std::string& json, const std::string& key) {
+    std::string pattern = "\"" + key + "\":\"";
+    size_t pos = json.find(pattern);
+    if (pos == std::string::npos) {
+        return "-";
+    }
+    size_t start = pos + pattern.size();
+    size_t end = json.find('"', start);
+    if (end == std::string::npos || end <= start) {
+        return "-";
+    }
+    size_t len = end - start;
+    if (len > 32) {
+        len = 32;
+    }
+    return json.substr(start, len);
+}
+
 void OnGoEvent(const char* jsonEvent) {
     if (jsonEvent == nullptr) {
         return;
     }
-    OH_LOG_INFO(LOG_APP, "tsnet event: %{public}s", jsonEvent);
+    std::string payloadStr(jsonEvent);
+    std::string eventType = ExtractSafeField(payloadStr, "type");
+    std::string eventState = ExtractSafeField(payloadStr, "state");
+    OH_LOG_INFO(LOG_APP, "tsnet event type=%{public}s state=%{public}s bytes=%{public}zu",
+        eventType.c_str(), eventState.c_str(), payloadStr.size());
     std::lock_guard<std::mutex> lock(g_tsfnMutex);
     if (g_eventTsfn == nullptr) {
         return;
     }
-    auto* payload = new std::string(jsonEvent);
+    auto* payload = new std::string(std::move(payloadStr));
     napi_status st = napi_call_threadsafe_function(g_eventTsfn, payload, napi_tsfn_nonblocking);
     if (st != napi_ok) {
         delete payload;

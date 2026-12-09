@@ -25,7 +25,29 @@ export function sessionTabPaneKey(row: object): string | undefined
 
 export function projectStructuredItemsToNativeChat(items: object[]): Record<string, object>[]
 
-export function messageRequest(sessionId: string, fence: number, text: string, uuid: string): object
+export type MessageAttachmentRef = {
+  path: string
+  previewUri: string
+}
+
+export type AttachmentUploadChunk = {
+  offset: number
+  contentBase64: string
+}
+
+export const AGENT_SESSION_ATTACHMENT_MAX_BYTES: number
+
+export function base64DecodedByteLength(base64: string): number
+
+export function attachmentUploadChunks(contentBase64: string): AttachmentUploadChunk[]
+
+export function messageRequest(
+  sessionId: string,
+  fence: number,
+  text: string,
+  uuid: string,
+  attachments?: MessageAttachmentRef[]
+): object
 export function setOptionRequest(
   sessionId: string,
   fence: number,

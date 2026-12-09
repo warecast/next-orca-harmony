@@ -40,6 +40,7 @@ import {
 } from '../mobile/orca-mobile';
 import { ChatRow } from '../application/chat-transcript';
 import { AppRouteCommand, legacyRouteNameForCommand } from '../navigation/Routes';
+import { NotificationSubjectMeta } from '../notifications/notification-avatar-composer';
 import { NotificationRoute, notificationRoutes } from '../notifications/notification-route';
 import { CatalogCacheStore } from '../persistence/catalog-cache-store';
 import { DraftStore } from '../persistence/draft-store';
@@ -54,6 +55,7 @@ import {
   FeedFilterState,
   FeedQuickActionOption,
   LiveViewSupportIssue,
+  PickedAttachment,
   SetupDecisionMode,
   SystemKitsFacade,
   TaskDetailModel,
@@ -1439,6 +1441,9 @@ export class AppStore {
     this.catalogStore.recomputeConnectionLabel(this.settingsState.language);
 
     this.service = new HostConnectionService(context);
+    if (this.service.hosts.initError) {
+      this.setBanner(this.service.hosts.initError, true);
+    }
     this.drafts = new DraftStore(context);
     const catalogCache = new CatalogCacheStore(context);
 
@@ -1459,6 +1464,10 @@ export class AppStore {
     this.service.notifications.setEnabled(this.settingsState.notificationsEnabled);
     this.service.notifications.setDemoModeSuppressed(this.settingsState.demoModeEnabled);
     this.service.notifications.setDeliveryPreferences(this.settingsState.buildNotificationDeliveryPrefs());
+    this.service.notifications.setMetadataResolver(
+      (hostId: string, worktreeId: string, paneKey: string, event: Record<string, Object>): NotificationSubjectMeta | null =>
+        this.resolveNotificationSubject(hostId, worktreeId, paneKey, event)
+    );
     this.service.onCapabilities = (hostId: string, caps: string[]) => {
       this.sessionStore.commands.setHostCapabilities(hostId, caps);
     };
@@ -1909,11 +1918,15 @@ export class AppStore {
   }
 
   async setNotificationsEnabled(enabled: boolean): Promise<boolean> {
-    this.settingsState.setNotificationsEnabledState(enabled);
-    if (enabled && this.context && this.service) {
-      return await this.service.notifications.requestPermission(this.context);
+    if (!enabled) {
+      this.settingsState.setNotificationsEnabledState(false);
+      return false;
     }
-    return enabled;
+    const granted = (this.context && this.service)
+      ? await this.service.notifications.requestPermission(this.context)
+      : false;
+    this.settingsState.setNotificationsEnabledState(granted);
+    return granted;
   }
 
   async requireBiometricIfEnabled(title: string, reason: string): Promise<boolean> {
@@ -2635,8 +2648,12 @@ export class AppStore {
     this.sessionStore.stopChat();
   }
 
-  async sendText(text: string, enter: boolean): Promise<SendOutcome | null> {
-    return await this.sessionStore.sendText(text, enter);
+  async sendText(
+    text: string,
+    enter: boolean,
+    attachments: PickedAttachment[] = []
+  ): Promise<SendOutcome | null> {
+    return await this.sessionStore.sendText(text, enter, attachments);
   }
 
   async sendTerminalBytes(sequence: string): Promise<void> {
@@ -2699,6 +2716,87 @@ export class AppStore {
   // -------------------------------------------------------------------------
   // Notification & DeepLink routing
   // -------------------------------------------------------------------------
+  private resolveNotificationSubject(
+    hostId: string,
+    worktreeId: string,
+    paneKey: string,
+    event: Record<string, Object>
+  ): NotificationSubjectMeta | null {
+    const eventBotId = typeof event['botId'] === 'string' ? (event['botId'] as string).trim() : '';
+    const bots = this.feedStore.feedBots;
+    let botFallback: HomeRow | null = null;
+    for (let i = 0; i < bots.length; i++) {
+      const row = bots[i];
+      if (row.hostId && row.hostId !== hostId) {
+        continue;
+      }
+      if ((eventBotId.length > 0 && row.botId === eventBotId) ||
+        (paneKey.length > 0 && (row.pane === paneKey || row.botSession === paneKey))) {
+        return {
+          kind: 'bot',
+          name: row.title || 'Bot',
+          botId: row.botId,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarUri: row.avatarUri,
+          agentType: row.botAgent || row.agentType
+        };
+      }
+      if (!botFallback && worktreeId.length > 0 && row.workspace === worktreeId) {
+        botFallback = row;
+      }
+    }
+
+    const agents = this.feedStore.feedAgents;
+    let agentFallback: HomeRow | null = null;
+    for (let i = 0; i < agents.length; i++) {
+      const row = agents[i];
+      if (row.hostId && row.hostId !== hostId) {
+        continue;
+      }
+      if (paneKey.length > 0 && row.pane === paneKey) {
+        return {
+          kind: 'agent',
+          name: row.title || 'Agent',
+          agentType: row.agentType || row.botAgent
+        };
+      }
+      if (!agentFallback && worktreeId.length > 0 && row.workspace === worktreeId) {
+        agentFallback = row;
+      }
+    }
+
+    if (botFallback) {
+      return {
+        kind: 'bot',
+        name: botFallback.title || 'Bot',
+        botId: botFallback.botId,
+        mascot: botFallback.mascot,
+        avatarColor: botFallback.avatarColor,
+        avatarUri: botFallback.avatarUri,
+        agentType: botFallback.botAgent || botFallback.agentType
+      };
+    }
+    if (agentFallback) {
+      return {
+        kind: 'agent',
+        name: agentFallback.title || 'Agent',
+        agentType: agentFallback.agentType || agentFallback.botAgent
+      };
+    }
+    return null;
+  }
+
+  private async dispatchNotificationReply(replyText: string): Promise<void> {
+    const trimmed = replyText.trim();
+    if (!trimmed) {
+      return;
+    }
+    const outcome = await this.sendText(trimmed, true);
+    const ok = outcome === 'accepted';
+    this.setBanner(ok ? t('home.feed.replySent') : t('home.feed.replyFailed'), !ok);
+  }
+
   async openNotificationRoute(route: NotificationRoute): Promise<void> {
     const host = this.hosts.find((item: PairedHost) => item.id === route.hostId);
     if (!host) {
@@ -2708,23 +2806,49 @@ export class AppStore {
     await this.openHost(host);
     if (route.botId) {
       await this.openBotDetail(host.id, route.botId);
+      if (route.replyText) {
+        const targetWorkspace = route.worktreeId || this.botDetailStore.activeBotRow?.workspace || '';
+        const targetPane = route.paneKey || this.botDetailStore.activeBotRow?.pane || '';
+        const opened = targetWorkspace ? await this.openCardPane(targetWorkspace, targetPane) : false;
+        if (opened) {
+          this.openRoute({
+            kind: 'session',
+            hostId: host.id,
+            worktreeId: targetWorkspace,
+            sessionKey: this.currentSession?.id ?? ''
+          });
+          await this.dispatchNotificationReply(route.replyText);
+          return;
+        }
+        this.openRoute({ kind: 'bot-detail', hostId: host.id, botId: route.botId });
+        this.setBanner(t('home.feed.replyFailed'), true);
+        return;
+      }
       this.openRoute({ kind: 'bot-detail', hostId: host.id, botId: route.botId });
       return;
     }
     this.openRoute({ kind: 'host', hostId: host.id });
     const workspace = this.workspaces.find((item: Workspace) => item.id === route.worktreeId);
-    if (!workspace) {
+    if (!workspace && !route.paneKey) {
       this.setBanner(t('platform.state.notificationWorkspaceMissing'), true);
       return;
     }
-    const opened = await this.openCardPane(workspace.id, route.paneKey ?? '');
+    const targetWorkspaceId = workspace ? workspace.id : route.worktreeId;
+    const opened = targetWorkspaceId ? await this.openCardPane(targetWorkspaceId, route.paneKey ?? '') : false;
     if (opened) {
       this.openRoute({
         kind: 'session',
         hostId: host.id,
-        worktreeId: workspace.id,
+        worktreeId: targetWorkspaceId,
         sessionKey: this.currentSession?.id ?? ''
       });
+      if (route.replyText) {
+        await this.dispatchNotificationReply(route.replyText);
+      }
+    } else if (!workspace) {
+      this.setBanner(t('platform.state.notificationWorkspaceMissing'), true);
+    } else if (route.replyText) {
+      this.setBanner(t('home.feed.replyFailed'), true);
     }
   }
 

@@ -376,10 +376,11 @@ export struct BotItemsSheet {
         .fontSize(OrcaIconSize.SM)
         .fontColor([$r('app.color.orca_muted')])
     } else if (botItemGroupOf(item) === 'needs_you') {
-      Circle()
+      Row()
         .width(10)
         .height(10)
-        .fill($r('app.color.orca_question'))
+        .borderRadius(99)
+        .backgroundColor($r('app.color.orca_question'))
     } else if (botItemGroupOf(item) === 'working') {
       SymbolGlyph($r('sys.symbol.circle_righthalf_inset_filled'))
         .fontSize(OrcaIconSize.MD)

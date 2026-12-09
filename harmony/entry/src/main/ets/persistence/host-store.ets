@@ -80,11 +80,27 @@ function parseStoredRelay(value: Object | undefined): MobileRelayEndpoint | unde
 }
 
 export class HostStore {
-  private readonly store: preferences.Preferences;
+  private readonly store: preferences.Preferences | null;
+  readonly initError: string;
   private writeQueue: Promise<void> = Promise.resolve();
 
   constructor(context: common.Context) {
-    this.store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    let resolvedStore: preferences.Preferences | null = null;
+    let resolvedError = '';
+    try {
+      resolvedStore = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    } catch (err) {
+      resolvedError = err instanceof Error ? err.message : String(err);
+    }
+    this.store = resolvedStore;
+    this.initError = resolvedError;
+  }
+
+  private requireStore(): preferences.Preferences {
+    if (!this.store) {
+      throw new Error(this.initError || t('transport.persistence.credentialUnavailable'));
+    }
+    return this.store;
   }
 
   private enqueueWrite<T>(action: () => Promise<T>): Promise<T> {
@@ -95,6 +111,9 @@ export class HostStore {
   }
 
   listHosts(): PairedHost[] {
+    if (!this.store) {
+      return [];
+    }
     try {
       const raw = this.store.getSync(HOSTS_KEY, '[]') as string;
       const rows = JSON.parse(raw) as Record<string, Object>[];
@@ -167,12 +186,13 @@ export class HostStore {
         nextSecret.relayPending = prevSecret.relayPending;
       }
 
+      const store = this.requireStore();
       const encrypted = await this.encryptSecret(id, nextSecret);
       const hosts = existingList.filter((item: PairedHost) => item.id !== id);
       hosts.push(host);
-      this.store.putSync(SECRET_PREFIX + id, encrypted);
-      this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-      await this.store.flush();
+      store.putSync(SECRET_PREFIX + id, encrypted);
+      store.putSync(HOSTS_KEY, JSON.stringify(hosts));
+      await store.flush();
       return host;
     });
   }
@@ -234,8 +254,9 @@ export class HostStore {
       secret.relayResumeExpiresAt = bundle.current.expiresAt;
       secret.relayGrace = bundle.grace;
       secret.relayPending = bundle.pending;
-      this.store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
-      await this.store.flush();
+      const store = this.requireStore();
+      store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
+      await store.flush();
     });
   }
 
@@ -252,8 +273,9 @@ export class HostStore {
       secret.relayResumeVersion = version;
       secret.relayResumeExpiresAt = expiresAt;
       secret.relayPending = undefined;
-      this.store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
-      await this.store.flush();
+      const store = this.requireStore();
+      store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
+      await store.flush();
     });
   }
 
@@ -271,7 +293,7 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed) {
+      if (changed && this.store) {
         this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
         await this.store.flush();
       }
@@ -293,7 +315,7 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed) {
+      if (changed && this.store) {
         this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
         await this.store.flush();
       }
@@ -310,7 +332,7 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed) {
+      if (changed && this.store) {
         this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
         await this.store.flush();
       }
@@ -327,7 +349,7 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed) {
+      if (changed && this.store) {
         this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
         await this.store.flush();
       }
@@ -346,13 +368,20 @@ export class HostStore {
         next.relayGrace = prev.relayGrace;
         next.relayPending = prev.relayPending;
       }
-      this.store.putSync(SECRET_PREFIX + host.id, await this.encryptSecret(host.id, next));
-      await this.store.flush();
+      const store = this.requireStore();
+      store.putSync(SECRET_PREFIX + host.id, await this.encryptSecret(host.id, next));
+      await store.flush();
     });
   }
 
   async removeHost(host: PairedHost): Promise<void> {
+    if (!this.store) {
+      return;
+    }
     return this.enqueueWrite(async () => {
+      if (!this.store) {
+        return;
+      }
       this.store.deleteSync(SECRET_PREFIX + host.id);
       this.store.putSync(HOSTS_KEY, JSON.stringify(this.listHosts().filter((item: PairedHost) => item.id !== host.id)));
       await this.store.flush();
@@ -360,6 +389,9 @@ export class HostStore {
   }
 
   private async readSecret(hostId: string): Promise<StoredSecret> {
+    if (!this.store) {
+      throw new Error(t('transport.persistence.credentialUnavailable'));
+    }
     let encrypted = '';
     try {
       encrypted = this.store.getSync(SECRET_PREFIX + hostId, '') as string;
@@ -373,6 +405,9 @@ export class HostStore {
   }
 
   private async readSecretOrNull(hostId: string): Promise<StoredSecret | null> {
+    if (!this.store) {
+      return null;
+    }
     let encrypted = '';
     try {
       encrypted = this.store.getSync(SECRET_PREFIX + hostId, '') as string;

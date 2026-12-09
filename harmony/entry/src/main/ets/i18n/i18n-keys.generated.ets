@@ -636,7 +636,9 @@ export type HarmonyI18nKey =
   | "home.onboarding.skipA11y"
   | "home.onboarding.welcomeBody"
   | "home.onboarding.welcomeTitle"
+  | "home.pairing.clipboardDenied"
   | "home.pairing.clipboardEmpty"
+  | "home.pairing.clipboardReadFailed"
   | "home.pairing.compareFingerprint"
   | "home.pairing.connected"
   | "home.pairing.connectingVerifying"
@@ -1497,6 +1499,7 @@ export type HarmonyI18nKey =
   | "settings.harmony.notifications.onlyDesktopAwayDesc"
   | "settings.harmony.notifications.onlyNeedsInput"
   | "settings.harmony.notifications.onlyNeedsInputDesc"
+  | "settings.harmony.notifications.permissionDenied"
   | "settings.harmony.notifications.pushAndLive"
   | "settings.harmony.notifications.registered"
   | "settings.harmony.notifications.sound"
@@ -2542,7 +2545,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.onboarding.skipA11y": "Skip onboarding",
   "home.onboarding.welcomeBody": "Monitor and control your Orca desktop workspaces, AI agents, and terminals from HarmonyOS.",
   "home.onboarding.welcomeTitle": "Welcome to PodPilot",
+  "home.pairing.clipboardDenied": "Clipboard authorization failed",
   "home.pairing.clipboardEmpty": "Clipboard is empty",
+  "home.pairing.clipboardReadFailed": "Failed to read clipboard",
   "home.pairing.compareFingerprint": "Compare this fingerprint with the one shown on Orca desktop. Do not proceed if they do not match.",
   "home.pairing.connected": "Connected",
   "home.pairing.connectingVerifying": "Connecting & verifying…",
@@ -3403,6 +3408,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.onlyDesktopAwayDesc": "Mute mobile alerts while you are active on desktop",
   "settings.harmony.notifications.onlyNeedsInput": "Only when agent needs input",
   "settings.harmony.notifications.onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
+  "settings.harmony.notifications.permissionDenied": "Notification permission denied; enable it in System Settings",
   "settings.harmony.notifications.pushAndLive": "Push & Live Updates",
   "settings.harmony.notifications.registered": "Registered",
   "settings.harmony.notifications.sound": "Notification sound",

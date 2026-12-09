@@ -70,6 +70,25 @@ export struct NotificationSettings {
     return t('settings.harmony.notifications.liveViewSystemDisabled');
   }
 
+  private async handleNotificationToggle(checked: boolean): Promise<void> {
+    const actual = await this.store.setNotificationsEnabled(checked);
+    if (checked && !actual) {
+      showToastMessage(
+        t('settings.harmony.notifications.permissionDenied'),
+        2400,
+        this.getUIContext()
+      );
+      return;
+    }
+    showToastMessage(
+      actual
+        ? t('settings.harmony.notifications.enabled')
+        : t('settings.harmony.notifications.disabled'),
+      1800,
+      this.getUIContext()
+    );
+  }
+
   private openSystemNotificationSettings(): void {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     notificationManager.openNotificationSettings(ctx)
@@ -130,14 +149,7 @@ export struct NotificationSettings {
                   grouped: true,
                   showDivider: true,
                   onChange: (checked: boolean) => {
-                    void this.store.setNotificationsEnabled(checked);
-                    showToastMessage(
-                      checked
-                        ? t('settings.harmony.notifications.enabled')
-                        : t('settings.harmony.notifications.disabled'),
-                      1800,
-                      this.getUIContext()
-                    );
+                    void this.handleNotificationToggle(checked);
                   }
                 })
 

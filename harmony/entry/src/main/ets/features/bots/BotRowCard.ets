@@ -71,6 +71,21 @@ export struct BotRowCard {
     return parts.join(' · ');
   }
 
+  private isIdleFallback(): boolean {
+    return !(this.row.detail && this.row.detail.trim().length > 0) &&
+      !this.row.paused &&
+      !this.row.offline &&
+      !(this.row.stateWord && this.row.stateWord.trim().length > 0);
+  }
+
+  private resolvedAgentIcon(): Resource | undefined {
+    const key = this.resolvedBotAgent().toLowerCase();
+    if (!key) {
+      return undefined;
+    }
+    return AGENT_ICONS[key] ?? AGENT_ICONS[key.replace(/\d+$/, '')];
+  }
+
   private previewText(): string {
     if (this.row.detail && this.row.detail.trim().length > 0) {
       return this.row.detail;
@@ -81,7 +96,10 @@ export struct BotRowCard {
     if (this.row.offline) {
       return t('bots.harmony.row.offline');
     }
-    return '';
+    if (this.row.stateWord && this.row.stateWord.trim().length > 0) {
+      return this.row.stateWord;
+    }
+    return t('common.status.idle');
   }
 
   private combinedAccessibilityText(): string {
@@ -150,10 +168,11 @@ export struct BotRowCard {
       Column({ space: 3 }) {
         Row({ space: OrcaSpacing.XSM }) {
           if (this.row.unread && !this.isRowDimmed()) {
-            Circle()
+            Row()
               .width(7)
               .height(7)
-              .fill($r('app.color.orca_blue'))
+              .borderRadius(99)
+              .backgroundColor($r('app.color.orca_blue'))
           }
 
           Text(this.row.title)
@@ -210,7 +229,9 @@ export struct BotRowCard {
                 ? $r('app.color.orca_question_text')
                 : (this.row.unread && !this.isRowDimmed()
                   ? $r('app.color.orca_foreground')
-                  : $r('app.color.orca_muted'))
+                  : (this.isIdleFallback()
+                    ? $r('app.color.orca_text_tertiary')
+                    : $r('app.color.orca_muted')))
             )
             .fontWeight(
               (this.row.asking || this.row.unread) && !this.isRowDimmed()
@@ -224,8 +245,8 @@ export struct BotRowCard {
 
         if (this.metadataLine().length > 0) {
           Row({ space: OrcaSpacing.XSM }) {
-            if (this.resolvedBotAgent().length > 0 && AGENT_ICONS[this.resolvedBotAgent()]) {
-              Image(AGENT_ICONS[this.resolvedBotAgent()])
+            if (this.resolvedAgentIcon() !== undefined) {
+              Image(this.resolvedAgentIcon() as Resource)
                 .width(OrcaIconSize.SM)
                 .height(OrcaIconSize.SM)
                 .opacity(this.isRowDimmed() ? 0.7 : 1)

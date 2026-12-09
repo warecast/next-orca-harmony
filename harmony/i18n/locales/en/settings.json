@@ -29,6 +29,7 @@
         "localAlertsDesc": "Receive local alerts for task completions and approvals",
         "enabled": "Notifications enabled",
         "disabled": "Notifications disabled",
+        "permissionDenied": "Notification permission denied; enable it in System Settings",
         "systemTitle": "System Notification Settings",
         "systemSubtitle": "Manage banners, sounds and lock-screen alerts",
         "deliveryRules": "Delivery Rules",

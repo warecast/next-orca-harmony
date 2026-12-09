@@ -43,10 +43,11 @@ export struct StatusDot {
         glyphSize: Math.max(12, this.dotSize + 4)
       })
     } else {
-      Circle()
+      Row()
         .width(this.dotSize)
         .height(this.dotSize)
-        .fill(statusDotColor(this.state))
+        .borderRadius(99)
+        .backgroundColor(statusDotColor(this.state))
         .opacity(!this.state ? 0 : (this.state === 'inactive' || this.state === 'idle' ? 0.45 : 1))
     }
   }

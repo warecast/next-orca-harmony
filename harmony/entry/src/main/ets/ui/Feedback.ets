@@ -34,6 +34,15 @@ export interface SnackBarDetailLabels {
 }
 
 const activeSnackBars: WeakMap<UIContext, HdsSnackBar> = new WeakMap<UIContext, HdsSnackBar>();
+let fallbackUIContext: UIContext | null = null;
+
+export function registerFallbackUIContext(uiContext: UIContext | null): void {
+  fallbackUIContext = uiContext;
+}
+
+function resolveFeedbackContext(uiContext?: UIContext): UIContext | null {
+  return uiContext ?? fallbackUIContext;
+}
 
 function getOrCreateSnackBar(uiContext: UIContext): HdsSnackBar {
   const existing = activeSnackBars.get(uiContext);
@@ -49,25 +58,17 @@ export function showToastMessage(message: string, durationMs: number = 2200, uiC
   if (!message.trim()) {
     return;
   }
-  if (uiContext) {
-    try {
-      uiContext.getPromptAction().openToast({
-        message: message,
-        duration: durationMs,
-        bottom: 108
-      }).catch(() => {
-        // Ignore when UI context is tearing down
-      });
-      return;
-    } catch {
-      // Fall back to promptAction.showToast when UIContext promptAction fails
-    }
+  const ctx = resolveFeedbackContext(uiContext);
+  if (!ctx) {
+    return;
   }
   try {
-    promptAction.showToast({
+    ctx.getPromptAction().openToast({
       message: message,
       duration: durationMs,
       bottom: 108
+    }).catch(() => {
+      // Ignore when UI context is tearing down
     });
   } catch {
     // Ignore when UI context is tearing down
@@ -83,113 +84,65 @@ export function showAlertMessage(
   const resolvedConfirmLabel = (confirmLabel && confirmLabel.trim().length > 0)
     ? confirmLabel
     : t('common.ok');
-  if (uiContext) {
-    try {
-      uiContext.getPromptAction().showDialog({
-        title: title,
-        message: message,
-        buttons: [
-          {
-            text: resolvedConfirmLabel,
-            color: $r('app.color.orca_blue'),
-            primary: true
-          }
-        ]
-      }).catch(() => {
-        // Ignore dismissal
-      });
-      return;
-    } catch {
-      // Fall back to AlertDialog when PromptAction dialog fails
-    }
+  const ctx = resolveFeedbackContext(uiContext);
+  if (!ctx) {
+    return;
   }
-  AlertDialog.show({
-    title: title,
-    message: message,
-    autoCancel: true,
-    alignment: DialogAlignment.Center,
-    cornerRadius: $r('app.float.orca_radius_floating'),
-    confirm: {
-      value: resolvedConfirmLabel,
-      style: DialogButtonStyle.HIGHLIGHT,
-      action: () => {}
-    }
-  });
+  try {
+    ctx.getPromptAction().showDialog({
+      title: title,
+      message: message,
+      buttons: [
+        {
+          text: resolvedConfirmLabel,
+          color: $r('app.color.orca_blue'),
+          primary: true
+        }
+      ]
+    }).catch(() => {
+      // Ignore dismissal
+    });
+  } catch {
+    // Ignore when UI context is tearing down
+  }
 }
 
 export function showConfirmDialog(options: ConfirmDialogOptions, uiContext?: UIContext): void {
-  if (uiContext) {
-    try {
-      const buttons: Array<promptAction.Button> = [
-        {
-          text: options.cancelLabel,
-          color: $r('app.color.orca_muted'),
-          primary: false
-        },
-        {
-          text: options.confirmLabel,
-          color: options.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
-          primary: !options.destructive
-        }
-      ];
-      uiContext.getPromptAction().showDialog({
-        title: options.title,
-        message: options.message,
-        buttons: buttons
-      }).then((res: promptAction.ShowDialogSuccessResponse) => {
-        if (res.index === 1) {
-          options.onConfirm();
-        } else if (options.onCancel) {
-          options.onCancel();
-        }
-      }).catch(() => {
-        if (options.onCancel) {
-          options.onCancel();
-        }
-      });
-      return;
-    } catch {
-      // Fall back to AlertDialog when PromptAction dialog fails
-    }
+  const ctx = resolveFeedbackContext(uiContext);
+  if (!ctx) {
+    return;
   }
-  const secondaryButton: AlertDialogButtonBaseOptions = options.destructive
-    ? {
-        value: options.confirmLabel,
-        fontColor: $r('app.color.orca_destructive'),
-        style: DialogButtonStyle.DEFAULT,
-        action: () => {
-          options.onConfirm();
-        }
+  try {
+    const buttons: Array<promptAction.Button> = [
+      {
+        text: options.cancelLabel,
+        color: $r('app.color.orca_muted'),
+        primary: false
+      },
+      {
+        text: options.confirmLabel,
+        color: options.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
+        primary: !options.destructive
       }
-    : {
-        value: options.confirmLabel,
-        style: DialogButtonStyle.HIGHLIGHT,
-        action: () => {
-          options.onConfirm();
-        }
-      };
-  AlertDialog.show({
-    title: options.title,
-    message: options.message,
-    autoCancel: true,
-    alignment: DialogAlignment.Center,
-    cornerRadius: $r('app.float.orca_radius_floating'),
-    primaryButton: {
-      value: options.cancelLabel,
-      fontColor: $r('app.color.orca_muted'),
-      action: () => {
-        if (options.onCancel) {
-          options.onCancel();
-        }
+    ];
+    ctx.getPromptAction().showDialog({
+      title: options.title,
+      message: options.message,
+      buttons: buttons
+    }).then((res: promptAction.ShowDialogSuccessResponse) => {
+      if (res.index === 1) {
+        options.onConfirm();
+      } else if (options.onCancel) {
+        options.onCancel();
       }
-    },
-    secondaryButton: secondaryButton,
-    cancel: () => {
+    }).catch(() => {
       if (options.onCancel) {
         options.onCancel();
       }
-    }
-  });
+    });
+  } catch {
+    // Ignore when UI context is tearing down
+  }
 }
 
 export function showNativeActionSheet(
@@ -199,6 +152,10 @@ export function showNativeActionSheet(
   cancelLabel: string,
   uiContext?: UIContext
 ): void {
+  const ctx = resolveFeedbackContext(uiContext);
+  if (!ctx) {
+    return;
+  }
   const sheets: SheetInfo[] = options.map((opt: ActionSheetOption): SheetInfo => ({
     title: opt.title,
     action: opt.action
@@ -214,15 +171,11 @@ export function showNativeActionSheet(
     },
     sheets: sheets
   };
-  if (uiContext) {
-    try {
-      uiContext.showActionSheet(sheetOptions);
-      return;
-    } catch {
-      // Fall back to ActionSheet.show when UIContext is unavailable
-    }
+  try {
+    ctx.showActionSheet(sheetOptions);
+  } catch {
+    // Ignore when UI context is unavailable
   }
-  ActionSheet.show(sheetOptions);
 }
 
 export function dismissHarmonySnackBar(uiContext: UIContext): void {

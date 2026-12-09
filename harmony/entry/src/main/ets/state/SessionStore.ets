@@ -1,7 +1,14 @@
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
-import { ChatRow, projectChatPageFromEntries, readChat, sendChat } from '../application/chat-transcript';
+import {
+  ChatRow,
+  projectChatPageFromEntries,
+  readChat,
+  sendChat,
+  UploadedSessionAttachment,
+  uploadSessionAttachment
+} from '../application/chat-transcript';
 import { filterOpenBotChats, loadBotChats, openBotHomeChat, startBotHomeChat } from '../application/home-catalog';
 import { HostConnectionService } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
@@ -9,6 +16,7 @@ import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../applicat
 import { t } from '../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
+  AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   ApprovalCard,
   ApprovalChoice,
   approvalRequest,
@@ -18,6 +26,7 @@ import {
   createMobileNativeChatController,
   createMobileStructuredChatController,
   HomeRow,
+  MessageAttachmentRef,
   MobileChatSubscriptionController,
   MobileNativeChatSnapshot,
   MobileStructuredChatSnapshot,
@@ -31,7 +40,7 @@ import {
 } from '../mobile/orca-mobile';
 import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
-import { AgentSessionCreateRequest, SystemKitsFacade } from '../platform/contracts';
+import { AgentSessionCreateRequest, PickedAttachment, SystemKitsFacade } from '../platform/contracts';
 import { BotSettingsPatch } from '../application/home-catalog';
 import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
@@ -1554,7 +1563,11 @@ export class SessionStore {
     }
   }
 
-  async sendText(text: string, enter: boolean): Promise<SendOutcome | null> {
+  async sendText(
+    text: string,
+    enter: boolean,
+    attachments: PickedAttachment[] = []
+  ): Promise<SendOutcome | null> {
     if (!this.catalogStore.currentHost || !this.currentSession || !this.service) {
       return null;
     }
@@ -1565,6 +1578,10 @@ export class SessionStore {
     const client = this.service.client(host.id);
 
     if (session.terminal && !this.chatMode) {
+      if (attachments.length > 0) {
+        this.bridge.setBanner(t('session.failure.attachmentUnsupportedType'), true);
+        return 'rejected';
+      }
       if (!client.isAuthenticated()) {
         this.showSendOutcome('disconnected');
         return 'disconnected';
@@ -1600,12 +1617,18 @@ export class SessionStore {
     if (this.sending) {
       return null;
     }
+    if (attachments.length > 0 && !this.kits?.files) {
+      this.bridge.setBanner(t('session.failure.attachmentUnreadable'), true);
+      return 'rejected';
+    }
     const previousDraft = this.draft;
     const pendingId = 'pending:' + util.generateRandomUUID();
+    const pendingAttachmentsLabel = attachments.map((item: PickedAttachment) => item.name).join(', ');
+    const pendingText = text.trim().length > 0 ? text : pendingAttachmentsLabel;
     const pendingRow: ChatRow = {
       id: pendingId,
       role: 'user',
-      text: text,
+      text: pendingText,
       pending: true,
       pendingClientId: pendingId,
       messageCategory: 'user'
@@ -1625,7 +1648,35 @@ export class SessionStore {
     this.bridge.notifyImmediate('chat');
 
     try {
-      const outcome: SendOutcome = await sendChat(client, session.providerId, this.chatFence, text);
+      const uploadedAttachments: UploadedSessionAttachment[] = [];
+      for (let i = 0; i < attachments.length; i++) {
+        const picked = attachments[i];
+        if (!this.kits?.files) {
+          throw new Error(t('session.failure.attachmentUnreadable'));
+        }
+        const base64: string = await this.kits.files.readFileAsBase64(picked.uri, AGENT_SESSION_ATTACHMENT_MAX_BYTES);
+        if (!base64 || base64.length === 0) {
+          throw new Error(t('session.failure.attachmentEmpty'));
+        }
+        const isImage = picked.kind === 'image' || picked.mimeType.toLowerCase().startsWith('image/');
+        const uploaded = await uploadSessionAttachment(
+          client,
+          session.providerId,
+          picked.name,
+          base64,
+          picked.uri,
+          isImage
+        );
+        uploadedAttachments.push(uploaded);
+      }
+
+      const outcome: SendOutcome = await sendChat(
+        client,
+        session.providerId,
+        this.chatFence,
+        text,
+        uploadedAttachments
+      );
       if (outcome === 'accepted') {
         this.feedStore.beginUserLiveView(host, workspace, session);
       }
@@ -1648,8 +1699,8 @@ export class SessionStore {
         this.draft = previousDraft;
         this.drafts?.set(host.id, key, previousDraft);
       }
-      this.bridge.setBanner((error as Error).message, true);
-      return null;
+      this.bridge.setBanner((error as Error).message || t('session.failure.attachmentUnreadable'), true);
+      return attachments.length > 0 ? 'rejected' : null;
     } finally {
       this.sending = false;
       this.bridge.notifyImmediate('chat');

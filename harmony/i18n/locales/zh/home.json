@@ -270,6 +270,8 @@
       "subtitle": "端到端加密 Direct 直连配对",
       "scanFailed": "扫码未完成，可重新扫描或粘贴配对码",
       "clipboardEmpty": "剪贴板为空",
+      "clipboardDenied": "未获得剪贴板授权",
+      "clipboardReadFailed": "读取剪贴板失败",
       "pasteTitle": "粘贴配对码或 orca://pair 链接",
       "pastePlaceholder": "配对码只会用于本次配对，确认指纹后才保存",
       "tailnetTitle": "配对 Tailnet 设备？前往 Tailscale 设置",

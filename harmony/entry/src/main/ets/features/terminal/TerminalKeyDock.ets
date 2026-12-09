@@ -302,12 +302,14 @@ export struct TerminalKeyDock {
   private pasteFromClipboard(): void {
     this.onHapticTap();
     pasteboard.getSystemPasteboard().getData().then((data: pasteboard.PasteData) => {
-      const text = data.getPrimaryText();
-      if (text) {
+      const text = data.getPrimaryText() ?? '';
+      if (text.length > 0) {
         this.onSendText(text, false);
+      } else {
+        this.onError(t('home.pairing.clipboardEmpty'));
       }
     }).catch((error: Error) => {
-      this.onError(error.message);
+      this.onError(error.message || t('home.pairing.clipboardReadFailed'));
     });
   }
 
@@ -910,6 +912,8 @@ export struct TerminalKeyDock {
               .onClick((_event: ClickEvent, result: PasteButtonOnClickResult) => {
                 if (result === PasteButtonOnClickResult.SUCCESS) {
                   this.pasteFromClipboard();
+                } else {
+                  this.onError(t('home.pairing.clipboardDenied'));
                 }
               })
 

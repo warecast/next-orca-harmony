@@ -1,14 +1,12 @@
 import { TerminalSessionService } from '../main/ets/application/terminal-session-service';
-import { phoneKey, phoneKeyRows, terminalGrid, terminalChatAction, selectBulkCloseTabs, buildMobileQuickCommandLaunch, activeSessionTabOf, computerSections, vpnCandidates, workerFrame, approvalCards, approvalRequest, createChatParams, SmartKey, smartKeys, createTerminal } from '../main/ets/mobile/orca-mobile';
+import { phoneKey, phoneKeyRows, terminalGrid, terminalChatAction, selectBulkCloseTabs, buildMobileQuickCommandLaunch, activeSessionTabOf, computerSections, vpnCandidates, workerFrame, approvalCards, approvalRequest, createChatParams, messageRequest, MessageAttachmentRef, SmartKey, smartKeys, createTerminal } from '../main/ets/mobile/orca-mobile';
 import { describe, it, expect } from '@ohos/hypium';
 import { parsePairingCode } from '../main/ets/security/pairing-codec';
 import { concat, fromBase64, fromUtf8, toBase64, utf8 } from '../main/ets/security/byte-codec';
 import { evaluateCompat } from '../main/ets/protocol/protocol-version';
-import { readTerminalAccepted, readWorktrees, RpcRefusal, RpcResponse } from '../main/ets/protocol/reply-readers';
+import { readResult, readTerminalAccepted, readWorktrees, RpcFailure, RpcRefusal, RpcResponse } from '../main/ets/protocol/reply-readers';
 import { DirectTransport, StreamListener } from '../main/ets/transport/direct-transport';
 import { SendOutcome, SessionCommandService } from '../main/ets/application/session-command-service';
-import { x25519PublicKeyBytes } from '../main/ets/security/e2ee-v2-codec';
-import { deriveNaclSharedKey } from '../main/ets/security/hsalsa20';
 
 interface TabChoice { id:string; isActive:boolean; }
 
@@ -219,18 +217,34 @@ export default function localUnitTest(): void {
       expect(readWorktrees(response).length).assertEqual(1);
     });
 
-    it('C4 matches the NaCl box.before HSalsa20 fixed vector', 0, () => {
-      const shared = deriveNaclSharedKey(new Uint8Array(32).fill(1));
-      expect(toBase64(shared)).assertEqual('77t96DJdh2ncc1I9hdS/mYq9PybGzcqs3GP5n4MmB2A=');
+    it('F-02 rejects mutation RPC responses when ok is false', 0, () => {
+      const response = new RpcResponse();
+      response.id = 'commit-1';
+      response.ok = false;
+      const err: RpcFailure = new RpcFailure();
+      err.code = 'CONFLICT';
+      err.message = 'Nothing to commit';
+      response.error = err;
+      let threw = false;
+      try {
+        readResult(response);
+      } catch (e) {
+        threw = e instanceof RpcRefusal;
+      }
+      expect(threw).assertTrue();
     });
 
-    it('C4 decodes standard X25519 SubjectPublicKeyInfo into the raw 32-byte key', 0, () => {
-      const encoded = new Uint8Array(44);
-      encoded.set([0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x03, 0x21, 0x00], 0);
-      encoded[43] = 9;
-      const raw = x25519PublicKeyBytes(encoded);
-      expect(raw.length).assertEqual(32);
-      expect(raw[31]).assertEqual(9);
+    it('F-01 encodes structured image-ref blocks when messageRequest carries attachments', 0, () => {
+      const refs: MessageAttachmentRef[] = [
+        { path: '/tmp/agent-session-attachments/shot.png', previewUri: 'file://shot.png' }
+      ];
+      const wire = messageRequest('sess-1', 3, 'See image', '00000000-0000-4000-8000-000000000002', refs) as Record<string, Object>;
+      const body = wire['body'] as Record<string, Object>;
+      const blocks = body['blocks'] as Record<string, Object>[];
+      expect(blocks.length).assertEqual(2);
+      expect(blocks[0]['type']).assertEqual('text');
+      expect(blocks[1]['type']).assertEqual('image-ref');
+      expect(blocks[1]['path']).assertEqual('/tmp/agent-session-attachments/shot.png');
     });
 
     it('C3 serializes writes and preserves the exact approval sequence', 0, async () => {

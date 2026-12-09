@@ -29,6 +29,7 @@
         "localAlertsDesc": "开启后将在任务完成或需要审批时发送本地通知",
         "enabled": "已开启通知提醒",
         "disabled": "已关闭通知提醒",
+        "permissionDenied": "未获得系统通知权限，请在系统设置中开启",
         "systemTitle": "系统通知设置",
         "systemSubtitle": "在 HarmonyOS 系统设置中管理横幅、声音与锁屏提醒",
         "deliveryRules": "投递条件与提醒策略",

@@ -407,8 +407,8 @@ export async function compactSessionOnClient(
 ): Promise<boolean> {
   try {
     const params: Record<string, Object> = { 'sessionId': sessionId };
-    await client.request('agentSession.compact', params);
-    return true;
+    const res = readResult(await client.request('agentSession.compact', params));
+    return res['accepted'] !== false;
   } catch {
     const outcome = await sendChat(client, sessionId, fence, '/compact');
     return outcome === 'accepted';
@@ -441,10 +441,10 @@ export async function createLegacyTerminalTab(
 ): Promise<void> {
   const params: Record<string, Object> = { 'worktree': workspaceId };
   try {
-    await client.request('terminal.create', params);
+    readResult(await client.request('terminal.create', params));
   } catch {
     const altParams: Record<string, Object> = { 'worktreeId': workspaceId };
-    await client.request('terminal.create', altParams);
+    readResult(await client.request('terminal.create', altParams));
   }
 }
 
@@ -458,8 +458,8 @@ export async function createBrowserTabOnClient(
       'worktree': workspaceId,
       'url': url
     };
-    await client.request('browser.tabCreate', params);
-    return true;
+    const res = readResult(await client.request('browser.tabCreate', params));
+    return res['accepted'] !== false && res['ok'] !== false;
   } catch {
     return false;
   }
@@ -509,15 +509,15 @@ export async function closeWorkspaceTabWithFallback(
     if (tab.paneKey) {
       params['paneKey'] = tab.paneKey;
     }
-    await client.request('session.tabs.close', params);
-    closedRemotely = true;
+    const res = readResult(await client.request('session.tabs.close', params));
+    closedRemotely = res['closed'] !== false && res['accepted'] !== false;
   } catch {
     // Fall back to terminal.close when tab is terminal-backed
   }
   if (!closedRemotely && tab.terminal) {
     try {
       const termParams: Record<string, Object> = { 'handle': tab.terminal };
-      await client.request('terminal.close', termParams);
+      readResult(await client.request('terminal.close', termParams));
     } catch {
       // Best-effort remote close
     }
@@ -531,11 +531,14 @@ export async function closeBotSessionOnClient(
 ): Promise<void> {
   try {
     const params: Record<string, Object> = { 'botId': botId, 'sessionId': chatId };
-    await client.request('bots.session.close', params);
+    const res = readResult(await client.request('bots.session.close', params));
+    if (res['closed'] === false || res['accepted'] === false) {
+      throw new Error('bots.session.close rejected');
+    }
   } catch {
     try {
       const fallbackParams: Record<string, Object> = { 'tabId': chatId };
-      await client.request('session.tabs.close', fallbackParams);
+      readResult(await client.request('session.tabs.close', fallbackParams));
     } catch {
       // Best-effort close
     }

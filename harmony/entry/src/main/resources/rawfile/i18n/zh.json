@@ -794,7 +794,9 @@
       "welcomeTitle": "欢迎使用 PodPilot"
     },
     "pairing": {
+      "clipboardDenied": "未获得剪贴板授权",
       "clipboardEmpty": "剪贴板为空",
+      "clipboardReadFailed": "读取剪贴板失败",
       "compareFingerprint": "请与 Orca 桌面端显示的指纹核对。指纹不符时不要继续。",
       "connected": "已连接",
       "connectingVerifying": "正在连接并验证…",
@@ -1758,6 +1760,7 @@
         "onlyDesktopAwayDesc": "桌面端处于活跃使用状态时抑制手机弹窗",
         "onlyNeedsInput": "仅需要输入/审批时通知",
         "onlyNeedsInputDesc": "跳过普通完成提醒，仅对阻塞提问与审批弹窗",
+        "permissionDenied": "未获得系统通知权限，请在系统设置中开启",
         "pushAndLive": "推送与实时状态",
         "registered": "已注册",
         "sound": "通知提示音",

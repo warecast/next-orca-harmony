@@ -152,6 +152,7 @@ export class HarmonyNetworkMonitor {
       if (!targetHandle || targetHandle.netId === 0) {
         this.publish({
           online: false,
+          hasInternet: false,
           bearer: 'none',
           fingerprint: null,
           updatedAt: Date.now()
@@ -159,16 +160,18 @@ export class HarmonyNetworkMonitor {
         return;
       }
       const caps = await connection.getNetCapabilities(targetHandle);
-      if (!hasInternetCapability(caps.networkCap)) {
+      const bearer = classifyBearer(caps.bearerTypes);
+      if (bearer === 'none') {
         this.publish({
           online: false,
+          hasInternet: false,
           bearer: 'none',
           fingerprint: null,
           updatedAt: Date.now()
         });
         return;
       }
-      const bearer = classifyBearer(caps.bearerTypes);
+      const hasInternet = hasInternetCapability(caps.networkCap);
       let fingerprint: string | null = bearer;
       if (bearer === 'wifi' || bearer === 'ethernet') {
         try {
@@ -183,6 +186,7 @@ export class HarmonyNetworkMonitor {
       }
       this.publish({
         online: true,
+        hasInternet,
         bearer,
         fingerprint,
         updatedAt: Date.now()
@@ -190,6 +194,7 @@ export class HarmonyNetworkMonitor {
     } catch {
       this.publish({
         online: false,
+        hasInternet: false,
         bearer: 'none',
         fingerprint: null,
         updatedAt: Date.now()
@@ -200,6 +205,7 @@ export class HarmonyNetworkMonitor {
   private publish(next: NetworkSnapshot): void {
     if (
       next.online === this.lastSnapshot.online &&
+      next.hasInternet === this.lastSnapshot.hasInternet &&
       next.bearer === this.lastSnapshot.bearer &&
       next.fingerprint === this.lastSnapshot.fingerprint
     ) {

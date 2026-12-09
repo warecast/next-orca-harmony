@@ -1,5 +1,6 @@
-import { pasteboard } from '@kit.BasicServicesKit';
-import { PasteboardService } from './contracts';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { PasteboardReadResult, PasteboardService } from './contracts';
 
 export class HarmonyPasteboardService implements PasteboardService {
   async copyText(text: string): Promise<boolean> {
@@ -13,16 +14,44 @@ export class HarmonyPasteboardService implements PasteboardService {
   }
 
   async readText(): Promise<string> {
+    const detailed = await this.readTextDetailed();
+    return detailed.text;
+  }
+
+  async readTextDetailed(): Promise<PasteboardReadResult> {
     try {
       const board = pasteboard.getSystemPasteboard();
       const hasData = await board.hasData();
       if (!hasData) {
-        return '';
+        return { ok: true, text: '', empty: true, denied: false, error: '' };
+      }
+      const hasPlainText = await board.hasDataType(pasteboard.MIMETYPE_TEXT_PLAIN);
+      if (!hasPlainText) {
+        return { ok: true, text: '', empty: true, denied: false, error: '' };
       }
       const data = await board.getData();
-      return data.getPrimaryText() ?? '';
-    } catch {
-      return '';
+      const text = data.getPrimaryText() ?? '';
+      return {
+        ok: true,
+        text: text,
+        empty: text.trim().length === 0,
+        denied: false,
+        error: ''
+      };
+    } catch (err) {
+      const bizErr = err as BusinessError;
+      const code = bizErr?.code ?? 0;
+      const message = bizErr?.message ?? String(err);
+      const denied = code === 201 || code === 12900003 || message.toLowerCase().includes('permission');
+      hilog.warn(0x0001, 'OrcaPasteboard', 'readText failed code=%{public}d denied=%{public}s msg=%{public}s',
+        code, String(denied), message);
+      return {
+        ok: false,
+        text: '',
+        empty: false,
+        denied: denied,
+        error: message
+      };
     }
   }
 

@@ -178,16 +178,18 @@ export struct NewBotSheet {
                 Row({ space: OrcaSpacing.XSM }) {
                   ForEach(AVATAR_SWATCHES, (swatch: string) => {
                     Stack({ alignContent: Alignment.Center }) {
-                      Circle()
+                      Row()
                         .width(28)
                         .height(28)
-                        .fill(swatch)
+                        .borderRadius(14)
+                        .backgroundColor(swatch)
                         .border({ width: 0.5, color: $r('app.color.orca_border') })
                       if (this.selectedColor === swatch) {
-                        Circle()
+                        Row()
                           .width(10)
                           .height(10)
-                          .fill(isDarkBotAvatarColor(swatch) ? Color.White : '#1f2126')
+                          .borderRadius(5)
+                          .backgroundColor(isDarkBotAvatarColor(swatch) ? Color.White : '#1f2126')
                       }
                     }
                     .width(44)

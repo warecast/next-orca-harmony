@@ -330,10 +330,11 @@ export struct WorkspacesTabView {
             dotSize: 8
           })
           if (card.unread) {
-            Circle()
+            Row()
               .width(6)
               .height(6)
-              .fill($r('app.color.orca_question'))
+              .borderRadius(99)
+              .backgroundColor($r('app.color.orca_question'))
           }
         }
         .width(18)
