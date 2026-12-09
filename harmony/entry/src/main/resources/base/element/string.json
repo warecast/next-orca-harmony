@@ -9,6 +9,10 @@
       "value": "Used for voice dictation in PodPilot chat and terminal sessions"
     },
     {
+      "name": "microphone_permission_reason",
+      "value": "Used for voice input and speech-to-text dictation in chat and terminal sessions"
+    },
+    {
       "name": "EntryAbility_label",
       "value": "PodPilot"
     },

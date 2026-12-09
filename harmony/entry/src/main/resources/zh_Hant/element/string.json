@@ -9,6 +9,10 @@
       "value": "用於在 PodPilot 會話與終端機中進行語音聽寫輸入"
     },
     {
+      "name": "microphone_permission_reason",
+      "value": "用於在會話與終端機中進行語音輸入與語音聽寫"
+    },
+    {
       "name": "EntryAbility_label",
       "value": "PodPilot"
     },

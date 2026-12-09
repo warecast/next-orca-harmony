@@ -9,6 +9,10 @@
       "value": "用于在 PodPilot 会话与终端中进行语音听写输入"
     },
     {
+      "name": "microphone_permission_reason",
+      "value": "用于在会话与终端中进行语音输入与语音听写"
+    },
+    {
       "name": "EntryAbility_label",
       "value": "PodPilot"
     },

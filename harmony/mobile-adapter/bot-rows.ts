@@ -32,6 +32,24 @@ export type BotRowsExtras = {
   ownByBot?: Record<string, { chats?: BotRowLineChat[]; others?: BotOthersWork }>
 }
 
+function botRowStateWord(
+  offline: boolean,
+  paused: boolean,
+  asking: boolean,
+  needsYou: number,
+  dot: string | null
+): string {
+  return offline
+    ? translate('bots.harmony.row.offline', 'Offline')
+    : paused
+      ? translate('bots.harmony.row.paused', 'Paused')
+      : asking || needsYou > 0 || dot === 'permission'
+        ? translate('agents.sections.needsYou', 'Needs you')
+        : dot === 'working' || dot === 'monitoring' || dot === 'running'
+          ? translate('worktree.agentRowDisplay.working', 'Working')
+          : ''
+}
+
 export function botRows(
   result: unknown,
   workspaces?: Parameters<typeof homeAgentEntries>[0],
@@ -110,6 +128,7 @@ export function botRows(
       const needsYou = offline ? 0 : officialRow.needsYou
       const unread = !offline && officialRow.unread
       const asking = !offline && (officialBot?.asking ?? false)
+      const stateWord = botRowStateWord(offline, bot.paused, asking, needsYou, dot)
       let activityAt = Math.max(officialRow.activityAt, bot.updatedAt ?? 0, bot.createdAt ?? 0)
       for (const { agent } of homeAgents) {
         const at = agentRowTimeAt(agent)
@@ -143,9 +162,11 @@ export function botRows(
         pane: bot.chatSessionId ? chatPaneKey(bot.chatSessionId) : '',
         botSession: bot.chatSessionId ?? '',
         botAgent: bot.agent,
+        agentType: bot.agent || '',
         needsYou,
         dot,
         state: dot,
+        stateWord,
         age: officialRow.age ?? (activityAt > 0 ? formatTimeAgo(activityAt, now, translate) : ''),
         unread,
         asking,

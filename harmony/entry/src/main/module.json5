@@ -25,7 +25,7 @@
       },
       {
         name: 'ohos.permission.MICROPHONE',
-        reason: '$string:EntryAbility_desc',
+        reason: '$string:microphone_permission_reason',
         usedScene: {
           abilities: ['EntryAbility'],
           when: 'inuse'
@@ -33,6 +33,12 @@
       }
     ],
     pages: '$profile:main_pages',
+    metadata: [
+      {
+        name: 'client_id',
+        value: '6917623896441319045'
+      }
+    ],
     abilities: [
       {
         name: 'EntryAbility',

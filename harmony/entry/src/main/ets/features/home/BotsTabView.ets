@@ -100,7 +100,8 @@ export struct BotsTabView {
         }
         return row.title.toLowerCase().includes(words) ||
           displayHost.toLowerCase().includes(words) ||
-          row.detail.toLowerCase().includes(words);
+          row.detail.toLowerCase().includes(words) ||
+          (row.botAgent ?? '').toLowerCase().includes(words);
       });
       if (filtered.length > 0) {
         groups.push({
@@ -282,7 +283,7 @@ export struct BotsTabView {
                             onSelect: () => this.openBotRow(row)
                           })
                             .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
-                        }, (row: HomeRow, idx: number) => `bot:${group.hostId}:${idx}:${row.botId ?? row.title}:${this.isBotRowSelected(row) ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.paused ? 1 : 0}:${row.offline ? 1 : 0}:${row.avatarUri ?? ''}`)
+                        }, (row: HomeRow, idx: number) => `bot:${group.hostId}:${idx}:${row.botId ?? row.title}:${this.isBotRowSelected(row) ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.paused ? 1 : 0}:${row.offline ? 1 : 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${row.botAgent ?? ''}:${row.avatarUri ?? ''}`)
                       }
                     }
                     .width('100%')

@@ -1,9 +1,10 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
-import { OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
+import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
 
 const EMPTY_BOT_ROW: HomeRow = {
@@ -38,11 +39,36 @@ export struct BotRowCard {
     return raw;
   }
 
+  private isActiveRunning(): boolean {
+    if (this.row.offline || this.row.paused) {
+      return false;
+    }
+    const raw = (this.row.state || this.row.dot || '').toLowerCase();
+    return raw === 'working' || raw === 'monitoring' || raw === 'running';
+  }
+
   private computerSubtitle(): string {
     if (!this.showComputerSubtitle) {
       return '';
     }
     return this.computerSubtitleOverride || this.row.desktopName || this.row.place || '';
+  }
+
+  private resolvedBotAgent(): string {
+    return (this.row.botAgent || this.row.agentType || '').trim();
+  }
+
+  private metadataLine(): string {
+    const parts: string[] = [];
+    const agent = this.resolvedBotAgent();
+    if (agent) {
+      parts.push(agent);
+    }
+    const hostLabel = this.computerSubtitle();
+    if (hostLabel) {
+      parts.push(hostLabel);
+    }
+    return parts.join(' · ');
   }
 
   private previewText(): string {
@@ -55,7 +81,7 @@ export struct BotRowCard {
     if (this.row.offline) {
       return t('bots.harmony.row.offline');
     }
-    return this.row.botAgent || '';
+    return '';
   }
 
   private combinedAccessibilityText(): string {
@@ -63,18 +89,18 @@ export struct BotRowCard {
     if (this.row.title) {
       parts.push(this.row.title);
     }
-    const hostLabel = this.computerSubtitle();
-    if (hostLabel) {
-      parts.push(hostLabel);
+    const meta = this.metadataLine();
+    if (meta) {
+      parts.push(meta);
     }
     if (this.row.paused) {
       parts.push(t('bots.harmony.row.paused'));
     } else if (this.row.offline) {
       parts.push(t('bots.harmony.row.offline'));
     }
-    if (this.row.needsYou && this.row.needsYou > 0) {
+    if ((this.row.needsYou ?? 0) > 0 && !this.row.offline) {
       const p: I18nParams = {};
-      p['count'] = this.row.needsYou;
+      p['count'] = this.row.needsYou ?? 0;
       parts.push(t('bots.harmony.row.needsYouCount', p));
     }
     if (this.row.unread) {
@@ -119,9 +145,17 @@ export struct BotRowCard {
       }
       .width(34)
       .height(34)
+      .margin({ top: OrcaSpacing.XXS })
 
       Column({ space: 3 }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: OrcaSpacing.XSM }) {
+          if (this.row.unread && !this.isRowDimmed()) {
+            Circle()
+              .width(7)
+              .height(7)
+              .fill($r('app.color.orca_blue'))
+          }
+
           Text(this.row.title)
             .layoutWeight(1)
             .fontSize($r('app.float.orca_rowtitle_size'))
@@ -132,44 +166,43 @@ export struct BotRowCard {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          if (this.row.unread && !this.isRowDimmed()) {
-            Circle()
-              .width(8)
-              .height(8)
-              .fill($r('app.color.orca_blue'))
+          if (this.row.age && this.row.age.length > 0) {
+            Text(this.row.age)
+              .fontSize($r('app.float.orca_meta_size'))
+              .lineHeight($r('app.float.orca_meta_line'))
+              .fontColor($r('app.color.orca_text_tertiary'))
+              .maxLines(1)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .opacity(this.isRowDimmed() ? 0.7 : 1)
           }
 
-          if (this.row.paused) {
-            OrcaStatusPill({
-              label: t('bots.harmony.row.paused'),
-              tone: 'muted'
-            })
-          }
-
-          if (this.row.needsYou && this.row.needsYou > 0) {
+          if ((this.row.needsYou ?? 0) > 0 && !this.row.offline) {
             OrcaActivityPill({
               state: 'needs_you',
               label: String(this.row.needsYou),
               solid: true,
               compact: true
             })
+          } else if (this.row.paused) {
+            OrcaStatusPill({
+              label: t('bots.harmony.row.paused'),
+              tone: 'muted'
+            })
+          } else if (this.isActiveRunning()) {
+            OrcaActivityPill({
+              state: normalizeOrcaLiveState(this.row.state || this.row.dot || 'working'),
+              label: this.row.stateWord || '',
+              compact: true
+            })
           }
         }
         .width('100%')
+        .constraintSize({ minHeight: 22 })
         .alignItems(VerticalAlign.Center)
 
-        if (this.computerSubtitle().length > 0) {
-          Text(this.computerSubtitle())
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor($r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-
-        Row({ space: OrcaSpacing.SM }) {
+        if (this.previewText().length > 0) {
           Text(this.previewText())
-            .layoutWeight(1)
+            .width('100%')
             .fontSize($r('app.float.orca_rowsubtitle_size'))
             .lineHeight($r('app.float.orca_rowsubtitle_line'))
             .fontColor(
@@ -187,21 +220,31 @@ export struct BotRowCard {
             .opacity(this.isRowDimmed() ? 0.7 : 1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
 
-          if (this.row.age && this.row.age.length > 0) {
-            Text(this.row.age)
+        if (this.metadataLine().length > 0) {
+          Row({ space: OrcaSpacing.XSM }) {
+            if (this.resolvedBotAgent().length > 0 && AGENT_ICONS[this.resolvedBotAgent()]) {
+              Image(AGENT_ICONS[this.resolvedBotAgent()])
+                .width(OrcaIconSize.SM)
+                .height(OrcaIconSize.SM)
+                .opacity(this.isRowDimmed() ? 0.7 : 1)
+            }
+            Text(this.metadataLine())
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_muted'))
               .opacity(this.isRowDimmed() ? 0.7 : 1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
           }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
-      .justifyContent(FlexAlign.Center)
     }
     .width('100%')
     .constraintSize({ minHeight: 62 })
@@ -224,7 +267,7 @@ export struct BotRowCard {
       bottomLeft: this.last ? OrcaRadius.CARD : 0,
       bottomRight: this.last ? OrcaRadius.CARD : 0
     })
-    .alignItems(VerticalAlign.Center)
+    .alignItems(VerticalAlign.Top)
     .stateStyles({
       normal: {
         .backgroundColor(
