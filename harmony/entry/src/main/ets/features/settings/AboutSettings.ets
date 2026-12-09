@@ -1,4 +1,4 @@
-import { t } from '../../i18n/harmony-i18n';
+import { getHarmonyLocale, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import {
   APP_BUNDLE_NAME,
@@ -8,6 +8,11 @@ import {
   MOBILE_PROTOCOL,
   ORCA_BASELINE
 } from '../../protocol/build-info';
+import {
+  RELEASE_NOTES_EN,
+  RELEASE_NOTES_VERSION,
+  RELEASE_NOTES_ZH
+} from '../../protocol/release-notes.generated';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
@@ -46,6 +51,13 @@ export struct AboutSettings {
     const params = buildI18nParams('version', APP_VERSION, 'api', HARMONY_API_VERSION);
     params['protocol'] = MOBILE_PROTOCOL;
     return t('settings.harmony.about.summaryLine', params);
+  }
+
+  private whatsNewBody(): string {
+    const locale = getHarmonyLocale().toLowerCase();
+    const preferred = locale.startsWith('zh') ? RELEASE_NOTES_ZH : RELEASE_NOTES_EN;
+    const text = preferred.trim() || RELEASE_NOTES_ZH.trim() || RELEASE_NOTES_EN.trim();
+    return text.length > 0 ? text : t('settings.harmony.about.whatsNewEmpty');
   }
 
   build() {
@@ -183,6 +195,24 @@ export struct AboutSettings {
                 .constraintSize({ minHeight: 52 })
                 .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
                 .accessibilityGroup(true)
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.about.whatsNewTitle', buildI18nParams('version', RELEASE_NOTES_VERSION || APP_VERSION)))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+                Text(this.whatsNewBody())
+                  .fontSize($r('app.float.orca_rowsubtitle_size'))
+                  .lineHeight(20)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .width('100%')
               }
             }
             .width('100%')

@@ -17,8 +17,8 @@
         "securitySubtitle": "Require biometric/PIN before sensitive actions",
         "demoModeTitle": "Demo Mode",
         "demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
-        "diagnosticsTitle": "Diagnostics",
-        "diagnosticsSubtitle": "Inspect connections, Live View beta lab & export report"
+        "diagnosticsTitle": "Feedback & Diagnostics",
+        "diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab"
       },
       "appearance": {
         "displayAndLanguage": "Display & Language"
@@ -86,10 +86,22 @@
         "visibleKeys": "Visible Terminal Keys"
       },
       "diagnostics": {
-        "title": "Diagnostics",
+        "title": "Feedback & Diagnostics",
         "clientRuntime": "Client Runtime",
         "appVersion": "App Version",
         "protocolAndBaseline": "Protocol & Baseline",
+        "feedbackAndLogsTitle": "Feedback & Log Collection",
+        "feedbackAndLogsDesc": "Collects Hilog events, HiAppEvent crash/freeze reports, and unhandled ArkTS errors locally with automatic secret and endpoint redaction.",
+        "collectedLogsSummary": "{{lines}} log lines collected · {{faults}} fault(s) captured",
+        "exportShareLogTitle": "Export & Share Log Bundle (.log)",
+        "exportShareLogSubtitle": "Includes device info, connection states, fault traces & redacted logs",
+        "exportLogFailed": "Failed to export diagnostic log: {{message}}",
+        "submitFeedbackTitle": "Submit Feedback (GitHub Issue)",
+        "submitFeedbackSubtitle": "Opens pre-filled issue form; attach the exported .log file if needed",
+        "feedbackFallbackCopied": "Could not open browser; feedback template copied to clipboard",
+        "clearLogsTitle": "Clear Local Logs",
+        "clearLogsSubtitle": "Remove buffered and persisted diagnostic log files",
+        "logsCleared": "Local diagnostic logs cleared",
         "pairedComputers": "Paired Devices",
         "noPairedComputers": "No paired devices",
         "mode": "Mode",
@@ -149,7 +161,9 @@
         "repositoryLabel": "Repository",
         "licenseLabel": "License",
         "upstreamLabel": "Based On",
-        "communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI."
+        "communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+        "whatsNewTitle": "What's New (v{{version}})",
+        "whatsNewEmpty": "No release notes available for this build."
       }
     }
   }

@@ -3,6 +3,7 @@ import {
   botRows,
   HomeRow
 } from '../mobile/orca-mobile';
+import { appLog } from '../platform/diagnostic-log-service';
 import { readResult } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
 import {
@@ -184,13 +185,15 @@ function enqueuePictureRead(client: DirectTransport, botId: string): Promise<str
         }
         resolveResult(null);
         return;
-      } catch {
+      } catch (err) {
         if (attempt === 0 && client.isAuthenticated()) {
+          appLog.warn('OrcaAvatar', `bots.avatar.read retry botId=${botId} err=${(err as Error).message}`);
           await new Promise<void>((resolve) => {
             setTimeout(resolve, BOT_AVATAR_RETRY_DELAY_MS);
           });
           continue;
         }
+        appLog.warn('OrcaAvatar', `bots.avatar.read failed botId=${botId} err=${(err as Error).message}`);
         resolveResult(null);
         return;
       }

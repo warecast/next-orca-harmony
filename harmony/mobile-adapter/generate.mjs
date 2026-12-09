@@ -3,6 +3,11 @@ import { terminalDocument } from './terminal-document.mjs'
 import { execFileSync } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs'
+import {
+  CHANGELOG_PATH,
+  findChangelogSection,
+  parseChangelogSections
+} from '../scripts/release-notes.mjs'
 import { createElement } from 'react'
 import {
   Columns2,
@@ -426,6 +431,28 @@ write(
   `// Auto-generated from harmony/AppScope/app.json5 by harmony/mobile-adapter/generate.mjs\n` +
     `export const BUILD_VERSION_NAME = '${versionNameMatch[1]}';\n` +
     `export const BUILD_VERSION_CODE = ${Number(versionCodeMatch[1])};\n`
+)
+
+let releaseNotesVersion = versionNameMatch[1]
+let releaseNotesZh = ''
+let releaseNotesEn = ''
+if (existsSync(CHANGELOG_PATH)) {
+  const changelogRaw = readFileSync(CHANGELOG_PATH, 'utf8')
+  const matchedSection =
+    findChangelogSection(changelogRaw, versionNameMatch[1]) ??
+    parseChangelogSections(changelogRaw).find((s) => s.version.toLowerCase() !== 'unreleased')
+  if (matchedSection) {
+    releaseNotesVersion = matchedSection.version
+    releaseNotesZh = matchedSection.zhText || matchedSection.rawBody
+    releaseNotesEn = matchedSection.enText || matchedSection.rawBody
+  }
+}
+write(
+  resolve(main, 'ets/protocol/release-notes.generated.ets'),
+  `// Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs\n` +
+    `export const RELEASE_NOTES_VERSION = ${JSON.stringify(releaseNotesVersion)};\n` +
+    `export const RELEASE_NOTES_ZH = ${JSON.stringify(releaseNotesZh)};\n` +
+    `export const RELEASE_NOTES_EN = ${JSON.stringify(releaseNotesEn)};\n`
 )
 
 const i18nGenerator = resolve(here, '../i18n/generate-i18n.mjs')

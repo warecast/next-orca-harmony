@@ -1,4 +1,4 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { LocalNotificationController } from '../notifications/local-notification-controller';
 import { PairedHost } from '../persistence/host-store';
 import { readResult } from '../protocol/reply-readers';
@@ -54,8 +54,7 @@ export class HostNotificationSync {
             void this.catchupNotifications(host);
           } else if (event['type'] === 'notification') {
             this.deps.notifications.present(host, event).catch((error: Error) => {
-              hilog.warn(0x0001, 'OrcaNotif', 'present notification failed host=%{public}s err=%{public}s',
-                host.id, error.message);
+              appLog.warn('OrcaNotif', `present notification failed host=${host.id} err=${error.message}`);
             });
             if (event['source'] === 'agent-task-complete' && typeof event['worktreeId'] === 'string' &&
               typeof event['paneKey'] === 'string') {
@@ -64,8 +63,7 @@ export class HostNotificationSync {
             this.scheduleActivitySignal(host.id);
           } else if (event['type'] === 'dismiss') {
             this.deps.notifications.dismiss(host, event).catch((error: Error) => {
-              hilog.warn(0x0001, 'OrcaNotif', 'dismiss notification failed host=%{public}s err=%{public}s',
-                host.id, error.message);
+              appLog.warn('OrcaNotif', `dismiss notification failed host=${host.id} err=${error.message}`);
             });
             this.scheduleActivitySignal(host.id);
           } else if (event['type'] === 'end' || event['type'] === 'error') {
@@ -77,8 +75,7 @@ export class HostNotificationSync {
         });
       this.notificationSubIds.set(host.id, subId);
     } catch (error) {
-      hilog.warn(0x0001, 'OrcaNotif', 'subscribeNotifications failed host=%{public}s err=%{public}s',
-        host.id, (error as Error).message);
+      appLog.warn('OrcaNotif', `subscribeNotifications failed host=${host.id} err=${(error as Error).message}`);
     }
   }
 

@@ -17,8 +17,8 @@
         "securitySubtitle": "移除设备或高风险操作前验证指纹/人脸",
         "demoModeTitle": "演示模式",
         "demoModeSubtitle": "隐藏设备名称与 IP、过滤隐私会话，便于截屏演示",
-        "diagnosticsTitle": "连接诊断",
-        "diagnosticsSubtitle": "查看连接状态、实况窗测试并导出报告"
+        "diagnosticsTitle": "反馈与诊断",
+        "diagnosticsSubtitle": "问题反馈、日志导出、连接诊断与实况窗测试"
       },
       "appearance": {
         "displayAndLanguage": "显示与语言"
@@ -86,10 +86,22 @@
         "visibleKeys": "快捷键栏显示按键"
       },
       "diagnostics": {
-        "title": "连接诊断",
+        "title": "反馈与诊断",
         "clientRuntime": "客户端环境",
         "appVersion": "应用版本",
         "protocolAndBaseline": "通信协议与基线",
+        "feedbackAndLogsTitle": "问题反馈与日志收集",
+        "feedbackAndLogsDesc": "已启用系统 Hilog、HiAppEvent 崩溃/卡死订阅与未捕获异常记录，导出前自动脱敏服务器地址与密钥。",
+        "collectedLogsSummary": "已记录日志 {{lines}} 行 · 捕获异常 {{faults}} 条",
+        "exportShareLogTitle": "导出并分享日志包（.log）",
+        "exportShareLogSubtitle": "包含设备信息、连接状态、异常堆栈与脱敏运行日志",
+        "exportLogFailed": "导出诊断日志失败：{{message}}",
+        "submitFeedbackTitle": "提交问题反馈（GitHub）",
+        "submitFeedbackSubtitle": "预填版本与设备信息打开反馈页，可附带刚导出的 .log 文件",
+        "feedbackFallbackCopied": "无法直接打开浏览器，已复制反馈模板到剪贴板",
+        "clearLogsTitle": "清理本地日志",
+        "clearLogsSubtitle": "清空内存缓冲区与沙箱内历史日志文件",
+        "logsCleared": "本地诊断日志已清理",
         "pairedComputers": "已配对设备状态",
         "noPairedComputers": "尚未配对任何设备",
         "mode": "连接策略",
@@ -149,7 +161,9 @@
         "repositoryLabel": "开源仓库",
         "licenseLabel": "开源协议",
         "upstreamLabel": "上游项目",
-        "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。"
+        "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。",
+        "whatsNewTitle": "本版更新说明（v{{version}}）",
+        "whatsNewEmpty": "暂无本版本更新说明。"
       }
     }
   }

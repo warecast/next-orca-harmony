@@ -67,6 +67,7 @@ import {
   WorkspacesFilterState,
   WorkspacesGroupBy
 } from '../platform/contracts';
+import { appLog } from '../platform/diagnostic-log-service';
 import { PairingOffer } from '../security/pairing-codec';
 import { CalmConnectionStateTracker } from '../transport/calm-connection-state';
 import { ConnectionState } from '../transport/direct-transport';
@@ -1682,6 +1683,10 @@ export class AppStore {
   }
 
   private applyPresentedHostState(hostId: string, state: ConnectionState): void {
+    const prevState = this.hostStates.get(hostId);
+    if (prevState !== state) {
+      appLog.info('OrcaHost', `host state host=${hostId} ${prevState ?? 'none'} -> ${state}`);
+    }
     this.hostStates.set(hostId, state);
     this.connectedIds = this.connectedIds.filter((id: string) => id !== hostId);
     if (state === 'connected') {

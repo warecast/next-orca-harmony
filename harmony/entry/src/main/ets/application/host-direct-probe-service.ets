@@ -1,5 +1,5 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
 import { t } from '../i18n/harmony-i18n';
+import { appLog } from '../platform/diagnostic-log-service';
 import {
   directProbeTimeoutMsForEndpoint,
   DirectReturnProbe,
@@ -429,7 +429,7 @@ export class HostDirectProbeService {
           probe.close();
           await this.deps.hosts.setDirectEndpoint(host.id, candidate);
           this.deps.onHostsChanged();
-          hilog.info(0x0001, 'OrcaConn', 'adopted new direct endpoint host=%{public}s', host.id);
+          appLog.info('OrcaConn', `adopted new direct endpoint host=${host.id}`);
           return;
         } catch {
           probe.close();
