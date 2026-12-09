@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="./harmony/entry/src/main/resources/base/media/startIcon.png" alt="PodPilot" width="88" height="88" />
+</p>
+
 # PodPilot
 
 **适配 Orca 桌面端的鸿蒙 AI 智能体与终端客户端**  

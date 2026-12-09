@@ -219,6 +219,10 @@ class AppFeedHooks implements FeedActionHooks {
   scheduleLiveSync(): void {
     this.owner.notifyScheduleLiveSync();
   }
+
+  syncActiveBotAvatar(hostId: string, botId: string, version: string, uri: string): void {
+    this.owner.syncActiveBotAvatar(hostId, botId, version, uri);
+  }
 }
 
 @ObservedV2
@@ -1658,6 +1662,21 @@ export class AppStore {
     this.scheduleLiveSync();
   }
 
+  syncActiveBotAvatar(hostId: string, botId: string, version: string, uri: string): void {
+    const active = this.botDetailStore.activeBotRow;
+    if (!active) {
+      return;
+    }
+    const matchesHost = !active.hostId || active.hostId === hostId;
+    const matchesBot = active.uploadBotId === botId || active.botId === botId;
+    const matchesVersion = !active.avatarVersion || active.avatarVersion === version;
+    if (!matchesHost || !matchesBot || !matchesVersion || active.avatarUri === uri) {
+      return;
+    }
+    active.avatarUri = uri;
+    this.notify('all');
+  }
+
   removeCalmConnectionHost(hostId: string): void {
     this.calmConnectionTracker.removeHost(hostId);
   }
@@ -1703,6 +1722,10 @@ export class AppStore {
         this.feedStore.rebuildFeedBots();
       }
       void this.feedStore.loadFeedBots(hostId, true);
+      const existingCatalog = this.hostCatalogs.get(hostId);
+      if (this.service && (!existingCatalog || existingCatalog.length === 0 || this.hydratedFromCache)) {
+        void this.service.refresh(hostId).catch(() => {});
+      }
       if (!this.hostUiMap.has(hostId)) {
         void this.catalogStore.loadHostMetadata(hostId);
       }

@@ -2,6 +2,11 @@ import { FeedItemModel } from '../application/feed-action-service';
 import { Workspace } from '../application/agent-catalog-service';
 import { HomeRow } from '../mobile/orca-mobile';
 import { PairedHost } from '../persistence/host-store';
+import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
+
+export function isDemoModeEffective(demoMode: boolean): boolean {
+  return DEMO_MODE_AVAILABLE && demoMode;
+}
 
 const IPV4_EXACT_RE = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
 const IPV4_GLOBAL_RE = /\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g;
@@ -27,7 +32,7 @@ export function maskDemoHostName(
   hosts: PairedHost[],
   demoMode: boolean
 ): string {
-  if (!demoMode) {
+  if (!isDemoModeEffective(demoMode)) {
     return originalName;
   }
   if (!hostId && !originalName) {
@@ -41,7 +46,7 @@ export function maskDemoHostName(
 }
 
 export function maskDemoIp(ip: string, demoMode: boolean): string {
-  if (!demoMode || !ip) {
+  if (!isDemoModeEffective(demoMode) || !ip) {
     return ip;
   }
   const trimmed = ip.trim();
@@ -56,14 +61,14 @@ export function maskDemoIp(ip: string, demoMode: boolean): string {
 }
 
 export function maskDemoTailnet(tailnet: string, demoMode: boolean): string {
-  if (!demoMode || !tailnet) {
+  if (!isDemoModeEffective(demoMode) || !tailnet) {
     return tailnet;
   }
   return 'demo-tailnet.ts.net';
 }
 
 export function maskDemoEndpoint(endpoint: string, demoMode: boolean, hostIndex: number = 0): string {
-  if (!demoMode || !endpoint) {
+  if (!isDemoModeEffective(demoMode) || !endpoint) {
     return endpoint;
   }
   const trimmed = endpoint.trim();
@@ -119,7 +124,7 @@ export function maskDemoEndpoint(endpoint: string, demoMode: boolean, hostIndex:
 }
 
 export function maskDemoText(text: string, hosts: PairedHost[], demoMode: boolean): string {
-  if (!demoMode || !text) {
+  if (!isDemoModeEffective(demoMode) || !text) {
     return text;
   }
   let out = text.replace(URL_GLOBAL_RE, (full: string): string => maskDemoEndpoint(full, true, 0));
@@ -156,7 +161,7 @@ export function parseDemoFilterTokens(filterText: string): string[] {
 }
 
 export function isDemoFilterActive(demoMode: boolean, filterText: string): boolean {
-  return demoMode && parseDemoFilterTokens(filterText).length > 0;
+  return isDemoModeEffective(demoMode) && parseDemoFilterTokens(filterText).length > 0;
 }
 
 export function matchesDemoFilter(
@@ -164,7 +169,7 @@ export function matchesDemoFilter(
   demoMode: boolean,
   filterText: string
 ): boolean {
-  if (!demoMode) {
+  if (!isDemoModeEffective(demoMode)) {
     return true;
   }
   const tokens = parseDemoFilterTokens(filterText);

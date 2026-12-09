@@ -114,13 +114,17 @@ export struct BotDetailScreen {
   private resolvedBotRow(): HomeRow | null {
     const hId = this.effectiveHostId();
     const bId = this.effectiveBotId();
+    const list = this.store.hostBotsByHost.get(hId) ?? this.store.feedBots;
+    const live = list.find((r: HomeRow) => r.botId === bId && r.hostId === hId)
+      ?? list.find((r: HomeRow) => r.botId === bId)
+      ?? null;
+    if (live) {
+      return live;
+    }
     if (this.store.activeBotRow && this.store.activeBotRow.botId === bId) {
       return this.store.activeBotRow;
     }
-    const list = this.store.hostBotsByHost.get(hId) ?? this.store.feedBots;
-    return list.find((r: HomeRow) => r.botId === bId && r.hostId === hId)
-      ?? list.find((r: HomeRow) => r.botId === bId)
-      ?? null;
+    return null;
   }
 
   private resolvedHostName(): string {

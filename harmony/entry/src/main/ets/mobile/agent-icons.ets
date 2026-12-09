@@ -43,5 +43,25 @@ export const AGENT_ICONS: Record<string, Resource> = {
   'openclaw': $r('app.media.agent_openclaw'),
   'jcode': $r('app.media.agent_jcode'),
   'dsb': $r('app.media.agent_dsh'),
-  'deepseek': $r('app.media.agent_dsh')
+  'deepseek': $r('app.media.agent_dsh'),
+  'opencode-go': $r('app.media.agent_opencode'),
+  'minimax': $r('app.media.agent_minimax')
 };
+
+export function resolveAgentIcon(agentOrProvider: string): Resource | undefined {
+  const raw = agentOrProvider.trim().toLowerCase();
+  if (!raw) {
+    return undefined;
+  }
+  const direct = AGENT_ICONS[raw];
+  if (direct) {
+    return direct;
+  }
+  const normalized = raw.replace(/[\s_]+/g, '-');
+  const byNormalized = AGENT_ICONS[normalized];
+  if (byNormalized) {
+    return byNormalized;
+  }
+  const stripped = normalized.replace(/\d+$/, '');
+  return AGENT_ICONS[stripped];
+}

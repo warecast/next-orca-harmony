@@ -11,7 +11,7 @@ import {
   setStripBusy,
   toggleQuestionOptionInStrip
 } from '../application/feed-action-service';
-import { loadBotPictures, loadHostBots } from '../application/home-catalog';
+import { applyCachedBotPictures, loadBotPictures, loadHostBots } from '../application/home-catalog';
 import { HostConnectionService } from '../application/host-connection-service';
 import { t } from '../i18n/harmony-i18n';
 import {
@@ -40,6 +40,7 @@ export interface FeedActionHooks {
   openHost(host: PairedHost): Promise<void>;
   toggleBotActive(hostId: string, botId: string, active: boolean): Promise<boolean>;
   scheduleLiveSync(): void;
+  syncActiveBotAvatar(hostId: string, botId: string, version: string, uri: string): void;
 }
 
 @ObservedV2
@@ -962,7 +963,8 @@ export class FeedStore {
       const workspaces = (this.catalogStore.hostCatalogs.get(hostId) ?? [])
         .filter((w: Workspace) => !w.raw['isArchived'])
         .map((w: Workspace) => w.raw);
-      const rows = await loadHostBots(this.service.client(hostId), workspaces, {
+      const client = this.service.client(hostId);
+      const rows = await loadHostBots(client, workspaces, {
         id: host.id,
         name: host.name,
         offline: !this.catalogStore.connectedIds.includes(hostId)
@@ -970,10 +972,24 @@ export class FeedStore {
       if (!this.catalogStore.hosts.some((item: PairedHost) => item.id === hostId)) {
         return;
       }
+      const previousRows = this.catalogStore.hostBotsByHost.get(hostId) ?? [];
+      const previousAvatarByKey: Map<string, string> = new Map();
+      for (const prev of previousRows) {
+        if (prev.uploadBotId && prev.avatarVersion && prev.avatarUri) {
+          previousAvatarByKey.set(`${prev.uploadBotId}:${prev.avatarVersion}`, prev.avatarUri);
+        }
+      }
       for (const row of rows) {
         row.hostId = hostId;
         row.desktopName = host.name;
+        if (!row.avatarUri && row.uploadBotId && row.avatarVersion) {
+          const prevUri = previousAvatarByKey.get(`${row.uploadBotId}:${row.avatarVersion}`);
+          if (prevUri) {
+            row.avatarUri = prevUri;
+          }
+        }
       }
+      applyCachedBotPictures(client, rows);
       this.catalogStore.hostBotsByHost.set(hostId, rows);
       this.rebuildFeedBots();
       this.catalogStore.refreshWorkspacesTab();
@@ -990,12 +1006,25 @@ export class FeedStore {
       } else {
         this.bridge.notify('home');
       }
-      void loadBotPictures(this.service.client(hostId), rows, () => {
-        this.rebuildFeedBots();
-        if (this.catalogStore.activeTab === 1) {
-          this.catalogStore.catalog = this.catalogStore.botsCatalog();
+      void loadBotPictures(client, rows, (botId: string, version: string, uri: string) => {
+        const currentRows = this.catalogStore.hostBotsByHost.get(hostId);
+        let updatedAny = false;
+        if (currentRows) {
+          for (const currentRow of currentRows) {
+            if (currentRow.uploadBotId === botId && currentRow.avatarVersion === version && currentRow.avatarUri !== uri) {
+              currentRow.avatarUri = uri;
+              updatedAny = true;
+            }
+          }
         }
-        this.bridge.notify('home');
+        this.hooks?.syncActiveBotAvatar(hostId, botId, version, uri);
+        if (updatedAny || rows === currentRows) {
+          this.rebuildFeedBots();
+          if (this.catalogStore.activeTab === 1) {
+            this.catalogStore.catalog = this.catalogStore.botsCatalog();
+          }
+          this.bridge.notify(this.catalogStore.currentHost?.id === hostId ? 'all' : 'home');
+        }
       });
     } catch {
       // Ignore background bot preview errors

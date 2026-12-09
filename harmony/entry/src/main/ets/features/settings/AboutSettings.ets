@@ -1,6 +1,13 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { APP_VERSION, HARMONY_API_VERSION, MOBILE_PROTOCOL, ORCA_BASELINE } from '../../protocol/build-info';
+import {
+  APP_BUNDLE_NAME,
+  APP_VERSION,
+  APP_VERSION_CODE,
+  HARMONY_API_VERSION,
+  MOBILE_PROTOCOL,
+  ORCA_BASELINE
+} from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
@@ -54,14 +61,19 @@ export struct AboutSettings {
             OrcaGroupedCard({ cardPadding: OrcaSpacing.XL }) {
               Column({ space: 10 }) {
                 Stack({ alignContent: Alignment.Center }) {
-                  Image($r('app.media.orca_desktop'))
-                    .width(34)
-                    .height(34)
+                  Image($r('app.media.background'))
+                    .width(68)
+                    .height(68)
+                    .objectFit(ImageFit.Cover)
+                  Image($r('app.media.foreground'))
+                    .width(68)
+                    .height(68)
+                    .objectFit(ImageFit.Contain)
                 }
-                .width(64)
-                .height(64)
+                .width(68)
+                .height(68)
                 .borderRadius(OrcaRadius.SURFACE)
-                .backgroundColor($r('app.color.orca_surface_raised'))
+                .clip(true)
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
                 .shadow(OrcaShadow.HAIRLINE)
                 .margin({ bottom: OrcaSpacing.XS })
@@ -111,7 +123,7 @@ export struct AboutSettings {
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .layoutWeight(1)
-                  Text(t('settings.harmony.about.version', buildI18nParams('version', APP_VERSION)))
+                  Text(t('settings.harmony.about.version', buildI18nParams('version', `${APP_VERSION} (${APP_VERSION_CODE})`)))
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
                     .fontColor($r('app.color.orca_muted'))
                 }
@@ -153,6 +165,96 @@ export struct AboutSettings {
                 .constraintSize({ minHeight: 52 })
                 .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
                 .accessibilityGroup(true)
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                Row() {
+                  Text(t('settings.harmony.about.bundleNameLabel'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text(APP_BUNDLE_NAME)
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                .accessibilityGroup(true)
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.about.projectInfo'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard() {
+                Row() {
+                  Text(t('settings.harmony.about.repositoryLabel'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text('warecast/next-orca-harmony')
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                .accessibilityGroup(true)
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                Row() {
+                  Text(t('settings.harmony.about.licenseLabel'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text('MIT License')
+                    .fontSize($r('app.float.orca_rowsubtitle_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                .accessibilityGroup(true)
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                Row() {
+                  Text(t('settings.harmony.about.upstreamLabel'))
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .layoutWeight(1)
+                  Text('stablyai/orca')
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontColor($r('app.color.orca_muted'))
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 52 })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                .accessibilityGroup(true)
+
+                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                Text(t('settings.harmony.about.communityNotice'))
+                  .fontSize($r('app.float.orca_rowsubtitle_size'))
+                  .lineHeight(19)
+                  .fontColor($r('app.color.orca_muted'))
+                  .width('100%')
+                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
               }
             }
             .width('100%')

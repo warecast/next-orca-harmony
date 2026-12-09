@@ -9,8 +9,8 @@
         "tailscaleConnected": "Connected",
         "tailscaleNotConnected": "Not connected",
         "tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet",
-        "notificationsTitle": "Notifications & Live View",
-        "notificationsSubtitle": "Push alerts, HarmonyOS Live View & system settings",
+        "notificationsTitle": "Notifications",
+        "notificationsSubtitle": "Local alerts, delivery rules & system notification settings",
         "on": "On",
         "off": "Off",
         "securityTitle": "Security & Biometrics",
@@ -18,7 +18,7 @@
         "demoModeTitle": "Demo Mode",
         "demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
         "diagnosticsTitle": "Diagnostics",
-        "diagnosticsSubtitle": "Inspect connections, capabilities & export report"
+        "diagnosticsSubtitle": "Inspect connections, Live View beta lab & export report"
       },
       "appearance": {
         "displayAndLanguage": "Display & Language"
@@ -41,7 +41,7 @@
         "muteViewingDesc": "Suppress banners for the session currently open on screen",
         "sound": "Notification sound",
         "soundDesc": "Deliver quietly without alert sound when disabled",
-        "pushAndLive": "Push & Live Updates",
+        "pushAndLive": "Push Service",
         "registered": "Registered",
         "localOnly": "Local Only (Unregistered)",
         "liveViewTitle": "Live View",
@@ -97,7 +97,18 @@
         "troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
         "shareReport": "Share Report",
         "exporting": "Exporting…",
-        "exportPdf": "Export PDF"
+        "exportPdf": "Export PDF",
+        "liveViewLabTitle": "Live View Lab (Allowlist Beta)",
+        "liveViewLabNotice": "Live View requires official AppGallery release for general availability and is currently limited to AGC allowlisted test devices.",
+        "copyPushTokenTitle": "Copy Device Push Token",
+        "copyPushTokenSubtitleWithValue": "Token: {{token}} (for AGC test-device allowlist)",
+        "copyPushTokenSubtitleEmpty": "Fetch and copy device token for AGC Live View test allowlist",
+        "pushTokenUnavailable": "Push Token unavailable",
+        "pushTokenCopied": "Device Push Token copied",
+        "pushTokenCopyFailed": "Failed to copy Push Token",
+        "sendTestLiveViewTitle": "Send Test Live View",
+        "sendTestLiveViewSubtitle": "Trigger a test Live View and display the result code",
+        "testLiveViewTitle": "Live View Test"
       },
       "tailscale": {
         "subtitle": "Global Tailnet connection",
@@ -132,7 +143,13 @@
         "versionDetails": "Version Details",
         "versionLabel": "Version",
         "sdkLabel": "HarmonyOS SDK",
-        "mobileProtocol": "Mobile Protocol"
+        "mobileProtocol": "Mobile Protocol",
+        "bundleNameLabel": "Bundle Name",
+        "projectInfo": "Project & Open Source",
+        "repositoryLabel": "Repository",
+        "licenseLabel": "License",
+        "upstreamLabel": "Based On",
+        "communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI."
       }
     }
   }

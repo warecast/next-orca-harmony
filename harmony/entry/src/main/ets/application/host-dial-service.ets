@@ -29,6 +29,7 @@ import { HostRelayLeaseService, ProvisionedRelayInfo } from './host-relay-lease-
 export const AUTH_REJECTION_BUDGET = 3;
 // First drop right after foreground return is usually an OS-killed background socket; redial without backoff.
 const DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS = 5000;
+const POST_CONNECT_REFRESH_RETRY_MS = 1500;
 
 interface TicketExchangeParams {
   deviceToken: string;
@@ -103,6 +104,7 @@ export class HostDialService {
   private readonly reconnectHostOffline: Map<string, boolean> = new Map();
   private readonly reconnectRetryAfterMs: Map<string, number> = new Map();
   private readonly foregroundHedgeTimers: Map<string, number> = new Map();
+  private readonly postConnectRefreshTimers: Map<string, number> = new Map();
   private readonly authRejectionCounts: Map<string, number> = new Map();
   private readonly lastConnectedAppResumeAt: Map<string, number> = new Map();
   private readonly retryDelays: RelayRetryDelays = new RelayRetryDelays(randomBytes);
@@ -378,17 +380,50 @@ export class HostDialService {
     }
   }
 
+  private clearPostConnectRefreshTimer(hostId: string): void {
+    const timer = this.postConnectRefreshTimers.get(hostId);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.postConnectRefreshTimers.delete(hostId);
+    }
+  }
+
+  private schedulePostConnectRefreshRetry(hostId: string): void {
+    this.clearPostConnectRefreshTimer(hostId);
+    if (!this.deps.isAlive(hostId)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.postConnectRefreshTimers.delete(hostId);
+      if (!this.deps.isAlive(hostId)) {
+        return;
+      }
+      const logical = this.deps.clients.get(hostId);
+      if (!logical || !logical.isAuthenticated()) {
+        return;
+      }
+      void this.deps.refreshHost(hostId).catch((retryErr: Error) => {
+        hilog.warn(0x0001, 'OrcaConn', 'post-connect refresh retry failed host=%{public}s err=%{public}s',
+          hostId, retryErr.message);
+      });
+    }, POST_CONNECT_REFRESH_RETRY_MS);
+    this.postConnectRefreshTimers.set(hostId, timer);
+  }
+
   clearBackgroundTimers(): void {
     this.reconnectTimers.forEach((timer: number) => clearTimeout(timer));
     this.reconnectTimers.clear();
     this.foregroundHedgeTimers.forEach((timer: number) => clearTimeout(timer));
     this.foregroundHedgeTimers.clear();
+    this.postConnectRefreshTimers.forEach((timer: number) => clearTimeout(timer));
+    this.postConnectRefreshTimers.clear();
   }
 
   clearHost(hostId: string): void {
     this.cancelOpening(hostId);
     this.clearReconnectTimer(hostId);
     this.clearForegroundHedgeTimer(hostId);
+    this.clearPostConnectRefreshTimer(hostId);
     this.lastConnectedAppResumeAt.delete(hostId);
   }
 
@@ -479,11 +514,13 @@ export class HostDialService {
       void this.deps.followDirectEndpoints(latestHost, result.client);
 
       // Decouple catalog/workspace refresh from transport liveness: run best-effort without detaching physical socket.
+      this.clearPostConnectRefreshTimer(latestHost.id);
       try {
         await this.deps.refreshHost(latestHost.id);
       } catch (refreshError) {
         hilog.warn(0x0001, 'OrcaConn', 'post-connect refresh failed host=%{public}s err=%{public}s',
           latestHost.id, (refreshError as Error).message);
+        this.schedulePostConnectRefreshRetry(latestHost.id);
       }
     } catch (error) {
       if (existingLogical) {

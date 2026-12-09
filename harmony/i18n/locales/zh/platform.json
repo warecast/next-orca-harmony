@@ -27,7 +27,7 @@
     "liveView": {
       "disabled": "实况窗未启用",
       "systemDisabled": "系统设置中的实况窗开关未开启",
-      "updateFailed": "实况窗更新失败（当前调试签名可能未配置 LiveView 权限）",
+      "updateFailed": "实况窗正式权限暂未开通（请先将本机 Push Token 添加至 AGC 调测设备白名单）",
       "rateLimited": "实况窗更新过于频繁，稍后自动重试",
       "noneActive": "无活动实况窗",
       "closeFailed": "关闭实况窗失败",

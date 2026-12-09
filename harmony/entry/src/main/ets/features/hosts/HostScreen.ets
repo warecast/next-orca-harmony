@@ -531,19 +531,42 @@ export struct HostScreen {
           this.networkSheetOpen = true;
         }
       })
-      OrcaIconButton({
-        symbol: $r('sys.symbol.ellipsis_circle'),
-        iconSize: OrcaIconSize.XL,
-        glass: true,
-        iconColor: $r('app.color.orca_button_secondary_fg'),
-        a11yLabel: t('common.more')
+      // Use native Button directly so .bindMenu is not shadowed by OrcaIconButton's inner Button.onClick
+      Button({ type: ButtonType.Circle }) {
+        Stack({ alignContent: Alignment.Center }) {
+          SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+            .fontSize(OrcaIconSize.XL)
+            .fontWeight(FontWeight.Medium)
+            .fontColor([$r('app.color.orca_button_secondary_fg')])
+        }
+        .width(OrcaTouch.ICON_BUTTON)
+        .height(OrcaTouch.ICON_BUTTON)
+      }
+      .width(OrcaTouch.ICON_BUTTON)
+      .height(OrcaTouch.ICON_BUTTON)
+      .padding(0)
+      .backgroundColor($r('app.color.orca_button_secondary_bg'))
+      .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+      .stateEffect(false)
+      .stateStyles({
+        normal: {
+          .backgroundColor($r('app.color.orca_button_secondary_bg'))
+        },
+        pressed: {
+          .backgroundColor($r('app.color.orca_pressed'))
+        }
       })
-        .bindMenu([
-          { value: t('common.refresh'), action: () => void this.handleRefresh() },
-          { value: t('hosts.network.title'), action: () => { this.networkSheetOpen = true; } },
-          { value: t('hosts.detail.shareHostQr'), action: () => void this.openShareQr() },
-          { value: t('home.screen.removeComputerTitle'), action: () => this.confirmRemoveHost() }
-        ])
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+      .hoverEffect(HoverEffect.Scale)
+      .accessibilityText(t('common.more'))
+      .bindMenu([
+        { value: t('common.refresh'), action: () => void this.handleRefresh() },
+        { value: t('hosts.network.title'), action: () => { this.networkSheetOpen = true; } },
+        { value: t('hosts.detail.shareHostQr'), action: () => void this.openShareQr() },
+        { value: t('home.screen.removeComputerTitle'), action: () => this.confirmRemoveHost() }
+      ])
     }
     .alignItems(VerticalAlign.Center)
   }

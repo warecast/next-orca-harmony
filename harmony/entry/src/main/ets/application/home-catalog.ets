@@ -113,54 +113,172 @@ class BotPicture {
   uri: string = '';
 }
 
-const pictures: WeakMap<DirectTransport, Map<string, BotPicture>> = new WeakMap();
+interface BotPictureTarget {
+  botId: string;
+  version: string;
+}
 
-export async function loadBotPictures(client: DirectTransport, rows: HomeRow[], changed: () => void): Promise<void> {
-  const cache = pictures.get(client) ?? new Map<string, BotPicture>();
-  pictures.set(client, cache);
-  const toFetch: HomeRow[] = [];
-  for (const row of rows) {
-    const id = row.uploadBotId;
-    const version = row.avatarVersion;
-    if (!id || !version) { continue; }
-    const cached = cache.get(id);
-    if (cached && cached.version === version) {
-      row.avatarUri = cached.uri;
-    } else {
-      toFetch.push(row);
+const BOT_AVATAR_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+const BOT_AVATAR_RETRY_DELAY_MS = 1500;
+const pictures: WeakMap<DirectTransport, Map<string, BotPicture>> = new WeakMap();
+const inFlightPictures: WeakMap<DirectTransport, Map<string, Promise<string | null>>> = new WeakMap();
+const pictureReadChains: WeakMap<DirectTransport, Promise<void>> = new WeakMap();
+
+function getPictureCache(client: DirectTransport): Map<string, BotPicture> {
+  let cache = pictures.get(client);
+  if (!cache) {
+    cache = new Map<string, BotPicture>();
+    pictures.set(client, cache);
+  }
+  return cache;
+}
+
+function getInFlightMap(client: DirectTransport): Map<string, Promise<string | null>> {
+  let map = inFlightPictures.get(client);
+  if (!map) {
+    map = new Map<string, Promise<string | null>>();
+    inFlightPictures.set(client, map);
+  }
+  return map;
+}
+
+function storePictureInCache(cache: Map<string, BotPicture>, botId: string, version: string, uri: string): void {
+  const picture: BotPicture = { version: version, uri: uri };
+  cache.delete(botId);
+  cache.set(botId, picture);
+  let size = 0;
+  cache.forEach((entry: BotPicture) => {
+    size += entry.uri.length;
+  });
+  for (const key of cache.keys()) {
+    if (size <= BOT_AVATAR_CACHE_MAX_BYTES) {
+      break;
     }
+    const evicted = cache.get(key);
+    if (evicted) {
+      size -= evicted.uri.length;
+    }
+    cache.delete(key);
   }
-  if (toFetch.length < rows.length) {
-    changed();
-  }
-  await Promise.all(
-    toFetch.map(async (row: HomeRow): Promise<void> => {
-      const id = row.uploadBotId ?? '';
-      const version = row.avatarVersion ?? '';
-      if (!id || !version) {
+}
+
+function enqueuePictureRead(client: DirectTransport, botId: string): Promise<string | null> {
+  const previous = pictureReadChains.get(client) ?? Promise.resolve();
+  let resolveResult: (uri: string | null) => void = () => {};
+  const resultPromise = new Promise<string | null>((resolve) => {
+    resolveResult = resolve;
+  });
+  const nextChain = previous.then(async (): Promise<void> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!client.isAuthenticated()) {
+        resolveResult(null);
         return;
       }
       try {
-        const params: Record<string, Object> = { 'botId': id };
+        const params: Record<string, Object> = { 'botId': botId };
         const result = readResult(await client.request('bots.avatar.read', params));
         const png = result['png'];
-        if (typeof png !== 'string' || !png) {
+        if (typeof png === 'string' && png.length > 0) {
+          resolveResult('data:image/png;base64,' + png);
           return;
         }
-        const picture: BotPicture = { version: version, uri: 'data:image/png;base64,' + png };
-        cache.set(id, picture);
-        let size = 0;
-        cache.forEach((entry: BotPicture) => { size += entry.uri.length; });
-        for (const key of cache.keys()) {
-          if (size <= 8 * 1024 * 1024) { break; }
-          size -= cache.get(key)!.uri.length;
-          cache.delete(key);
-        }
-        row.avatarUri = picture.uri;
-        changed();
+        resolveResult(null);
+        return;
       } catch {
-        // Ignore avatar load failures per row
+        if (attempt === 0 && client.isAuthenticated()) {
+          await new Promise<void>((resolve) => {
+            setTimeout(resolve, BOT_AVATAR_RETRY_DELAY_MS);
+          });
+          continue;
+        }
+        resolveResult(null);
+        return;
       }
+    }
+    resolveResult(null);
+  });
+  pictureReadChains.set(client, nextChain.catch(() => {}));
+  return resultPromise;
+}
+
+export function applyCachedBotPictures(client: DirectTransport, rows: HomeRow[]): boolean {
+  const cache = pictures.get(client);
+  if (!cache || cache.size === 0) {
+    return false;
+  }
+  let applied = false;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const id = row.uploadBotId;
+    const version = row.avatarVersion;
+    if (!id || !version) {
+      continue;
+    }
+    const cached = cache.get(id);
+    if (cached && cached.version === version && row.avatarUri !== cached.uri) {
+      row.avatarUri = cached.uri;
+      applied = true;
+    }
+  }
+  return applied;
+}
+
+export async function loadBotPictures(
+  client: DirectTransport,
+  rows: HomeRow[],
+  onLoaded: (botId: string, version: string, uri: string) => void
+): Promise<void> {
+  const cache = getPictureCache(client);
+  const inFlight = getInFlightMap(client);
+  const targets: BotPictureTarget[] = [];
+  const seenKeys: Set<string> = new Set();
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const id = row.uploadBotId;
+    const version = row.avatarVersion;
+    if (!id || !version) {
+      continue;
+    }
+    const cached = cache.get(id);
+    if (cached && cached.version === version) {
+      if (row.avatarUri !== cached.uri) {
+        row.avatarUri = cached.uri;
+        onLoaded(id, version, cached.uri);
+      }
+      continue;
+    }
+    const key = `${id}:${version}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      targets.push({ botId: id, version: version });
+    }
+  }
+
+  await Promise.all(
+    targets.map(async (target: BotPictureTarget): Promise<void> => {
+      const key = `${target.botId}:${target.version}`;
+      let req = inFlight.get(key);
+      if (!req) {
+        req = enqueuePictureRead(client, target.botId).finally(() => {
+          if (inFlight.get(key) === req) {
+            inFlight.delete(key);
+          }
+        });
+        inFlight.set(key, req);
+      }
+      const uri = await req;
+      if (!uri) {
+        return;
+      }
+      storePictureInCache(cache, target.botId, target.version, uri);
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (row.uploadBotId === target.botId && row.avatarVersion === target.version) {
+          row.avatarUri = uri;
+        }
+      }
+      onLoaded(target.botId, target.version, uri);
     })
   );
 }

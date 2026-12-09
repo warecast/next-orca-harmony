@@ -18,7 +18,6 @@ import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 export interface HostCardCallbacks {
   onOpenNetwork: () => void;
   onReconnect: () => void;
-  onOpenManage: () => void;
   onDisconnect: () => void;
   onDiagnostics: () => void;
   onRemove: () => void;
@@ -175,10 +174,6 @@ export function showHostActionSheetMenu(
     {
       title: t('hosts.devices.reconnect'),
       action: () => callbacks.onReconnect()
-    },
-    {
-      title: t('hosts.tab.manageComputer'),
-      action: () => callbacks.onOpenManage()
     }
   ];
   if (summary.connected) {

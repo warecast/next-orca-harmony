@@ -1613,11 +1613,17 @@ export type HarmonyI18nKey =
   | "settings.appearance.theme.system"
   | "settings.harmony.about.appName"
   | "settings.harmony.about.baseline"
+  | "settings.harmony.about.bundleNameLabel"
+  | "settings.harmony.about.communityNotice"
+  | "settings.harmony.about.licenseLabel"
   | "settings.harmony.about.mobileProtocol"
+  | "settings.harmony.about.projectInfo"
   | "settings.harmony.about.replayOnboarding"
+  | "settings.harmony.about.repositoryLabel"
   | "settings.harmony.about.sdkLabel"
   | "settings.harmony.about.subtitle"
   | "settings.harmony.about.summaryLine"
+  | "settings.harmony.about.upstreamLabel"
   | "settings.harmony.about.version"
   | "settings.harmony.about.versionDetails"
   | "settings.harmony.about.versionLabel"
@@ -1638,13 +1644,24 @@ export type HarmonyI18nKey =
   | "settings.harmony.demoMode.title"
   | "settings.harmony.diagnostics.appVersion"
   | "settings.harmony.diagnostics.clientRuntime"
+  | "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty"
+  | "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue"
+  | "settings.harmony.diagnostics.copyPushTokenTitle"
   | "settings.harmony.diagnostics.exportPdf"
   | "settings.harmony.diagnostics.exporting"
+  | "settings.harmony.diagnostics.liveViewLabNotice"
+  | "settings.harmony.diagnostics.liveViewLabTitle"
   | "settings.harmony.diagnostics.mode"
   | "settings.harmony.diagnostics.noPairedComputers"
   | "settings.harmony.diagnostics.pairedComputers"
   | "settings.harmony.diagnostics.protocolAndBaseline"
+  | "settings.harmony.diagnostics.pushTokenCopied"
+  | "settings.harmony.diagnostics.pushTokenCopyFailed"
+  | "settings.harmony.diagnostics.pushTokenUnavailable"
+  | "settings.harmony.diagnostics.sendTestLiveViewSubtitle"
+  | "settings.harmony.diagnostics.sendTestLiveViewTitle"
   | "settings.harmony.diagnostics.shareReport"
+  | "settings.harmony.diagnostics.testLiveViewTitle"
   | "settings.harmony.diagnostics.title"
   | "settings.harmony.diagnostics.troubleshootingBody"
   | "settings.harmony.diagnostics.troubleshootingTitle"
@@ -3173,7 +3190,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.liveView.toastDone": "Live View marked done and will collapse in 15s",
   "platform.liveView.toastError": "Live View updated with error alert",
   "platform.liveView.toastProgress": "Live View progress updated",
-  "platform.liveView.updateFailed": "Live View update failed (current signing profile may lack LiveView entitlement)",
+  "platform.liveView.updateFailed": "Live View formal entitlement not enabled (add this device's Push Token to AGC test devices)",
   "platform.pdf.createFailed": "Unable to create PDF document",
   "platform.pdf.defaultShareTitle": "PodPilot PDF Report",
   "platform.pdf.defaultTitle": "PodPilot Session Report",
@@ -3712,11 +3729,17 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.appearance.theme.system": "System",
   "settings.harmony.about.appName": "PodPilot",
   "settings.harmony.about.baseline": "Baseline {{baseline}}",
+  "settings.harmony.about.bundleNameLabel": "Bundle Name",
+  "settings.harmony.about.communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+  "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
+  "settings.harmony.about.projectInfo": "Project & Open Source",
   "settings.harmony.about.replayOnboarding": "Replay Onboarding",
+  "settings.harmony.about.repositoryLabel": "Repository",
   "settings.harmony.about.sdkLabel": "HarmonyOS SDK",
   "settings.harmony.about.subtitle": "HarmonyOS companion for Orca — remote AI agents & terminals",
   "settings.harmony.about.summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
+  "settings.harmony.about.upstreamLabel": "Based On",
   "settings.harmony.about.version": "Version {{version}}",
   "settings.harmony.about.versionDetails": "Version Details",
   "settings.harmony.about.versionLabel": "Version",
@@ -3737,25 +3760,36 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.demoMode.title": "Demo Mode",
   "settings.harmony.diagnostics.appVersion": "App Version",
   "settings.harmony.diagnostics.clientRuntime": "Client Runtime",
+  "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty": "Fetch and copy device token for AGC Live View test allowlist",
+  "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue": "Token: {{token}} (for AGC test-device allowlist)",
+  "settings.harmony.diagnostics.copyPushTokenTitle": "Copy Device Push Token",
   "settings.harmony.diagnostics.exportPdf": "Export PDF",
   "settings.harmony.diagnostics.exporting": "Exporting…",
+  "settings.harmony.diagnostics.liveViewLabNotice": "Live View requires official AppGallery release for general availability and is currently limited to AGC allowlisted test devices.",
+  "settings.harmony.diagnostics.liveViewLabTitle": "Live View Lab (Allowlist Beta)",
   "settings.harmony.diagnostics.mode": "Mode",
   "settings.harmony.diagnostics.noPairedComputers": "No paired devices",
   "settings.harmony.diagnostics.pairedComputers": "Paired Devices",
   "settings.harmony.diagnostics.protocolAndBaseline": "Protocol & Baseline",
+  "settings.harmony.diagnostics.pushTokenCopied": "Device Push Token copied",
+  "settings.harmony.diagnostics.pushTokenCopyFailed": "Failed to copy Push Token",
+  "settings.harmony.diagnostics.pushTokenUnavailable": "Push Token unavailable",
+  "settings.harmony.diagnostics.sendTestLiveViewSubtitle": "Trigger a test Live View and display the result code",
+  "settings.harmony.diagnostics.sendTestLiveViewTitle": "Send Test Live View",
   "settings.harmony.diagnostics.shareReport": "Share Report",
+  "settings.harmony.diagnostics.testLiveViewTitle": "Live View Test",
   "settings.harmony.diagnostics.title": "Diagnostics",
   "settings.harmony.diagnostics.troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",
   "settings.harmony.diagnostics.troubleshootingTitle": "Tailscale / Relay Troubleshooting",
   "settings.harmony.menu.about": "About",
   "settings.harmony.menu.demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
   "settings.harmony.menu.demoModeTitle": "Demo Mode",
-  "settings.harmony.menu.diagnosticsSubtitle": "Inspect connections, capabilities & export report",
+  "settings.harmony.menu.diagnosticsSubtitle": "Inspect connections, Live View beta lab & export report",
   "settings.harmony.menu.diagnosticsTitle": "Diagnostics",
   "settings.harmony.menu.general": "General",
   "settings.harmony.menu.network": "Network",
-  "settings.harmony.menu.notificationsSubtitle": "Push alerts, HarmonyOS Live View & system settings",
-  "settings.harmony.menu.notificationsTitle": "Notifications & Live View",
+  "settings.harmony.menu.notificationsSubtitle": "Local alerts, delivery rules & system notification settings",
+  "settings.harmony.menu.notificationsTitle": "Notifications",
   "settings.harmony.menu.off": "Off",
   "settings.harmony.menu.on": "On",
   "settings.harmony.menu.securityAndDiagnostics": "Security & Diagnostics",
@@ -3789,7 +3823,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.onlyNeedsInput": "Only when agent needs input",
   "settings.harmony.notifications.onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
   "settings.harmony.notifications.permissionDenied": "Notification permission denied; enable it in System Settings",
-  "settings.harmony.notifications.pushAndLive": "Push & Live Updates",
+  "settings.harmony.notifications.pushAndLive": "Push Service",
   "settings.harmony.notifications.registered": "Registered",
   "settings.harmony.notifications.sound": "Notification sound",
   "settings.harmony.notifications.soundDesc": "Deliver quietly without alert sound when disabled",

@@ -1,4 +1,5 @@
 import { bundleManager } from '@kit.AbilityKit';
+import BuildProfile from 'BuildProfile';
 import { BUILD_VERSION_CODE, BUILD_VERSION_NAME } from './build-version.generated';
 
 function readSelfBundleInfo(): bundleManager.BundleInfo | undefined {
@@ -19,8 +20,18 @@ function resolveAppVersionCode(): number {
   return typeof versionCode === 'number' && versionCode > 0 ? versionCode : BUILD_VERSION_CODE;
 }
 
+function resolveAppBundleName(): string {
+  const name = readSelfBundleInfo()?.name?.trim();
+  return name && name.length > 0 ? name : BuildProfile.BUNDLE_NAME;
+}
+
 export const APP_VERSION: string = resolveAppVersionName();
 export const APP_VERSION_CODE: number = resolveAppVersionCode();
+export const APP_BUNDLE_NAME: string = resolveAppBundleName();
+export const BUILD_MODE_NAME: string = BuildProfile.BUILD_MODE_NAME;
+export const IS_DEBUG_BUILD: boolean = BuildProfile.DEBUG;
+// Demo Mode is compiled in only for local debug builds and hard-disabled in release/test builds.
+export const DEMO_MODE_AVAILABLE: boolean = BuildProfile.DEBUG && BuildProfile.ENABLE_DEMO_MODE;
 export const ORCA_BASELINE = '91b64aca18c7086f604bcd255fb3c7bdadc0087b';
 export const HARMONY_API_VERSION = 26;
 export const MOBILE_PROTOCOL = 3;

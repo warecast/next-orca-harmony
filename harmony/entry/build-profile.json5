@@ -8,6 +8,9 @@
       abiFilters: ['arm64-v8a']
     },
     arkOptions: {
+      buildProfileFields: {
+        ENABLE_DEMO_MODE: false
+      },
       runtimeOnly: {
         sources: [
           './src/main/ets/tailscale/embedded-tailscale-bridge.ets',
@@ -18,8 +21,19 @@
   },
   buildOptionSet: [
     {
+      name: 'debug',
+      arkOptions: {
+        buildProfileFields: {
+          ENABLE_DEMO_MODE: true
+        }
+      }
+    },
+    {
       name: 'release',
       arkOptions: {
+        buildProfileFields: {
+          ENABLE_DEMO_MODE: false
+        },
         obfuscation: {
           ruleOptions: {
             enable: false,
