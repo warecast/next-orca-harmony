@@ -139,15 +139,6 @@ export struct MeTabView {
     return t('settings.harmony.menu.tailscaleSubtitle');
   }
 
-  private demoModeTrailingText(): string {
-    if (!this.store.demoModeEnabled) {
-      return t('settings.harmony.menu.off');
-    }
-    return this.store.demoSessionFilter
-      ? `${t('settings.harmony.menu.on')} · ${this.store.demoSessionFilter}`
-      : t('settings.harmony.menu.on');
-  }
-
   private openSettingsRoute(route: string): void {
     this.store.kits?.haptics.impact('selection');
     this.store.openRoute({ kind: 'settings', route: route });
@@ -374,7 +365,6 @@ export struct MeTabView {
                 OrcaGroupedCard() {
                   SettingsRowItem({
                     title: t('settings.menuItems.appearance'),
-                    trailingValue: this.store.themeName(this.store.themeIndex),
                     leadingSymbol: $r('sys.symbol.paintpalette'),
                     leadingSymbolColor: $r('app.color.orca_blue'),
                     grouped: true,
@@ -384,9 +374,6 @@ export struct MeTabView {
                   SettingsRowItem({
                     title: t('settings.harmony.menu.notificationsTitle'),
                     subtitle: t('settings.harmony.menu.notificationsSubtitle'),
-                    trailingValue: this.store.notificationsEnabled
-                      ? t('settings.harmony.menu.on')
-                      : t('settings.harmony.menu.off'),
                     leadingSymbol: $r('sys.symbol.bell_fill'),
                     leadingSymbolColor: $r('app.color.orca_question'),
                     grouped: true,
@@ -395,7 +382,6 @@ export struct MeTabView {
                   this.rowDivider()
                   SettingsRowItem({
                     title: t('settings.menuItems.terminal'),
-                    trailingValue: `${this.store.terminalFont} pt`,
                     leadingSymbol: OrcaIcons.TUI,
                     leadingSymbolColor: $r('app.color.orca_foreground'),
                     grouped: true,
@@ -424,7 +410,9 @@ export struct MeTabView {
                   SettingsRowItem({
                     title: t('settings.harmony.menu.demoModeTitle'),
                     subtitle: t('settings.harmony.menu.demoModeSubtitle'),
-                    trailingValue: this.demoModeTrailingText(),
+                    trailingValue: this.store.demoModeEnabled
+                      ? t('settings.harmony.menu.on')
+                      : t('settings.harmony.menu.off'),
                     leadingSymbol: $r('sys.symbol.eye_slash'),
                     leadingSymbolColor: $r('app.color.orca_blue'),
                     grouped: true,

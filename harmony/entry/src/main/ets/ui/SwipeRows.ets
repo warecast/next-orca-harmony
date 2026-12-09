@@ -48,6 +48,10 @@ export struct SettingsRowItem {
         Text(this.trailingValue)
           .fontSize($r('app.float.orca_rowsubtitle_size'))
           .fontColor($r('app.color.orca_muted'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .textAlign(TextAlign.End)
+          .constraintSize({ maxWidth: '40%' })
       }
       if (this.showChevron) {
         SymbolGlyph($r('sys.symbol.chevron_right'))

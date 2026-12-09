@@ -10,6 +10,7 @@ import {
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
+import { APP_VERSION } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
@@ -72,15 +73,6 @@ export struct SettingsScreen {
     return t('settings.harmony.menu.tailscaleSubtitle');
   }
 
-  private demoModeTrailingText(): string {
-    if (!this.store.demoModeEnabled) {
-      return t('settings.harmony.menu.off');
-    }
-    return this.store.demoSessionFilter
-      ? `${t('settings.harmony.menu.on')} · ${this.store.demoSessionFilter}`
-      : t('settings.harmony.menu.on');
-  }
-
   build() {
     Column({ space: 0 }) {
       PageHeaderBar({
@@ -126,7 +118,6 @@ export struct SettingsScreen {
               OrcaGroupedCard() {
                 SettingsRowItem({
                   title: t('settings.menuItems.appearance'),
-                  trailingValue: this.store.themeName(this.store.themeIndex),
                   leadingSymbol: $r('sys.symbol.paintpalette'),
                   leadingSymbolColor: $r('app.color.orca_blue'),
                   grouped: true,
@@ -136,9 +127,6 @@ export struct SettingsScreen {
                 SettingsRowItem({
                   title: t('settings.harmony.menu.notificationsTitle'),
                   subtitle: t('settings.harmony.menu.notificationsSubtitle'),
-                  trailingValue: this.store.notificationsEnabled
-                    ? t('settings.harmony.menu.on')
-                    : t('settings.harmony.menu.off'),
                   leadingSymbol: $r('sys.symbol.bell_fill'),
                   leadingSymbolColor: $r('app.color.orca_question'),
                   grouped: true,
@@ -147,7 +135,6 @@ export struct SettingsScreen {
                 Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 60, right: OrcaSpacing.LG })
                 SettingsRowItem({
                   title: t('settings.menuItems.terminal'),
-                  trailingValue: `${this.store.terminalFont} pt`,
                   leadingSymbol: OrcaIcons.TUI,
                   leadingSymbolColor: $r('app.color.orca_foreground'),
                   grouped: true,
@@ -182,7 +169,9 @@ export struct SettingsScreen {
                 SettingsRowItem({
                   title: t('settings.harmony.menu.demoModeTitle'),
                   subtitle: t('settings.harmony.menu.demoModeSubtitle'),
-                  trailingValue: this.demoModeTrailingText(),
+                  trailingValue: this.store.demoModeEnabled
+                    ? t('settings.harmony.menu.on')
+                    : t('settings.harmony.menu.off'),
                   leadingSymbol: $r('sys.symbol.eye_slash'),
                   leadingSymbolColor: $r('app.color.orca_blue'),
                   grouped: true,
@@ -213,6 +202,7 @@ export struct SettingsScreen {
               OrcaGroupedCard() {
                 SettingsRowItem({
                   title: t('settings.menuItems.about'),
+                  trailingValue: `v${APP_VERSION}`,
                   leadingSymbol: $r('sys.symbol.info_circle'),
                   leadingSymbolColor: $r('app.color.orca_muted'),
                   grouped: true,
