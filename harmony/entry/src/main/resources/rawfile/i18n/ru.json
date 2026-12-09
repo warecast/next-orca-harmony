@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "Войти снова",
+      "usageSignInMessage": "Для этой учётной записи нужен повторный вход."
+    },
+    "codex": {
+      "usageSignInLabel": "Вход не выполнен"
+    },
+    "screen": {
+      "agentLogin": "Использовать учётную запись самого агента",
+      "default": "Как в системе",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "Некорректные данные учётных записей от сервера",
+      "loadingAccounts": "Загрузка учётных записей…",
+      "mcpWindow": "MCP",
+      "otherAgents": "Другие агенты",
+      "sessionWindow": "5 ч",
+      "weeklyWindow": "7 дн."
+    },
+    "usage": {
+      "percentLeft": "Осталось {{value}}%"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "Эта сессия принадлежит другому серверу. Откройте рабочее пространство на том же сервере, чтобы продолжить её.",
@@ -27,6 +50,155 @@
     "pairScan": {
       "pasteCode": "Вставить код",
       "scanCode": "Сканировать код"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "Ожидание сессии Claude",
+            "1804cd8c3f": "Обновление авторизации",
+            "2c35eca8d4": "Не удалось получить данные об использовании",
+            "3d3c9c0c1f": "Данные об использовании Claude обновятся, когда работающий терминал Claude обновит учётные данные.",
+            "42fdd4da1d": "Авторизация Claude обновляется. Сессии агента могут оставаться авторизованными.",
+            "7ad719c4bf": "Ограничено",
+            "8418ec448d": "Не удалось обновить данные об использовании {{value0}}. Сессии агента могут оставаться авторизованными.",
+            "a37e8c15d4": "Выполните kimi в терминале на компьютере с Orca и дождитесь запуска, затем повторите запрос данных использования.",
+            "a7517cccb6": "Данные об использовании Claude сейчас недоступны.",
+            "bf2e739f18": "Авторизация недоступна",
+            "c06c1d215d": "Не удалось обновить данные об использовании Claude из-за ошибки сетевого запроса.",
+            "cabdc2a9e0": "Не удалось прочитать учётные данные входа Claude.",
+            "claude": {
+              "waiting": {
+                "label": "Обновится при запуске Claude",
+                "message": "Данные об использовании Claude обновятся при следующем запуске Claude."
+              }
+            },
+            "claudeNoUsageFromHost": "Нет данных об использовании с {{server}}",
+            "claudeUnknownOnHost": "Данные об использовании Claude недоступны с {{server}}. Возможно, там не выполнен вход или используется оплата по API-ключу.",
+            "codex": {
+              "waiting": {
+                "label": "Обновится при запуске Codex",
+                "message": "Данные об использовании Codex обновятся при следующем запуске Codex."
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "Срок авторизации истёк",
+                "message": "Выполните cursor-agent login в терминале на компьютере с Orca, затем повторите запрос данных использования."
+              }
+            },
+            "d1b7f509ac": "Выполните grok в терминале на компьютере с Orca и дождитесь запуска. При необходимости войдите в учётную запись, затем повторите запрос данных использования. Отправлять сообщение в чат не нужно.",
+            "e2c6a4f917": "Запустите Grok для обновления",
+            "e740f92596": "Не удалось обновить",
+            "f8b8dbed85": "Данные об использовании недоступны",
+            "f8f0f9d8cc": "Проблема с сетью",
+            "f90b3d7a16": "Запустите Kimi для обновления",
+            "minimax": {
+              "expired": {
+                "apiKey": "Срок действия API-ключа MiniMax истёк. Замените его в настройках.",
+                "cookie": "Срок действия cookie сессии MiniMax истёк. Замените его в настройках.",
+                "label": "Срок авторизации истёк"
+              }
+            },
+            "remoteOwnerNotConfigured": "Не настроено на {{server}}",
+            "remoteOwnerSignInSavedHere": "Данные входа сохранены только на этом компьютере.",
+            "usage": {
+              "noSubscription": {
+                "label": "Нет подписки"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "Для чтения лимитов требуется аутентификация ChatGPT",
+          "claudeKeychainUnavailable": "Учётные данные Claude в связке ключей недоступны",
+          "claudeOauthTokenUnavailable": "Токен доступа Claude OAuth недоступен",
+          "claudePlanUsageUnavailable": "Данные об использовании тарифа Claude недоступны для этой сессии Claude CLI.",
+          "claudeRateLimited": "Получение данных об использовании Claude сейчас ограничено по частоте запросов.",
+          "claudeUsageUnavailable": "Данные об использовании Claude сейчас недоступны.",
+          "claudeWaitingCredentialRotate": "Обновление данных об использовании Claude ждёт, пока запущенный терминал Claude обновит свои учётные данные.",
+          "cliExitedBeforeStatus": "CLI завершился до того, как стал доступен статус",
+          "cliExitedBeforeUsage": "CLI завершился до отображения /usage",
+          "codexCliCannotRun": "Codex CLI найден, но не удалось запустить — возможно, Node.js нет в PATH",
+          "codexCliNotFound": "Codex CLI не найден",
+          "codexHomeUnavailable": "Домашняя папка Codex недоступна",
+          "codexNotSignedIn": "Вход в Codex не выполнен",
+          "codexRebuildingIndex": "Codex перестраивает индекс сессий; данные об использовании обновятся после завершения восстановления",
+          "codexResetFailedHttp": "Сброс Codex не выполнен: HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Требуется ключ идемпотентности для сброса Codex",
+          "codexResetUnknownOutcome": "Неизвестный результат сброса Codex",
+          "codexSignInCheckTimeout": "Истекло время проверки статуса входа в Codex",
+          "codexSignInStatusUnavailable": "Статус входа в Codex недоступен",
+          "couldNotParseUsageAnyWorkspace": "Не удалось разобрать данные об использовании ни в одном из доступных рабочих пространств",
+          "couldNotParseUsagePage": "Не удалось разобрать данные об использовании со страницы",
+          "failedToLoadUsage": "Не удалось загрузить данные об использовании",
+          "failedToParseCliOutput": "Не удалось разобрать вывод CLI",
+          "fetchAborted": "Получение лимитов прервано",
+          "geminiCredentialsNotFound": "Учётные данные Gemini CLI не найдены",
+          "geminiOauthDisabled": "OAuth Gemini CLI отключён в настройках",
+          "geminiProjectIdLoadFailed": "Не удалось загрузить ID проекта Gemini (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "ID проекта Gemini не найден в ответе API",
+          "geminiProjectIdNotFound": "ID проекта Gemini не найден",
+          "grokAuthInvalid": "Файл авторизации Grok повреждён",
+          "grokAuthUnreadable": "Не удалось прочитать файл авторизации Grok",
+          "grokBillingConfigMissing": "В ответе о расчётах Grok нет конфигурации",
+          "grokBillingUsageMissing": "В ответе о расчётах Grok нет данных об использовании кредитов",
+          "grokBuild2UsageUnsupported": "Данные об использовании Grok пока недоступны при входе через Grok Build 2.0",
+          "grokNotSignedIn": "Вход в Grok не выполнен — выполните grok login",
+          "grokSignInExpired": "Сеанс входа в Grok истёк — выполните grok на компьютере, где запущена Orca, и при запросе войдите. Сообщение в чате не требуется.",
+          "grokUsageFailedHttp": "Запрос использования Grok не выполнен (HTTP {{status}})",
+          "grokUsageRequestFailed": "Запрос использования Grok не выполнен",
+          "grokUsageUnauthorizedHttp": "Запрос использования Grok не авторизован (HTTP {{status}})",
+          "kimiCredentialsInvalid": "Файл учётных данных Kimi повреждён",
+          "kimiCredentialsMissingToken": "В файле учётных данных Kimi нет токена доступа",
+          "kimiCredentialsUnreadable": "Не удалось прочитать учётные данные Kimi",
+          "kimiNotSignedIn": "Вход в Kimi Code не выполнен",
+          "kimiQuotaWindowsMissing": "В ответе об использовании Kimi нет окон квот",
+          "kimiSessionExpiredLocal": "Сессия Kimi истекла — выполните kimi на компьютере, где работает Orca, затем повторите запрос данных об использовании.",
+          "kimiSessionExpiredWsl": "Сессия Kimi истекла — выполните kimi в WSL ({{distro}}), затем повторите запрос данных об использовании.",
+          "kimiSessionExpiredWslDefault": "Сессия Kimi истекла — выполните kimi в дистрибутиве WSL по умолчанию, затем повторите запрос данных об использовании.",
+          "kimiUsageFailedHttp": "Запрос использования Kimi не выполнен (HTTP {{status}})",
+          "kimiUsageRequestFailed": "Запрос использования Kimi не выполнен",
+          "kimiUsageUnauthorizedHttp": "Запрос использования Kimi не авторизован (HTTP {{status}})",
+          "minimaxAuthCookieMissing": "Не найден cookie авторизации MiniMax — вставьте заголовок Cookie с _token",
+          "minimaxCookieDecryptFailed": "Не удалось расшифровать cookie сессии MiniMax",
+          "minimaxCookieNotConfigured": "Cookie сессии MiniMax не настроен",
+          "minimaxInvalidUsageResponse": "Некорректный ответ об использовании MiniMax",
+          "minimaxModelUsageMissing": "Данные об использовании MiniMax для настроенной модели не найдены",
+          "minimaxReturnedError": "MiniMax вернул ошибку",
+          "minimaxSessionExpired": "Сессия MiniMax истекла. Замените cookie MiniMax в настройках.",
+          "minimaxUnknownUsageError": "Неизвестная ошибка использования MiniMax",
+          "minimaxUsageFetchFailed": "Не удалось получить данные об использовании MiniMax ({{status}})",
+          "noCredentials": "Нет учётных данных",
+          "noSubscriptionApiKeyBilling": "Нет подписки — оплата по ключу API",
+          "opencodeInvalidWorkspaceId": "Неверный формат ID рабочего пространства",
+          "opencodeNoAuthCookie": "Не найден cookie авторизации — вставьте полный заголовок Cookie из DevTools на opencode.ai",
+          "opencodeNoWorkspaceId": "Не найден ID рабочего пространства — задайте переопределение ID рабочего пространства в настройках",
+          "opencodeNoWorkspaceIdShort": "Не найден ID рабочего пространства",
+          "ptyTimeout": "Тайм-аут PTY",
+          "ptyUsageTimeout": "Тайм-аут PTY — панель /usage не отобразилась",
+          "quotaFetchFailed": "Не удалось получить квоту ({{status}})",
+          "rpcFailed": "Сбой RPC",
+          "rpcProcessExited": "Процесс RPC неожиданно завершился",
+          "rpcTimeout": "Тайм-аут RPC",
+          "sessionCookieNotConfigured": "Cookie сессии не настроен",
+          "signInWithChatgpt": "Войти через ChatGPT",
+          "tokenRefreshFailed": "Не удалось обновить токен",
+          "unknown": "Неизвестная ошибка",
+          "usagePageFetchFailed": "Не удалось получить страницу использования ({{status}})",
+          "waitingForClaudeSession": "Ожидание сессии Claude",
+          "workspacesFetchFailed": "Не удалось получить рабочие пространства ({{status}})",
+          "wslClaudeConfigUnavailable": "Конфигурация Claude в WSL недоступна для {{distro}}",
+          "wslCodexHomeUnavailable": "Домашняя папка Codex в WSL недоступна для {{distro}}",
+          "wslKimiHomeUnavailable": "Домашняя папка Kimi в WSL недоступна для {{distro}}"
+        }
+      }
     }
   },
   "bots": {
@@ -206,6 +378,35 @@
     "unknown": "Неизвестно"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "Сервер передал некорректные данные учётных записей"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "Сброс уже выполнен",
+      "available_few": "Доступно {{count}} сброса",
+      "available_many": "Доступно {{count}} сбросов",
+      "available_one": "Доступен {{count}} сброс",
+      "available_other": "Доступно {{count}} сброса",
+      "expiryDaysHoursMultiple": "Ближайший срок истекает через {{days}} дн. {{hours}} ч",
+      "expiryDaysHoursSingle": "Срок истекает через {{days}} дн. {{hours}} ч",
+      "expiryDaysMultiple": "Ближайший срок истекает через {{days}} дн.",
+      "expiryDaysSingle": "Срок истекает через {{days}} дн.",
+      "expiryHoursMinutesMultiple": "Ближайший срок истекает через {{hours}} ч {{minutes}} мин",
+      "expiryHoursMinutesSingle": "Срок истекает через {{hours}} ч {{minutes}} мин",
+      "expiryHoursMultiple": "Ближайший срок истекает через {{hours}} ч",
+      "expiryHoursSingle": "Срок истекает через {{hours}} ч",
+      "expiryMinutesMultiple": "Ближайший срок истекает через {{minutes}} мин",
+      "expiryMinutesSingle": "Срок истекает через {{minutes}} мин",
+      "expiryNowMultiple": "Ближайший срок истекает сейчас",
+      "expiryNowSingle": "Срок истекает сейчас",
+      "invalidResponse": "Некорректный ответ сервера на запрос сброса",
+      "noResetMessage": "У этой учётной записи нет доступных бонусных сбросов лимитов.",
+      "noResetTitle": "Сброс недоступен",
+      "nothingToResetMessage": "Ни один из доступных для сброса лимитов Codex не исчерпан.",
+      "nothingToResetTitle": "Нечего сбрасывать",
+      "refresh": "Данные об использовании Codex обновлены.",
+      "resetTitle": "Лимиты сброшены"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "другой компьютер",
@@ -271,10 +472,30 @@
     "sections": {
       "tasks": "Задачи"
     },
+    "stats": {
+      "agentTime": "Время агентов",
+      "agentsSpawned": "Запущено агентов",
+      "days": "{{days}} дн.",
+      "heading": "Ваша статистика",
+      "hours": "{{hours}} ч",
+      "minutes": "{{minutes}} мин",
+      "prsCreated": "Создано PR"
+    },
     "tabs": {
       "agents": "Агенты",
       "bots": "Боты",
-      "feed": "Лента"
+      "feed": "Лента",
+      "usage": "Использование"
+    },
+    "usage": {
+      "active": "Активна",
+      "addAccountsOnComputer": "Добавьте учётные записи в разделе «Настройки → Учётные записи» в приложении на компьютере.",
+      "connectDesktop": "Подключите {{desktop}}, чтобы видеть использование учётных записей агентов.",
+      "emptyTitle": "Данных об использовании пока нет",
+      "pairComputer": "Выполните сопряжение с компьютером, чтобы видеть использование учётных записей агентов.",
+      "refresh": "Обновить данные об использовании",
+      "updatedAgo": "Обновлено {{time}} назад",
+      "updatedJustNow": "Обновлено только что"
     }
   },
   "hostScreen": {

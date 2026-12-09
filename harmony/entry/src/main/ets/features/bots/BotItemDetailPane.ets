@@ -5,10 +5,11 @@ import {
   isSnoozedBotItem
 } from '../../application/bot-management-service';
 import { formatShortDateTime } from '../../i18n/harmony-date-format';
-import { t } from '../../i18n/harmony-i18n';
+import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
   BotItemDecision,
   BotItemEntry,
+  BotItemOpenAsk,
   BotItemReply,
   HomeRow
 } from '../../mobile/orca-mobile';
@@ -43,7 +44,9 @@ export struct BotItemDetailPane {
   @Prop detailEvents: BotItemActivityEvent[] = [];
   @Prop detailLoading: boolean = false;
   @Prop decision: BotItemDecision | null = null;
+  @Prop openAsk: BotItemOpenAsk | null = null;
   @Prop askQuestionId: string = '';
+  @Prop canSkipAsk: boolean = false;
   @Prop busy: boolean = false;
   @Prop replyDraft: string = '';
 
@@ -51,22 +54,184 @@ export struct BotItemDetailPane {
   onStepItem: (delta: number) => void = () => {};
   onClose: () => void = () => {};
   onOpenChat: (chatId: string) => void = () => {};
-  onRunAction: (action: string, replyText?: string, questionId?: string) => void = () => {};
+  onRunAction: (action: string, replyText?: string, questionId?: string, skipped?: number[]) => void = () => {};
   onReplyDraftChange: (value: string) => void = () => {};
 
   @State private descriptionExpanded: boolean = false;
   @State private lastUid: string = '';
+  @State private lastAskId: string = '';
+  @State private multiPicks: Record<string, string> = {};
+  @State private multiSkipped: number[] = [];
+  @State private multiReopened: number = -1;
+  @State private multiTick: number = 0;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
 
   aboutToAppear(): void {
     this.lastUid = this.item.uid;
+    this.lastAskId = this.askQuestionId;
   }
 
   private onItemChanged(): void {
-    if (this.item.uid !== this.lastUid) {
+    if (this.item.uid !== this.lastUid || this.askQuestionId !== this.lastAskId) {
       this.lastUid = this.item.uid;
+      this.lastAskId = this.askQuestionId;
       this.descriptionExpanded = false;
+      this.multiPicks = {};
+      this.multiSkipped = [];
+      this.multiReopened = -1;
+      this.multiTick++;
     }
+  }
+
+  private multiAskDecisions(): BotItemDecision[] {
+    if (this.openAsk && this.openAsk.decisions.length > 1) {
+      return this.openAsk.decisions;
+    }
+    if (this.item.question && this.item.question.decisions.length > 1) {
+      return this.item.question.decisions;
+    }
+    return [];
+  }
+
+  private multiAskOpenIndices(): number[] {
+    const decisions = this.multiAskDecisions();
+    if (this.openAsk && this.openAsk.openIndices.length === decisions.length) {
+      return this.openAsk.openIndices;
+    }
+    const indices: number[] = [];
+    for (let i = 0; i < decisions.length; i++) {
+      indices.push(i);
+    }
+    return indices;
+  }
+
+  private isMultiStepPicked(idx: number): boolean {
+    const val = this.multiPicks[String(idx)];
+    return typeof val === 'string' && val.trim().length > 0;
+  }
+
+  private isMultiStepSkipped(idx: number): boolean {
+    return this.multiSkipped.includes(idx) && !this.isMultiStepPicked(idx);
+  }
+
+  private activeMultiStepIndex(): number {
+    const decisions = this.multiAskDecisions();
+    if (this.multiReopened >= 0 && this.multiReopened < decisions.length) {
+      return this.multiReopened;
+    }
+    for (let i = 0; i < decisions.length; i++) {
+      if (!this.isMultiStepPicked(i) && !this.isMultiStepSkipped(i)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private pickMultiStep(idx: number, answer: string): void {
+    systemKits.haptics.impact('selection');
+    const nextPicks: Record<string, string> = {};
+    for (const key of Object.keys(this.multiPicks)) {
+      nextPicks[key] = this.multiPicks[key];
+    }
+    nextPicks[String(idx)] = answer;
+    this.multiPicks = nextPicks;
+    this.multiSkipped = this.multiSkipped.filter((line: number) => line !== idx);
+    if (this.multiReopened === idx) {
+      this.multiReopened = -1;
+    }
+    this.multiTick++;
+  }
+
+  private skipMultiStep(idx: number, skipOn: boolean): void {
+    systemKits.haptics.impact('selection');
+    if (skipOn) {
+      const nextPicks: Record<string, string> = {};
+      for (const key of Object.keys(this.multiPicks)) {
+        if (key !== String(idx)) {
+          nextPicks[key] = this.multiPicks[key];
+        }
+      }
+      this.multiPicks = nextPicks;
+      if (!this.multiSkipped.includes(idx)) {
+        this.multiSkipped = this.multiSkipped.concat(idx);
+      }
+      if (this.multiReopened === idx) {
+        this.multiReopened = -1;
+      }
+    } else {
+      this.multiSkipped = this.multiSkipped.filter((line: number) => line !== idx);
+      this.multiReopened = idx;
+    }
+    this.multiTick++;
+  }
+
+  private multiAskAnsweredCount(): number {
+    const decisions = this.multiAskDecisions();
+    let count = 0;
+    for (let i = 0; i < decisions.length; i++) {
+      if (this.isMultiStepPicked(i)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private multiAskSkippedCount(): number {
+    const decisions = this.multiAskDecisions();
+    let count = 0;
+    for (let i = 0; i < decisions.length; i++) {
+      if (this.isMultiStepSkipped(i)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  private multiAskCounterText(): string {
+    const total = this.multiAskDecisions().length;
+    const answered = this.multiAskAnsweredCount();
+    const skipped = this.multiAskSkippedCount();
+    if (skipped > 0) {
+      const p: I18nParams = { 'count': answered, 'skipped': skipped };
+      return t('bots.harmony.itemDetail.answeredSkippedCount', p);
+    }
+    const p: I18nParams = { 'count': answered, 'total': total };
+    return t('bots.harmony.itemDetail.answeredCount', p);
+  }
+
+  private canSendMultiAsk(): boolean {
+    if (this.busy) {
+      return false;
+    }
+    return this.multiAskAnsweredCount() > 0 || this.multiAskSkippedCount() > 0;
+  }
+
+  private submitMultiAsk(): void {
+    const decisions = this.multiAskDecisions();
+    const openIndices = this.multiAskOpenIndices();
+    const answerLines: string[] = [];
+    const skippedIndices: number[] = [];
+    for (let i = 0; i < decisions.length; i++) {
+      const picked = (this.multiPicks[String(i)] ?? '').trim();
+      if (picked) {
+        const label = decisions[i].question.trim();
+        answerLines.push(label ? `${label}: ${picked}` : picked);
+      } else if (this.multiSkipped.length > 0) {
+        // Any skip closes the ask, so every unanswered line is named in skipped.
+        const openIdx = openIndices[i] ?? i;
+        skippedIndices.push(openIdx);
+      }
+    }
+    const combinedText = answerLines.join('\n');
+    if (!combinedText && skippedIndices.length === 0) {
+      return;
+    }
+    this.onRunAction(
+      'reply',
+      combinedText || t('bots.harmony.itemDetail.skipped'),
+      this.askQuestionId,
+      skippedIndices.length > 0 ? skippedIndices : undefined
+    );
   }
 
   private formatCreatedAt(ts?: number): string {
@@ -79,6 +244,13 @@ export struct BotItemDetailPane {
   private submitReply(): void {
     const trimmed = this.replyDraft.trim();
     if (!trimmed || this.busy) {
+      return;
+    }
+    const multiDecisions = this.multiAskDecisions();
+    const activeIdx = this.activeMultiStepIndex();
+    if (multiDecisions.length > 1 && activeIdx >= 0) {
+      this.pickMultiStep(activeIdx, trimmed);
+      this.onReplyDraftChange('');
       return;
     }
     this.onRunAction('reply', trimmed, this.askQuestionId);
@@ -362,7 +534,188 @@ export struct BotItemDetailPane {
             .alignItems(HorizontalAlign.Start)
           }
 
-          if (!isClosedBotItemStatus(this.item.status) && this.decision !== null) {
+          if (!isClosedBotItemStatus(this.item.status) && this.multiAskDecisions().length > 1) {
+            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+              Column({ space: 10 }) {
+                Row({ space: OrcaSpacing.SM }) {
+                  if (this.activeBot) {
+                    BotAvatarView({
+                      avatarUri: this.activeBot.avatarUri ?? '',
+                      mascot: this.activeBot.mascot ?? '',
+                      avatarColor: this.activeBot.avatarColor ?? '',
+                      avatarText: this.activeBot.avatarText ?? '',
+                      avatarSize: 20
+                    })
+                  }
+                  Row({ space: 5 }) {
+                    Row()
+                      .width(7)
+                      .height(7)
+                      .borderRadius(99)
+                      .backgroundColor($r('app.color.orca_question'))
+                    Text(t('bots.harmony.itemDetail.needsYourDecision'))
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_question_text'))
+                  }
+                  .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                  .borderRadius(OrcaRadius.PILL)
+                  .backgroundColor($r('app.color.orca_accent'))
+                  .alignItems(VerticalAlign.Center)
+                  Blank()
+                  if (this.multiTick >= 0) {
+                    Text(this.multiAskCounterText())
+                      .fontSize($r('app.float.orca_badge_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  }
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+
+                ForEach(this.multiAskDecisions(), (stepDecision: BotItemDecision, stepIdx: number) => {
+                  if (this.isMultiStepPicked(stepIdx) && this.activeMultiStepIndex() !== stepIdx) {
+                    Row({ space: OrcaSpacing.SM }) {
+                      SymbolGlyph($r('sys.symbol.checkmark'))
+                        .fontSize(OrcaIconSize.SM)
+                        .fontColor([$r('app.color.orca_blue')])
+                      Text(`${stepDecision.question}: ${this.multiPicks[String(stepIdx)] ?? ''}`)
+                        .layoutWeight(1)
+                        .fontSize($r('app.float.orca_footnote_size'))
+                        .fontColor($r('app.color.orca_foreground'))
+                        .maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      Text(t('bots.harmony.itemDetail.change'))
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_blue'))
+                        .onClick(() => {
+                          systemKits.haptics.impact('selection');
+                          this.multiReopened = stepIdx;
+                          this.multiTick++;
+                        })
+                    }
+                    .width('100%')
+                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+                    .backgroundColor($r('app.color.orca_chat_panel'))
+                    .borderRadius(OrcaRadius.CONTROL)
+                    .alignItems(VerticalAlign.Center)
+                  } else if (this.isMultiStepSkipped(stepIdx) && this.activeMultiStepIndex() !== stepIdx) {
+                    Row({ space: OrcaSpacing.SM }) {
+                      SymbolGlyph($r('sys.symbol.minus'))
+                        .fontSize(OrcaIconSize.SM)
+                        .fontColor([$r('app.color.orca_muted')])
+                      Text(`${stepDecision.question}: ${t('bots.harmony.itemDetail.skipped')}`)
+                        .layoutWeight(1)
+                        .fontSize($r('app.float.orca_footnote_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                        .maxLines(2)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      Text(t('bots.harmony.itemDetail.change'))
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_blue'))
+                        .onClick(() => this.skipMultiStep(stepIdx, false))
+                    }
+                    .width('100%')
+                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+                    .backgroundColor($r('app.color.orca_chat_panel'))
+                    .borderRadius(OrcaRadius.CONTROL)
+                    .alignItems(VerticalAlign.Center)
+                  } else if (this.activeMultiStepIndex() === stepIdx) {
+                    Column({ space: OrcaSpacing.SM }) {
+                      Row({ space: OrcaSpacing.SM }) {
+                        Text(stepDecision.question)
+                          .layoutWeight(1)
+                          .fontSize($r('app.float.orca_body_size'))
+                          .lineHeight($r('app.float.orca_body_line'))
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor($r('app.color.orca_foreground'))
+                          .copyOption(CopyOptions.LocalDevice)
+                        if (this.canSkipAsk) {
+                          Text(t('bots.harmony.itemDetail.skip'))
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_muted'))
+                            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                            .borderRadius(OrcaRadius.PILL)
+                            .backgroundColor($r('app.color.orca_accent'))
+                            .accessibilityText(t('bots.harmony.itemDetail.skipQuestion'))
+                            .onClick(() => this.skipMultiStep(stepIdx, true))
+                        }
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Center)
+
+                      ForEach(stepDecision.replies, (reply: BotItemReply, idx: number) => {
+                        Row({ space: 10 }) {
+                          Text(String(idx + 1))
+                            .width(22)
+                            .height(22)
+                            .textAlign(TextAlign.Center)
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontWeight(FontWeight.Bold)
+                            .fontColor(
+                              reply.recommended
+                                ? $r('app.color.orca_button_primary_fg')
+                                : $r('app.color.orca_muted')
+                            )
+                            .backgroundColor(
+                              reply.recommended
+                                ? $r('app.color.orca_blue')
+                                : $r('app.color.orca_accent')
+                            )
+                            .borderRadius(OrcaRadius.MARK)
+
+                          Text(reply.label)
+                            .layoutWeight(1)
+                            .fontSize($r('app.float.orca_footnote_size'))
+                            .lineHeight($r('app.float.orca_footnote_line'))
+                            .fontWeight(reply.recommended ? FontWeight.Medium : FontWeight.Normal)
+                            .fontColor($r('app.color.orca_foreground'))
+
+                          if (reply.recommended) {
+                            OrcaStatusPill({
+                              label: t('bots.harmony.itemDetail.recommended'),
+                              tone: 'accent'
+                            })
+                          }
+                        }
+                        .width('100%')
+                        .constraintSize({ minHeight: 46 })
+                        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+                        .borderRadius(OrcaRadius.CONTROL)
+                        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+                        .border({
+                          width: reply.recommended ? 1 : 0.5,
+                          color: reply.recommended ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+                        })
+                        .alignItems(VerticalAlign.Center)
+                        .enabled(!this.busy)
+                        .stateStyles({
+                          normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+                          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                        })
+                        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+                        .onClick(() => this.pickMultiStep(stepIdx, reply.label))
+                      }, (reply: BotItemReply, idx: number) => `${this.item.uid}:m:${stepIdx}:${idx}:${reply.label}`)
+                    }
+                    .width('100%')
+                    .alignItems(HorizontalAlign.Start)
+                  }
+                }, (stepDecision: BotItemDecision, stepIdx: number) => `${this.item.uid}:step:${stepIdx}:${this.multiTick}`)
+
+                OrcaPrimaryButton({
+                  label: t('bots.harmony.itemDetail.send'),
+                  buttonHeight: 42,
+                  isEnabled: this.canSendMultiAsk(),
+                  loading: this.busy,
+                  onTap: () => this.submitMultiAsk()
+                })
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+            }
+          } else if (!isClosedBotItemStatus(this.item.status) && this.decision !== null) {
             OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
               Column({ space: 10 }) {
                 Row({ space: OrcaSpacing.SM }) {

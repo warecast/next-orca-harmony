@@ -74,3 +74,55 @@ export function splitDraftForDictation(
   text: string,
   anchor: MobileDictationAnchor | null
 ): { before: string; after: string }
+
+export type ChatTaskStatus = 'pending' | 'in_progress' | 'completed' | 'skipped' | 'failed'
+
+export type NormalizedChatTask = {
+  content: string
+  label: string
+  status: ChatTaskStatus
+  activeForm?: string
+}
+
+export type NormalizedChatTaskList = {
+  tasks: NormalizedChatTask[]
+  completedCount: number
+  explanation?: string
+  planId?: string
+}
+
+export function normalizeChatTaskList(
+  name: string,
+  input: object | string | undefined
+): NormalizedChatTaskList | null
+
+export function isChatTaskListControlFrame(message: object): boolean
+
+export type ChatStreamingRowSummary = {
+  role: string
+  text: string
+  pending?: boolean
+  hasTools?: boolean
+}
+
+export function deriveChatStreamingPreview(
+  rows: readonly ChatStreamingRowSummary[],
+  previewText: string,
+  working: boolean,
+  previewIsToolOutput: boolean
+): string
+
+export type ResolvedMarkdownFileLink = {
+  relativePath: string
+  line: number
+  column: number
+  isMarkdown: boolean
+}
+
+export function isMarkdownFilePath(filePath: string): boolean
+
+export function resolveMarkdownFileLinkTarget(
+  rawUrl: string,
+  currentRelativePath: string,
+  fromChatAttachment: boolean
+): ResolvedMarkdownFileLink | null

@@ -10,7 +10,6 @@ import {
 import {
   agentStatusGroup,
   asTopLevel,
-  byStatusThenRecent,
   everyRow,
   hostAgents,
   type AgentActivityChange,
@@ -194,6 +193,23 @@ export function agentSections(
   })
 }
 
+function activeFeedRowPriority(row: AgentListRow): number {
+  if (row.stale || row.offline) {
+    return 3
+  }
+  const group = agentStatusGroup(row.dotState)
+  if (group === 'needs-you') {
+    return 0
+  }
+  if (row.unread === true) {
+    return 1
+  }
+  if (group === 'working') {
+    return 2
+  }
+  return 3
+}
+
 export function activeFeedRows(
   catalogs: AdapterFeedCatalog[],
   pendingActivity?: PendingActivityInput
@@ -216,7 +232,7 @@ export function activeFeedRows(
       return group === 'needs-you' || group === 'working' || row.unread === true
     })
     .map(asTopLevel)
-    .sort(byStatusThenRecent)
+    .sort((a, b) => activeFeedRowPriority(a) - activeFeedRowPriority(b) || b.timeAt - a.timeAt)
   return rows.map((row) =>
     mapAgentRow(row, agentStatusGroup(row.dotState), undefined, hostNames, now)
   )

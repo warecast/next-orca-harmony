@@ -12,7 +12,10 @@
       "parentDirectory": "Parent directory",
       "filterPlaceholder": "Filter files in directory",
       "emptyTitle": "No files found",
-      "emptySubtitle": "Pull to refresh or clear filter"
+      "emptySubtitle": "Pull to refresh or clear filter",
+      "previewMode": "Preview",
+      "sourceMode": "Source",
+      "unableToOpenFile": "Unable to open file"
     }
   },
   "sourceControl": {

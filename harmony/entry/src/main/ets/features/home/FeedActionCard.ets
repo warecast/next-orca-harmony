@@ -1,4 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { sanitizeActivityDetail } from '../../application/activity-ranking';
 import {
   FeedItemModel,
   FEED_BOT_SNOOZE_OPTION_ID
@@ -179,18 +180,31 @@ export struct FeedActionCard {
     return this.isNeedsYou() ? 'waiting' : 'working';
   }
 
+  private visibleDetailText(): string {
+    const pillLabel = this.showStatusPill() ? this.statusPillLabel() : '';
+    return sanitizeActivityDetail(
+      this.item.detail,
+      pillLabel,
+      this.item.category === 'running'
+    );
+  }
+
   private secondaryPromptText(): string {
     const s = this.strip();
     if (!s) {
       return '';
     }
-    const p = s.promptText.trim();
-    const d = this.item.detail.trim();
+    const p = sanitizeActivityDetail(
+      s.promptText,
+      this.showStatusPill() ? this.statusPillLabel() : '',
+      this.item.category === 'running'
+    );
+    const d = this.visibleDetailText();
     if (!p) {
       return '';
     }
     if (!d || (p !== d && !d.includes(p))) {
-      return s.promptText;
+      return p;
     }
     return '';
   }
@@ -287,8 +301,9 @@ export struct FeedActionCard {
     if (this.item.subtitle) {
       parts.push(this.item.subtitle);
     }
-    if (this.item.detail) {
-      parts.push(this.item.detail);
+    const detail = this.visibleDetailText();
+    if (detail) {
+      parts.push(detail);
     }
     if (this.item.age) {
       parts.push(this.item.age);
@@ -746,13 +761,14 @@ export struct FeedActionCard {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        if (this.item.detail.trim().length > 0) {
-          Text(this.item.detail)
+        if (this.visibleDetailText().length > 0) {
+          Text(this.visibleDetailText())
             .fontSize($r('app.float.orca_rowsubtitle_size'))
             .lineHeight($r('app.float.orca_rowsubtitle_line'))
             .fontColor($r('app.color.orca_muted'))
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ top: OrcaSpacing.XXS })
             .width('100%')
         }
 
@@ -764,6 +780,7 @@ export struct FeedActionCard {
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .margin({ top: this.visibleDetailText().length > 0 ? OrcaSpacing.XS : OrcaSpacing.XXS })
             .width('100%')
         }
       }

@@ -247,6 +247,30 @@
     {
       "name": "orca_shadow_fab",
       "value": "#66000000"
+    },
+    {
+      "name": "orca_answer_card_surface",
+      "value": "#2E2E2E"
+    },
+    {
+      "name": "orca_answer_card_border",
+      "value": "#4D4D4D"
+    },
+    {
+      "name": "orca_answer_card_inset",
+      "value": "#1F1F1F"
+    },
+    {
+      "name": "orca_answer_card_row",
+      "value": "#3C3C3C"
+    },
+    {
+      "name": "orca_answer_card_text_secondary",
+      "value": "#CDCDCD"
+    },
+    {
+      "name": "orca_answer_card_destructive_text",
+      "value": "#FF8080"
     }
   ]
 }

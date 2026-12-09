@@ -1,4 +1,9 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import {
+  activityRowPriority,
+  isWorkingActivityRow,
+  sanitizeActivityDetail
+} from '../../application/activity-ranking';
 import { t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
@@ -158,20 +163,26 @@ export struct AgentsTabView {
   }
 
   private agentRowPriority(row: HomeRow): number {
-    if ((row.needsYou ?? 0) > 0 && !row.offline) {
-      return 0;
+    return activityRowPriority(row, false);
+  }
+
+  private visibleAgentStateWord(row: HomeRow): string {
+    const word = (row.stateWord ?? '').trim();
+    if (!word) {
+      return '';
     }
-    const st = (row.state || '').toLowerCase();
-    if (st === 'working' || st === 'monitoring' || st === 'running' || st === 'streaming') {
-      return 1;
+    if (!row.offline && isWorkingActivityRow(row, false)) {
+      return sanitizeActivityDetail(word, '', true);
     }
-    if (row.unread && !row.offline) {
-      return 2;
-    }
-    if (!row.offline) {
-      return 3;
-    }
-    return 4;
+    return word;
+  }
+
+  private visibleAgentDetail(row: HomeRow): string {
+    const isRunningPillVisible = !row.offline &&
+      (row.needsYou ?? 0) <= 0 &&
+      isWorkingActivityRow(row, false);
+    const pillLabel = isRunningPillVisible ? (row.stateWord || t('common.status.working')) : '';
+    return sanitizeActivityDetail(row.detail, pillLabel, isRunningPillVisible);
   }
 
   private groupedAgentBuckets(): AgentGroupBucket[] {
@@ -401,19 +412,19 @@ export struct AgentsTabView {
           .constraintSize({ minHeight: (row.unread && row.hostId && !row.offline) ? 32 : 22 })
           .alignItems(VerticalAlign.Center)
 
-          if (row.stateWord || row.detail) {
+          if (this.visibleAgentStateWord(row) || this.visibleAgentDetail(row)) {
             Text() {
-              if (row.stateWord) {
-                Span(row.stateWord)
+              if (this.visibleAgentStateWord(row)) {
+                Span(this.visibleAgentStateWord(row))
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.stateWordColor(row))
-                if (row.detail) {
+                if (this.visibleAgentDetail(row)) {
                   Span(' · ')
                     .fontColor($r('app.color.orca_muted'))
                 }
               }
-              if (row.detail) {
-                Span(this.store.maskText(row.detail))
+              if (this.visibleAgentDetail(row)) {
+                Span(this.store.maskText(this.visibleAgentDetail(row)))
                   .fontColor($r('app.color.orca_muted'))
               }
             }

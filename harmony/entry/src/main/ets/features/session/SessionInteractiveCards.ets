@@ -61,35 +61,41 @@ export struct InlineApprovalCardsView {
                   .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
-                  .fontColor($r('app.color.orca_muted'))
+                  .fontColor($r('app.color.orca_answer_card_text_secondary'))
                   .copyOption(CopyOptions.LocalDevice)
               }
-              .constraintSize({ maxHeight: 120 })
+              .constraintSize({ maxHeight: 140 })
               .width('100%')
-              .padding(10)
-              .backgroundColor($r('app.color.orca_chat_panel'))
-              .borderRadius(OrcaRadius.SURFACE)
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .backgroundColor($r('app.color.orca_answer_card_inset'))
+              .borderRadius(OrcaRadius.CONTROL)
             }
 
-            Row({ space: OrcaSpacing.SM }) {
-              ForEach(card.options, (choice: ApprovalChoice) => {
-                Button(choice.label, { type: ButtonType.Capsule })
-                  .layoutWeight(1)
-                  .height(40)
+            Column({ space: OrcaSpacing.XSM }) {
+              ForEach(card.options, (choice: ApprovalChoice, idx: number) => {
+                Button(choice.label, { type: ButtonType.Normal })
+                  .width('100%')
+                  .constraintSize({ minHeight: 42 })
+                  .borderRadius(OrcaRadius.CONTROL)
                   .fontSize($r('app.float.orca_buttoncompact_size'))
-                  .fontWeight(FontWeight.Medium)
+                  .fontWeight(choice.send !== 'deny' && idx === 0 ? FontWeight.Bold : FontWeight.Medium)
                   .backgroundColor(
-                    choice.send === 'deny' ? $r('app.color.orca_button_secondary_bg') : $r('app.color.orca_button_primary_bg')
+                    choice.send !== 'deny' && idx === 0
+                      ? $r('app.color.orca_primary')
+                      : $r('app.color.orca_answer_card_row')
                   )
-                  .fontColor(choice.send === 'deny' ? $r('app.color.orca_destructive') : $r('app.color.orca_button_primary_fg'))
+                  .fontColor(
+                    choice.send === 'deny'
+                      ? $r('app.color.orca_answer_card_destructive_text')
+                      : (idx === 0 ? $r('app.color.orca_primary_foreground') : $r('app.color.orca_foreground'))
+                  )
                   .enabled(!this.sending && (!!card.dispatch || this.chatFence >= 0))
                   .stateEffect(false)
                   .stateStyles({
                     normal: { .opacity(1) },
                     pressed: { .opacity(0.84) }
                   })
-                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
                   .onClick(() => {
                     systemKits.haptics.impact('light');
                     this.onAnswer(card, choice);
@@ -97,11 +103,12 @@ export struct InlineApprovalCardsView {
               }, (choice: ApprovalChoice) => choice.send + choice.label)
             }
             .width('100%')
+            .margin({ top: OrcaSpacing.XS })
           }
           .width('100%')
           .padding(14)
-          .backgroundColor($r('app.color.orca_composer_surface'))
-          .border({ width: 1, color: $r('app.color.orca_floating_border') })
+          .backgroundColor($r('app.color.orca_answer_card_surface'))
+          .border({ width: 1, color: $r('app.color.orca_answer_card_border') })
           .borderRadius(OrcaRadius.CARD)
           .shadow(OrcaShadow.FLOATING)
           .alignItems(HorizontalAlign.Start)
@@ -113,7 +120,7 @@ export struct InlineApprovalCardsView {
       .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
     }
     .align(Alignment.Top)
-    .constraintSize({ maxHeight: '42%' })
+    .constraintSize({ maxHeight: '60%' })
     .width('100%')
     .edgeEffect(EdgeEffect.Spring)
   }
@@ -130,11 +137,43 @@ export struct InlineQuestionCardsView {
 
   @State private questionSelections: Record<string, string[]> = {};
   @State private questionCustomInputs: Record<string, string> = {};
+  @State private skippedFieldKeys: string[] = [];
   @State private questionStateTick: number = 0;
   @State private submittingQuestionId: string = '';
 
   private questionFieldKey(cardItemId: string, fieldId: string): string {
     return `${cardItemId}:${fieldId}`;
+  }
+
+  private isFieldSkipped(cardItemId: string, fieldId: string): boolean {
+    return this.skippedFieldKeys.includes(this.questionFieldKey(cardItemId, fieldId));
+  }
+
+  private setFieldSkipped(cardItemId: string, fieldId: string, skipped: boolean): void {
+    systemKits.haptics.impact('selection');
+    const key = this.questionFieldKey(cardItemId, fieldId);
+    if (skipped) {
+      if (!this.skippedFieldKeys.includes(key)) {
+        this.skippedFieldKeys = this.skippedFieldKeys.concat(key);
+      }
+      const nextSelections: Record<string, string[]> = {};
+      for (const k of Object.keys(this.questionSelections)) {
+        if (k !== key) {
+          nextSelections[k] = this.questionSelections[k];
+        }
+      }
+      this.questionSelections = nextSelections;
+      const nextInputs: Record<string, string> = {};
+      for (const k of Object.keys(this.questionCustomInputs)) {
+        if (k !== key) {
+          nextInputs[k] = this.questionCustomInputs[k];
+        }
+      }
+      this.questionCustomInputs = nextInputs;
+    } else {
+      this.skippedFieldKeys = this.skippedFieldKeys.filter((item: string) => item !== key);
+    }
+    this.questionStateTick++;
   }
 
   private isQuestionOptionSelected(cardItemId: string, fieldId: string, optionId: string): boolean {
@@ -165,6 +204,9 @@ export struct InlineQuestionCardsView {
     }
     nextMap[key] = nextList;
     this.questionSelections = nextMap;
+    if (nextList.length > 0 && this.skippedFieldKeys.includes(key)) {
+      this.skippedFieldKeys = this.skippedFieldKeys.filter((item: string) => item !== key);
+    }
     this.questionStateTick++;
   }
 
@@ -178,6 +220,9 @@ export struct InlineQuestionCardsView {
     }
     nextMap[key] = value;
     this.questionCustomInputs = nextMap;
+    if (value.trim().length > 0 && this.skippedFieldKeys.includes(key)) {
+      this.skippedFieldKeys = this.skippedFieldKeys.filter((item: string) => item !== key);
+    }
     this.questionStateTick++;
   }
 
@@ -185,15 +230,19 @@ export struct InlineQuestionCardsView {
     if (this.submittingQuestionId === card.itemId || this.sending || this.chatFence < 0) {
       return false;
     }
+    let answeredCount = 0;
     for (const field of card.questions) {
       const key = this.questionFieldKey(card.itemId, field.id);
       const selected = this.questionSelections[key] ?? [];
       const custom = (this.questionCustomInputs[key] ?? '').trim();
-      if (selected.length === 0 && !custom && !field.skippable) {
+      const skipped = this.skippedFieldKeys.includes(key) && field.skippable;
+      if (selected.length > 0 || custom.length > 0) {
+        answeredCount++;
+      } else if (!field.skippable && !skipped) {
         return false;
       }
     }
-    return card.questions.length > 0;
+    return card.questions.length > 0 && answeredCount > 0;
   }
 
   private async submitQuestionCard(card: QuestionCard): Promise<void> {
@@ -257,77 +306,117 @@ export struct InlineQuestionCardsView {
             .alignItems(VerticalAlign.Center)
 
             ForEach(card.questions, (field: QuestionField) => {
-              Column({ space: OrcaSpacing.SM }) {
-                if (card.questions.length > 1 || (field.question && field.question !== card.question)) {
-                  Text(field.question)
-                    .width('100%')
-                    .fontSize($r('app.float.orca_rowsubtitle_size'))
+              if (card.questions.length > 1 && field.skippable && this.isFieldSkipped(card.itemId, field.id)) {
+                Row({ space: OrcaSpacing.SM }) {
+                  SymbolGlyph($r('sys.symbol.minus'))
+                    .fontSize(OrcaIconSize.SM)
+                    .fontColor([$r('app.color.orca_muted')])
+                  Text(`${field.header || field.question}: ${t('session.screen.skipped')}`)
+                    .layoutWeight(1)
+                    .fontSize($r('app.float.orca_footnote_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  Text(t('session.screen.change'))
+                    .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_foreground'))
-                }
-                Flex({
-                  wrap: FlexWrap.Wrap,
-                  space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) }
-                }) {
-                  ForEach(field.options, (option: QuestionOption) => {
-                    Button({ type: ButtonType.Capsule }) {
-                      Row({ space: 5 }) {
-                        if (this.isQuestionOptionSelected(card.itemId, field.id, option.id)) {
-                          SymbolGlyph($r('sys.symbol.checkmark'))
-                            .fontSize(OrcaIconSize.SM)
-                            .fontColor([$r('app.color.orca_button_primary_fg')])
-                        }
-                        Text(option.label + (option.recommended ? t('session.screen.recommendedSuffix') : ''))
-                          .fontSize($r('app.float.orca_buttoncompact_size'))
-                          .fontWeight(
-                            this.isQuestionOptionSelected(card.itemId, field.id, option.id)
-                              ? FontWeight.Bold
-                              : FontWeight.Medium
-                          )
-                          .fontColor(
-                            this.isQuestionOptionSelected(card.itemId, field.id, option.id)
-                              ? $r('app.color.orca_button_primary_fg')
-                              : $r('app.color.orca_foreground')
-                          )
-                      }
-                      .alignItems(VerticalAlign.Center)
-                    }
-                    .height(38)
-                    .padding({ left: 14, right: 14 })
-                    .backgroundColor(
-                      this.isQuestionOptionSelected(card.itemId, field.id, option.id)
-                        ? $r('app.color.orca_button_primary_bg')
-                        : $r('app.color.orca_composer_control')
-                    )
-                    .border({
-                      width: option.recommended && !this.isQuestionOptionSelected(card.itemId, field.id, option.id) ? 1 : 0.5,
-                      color: option.recommended || this.isQuestionOptionSelected(card.itemId, field.id, option.id)
-                        ? $r('app.color.orca_blue')
-                        : $r('app.color.orca_composer_border')
-                    })
-                    .stateEffect(false)
-                    .stateStyles({
-                      normal: { .opacity(1) },
-                      pressed: { .opacity(0.84) }
-                    })
-                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-                    .onClick(() => this.toggleQuestionOption(card, field, option))
-                  }, (option: QuestionOption) => `${field.id}:${option.id}:${this.questionStateTick}`)
+                    .fontColor($r('app.color.orca_blue'))
+                    .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                    .onClick(() => this.setFieldSkipped(card.itemId, field.id, false))
                 }
                 .width('100%')
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+                .backgroundColor($r('app.color.orca_chat_panel'))
+                .borderRadius(OrcaRadius.CONTROL)
+                .alignItems(VerticalAlign.Center)
+              } else {
+                Column({ space: OrcaSpacing.SM }) {
+                  if (card.questions.length > 1 || (field.question && field.question !== card.question)) {
+                    Row({ space: OrcaSpacing.SM }) {
+                      Text(field.question)
+                        .layoutWeight(1)
+                        .fontSize($r('app.float.orca_rowsubtitle_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_foreground'))
+                      if (card.questions.length > 1 && field.skippable) {
+                        Text(t('session.screen.skip'))
+                          .fontSize($r('app.float.orca_meta_size'))
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor($r('app.color.orca_muted'))
+                          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                          .borderRadius(OrcaRadius.PILL)
+                          .backgroundColor($r('app.color.orca_composer_control'))
+                          .accessibilityText(t('session.screen.skipQuestion'))
+                          .onClick(() => this.setFieldSkipped(card.itemId, field.id, true))
+                      }
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }
+                  Flex({
+                    wrap: FlexWrap.Wrap,
+                    space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) }
+                  }) {
+                    ForEach(field.options, (option: QuestionOption) => {
+                      Button({ type: ButtonType.Capsule }) {
+                        Row({ space: 5 }) {
+                          if (this.isQuestionOptionSelected(card.itemId, field.id, option.id)) {
+                            SymbolGlyph($r('sys.symbol.checkmark'))
+                              .fontSize(OrcaIconSize.SM)
+                              .fontColor([$r('app.color.orca_button_primary_fg')])
+                          }
+                          Text(option.label + (option.recommended ? t('session.screen.recommendedSuffix') : ''))
+                            .fontSize($r('app.float.orca_buttoncompact_size'))
+                            .fontWeight(
+                              this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                                ? FontWeight.Bold
+                                : FontWeight.Medium
+                            )
+                            .fontColor(
+                              this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                                ? $r('app.color.orca_button_primary_fg')
+                                : $r('app.color.orca_foreground')
+                            )
+                        }
+                        .alignItems(VerticalAlign.Center)
+                      }
+                      .height(38)
+                      .padding({ left: 14, right: 14 })
+                      .backgroundColor(
+                        this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                          ? $r('app.color.orca_button_primary_bg')
+                          : $r('app.color.orca_composer_control')
+                      )
+                      .border({
+                        width: option.recommended && !this.isQuestionOptionSelected(card.itemId, field.id, option.id) ? 1 : 0.5,
+                        color: option.recommended || this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                          ? $r('app.color.orca_blue')
+                          : $r('app.color.orca_composer_border')
+                      })
+                      .stateEffect(false)
+                      .stateStyles({
+                        normal: { .opacity(1) },
+                        pressed: { .opacity(0.84) }
+                      })
+                      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+                      .onClick(() => this.toggleQuestionOption(card, field, option))
+                    }, (option: QuestionOption) => `${field.id}:${option.id}:${this.questionStateTick}`)
+                  }
+                  .width('100%')
 
-                if (field.freeTextSupported || field.options.length === 0) {
-                  OrcaTextField({
-                    value: this.questionCustomInputs[this.questionFieldKey(card.itemId, field.id)] ?? '',
-                    placeholder: field.placeholder || t('session.screen.customAnswerPlaceholder'),
-                    fieldHeight: 44,
-                    fieldRadius: OrcaRadius.SURFACE,
-                    onChange: (val: string) => this.updateQuestionCustomInput(card.itemId, field.id, val)
-                  })
+                  if (field.freeTextSupported || field.options.length === 0) {
+                    OrcaTextField({
+                      value: this.questionCustomInputs[this.questionFieldKey(card.itemId, field.id)] ?? '',
+                      placeholder: field.placeholder || t('session.screen.customAnswerPlaceholder'),
+                      fieldHeight: 44,
+                      fieldRadius: OrcaRadius.SURFACE,
+                      onChange: (val: string) => this.updateQuestionCustomInput(card.itemId, field.id, val)
+                    })
+                  }
                 }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
               }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
             }, (field: QuestionField) => `${card.itemId}:${field.id}:${this.questionStateTick}`)
 
             OrcaPrimaryButton({
@@ -357,7 +446,7 @@ export struct InlineQuestionCardsView {
       .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
     }
     .align(Alignment.Top)
-    .constraintSize({ maxHeight: '46%' })
+    .constraintSize({ maxHeight: '60%' })
     .width('100%')
     .edgeEffect(EdgeEffect.Spring)
   }

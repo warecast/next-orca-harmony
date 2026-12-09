@@ -307,7 +307,7 @@ export class CatalogStore {
 
   isSidebarVisibleTab(tabIndex?: number): boolean {
     const idx = tabIndex !== undefined ? tabIndex : this.activeTab;
-    return idx === 1 || idx === 2 || idx === 3;
+    return idx === 1 || idx === 2;
   }
 
   toggleDeviceSidebar(): void {
@@ -772,13 +772,7 @@ export class CatalogStore {
       this.bridge.notify();
       return;
     }
-    if (this.activeTab === 3) {
-      this.refreshWorkspacesTab();
-      this.catalogLoading = false;
-      this.bridge.notify();
-      return;
-    }
-    if (this.activeTab === 4) {
+    if (this.activeTab === 3 || this.activeTab === 4) {
       this.catalogLoading = false;
       this.bridge.notify();
       return;

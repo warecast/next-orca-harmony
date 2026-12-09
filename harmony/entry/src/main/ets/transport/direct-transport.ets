@@ -266,6 +266,10 @@ export class DirectTransport implements PhysicalTransport {
     this.watchdog.probeNow(decisiveTimeoutMs, missedLimit);
   }
 
+  probeAfterBackground(decisiveTimeoutMs?: number, missedLimit?: number): void {
+    this.watchdog.probeAfterBackground(decisiveTimeoutMs, missedLimit);
+  }
+
   setReleaseHook(release: (() => void) | null): void {
     this.releaseHook = release;
   }

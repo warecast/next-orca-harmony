@@ -1,4 +1,5 @@
 import { notificationManager } from '@kit.NotificationKit';
+import { compareActivityRows } from '../application/activity-ranking';
 import { SessionTab, Workspace } from '../application/agent-catalog-service';
 import {
   buildFeedItems,
@@ -197,19 +198,7 @@ export class FeedStore {
         }
       }
     }
-    merged.sort((a: HomeRow, b: HomeRow) => {
-      const aNeeds = (a.needsYou ?? 0) > 0 ? 1 : 0;
-      const bNeeds = (b.needsYou ?? 0) > 0 ? 1 : 0;
-      if (bNeeds !== aNeeds) {
-        return bNeeds - aNeeds;
-      }
-      const aAt = a.activityAt ?? 0;
-      const bAt = b.activityAt ?? 0;
-      if (bAt !== aAt) {
-        return bAt - aAt;
-      }
-      return a.title.localeCompare(b.title);
-    });
+    merged.sort((a: HomeRow, b: HomeRow) => compareActivityRows(a, b, true));
     this.feedBots = merged;
     this.recomputeBadgeCounts();
     this.rebuildFeedItems();

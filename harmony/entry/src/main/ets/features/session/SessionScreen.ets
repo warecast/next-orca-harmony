@@ -21,16 +21,22 @@ import {
   setTerminalDisplayModeOnClient,
   setWorkerTerminalKeepOpenOnClient
 } from '../../application/session-options-service';
+import { readWorkspaceFilePreview } from '../../application/workspace-tools-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
   BotChatEntry,
   chatAgents,
+  ChatStreamingRowSummary,
+  deriveChatStreamingPreview,
   HomeRow,
   insertDictationText,
+  isMarkdownFilePath,
   MobileDictationAnchor,
   QuestionAnswer,
   QuestionCard,
+  ResolvedMarkdownFileLink,
+  resolveMarkdownFileLinkTarget,
   selectBulkCloseTabs,
   SmartKey,
   smartKeyDelay,
@@ -44,16 +50,20 @@ import { BasicDataSource } from '../../state/DataSource';
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
 import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/OrcaMotion';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
+import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import { normalizeOrcaLiveState, OrcaLiveState, OrcaStreamingBanner } from '../../ui/OrcaStatusIndicator';
 import {
   contentMaxWidth,
   OrcaIconSize,
+  OrcaRadius,
   OrcaShadow,
   OrcaSpacing,
   OrcaTouch,
-  OrcaTypography
+  OrcaTypography,
+  safeBottomInset
 } from '../../ui/OrcaTheme';
+import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
 import { QuickSlashCommand, RichComposer } from '../composer/RichComposer';
 import { TerminalPane } from '../terminal/TerminalPane';
@@ -120,8 +130,15 @@ export struct SessionScreen {
   @State private panelIndex: number = 0;
   @State private screenWidthVp: number = 390;
   @State private creatingTerminal: boolean = false;
-  private lastSessionKey: string = '';
+  @State private lastSessionKey: string = '';
   @State private activeQuestions: QuestionCard[] = [];
+  @State private filePreviewOpen: boolean = false;
+  @State private filePreviewName: string = '';
+  @State private filePreviewPath: string = '';
+  @State private filePreviewContent: string = '';
+  @State private filePreviewLoading: boolean = false;
+  @State private filePreviewAsSource: boolean = false;
+  @State private filePreviewFromAttachment: boolean = false;
 
   private subscriberId: string = '';
   private phoneCols: number = 80;
@@ -236,9 +253,20 @@ export struct SessionScreen {
       if (
         aTools[i].state !== bTools[i].state ||
         aTools[i].output.length !== bTools[i].output.length ||
-        aTools[i].summary !== bTools[i].summary
+        aTools[i].summary !== bTools[i].summary ||
+        aTools[i].taskList?.completedCount !== bTools[i].taskList?.completedCount ||
+        aTools[i].taskList?.tasks.length !== bTools[i].taskList?.tasks.length
       ) {
         return false;
+      }
+      const aTasks = aTools[i].taskList?.tasks;
+      const bTasks = bTools[i].taskList?.tasks;
+      if (aTasks && bTasks) {
+        for (let tIdx = 0; tIdx < aTasks.length; tIdx++) {
+          if (aTasks[tIdx].status !== bTasks[tIdx].status || aTasks[tIdx].label !== bTasks[tIdx].label) {
+            return false;
+          }
+        }
       }
     }
     const aSubs = a.subagents ?? [];
@@ -307,12 +335,62 @@ export struct SessionScreen {
     return normalizeOrcaLiveState(botState || sessionState);
   }
 
+  private activeStreamingPreview(): string {
+    const raw = this.store.currentSession?.raw;
+    if (!raw) {
+      return '';
+    }
+    const statusObj = raw['status'] as Record<string, Object> | undefined;
+    const rawPreview = raw['lastAssistantMessage'] ?? statusObj?.['lastAssistantMessage'];
+    const previewText = typeof rawPreview === 'string' ? (rawPreview as string) : '';
+    if (!previewText.trim()) {
+      return '';
+    }
+    const rawIsTool = raw['lastAssistantMessageIsToolOutput'] ?? statusObj?.['lastAssistantMessageIsToolOutput'];
+    const previewIsToolOutput = rawIsTool === true;
+    const summaries: ChatStreamingRowSummary[] = [];
+    for (let i = 0; i < this.store.chat.length; i++) {
+      const r = this.store.chat[i];
+      summaries.push({
+        role: r.role,
+        text: r.text,
+        pending: r.pending,
+        hasTools: Boolean(r.tools && r.tools.length > 0)
+      });
+    }
+    return deriveChatStreamingPreview(
+      summaries,
+      previewText,
+      this.activeLiveState() === 'working',
+      previewIsToolOutput
+    );
+  }
+
+  private hasLiveStepActivity(): boolean {
+    if (this.runningToolName() || this.runningSubagentLabel()) {
+      return true;
+    }
+    const state = this.activeLiveState();
+    if (state === 'monitoring') {
+      return true;
+    }
+    const lastRow = this.store.chat.length > 0 ? this.store.chat[this.store.chat.length - 1] : null;
+    if (lastRow && lastRow.role === 'reasoning') {
+      return true;
+    }
+    return this.activeStreamingPreview().length > 0;
+  }
+
   private isStreamingBannerVisible(): boolean {
     if (this.store.sessionOpening) {
       return false;
     }
     const state = this.activeLiveState();
-    return state === 'working' || state === 'monitoring';
+    if (state !== 'working' && state !== 'monitoring') {
+      return false;
+    }
+    // Avoid repeating a bare "Working…" / "Responding…" banner when no real step or unarrived preview is active.
+    return this.hasLiveStepActivity();
   }
 
   private streamingBannerLabel(): string {
@@ -334,7 +412,7 @@ export struct SessionScreen {
   }
 
   private streamingBannerDetail(): string {
-    return this.runningToolName() || this.runningSubagentLabel();
+    return this.runningToolName() || this.runningSubagentLabel() || this.activeStreamingPreview();
   }
 
   private syncChatSource(): void {
@@ -1418,6 +1496,167 @@ export struct SessionScreen {
     })
   }
 
+  private resolveSessionWorktreeSelector(): string {
+    const bot = this.resolvedActiveBot();
+    let raw = this.store.selectedWorkspace || bot?.workspace || '';
+    if (raw.startsWith('bot:')) {
+      raw = bot?.workspace || '';
+    }
+    if (!raw) {
+      return '';
+    }
+    return raw.startsWith('id:') ? raw : `id:${raw}`;
+  }
+
+  private async openWorkspaceFilePreview(target: ResolvedMarkdownFileLink, fromChatAttachment: boolean): Promise<void> {
+    const hostId = this.store.currentHost?.id ?? '';
+    const selector = this.resolveSessionWorktreeSelector();
+    if (!hostId || !selector || !this.store.service) {
+      this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+      return;
+    }
+    const parts = target.relativePath.split('/');
+    this.filePreviewName = parts[parts.length - 1] || target.relativePath;
+    this.filePreviewPath = target.relativePath;
+    this.filePreviewFromAttachment = fromChatAttachment;
+    this.filePreviewAsSource = false;
+    this.filePreviewContent = '';
+    this.filePreviewLoading = true;
+    this.filePreviewOpen = true;
+    try {
+      const content = await readWorkspaceFilePreview(
+        this.store.service.client(hostId),
+        selector,
+        target.relativePath
+      );
+      this.filePreviewContent = content || t('files.harmony.emptyOrBinary');
+    } catch (err) {
+      const msg = (err as Error).message || t('files.harmony.unableToOpenFile');
+      this.filePreviewOpen = false;
+      this.store.setBanner(msg, true);
+    } finally {
+      this.filePreviewLoading = false;
+    }
+  }
+
+  private handleChatOpenLink(url: string, fromPreviewSheet: boolean = false): void {
+    const target = resolveMarkdownFileLinkTarget(
+      url,
+      fromPreviewSheet ? this.filePreviewPath : '',
+      fromPreviewSheet ? this.filePreviewFromAttachment : true
+    );
+    if (target) {
+      void this.openWorkspaceFilePreview(target, false);
+      return;
+    }
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      this.onOpenBrowser(url);
+      return;
+    }
+    this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+  }
+
+  @Builder
+  private chatFilePreviewSheetBuilder() {
+    Column({ space: OrcaSpacing.MD }) {
+      OrcaSheetHeader({
+        title: this.filePreviewName,
+        cancelLabel: t('common.close'),
+        actionLabel: this.store.kits && this.filePreviewContent ? t('common.copy') : '',
+        actionEnabled: !this.filePreviewLoading && this.filePreviewContent.length > 0,
+        onCancel: () => {
+          this.filePreviewOpen = false;
+        },
+        onAction: () => {
+          void this.store.kits?.pasteboard.copyText(this.filePreviewContent);
+          this.store.setBanner(t('files.harmony.copiedContent'), false);
+        }
+      })
+
+      if (!this.filePreviewLoading && isMarkdownFilePath(this.filePreviewPath)) {
+        Row({ space: OrcaSpacing.SM }) {
+          Row({ space: OrcaSpacing.XXS }) {
+            Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
+              .height(30)
+              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(!this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
+              .backgroundColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+              .fontColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.filePreviewAsSource = false;
+              })
+            Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
+              .height(30)
+              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
+              .backgroundColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+              .fontColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.filePreviewAsSource = true;
+              })
+          }
+          .padding(2)
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor($r('app.color.orca_composer_control'))
+          Blank()
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+      }
+
+      if (this.filePreviewLoading) {
+        Column() {
+          OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+      } else {
+        Scroll() {
+          if (isMarkdownFilePath(this.filePreviewPath) && !this.filePreviewAsSource) {
+            MarkdownMessageView({
+              content: this.filePreviewContent,
+              isDark: this.isDarkTheme(),
+              fontSize: 15,
+              role: 'assistant',
+              showBubble: false,
+              onCopyCode: (code: string) => {
+                void this.store.kits?.pasteboard.copyText(code);
+                this.store.setBanner(t('files.harmony.copiedContent'), false);
+              },
+              onOpenLink: (url: string) => this.handleChatOpenLink(url, true)
+            })
+          } else {
+            Text(this.filePreviewContent)
+              .fontSize($r('app.float.orca_codedense_size'))
+              .lineHeight($r('app.float.orca_codedense_line'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_foreground'))
+              .width('100%')
+              .copyOption(CopyOptions.LocalDevice)
+          }
+        }
+        .align(Alignment.TopStart)
+        .layoutWeight(1)
+        .width('100%')
+        .padding(OrcaSpacing.MD)
+        .margin({
+          left: OrcaSpacing.LG,
+          right: OrcaSpacing.LG,
+          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+        })
+        .backgroundColor($r('app.color.orca_chat_panel'))
+        .borderRadius(OrcaRadius.SURFACE)
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+      }
+    }
+    .width('100%')
+    .height('100%')
+  }
+
   @Builder
   private leaveDraftSheetBuilder() {
     LeaveDraftSheet({
@@ -1574,7 +1813,7 @@ export struct SessionScreen {
                         isFirstUnread: Boolean(this.firstUnreadRowId && row.id === this.firstUnreadRowId),
                         demoMode: this.store.demoModeEnabled,
                         maskText: (text: string) => this.store.maskText(text),
-                        onOpenLink: (url: string) => this.onOpenBrowser(url),
+                        onOpenLink: (url: string) => this.handleChatOpenLink(url, false),
                         onCopyText: (text: string, bannerMsg: string) => {
                           void this.store.kits?.pasteboard.copyText(text);
                           this.store.setBanner(bannerMsg, false);
@@ -1660,8 +1899,8 @@ export struct SessionScreen {
               .backgroundColor($r('app.color.orca_chat_canvas'))
             }
 
-            if (this.isStreamingBannerVisible()) {
-              Column() {
+            Column() {
+              if (this.isStreamingBannerVisible()) {
                 OrcaStreamingBanner({
                   visible: true,
                   state: this.activeLiveState(),
@@ -1670,33 +1909,44 @@ export struct SessionScreen {
                   compact: true
                 })
               }
-              .width('100%')
-              .constraintSize({ maxWidth: contentMaxWidth(this.currentBreakpoint()) })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-              .alignItems(HorizontalAlign.Start)
             }
+            .width('100%')
+            .constraintSize({ maxWidth: contentMaxWidth(this.currentBreakpoint()) })
+            .padding(
+              this.isStreamingBannerVisible()
+                ? { left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS }
+                : { left: 0, right: 0, top: 0, bottom: 0 }
+            )
+            .alignItems(HorizontalAlign.Start)
 
-            if (this.store.approvals.length > 0 || this.store.workerCards.length > 0) {
-              InlineApprovalCardsView({
-                cards: this.store.approvals.concat(this.store.workerCards),
-                sending: this.store.sending,
-                chatFence: this.store.chatFence,
-                breakpoint: this.currentBreakpoint(),
-                onAnswer: (card, choice) => void this.store.answerApprovalCard(card, choice)
-              })
-            }
-
-            if (this.activeQuestions.length > 0) {
-              InlineQuestionCardsView({
-                questions: this.activeQuestions,
-                sending: this.store.sending,
-                chatFence: this.store.chatFence,
-                breakpoint: this.currentBreakpoint(),
-                onSubmitAnswers: async (card: QuestionCard, answers: QuestionAnswer[]) => {
-                  await this.store.answerQuestionCard(card, answers);
-                  this.activeQuestions = this.store.questions;
+            if (this.store.approvals.length > 0 || this.store.workerCards.length > 0 || this.activeQuestions.length > 0) {
+              Column() {
+                if (this.store.approvals.length > 0 || this.store.workerCards.length > 0) {
+                  InlineApprovalCardsView({
+                    cards: this.store.approvals.concat(this.store.workerCards),
+                    sending: this.store.sending,
+                    chatFence: this.store.chatFence,
+                    breakpoint: this.currentBreakpoint(),
+                    onAnswer: (card, choice) => void this.store.answerApprovalCard(card, choice)
+                  })
                 }
-              })
+
+                if (this.activeQuestions.length > 0) {
+                  InlineQuestionCardsView({
+                    questions: this.activeQuestions,
+                    sending: this.store.sending,
+                    chatFence: this.store.chatFence,
+                    breakpoint: this.currentBreakpoint(),
+                    onSubmitAnswers: async (card: QuestionCard, answers: QuestionAnswer[]) => {
+                      await this.store.answerQuestionCard(card, answers);
+                      this.activeQuestions = this.store.questions;
+                    }
+                  })
+                }
+              }
+              .width('100%')
+              .constraintSize({ maxHeight: '60%' })
+              .clip(true)
             }
 
             Column() {
@@ -1828,6 +2078,11 @@ export struct SessionScreen {
             .alignItems(HorizontalAlign.Center)
             .padding({ bottom: this.navIndicatorHeightVp })
             .backgroundColor($r('app.color.orca_chat_canvas'))
+            .bindSheet(
+              $$this.filePreviewOpen,
+              this.chatFilePreviewSheetBuilder(),
+              orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+            )
           } else if (this.store.currentSession?.terminal && this.store.currentHost && this.store.service) {
             TerminalPane({
               client: this.transportClient(this.store.currentHost.id) ?? undefined,

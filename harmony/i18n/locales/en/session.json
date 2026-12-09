@@ -173,7 +173,14 @@
       "dictationLocale": "en-US",
       "codeSnippetTitle": "Code snippet",
       "codeLangTitle": "Code ({{lang}})",
-      "itemFallback": "Item"
+      "itemFallback": "Item",
+      "skip": "Skip",
+      "skipQuestion": "Skip this question",
+      "skipped": "Skipped",
+      "change": "Change",
+      "taskListEmpty": "No tasks",
+      "taskListProgress": "{{completed}} of {{total}} tasks completed",
+      "taskFailed": "Failed"
     }
   },
   "harmony": {

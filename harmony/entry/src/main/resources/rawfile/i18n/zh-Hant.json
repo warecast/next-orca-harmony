@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "重新登入",
+      "usageSignInMessage": "此帳戶需要你重新登入。"
+    },
+    "codex": {
+      "usageSignInLabel": "已登出"
+    },
+    "screen": {
+      "agentLogin": "使用代理程式本身的登入資訊",
+      "default": "系統預設",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "主機傳回的帳戶快照無效",
+      "loadingAccounts": "正在載入帳戶…",
+      "mcpWindow": "MCP",
+      "otherAgents": "其他代理程式",
+      "sessionWindow": "5 小時",
+      "weeklyWindow": "7 天"
+    },
+    "usage": {
+      "percentLeft": "剩餘 {{value}}%"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "此工作階段屬於其他主機。請開啟同一主機上的工作區以恢復它。",
@@ -27,6 +50,148 @@
     "pairScan": {
       "pasteCode": "貼上配對碼",
       "scanCode": "掃描 QR Code"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "等待 Claude 工作階段",
+            "1804cd8c3f": "正在重新整理登入",
+            "2c35eca8d4": "無法取得用量",
+            "3d3c9c0c1f": "正在執行的 Claude 終端機輪替憑證後，Claude 用量會重新整理。",
+            "42fdd4da1d": "正在重新整理 Claude 登入。代理程式工作階段可能仍處於登入狀態。",
+            "7ad719c4bf": "受限",
+            "8418ec448d": "{{value0}} 用量無法重新整理。代理程式工作階段可能仍處於登入狀態。",
+            "a37e8c15d4": "在執行 Orca 的電腦上的終端機中執行 kimi，等待其啟動，然後重試用量檢查。",
+            "a7517cccb6": "Claude 用量目前不可用。",
+            "bf2e739f18": "登入不可用",
+            "c06c1d215d": "由於網路請求失敗，無法重新整理 Claude 用量。",
+            "cabdc2a9e0": "無法讀取 Claude 登入憑證。",
+            "claude": {
+              "waiting": {
+                "label": "執行 Claude 時更新",
+                "message": "Claude 用量將在下次執行 Claude 時更新。"
+              }
+            },
+            "claudeNoUsageFromHost": "沒有來自 {{server}} 的用量資料",
+            "claudeUnknownOnHost": "無法從 {{server}} 取得 Claude 用量。可能尚未在該主機登入，或使用 API 金鑰計費。",
+            "codex": {
+              "waiting": {
+                "label": "執行 Codex 時更新",
+                "message": "Codex 用量將在下次執行 Codex 時更新。"
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "登入已過期",
+                "message": "請在執行 Orca 的電腦上的終端機中執行 cursor-agent login，然後重新整理用量。"
+              }
+            },
+            "d1b7f509ac": "在執行 Orca 的電腦上的終端機中執行 grok，並等待其啟動。如有提示，請完成登入，然後重試用量檢查。你無需傳送聊天訊息。",
+            "e2c6a4f917": "執行 Grok 以重新整理",
+            "e740f92596": "重新整理失敗",
+            "f8b8dbed85": "用量不可用",
+            "f8f0f9d8cc": "網路問題",
+            "f90b3d7a16": "執行 Kimi 以重新整理",
+            "minimax": {
+              "expired": {
+                "apiKey": "MiniMax API 金鑰已過期。在設定中替換它。",
+                "cookie": "MiniMax 工作階段 cookie 已過期。在設定中替換它。",
+                "label": "登入已過期"
+              }
+            },
+            "remoteOwnerNotConfigured": "{{server}} 上尚未設定",
+            "remoteOwnerSignInSavedHere": "登入資訊僅儲存在這台電腦上。",
+            "usage": {
+              "noSubscription": {
+                "label": "無訂閱"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "需要 ChatGPT 驗證才能讀取速率限制",
+          "claudeKeychainUnavailable": "無法取得 Claude 鑰匙圈憑證",
+          "claudeOauthTokenUnavailable": "無法取得 Claude OAuth 存取權杖",
+          "claudePlanUsageUnavailable": "這個 Claude CLI 工作階段無法取得 Claude 方案用量。",
+          "claudeRateLimited": "目前查詢 Claude 用量的頻率受到限制。",
+          "claudeUsageUnavailable": "目前無法取得 Claude 用量。",
+          "claudeWaitingCredentialRotate": "正在等待執行中的 Claude 終端機輪替憑證，之後才會重新整理 Claude 用量。",
+          "cliExitedBeforeStatus": "CLI 在取得狀態前就已結束",
+          "cliExitedBeforeUsage": "CLI 在顯示 /usage 前就已結束",
+          "codexCliCannotRun": "已找到 Codex CLI，但無法執行：Node.js 可能不在你的 PATH 中",
+          "codexCliNotFound": "找不到 Codex CLI",
+          "codexHomeUnavailable": "無法取得 Codex 主目錄",
+          "codexNotSignedIn": "尚未登入 Codex",
+          "codexRebuildingIndex": "Codex 正在重建工作階段索引；復原完成後會重新整理用量",
+          "codexResetFailedHttp": "Codex 重設失敗：HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Codex 重設請求缺少防止重複兌換的識別碼",
+          "codexResetUnknownOutcome": "Codex 重設結果不明",
+          "codexSignInCheckTimeout": "檢查 Codex 登入狀態時逾時",
+          "codexSignInStatusUnavailable": "無法取得 Codex 登入狀態",
+          "couldNotParseUsageAnyWorkspace": "無法從任何可用的工作區解析用量資料",
+          "couldNotParseUsagePage": "無法從頁面解析用量資料",
+          "failedToLoadUsage": "無法載入用量資料",
+          "failedToParseCliOutput": "無法解析 CLI 輸出",
+          "fetchAborted": "已中止速率限制讀取",
+          "grokAuthInvalid": "Grok 驗證檔案無效",
+          "grokAuthUnreadable": "無法讀取 Grok 驗證檔案",
+          "grokBillingConfigMissing": "Grok 的計費回應未包含設定資料",
+          "grokBillingUsageMissing": "Grok 的計費回應未包含額度使用量",
+          "grokBuild2UsageUnsupported": "使用 Grok Build 2.0 登入時，目前尚無法查看 Grok 用量",
+          "grokNotSignedIn": "尚未登入 Grok：請執行 grok login",
+          "grokSignInExpired": "Grok 登入已過期：請在執行 Orca 的電腦上執行 grok，若出現提示就登入。不需要傳送聊天訊息。",
+          "grokUsageFailedHttp": "Grok 用量請求失敗（HTTP {{status}}）",
+          "grokUsageRequestFailed": "Grok 用量請求失敗",
+          "grokUsageUnauthorizedHttp": "Grok 用量請求未獲授權（HTTP {{status}}）",
+          "kimiCredentialsInvalid": "Kimi 憑證檔案無效",
+          "kimiCredentialsMissingToken": "Kimi 憑證檔案缺少存取權杖",
+          "kimiCredentialsUnreadable": "無法讀取 Kimi 憑證",
+          "kimiNotSignedIn": "尚未登入 Kimi Code",
+          "kimiQuotaWindowsMissing": "Kimi 用量回應未包含配額週期",
+          "kimiSessionExpiredLocal": "Kimi 工作階段已過期。請在執行 Orca 的電腦上執行 kimi，然後重新讀取用量。",
+          "kimiSessionExpiredWsl": "Kimi 工作階段已過期。請在 WSL（{{distro}}）中執行 kimi，然後重新讀取用量。",
+          "kimiSessionExpiredWslDefault": "Kimi 工作階段已過期。請在預設 WSL 發行版中執行 kimi，然後重新讀取用量。",
+          "kimiUsageFailedHttp": "Kimi 用量請求失敗（HTTP {{status}}）",
+          "kimiUsageRequestFailed": "Kimi 用量請求失敗",
+          "kimiUsageUnauthorizedHttp": "Kimi 用量請求未獲授權（HTTP {{status}}）",
+          "minimaxAuthCookieMissing": "找不到 MiniMax 驗證 Cookie：請貼上含有 _token 的 Cookie 標頭",
+          "minimaxCookieDecryptFailed": "無法解密 MiniMax 工作階段 Cookie",
+          "minimaxCookieNotConfigured": "尚未設定 MiniMax 工作階段 Cookie",
+          "minimaxInvalidUsageResponse": "MiniMax 用量回應無效",
+          "minimaxModelUsageMissing": "找不到所設定模型的 MiniMax 用量資料",
+          "minimaxReturnedError": "MiniMax 傳回錯誤",
+          "minimaxSessionExpired": "MiniMax 工作階段已過期。請在「設定」中更換 MiniMax Cookie。",
+          "minimaxUnknownUsageError": "不明的 MiniMax 用量錯誤",
+          "minimaxUsageFetchFailed": "MiniMax 用量讀取失敗（{{status}}）",
+          "noCredentials": "沒有憑證",
+          "noSubscriptionApiKeyBilling": "沒有訂閱方案：使用 API 金鑰計費",
+          "opencodeInvalidWorkspaceId": "工作區 ID 格式無效",
+          "opencodeNoAuthCookie": "找不到驗證 Cookie：請從瀏覽器的開發人員工具複製 opencode.ai 的完整 Cookie 標頭並貼上",
+          "opencodeNoWorkspaceId": "找不到工作區 ID：請在設定中指定覆寫用的工作區 ID",
+          "opencodeNoWorkspaceIdShort": "找不到工作區 ID",
+          "ptyTimeout": "PTY 逾時",
+          "ptyUsageTimeout": "PTY 逾時：/usage 面板未顯示",
+          "rpcFailed": "RPC 失敗",
+          "rpcProcessExited": "RPC 行程意外結束",
+          "rpcTimeout": "RPC 逾時",
+          "sessionCookieNotConfigured": "尚未設定工作階段 Cookie",
+          "signInWithChatgpt": "使用 ChatGPT 登入",
+          "unknown": "不明錯誤",
+          "usagePageFetchFailed": "用量頁面讀取失敗（{{status}}）",
+          "waitingForClaudeSession": "正在等待 Claude 工作階段",
+          "workspacesFetchFailed": "工作區讀取失敗（{{status}}）",
+          "wslClaudeConfigUnavailable": "無法取得 {{distro}} 的 WSL Claude 設定",
+          "wslCodexHomeUnavailable": "無法取得 {{distro}} 的 WSL Codex 主目錄",
+          "wslKimiHomeUnavailable": "無法取得 {{distro}} 的 WSL Kimi 主目錄"
+        }
+      }
     }
   },
   "bots": {
@@ -200,6 +365,33 @@
     "unknown": "未知"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "主機傳回的帳戶快照無效"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "已套用重設",
+      "available_one": "可重設 {{count}} 次",
+      "available_other": "可重設 {{count}} 次",
+      "expiryDaysHoursMultiple": "下一個將於 {{days}} 天 {{hours}} 小時後過期",
+      "expiryDaysHoursSingle": "{{days}} 天 {{hours}} 小時後過期",
+      "expiryDaysMultiple": "下一個將於 {{days}} 天後過期",
+      "expiryDaysSingle": "{{days}} 天後過期",
+      "expiryHoursMinutesMultiple": "下一個將於 {{hours}} 小時 {{minutes}} 分鐘後過期",
+      "expiryHoursMinutesSingle": "{{hours}} 小時 {{minutes}} 分鐘後過期",
+      "expiryHoursMultiple": "下一個將於 {{hours}} 小時後過期",
+      "expiryHoursSingle": "{{hours}} 小時後過期",
+      "expiryMinutesMultiple": "下一個將於 {{minutes}} 分鐘後過期",
+      "expiryMinutesSingle": "{{minutes}} 分鐘後過期",
+      "expiryNowMultiple": "下一筆額度已過期",
+      "expiryNowSingle": "已過期",
+      "invalidResponse": "主機傳回的重設回應無效",
+      "noResetMessage": "此帳戶沒有已獲得且可用的重設額度。",
+      "noResetTitle": "無可用的重設額度",
+      "nothingToResetMessage": "符合重設條件的 Codex 用量週期皆未用盡額度。",
+      "nothingToResetTitle": "無需重設",
+      "refresh": "Codex 用量已更新。",
+      "resetTitle": "速率限制已重設"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "另一部電腦",
@@ -253,10 +445,30 @@
     "sections": {
       "tasks": "任務"
     },
+    "stats": {
+      "agentTime": "代理程式時間",
+      "agentsSpawned": "已啟動代理程式",
+      "days": "{{days}} 天",
+      "heading": "你的統計",
+      "hours": "{{hours}} 小時",
+      "minutes": "{{minutes}} 分鐘",
+      "prsCreated": "已建立 PR"
+    },
     "tabs": {
       "agents": "代理程式",
       "bots": "機器人",
-      "feed": "動態"
+      "feed": "動態",
+      "usage": "用量"
+    },
+    "usage": {
+      "active": "使用中",
+      "addAccountsOnComputer": "請至桌面版的「設定」→「帳戶」新增帳戶。",
+      "connectDesktop": "請連線 {{desktop}}，才能查看代理程式帳戶用量。",
+      "emptyTitle": "尚無用量",
+      "pairComputer": "請先配對電腦，才能查看代理程式帳戶用量。",
+      "refresh": "重新整理用量",
+      "updatedAgo": "{{time}}前更新",
+      "updatedJustNow": "剛剛更新"
     }
   },
   "hostScreen": {

@@ -6,7 +6,7 @@ import {
   HOME_TAB_BOTS,
   HOME_TAB_FEED,
   HOME_TAB_ME,
-  HOME_TAB_WORKSPACES
+  HOME_TAB_USAGE
 } from './HomeTabConfig';
 
 @Component
@@ -44,7 +44,7 @@ export struct HomeTopBar {
   }
 
   private supportsSearchAndFilter(): boolean {
-    return this.hostCount > 0 && this.activeTab !== HOME_TAB_ME;
+    return this.hostCount > 0 && this.activeTab !== HOME_TAB_ME && this.activeTab !== HOME_TAB_USAGE;
   }
 
   private searchPlaceholder(): string {
@@ -53,9 +53,6 @@ export struct HomeTopBar {
     }
     if (this.activeTab === HOME_TAB_BOTS) {
       return t('home.bots.search');
-    }
-    if (this.activeTab === HOME_TAB_WORKSPACES) {
-      return t('home.harmony.searchWorkspaces');
     }
     return t('agents.search.placeholder');
   }

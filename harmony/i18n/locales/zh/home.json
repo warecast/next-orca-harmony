@@ -34,8 +34,13 @@
       "removeComputerTitle": "移除设备"
     },
     "tabs": {
+      "usage": "用量",
       "workspaces": "工作区",
       "me": "我的"
+    },
+    "usage": {
+      "displayUsed": "已用",
+      "displayRemaining": "剩余"
     },
     "empty": {
       "feed": "当前没有需要处理或运行中的动态",
@@ -159,6 +164,7 @@
       "allCaughtUpSubtitle": "待你审批、回答或正在运行的智能体与 Bot 会显示在这里。"
     },
     "workspaces": {
+      "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",
       "filterTitle": "工作区筛选",
       "groupBy": "分组方式",
       "byDevice": "按设备分组",

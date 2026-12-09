@@ -37,6 +37,7 @@ export interface PhysicalTransport extends RpcTransport {
   readonly lastInboundAt: number;
   readonly ewmaRttMs: number | null;
   probeLivenessNow(decisiveTimeoutMs?: number, missedLimit?: number): void;
+  probeAfterBackground(decisiveTimeoutMs?: number, missedLimit?: number): void;
   isAuthenticated(): boolean;
 }
 

@@ -2,10 +2,13 @@ const CHECK_INTERVAL_MS = 4000;
 const IDLE_PROBE_MS = 20000;
 const TOLERANT_TIMEOUT_MS = 8000;
 const TOLERANT_MISSED_LIMIT = 3;
-const DECISIVE_TIMEOUT_MS = 4000;
+export const DECISIVE_PROBE_TIMEOUT_MS = 4000;
+// LAN replies in <50ms; bound half-open post-background LAN sockets well inside the 5s calm window.
+export const LAN_RESUME_PROBE_TIMEOUT_MS = 1500;
 const DECISIVE_MISSED_LIMIT = 1;
 const DEFAULT_REQUEST_TIMEOUT_MS = 30000;
 const UNFAIR_WINDOW_MULTIPLIER = 1.5;
+const JS_STALL_SLACK_MS = 2000;
 const EWMA_ALPHA = 0.25;
 
 export interface LivenessWatchdogOptions {
@@ -37,7 +40,8 @@ export class LivenessWatchdog {
   private running: boolean = false;
   private startedAt: number = 0;
   private probeInFlight: boolean = false;
-  private probingDecisively: boolean = false;
+  private activeDecisiveTimeoutMs: number | null = null;
+  private activeDecisiveMissedLimit: number = DECISIVE_MISSED_LIMIT;
   private activeProbeToken: number = 0;
   private consecutiveMisses: number = 0;
   private _ewmaRttMs: number | null = null;
@@ -85,7 +89,8 @@ export class LivenessWatchdog {
     this.startedAt = Date.now();
     this.consecutiveMisses = 0;
     this.probeInFlight = false;
-    this.probingDecisively = false;
+    this.activeDecisiveTimeoutMs = null;
+    this.activeDecisiveMissedLimit = DECISIVE_MISSED_LIMIT;
     this.timer = setInterval(() => {
       this.tick();
     }, CHECK_INTERVAL_MS);
@@ -100,7 +105,8 @@ export class LivenessWatchdog {
     }
     this.clearExtendTimer();
     this.probeInFlight = false;
-    this.probingDecisively = false;
+    this.activeDecisiveTimeoutMs = null;
+    this.activeDecisiveMissedLimit = DECISIVE_MISSED_LIMIT;
     this.consecutiveMisses = 0;
     this.pendingRpcSentAt.clear();
   }
@@ -117,17 +123,38 @@ export class LivenessWatchdog {
     this.pendingRpcSentAt.delete(requestId);
   }
 
-  probeNow(decisiveTimeoutMs: number = DECISIVE_TIMEOUT_MS, missedLimit: number = DECISIVE_MISSED_LIMIT): void {
+  probeNow(decisiveTimeoutMs: number = DECISIVE_PROBE_TIMEOUT_MS, missedLimit: number = DECISIVE_MISSED_LIMIT): void {
+    this.requestProbe(decisiveTimeoutMs, missedLimit, false);
+  }
+
+  probeAfterBackground(
+    decisiveTimeoutMs: number = DECISIVE_PROBE_TIMEOUT_MS,
+    missedLimit: number = DECISIVE_MISSED_LIMIT
+  ): void {
+    this.requestProbe(decisiveTimeoutMs, missedLimit, true);
+  }
+
+  private requestProbe(decisiveTimeoutMs: number, missedLimit: number, afterBackground: boolean): void {
     if (!this.running || !this.options.isAuthenticated()) {
       return;
     }
-    if (this.probeInFlight && this.probingDecisively) {
+    const effectiveMissedLimit = Math.max(missedLimit, this.minDecisiveMissedLimit);
+    const decisiveRunning = this.probeInFlight && this.activeDecisiveTimeoutMs !== null;
+    if (decisiveRunning) {
+      // Returning from background tightens an active multi-strike or slower network check.
+      if (afterBackground) {
+        this.activeDecisiveMissedLimit = Math.min(this.activeDecisiveMissedLimit, effectiveMissedLimit);
+        if (decisiveTimeoutMs < this.activeDecisiveTimeoutMs!) {
+          this.clearExtendTimer();
+          this.consecutiveMisses = 0;
+          void this.runProbe(decisiveTimeoutMs, this.activeDecisiveMissedLimit, true, true);
+        }
+      }
       return;
     }
-    const effectiveMissedLimit = Math.max(missedLimit, this.minDecisiveMissedLimit);
     this.clearExtendTimer();
     this.consecutiveMisses = 0;
-    void this.runProbe(decisiveTimeoutMs, effectiveMissedLimit, true);
+    void this.runProbe(decisiveTimeoutMs, effectiveMissedLimit, true, false);
   }
 
   private clearExtendTimer(): void {
@@ -151,16 +178,22 @@ export class LivenessWatchdog {
     }
   }
 
-  private async runProbe(timeoutMs: number, missedLimit: number, decisive: boolean): Promise<void> {
+  private async runProbe(
+    timeoutMs: number,
+    missedLimit: number,
+    decisive: boolean,
+    preemptDecisive: boolean = false
+  ): Promise<void> {
     if (!this.running || !this.options.isAuthenticated()) {
       return;
     }
-    if (this.probeInFlight && (!decisive || this.probingDecisively)) {
+    if (this.probeInFlight && (!decisive || (this.activeDecisiveTimeoutMs !== null && !preemptDecisive))) {
       return;
     }
     const token = ++this.activeProbeToken;
     this.probeInFlight = true;
-    this.probingDecisively = decisive;
+    this.activeDecisiveTimeoutMs = decisive ? timeoutMs : null;
+    this.activeDecisiveMissedLimit = missedLimit;
     const sentAt = Date.now();
     try {
       await this.options.sendProbe(timeoutMs);
@@ -179,13 +212,14 @@ export class LivenessWatchdog {
       const lastInboundAt = this.options.getLastInboundAt();
       const framesArrived = lastInboundAt > sentAt;
       const silentMs = lastInboundAt > 0 ? Math.max(0, now - lastInboundAt) : elapsed;
+      const effectiveMissedLimit = decisive ? this.activeDecisiveMissedLimit : missedLimit;
 
-      // Skip OS-freeze unfair window (timer fired much later than timeoutMs).
-      if (elapsed < 0 || elapsed > timeoutMs * UNFAIR_WINDOW_MULTIPLIER) {
+      // Keep at least 2s of JS-stall slack so shorter LAN resume probes are not discarded on hydration stalls.
+      if (elapsed < 0 || elapsed > Math.max(timeoutMs * UNFAIR_WINDOW_MULTIPLIER, timeoutMs + JS_STALL_SLACK_MS)) {
         this.probeInFlight = false;
-        this.probingDecisively = false;
+        this.activeDecisiveTimeoutMs = null;
         if (this.running && this.options.isAuthenticated()) {
-          void this.runProbe(timeoutMs, missedLimit, decisive);
+          void this.runProbe(timeoutMs, effectiveMissedLimit, decisive, false);
         }
         return;
       }
@@ -202,7 +236,7 @@ export class LivenessWatchdog {
             return;
           }
           if (this.options.getLastInboundAt() <= heardAt) {
-            void this.runProbe(timeoutMs, missedLimit, true);
+            void this.runProbe(timeoutMs, effectiveMissedLimit, true, false);
           }
         }, delayMs);
         return;
@@ -220,7 +254,7 @@ export class LivenessWatchdog {
       }
 
       this.consecutiveMisses++;
-      if (this.consecutiveMisses >= missedLimit) {
+      if (this.consecutiveMisses >= effectiveMissedLimit) {
         this.running = false;
         this.clearExtendTimer();
         this.options.onDead(decisive ? 'decisive-liveness-timeout' : 'tolerant-liveness-timeout');
@@ -230,13 +264,13 @@ export class LivenessWatchdog {
       // Multi-strike decisive probe (e.g. Relay/Tailscale roam): chain next probe immediately.
       if (decisive && this.running && this.options.isAuthenticated()) {
         this.probeInFlight = false;
-        this.probingDecisively = false;
-        void this.runProbe(timeoutMs, missedLimit, true);
+        this.activeDecisiveTimeoutMs = null;
+        void this.runProbe(timeoutMs, effectiveMissedLimit, true, false);
       }
     } finally {
       if (this.activeProbeToken === token) {
         this.probeInFlight = false;
-        this.probingDecisively = false;
+        this.activeDecisiveTimeoutMs = null;
       }
     }
   }

@@ -27,8 +27,13 @@
       "removeComputerTitle": "Remove device"
     },
     "tabs": {
+      "usage": "Usage",
       "workspaces": "Workspaces",
       "me": "Me"
+    },
+    "usage": {
+      "displayUsed": "Used",
+      "displayRemaining": "Left"
     },
     "empty": {
       "feed": "Nothing needing attention or running",
@@ -152,6 +157,7 @@
       "allCaughtUpSubtitle": "Agents and bots needing your action or actively running appear here."
     },
     "workspaces": {
+      "meEntrySubtitle": "Browse and manage workspaces and folders across devices",
       "filterTitle": "Workspace Filter",
       "groupBy": "Group by",
       "byDevice": "By Device",

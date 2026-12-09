@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "もう一度サインイン",
+      "usageSignInMessage": "このアカウントは再度サインインが必要です。"
+    },
+    "codex": {
+      "usageSignInLabel": "サインアウト済み"
+    },
+    "screen": {
+      "agentLogin": "Agent 自体のログイン情報を使用",
+      "default": "システムのデフォルト",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "ホストからのアカウントスナップショットが無効です",
+      "loadingAccounts": "アカウントを読み込み中…",
+      "mcpWindow": "MCP",
+      "otherAgents": "その他の Agent",
+      "sessionWindow": "5時間",
+      "weeklyWindow": "7日"
+    },
+    "usage": {
+      "percentLeft": "残り {{value}}%"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "このセッションは別のホストに属しています。再開するには同じホスト上のワークスペースを開いてください。",
@@ -27,6 +50,155 @@
     "pairScan": {
       "pasteCode": "コードを貼り付け",
       "scanCode": "コードをスキャン"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "Claude セッションを待機中",
+            "1804cd8c3f": "サインインを更新中",
+            "2c35eca8d4": "使用状況を取得できません",
+            "3d3c9c0c1f": "ライブ Claude ターミナルが認証情報をローテーションした後、Claude 使用量が更新されます。",
+            "42fdd4da1d": "Claude サインインを更新中です。Agent セッションはまだサインイン済みの場合があります。",
+            "7ad719c4bf": "制限中",
+            "8418ec448d": "{{value0}} の使用状況を更新できませんでした。Agent セッションは引き続きサインイン済みの場合があります。",
+            "a37e8c15d4": "Orca を実行しているコンピュータのターミナルで kimi を実行し、起動するまで待ってから、使用状況を再取得してください。",
+            "a7517cccb6": "Claude 使用量は現在利用できません。",
+            "bf2e739f18": "サインインを利用できません",
+            "c06c1d215d": "ネットワークリクエストに失敗したため、Claude 使用量を更新できませんでした。",
+            "cabdc2a9e0": "Claude サインイン認証情報を読み取れませんでした。",
+            "claude": {
+              "waiting": {
+                "label": "Claude の実行時に更新",
+                "message": "Claude の使用状況は、次に Claude を実行したときに更新されます。"
+              }
+            },
+            "claudeNoUsageFromHost": "{{server}} から使用状況なし",
+            "claudeUnknownOnHost": "{{server}} から Claude の使用状況を取得できません。そこでサインインしていないか、API キー課金を使用している可能性があります。",
+            "codex": {
+              "waiting": {
+                "label": "Codex の実行時に更新",
+                "message": "Codex の使用状況は、次に Codex を実行したときに更新されます。"
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "サインインの有効期限切れ",
+                "message": "Orca を実行しているコンピュータのターミナルで cursor-agent login を実行し、使用状況の取得を再試行してください。"
+              }
+            },
+            "d1b7f509ac": "Orca を実行しているコンピュータのターミナルで grok を実行し、起動するまで待ってください。サインインを求められた場合は完了してから、使用状況を再取得してください。チャットメッセージを送る必要はありません。",
+            "e2c6a4f917": "Grok を実行して更新",
+            "e740f92596": "更新に失敗しました",
+            "f8b8dbed85": "使用量を取得できません",
+            "f8f0f9d8cc": "ネットワークの問題",
+            "f90b3d7a16": "Kimi を実行して更新",
+            "minimax": {
+              "expired": {
+                "apiKey": "MiniMax API キーの有効期限が切れました。設定で置き換えてください。",
+                "cookie": "MiniMax セッション Cookie の有効期限が切れました。設定で置き換えてください。",
+                "label": "サインインの有効期限が切れました"
+              }
+            },
+            "remoteOwnerNotConfigured": "{{server}} では未構成",
+            "remoteOwnerSignInSavedHere": "サインイン情報はこのコンピュータにのみ保存されています。",
+            "usage": {
+              "noSubscription": {
+                "label": "サブスクリプションなし"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "レート制限を読み取るには ChatGPT の認証が必要です",
+          "claudeKeychainUnavailable": "Claude のキーチェーン認証情報を利用できません",
+          "claudeOauthTokenUnavailable": "Claude の OAuth アクセストークンを利用できません",
+          "claudePlanUsageUnavailable": "この Claude CLI セッションでは Claude プランの使用量を利用できません。",
+          "claudeRateLimited": "現在、Claude の使用量の取得がレート制限されています。",
+          "claudeUsageUnavailable": "現在、Claude の使用量を取得できません。",
+          "claudeWaitingCredentialRotate": "Claude の使用量の更新は、実行中の Claude ターミナルが認証情報をローテーションするのを待っています。",
+          "cliExitedBeforeStatus": "ステータスを取得する前に CLI が終了しました",
+          "cliExitedBeforeUsage": "/usage が表示される前に CLI が終了しました",
+          "codexCliCannotRun": "Codex CLI は見つかりましたが実行できませんでした — Node.js が PATH に含まれていない可能性があります",
+          "codexCliNotFound": "Codex CLI が見つかりません",
+          "codexHomeUnavailable": "Codex のホームディレクトリを利用できません",
+          "codexNotSignedIn": "Codex にサインインしていません",
+          "codexRebuildingIndex": "Codex がセッションインデックスを再構築中のため、復旧が完了すると使用量が更新されます",
+          "codexResetFailedHttp": "Codex のリセットに失敗しました: HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Codex のリセットには冪等性キーが必要です",
+          "codexResetUnknownOutcome": "Codex のリセット結果が不明です",
+          "codexSignInCheckTimeout": "Codex のサインイン状態の確認中にタイムアウトしました",
+          "codexSignInStatusUnavailable": "Codex のサインイン状態を取得できません",
+          "couldNotParseUsageAnyWorkspace": "利用可能ないずれのワークスペースからも使用量データを解析できませんでした",
+          "couldNotParseUsagePage": "ページから使用量データを解析できませんでした",
+          "failedToLoadUsage": "使用量データの読み込みに失敗しました",
+          "failedToParseCliOutput": "CLI 出力の解析に失敗しました",
+          "fetchAborted": "レート制限の取得が中断されました",
+          "geminiCredentialsNotFound": "Gemini CLI の認証情報が見つかりません",
+          "geminiOauthDisabled": "Gemini CLI の OAuth は設定で無効になっています",
+          "geminiProjectIdLoadFailed": "Gemini のプロジェクト ID を読み込めませんでした（HTTP {{status}}）",
+          "geminiProjectIdMissingInResponse": "API レスポンスに Gemini のプロジェクト ID が見つかりません",
+          "geminiProjectIdNotFound": "Gemini のプロジェクト ID が見つかりません",
+          "grokAuthInvalid": "Grok の認証ファイルが無効です",
+          "grokAuthUnreadable": "Grok の認証ファイルを読み取れません",
+          "grokBillingConfigMissing": "Grok の課金レスポンスに設定が含まれていませんでした",
+          "grokBillingUsageMissing": "Grok の課金レスポンスにクレジット使用量が含まれていませんでした",
+          "grokBuild2UsageUnsupported": "Grok Build 2.0 でサインインした場合、Grok の使用量はまだ表示できません",
+          "grokNotSignedIn": "Grok にサインインしていません — grok login を実行してください",
+          "grokSignInExpired": "Grok のサインインの有効期限が切れました — Orca を実行しているコンピュータで grok を実行し、求められたらサインインしてください。チャットメッセージを送る必要はありません。",
+          "grokUsageFailedHttp": "Grok の使用量リクエストに失敗しました（HTTP {{status}}）",
+          "grokUsageRequestFailed": "Grok の使用量リクエストに失敗しました",
+          "grokUsageUnauthorizedHttp": "Grok の使用量リクエストが認証されていません（HTTP {{status}}）",
+          "kimiCredentialsInvalid": "Kimi の認証情報ファイルが無効です",
+          "kimiCredentialsMissingToken": "Kimi の認証情報ファイルにアクセストークンがありません",
+          "kimiCredentialsUnreadable": "Kimi の認証情報を読み取れません",
+          "kimiNotSignedIn": "Kimi Code にサインインしていません",
+          "kimiQuotaWindowsMissing": "Kimi の使用量レスポンスにクォータの期間が含まれていませんでした",
+          "kimiSessionExpiredLocal": "Kimi のセッションの有効期限が切れました — Orca を実行しているコンピュータで kimi を実行してから、使用量の取得を再試行してください。",
+          "kimiSessionExpiredWsl": "Kimi のセッションの有効期限が切れました — WSL（{{distro}}）内で kimi を実行してから、使用量の取得を再試行してください。",
+          "kimiSessionExpiredWslDefault": "Kimi のセッションの有効期限が切れました — 既定の WSL ディストリビューションで kimi を実行してから、使用量の取得を再試行してください。",
+          "kimiUsageFailedHttp": "Kimi の使用量リクエストに失敗しました（HTTP {{status}}）",
+          "kimiUsageRequestFailed": "Kimi の使用量リクエストに失敗しました",
+          "kimiUsageUnauthorizedHttp": "Kimi の使用量リクエストが認証されていません（HTTP {{status}}）",
+          "minimaxAuthCookieMissing": "MiniMax の認証 Cookie が見つかりません — _token を含む Cookie ヘッダーを貼り付けてください",
+          "minimaxCookieDecryptFailed": "MiniMax のセッション Cookie を復号できませんでした",
+          "minimaxCookieNotConfigured": "MiniMax のセッション Cookie が設定されていません",
+          "minimaxInvalidUsageResponse": "MiniMax の使用量レスポンスが無効です",
+          "minimaxModelUsageMissing": "設定されたモデルの MiniMax 使用量データが見つかりませんでした",
+          "minimaxReturnedError": "MiniMax がエラーを返しました",
+          "minimaxSessionExpired": "MiniMax のセッションの有効期限が切れました。設定で MiniMax の Cookie を置き換えてください。",
+          "minimaxUnknownUsageError": "MiniMax の使用量の取得で不明なエラーが発生しました",
+          "minimaxUsageFetchFailed": "MiniMax の使用量の取得に失敗しました（{{status}}）",
+          "noCredentials": "認証情報がありません",
+          "noSubscriptionApiKeyBilling": "サブスクリプションプランなし — APIキーによる課金",
+          "opencodeInvalidWorkspaceId": "ワークスペース ID の形式が無効です",
+          "opencodeNoAuthCookie": "認証 Cookie が見つかりません — opencode.ai の DevTools から Cookie ヘッダー全体を貼り付けてください",
+          "opencodeNoWorkspaceId": "ワークスペース ID が見つかりません — 設定でワークスペース ID の上書きを設定してください",
+          "opencodeNoWorkspaceIdShort": "ワークスペース ID が見つかりません",
+          "ptyTimeout": "PTY がタイムアウトしました",
+          "ptyUsageTimeout": "PTY がタイムアウトしました — /usage パネルが表示されませんでした",
+          "quotaFetchFailed": "クォータの取得に失敗しました（{{status}}）",
+          "rpcFailed": "RPC に失敗しました",
+          "rpcProcessExited": "RPC プロセスが予期せず終了しました",
+          "rpcTimeout": "RPC がタイムアウトしました",
+          "sessionCookieNotConfigured": "セッション Cookie が設定されていません",
+          "signInWithChatgpt": "ChatGPT でサインイン",
+          "tokenRefreshFailed": "トークンの更新に失敗しました",
+          "unknown": "不明なエラー",
+          "usagePageFetchFailed": "使用量ページの取得に失敗しました（{{status}}）",
+          "waitingForClaudeSession": "Claude セッションを待機中",
+          "workspacesFetchFailed": "ワークスペースの取得に失敗しました（{{status}}）",
+          "wslClaudeConfigUnavailable": "{{distro}} の WSL Claude 設定を利用できません",
+          "wslCodexHomeUnavailable": "{{distro}} の WSL Codex ホームディレクトリを利用できません",
+          "wslKimiHomeUnavailable": "{{distro}} の WSL Kimi ホームディレクトリを利用できません"
+        }
+      }
     }
   },
   "bots": {
@@ -199,6 +371,33 @@
     "unknown": "不明"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "ホストからのアカウントスナップショットが無効です。"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "リセット適用済み",
+      "available_one": "リセットが {{count}} 回利用可能",
+      "available_other": "リセットが {{count}} 回利用可能",
+      "expiryDaysHoursMultiple": "次は {{days}} 日 {{hours}} 時間後に期限切れ",
+      "expiryDaysHoursSingle": "{{days}} 日 {{hours}} 時間後に期限切れ",
+      "expiryDaysMultiple": "次は {{days}} 日後に期限切れ",
+      "expiryDaysSingle": "{{days}} 日後に期限切れ",
+      "expiryHoursMinutesMultiple": "次は {{hours}} 時間 {{minutes}} 分後に期限切れ",
+      "expiryHoursMinutesSingle": "{{hours}} 時間 {{minutes}} 分後に期限切れ",
+      "expiryHoursMultiple": "次は {{hours}} 時間後に期限切れ",
+      "expiryHoursSingle": "{{hours}} 時間後に期限切れ",
+      "expiryMinutesMultiple": "次は {{minutes}} 分後に期限切れ",
+      "expiryMinutesSingle": "{{minutes}} 分後に期限切れ",
+      "expiryNowMultiple": "次は今期限切れ",
+      "expiryNowSingle": "今期限切れ",
+      "invalidResponse": "ホストからのリセット応答が無効です",
+      "noResetMessage": "このアカウントには、利用できる獲得済みのリセット枠がありません。",
+      "noResetTitle": "利用可能なリセットなし",
+      "nothingToResetMessage": "対象となる Codex の使用量ウィンドウは、いずれもレート制限に達していません。",
+      "nothingToResetTitle": "リセット対象なし",
+      "refresh": "Codex の使用量を更新しました。",
+      "resetTitle": "レート制限をリセットしました"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "別のコンピュータ",
@@ -252,10 +451,30 @@
     "sections": {
       "tasks": "タスク"
     },
+    "stats": {
+      "agentTime": "Agent 時間",
+      "agentsSpawned": "起動した Agent",
+      "days": "{{days}}日",
+      "heading": "あなたの統計",
+      "hours": "{{hours}}時間",
+      "minutes": "{{minutes}}分",
+      "prsCreated": "作成された PR"
+    },
     "tabs": {
       "agents": "Agent",
       "bots": "Bots",
-      "feed": "フィード"
+      "feed": "フィード",
+      "usage": "使用状況"
+    },
+    "usage": {
+      "active": "使用中",
+      "addAccountsOnComputer": "デスクトップの「設定」→「アカウント」からアカウントを追加してください。",
+      "connectDesktop": "Agent アカウントの使用状況を表示するには、{{desktop}} に接続してください。",
+      "emptyTitle": "使用状況はまだありません",
+      "pairComputer": "Agent アカウントの使用状況を表示するには、デスクトップとペアリングしてください。",
+      "refresh": "使用状況を更新",
+      "updatedAgo": "{{time}}前に更新",
+      "updatedJustNow": "たった今更新"
     }
   },
   "hostScreen": {

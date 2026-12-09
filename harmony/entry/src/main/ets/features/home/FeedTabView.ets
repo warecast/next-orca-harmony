@@ -378,19 +378,19 @@ export struct FeedTabView {
                 }
               }
 
-              if (this.runningItems.length > 0) {
-                ListItemGroup({
-                  header: this.feedSectionHeader('running')
-                }) {
-                  this.feedSectionCard('running')
-                }
-              }
-
               if (this.unreadItems.length > 0) {
                 ListItemGroup({
                   header: this.feedSectionHeader('unread')
                 }) {
                   this.feedSectionCard('unread')
+                }
+              }
+
+              if (this.runningItems.length > 0) {
+                ListItemGroup({
+                  header: this.feedSectionHeader('running')
+                }) {
+                  this.feedSectionCard('running')
                 }
               }
             }

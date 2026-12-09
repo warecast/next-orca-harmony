@@ -1,3 +1,4 @@
+import { sanitizeActivityDetail } from '../../application/activity-ranking';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
@@ -72,7 +73,8 @@ export struct BotRowCard {
   }
 
   private isIdleFallback(): boolean {
-    return !(this.row.detail && this.row.detail.trim().length > 0) &&
+    return !this.isActiveRunning() &&
+      !(this.row.detail && this.row.detail.trim().length > 0) &&
       !this.row.paused &&
       !this.row.offline &&
       !(this.row.stateWord && this.row.stateWord.trim().length > 0);
@@ -87,14 +89,20 @@ export struct BotRowCard {
   }
 
   private previewText(): string {
-    if (this.row.detail && this.row.detail.trim().length > 0) {
-      return this.row.detail;
+    const runningPillShown = this.isActiveRunning() && (this.row.needsYou ?? 0) <= 0;
+    const pillLabel = runningPillShown ? (this.row.stateWord || t('common.status.working')) : '';
+    const detail = sanitizeActivityDetail(this.row.detail, pillLabel, runningPillShown);
+    if (detail.length > 0) {
+      return detail;
     }
     if (this.row.paused) {
       return t('bots.harmony.row.paused');
     }
     if (this.row.offline) {
       return t('bots.harmony.row.offline');
+    }
+    if (runningPillShown) {
+      return '';
     }
     if (this.row.stateWord && this.row.stateWord.trim().length > 0) {
       return this.row.stateWord;

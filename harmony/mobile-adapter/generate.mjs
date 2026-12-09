@@ -286,7 +286,13 @@ const HARMONY_SCHEME_COLORS = {
     orca_dpad_surface: '#E8F4F6FA',
     orca_dpad_key_bg: '#1A0A0A0A',
     orca_shadow_floating: '#26000000',
-    orca_shadow_fab: '#38000000'
+    orca_shadow_fab: '#38000000',
+    orca_answer_card_surface: '#FFFFFF',
+    orca_answer_card_border: '#380A0A0A',
+    orca_answer_card_inset: '#F5F5F5',
+    orca_answer_card_row: '#ECECEC',
+    orca_answer_card_text_secondary: '#404040',
+    orca_answer_card_destructive_text: '#C10012'
   },
   dark: {
     start_window_background: '#0F2C40',
@@ -303,7 +309,13 @@ const HARMONY_SCHEME_COLORS = {
     orca_dpad_surface: '#D91E222A',
     orca_dpad_key_bg: '#33FFFFFF',
     orca_shadow_floating: '#52000000',
-    orca_shadow_fab: '#66000000'
+    orca_shadow_fab: '#66000000',
+    orca_answer_card_surface: '#2E2E2E',
+    orca_answer_card_border: '#4D4D4D',
+    orca_answer_card_inset: '#1F1F1F',
+    orca_answer_card_row: '#3C3C3C',
+    orca_answer_card_text_secondary: '#CDCDCD',
+    orca_answer_card_destructive_text: '#FF8080'
   }
 }
 for (const [dir, scheme] of [

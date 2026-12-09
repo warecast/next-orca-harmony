@@ -15,7 +15,7 @@ export interface HomeTabItem {
 export const HOME_TAB_FEED: number = 0;
 export const HOME_TAB_BOTS: number = 1;
 export const HOME_TAB_AGENTS: number = 2;
-export const HOME_TAB_WORKSPACES: number = 3;
+export const HOME_TAB_USAGE: number = 3;
 export const HOME_TAB_ME: number = 4;
 
 export const HOME_TABS: HomeTabItem[] = [
@@ -47,13 +47,13 @@ export const HOME_TABS: HomeTabItem[] = [
     showFab: true
   },
   {
-    index: HOME_TAB_WORKSPACES,
-    id: 'workspaces',
-    icon: $r('app.media.orca_folder'),
-    selectedIcon: $r('app.media.orca_folder'),
-    labelKey: 'home.tabs.workspaces',
-    hasSidebar: true,
-    showFab: true
+    index: HOME_TAB_USAGE,
+    id: 'usage',
+    symbolIcon: $r('sys.symbol.average_speed'),
+    symbolSelectedIcon: $r('sys.symbol.average_speed_fill'),
+    labelKey: 'home.tabs.usage',
+    hasSidebar: false,
+    showFab: false
   },
   {
     index: HOME_TAB_ME,

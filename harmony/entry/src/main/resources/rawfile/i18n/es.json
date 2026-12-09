@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "Iniciar sesión de nuevo",
+      "usageSignInMessage": "Esta cuenta necesita que inicies sesión de nuevo."
+    },
+    "codex": {
+      "usageSignInLabel": "Sesión cerrada"
+    },
+    "screen": {
+      "agentLogin": "Usar el inicio de sesión del propio agente",
+      "default": "Predeterminado del sistema",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "Instantánea de cuentas del host no válida",
+      "loadingAccounts": "Cargando cuentas…",
+      "mcpWindow": "MCP",
+      "otherAgents": "Otros agentes",
+      "sessionWindow": "5h",
+      "weeklyWindow": "7d"
+    },
+    "usage": {
+      "percentLeft": "{{value}} % restante"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "Esta sesión pertenece a un host diferente. Abre un espacio de trabajo en el mismo host para reanudarla.",
@@ -27,6 +50,148 @@
     "pairScan": {
       "pasteCode": "Pegar código",
       "scanCode": "Escanear código"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "Esperando sesión de Claude",
+            "1804cd8c3f": "Actualizando inicio de sesión",
+            "2c35eca8d4": "No se pudo obtener el uso",
+            "3d3c9c0c1f": "El uso de Claude se actualizará cuando el terminal Claude activo rote sus credenciales.",
+            "42fdd4da1d": "Se está actualizando el inicio de sesión de Claude. Las sesiones de agentes pueden seguir iniciadas.",
+            "7ad719c4bf": "Limitado",
+            "8418ec448d": "No se pudo actualizar el uso de {{value0}}. Es posible que las sesiones de agentes sigan iniciadas.",
+            "a37e8c15d4": "Ejecute kimi en una terminal en la computadora que ejecuta Orca y espere a que se inicie, luego vuelva a intentar usarlo.",
+            "a7517cccb6": "El uso de Claude no está disponible ahora.",
+            "bf2e739f18": "Inicio de sesión no disponible",
+            "c06c1d215d": "No se pudo actualizar el uso de Claude porque falló la solicitud de red.",
+            "cabdc2a9e0": "No se pudieron leer las credenciales de inicio de sesión de Claude.",
+            "claude": {
+              "waiting": {
+                "label": "Se actualiza cuando Claude se ejecuta",
+                "message": "El uso de Claude se actualizará la próxima vez que ejecutes Claude."
+              }
+            },
+            "claudeNoUsageFromHost": "Sin uso desde {{server}}",
+            "claudeUnknownOnHost": "El uso de Claude no está disponible desde {{server}}. Puede que no haya una sesión iniciada allí o que use facturación por clave de API.",
+            "codex": {
+              "waiting": {
+                "label": "Se actualiza cuando Codex se ejecuta",
+                "message": "El uso de Codex se actualizará la próxima vez que ejecutes Codex."
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "Inicio de sesión caducado",
+                "message": "Ejecuta cursor-agent login en una terminal del equipo donde se ejecuta Orca y vuelve a intentar consultar el uso."
+              }
+            },
+            "d1b7f509ac": "Ejecute grok en una terminal en la computadora que ejecuta Orca y espere a que se inicie. Si se le solicita, complete el inicio de sesión y luego vuelva a intentar el uso. No es necesario enviar un mensaje de chat.",
+            "e2c6a4f917": "Ejecute Grok para actualizar",
+            "e740f92596": "Error al actualizar",
+            "f8b8dbed85": "Uso no disponible",
+            "f8f0f9d8cc": "Problema de red",
+            "f90b3d7a16": "Ejecute Kimi para actualizar",
+            "minimax": {
+              "expired": {
+                "apiKey": "La clave API MiniMax expiró. Reemplácelo en Configuración.",
+                "cookie": "La cookie de sesión MiniMax expiró. Reemplácelo en Configuración.",
+                "label": "El inicio de sesión expiró"
+              }
+            },
+            "remoteOwnerNotConfigured": "No configurado en {{server}}",
+            "remoteOwnerSignInSavedHere": "Su inicio de sesión solo está guardado en este equipo.",
+            "usage": {
+              "noSubscription": {
+                "label": "Sin suscripción"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "Se requiere autenticación de ChatGPT para leer los límites de uso",
+          "claudeKeychainUnavailable": "Credenciales de Claude en el Llavero no disponibles",
+          "claudeOauthTokenUnavailable": "Token de acceso OAuth de Claude no disponible",
+          "claudePlanUsageUnavailable": "El uso del plan de Claude no está disponible para esta sesión de Claude CLI.",
+          "claudeRateLimited": "La consulta de uso de Claude está limitada ahora mismo.",
+          "claudeUsageUnavailable": "El uso de Claude no está disponible ahora.",
+          "claudeWaitingCredentialRotate": "La actualización del uso de Claude está esperando a que la terminal activa de Claude rote sus credenciales.",
+          "cliExitedBeforeStatus": "La CLI se cerró antes de que el estado estuviera disponible",
+          "cliExitedBeforeUsage": "La CLI se cerró antes de mostrar /usage",
+          "codexCliCannotRun": "Se encontró Codex CLI, pero no se pudo ejecutar — puede que Node.js no esté en tu PATH",
+          "codexCliNotFound": "No se encontró Codex CLI",
+          "codexHomeUnavailable": "Directorio personal de Codex no disponible",
+          "codexNotSignedIn": "No se ha iniciado sesión en Codex",
+          "codexRebuildingIndex": "Codex está reconstruyendo su índice de sesiones; el uso se actualizará cuando termine la recuperación",
+          "codexResetFailedHttp": "No se pudo restablecer Codex: HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Se requiere una clave de idempotencia para restablecer Codex",
+          "codexResetUnknownOutcome": "Resultado desconocido del restablecimiento de Codex",
+          "codexSignInCheckTimeout": "Se agotó el tiempo al comprobar el estado de inicio de sesión de Codex",
+          "codexSignInStatusUnavailable": "El estado de inicio de sesión de Codex no está disponible",
+          "couldNotParseUsageAnyWorkspace": "No se pudieron analizar los datos de uso de ningún espacio de trabajo disponible",
+          "couldNotParseUsagePage": "No se pudieron analizar los datos de uso de la página",
+          "failedToLoadUsage": "No se pudieron cargar los datos de uso",
+          "failedToParseCliOutput": "No se pudo analizar la salida de la CLI",
+          "fetchAborted": "Se canceló la consulta de límites de uso",
+          "grokAuthInvalid": "El archivo de autenticación de Grok no es válido",
+          "grokAuthUnreadable": "No se pudo leer el archivo de autenticación de Grok",
+          "grokBillingConfigMissing": "La respuesta de facturación de Grok no incluyó la configuración",
+          "grokBillingUsageMissing": "La respuesta de facturación de Grok no incluyó el uso de créditos",
+          "grokBuild2UsageUnsupported": "El uso de Grok aún no está disponible para los inicios de sesión de Grok Build 2.0",
+          "grokNotSignedIn": "No has iniciado sesión en Grok — ejecuta grok login",
+          "grokSignInExpired": "El inicio de sesión de Grok expiró — ejecuta grok en el equipo donde se ejecuta Orca e inicia sesión si se te pide. No hace falta enviar ningún mensaje de chat.",
+          "grokUsageFailedHttp": "La solicitud de uso de Grok falló (HTTP {{status}})",
+          "grokUsageRequestFailed": "La solicitud de uso de Grok falló",
+          "grokUsageUnauthorizedHttp": "Solicitud de uso de Grok no autorizada (HTTP {{status}})",
+          "kimiCredentialsInvalid": "El archivo de credenciales de Kimi no es válido",
+          "kimiCredentialsMissingToken": "Al archivo de credenciales de Kimi le falta un token de acceso",
+          "kimiCredentialsUnreadable": "No se pudieron leer las credenciales de Kimi",
+          "kimiNotSignedIn": "No has iniciado sesión en Kimi Code",
+          "kimiQuotaWindowsMissing": "La respuesta de uso de Kimi no incluyó los períodos de cuota",
+          "kimiSessionExpiredLocal": "La sesión de Kimi caducó; ejecuta kimi en el equipo donde se ejecuta Orca y vuelve a consultar el uso.",
+          "kimiSessionExpiredWsl": "La sesión de Kimi caducó; ejecuta kimi dentro de WSL ({{distro}}) y vuelve a consultar el uso.",
+          "kimiSessionExpiredWslDefault": "La sesión de Kimi caducó; ejecuta kimi en la distribución predeterminada de WSL y vuelve a consultar el uso.",
+          "kimiUsageFailedHttp": "La solicitud de uso de Kimi falló (HTTP {{status}})",
+          "kimiUsageRequestFailed": "La solicitud de uso de Kimi falló",
+          "kimiUsageUnauthorizedHttp": "Solicitud de uso de Kimi no autorizada (HTTP {{status}})",
+          "minimaxAuthCookieMissing": "No se encontró la cookie de autenticación de MiniMax — pega un encabezado Cookie con _token",
+          "minimaxCookieDecryptFailed": "No se pudo descifrar la cookie de sesión de MiniMax",
+          "minimaxCookieNotConfigured": "Cookie de sesión de MiniMax no configurada",
+          "minimaxInvalidUsageResponse": "Respuesta de uso de MiniMax no válida",
+          "minimaxModelUsageMissing": "No se encontraron datos de uso de MiniMax para el modelo configurado",
+          "minimaxReturnedError": "MiniMax devolvió un error",
+          "minimaxSessionExpired": "La sesión de MiniMax expiró. Reemplaza la cookie de MiniMax en Ajustes.",
+          "minimaxUnknownUsageError": "Error de uso de MiniMax desconocido",
+          "minimaxUsageFetchFailed": "No se pudo obtener el uso de MiniMax ({{status}})",
+          "noCredentials": "Sin credenciales",
+          "noSubscriptionApiKeyBilling": "Sin plan de suscripción — facturación por clave de API",
+          "opencodeInvalidWorkspaceId": "Formato de ID de espacio de trabajo no válido",
+          "opencodeNoAuthCookie": "No se encontró ninguna cookie de autenticación — pega el encabezado Cookie completo desde las DevTools de opencode.ai",
+          "opencodeNoWorkspaceId": "No se encontró ningún ID de espacio de trabajo — configura un ID de espacio de trabajo personalizado en los ajustes",
+          "opencodeNoWorkspaceIdShort": "No se encontró ningún ID de espacio de trabajo",
+          "ptyTimeout": "Tiempo de espera de PTY agotado",
+          "ptyUsageTimeout": "Tiempo de espera de PTY agotado — el panel /usage no se mostró",
+          "rpcFailed": "Error de RPC",
+          "rpcProcessExited": "El proceso RPC se cerró inesperadamente",
+          "rpcTimeout": "Tiempo de espera de RPC agotado",
+          "sessionCookieNotConfigured": "Cookie de sesión no configurada",
+          "signInWithChatgpt": "Inicia sesión con ChatGPT",
+          "unknown": "Error desconocido",
+          "usagePageFetchFailed": "No se pudo obtener la página de uso ({{status}})",
+          "waitingForClaudeSession": "Esperando sesión de Claude",
+          "workspacesFetchFailed": "No se pudieron obtener los espacios de trabajo ({{status}})",
+          "wslClaudeConfigUnavailable": "Configuración de Claude en WSL no disponible para {{distro}}",
+          "wslCodexHomeUnavailable": "Directorio personal de Codex en WSL no disponible para {{distro}}",
+          "wslKimiHomeUnavailable": "Directorio personal de Kimi en WSL no disponible para {{distro}}"
+        }
+      }
     }
   },
   "bots": {
@@ -204,6 +369,34 @@
     "unknown": "Desconocido"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "Instantánea de cuentas del host no válida"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "Restablecimiento ya aplicado",
+      "available_many": "{{count}} restablecimientos disponibles",
+      "available_one": "{{count}} restablecimiento disponible",
+      "available_other": "{{count}} restablecimientos disponibles",
+      "expiryDaysHoursMultiple": "El siguiente vence en {{days}} d {{hours}} h",
+      "expiryDaysHoursSingle": "Vence en {{days}} d {{hours}} h",
+      "expiryDaysMultiple": "El siguiente vence en {{days}} d",
+      "expiryDaysSingle": "Vence en {{days}} d",
+      "expiryHoursMinutesMultiple": "El siguiente vence en {{hours}} h {{minutes}} min",
+      "expiryHoursMinutesSingle": "Vence en {{hours}} h {{minutes}} min",
+      "expiryHoursMultiple": "El siguiente vence en {{hours}} h",
+      "expiryHoursSingle": "Vence en {{hours}} h",
+      "expiryMinutesMultiple": "El siguiente vence en {{minutes}} min",
+      "expiryMinutesSingle": "Vence en {{minutes}} min",
+      "expiryNowMultiple": "El siguiente vence ahora",
+      "expiryNowSingle": "Vence ahora",
+      "invalidResponse": "Respuesta de restablecimiento no válida del host",
+      "noResetMessage": "Esta cuenta no tiene créditos ganados para restablecer los límites.",
+      "noResetTitle": "No hay restablecimientos disponibles",
+      "nothingToResetMessage": "No se ha agotado el límite de ningún período de uso de Codex que se pueda restablecer.",
+      "nothingToResetTitle": "No hay nada que restablecer",
+      "refresh": "Se ha actualizado el uso de Codex.",
+      "resetTitle": "Límites de uso restablecidos"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "otro equipo",
@@ -265,10 +458,30 @@
     "sections": {
       "tasks": "Tareas"
     },
+    "stats": {
+      "agentTime": "Tiempo de agentes",
+      "agentsSpawned": "Agentes iniciados",
+      "days": "{{days}} d",
+      "heading": "Tus estadísticas",
+      "hours": "{{hours}} h",
+      "minutes": "{{minutes}} min",
+      "prsCreated": "PRs creados"
+    },
     "tabs": {
       "agents": "Agentes",
       "bots": "Bots",
-      "feed": "Actividad"
+      "feed": "Actividad",
+      "usage": "Uso"
+    },
+    "usage": {
+      "active": "Activa",
+      "addAccountsOnComputer": "Añade cuentas desde Ajustes → Cuentas en el escritorio.",
+      "connectDesktop": "Conecta {{desktop}} para ver el uso de las cuentas de agentes.",
+      "emptyTitle": "Aún no hay datos de uso",
+      "pairComputer": "Empareja un escritorio para ver el uso de las cuentas de agentes.",
+      "refresh": "Actualizar uso",
+      "updatedAgo": "Actualizado hace {{time}}",
+      "updatedJustNow": "Actualizado ahora mismo"
     }
   },
   "hostScreen": {

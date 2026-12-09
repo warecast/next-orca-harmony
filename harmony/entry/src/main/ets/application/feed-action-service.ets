@@ -28,6 +28,10 @@ import {
 import { t } from '../i18n/harmony-i18n';
 import { readResult } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
+import {
+  isNeedsYouActivityRow,
+  isWorkingActivityRow
+} from './activity-ranking';
 import { loadSessions, SessionTab, Workspace } from './agent-catalog-service';
 import {
   decideBotAccessRequest,
@@ -100,34 +104,27 @@ export function extractSessionIdFromPane(pane: string): string {
 }
 
 function isAgentNeedsYou(row: HomeRow): boolean {
-  if (row.stale || row.offline) {
-    return false;
-  }
-  if ((row.needsYou ?? 0) > 0) {
-    return true;
-  }
-  return row.state === 'waiting' || row.state === 'blocked' || row.state === 'permission';
+  return isNeedsYouActivityRow(row);
 }
 
 function isAgentRunning(row: HomeRow): boolean {
-  if (row.stale || row.offline) {
-    return false;
-  }
-  return row.state === 'working' || row.state === 'monitoring';
+  return isWorkingActivityRow(row, false);
 }
 
 function isBotNeedsYou(row: HomeRow): boolean {
-  if (row.offline) {
-    return false;
-  }
-  return (row.needsYou ?? 0) > 0 || row.asking === true || row.state === 'permission' || row.dot === 'permission';
+  return isNeedsYouActivityRow(row);
 }
 
 function isBotRunning(row: HomeRow): boolean {
-  if (row.offline || row.paused) {
+  return isWorkingActivityRow(row, true);
+}
+
+function isItemActivelyRunning(item: FeedItemModel): boolean {
+  if (item.offline || (item.sourceKind === 'bot' && item.paused)) {
     return false;
   }
-  return row.state === 'working' || row.state === 'monitoring' || row.dot === 'working' || row.dot === 'monitoring';
+  const st = (item.state || '').toLowerCase();
+  return st === 'working' || st === 'monitoring' || st === 'running' || st === 'streaming';
 }
 
 function createEmptyStrip(
@@ -424,9 +421,9 @@ export function buildFeedItems(
       continue;
     }
     const needsYou = isBotNeedsYou(row);
-    const running = !needsYou && isBotRunning(row);
-    const unread = !needsYou && !running && row.unread === true;
-    if (!needsYou && !running && !unread) {
+    const unread = !needsYou && row.unread === true;
+    const running = !needsYou && !unread && isBotRunning(row);
+    if (!needsYou && !unread && !running) {
       continue;
     }
     const hostId = row.hostId ?? '';
@@ -436,12 +433,12 @@ export function buildFeedItems(
     const hostName = row.desktopName || hostNames.get(hostId) || '';
     const botId = row.botId ?? '';
     const id = `bot:${hostId}:${botId || row.key || row.title}`;
-    const category: FeedRowCategory = needsYou ? 'needs-you' : (running ? 'running' : 'unread');
+    const category: FeedRowCategory = needsYou ? 'needs-you' : (unread ? 'unread' : 'running');
     const defaultStrip = needsYou
       ? fallbackNeedsYouBotStrip(row, hostId)
-      : (running
-        ? createRunningBotStrip(row, hostId)
-        : createUnreadRowStrip(row, hostId, true));
+      : (unread
+        ? createUnreadRowStrip(row, hostId, true)
+        : createRunningBotStrip(row, hostId));
     items.push({
       id: id,
       sourceKind: 'bot',
@@ -486,14 +483,14 @@ export function buildFeedItems(
       continue;
     }
     const needsYou = isAgentNeedsYou(row);
-    const running = !needsYou && isAgentRunning(row);
-    const unread = !needsYou && !running && row.unread === true;
-    if (!needsYou && !running && !unread) {
+    const unread = !needsYou && row.unread === true;
+    const running = !needsYou && !unread && isAgentRunning(row);
+    if (!needsYou && !unread && !running) {
       continue;
     }
     const hostName = row.desktopName || hostNames.get(hostId) || '';
     const id = `agent:${hostId}:${row.pane || row.key || row.workspace}`;
-    const category: FeedRowCategory = needsYou ? 'needs-you' : (running ? 'running' : 'unread');
+    const category: FeedRowCategory = needsYou ? 'needs-you' : (unread ? 'unread' : 'running');
     const subtitleParts: string[] = [];
     if (row.place) {
       subtitleParts.push(row.place);
@@ -503,9 +500,9 @@ export function buildFeedItems(
     }
     const defaultStrip = needsYou
       ? fallbackNeedsYouAgentStrip(row, hostId)
-      : (running
-        ? createRunningAgentStrip(row, hostId)
-        : createUnreadRowStrip(row, hostId, false));
+      : (unread
+        ? createUnreadRowStrip(row, hostId, false)
+        : createRunningAgentStrip(row, hostId));
     const matchedBot =
       (row.botId ? botsByHostAndId.get(`${hostId}:${row.botId}`) : undefined) ??
       (row.pane ? botsByHostAndPane.get(`${hostId}:${row.pane}`) : undefined) ??
@@ -550,7 +547,7 @@ export function buildFeedItems(
     if (filterState.filter === 'needs-you' && item.category !== 'needs-you') {
       return false;
     }
-    if (filterState.filter === 'running' && item.category !== 'running') {
+    if (filterState.filter === 'running' && item.category !== 'running' && !isItemActivelyRunning(item)) {
       return false;
     }
     if (!words) {
@@ -563,8 +560,8 @@ export function buildFeedItems(
   });
 
   filtered.sort((a: FeedItemModel, b: FeedItemModel) => {
-    const aCat = a.category === 'needs-you' ? 0 : (a.category === 'running' ? 1 : 2);
-    const bCat = b.category === 'needs-you' ? 0 : (b.category === 'running' ? 1 : 2);
+    const aCat = a.category === 'needs-you' ? 0 : (a.category === 'unread' ? 1 : 2);
+    const bCat = b.category === 'needs-you' ? 0 : (b.category === 'unread' ? 1 : 2);
     if (aCat !== bCat) {
       return aCat - bCat;
     }

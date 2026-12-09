@@ -6,10 +6,13 @@ import {
   attachmentUploadChunks,
   base64DecodedByteLength,
   createToolInputDisplay,
+  isChatTaskListControlFrame,
   MessageAttachmentRef,
   messageRequest,
   messageOutcome,
   nativeChatToolCategory,
+  normalizeChatTaskList,
+  NormalizedChatTaskList,
   pairNativeChatToolResults,
   projectStructuredItemsToNativeChat,
   QuestionCard,
@@ -151,6 +154,7 @@ export interface ChatToolItem {
   endedAs: string;
   isError: boolean;
   durationMs: number;
+  taskList?: NormalizedChatTaskList;
 }
 
 export interface ChatRow {
@@ -1170,6 +1174,9 @@ export function projectChatPageFromEntries(
       continue;
     }
     const id: string = rawId as string;
+    if (isChatTaskListControlFrame(message as object)) {
+      continue;
+    }
     const baseId = id.endsWith(':reasoning') ? id.slice(0, -':reasoning'.length) : id;
     const rawEntry = rawEntryById.get(id) ?? rawEntryById.get(baseId);
     const rawBody = rawBodyById.get(id) ?? rawBodyById.get(baseId);
@@ -1240,7 +1247,10 @@ export function projectChatPageFromEntries(
         const durationMs = typeof block['durationMs'] === 'number' ? (block['durationMs'] as number) : 0;
         const parsedInput = summarizeToolInput(block['input']);
         const summaryFallback = typeof block['summary'] === 'string' ? (block['summary'] as string) : '';
-        const category = classifyToolCategory(toolName, block['input'], block['mcpIdentity']);
+        const taskList = normalizeChatTaskList(toolName, block['input'] as object | string | undefined);
+        const category: ChatToolCategory = taskList
+          ? 'todoList'
+          : classifyToolCategory(toolName, block['input'], block['mcpIdentity']);
         const pairedResult = pairing.resultByCall.get(block as Record<string, object>);
         const rawPairedOutput = pairedResult && typeof pairedResult['output'] === 'string'
           ? (pairedResult['output'] as string)
@@ -1248,17 +1258,19 @@ export function projectChatPageFromEntries(
         const output = rawPairedOutput ? truncateToolDetail(rawPairedOutput) : '';
         const pairedError = pairedResult ? (pairedResult['isError'] as Object | undefined) : undefined;
         const resultIsError = pairedError === true;
+        const taskSummary = taskList ? `${taskList.completedCount}/${taskList.tasks.length}` : '';
         tools.push({
           callId: callId,
           name: toolName,
           category: category,
-          summary: parsedInput.summary || summaryFallback,
+          summary: parsedInput.summary || summaryFallback || taskSummary,
           inputDetail: parsedInput.detail,
           output: output,
           state: state,
           endedAs: endedAs,
           isError: state === 'failed' || resultIsError,
-          durationMs: durationMs
+          durationMs: durationMs,
+          taskList: taskList ?? undefined
         });
         continue;
       }

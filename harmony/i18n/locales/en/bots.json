@@ -125,7 +125,13 @@
         "createdLabel": "Created",
         "activity": "Activity",
         "replyPlaceholder": "Add a reply or comment…",
-        "send": "Send"
+        "send": "Send",
+        "skip": "Skip",
+        "skipQuestion": "Skip this question",
+        "skipped": "Skipped",
+        "change": "Change",
+        "answeredCount": "{{count}} of {{total}} answered",
+        "answeredSkippedCount": "{{count}} answered, {{skipped}} skipped"
       },
       "detailScreen": {
         "couldNotOpenChat": "Could not open Bot chat.",

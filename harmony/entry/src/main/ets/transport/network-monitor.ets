@@ -10,10 +10,20 @@ export type NetworkListener = (snapshot: NetworkSnapshot) => void;
 
 export class AppLifecycleBus {
   private foreground: boolean = true;
+  private wasBackgrounded: boolean = false;
+  private lastBackgroundResumeAt: number | null = null;
   private readonly listeners: Set<LifecycleListener> = new Set();
 
   isForeground(): boolean {
     return this.foreground;
+  }
+
+  isInBackground(): boolean {
+    return !this.foreground;
+  }
+
+  getLastBackgroundResumeAt(): number | null {
+    return this.lastBackgroundResumeAt;
   }
 
   notifyForeground(): void {
@@ -21,6 +31,10 @@ export class AppLifecycleBus {
       return;
     }
     this.foreground = true;
+    if (this.wasBackgrounded) {
+      this.wasBackgrounded = false;
+      this.lastBackgroundResumeAt = Date.now();
+    }
     getTailscaleBridge().setForeground(true);
     this.listeners.forEach((listener: LifecycleListener) => {
       try {
@@ -36,6 +50,7 @@ export class AppLifecycleBus {
       return;
     }
     this.foreground = false;
+    this.wasBackgrounded = true;
     getTailscaleBridge().setForeground(false);
     this.listeners.forEach((listener: LifecycleListener) => {
       try {

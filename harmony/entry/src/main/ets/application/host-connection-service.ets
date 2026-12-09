@@ -6,6 +6,7 @@ import { evaluateCompat } from '../protocol/protocol-version';
 import { readStatus } from '../protocol/reply-readers';
 import { PairingOffer } from '../security/pairing-codec';
 import { ConnectionState, DirectTransport } from '../transport/direct-transport';
+import { DECISIVE_PROBE_TIMEOUT_MS, LAN_RESUME_PROBE_TIMEOUT_MS } from '../transport/liveness-watchdog';
 import { LogicalRpcTransport } from '../transport/logical-transport';
 import { DialCancelToken, MultipathDialer } from '../transport/multipath-dialer';
 import { appLifecycleBus, networkMonitor } from '../transport/network-monitor';
@@ -353,11 +354,15 @@ export class HostConnectionService {
       const logical = this.clients.get(host.id);
       if (logical && logical.isAuthenticated()) {
         const activePath = this.activePaths.get(host.id);
+        this.dialService.noteConnectedAppResume(host.id);
+        // LAN replies in <50ms; bound half-open post-background LAN sockets well inside the 5s calm window.
         // Use missedLimit = 2 and a wider timeout for Tailscale foreground probes; skip if traffic just arrived.
         const missedLimit = activePath === 'lan' ? 1 : 2;
-        const probeTimeoutMs = activePath === 'tailscale' ? 6000 : 4000;
+        const probeTimeoutMs = activePath === 'lan'
+          ? LAN_RESUME_PROBE_TIMEOUT_MS
+          : (activePath === 'tailscale' ? 6000 : DECISIVE_PROBE_TIMEOUT_MS);
         if (activePath !== 'tailscale' || Date.now() - logical.lastInboundAt >= 3000) {
-          logical.probeLivenessNow(probeTimeoutMs, missedLimit);
+          logical.probeAfterBackground(probeTimeoutMs, missedLimit);
         }
 
         const pref = host.connectionPreference ?? 'auto';
@@ -404,6 +409,18 @@ export class HostConnectionService {
           this.directProbe.stopDirectReturnProbe(hostId);
           this.relayLease.clearRelayLeaseTimer(hostId);
           this.dialService.clearForegroundHedgeTimer(hostId);
+          if (
+            this.dialService.consumeImmediateResumeRedial(hostId) &&
+            !this.shuttingDown &&
+            !this.removed.has(hostId) &&
+            !this.pathHealth.isAuthBlocked(hostId)
+          ) {
+            const host = this.listHosts().find((item: PairedHost) => item.id === hostId);
+            if (host) {
+              void this.openHost(host, false, true).catch(() => {});
+              return;
+            }
+          }
           this.dialService.scheduleReconnect(hostId);
         }
       };
@@ -421,6 +438,7 @@ export class HostConnectionService {
     const hostId = host.id;
     const pref = host.connectionPreference ?? 'auto';
     physical.onRttSample = (rttMs: number) => {
+      this.dialService.clearConnectedAppResume(hostId);
       this.pathHealth.recordRttSample(hostId, path, rttMs);
     };
 

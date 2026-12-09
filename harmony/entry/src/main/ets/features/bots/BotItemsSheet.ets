@@ -14,6 +14,7 @@ import {
   BotItemDecision,
   BotItemEntry,
   BotItemOpenAsk,
+  BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY,
   HomeRow
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -250,11 +251,24 @@ export struct BotItemsSheet {
     return this.botName ? `${this.botName} · ${countLabel}` : countLabel;
   }
 
+  private itemOpenAsk(item: BotItemEntry): BotItemOpenAsk | null {
+    return this.hydratedAsks[item.uid] ?? null;
+  }
+
+  private hostCanSkipAsk(): boolean {
+    if (!this.hostId || !this.store.service) {
+      return false;
+    }
+    const caps = this.store.service.capabilities.get(this.hostId) ?? [];
+    return caps.includes(BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY);
+  }
+
   private async runItemAction(
     item: BotItemEntry,
     action: string,
     replyText?: string,
-    questionId?: string
+    questionId?: string,
+    skipped?: number[]
   ): Promise<void> {
     if (this.busyItemUid || this.store.botActionBusy || !this.hostId) {
       return;
@@ -273,7 +287,8 @@ export struct BotItemsSheet {
         await respondToBotItem(client, item.uid, 'reply', replyText, {
           questionId: questionId,
           requestId: util.generateRandomUUID(),
-          othersLastEventId: item.othersLastEventId || undefined
+          othersLastEventId: item.othersLastEventId || undefined,
+          skipped: skipped && skipped.length > 0 && this.hostCanSkipAsk() ? skipped : undefined
         });
         systemKits.haptics.notify('success');
         await this.store.loadBotDetail(this.hostId, this.botId);
@@ -468,7 +483,9 @@ export struct BotItemsSheet {
           detailEvents: this.detailEvents,
           detailLoading: this.detailLoading,
           decision: this.itemDecision(this.selectedItemDetail),
+          openAsk: this.itemOpenAsk(this.selectedItemDetail),
           askQuestionId: this.itemAskQuestionId(this.selectedItemDetail),
+          canSkipAsk: this.hostCanSkipAsk(),
           busy: !!this.busyItemUid || this.store.botActionBusy,
           replyDraft: this.replyDraft,
           onBack: () => {
@@ -481,9 +498,9 @@ export struct BotItemsSheet {
           onStepItem: (delta: number) => this.stepSelectedItem(delta),
           onClose: () => this.onClose(),
           onOpenChat: (chatId: string) => this.onOpenChat(chatId),
-          onRunAction: (action: string, replyText?: string, questionId?: string) => {
+          onRunAction: (action: string, replyText?: string, questionId?: string, skipped?: number[]) => {
             if (this.selectedItemDetail !== null) {
-              void this.runItemAction(this.selectedItemDetail, action, replyText, questionId);
+              void this.runItemAction(this.selectedItemDetail, action, replyText, questionId, skipped);
             }
           },
           onReplyDraftChange: (value: string) => {

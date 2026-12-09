@@ -1,4 +1,5 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { compareActivityRows } from '../../application/activity-ranking';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -104,6 +105,7 @@ export struct BotsTabView {
           (row.botAgent ?? '').toLowerCase().includes(words);
       });
       if (filtered.length > 0) {
+        filtered.sort((a: HomeRow, b: HomeRow) => compareActivityRows(a, b, true));
         groups.push({
           hostId: host.id,
           hostName: displayHost,

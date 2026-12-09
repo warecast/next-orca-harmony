@@ -23,7 +23,8 @@ import {
   OrcaTouch,
   contentMaxWidth,
   floatingTabBottomClearance,
-  horizontalInset
+  horizontalInset,
+  safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 
@@ -33,6 +34,7 @@ export struct WorkspacesTabView {
   @Prop @Watch('syncFromStore') rev: number = 0;
   @Prop breakpoint: BreakpointType = 'sm';
   @Prop inSplitPane: boolean = false;
+  @Prop embeddedInTab: boolean = true;
   onOpenNewWorkspace: () => void = () => {};
 
   @State private hosts: PairedHost[] = [];
@@ -610,7 +612,9 @@ export struct WorkspacesTabView {
         .padding({
           left: horizontalInset(this.breakpoint),
           right: horizontalInset(this.breakpoint),
-          bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+          bottom: this.embeddedInTab
+            ? floatingTabBottomClearance(this.navIndicatorHeightVp)
+            : safeBottomInset(this.navIndicatorHeightVp)
         })
       } else {
         Refresh({ refreshing: $$this.refreshing }) {
@@ -686,7 +690,11 @@ export struct WorkspacesTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.navIndicatorHeightVp) + 48)
+          .contentEndOffset(
+            this.embeddedInTab
+              ? floatingTabBottomClearance(this.navIndicatorHeightVp) + 48
+              : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          )
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

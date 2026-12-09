@@ -27,6 +27,8 @@ import { TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS } from './host-direct-probe-se
 import { HostRelayLeaseService, ProvisionedRelayInfo } from './host-relay-lease-service';
 
 export const AUTH_REJECTION_BUDGET = 3;
+// First drop right after foreground return is usually an OS-killed background socket; redial without backoff.
+const DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS = 5000;
 
 interface TicketExchangeParams {
   deviceToken: string;
@@ -102,6 +104,7 @@ export class HostDialService {
   private readonly reconnectRetryAfterMs: Map<string, number> = new Map();
   private readonly foregroundHedgeTimers: Map<string, number> = new Map();
   private readonly authRejectionCounts: Map<string, number> = new Map();
+  private readonly lastConnectedAppResumeAt: Map<string, number> = new Map();
   private readonly retryDelays: RelayRetryDelays = new RelayRetryDelays(randomBytes);
 
   constructor(deps: HostDialServiceDeps) {
@@ -139,6 +142,28 @@ export class HostDialService {
 
   resetReconnectAttempt(hostId: string): void {
     this.reconnectAttempts.set(hostId, 0);
+  }
+
+  noteConnectedAppResume(hostId: string): void {
+    this.lastConnectedAppResumeAt.set(hostId, Date.now());
+  }
+
+  clearConnectedAppResume(hostId: string): void {
+    this.lastConnectedAppResumeAt.delete(hostId);
+  }
+
+  consumeImmediateResumeRedial(hostId: string): boolean {
+    const resumedAt = this.lastConnectedAppResumeAt.get(hostId);
+    if (
+      !this.deps.isForeground() ||
+      resumedAt === undefined ||
+      (this.reconnectAttempts.get(hostId) ?? 0) > 0 ||
+      Date.now() - resumedAt > DIRECT_RESUME_IMMEDIATE_REDIAL_WINDOW_MS
+    ) {
+      return false;
+    }
+    this.lastConnectedAppResumeAt.delete(hostId);
+    return true;
   }
 
   resetAuthRejectionCount(hostId: string): void {
@@ -364,12 +389,14 @@ export class HostDialService {
     this.cancelOpening(hostId);
     this.clearReconnectTimer(hostId);
     this.clearForegroundHedgeTimer(hostId);
+    this.lastConnectedAppResumeAt.delete(hostId);
   }
 
   clearAll(): void {
     this.opening.forEach((slot: OpeningSlot) => slot.cancel.cancel());
     this.opening.clear();
     this.clearBackgroundTimers();
+    this.lastConnectedAppResumeAt.clear();
   }
 
   private async connectHostWithSlot(
@@ -441,6 +468,7 @@ export class HostDialService {
 
       this.authRejectionCounts.set(latestHost.id, 0);
       this.reconnectAttempts.set(latestHost.id, 0);
+      this.lastConnectedAppResumeAt.delete(latestHost.id);
       this.reconnectHostOffline.delete(latestHost.id);
       this.reconnectRetryAfterMs.delete(latestHost.id);
       this.dialer.noteHostConnected(latestHost.id);

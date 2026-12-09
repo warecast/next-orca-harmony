@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "다시 로그인",
+      "usageSignInMessage": "이 계정에 다시 로그인해야 합니다."
+    },
+    "codex": {
+      "usageSignInLabel": "로그아웃됨"
+    },
+    "screen": {
+      "agentLogin": "에이전트 자체 로그인 사용",
+      "default": "시스템 기본값",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "호스트에서 받은 계정 스냅샷이 유효하지 않습니다.",
+      "loadingAccounts": "계정 로드 중…",
+      "mcpWindow": "MCP",
+      "otherAgents": "기타 에이전트",
+      "sessionWindow": "5시간",
+      "weeklyWindow": "7일"
+    },
+    "usage": {
+      "percentLeft": "{{value}}% 남음"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "이 세션은 다른 호스트에 속합니다. 재개하려면 같은 호스트의 워크스페이스를 여세요.",
@@ -27,6 +50,148 @@
     "pairScan": {
       "pasteCode": "코드 붙여넣기",
       "scanCode": "코드 스캔"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "Claude 세션 대기 중",
+            "1804cd8c3f": "로그인 새로 고치는 중",
+            "2c35eca8d4": "사용량을 가져올 수 없습니다.",
+            "3d3c9c0c1f": "실시간 Claude 터미널이 자격 증명을 교체한 후 Claude 사용량이 새로 고쳐집니다.",
+            "42fdd4da1d": "Claude 로그인을 새로 고치는 중입니다. 에이전트 세션은 여전히 로그인되어 있을 수 있습니다.",
+            "7ad719c4bf": "제한됨",
+            "8418ec448d": "{{value0}} 사용량을 새로 고칠 수 없습니다. 에이전트 세션은 여전히 로그인되어 있을 수 있습니다.",
+            "a37e8c15d4": "Orca를 실행하는 컴퓨터의 터미널에서 kimi를 실행하고 시작될 때까지 기다린 후 사용량 조회를 다시 시도하세요.",
+            "a7517cccb6": "현재 Claude 사용량을 사용할 수 없습니다.",
+            "bf2e739f18": "로그인할 수 없음",
+            "c06c1d215d": "네트워크 요청 실패로 Claude 사용량을 새로 고칠 수 없습니다.",
+            "cabdc2a9e0": "Claude 로그인 자격 증명을 읽을 수 없습니다.",
+            "claude": {
+              "waiting": {
+                "label": "Claude 실행 시 업데이트됨",
+                "message": "Claude 사용량은 다음에 Claude를 실행할 때 업데이트됩니다."
+              }
+            },
+            "claudeNoUsageFromHost": "{{server}}에서 사용량 없음",
+            "claudeUnknownOnHost": "{{server}}에서 Claude 사용량을 가져올 수 없습니다. 그곳에서 로그인하지 않았거나 API 키 결제를 사용 중일 수 있습니다.",
+            "codex": {
+              "waiting": {
+                "label": "Codex 실행 시 업데이트됨",
+                "message": "Codex 사용량은 다음에 Codex를 실행할 때 업데이트됩니다."
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "로그인 만료",
+                "message": "Orca가 실행 중인 컴퓨터의 터미널에서 cursor-agent login을 실행한 뒤 사용량을 다시 시도하세요."
+              }
+            },
+            "d1b7f509ac": "Orca를 실행하는 컴퓨터의 터미널에서 grok을 실행하고 시작될 때까지 기다리세요. 메시지가 표시되면 로그인을 완료한 후 사용량 조회를 다시 시도하세요. 채팅 메시지를 보낼 필요는 없습니다.",
+            "e2c6a4f917": "Grok을 실행하여 새로 고침",
+            "e740f92596": "새로 고침 실패",
+            "f8b8dbed85": "사용량을 확인할 수 없음",
+            "f8f0f9d8cc": "네트워크 문제",
+            "f90b3d7a16": "새로고침하려면 Kimi를 실행하세요.",
+            "minimax": {
+              "expired": {
+                "apiKey": "MiniMax API 키가 만료되었습니다. 설정에서 교체하세요.",
+                "cookie": "MiniMax 세션 쿠키가 만료되었습니다. 설정에서 교체하세요.",
+                "label": "로그인이 만료되었습니다"
+              }
+            },
+            "remoteOwnerNotConfigured": "{{server}}에 구성되지 않음",
+            "remoteOwnerSignInSavedHere": "로그인 정보는 이 컴퓨터에만 저장되어 있습니다.",
+            "usage": {
+              "noSubscription": {
+                "label": "구독 없음"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "사용량 한도를 읽으려면 ChatGPT 인증이 필요합니다",
+          "claudeKeychainUnavailable": "Claude 키체인 자격 증명을 사용할 수 없습니다",
+          "claudeOauthTokenUnavailable": "Claude OAuth 액세스 토큰을 사용할 수 없습니다",
+          "claudePlanUsageUnavailable": "이 Claude CLI 세션에서는 Claude 플랜 사용량을 볼 수 없습니다.",
+          "claudeRateLimited": "지금은 Claude 사용량 요청이 제한되어 있습니다.",
+          "claudeUsageUnavailable": "현재 Claude 사용량을 확인할 수 없습니다.",
+          "claudeWaitingCredentialRotate": "실행 중인 Claude 터미널이 자격 증명을 교체할 때까지 Claude 사용량 새로 고침을 기다립니다.",
+          "cliExitedBeforeStatus": "상태를 받기 전에 CLI가 종료되었습니다",
+          "cliExitedBeforeUsage": "/usage가 표시되기 전에 CLI가 종료되었습니다",
+          "codexCliCannotRun": "Codex CLI를 찾았지만 실행할 수 없습니다. Node.js가 PATH에 없을 수 있습니다",
+          "codexCliNotFound": "Codex CLI를 찾을 수 없습니다",
+          "codexHomeUnavailable": "Codex 홈을 사용할 수 없습니다",
+          "codexNotSignedIn": "Codex에 로그인하지 않았습니다",
+          "codexRebuildingIndex": "Codex가 세션 색인을 다시 만드는 중입니다. 복구가 끝나면 사용량을 새로 고칩니다",
+          "codexResetFailedHttp": "Codex 초기화 실패: HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Codex 초기화에는 멱등성 키가 필요합니다",
+          "codexResetUnknownOutcome": "Codex 초기화 결과를 알 수 없습니다",
+          "codexSignInCheckTimeout": "Codex 로그인 상태를 확인하는 중에 시간이 초과되었습니다",
+          "codexSignInStatusUnavailable": "Codex 로그인 상태를 알 수 없습니다",
+          "couldNotParseUsageAnyWorkspace": "사용 가능한 워크스페이스에서 사용량 데이터를 해석할 수 없습니다",
+          "couldNotParseUsagePage": "페이지에서 사용량 데이터를 해석할 수 없습니다",
+          "failedToLoadUsage": "사용량 데이터를 불러오지 못했습니다",
+          "failedToParseCliOutput": "CLI 출력을 해석하지 못했습니다",
+          "fetchAborted": "사용량 한도 가져오기가 중단되었습니다",
+          "grokAuthInvalid": "Grok 인증 파일이 올바르지 않습니다",
+          "grokAuthUnreadable": "Grok 인증 파일을 읽을 수 없습니다",
+          "grokBillingConfigMissing": "Grok 결제 응답에 설정이 없습니다",
+          "grokBillingUsageMissing": "Grok 결제 응답에 크레딧 사용량이 없습니다",
+          "grokBuild2UsageUnsupported": "Grok Build 2.0으로 로그인한 경우 아직 Grok 사용량을 확인할 수 없습니다",
+          "grokNotSignedIn": "Grok에 로그인하지 않았습니다. grok login을 실행하세요",
+          "grokSignInExpired": "Grok 로그인이 만료되었습니다. Orca가 실행 중인 컴퓨터에서 grok을 실행하고, 요청하면 로그인하세요. 채팅 메시지는 보내지 않아도 됩니다.",
+          "grokUsageFailedHttp": "Grok 사용량 요청에 실패했습니다 (HTTP {{status}})",
+          "grokUsageRequestFailed": "Grok 사용량 요청에 실패했습니다",
+          "grokUsageUnauthorizedHttp": "Grok 사용량 요청이 승인되지 않았습니다 (HTTP {{status}})",
+          "kimiCredentialsInvalid": "Kimi 자격 증명 파일이 올바르지 않습니다",
+          "kimiCredentialsMissingToken": "Kimi 자격 증명 파일에 액세스 토큰이 없습니다",
+          "kimiCredentialsUnreadable": "Kimi 자격 증명을 읽을 수 없습니다",
+          "kimiNotSignedIn": "Kimi Code에 로그인하지 않았습니다",
+          "kimiQuotaWindowsMissing": "Kimi 사용량 응답에 할당량 구간이 없습니다",
+          "kimiSessionExpiredLocal": "Kimi 세션이 만료되었습니다. Orca가 실행 중인 컴퓨터에서 kimi를 실행한 뒤 사용량을 다시 확인하세요.",
+          "kimiSessionExpiredWsl": "Kimi 세션이 만료되었습니다. WSL({{distro}})에서 kimi를 실행한 뒤 사용량을 다시 확인하세요.",
+          "kimiSessionExpiredWslDefault": "Kimi 세션이 만료되었습니다. 기본 WSL 배포판에서 kimi를 실행한 뒤 사용량을 다시 확인하세요.",
+          "kimiUsageFailedHttp": "Kimi 사용량 요청에 실패했습니다 (HTTP {{status}})",
+          "kimiUsageRequestFailed": "Kimi 사용량 요청에 실패했습니다",
+          "kimiUsageUnauthorizedHttp": "Kimi 사용량 요청이 승인되지 않았습니다 (HTTP {{status}})",
+          "minimaxAuthCookieMissing": "MiniMax 인증 쿠키를 찾을 수 없습니다. _token이 들어 있는 Cookie 헤더를 붙여 넣으세요",
+          "minimaxCookieDecryptFailed": "MiniMax 세션 쿠키를 복호화할 수 없습니다",
+          "minimaxCookieNotConfigured": "MiniMax 세션 쿠키가 설정되지 않았습니다",
+          "minimaxInvalidUsageResponse": "MiniMax 사용량 응답이 올바르지 않습니다",
+          "minimaxModelUsageMissing": "설정한 모델의 MiniMax 사용량 데이터를 찾을 수 없습니다",
+          "minimaxReturnedError": "MiniMax가 오류를 반환했습니다",
+          "minimaxSessionExpired": "MiniMax 세션이 만료되었습니다. 설정에서 MiniMax 쿠키를 바꾸세요.",
+          "minimaxUnknownUsageError": "알 수 없는 MiniMax 사용량 오류",
+          "minimaxUsageFetchFailed": "MiniMax 사용량을 가져오지 못했습니다 ({{status}})",
+          "noCredentials": "자격 증명 없음",
+          "noSubscriptionApiKeyBilling": "구독 플랜 없음 — API 키 과금",
+          "opencodeInvalidWorkspaceId": "워크스페이스 ID 형식이 올바르지 않습니다",
+          "opencodeNoAuthCookie": "인증 쿠키를 찾을 수 없습니다. opencode.ai DevTools에서 Cookie 헤더 전체를 붙여 넣으세요",
+          "opencodeNoWorkspaceId": "워크스페이스 ID를 찾을 수 없습니다. 설정에서 워크스페이스 ID를 직접 지정하세요",
+          "opencodeNoWorkspaceIdShort": "워크스페이스 ID를 찾을 수 없습니다",
+          "ptyTimeout": "PTY 시간 초과",
+          "ptyUsageTimeout": "PTY 시간 초과 — /usage 패널이 표시되지 않았습니다",
+          "rpcFailed": "RPC 실패",
+          "rpcProcessExited": "RPC 프로세스가 예기치 않게 종료되었습니다",
+          "rpcTimeout": "RPC 시간 초과",
+          "sessionCookieNotConfigured": "세션 쿠키가 설정되지 않았습니다",
+          "signInWithChatgpt": "ChatGPT로 로그인",
+          "unknown": "알 수 없는 오류",
+          "usagePageFetchFailed": "사용량 페이지를 가져오지 못했습니다 ({{status}})",
+          "waitingForClaudeSession": "Claude 세션 대기 중",
+          "workspacesFetchFailed": "워크스페이스를 가져오지 못했습니다 ({{status}})",
+          "wslClaudeConfigUnavailable": "{{distro}}의 WSL Claude 설정을 사용할 수 없습니다",
+          "wslCodexHomeUnavailable": "{{distro}}의 WSL Codex 홈을 사용할 수 없습니다",
+          "wslKimiHomeUnavailable": "{{distro}}의 WSL Kimi 홈을 사용할 수 없습니다"
+        }
+      }
     }
   },
   "bots": {
@@ -201,6 +366,33 @@
     "unknown": "알 수 없음"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "호스트에서 받은 계정 스냅샷이 유효하지 않습니다."
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "이미 재설정됨",
+      "available_one": "재설정 {{count}}회 사용 가능",
+      "available_other": "재설정 {{count}}회 사용 가능",
+      "expiryDaysHoursMultiple": "다음 항목이 {{days}}일 {{hours}}시간 후 만료됨",
+      "expiryDaysHoursSingle": "{{days}}일 {{hours}}시간 후 만료됨",
+      "expiryDaysMultiple": "다음 항목이 {{days}}일 후 만료됨",
+      "expiryDaysSingle": "{{days}}일 후 만료됨",
+      "expiryHoursMinutesMultiple": "다음 항목이 {{hours}}시간 {{minutes}}분 후 만료됨",
+      "expiryHoursMinutesSingle": "{{hours}}시간 {{minutes}}분 후 만료됨",
+      "expiryHoursMultiple": "다음 항목이 {{hours}}시간 후 만료됨",
+      "expiryHoursSingle": "{{hours}}시간 후 만료됨",
+      "expiryMinutesMultiple": "다음 항목이 {{minutes}}분 후 만료됨",
+      "expiryMinutesSingle": "{{minutes}}분 후 만료됨",
+      "expiryNowMultiple": "다음 항목이 지금 만료됨",
+      "expiryNowSingle": "지금 만료됨",
+      "invalidResponse": "호스트의 재설정 응답이 올바르지 않습니다.",
+      "noResetMessage": "이 계정에는 사용 가능한 재설정 크레딧이 적립되어 있지 않습니다.",
+      "noResetTitle": "사용 가능한 재설정 없음",
+      "nothingToResetMessage": "재설정 가능한 Codex 기간별 사용량 한도 중 소진된 항목이 없습니다.",
+      "nothingToResetTitle": "재설정할 항목 없음",
+      "refresh": "Codex 사용량이 새로고침되었습니다.",
+      "resetTitle": "사용량 한도 재설정 완료"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "다른 컴퓨터",
@@ -254,10 +446,30 @@
     "sections": {
       "tasks": "작업"
     },
+    "stats": {
+      "agentTime": "에이전트 시간",
+      "agentsSpawned": "시작된 에이전트",
+      "days": "{{days}}일",
+      "heading": "내 통계",
+      "hours": "{{hours}}시간",
+      "minutes": "{{minutes}}분",
+      "prsCreated": "생성된 PR"
+    },
     "tabs": {
       "agents": "에이전트",
       "bots": "Bots",
-      "feed": "피드"
+      "feed": "피드",
+      "usage": "사용량"
+    },
+    "usage": {
+      "active": "사용 중",
+      "addAccountsOnComputer": "데스크톱의 설정 → 계정에서 계정을 추가하세요.",
+      "connectDesktop": "에이전트 계정 사용량을 보려면 {{desktop}}에 연결하세요.",
+      "emptyTitle": "아직 사용량이 없습니다",
+      "pairComputer": "에이전트 계정 사용량을 보려면 데스크톱을 페어링하세요.",
+      "refresh": "사용량 새로고침",
+      "updatedAgo": "{{time}} 전 업데이트됨",
+      "updatedJustNow": "방금 업데이트됨"
     }
   },
   "hostScreen": {

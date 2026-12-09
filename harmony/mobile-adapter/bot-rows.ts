@@ -15,9 +15,7 @@ import {
 import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../src/shared/bots/bot-sidebar-view'
 import { translate } from '../../mobile/src/i18n/mobile-i18n'
 import { botItemQuestionShape, type BotItemDecision } from '../../src/shared/bots/bot-item-ask'
-import { accessRequestPerson } from '../../src/shared/bots/bot-access-request'
-import { CONNECTOR_SOURCE_NAMES } from '../../src/shared/connectors/external-conversation-link'
-import { ConnectorAccessRequest } from '../../src/shared/connector-bot-access-contract'
+import type { ConnectorAccessRequest } from '../../src/shared/connector-bot-access-contract'
 import {
   botRow,
   placeKey,
@@ -30,6 +28,29 @@ import type { BotRowLineChat } from '../../src/shared/bots/bot-row-line'
 export type BotRowsExtras = {
   accessRequests?: ConnectorAccessRequest[]
   ownByBot?: Record<string, { chats?: BotRowLineChat[]; others?: BotOthersWork }>
+}
+
+function botRowSignalPriority(row: {
+  offline: boolean
+  paused: boolean
+  asking: boolean
+  needsYou: number
+  unread: boolean
+  dot: string | null
+}): number {
+  if (row.offline) {
+    return 3
+  }
+  if (row.asking || row.needsYou > 0 || row.dot === 'permission') {
+    return 0
+  }
+  if (row.unread) {
+    return 1
+  }
+  if (!row.paused && (row.dot === 'working' || row.dot === 'monitoring' || row.dot === 'running')) {
+    return 2
+  }
+  return 3
 }
 
 function botRowStateWord(
@@ -176,7 +197,7 @@ export function botRows(
     })
     .sort(
       (a, b) =>
-        Number(b.needsYou > 0) - Number(a.needsYou > 0) ||
+        botRowSignalPriority(a) - botRowSignalPriority(b) ||
         b.activityAt - a.activityAt ||
         a.title.localeCompare(b.title)
     )
@@ -266,42 +287,5 @@ export function botItemsFromReply(raw: unknown) {
 
 export { botItemOpenAskFromShow, botItemDetailFromShow } from './bot-item-detail'
 
-export function botAccessRequestsFromReply(raw: unknown) {
-  if (!raw || typeof raw !== 'object') {
-    return []
-  }
-  const obj = raw as Record<string, unknown>
-  const rows = Array.isArray(obj.value)
-    ? obj.value
-    : Array.isArray(obj.requests)
-      ? obj.requests
-      : []
-  const now = Date.now()
-  return rows.flatMap((entry) => {
-    const parsed = ConnectorAccessRequest.safeParse(entry)
-    if (!parsed.success) {
-      return []
-    }
-    const req = parsed.data
-    return [
-      {
-        requestId: req.requestId,
-        botId: req.botId,
-        botName:
-          entry &&
-          typeof entry === 'object' &&
-          'botName' in entry &&
-          typeof (entry as { botName?: unknown }).botName === 'string'
-            ? (entry as { botName: string }).botName
-            : '',
-        source: CONNECTOR_SOURCE_NAMES[req.source] ?? req.source,
-        person: accessRequestPerson(req),
-        workspaceName: req.workspaceName ?? '',
-        createdAt: req.createdAt,
-        age: req.createdAt > 0 ? formatTimeAgo(req.createdAt, now, translate) : ''
-      }
-    ]
-  })
-}
-
+export { botAccessRequestsFromReply } from './bot-access-requests'
 export { botChatsFromReply } from './bot-chats'

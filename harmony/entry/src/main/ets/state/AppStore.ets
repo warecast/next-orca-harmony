@@ -68,6 +68,7 @@ import {
   WorkspacesGroupBy
 } from '../platform/contracts';
 import { PairingOffer } from '../security/pairing-codec';
+import { CalmConnectionStateTracker } from '../transport/calm-connection-state';
 import { ConnectionState } from '../transport/direct-transport';
 import { appLifecycleBus } from '../transport/network-monitor';
 import { ConnectionPath, ConnectionPreference } from '../transport/transport-types';
@@ -83,6 +84,7 @@ import { FeedActionHooks, FeedStore } from './FeedStore';
 import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from './SessionStore';
 import { SettingsState, StoreBridge, StoreNotifyScope } from './SettingsState';
 import { TasksFilterPatch, TasksStore } from './TasksStore';
+import { UsageStore } from './UsageStore';
 
 export { CreateBotInput, BotSettingsData, BotSettingsPatch, BotDetailSnapshot };
 export { BotItemEntry, BotChatEntry, BotAccessRequestEntry };
@@ -166,7 +168,9 @@ class AppCatalogHooks implements CatalogProjectionHooks {
 
   onBotHostRemoved(hostId: string): void {
     this.owner.feedStore.accessRequestsByHost.delete(hostId);
+    this.owner.usageStore.onHostRemoved(hostId);
     this.owner.drafts?.removeHost(hostId);
+    this.owner.removeCalmConnectionHost(hostId);
   }
 
   onHostOpened(): void {
@@ -247,6 +251,7 @@ export class AppStore {
   readonly feedStore: FeedStore = new FeedStore(this.settingsState, this.catalogStore, this.bridge);
   readonly botDetailStore: BotDetailStore = new BotDetailStore(this.catalogStore, this.feedStore, this.bridge);
   readonly tasksStore: TasksStore = new TasksStore(this.settingsState, this.catalogStore, this.bridge);
+  readonly usageStore: UsageStore = new UsageStore(this.catalogStore, this.bridge);
   readonly sessionStore: SessionStore = new SessionStore(
     this.settingsState,
     this.catalogStore,
@@ -262,6 +267,16 @@ export class AppStore {
   private chatStreamTimer: number = -1;
   private chatStreamLastEmitAt: number = 0;
   private unsubscribeLifecycle: (() => void) | null = null;
+  private readonly calmConnectionTracker: CalmConnectionStateTracker = new CalmConnectionStateTracker(
+    {
+      now: (): number => Date.now(),
+      isBackground: (): boolean => appLifecycleBus.isInBackground(),
+      getLastBackgroundResumeAt: (): number | null => appLifecycleBus.getLastBackgroundResumeAt()
+    },
+    (hostId: string, presented: ConnectionState, _rawState: ConnectionState): void => {
+      this.applyPresentedHostState(hostId, presented);
+    }
+  );
   private appInForeground: boolean = true;
   private currentNavDepth: number = 0;
   private liveSyncTimer: number = -1;
@@ -1399,7 +1414,7 @@ export class AppStore {
       return t('home.tabs.agents');
     }
     if (safeIdx === 3) {
-      return t('home.tabs.workspaces');
+      return t('home.tabs.usage');
     }
     return t('home.tabs.me');
   }
@@ -1478,6 +1493,7 @@ export class AppStore {
 
     this.botDetailStore.attachRuntime(this.service, kits);
     this.tasksStore.attachRuntime(this.service, kits);
+    this.usageStore.attachRuntime(this.service);
     this.sessionStore.attachRuntime(this.service, this.drafts, kits, (host: PairedHost) => this.openHost(host));
 
     this.hosts = this.service.listHosts();
@@ -1527,107 +1543,15 @@ export class AppStore {
       this.notify();
     };
 
-    this.service.onStateChange = (hostId: string, state: ConnectionState) => {
-      this.hostStates.set(hostId, state);
-      this.connectedIds = this.connectedIds.filter((id: string) => id !== hostId);
-      if (state === 'connected') {
-        this.connectedIds = this.connectedIds.concat(hostId);
-        this.hostOfflineSince.delete(hostId);
-        const cachedBots = this.hostBotsByHost.get(hostId);
-        if (cachedBots && cachedBots.length > 0) {
-          const revived: HomeRow[] = cachedBots.map((row: HomeRow): HomeRow => ({
-            key: row.key,
-            botId: row.botId,
-            hostId: row.hostId,
-            desktopName: row.desktopName,
-            title: row.title,
-            detail: row.detail,
-            workspace: row.workspace,
-            pane: row.pane,
-            age: row.age,
-            state: row.state,
-            dot: row.dot,
-            botSession: row.botSession,
-            uploadBotId: row.uploadBotId,
-            avatarVersion: row.avatarVersion,
-            avatarUri: row.avatarUri,
-            mascot: row.mascot,
-            avatarColor: row.avatarColor,
-            avatarText: row.avatarText,
-            paused: row.paused,
-            botAgent: row.botAgent,
-            agentType: row.agentType,
-            needsYou: row.needsYou,
-            unread: row.unread,
-            asking: row.asking,
-            offline: false,
-            stale: row.stale,
-            activityAt: row.activityAt
-          }));
-          this.hostBotsByHost.set(hostId, revived);
-          this.feedStore.rebuildFeedBots();
-        }
-        void this.feedStore.loadFeedBots(hostId, true);
-        if (!this.hostUiMap.has(hostId)) {
-          void this.catalogStore.loadHostMetadata(hostId);
-        }
-      } else {
-        if (!this.hostOfflineSince.has(hostId)) {
-          this.hostOfflineSince.set(hostId, Date.now());
-        }
-        this.feedStore.accessRequestsByHost.delete(hostId);
-        const cachedBots = this.hostBotsByHost.get(hostId);
-        if (cachedBots && cachedBots.length > 0) {
-          const dimmed: HomeRow[] = cachedBots.map((row: HomeRow): HomeRow => ({
-            key: row.key,
-            botId: row.botId,
-            hostId: row.hostId,
-            desktopName: row.desktopName,
-            title: row.title,
-            detail: row.detail,
-            workspace: row.workspace,
-            pane: row.pane,
-            age: row.age,
-            state: 'inactive',
-            dot: 'inactive',
-            botSession: row.botSession,
-            uploadBotId: row.uploadBotId,
-            avatarVersion: row.avatarVersion,
-            avatarUri: row.avatarUri,
-            mascot: row.mascot,
-            avatarColor: row.avatarColor,
-            avatarText: row.avatarText,
-            paused: row.paused,
-            botAgent: row.botAgent,
-            needsYou: 0,
-            unread: false,
-            asking: false,
-            offline: true,
-            activityAt: row.activityAt
-          }));
-          this.hostBotsByHost.set(hostId, dimmed);
-          this.feedStore.rebuildFeedBots();
-        }
-        if (this.sessionStore.getWorkerHost() === hostId) {
-          this.sessionStore.stopWorkerCards();
-        }
+    this.service.onStateChange = (hostId: string, rawState: ConnectionState) => {
+      const prevPresented = this.calmConnectionTracker.getPresentedState(hostId);
+      const presented = this.calmConnectionTracker.update(hostId, rawState);
+      if (presented !== prevPresented || (presented === 'connected' && !this.connectedIds.includes(hostId))) {
+        this.applyPresentedHostState(hostId, presented);
+      } else if (rawState === 'connected' && this.currentHost?.id === hostId) {
+        this.bannerMessage = '';
+        this.bannerIsError = false;
       }
-      this.refreshActiveFeed();
-      this.refreshAgentCatalog();
-      this.refreshWorkspacesTab();
-      if (this.activeTab === 1) {
-        this.catalog = this.botsCatalog();
-      }
-      this.recomputeBadgeCounts();
-      if (this.currentHost?.id === hostId) {
-        this.catalogStore.setCurrentHostConnectionState(state);
-        if (state === 'connected') {
-          this.bannerMessage = '';
-          this.bannerIsError = false;
-        }
-      }
-      this.scheduleLiveSync();
-      this.notify('home');
     };
 
     this.service.onWorkspaces = (hostId: string, workspaces: Workspace[]) => {
@@ -1662,6 +1586,7 @@ export class AppStore {
     this.appInForeground = appLifecycleBus.isForeground();
     this.unsubscribeLifecycle = appLifecycleBus.subscribe((fg: boolean) => {
       this.appInForeground = fg;
+      this.calmConnectionTracker.onLifecycleChanged();
       if (!fg) {
         this.stopLiveSyncTimer();
         this.catalogStore.flushCatalogCache();
@@ -1731,6 +1656,115 @@ export class AppStore {
 
   notifyScheduleLiveSync(): void {
     this.scheduleLiveSync();
+  }
+
+  removeCalmConnectionHost(hostId: string): void {
+    this.calmConnectionTracker.removeHost(hostId);
+  }
+
+  private applyPresentedHostState(hostId: string, state: ConnectionState): void {
+    this.hostStates.set(hostId, state);
+    this.connectedIds = this.connectedIds.filter((id: string) => id !== hostId);
+    if (state === 'connected') {
+      this.connectedIds = this.connectedIds.concat(hostId);
+      this.hostOfflineSince.delete(hostId);
+      const cachedBots = this.hostBotsByHost.get(hostId);
+      if (cachedBots && cachedBots.length > 0) {
+        const revived: HomeRow[] = cachedBots.map((row: HomeRow): HomeRow => ({
+          key: row.key,
+          botId: row.botId,
+          hostId: row.hostId,
+          desktopName: row.desktopName,
+          title: row.title,
+          detail: row.detail,
+          workspace: row.workspace,
+          pane: row.pane,
+          age: row.age,
+          state: row.state,
+          dot: row.dot,
+          botSession: row.botSession,
+          uploadBotId: row.uploadBotId,
+          avatarVersion: row.avatarVersion,
+          avatarUri: row.avatarUri,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarText: row.avatarText,
+          paused: row.paused,
+          botAgent: row.botAgent,
+          agentType: row.agentType,
+          needsYou: row.needsYou,
+          unread: row.unread,
+          asking: row.asking,
+          offline: false,
+          stale: row.stale,
+          activityAt: row.activityAt
+        }));
+        this.hostBotsByHost.set(hostId, revived);
+        this.feedStore.rebuildFeedBots();
+      }
+      void this.feedStore.loadFeedBots(hostId, true);
+      if (!this.hostUiMap.has(hostId)) {
+        void this.catalogStore.loadHostMetadata(hostId);
+      }
+      this.usageStore.onHostConnected(hostId, this.activeTab === 3);
+    } else {
+      this.usageStore.onHostDisconnected(hostId);
+      if (!this.hostOfflineSince.has(hostId)) {
+        this.hostOfflineSince.set(hostId, Date.now());
+      }
+      this.feedStore.accessRequestsByHost.delete(hostId);
+      const cachedBots = this.hostBotsByHost.get(hostId);
+      if (cachedBots && cachedBots.length > 0) {
+        const dimmed: HomeRow[] = cachedBots.map((row: HomeRow): HomeRow => ({
+          key: row.key,
+          botId: row.botId,
+          hostId: row.hostId,
+          desktopName: row.desktopName,
+          title: row.title,
+          detail: row.detail,
+          workspace: row.workspace,
+          pane: row.pane,
+          age: row.age,
+          state: 'inactive',
+          dot: 'inactive',
+          botSession: row.botSession,
+          uploadBotId: row.uploadBotId,
+          avatarVersion: row.avatarVersion,
+          avatarUri: row.avatarUri,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarText: row.avatarText,
+          paused: row.paused,
+          botAgent: row.botAgent,
+          needsYou: 0,
+          unread: false,
+          asking: false,
+          offline: true,
+          activityAt: row.activityAt
+        }));
+        this.hostBotsByHost.set(hostId, dimmed);
+        this.feedStore.rebuildFeedBots();
+      }
+      if (this.sessionStore.getWorkerHost() === hostId) {
+        this.sessionStore.stopWorkerCards();
+      }
+    }
+    this.refreshActiveFeed();
+    this.refreshAgentCatalog();
+    this.refreshWorkspacesTab();
+    if (this.activeTab === 1) {
+      this.catalog = this.botsCatalog();
+    }
+    this.recomputeBadgeCounts();
+    if (this.currentHost?.id === hostId) {
+      this.catalogStore.setCurrentHostConnectionState(state);
+      if (state === 'connected') {
+        this.bannerMessage = '';
+        this.bannerIsError = false;
+      }
+    }
+    this.scheduleLiveSync();
+    this.notify('home');
   }
 
   private stopLiveSyncTimer(): void {
@@ -1811,6 +1845,7 @@ export class AppStore {
   dispose(): void {
     this.sessionStore.dispose();
     this.feedStore.dispose();
+    this.usageStore.dispose();
     this.stopLiveSyncTimer();
     if (this.notifyTimer !== -1) {
       clearTimeout(this.notifyTimer);
@@ -1824,6 +1859,7 @@ export class AppStore {
       this.unsubscribeLifecycle();
       this.unsubscribeLifecycle = null;
     }
+    this.calmConnectionTracker.dispose();
     this.catalogStore.dispose();
     notificationRoutes.listener = null;
     if (this.unsubscribeDeepLink) {
@@ -1966,12 +2002,7 @@ export class AppStore {
       } else if (safeIdx === 1 || safeIdx === 2) {
         void this.loadCatalog();
       } else if (safeIdx === 3) {
-        this.refreshWorkspacesTab();
-        for (const hostId of this.connectedIds) {
-          if (!this.hostUiMap.has(hostId)) {
-            void this.loadHostMetadata(hostId);
-          }
-        }
+        this.usageStore.ensureActiveUsage();
       }
     }, 32);
   }
@@ -2123,7 +2154,7 @@ export class AppStore {
       return this.agentQuery;
     }
     if (tabIndex === 3) {
-      return this.workspacesFilterState.searchQuery;
+      return '';
     }
     if (tabIndex === 4) {
       return this.devicesQuery;
@@ -2139,7 +2170,7 @@ export class AppStore {
     } else if (tabIndex === 2) {
       this.setAgentQuery(query);
     } else if (tabIndex === 3) {
-      this.setWorkspacesSearchQuery(query);
+      return;
     } else if (tabIndex === 4) {
       this.setDevicesQuery(query);
     }
@@ -2156,7 +2187,7 @@ export class AppStore {
       return this.activeAgentFilterCount();
     }
     if (tabIndex === 3) {
-      return this.activeWorkspacesFilterCount();
+      return 0;
     }
     return 0;
   }
@@ -2281,10 +2312,7 @@ export class AppStore {
       this.refreshActiveFeed();
       await this.refreshFeed();
     } else if (this.activeTab === 3) {
-      await Promise.allSettled(
-        this.connectedIds.map((hostId: string) => this.loadHostMetadata(hostId))
-      );
-      this.refreshWorkspacesTab();
+      await this.usageStore.refreshUsage();
     } else if (this.activeTab !== 4) {
       await this.loadCatalog();
     }

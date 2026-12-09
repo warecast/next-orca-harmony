@@ -22,14 +22,13 @@ import {
   HOME_TAB_BOTS,
   HOME_TAB_FEED,
   HOME_TAB_ME,
-  HOME_TAB_WORKSPACES,
+  HOME_TAB_USAGE,
   HomeTabItem
 } from './HomeTabConfig';
 import { HomeTopBar } from './HomeTopBar';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { NewWorkspaceSheet } from './NewWorkspaceSheet';
-import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
-import { WorkspacesTabView } from './WorkspacesTabView';
+import { UsageTabView } from './UsageTabView';
 
 class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   private readonly narrow: boolean;
@@ -85,7 +84,6 @@ export struct HomeScreen {
   @State private showFeedFilterSheet: boolean = false;
   @State private showBotsFilterSheet: boolean = false;
   @State private showAgentsFilterSheet: boolean = false;
-  @State private showWorkspacesFilterSheet: boolean = false;
   @State private newBotOpen: boolean = false;
   @State private showNewWorkspaceSheet: boolean = false;
   @State private showNewAgentSheet: boolean = false;
@@ -168,7 +166,6 @@ export struct HomeScreen {
     this.showFeedFilterSheet = false;
     this.showBotsFilterSheet = false;
     this.showAgentsFilterSheet = false;
-    this.showWorkspacesFilterSheet = false;
   }
 
   private syncFromStore(): void {
@@ -215,7 +212,7 @@ export struct HomeScreen {
     if (this.activeTab === HOME_TAB_BOTS) {
       return this.hostCount > 0;
     }
-    if (this.activeTab === HOME_TAB_AGENTS || this.activeTab === HOME_TAB_WORKSPACES) {
+    if (this.activeTab === HOME_TAB_AGENTS) {
       return this.connectedCount > 0;
     }
     return false;
@@ -235,8 +232,6 @@ export struct HomeScreen {
     }
     if (this.activeTab === HOME_TAB_AGENTS) {
       this.showNewAgentSheet = true;
-    } else if (this.activeTab === HOME_TAB_WORKSPACES) {
-      this.showNewWorkspaceSheet = true;
     }
   }
 
@@ -248,8 +243,6 @@ export struct HomeScreen {
       this.showBotsFilterSheet = true;
     } else if (tabIndex === HOME_TAB_AGENTS) {
       this.showAgentsFilterSheet = true;
-    } else if (tabIndex === HOME_TAB_WORKSPACES) {
-      this.showWorkspacesFilterSheet = true;
     }
   }
 
@@ -306,11 +299,6 @@ export struct HomeScreen {
           Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
             .width(21)
             .height(21)
-            .opacity(
-              tab.index === HOME_TAB_WORKSPACES && this.activeTab !== tab.index
-                ? 0.58
-                : 1
-            )
         }
       }
       .width(22)
@@ -379,17 +367,6 @@ export struct HomeScreen {
       rev: this.rev,
       onClose: () => {
         this.showFeedFilterSheet = false;
-      }
-    })
-  }
-
-  @Builder
-  workspacesFilterSheetBuilder() {
-    WorkspacesFilterSheet({
-      store: this.store,
-      rev: this.rev,
-      onClose: () => {
-        this.showWorkspacesFilterSheet = false;
       }
     })
   }
@@ -480,15 +457,14 @@ export struct HomeScreen {
 
           TabContent() {
             Column() {
-              this.tabPageHeader(HOME_TAB_WORKSPACES)
-              WorkspacesTabView({
+              this.tabPageHeader(HOME_TAB_USAGE)
+              UsageTabView({
                 store: this.store,
                 rev: this.rev,
                 breakpoint: this.breakpoint,
-                inSplitPane: this.isInSplitPane(),
-                onOpenNewWorkspace: () => {
-                  this.createTargetHostId = this.resolveCreateTargetHostId();
-                  this.showNewWorkspaceSheet = true;
+                active: this.activeTab === HOME_TAB_USAGE,
+                onOpenPairSheet: () => {
+                  this.store.openPairingSheet();
                 }
               })
                 .layoutWeight(1)
@@ -497,7 +473,7 @@ export struct HomeScreen {
             .width('100%')
             .height('100%')
           }
-          .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_WORKSPACES]))
+          .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_USAGE]))
 
           TabContent() {
             Column() {
@@ -527,7 +503,7 @@ export struct HomeScreen {
         .attributeModifier(this.tabsModifier)
         .onAppear(() => {
           try {
-            this.tabsController.preloadItems([HOME_TAB_BOTS, HOME_TAB_AGENTS, HOME_TAB_WORKSPACES, HOME_TAB_ME]);
+            this.tabsController.preloadItems([HOME_TAB_BOTS, HOME_TAB_AGENTS, HOME_TAB_USAGE, HOME_TAB_ME]);
           } catch {
             // Ignore on SDKs/environments where preloadItems is unavailable
           }
@@ -581,9 +557,7 @@ export struct HomeScreen {
           .accessibilityText(
             this.activeTab === HOME_TAB_BOTS
               ? t('home.harmony.newBot')
-              : (this.activeTab === HOME_TAB_AGENTS
-                ? t('home.harmony.newAgentSession')
-                : t('home.harmony.newWorkspace'))
+              : t('home.harmony.newAgentSession')
           )
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
           .hoverEffect(HoverEffect.Scale)
@@ -607,12 +581,6 @@ export struct HomeScreen {
           .bindSheet(
             $$this.showAgentsFilterSheet,
             this.agentsFilterSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
-          )
-        Column().width(0).height(0)
-          .bindSheet(
-            $$this.showWorkspacesFilterSheet,
-            this.workspacesFilterSheetBuilder(),
             orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
@@ -652,7 +620,7 @@ export struct HomeScreen {
       this.selectTab(HOME_TAB_AGENTS);
     })
     .keyboardShortcut('4', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_WORKSPACES);
+      this.selectTab(HOME_TAB_USAGE);
     })
     .keyboardShortcut('5', [ModifierKey.CTRL], () => {
       this.selectTab(HOME_TAB_ME);

@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "Yeniden oturum aç",
+      "usageSignInMessage": "Bu hesapta yeniden oturum açmanız gerekiyor."
+    },
+    "codex": {
+      "usageSignInLabel": "Oturum kapalı"
+    },
+    "screen": {
+      "agentLogin": "Ajanın kendi oturum açma bilgilerini kullan",
+      "default": "Sistem varsayılanı",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "Sunucudan gelen hesap anlık görüntüsü geçersiz",
+      "loadingAccounts": "Hesaplar yükleniyor…",
+      "mcpWindow": "MCP",
+      "otherAgents": "Diğer ajanlar",
+      "sessionWindow": "5 sa",
+      "weeklyWindow": "7g"
+    },
+    "usage": {
+      "percentLeft": "%{{value}} kaldı"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "Bu oturum farklı bir sunucuya ait. Devam ettirmek için aynı sunucuda bir çalışma alanı açın.",
@@ -27,6 +50,155 @@
     "pairScan": {
       "pasteCode": "Kodu yapıştır",
       "scanCode": "Kodu tara"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "Claude oturumu bekleniyor",
+            "1804cd8c3f": "Oturum açma yenileniyor",
+            "2c35eca8d4": "Kullanım alınamadı",
+            "3d3c9c0c1f": "Claude kullanımı, canlı Claude terminali kimlik bilgilerini döndürdükten sonra yenilenecek.",
+            "42fdd4da1d": "Claude oturumu yenileniyor. Ajan oturumları hâlâ açık olabilir.",
+            "7ad719c4bf": "Sınırlı",
+            "8418ec448d": "{{value0}} kullanımı yenilenemedi. Ajan oturumları hâlâ açık olabilir.",
+            "a37e8c15d4": "Orca'yı çalıştıran bilgisayarda bir terminalde kimi'yi çalıştırın, başlamasını bekleyin, ardından kullanımı tekrar deneyin.",
+            "a7517cccb6": "Claude kullanımı şu anda kullanılamıyor.",
+            "bf2e739f18": "Oturum açma kullanılamıyor",
+            "c06c1d215d": "Ağ isteği başarısız olduğu için Claude kullanımı yenilenemedi.",
+            "cabdc2a9e0": "Claude oturum açma kimlik bilgileri okunamadı.",
+            "claude": {
+              "waiting": {
+                "label": "Claude çalıştığında güncellenir",
+                "message": "Claude kullanım bilgisi, Claude bir sonraki çalıştığında güncellenir."
+              }
+            },
+            "claudeNoUsageFromHost": "{{server}} sunucusundan kullanım bilgisi yok",
+            "claudeUnknownOnHost": "{{server}} sunucusundan Claude kullanım bilgisi alınamıyor. Orada oturum açılmamış olabilir veya API anahtarıyla faturalandırma kullanılıyor olabilir.",
+            "codex": {
+              "waiting": {
+                "label": "Codex çalıştığında güncellenir",
+                "message": "Codex kullanım bilgisi, Codex bir sonraki çalıştığında güncellenir."
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "Oturum açma süresi doldu",
+                "message": "Orca'nın çalıştığı bilgisayarda bir terminalde cursor-agent login komutunu çalıştırın, ardından kullanım bilgilerini yeniden yüklemeyi deneyin."
+              }
+            },
+            "d1b7f509ac": "Orca'yı çalıştıran bilgisayarda bir terminalde grok komutunu çalıştırın ve başlamasını bekleyin. İstenirse oturum açmayı tamamlayın, ardından kullanım bilgilerini almayı yeniden deneyin. Sohbet mesajı göndermenize gerek yok.",
+            "e2c6a4f917": "Yenilemek için Grok'u çalıştırın",
+            "e740f92596": "Yenileme başarısız oldu",
+            "f8b8dbed85": "Kullanım bilgisi yok",
+            "f8f0f9d8cc": "Ağ sorunu",
+            "f90b3d7a16": "Yenilemek için Kimi'yi çalıştırın",
+            "minimax": {
+              "expired": {
+                "apiKey": "MiniMax API anahtarının süresi doldu. Ayarlar bölümünde değiştirin.",
+                "cookie": "MiniMax oturum çerezinin süresi doldu. Ayarlar bölümünde değiştirin.",
+                "label": "Oturum açma süresi doldu"
+              }
+            },
+            "remoteOwnerNotConfigured": "{{server}} üzerinde yapılandırılmadı",
+            "remoteOwnerSignInSavedHere": "Oturum açma bilgileri yalnızca bu bilgisayarda kayıtlı.",
+            "usage": {
+              "noSubscription": {
+                "label": "Abonelik yok"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "Kullanım sınırlarını okumak için ChatGPT’de oturum açmanız gerekiyor",
+          "claudeKeychainUnavailable": "Anahtar Zinciri’ndeki Claude kimlik bilgilerine erişilemiyor",
+          "claudeOauthTokenUnavailable": "Claude OAuth erişim belirteci kullanılamıyor",
+          "claudePlanUsageUnavailable": "Bu Claude CLI oturumunda abonelik kullanım bilgisi alınamıyor.",
+          "claudeRateLimited": "Claude kullanımı şu anda sınırlandırılıyor.",
+          "claudeUsageUnavailable": "Claude kullanımı şu anda kullanılamıyor.",
+          "claudeWaitingCredentialRotate": "Kullanım bilgisini yenilemek için açık Claude terminalinin kimlik bilgilerini yenilemesi bekleniyor.",
+          "cliExitedBeforeStatus": "CLI, durum bilgisi alınamadan kapandı",
+          "cliExitedBeforeUsage": "CLI, /usage çıktısı görüntülenmeden kapandı",
+          "codexCliCannotRun": "Codex CLI bulundu ancak çalıştırılamadı. Node.js, PATH değişkeninde olmayabilir",
+          "codexCliNotFound": "Codex CLI bulunamadı",
+          "codexHomeUnavailable": "Codex ana dizinine erişilemiyor",
+          "codexNotSignedIn": "Codex’te oturum açılmamış",
+          "codexRebuildingIndex": "Codex, oturum dizinini yeniden oluşturuyor. Kurtarma tamamlanınca kullanım bilgisi yenilenecek",
+          "codexResetFailedHttp": "Codex sıfırlanamadı: HTTP {{status}}",
+          "codexResetIdempotencyRequired": "Codex’i sıfırlamak için işlemin tekrarlanmasını önleyen bir anahtar gerekiyor",
+          "codexResetUnknownOutcome": "Codex sıfırlama işleminin sonucu bilinmiyor",
+          "codexSignInCheckTimeout": "Codex oturum durumu denetlenirken zaman aşımı oluştu",
+          "codexSignInStatusUnavailable": "Codex oturum durumu alınamıyor",
+          "couldNotParseUsageAnyWorkspace": "Erişilebilen hiçbir çalışma alanındaki kullanım verisi ayrıştırılamadı",
+          "couldNotParseUsagePage": "Sayfadaki kullanım verileri ayrıştırılamadı",
+          "failedToLoadUsage": "Kullanım verileri yüklenemedi",
+          "failedToParseCliOutput": "CLI çıktısı ayrıştırılamadı",
+          "fetchAborted": "Kullanım sınırlarını getirme işlemi iptal edildi",
+          "geminiCredentialsNotFound": "Gemini CLI kimlik bilgileri bulunamadı",
+          "geminiOauthDisabled": "Gemini CLI için OAuth ayarlarda kapalı",
+          "geminiProjectIdLoadFailed": "Gemini proje kimliği yüklenemedi (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "API yanıtında Gemini proje kimliği bulunamadı",
+          "geminiProjectIdNotFound": "Gemini proje kimliği bulunamadı",
+          "grokAuthInvalid": "Grok kimlik doğrulama dosyası geçersiz",
+          "grokAuthUnreadable": "Grok kimlik doğrulama dosyası okunamadı",
+          "grokBillingConfigMissing": "Grok faturalandırma yanıtında yapılandırma bilgisi yok",
+          "grokBillingUsageMissing": "Grok faturalandırma yanıtında kredi kullanımı bilgisi yok",
+          "grokBuild2UsageUnsupported": "Grok Build 2.0 ile açılan oturumlarda Grok kullanım bilgisi henüz gösterilemiyor",
+          "grokNotSignedIn": "Grok’ta oturum açılmamış. grok login komutunu çalıştırın.",
+          "grokSignInExpired": "Grok oturumunun süresi doldu. Orca’nın çalıştığı bilgisayarda grok komutunu çalıştırın ve istenirse oturum açın. Sohbet mesajı göndermeniz gerekmez.",
+          "grokUsageFailedHttp": "Grok kullanım isteği başarısız oldu (HTTP {{status}})",
+          "grokUsageRequestFailed": "Grok kullanım isteği başarısız oldu",
+          "grokUsageUnauthorizedHttp": "Grok kullanım isteği için yetki yok (HTTP {{status}})",
+          "kimiCredentialsInvalid": "Kimi kimlik bilgileri dosyası geçersiz",
+          "kimiCredentialsMissingToken": "Kimi kimlik bilgileri dosyasında erişim belirteci yok",
+          "kimiCredentialsUnreadable": "Kimi kimlik bilgileri okunamadı",
+          "kimiNotSignedIn": "Kimi Code’da oturum açılmamış",
+          "kimiQuotaWindowsMissing": "Kimi kullanım yanıtında kota dönemleri belirtilmedi",
+          "kimiSessionExpiredLocal": "Kimi oturumunun süresi doldu. kimi komutunu Orca’nın çalıştığı bilgisayarda çalıştırın, ardından kullanım bilgilerini yeniden almayı deneyin.",
+          "kimiSessionExpiredWsl": "Kimi oturumunun süresi doldu. kimi komutunu WSL ({{distro}}) içinde çalıştırın, ardından kullanım bilgilerini yeniden almayı deneyin.",
+          "kimiSessionExpiredWslDefault": "Kimi oturumunun süresi doldu. kimi komutunu varsayılan WSL dağıtımında çalıştırın, ardından kullanım bilgilerini yeniden almayı deneyin.",
+          "kimiUsageFailedHttp": "Kimi kullanım isteği başarısız oldu (HTTP {{status}})",
+          "kimiUsageRequestFailed": "Kimi kullanım isteği başarısız oldu",
+          "kimiUsageUnauthorizedHttp": "Kimi kullanım isteği için yetki yok (HTTP {{status}})",
+          "minimaxAuthCookieMissing": "MiniMax oturum çerezi bulunamadı. _token içeren bir Cookie üstbilgisi yapıştırın.",
+          "minimaxCookieDecryptFailed": "MiniMax oturum çerezinin şifresi çözülemedi",
+          "minimaxCookieNotConfigured": "MiniMax oturum çerezi yapılandırılmamış",
+          "minimaxInvalidUsageResponse": "MiniMax geçersiz bir kullanım yanıtı döndürdü",
+          "minimaxModelUsageMissing": "Yapılandırılan model için MiniMax kullanım verisi bulunamadı",
+          "minimaxReturnedError": "MiniMax bir hata döndürdü",
+          "minimaxSessionExpired": "MiniMax oturumunun süresi doldu. Ayarlar’dan MiniMax çerezini değiştirin.",
+          "minimaxUnknownUsageError": "MiniMax kullanım bilgisi alınırken bilinmeyen bir hata oluştu",
+          "minimaxUsageFetchFailed": "MiniMax kullanım bilgisi alınamadı ({{status}})",
+          "noCredentials": "Kimlik bilgisi yok",
+          "noSubscriptionApiKeyBilling": "Abonelik planı yok. Kullanım, API anahtarı üzerinden faturalandırılır.",
+          "opencodeInvalidWorkspaceId": "Çalışma alanı kimliğinin biçimi geçersiz",
+          "opencodeNoAuthCookie": "Oturum çerezi bulunamadı. opencode.ai geliştirici araçlarından Cookie üstbilgisinin tamamını kopyalayıp yapıştırın.",
+          "opencodeNoWorkspaceId": "Çalışma alanı kimliği bulunamadı. Ayarlardan bir çalışma alanı kimliği belirtin.",
+          "opencodeNoWorkspaceIdShort": "Çalışma alanı kimliği bulunamadı",
+          "ptyTimeout": "PTY zaman aşımına uğradı",
+          "ptyUsageTimeout": "PTY zaman aşımına uğradı. /usage paneli açılmadı.",
+          "quotaFetchFailed": "Kota bilgisi alınamadı ({{status}})",
+          "rpcFailed": "RPC işlemi başarısız oldu",
+          "rpcProcessExited": "RPC işlemi beklenmedik biçimde sonlandı",
+          "rpcTimeout": "RPC zaman aşımına uğradı",
+          "sessionCookieNotConfigured": "Oturum çerezi yapılandırılmamış",
+          "signInWithChatgpt": "ChatGPT ile oturum aç",
+          "tokenRefreshFailed": "Erişim belirteci yenilenemedi",
+          "unknown": "Bilinmeyen hata",
+          "usagePageFetchFailed": "Kullanım sayfası alınamadı ({{status}})",
+          "waitingForClaudeSession": "Claude oturumu bekleniyor",
+          "workspacesFetchFailed": "Çalışma alanları alınamadı ({{status}})",
+          "wslClaudeConfigUnavailable": "{{distro}} dağıtımında Claude yapılandırmasına erişilemiyor",
+          "wslCodexHomeUnavailable": "{{distro}} dağıtımında Codex ana dizinine erişilemiyor",
+          "wslKimiHomeUnavailable": "{{distro}} dağıtımında Kimi ana dizinine erişilemiyor"
+        }
+      }
     }
   },
   "bots": {
@@ -202,6 +374,33 @@
     "unknown": "Bilinmiyor"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "Sunucudan gelen hesap anlık görüntüsü geçersiz"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "Sıfırlama zaten uygulandı",
+      "available_one": "{{count}} sıfırlama hakkı var",
+      "available_other": "{{count}} sıfırlama hakkı var",
+      "expiryDaysHoursMultiple": "Sıradaki {{days}} gün {{hours}} sa sonra sona eriyor",
+      "expiryDaysHoursSingle": "{{days}} gün {{hours}} sa sonra sona eriyor",
+      "expiryDaysMultiple": "Sıradaki {{days}} gün sonra sona eriyor",
+      "expiryDaysSingle": "{{days}} gün sonra sona eriyor",
+      "expiryHoursMinutesMultiple": "Sıradaki {{hours}} sa {{minutes}} dk sonra sona eriyor",
+      "expiryHoursMinutesSingle": "{{hours}} sa {{minutes}} dk sonra sona eriyor",
+      "expiryHoursMultiple": "Sıradaki {{hours}} sa sonra sona eriyor",
+      "expiryHoursSingle": "{{hours}} sa sonra sona eriyor",
+      "expiryMinutesMultiple": "Sıradaki {{minutes}} dk sonra sona eriyor",
+      "expiryMinutesSingle": "{{minutes}} dk sonra sona eriyor",
+      "expiryNowMultiple": "Sıradaki şimdi sona eriyor",
+      "expiryNowSingle": "Şimdi sona eriyor",
+      "invalidResponse": "Sunucudan geçersiz sıfırlama yanıtı",
+      "noResetMessage": "Bu hesabın kullanabileceği kazanılmış sıfırlama hakkı yok.",
+      "noResetTitle": "Sıfırlama hakkı yok",
+      "nothingToResetMessage": "Sıfırlamaya uygun hiçbir Codex hız sınırı penceresinde kullanım hakkı tükenmedi.",
+      "nothingToResetTitle": "Sıfırlanacak bir şey yok",
+      "refresh": "Codex kullanım bilgileri güncellendi.",
+      "resetTitle": "Hız sınırları sıfırlandı"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "başka bir bilgisayar",
@@ -259,10 +458,30 @@
     "sections": {
       "tasks": "Görevler"
     },
+    "stats": {
+      "agentTime": "Ajan süresi",
+      "agentsSpawned": "Başlatılan ajanlar",
+      "days": "{{days}} g",
+      "heading": "İstatistiklerin",
+      "hours": "{{hours}} sa",
+      "minutes": "{{minutes}} dk",
+      "prsCreated": "Oluşturulan PR'lar"
+    },
     "tabs": {
       "agents": "Ajanlar",
       "bots": "Botlar",
-      "feed": "Akış"
+      "feed": "Akış",
+      "usage": "Kullanım"
+    },
+    "usage": {
+      "active": "Etkin",
+      "addAccountsOnComputer": "Masaüstünde Ayarlar → Hesaplar bölümünden hesap ekleyin.",
+      "connectDesktop": "Ajan hesabı kullanımını görmek için {{desktop}} ile bağlantı kurun.",
+      "emptyTitle": "Henüz kullanım yok",
+      "pairComputer": "Ajan hesabı kullanımını görmek için bir masaüstü bilgisayarla eşleştirin.",
+      "refresh": "Kullanımı yenile",
+      "updatedAgo": "{{time}} önce güncellendi",
+      "updatedJustNow": "Az önce güncellendi"
     }
   },
   "hostScreen": {

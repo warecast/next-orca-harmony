@@ -1,13 +1,19 @@
+import { ConfigurationConstant } from '@kit.AbilityKit';
 import {
   FileNodeEntry,
   readWorkspaceDirectory,
   readWorkspaceFilePreview
 } from '../../application/workspace-tools-service';
 import { t } from '../../i18n/harmony-i18n';
-import { HomeRow } from '../../mobile/orca-mobile';
+import {
+  HomeRow,
+  isMarkdownFilePath,
+  resolveMarkdownFileLinkTarget
+} from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import {
   OrcaGroupedCard,
@@ -47,8 +53,10 @@ export struct FilesScreen {
   @State private errorText: string = '';
   @State private previewOpen: boolean = false;
   @State private previewName: string = '';
+  @State private previewPath: string = '';
   @State private previewContent: string = '';
   @State private previewLoading: boolean = false;
+  @State private previewAsSource: boolean = false;
 
   aboutToAppear(): void {
     this.currentDir = '';
@@ -128,6 +136,59 @@ export struct FilesScreen {
     void this.loadDirectory();
   }
 
+  private isDarkTheme(): boolean {
+    if (this.store.themeIndex === 2) {
+      return true;
+    }
+    if (this.store.themeIndex === 1) {
+      return false;
+    }
+    return this.store.context?.config?.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+  }
+
+  private async openPreviewByPath(relativePath: string, displayName: string): Promise<void> {
+    const hId = this.effectiveHostId();
+    const selector = this.effectiveWorktreeSelector();
+    if (!hId || !selector || !this.store.service) {
+      return;
+    }
+    this.previewName = displayName;
+    this.previewPath = relativePath;
+    this.previewContent = '';
+    this.previewAsSource = false;
+    this.previewLoading = true;
+    this.previewOpen = true;
+    try {
+      const text = await readWorkspaceFilePreview(this.store.service.client(hId), selector, relativePath);
+      this.previewContent = text || t('files.harmony.emptyOrBinary');
+    } catch (err) {
+      const msg = (err as Error).message || t('files.harmony.unableToOpenFile');
+      this.previewContent = msg;
+      this.store.setBanner(msg, true);
+    } finally {
+      this.previewLoading = false;
+    }
+  }
+
+  private async handlePreviewLink(url: string): Promise<void> {
+    const target = resolveMarkdownFileLinkTarget(url, this.previewPath, false);
+    if (target) {
+      const parts = target.relativePath.split('/');
+      const name = parts[parts.length - 1] || target.relativePath;
+      await this.openPreviewByPath(target.relativePath, name);
+      return;
+    }
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      if (this.store.context) {
+        void this.store.context.openLink(url, { appLinkingOnly: false }).catch(() => {
+          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+        });
+      }
+      return;
+    }
+    this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+  }
+
   private async openPreview(entry: FileNodeEntry): Promise<void> {
     if (entry.isDir) {
       this.currentDir = entry.path;
@@ -135,23 +196,7 @@ export struct FilesScreen {
       void this.loadDirectory();
       return;
     }
-    const hId = this.effectiveHostId();
-    const selector = this.effectiveWorktreeSelector();
-    if (!hId || !selector || !this.store.service) {
-      return;
-    }
-    this.previewName = entry.name;
-    this.previewContent = '';
-    this.previewLoading = true;
-    this.previewOpen = true;
-    try {
-      const text = await readWorkspaceFilePreview(this.store.service.client(hId), selector, entry.path);
-      this.previewContent = text || t('files.harmony.emptyOrBinary');
-    } catch (err) {
-      this.previewContent = (err as Error).message;
-    } finally {
-      this.previewLoading = false;
-    }
+    await this.openPreviewByPath(entry.path, entry.name);
   }
 
   @Builder
@@ -171,25 +216,57 @@ export struct FilesScreen {
         }
       })
 
-      if (this.store.kits && this.previewContent && !this.previewLoading) {
+      if (!this.previewLoading && (isMarkdownFilePath(this.previewPath) || (this.store.kits && this.previewContent))) {
         Row({ space: OrcaSpacing.SM }) {
-          Blank()
-          OrcaIconButton({
-            symbol: $r('sys.symbol.share'),
-            iconSize: OrcaIconSize.LG,
-            buttonSize: 38,
-            glass: true,
-            a11yLabel: t('files.harmony.shareFile'),
-            onTap: () => {
-              void this.store.kits?.share.shareText({
-                title: this.previewName,
-                text: this.previewContent
-              });
+          if (isMarkdownFilePath(this.previewPath)) {
+            Row({ space: OrcaSpacing.XXS }) {
+              Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
+                .height(30)
+                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(!this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
+                .backgroundColor(!this.previewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+                .fontColor(!this.previewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
+                .onClick(() => {
+                  systemKits.haptics.impact('selection');
+                  this.previewAsSource = false;
+                })
+              Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
+                .height(30)
+                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
+                .backgroundColor(this.previewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+                .fontColor(this.previewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
+                .onClick(() => {
+                  systemKits.haptics.impact('selection');
+                  this.previewAsSource = true;
+                })
             }
-          })
+            .padding(2)
+            .borderRadius(OrcaRadius.PILL)
+            .backgroundColor($r('app.color.orca_composer_control'))
+          }
+          Blank()
+          if (this.store.kits && this.previewContent) {
+            OrcaIconButton({
+              symbol: $r('sys.symbol.share'),
+              iconSize: OrcaIconSize.LG,
+              buttonSize: 38,
+              glass: true,
+              a11yLabel: t('files.harmony.shareFile'),
+              onTap: () => {
+                void this.store.kits?.share.shareText({
+                  title: this.previewName,
+                  text: this.previewContent
+                });
+              }
+            })
+          }
         }
         .width('100%')
         .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .alignItems(VerticalAlign.Center)
       }
 
       if (this.previewLoading) {
@@ -200,13 +277,28 @@ export struct FilesScreen {
         .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
       } else {
         Scroll() {
-          Text(this.previewContent)
-            .fontSize($r('app.float.orca_codedense_size'))
-            .lineHeight($r('app.float.orca_codedense_line'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
-            .fontColor($r('app.color.orca_foreground'))
-            .width('100%')
-            .copyOption(CopyOptions.LocalDevice)
+          if (isMarkdownFilePath(this.previewPath) && !this.previewAsSource) {
+            MarkdownMessageView({
+              content: this.previewContent,
+              isDark: this.isDarkTheme(),
+              fontSize: 15,
+              role: 'assistant',
+              showBubble: false,
+              onCopyCode: (code: string) => {
+                void this.store.kits?.pasteboard.copyText(code);
+                this.store.setBanner(t('files.harmony.copiedContent'), false);
+              },
+              onOpenLink: (url: string) => void this.handlePreviewLink(url)
+            })
+          } else {
+            Text(this.previewContent)
+              .fontSize($r('app.float.orca_codedense_size'))
+              .lineHeight($r('app.float.orca_codedense_line'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_foreground'))
+              .width('100%')
+              .copyOption(CopyOptions.LocalDevice)
+          }
         }
         .align(Alignment.TopStart)
         .layoutWeight(1)

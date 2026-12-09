@@ -167,7 +167,13 @@
         "createdLabel": "创建时间",
         "activity": "动态",
         "replyPlaceholder": "添加回复或备注…",
-        "send": "发送"
+        "send": "发送",
+        "skip": "跳过",
+        "skipQuestion": "跳过此问题",
+        "skipped": "已跳过",
+        "change": "修改",
+        "answeredCount": "已回答 {{count}} / {{total}}",
+        "answeredSkippedCount": "已回答 {{count}} 项，已跳过 {{skipped}} 项"
       },
       "detailScreen": {
         "couldNotOpenChat": "无法打开 Bot 对话，请检查连接后重试",

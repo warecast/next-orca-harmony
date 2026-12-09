@@ -9,7 +9,8 @@ import {
   ROUTE_SETTINGS_NOTIFICATIONS,
   ROUTE_SETTINGS_SECURITY,
   ROUTE_SETTINGS_TAILSCALE,
-  ROUTE_SETTINGS_TERMINAL
+  ROUTE_SETTINGS_TERMINAL,
+  ROUTE_SETTINGS_WORKSPACES
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { APP_VERSION } from '../../protocol/build-info';
@@ -51,6 +52,7 @@ export struct MeTabView {
 
   @State private hosts: PairedHost[] = [];
   @State private connectedIds: string[] = [];
+  @State private workspaceCount: number = 0;
   @State private refreshing: boolean = false;
   @State private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
@@ -75,6 +77,11 @@ export struct MeTabView {
   private syncFromStore(): void {
     this.hosts = this.store.hosts.slice();
     this.connectedIds = this.store.connectedIds.slice();
+    let totalWorkspaces = 0;
+    for (const host of this.hosts) {
+      totalWorkspaces += this.store.hostSummary(host).worktreeCount;
+    }
+    this.workspaceCount = totalWorkspaces;
   }
 
   private connectedCount(): number {
@@ -334,6 +341,16 @@ export struct MeTabView {
               Column() {
                 this.sectionLabel(t('settings.harmony.menu.network'))
                 OrcaGroupedCard() {
+                  SettingsRowItem({
+                    title: t('home.tabs.workspaces'),
+                    subtitle: t('home.workspaces.meEntrySubtitle'),
+                    trailingValue: this.workspaceCount > 0 ? String(this.workspaceCount) : '',
+                    leadingSymbol: $r('sys.symbol.folder'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => this.openSettingsRoute(ROUTE_SETTINGS_WORKSPACES)
+                  })
+                  this.rowDivider()
                   SettingsRowItem({
                     title: t('hosts.tab.myDevices'),
                     subtitle: t('hosts.tab.subtitle'),

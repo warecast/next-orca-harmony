@@ -210,7 +210,14 @@
       "dictationLocale": "zh-CN",
       "codeSnippetTitle": "代码片段",
       "codeLangTitle": "代码 ({{lang}})",
-      "itemFallback": "事项"
+      "itemFallback": "事项",
+      "skip": "跳过",
+      "skipQuestion": "跳过此问题",
+      "skipped": "已跳过",
+      "change": "修改",
+      "taskListEmpty": "暂无任务",
+      "taskListProgress": "已完成 {{completed}} / {{total}} 项任务",
+      "taskFailed": "失败"
     }
   },
   "harmony": {

@@ -270,24 +270,19 @@ export class HostRelayLeaseService {
     });
   }
 
-  consumeBackgroundGraceOnForeground(hostId: string, skipSuspend: boolean): void {
+  consumeBackgroundGraceOnForeground(hostId: string, skipSuspend: boolean): boolean {
     const graceTimer = this.relayBgGraceTimers.get(hostId);
     this.relayBgGraceTimers.delete(hostId);
     if (!graceTimer) {
-      return;
+      return false;
     }
     if (skipSuspend) {
       graceTimer.clear();
-      return;
+      return false;
     }
-    if (graceTimer.consumeExpiredOnResume()) {
-      const currentLogical = this.deps.clients.get(hostId);
-      if (currentLogical && this.deps.activePaths.get(hostId) === 'relay') {
-        this.clearRelayLeaseTimer(hostId);
-        currentLogical.detachPhysical();
-        this.deps.onStateChange(hostId, 'disconnected');
-      }
-    }
+    // Do not tear down a retained Relay on return when OS suspension delayed the grace timer:
+    // probe + foreground hedge verify a live socket without disconnecting or seamlessly replace a dead one.
+    return graceTimer.consumeExpired();
   }
 
   clearRelayBgSuspendTimer(hostId: string): void {

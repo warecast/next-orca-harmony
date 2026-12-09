@@ -1,4 +1,27 @@
 {
+  "accounts": {
+    "claude": {
+      "usageSignInLabel": "重新登录",
+      "usageSignInMessage": "此账户需要你重新登录"
+    },
+    "codex": {
+      "usageSignInLabel": "已退出登录"
+    },
+    "screen": {
+      "agentLogin": "使用智能体自身的登录信息",
+      "default": "系统默认",
+      "fableWindow": "Fable",
+      "invalidSnapshot": "主机返回的账户快照无效",
+      "loadingAccounts": "正在加载账户…",
+      "mcpWindow": "MCP",
+      "otherAgents": "其他智能体",
+      "sessionWindow": "5小时",
+      "weeklyWindow": "7天"
+    },
+    "usage": {
+      "percentLeft": "剩余 {{value}}%"
+    }
+  },
   "agentHistory": {
     "resumeTarget": {
       "differentHost": "此会话属于其他设备。请打开同一设备上的工作区以恢复它",
@@ -155,6 +178,155 @@
       "invalidReply": "桌面返回了无法识别的响应",
       "newNoteTitle": "新建笔记",
       "requestNotAccepted": "桌面未接受请求"
+    }
+  },
+  "auto": {
+    "components": {
+      "status": {
+        "bar": {
+          "tooltip": {
+            "0d8d7cfe15": "等待 Claude 会话",
+            "1804cd8c3f": "正在刷新登录",
+            "2c35eca8d4": "无法获取使用情况",
+            "3d3c9c0c1f": "实时 Claude 终端轮换凭据后，Claude 用量会刷新",
+            "42fdd4da1d": "正在刷新 Claude 登录，代理会话可能仍处于登录状态",
+            "7ad719c4bf": "受限",
+            "8418ec448d": "{{value0}} 用量无法刷新，代理会话可能仍处于登录状态",
+            "a37e8c15d4": "在运行 Orca 的电脑上的终端中运行 kimi，等待其启动，然后重试用量检查",
+            "a7517cccb6": "Claude 用量目前不可用",
+            "bf2e739f18": "登录不可用",
+            "c06c1d215d": "由于网络请求失败，无法刷新 Claude 用量",
+            "cabdc2a9e0": "无法读取 Claude 登录凭据",
+            "claude": {
+              "waiting": {
+                "label": "运行 Claude 时更新",
+                "message": "Claude 用量将在下次运行 Claude 时更新"
+              }
+            },
+            "claudeNoUsageFromHost": "{{server}} 无用量数据",
+            "claudeUnknownOnHost": "无法从 {{server}} 获取 Claude 用量，可能未在那里登录，或使用的是 API 密钥计费",
+            "codex": {
+              "waiting": {
+                "label": "运行 Codex 时更新",
+                "message": "Codex 用量将在下次运行 Codex 时更新"
+              }
+            },
+            "cursor": {
+              "expired": {
+                "label": "登录已过期",
+                "message": "请在运行 Orca 的电脑上的终端中运行 cursor-agent login，然后重新刷新用量"
+              }
+            },
+            "d1b7f509ac": "在运行 Orca 的电脑上的终端中运行 grok，并等待其启动，如有提示，请完成登录，然后重试用量检查，你无需发送聊天消息",
+            "e2c6a4f917": "运行 Grok 以刷新",
+            "e740f92596": "刷新失败",
+            "f8b8dbed85": "用量不可用",
+            "f8f0f9d8cc": "网络问题",
+            "f90b3d7a16": "运行 Kimi 以刷新",
+            "minimax": {
+              "expired": {
+                "apiKey": "MiniMax API 密钥已过期，请在设置中更换",
+                "cookie": "MiniMax 会话 Cookie 已过期，请在设置中更换",
+                "label": "登录已过期"
+              }
+            },
+            "remoteOwnerNotConfigured": "未在 {{server}} 上配置",
+            "remoteOwnerSignInSavedHere": "其登录信息仅保存在此电脑上",
+            "usage": {
+              "noSubscription": {
+                "label": "无订阅"
+              }
+            }
+          }
+        }
+      }
+    },
+    "lib": {
+      "rateLimits": {
+        "errors": {
+          "chatgptAuthRequired": "需要 ChatGPT 认证才能读取速率限制",
+          "claudeKeychainUnavailable": "无法读取 Claude Keychain 凭据",
+          "claudeOauthTokenUnavailable": "Claude OAuth 访问令牌不可用",
+          "claudePlanUsageUnavailable": "此 Claude CLI 会话无法获取套餐用量",
+          "claudeRateLimited": "Claude 用量当前已达速率限制",
+          "claudeUsageUnavailable": "Claude 用量当前不可用",
+          "claudeWaitingCredentialRotate": "Claude 用量刷新正在等待实时 Claude 终端轮换凭据",
+          "cliExitedBeforeStatus": "CLI 在状态可用前退出",
+          "cliExitedBeforeUsage": "CLI 在 /usage 渲染前退出",
+          "codexCliCannotRun": "已找到 Codex CLI 但无法运行 — Node.js 可能不在 PATH 中",
+          "codexCliNotFound": "未找到 Codex CLI",
+          "codexHomeUnavailable": "Codex 主目录不可用",
+          "codexNotSignedIn": "Codex 未登录",
+          "codexRebuildingIndex": "Codex 正在重建会话索引，恢复完成后将刷新用量",
+          "codexResetFailedHttp": "Codex 重置失败：HTTP {{status}}",
+          "codexResetIdempotencyRequired": "需要 Codex 重置幂等键",
+          "codexResetUnknownOutcome": "未知 Codex 重置结果",
+          "codexSignInCheckTimeout": "检查 Codex 登录状态超时",
+          "codexSignInStatusUnavailable": "Codex 登录状态不可用",
+          "couldNotParseUsageAnyWorkspace": "无法从任何可用工作区解析用量数据",
+          "couldNotParseUsagePage": "无法从页面解析用量数据",
+          "failedToLoadUsage": "无法加载用量数据",
+          "failedToParseCliOutput": "解析 CLI 输出失败",
+          "fetchAborted": "速率限制获取已中止",
+          "geminiCredentialsNotFound": "未找到 Gemini CLI 凭据",
+          "geminiOauthDisabled": "设置中已禁用 Gemini CLI OAuth",
+          "geminiProjectIdLoadFailed": "加载 Gemini 项目 ID 失败 (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "API 响应中未找到 Gemini 项目 ID",
+          "geminiProjectIdNotFound": "未找到 Gemini 项目 ID",
+          "grokAuthInvalid": "Grok 认证文件无效",
+          "grokAuthUnreadable": "无法读取 Grok 认证文件",
+          "grokBillingConfigMissing": "Grok 账单响应未包含配置",
+          "grokBillingUsageMissing": "Grok 账单响应未包含额度用量",
+          "grokBuild2UsageUnsupported": "使用 Grok Build 2.0 登录时暂时无法查看 Grok 用量",
+          "grokNotSignedIn": "未登录 Grok — 请运行 grok login",
+          "grokSignInExpired": "Grok 登录已过期 — 请在运行 Orca 的电脑上运行 grok，如有提示请完成登录，无需发送聊天消息",
+          "grokUsageFailedHttp": "Grok 用量请求失败 (HTTP {{status}})",
+          "grokUsageRequestFailed": "Grok 用量请求失败",
+          "grokUsageUnauthorizedHttp": "Grok 用量请求未授权 (HTTP {{status}})",
+          "kimiCredentialsInvalid": "Kimi 凭据文件无效",
+          "kimiCredentialsMissingToken": "Kimi 凭据文件缺少访问令牌",
+          "kimiCredentialsUnreadable": "无法读取 Kimi 凭据",
+          "kimiNotSignedIn": "未登录 Kimi Code",
+          "kimiQuotaWindowsMissing": "Kimi 用量响应未包含配额窗口",
+          "kimiSessionExpiredLocal": "Kimi 会话已过期 — 请在运行 Orca 的电脑上运行 kimi，然后再次查询用量",
+          "kimiSessionExpiredWsl": "Kimi 会话已过期 — 请在 WSL（{{distro}}）中运行 kimi，然后再次查询用量",
+          "kimiSessionExpiredWslDefault": "Kimi 会话已过期 — 请在默认 WSL 发行版中运行 kimi，然后再次查询用量",
+          "kimiUsageFailedHttp": "Kimi 用量请求失败 (HTTP {{status}})",
+          "kimiUsageRequestFailed": "Kimi 用量请求失败",
+          "kimiUsageUnauthorizedHttp": "Kimi 用量请求未授权 (HTTP {{status}})",
+          "minimaxAuthCookieMissing": "未找到 MiniMax 认证 Cookie — 请粘贴包含 _token 的 Cookie 请求头",
+          "minimaxCookieDecryptFailed": "无法解密 MiniMax 会话 Cookie",
+          "minimaxCookieNotConfigured": "未配置 MiniMax 会话 Cookie",
+          "minimaxInvalidUsageResponse": "MiniMax 用量响应无效",
+          "minimaxModelUsageMissing": "未找到所选模型的 MiniMax 用量数据",
+          "minimaxReturnedError": "MiniMax 返回错误",
+          "minimaxSessionExpired": "MiniMax 会话已过期，请在设置中更换 MiniMax Cookie",
+          "minimaxUnknownUsageError": "未知 MiniMax 用量错误",
+          "minimaxUsageFetchFailed": "MiniMax 用量获取失败 ({{status}})",
+          "noCredentials": "无凭据",
+          "noSubscriptionApiKeyBilling": "无订阅套餐 — API key 计费",
+          "opencodeInvalidWorkspaceId": "工作区 ID 格式无效",
+          "opencodeNoAuthCookie": "未找到认证 Cookie — 请从 opencode.ai DevTools 粘贴完整 Cookie 请求头",
+          "opencodeNoWorkspaceId": "未找到工作区 ID — 请在设置中填写工作区 ID 覆盖",
+          "opencodeNoWorkspaceIdShort": "未找到工作区 ID",
+          "ptyTimeout": "PTY 超时",
+          "ptyUsageTimeout": "PTY 超时 — /usage 面板未渲染",
+          "quotaFetchFailed": "配额获取失败 ({{status}})",
+          "rpcFailed": "RPC 失败",
+          "rpcProcessExited": "RPC 进程意外退出",
+          "rpcTimeout": "RPC 超时",
+          "sessionCookieNotConfigured": "未配置会话 Cookie",
+          "signInWithChatgpt": "请使用 ChatGPT 登录",
+          "tokenRefreshFailed": "Token 刷新失败",
+          "unknown": "未知错误",
+          "usagePageFetchFailed": "用量页面获取失败 ({{status}})",
+          "waitingForClaudeSession": "正在等待 Claude 会话",
+          "workspacesFetchFailed": "工作区列表获取失败 ({{status}})",
+          "wslClaudeConfigUnavailable": "WSL Claude 配置不可用({{distro}})",
+          "wslCodexHomeUnavailable": "WSL Codex 主目录不可用({{distro}})",
+          "wslKimiHomeUnavailable": "WSL Kimi 主目录不可用({{distro}})"
+        }
+      }
     }
   },
   "bots": {
@@ -368,8 +540,11 @@
       },
       "itemDetail": {
         "activity": "动态",
+        "answeredCount": "已回答 {{count}} / {{total}}",
+        "answeredSkippedCount": "已回答 {{count}} 项，已跳过 {{skipped}} 项",
         "assigneeLabel": "负责人",
         "backToItems": "返回列表",
+        "change": "修改",
         "chatLabel": "对话",
         "closeNote": "关闭说明",
         "createdLabel": "创建时间",
@@ -383,6 +558,9 @@
         "send": "发送",
         "showLess": "收起",
         "showMore": "展开更多",
+        "skip": "跳过",
+        "skipQuestion": "跳过此问题",
+        "skipped": "已跳过",
         "statusLabel": "状态",
         "title": "事项详情",
         "waitingOn": "等待原因"
@@ -531,6 +709,33 @@
     "unknown": "未知"
   },
   "components": {
+    "accountsSnapshot": {
+      "invalidSnapshot": "来自主机的账户快照无效"
+    },
+    "codexResetCredit": {
+      "alreadyAppliedTitle": "已执行重置",
+      "available_one": "可重置 {{count}} 次",
+      "available_other": "可重置 {{count}} 次",
+      "expiryDaysHoursMultiple": "下一个将在 {{days}} 天 {{hours}} 小时后过期",
+      "expiryDaysHoursSingle": "{{days}} 天 {{hours}} 小时后过期",
+      "expiryDaysMultiple": "下一个将在 {{days}} 天后过期",
+      "expiryDaysSingle": "{{days}} 天后过期",
+      "expiryHoursMinutesMultiple": "下一个将在 {{hours}} 小时 {{minutes}} 分钟后过期",
+      "expiryHoursMinutesSingle": "{{hours}} 小时 {{minutes}} 分钟后过期",
+      "expiryHoursMultiple": "下一个将在 {{hours}} 小时后过期",
+      "expiryHoursSingle": "{{hours}} 小时后过期",
+      "expiryMinutesMultiple": "下一个将在 {{minutes}} 分钟后过期",
+      "expiryMinutesSingle": "{{minutes}} 分钟后过期",
+      "expiryNowMultiple": "下一个现在过期",
+      "expiryNowSingle": "现在过期",
+      "invalidResponse": "主机返回的重置响应无效",
+      "noResetMessage": "此账户没有已获得的可用重置额度",
+      "noResetTitle": "无可用重置次数",
+      "nothingToResetMessage": "符合重置条件的 Codex 用量窗口均未耗尽额度",
+      "nothingToResetTitle": "无需重置",
+      "refresh": "Codex 用量已刷新",
+      "resetTitle": "速率限制已重置"
+    },
     "native-chat": {
       "typedBy": {
         "anotherComputer": "另一台设备",
@@ -565,10 +770,13 @@
       "invalidReply": "文件列表响应格式无效",
       "missingWorkspace": "缺少工作区标识，无法加载文件",
       "parentDirectory": "返回上级目录",
+      "previewMode": "预览",
       "readFailed": "读取文件失败",
       "saveFailed": "保存文件失败",
       "screenTitle": "文件浏览",
-      "shareFile": "分享文件"
+      "shareFile": "分享文件",
+      "sourceMode": "源码",
+      "unableToOpenFile": "无法打开文件"
     }
   },
   "harmony": {
@@ -842,12 +1050,34 @@
       "status": "连接状态",
       "workspaces": "工作区摘要"
     },
+    "stats": {
+      "agentTime": "智能体时间",
+      "agentsSpawned": "已启动智能体",
+      "days": "{{days}} 天",
+      "heading": "你的统计",
+      "hours": "{{hours}} 小时",
+      "minutes": "{{minutes}} 分钟",
+      "prsCreated": "已创建 PR"
+    },
     "tabs": {
       "agents": "智能体",
       "bots": "Bots",
       "feed": "动态",
       "me": "我的",
+      "usage": "用量",
       "workspaces": "工作区"
+    },
+    "usage": {
+      "active": "使用中",
+      "addAccountsOnComputer": "请在电脑上 Orca 的“设置 → 账户”中添加账户",
+      "connectDesktop": "请连接 {{desktop}}，才能查看智能体账户使用情况",
+      "displayRemaining": "剩余",
+      "displayUsed": "已用",
+      "emptyTitle": "暂无使用情况",
+      "pairComputer": "请先配对一台电脑，才能查看智能体账户使用情况",
+      "refresh": "刷新使用情况",
+      "updatedAgo": "{{time}}前更新",
+      "updatedJustNow": "刚刚更新"
     },
     "workspaces": {
       "active": "活跃",
@@ -870,6 +1100,7 @@
       "groupBy": "分组方式",
       "hideFolders": "隐藏文件夹工作区",
       "hideFoldersDesc": "仅展示 Git 工作区",
+      "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",
       "needsYouCount": "{{count}} 项待你处理",
       "newWorkspace": "新建工作区",
       "noMatchingSubtitle": "尝试修改搜索词或清除筛选条件",
@@ -1440,6 +1671,7 @@
       "botItems": "Bot 待处理事项",
       "botTools": "Bot 工具",
       "cancel": "取消",
+      "change": "修改",
       "chatTabClosed": "已关闭对话标签页",
       "chatsHistory": "对话历史",
       "chooseNewAgentTitle": "选择要新建的智能体（对话模式）",
@@ -1495,6 +1727,9 @@
       "scrollToBottom": "回到底部",
       "sendMessageToStart": "发送消息开始对话",
       "sending": "发送中",
+      "skip": "跳过",
+      "skipQuestion": "跳过此问题",
+      "skipped": "已跳过",
       "smartKeyStateChanged": "终端状态已改变，请重新选择快捷键",
       "smartKeyUnconfirmed": "快捷按键未确认",
       "subagentBadge": "子智能体",
@@ -1507,6 +1742,9 @@
       "switchToTui": "切换到 TUI",
       "tabClosed": "已关闭标签页",
       "tabsAndWorkspaces": "会话与工作区管理",
+      "taskFailed": "失败",
+      "taskListEmpty": "暂无任务",
+      "taskListProgress": "已完成 {{completed}} / {{total}} 项任务",
       "terminal": "终端",
       "terminalLayout": "终端布局",
       "thinking": "正在思考...",

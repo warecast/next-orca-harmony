@@ -130,6 +130,10 @@ export class LogicalRpcTransport extends DirectTransport {
     this.physical?.probeLivenessNow(decisiveTimeoutMs, missedLimit);
   }
 
+  probeAfterBackground(decisiveTimeoutMs?: number, missedLimit?: number): void {
+    this.physical?.probeAfterBackground(decisiveTimeoutMs, missedLimit);
+  }
+
   getGeneration(): number {
     return this.generation;
   }

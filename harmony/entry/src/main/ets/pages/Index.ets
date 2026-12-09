@@ -7,7 +7,7 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -24,6 +24,7 @@ import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { relativePathInsideRoot } from '../mobile/orca-mobile';
 import { Workspace } from '../application/agent-catalog-service';
 import { HomeScreen } from '../features/home/HomeScreen';
+import { WorkspacesScreen } from '../features/home/WorkspacesScreen';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
 import { HostScreen } from '../features/hosts/HostScreen';
 import { DevicesTabView } from '../features/hosts/DevicesTabView';
@@ -764,6 +765,15 @@ struct Index {
           },
           onOpenPairSheet: () => {
             this.store.openPairingSheet();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_WORKSPACES) {
+        WorkspacesScreen({
+          store: this.store,
+          rev: this.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
           }
         })
       } else if (name === ROUTE_ONBOARDING) {
