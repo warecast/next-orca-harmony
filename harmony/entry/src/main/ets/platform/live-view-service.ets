@@ -1,29 +1,59 @@
-import { bundleManager, wantAgent } from '@kit.AbilityKit';
+import { bundleManager, common, WantAgent, wantAgent } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { image } from '@kit.ImageKit';
 import { liveViewManager } from '@kit.LiveViewKit';
 import { t } from '../i18n/harmony-i18n';
+import { AGENT_ICONS } from '../mobile/agent-icons';
+import { BOT_MASCOTS } from '../mobile/bot-mascots';
 import {
   KitOperationResult,
   LiveViewAgentPayload,
   LiveViewPhase,
-  LiveViewService
+  LiveViewService,
+  LiveViewSupportIssue
 } from './contracts';
 
 const LIVE_VIEW_EVENT = 'PROGRESS';
 const DEFAULT_LIVE_VIEW_ID = 402601;
-const COMPLETED_AUTO_DISMISS_MS = 15000;
+const KEEP_TIME_COMPLETED_SEC = 15;
+const KEEP_TIME_ERROR_SEC = 30;
+const FALLBACK_CAPSULE_ICON = 'live_view_orca.png';
+const ICON_SIZE_PX = 48;
+const MAX_PIXELMAP_BYTES = 30 * 1024;
+const MAX_ICON_CACHE_ENTRIES = 16;
+const MAX_SEQUENCE = 2147483647;
+const INVALID_SYSTEM_SEQUENCE = 4294967295;
+const RATE_LIMIT_RETRY_DELAY_MS = 1100;
+
+const ERR_LIVE_VIEW_DISABLED = 1003500004;
+const ERR_LIVE_VIEW_NO_ENTITLEMENT = 1003500005;
+const ERR_LIVE_VIEW_ALREADY_EXISTS = 1003500006;
+const ERR_LIVE_VIEW_RATE_LIMIT = 1003500008;
 const ERR_LIVE_VIEW_NOT_FOUND = 1003500009;
 const ERR_LIVE_VIEW_ENDED = 1003500010;
+const ERR_LIVE_VIEW_BAD_SEQUENCE = 1003500011;
 
 interface LiveViewSessionState {
   phase: LiveViewPhase;
   sequence: number;
-  dismissTimerId: number | null;
+  lastAlertKey: string;
 }
 
 export class HarmonyLiveViewService implements LiveViewService {
   private readonly sessions: Map<number, LiveViewSessionState> = new Map();
   private readonly queues: Map<number, Promise<void>> = new Map();
+  private readonly iconCache: Map<string, image.PixelMap> = new Map();
+  private appContext: common.Context | null = null;
+  private cachedBundleName: string = '';
+  private supportIssue: LiveViewSupportIssue = 'none';
+
+  setContext(context: common.Context): void {
+    this.appContext = context;
+  }
+
+  getSupportIssue(): LiveViewSupportIssue {
+    return this.supportIssue;
+  }
 
   private enqueue<T>(liveViewId: number, work: () => Promise<T>): Promise<T> {
     const prev = this.queues.get(liveViewId) ?? Promise.resolve();
@@ -44,15 +74,28 @@ export class HarmonyLiveViewService implements LiveViewService {
 
   async isSupported(): Promise<boolean> {
     try {
-      return await liveViewManager.isLiveViewEnabled();
+      const enabled = await liveViewManager.isLiveViewEnabled();
+      if (enabled) {
+        if (this.supportIssue === 'system-disabled') {
+          this.supportIssue = 'none';
+        }
+        return true;
+      }
+      if (this.supportIssue !== 'no-entitlement') {
+        this.supportIssue = 'system-disabled';
+      }
+      return false;
     } catch {
       // LiveViewKit requires AGC LiveView entitlement + system toggle; degrade gracefully
+      if (this.supportIssue !== 'no-entitlement') {
+        this.supportIssue = 'system-disabled';
+      }
       return false;
     }
   }
 
   async upsertAgentStatus(payload: LiveViewAgentPayload): Promise<KitOperationResult> {
-    const id = payload.liveViewId ?? DEFAULT_LIVE_VIEW_ID;
+    const id = normalizeLiveViewId(payload.liveViewId);
     return this.enqueue(id, () => this.upsertAgentStatusInternal(id, payload));
   }
 
@@ -60,90 +103,100 @@ export class HarmonyLiveViewService implements LiveViewService {
     const existing = this.sessions.get(id);
 
     try {
-      if (!await liveViewManager.isLiveViewEnabled()) {
-        return { ok: false, message: t('platform.liveView.disabled') };
+      if (!await this.isSupported()) {
+        const isEntitlementIssue = this.supportIssue === 'no-entitlement';
+        return {
+          ok: false,
+          message: isEntitlementIssue
+            ? t('platform.liveView.updateFailed')
+            : t('platform.liveView.systemDisabled'),
+          code: isEntitlementIssue ? ERR_LIVE_VIEW_NO_ENTITLEMENT : ERR_LIVE_VIEW_DISABLED
+        };
       }
-      const wantParams: Record<string, Object> = {};
-      if (payload.hostId && (payload.paneKey || payload.worktreeId)) {
-        wantParams['hostId'] = payload.hostId;
-        wantParams['worktreeId'] = payload.worktreeId;
-        wantParams['paneKey'] = payload.paneKey;
-      } else {
-        wantParams['targetTab'] = payload.phase === 'approval' ? 'bots' : 'agents';
-      }
-      const clickAction = await wantAgent.getWantAgent({
-        wants: [{
-          bundleName: bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name,
-          abilityName: 'EntryAbility',
-          parameters: wantParams
-        }],
-        actionType: wantAgent.OperationType.START_ABILITY,
-        requestCode: id,
-        actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
-      });
+
+      const clickAction = await this.createClickAction(id, payload);
+      const icon = await this.resolveCapsuleIcon(payload);
 
       let activeSequence = existing ? existing.sequence : await this.readActiveSystemSequence(id);
       let hasActive = existing !== undefined || activeSequence >= 0;
-      if (activeSequence === -2) {
-        // System has a legacy live view without a usable sequence; clear it before starting fresh
-        await this.stopRawLiveView(id, 1);
+      if (activeSequence === -2 || (hasActive && activeSequence + 1 >= MAX_SEQUENCE)) {
+        // Clear legacy/invalid sequence or approaching int32 limit before starting fresh
+        await this.safeStopRawLiveView(id, 1, 0);
         activeSequence = -1;
         hasActive = false;
       }
 
+      const isTerminal = payload.phase === 'completed' || payload.phase === 'error';
+      if (isTerminal && !hasActive) {
+        this.sessions.delete(id);
+        return { ok: true, message: t('platform.liveView.noneActive') };
+      }
+
       const nextSequence = hasActive ? activeSequence + 1 : 1;
-      const liveView = this.buildLiveViewPayload(id, nextSequence, payload, clickAction);
+      const alertKey = this.alertKeyFor(payload);
+      const shouldAlert = payload.sound !== false &&
+        (payload.phase === 'approval' || payload.phase === 'error') &&
+        alertKey !== (existing?.lastAlertKey ?? '');
+      const liveView = this.buildLiveViewPayload(
+        id,
+        nextSequence,
+        payload,
+        clickAction,
+        icon,
+        !shouldAlert
+      );
+
+      if (isTerminal) {
+        await this.stopWithRecovery(id, nextSequence, payload, clickAction, icon, !shouldAlert, liveView);
+        this.sessions.delete(id);
+        this.supportIssue = 'none';
+        return { ok: true, message: this.phaseSuccessMessage(payload.phase) };
+      }
 
       if (hasActive) {
-        await this.updateOrRestartLiveView(id, nextSequence, payload, clickAction, liveView);
+        await this.updateOrRestartLiveView(
+          id,
+          nextSequence,
+          payload,
+          clickAction,
+          icon,
+          !shouldAlert,
+          liveView
+        );
       } else {
-        try {
-          await liveViewManager.startLiveView(liveView);
-        } catch (startErr) {
-          const code = (startErr as BusinessError).code;
-          if (code === 1003500006) {
-            const recoveredSeq = await this.readActiveSystemSequence(id);
-            const seq = recoveredSeq >= 0 ? recoveredSeq + 1 : nextSequence + 1;
-            const retryPayload = this.buildLiveViewPayload(id, seq, payload, clickAction);
-            await liveViewManager.updateLiveView(retryPayload);
-            liveView.sequence = seq;
-          } else {
-            throw startErr as Error;
-          }
-        }
+        await this.startOrUpdateLiveView(
+          id,
+          nextSequence,
+          payload,
+          clickAction,
+          icon,
+          !shouldAlert,
+          liveView
+        );
       }
 
       const finalSequence = liveView.sequence ?? nextSequence;
-      const nextState: LiveViewSessionState = {
+      this.sessions.set(id, {
         phase: payload.phase,
         sequence: finalSequence,
-        dismissTimerId: null
-      };
-
-      if (existing && existing.dismissTimerId !== null) {
-        clearTimeout(existing.dismissTimerId);
-        existing.dismissTimerId = null;
-      }
-      if (payload.phase === 'completed') {
-        nextState.dismissTimerId = setTimeout(() => {
-          void this.autoDismissCompleted(id);
-        }, COMPLETED_AUTO_DISMISS_MS);
-      }
-
-      this.sessions.set(id, nextState);
+        lastAlertKey: shouldAlert ? alertKey : (existing?.lastAlertKey ?? '')
+      });
+      this.supportIssue = 'none';
       return { ok: true, message: this.phaseSuccessMessage(payload.phase) };
     } catch (err) {
       const error = err as BusinessError;
+      this.recordSupportError(error.code);
       return {
         ok: false,
-        message: error.message || t('platform.liveView.updateFailed'),
+        message: this.errorMessageFor(error),
         code: error.code
       };
     }
   }
 
   async stopAgentStatus(liveViewId: number = DEFAULT_LIVE_VIEW_ID): Promise<KitOperationResult> {
-    return this.enqueue(liveViewId, () => this.stopAgentStatusInternal(liveViewId));
+    const id = normalizeLiveViewId(liveViewId);
+    return this.enqueue(id, () => this.stopAgentStatusInternal(id));
   }
 
   private async stopAgentStatusInternal(liveViewId: number): Promise<KitOperationResult> {
@@ -151,30 +204,94 @@ export class HarmonyLiveViewService implements LiveViewService {
     try {
       const currentSequence = existing ? existing.sequence : await this.readActiveSystemSequence(liveViewId);
       if (currentSequence === -1) {
+        this.sessions.delete(liveViewId);
         return { ok: true, message: t('platform.liveView.noneActive') };
       }
-      await this.stopRawLiveView(liveViewId, currentSequence > 0 ? currentSequence + 1 : 1);
+      const seq = currentSequence > 0 && currentSequence + 1 < MAX_SEQUENCE ? currentSequence + 1 : 1;
+      await this.stopRawLiveViewWithRetry(liveViewId, seq, 0);
     } catch (err) {
       const error = err as BusinessError;
       if (error.code !== ERR_LIVE_VIEW_NOT_FOUND && error.code !== ERR_LIVE_VIEW_ENDED) {
+        this.recordSupportError(error.code);
         return {
           ok: false,
-          message: error.message || t('platform.liveView.closeFailed'),
+          message: this.errorMessageFor(error),
           code: error.code
         };
       }
-    }
-    if (existing && existing.dismissTimerId !== null) {
-      clearTimeout(existing.dismissTimerId);
     }
     this.sessions.delete(liveViewId);
     return { ok: true, message: t('platform.liveView.closed') };
   }
 
+  async stopAll(): Promise<void> {
+    const ids: number[] = [];
+    this.sessions.forEach((_state: LiveViewSessionState, id: number) => {
+      ids.push(id);
+    });
+    if (!ids.includes(DEFAULT_LIVE_VIEW_ID)) {
+      ids.push(DEFAULT_LIVE_VIEW_ID);
+    }
+    for (let i = 0; i < ids.length; i++) {
+      try {
+        await this.stopAgentStatus(ids[i]);
+      } catch {
+        // Best-effort cleanup
+      }
+    }
+  }
+
+  private resolveBundleName(): string {
+    if (this.cachedBundleName) {
+      return this.cachedBundleName;
+    }
+    try {
+      this.cachedBundleName = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name;
+    } catch {
+      this.cachedBundleName = 'io.github.warecast.nextorca';
+    }
+    return this.cachedBundleName;
+  }
+
+  private async createClickAction(id: number, payload: LiveViewAgentPayload): Promise<WantAgent> {
+    const wantParams: Record<string, Object> = {};
+    if (payload.hostId && (payload.paneKey || payload.worktreeId || payload.botId)) {
+      wantParams['hostId'] = payload.hostId;
+      wantParams['worktreeId'] = payload.worktreeId;
+      wantParams['paneKey'] = payload.paneKey;
+      if (payload.botId) {
+        wantParams['botId'] = payload.botId;
+      }
+    } else if (payload.isBot) {
+      wantParams['targetTab'] = 'bots';
+    } else {
+      wantParams['targetTab'] = payload.phase === 'approval' ? 'feed' : 'agents';
+    }
+    try {
+      return await wantAgent.getWantAgent({
+        wants: [{
+          bundleName: this.resolveBundleName(),
+          abilityName: 'EntryAbility',
+          parameters: wantParams
+        }],
+        actionType: wantAgent.OperationType.START_ABILITY,
+        requestCode: id,
+        actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+      });
+    } catch (err) {
+      throw err as Error;
+    }
+  }
+
   private async readActiveSystemSequence(liveViewId: number): Promise<number> {
     try {
       const active = await liveViewManager.getActiveLiveView(liveViewId);
-      if (typeof active.sequence === 'number' && active.sequence >= 0 && active.sequence < 2147483647) {
+      if (
+        typeof active.sequence === 'number' &&
+        active.sequence >= 0 &&
+        active.sequence < MAX_SEQUENCE &&
+        active.sequence !== INVALID_SYSTEM_SEQUENCE
+      ) {
         return active.sequence;
       }
       return -2;
@@ -186,28 +303,70 @@ export class HarmonyLiveViewService implements LiveViewService {
     }
   }
 
+  private async startOrUpdateLiveView(
+    id: number,
+    sequence: number,
+    payload: LiveViewAgentPayload,
+    clickAction: WantAgent,
+    icon: string | image.PixelMap,
+    isMute: boolean,
+    liveView: liveViewManager.LiveView
+  ): Promise<void> {
+    try {
+      await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(liveView));
+    } catch (startErr) {
+      const code = (startErr as BusinessError).code;
+      if (code === ERR_LIVE_VIEW_ALREADY_EXISTS) {
+        const recoveredSeq = await this.readActiveSystemSequence(id);
+        const seq = recoveredSeq >= 0 && recoveredSeq + 1 < MAX_SEQUENCE ? recoveredSeq + 1 : sequence + 1;
+        const retryPayload = this.buildLiveViewPayload(id, seq, payload, clickAction, icon, isMute);
+        try {
+          await this.callWithRateLimitRetry(() => liveViewManager.updateLiveView(retryPayload));
+          liveView.sequence = seq;
+          return;
+        } catch (updateErr) {
+          const updateCode = (updateErr as BusinessError).code;
+          if (updateCode === ERR_LIVE_VIEW_ENDED || updateCode === ERR_LIVE_VIEW_NOT_FOUND) {
+            await this.safeStopRawLiveView(id, seq + 1, 0);
+            const freshPayload = this.buildLiveViewPayload(id, 1, payload, clickAction, icon, isMute);
+            await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(freshPayload));
+            liveView.sequence = 1;
+            return;
+          }
+          throw updateErr as Error;
+        }
+      }
+      throw startErr as Error;
+    }
+  }
+
   private async updateOrRestartLiveView(
     id: number,
     sequence: number,
     payload: LiveViewAgentPayload,
-    clickAction: object,
+    clickAction: WantAgent,
+    icon: string | image.PixelMap,
+    isMute: boolean,
     liveView: liveViewManager.LiveView
   ): Promise<void> {
     try {
-      await liveViewManager.updateLiveView(liveView);
+      await this.callWithRateLimitRetry(() => liveViewManager.updateLiveView(liveView));
     } catch (updateErr) {
       const code = (updateErr as BusinessError).code;
-      if (code === 1003500011) {
+      if (code === ERR_LIVE_VIEW_BAD_SEQUENCE) {
         const activeSeq = await this.readActiveSystemSequence(id);
-        if (activeSeq >= 0) {
-          const retryView = this.buildLiveViewPayload(id, activeSeq + 1, payload, clickAction);
-          try {
-            await liveViewManager.updateLiveView(retryView);
-            liveView.sequence = activeSeq + 1;
-            return;
-          } catch (retryErr) {
-            throw retryErr as Error;
-          }
+        if (activeSeq >= 0 && activeSeq + 1 < MAX_SEQUENCE) {
+          const retryView = this.buildLiveViewPayload(id, activeSeq + 1, payload, clickAction, icon, isMute);
+          await this.callWithRateLimitRetry(() => liveViewManager.updateLiveView(retryView));
+          liveView.sequence = activeSeq + 1;
+          return;
+        }
+        if (activeSeq === -2) {
+          await this.safeStopRawLiveView(id, 1, 0);
+          const freshView = this.buildLiveViewPayload(id, 1, payload, clickAction, icon, isMute);
+          await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(freshView));
+          liveView.sequence = 1;
+          return;
         }
         if (activeSeq !== -1) {
           throw updateErr as Error;
@@ -215,68 +374,108 @@ export class HarmonyLiveViewService implements LiveViewService {
       } else if (code !== ERR_LIVE_VIEW_NOT_FOUND && code !== ERR_LIVE_VIEW_ENDED) {
         throw updateErr as Error;
       }
-      // If the system already dismissed/ended the previous live view, restart cleanly
-      const restartView = this.buildLiveViewPayload(id, sequence + 1, payload, clickAction);
-      try {
-        await liveViewManager.startLiveView(restartView);
-        liveView.sequence = sequence + 1;
-      } catch (restartErr) {
-        throw restartErr as Error;
-      }
+      // System dismissed or ended the previous live view; restart cleanly
+      const restartSeq = sequence + 1 < MAX_SEQUENCE ? sequence + 1 : 1;
+      const restartView = this.buildLiveViewPayload(id, restartSeq, payload, clickAction, icon, isMute);
+      await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(restartView));
+      liveView.sequence = restartSeq;
     }
   }
 
-  private async stopRawLiveView(liveViewId: number, sequence: number): Promise<void> {
+  private async stopWithRecovery(
+    id: number,
+    sequence: number,
+    payload: LiveViewAgentPayload,
+    clickAction: WantAgent,
+    icon: string | image.PixelMap,
+    isMute: boolean,
+    liveView: liveViewManager.LiveView
+  ): Promise<void> {
+    try {
+      await this.callWithRateLimitRetry(() => liveViewManager.stopLiveView(liveView));
+    } catch (stopErr) {
+      const code = (stopErr as BusinessError).code;
+      if (code === ERR_LIVE_VIEW_NOT_FOUND || code === ERR_LIVE_VIEW_ENDED) {
+        return;
+      }
+      if (code === ERR_LIVE_VIEW_BAD_SEQUENCE) {
+        const activeSeq = await this.readActiveSystemSequence(id);
+        if (activeSeq === -1) {
+          return;
+        }
+        const retrySeq = activeSeq >= 0 && activeSeq + 1 < MAX_SEQUENCE ? activeSeq + 1 : sequence + 1;
+        const retryView = this.buildLiveViewPayload(id, retrySeq, payload, clickAction, icon, isMute);
+        try {
+          await this.callWithRateLimitRetry(() => liveViewManager.stopLiveView(retryView));
+          return;
+        } catch (retryErr) {
+          const retryCode = (retryErr as BusinessError).code;
+          if (retryCode === ERR_LIVE_VIEW_NOT_FOUND || retryCode === ERR_LIVE_VIEW_ENDED) {
+            return;
+          }
+          throw retryErr as Error;
+        }
+      }
+      throw stopErr as Error;
+    }
+  }
+
+  private async stopRawLiveViewWithRetry(liveViewId: number, sequence: number, keepTimeSec: number): Promise<void> {
+    const appTitle = this.sanitizeText(t('settings.harmony.about.appName'), 'PodPilot', 12);
     const capsule: liveViewManager.TextCapsule = {
       type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
       status: -1,
-      title: 'Orca',
-      content: t('platform.liveView.ended')
+      icon: FALLBACK_CAPSULE_ICON,
+      title: appTitle,
+      content: this.sanitizeText(t('platform.liveView.ended'), 'Ended', 12)
     };
     const liveView: liveViewManager.LiveView = {
       id: liveViewId,
       event: LIVE_VIEW_EVENT,
       sequence: sequence,
+      isMute: true,
       liveViewData: {
         primary: {
-          title: t('platform.liveView.sessionEndedTitle'),
-          content: [{ text: t('platform.liveView.taskCompleted') }],
-          keepTime: 0
+          title: this.sanitizeText(t('platform.liveView.sessionEndedTitle'), 'PodPilot session ended', 128),
+          content: [{ text: this.sanitizeText(t('platform.liveView.taskCompleted'), 'Task completed', 120) }],
+          keepTime: keepTimeSec
         },
         capsule: capsule
       }
     };
     try {
-      await liveViewManager.stopLiveView(liveView);
+      await this.callWithRateLimitRetry(() => liveViewManager.stopLiveView(liveView));
     } catch (err) {
+      if ((err as BusinessError).code === ERR_LIVE_VIEW_BAD_SEQUENCE) {
+        const activeSeq = await this.readActiveSystemSequence(liveViewId);
+        if (activeSeq === -1) {
+          return;
+        }
+        liveView.sequence = activeSeq >= 0 && activeSeq + 1 < MAX_SEQUENCE ? activeSeq + 1 : sequence + 1;
+        await this.callWithRateLimitRetry(() => liveViewManager.stopLiveView(liveView));
+        return;
+      }
       throw err as Error;
     }
   }
 
-  async stopAll(): Promise<void> {
-    const ids: number[] = [];
-    this.sessions.forEach((_state: LiveViewSessionState, id: number) => {
-      ids.push(id);
-    });
-    for (let i = 0; i < ids.length; i++) {
-      try {
-        await this.stopAgentStatus(ids[i]);
-      } catch {
-        // Best-effort cleanup
-      }
+  private async safeStopRawLiveView(liveViewId: number, sequence: number, keepTimeSec: number): Promise<void> {
+    try {
+      await this.stopRawLiveViewWithRetry(liveViewId, sequence, keepTimeSec);
+    } catch {
+      // Ignore best-effort cleanup failure
     }
   }
 
-  private async autoDismissCompleted(liveViewId: number): Promise<void> {
-    const current = this.sessions.get(liveViewId);
-    if (!current || current.phase !== 'completed') {
-      return;
-    }
-    current.dismissTimerId = null;
+  private async callWithRateLimitRetry<T>(operation: () => Promise<T>): Promise<T> {
     try {
-      await this.stopAgentStatus(liveViewId);
-    } catch {
-      // Ignore auto-dismiss failure
+      return await operation();
+    } catch (err) {
+      if ((err as BusinessError).code === ERR_LIVE_VIEW_RATE_LIMIT) {
+        await sleepMs(RATE_LIMIT_RETRY_DELAY_MS);
+        return await operation();
+      }
+      throw err as Error;
     }
   }
 
@@ -284,51 +483,196 @@ export class HarmonyLiveViewService implements LiveViewService {
     id: number,
     sequence: number,
     payload: LiveViewAgentPayload,
-    clickAction: object
+    clickAction: WantAgent,
+    icon: string | image.PixelMap,
+    isMute: boolean
   ): liveViewManager.LiveView {
     const accentColor = this.accentColorFor(payload.phase);
-    const capsuleContent = this.capsuleLabelFor(payload.phase);
-    const keepTime = this.keepTimeFor(payload.phase);
-    const progressValue = this.progressFor(payload.phase);
+    const capsuleTitle = this.sanitizeText(payload.agentName, 'PodPilot', 12);
+    const capsuleStatus = this.capsuleLabelFor(payload.phase);
+    const auxText = this.sanitizeText(payload.hostName || capsuleStatus, capsuleStatus, 32);
 
-    const progressLayout: liveViewManager.ProgressLayout = {
-      layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
-      progress: progressValue,
-      color: accentColor,
-      backgroundColor: '#33787880'
+    const trimmedTitle = (payload.title || '').trim();
+    const trimmedAgent = (payload.agentName || '').trim() || 'PodPilot';
+    const trimmedHost = (payload.hostName || '').trim();
+    const fallbackTitle = trimmedHost ? `${trimmedAgent} · ${trimmedHost}` : trimmedAgent;
+    const primaryTitle = this.sanitizeText(trimmedTitle || fallbackTitle, 'PodPilot', 512);
+    const statusBody = this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 96);
+
+    const isTerminal = payload.phase === 'completed' || payload.phase === 'error';
+    const isRunning = payload.phase === 'running';
+    const elapsedMs = payload.startedAtMs ? Math.max(0, Date.now() - payload.startedAtMs) : 0;
+
+    const keepTime = payload.phase === 'completed'
+      ? KEEP_TIME_COMPLETED_SEC
+      : (payload.phase === 'error' ? KEEP_TIME_ERROR_SEC : 0);
+
+    const layoutData: liveViewManager.LayoutData | liveViewManager.ProgressLayout = payload.phase === 'error'
+      ? { layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_DEFAULT }
+      : {
+          layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
+          progress: this.progressFor(payload),
+          color: accentColor,
+          lineType: liveViewManager.LineType.LINE_TYPE_NORMAL_SOLID_LINE
+        };
+
+    const extensionData: liveViewManager.ExtensionData = {
+      type: liveViewManager.ExtensionType.EXTENSION_TYPE_CAPSULE_TEXT,
+      text: auxText
     };
 
-    const trimmedAgent = (payload.agentName || '').trim();
-    const capsuleTitle = (trimmedAgent || 'Orca').slice(0, 12);
-    const primaryTitle = ((payload.title || '').trim() || `${trimmedAgent || 'Orca'} · ${(payload.hostName || '').trim() || 'Orca'}`).slice(0, 1000);
-    const primaryStatus = ((payload.statusText || '').trim() || this.defaultStatusFor(payload.phase)).slice(0, 1000);
+    const contentItems: Array<liveViewManager.RichText> = isRunning
+      ? [{ text: statusBody + ' · ${placeholder.timer}' }]
+      : [{ text: statusBody }];
 
-    const capsule: liveViewManager.TextCapsule = {
-      type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
-      status: 1,
-      backgroundColor: accentColor,
-      title: capsuleTitle,
-      content: capsuleContent
-    };
+    let capsule: liveViewManager.TextCapsule | liveViewManager.TimerCapsule;
+    if (isRunning) {
+      const timerCapsule: liveViewManager.TimerCapsule = {
+        type: liveViewManager.CapsuleType.CAPSULE_TYPE_TIMER,
+        status: 1,
+        icon: icon,
+        backgroundColor: accentColor,
+        content: capsuleTitle,
+        time: elapsedMs,
+        isCountdown: false,
+        isPaused: false,
+        isContentDisplayed: true
+      };
+      capsule = timerCapsule;
+    } else {
+      const textCapsule: liveViewManager.TextCapsule = {
+        type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
+        status: isTerminal ? -1 : 1,
+        icon: icon,
+        backgroundColor: accentColor,
+        title: capsuleTitle,
+        content: capsuleStatus,
+        isContentDisplayed: true
+      };
+      capsule = textCapsule;
+    }
 
-    return {
-      id,
+    const liveView: liveViewManager.LiveView = {
+      id: id,
       event: LIVE_VIEW_EVENT,
-      sequence,
-      isMute: payload.phase !== 'approval',
+      sequence: sequence,
+      isMute: isMute,
       liveViewData: {
         primary: {
           title: primaryTitle,
-          content: [
-            { text: primaryStatus }
-          ],
-          keepTime,
-          clickAction,
-          layoutData: progressLayout
+          content: contentItems,
+          keepTime: keepTime,
+          clickAction: clickAction,
+          extensionData: extensionData,
+          layoutData: layoutData
         },
-        capsule
+        capsule: capsule
       }
     };
+
+    if (isRunning) {
+      liveView.timer = {
+        time: elapsedMs,
+        isCountdown: false,
+        isPaused: false
+      };
+    }
+
+    return liveView;
+  }
+
+  private async resolveCapsuleIcon(payload: LiveViewAgentPayload): Promise<string | image.PixelMap> {
+    if (!this.appContext) {
+      return FALLBACK_CAPSULE_ICON;
+    }
+
+    let cacheKey = '';
+    let resource: Resource | null = null;
+    const mascot = (payload.botMascot || '').trim();
+    if (payload.isBot) {
+      if (mascot && BOT_MASCOTS[mascot]) {
+        cacheKey = `bot:${mascot}`;
+        resource = BOT_MASCOTS[mascot];
+      } else {
+        cacheKey = 'bot:default';
+        resource = $r('app.media.orca_bot');
+      }
+    } else {
+      const normalizedAgent = (payload.agentType || payload.agentName || '').trim().toLowerCase();
+      if (normalizedAgent && AGENT_ICONS[normalizedAgent]) {
+        cacheKey = `agent:${normalizedAgent}`;
+        resource = AGENT_ICONS[normalizedAgent];
+      } else {
+        cacheKey = 'agent:default';
+        resource = $r('app.media.orca_chat');
+      }
+    }
+
+    const cached = this.iconCache.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    try {
+      const bytes = await this.appContext.resourceManager.getMediaContent(resource.id);
+      const imageSource = image.createImageSource(
+        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
+      );
+      try {
+        const pixelMap = await imageSource.createPixelMap({
+          desiredSize: { width: ICON_SIZE_PX, height: ICON_SIZE_PX }
+        });
+        if (pixelMap.getPixelBytesNumber() > MAX_PIXELMAP_BYTES) {
+          pixelMap.release().catch(() => {});
+          return FALLBACK_CAPSULE_ICON;
+        }
+        if (this.iconCache.size >= MAX_ICON_CACHE_ENTRIES) {
+          const oldestKey = this.iconCache.keys().next().value as string | undefined;
+          if (oldestKey) {
+            const stale = this.iconCache.get(oldestKey);
+            this.iconCache.delete(oldestKey);
+            stale?.release().catch(() => {});
+          }
+        }
+        this.iconCache.set(cacheKey, pixelMap);
+        return pixelMap;
+      } finally {
+        imageSource.release().catch(() => {});
+      }
+    } catch {
+      return FALLBACK_CAPSULE_ICON;
+    }
+  }
+
+  private alertKeyFor(payload: LiveViewAgentPayload): string {
+    return `${payload.hostId}:${payload.worktreeId}:${payload.paneKey}:${payload.phase}`;
+  }
+
+  private recordSupportError(code?: number): void {
+    if (code === ERR_LIVE_VIEW_DISABLED) {
+      this.supportIssue = 'system-disabled';
+    } else if (code === ERR_LIVE_VIEW_NO_ENTITLEMENT) {
+      this.supportIssue = 'no-entitlement';
+    }
+  }
+
+  private errorMessageFor(error: BusinessError): string {
+    if (error.code === ERR_LIVE_VIEW_DISABLED) {
+      return t('platform.liveView.systemDisabled');
+    }
+    if (error.code === ERR_LIVE_VIEW_NO_ENTITLEMENT) {
+      return t('platform.liveView.updateFailed');
+    }
+    if (error.code === ERR_LIVE_VIEW_RATE_LIMIT) {
+      return t('platform.liveView.rateLimited');
+    }
+    return error.message || t('platform.liveView.updateFailed');
+  }
+
+  private sanitizeText(raw: string | undefined, fallback: string, maxLen: number): string {
+    const trimmed = (raw || '').trim();
+    const value = trimmed.length > 0 ? trimmed : fallback;
+    return value.slice(0, maxLen);
   }
 
   private accentColorFor(phase: LiveViewPhase): string {
@@ -346,15 +690,15 @@ export class HarmonyLiveViewService implements LiveViewService {
 
   private capsuleLabelFor(phase: LiveViewPhase): string {
     if (phase === 'approval') {
-      return t('platform.liveView.stateApproval');
+      return this.sanitizeText(t('platform.liveView.capsuleApproval'), 'Approve', 12);
     }
     if (phase === 'error') {
-      return t('platform.liveView.stateNeedsInput');
+      return this.sanitizeText(t('platform.liveView.capsuleNeedsInput'), 'Action', 12);
     }
     if (phase === 'completed') {
-      return t('platform.liveView.stateDone');
+      return this.sanitizeText(t('platform.liveView.capsuleDone'), 'Done', 12);
     }
-    return t('platform.liveView.stateWorking');
+    return this.sanitizeText(t('platform.liveView.capsuleWorking'), 'Running', 12);
   }
 
   private defaultStatusFor(phase: LiveViewPhase): string {
@@ -370,30 +714,20 @@ export class HarmonyLiveViewService implements LiveViewService {
     return t('platform.liveView.detailWorking');
   }
 
-  private keepTimeFor(phase: LiveViewPhase): number {
-    if (phase === 'completed') {
-      return 15;
+  private progressFor(payload: LiveViewAgentPayload): number {
+    if (typeof payload.progress === 'number' && !isNaN(payload.progress)) {
+      return Math.max(0, Math.min(100, Math.round(payload.progress)));
     }
-    if (phase === 'approval') {
-      return 600;
-    }
-    if (phase === 'error') {
-      return 120;
-    }
-    return 300;
-  }
-
-  private progressFor(phase: LiveViewPhase): number {
-    if (phase === 'completed') {
+    if (payload.phase === 'completed') {
       return 100;
     }
-    if (phase === 'approval') {
-      return 75;
+    if (payload.phase === 'approval') {
+      return 70;
     }
-    if (phase === 'error') {
-      return 100;
+    if (payload.phase === 'error') {
+      return 50;
     }
-    return 45;
+    return 35;
   }
 
   private phaseSuccessMessage(phase: LiveViewPhase): string {
@@ -408,4 +742,20 @@ export class HarmonyLiveViewService implements LiveViewService {
     }
     return t('platform.liveView.toastProgress');
   }
+}
+
+function normalizeLiveViewId(liveViewId?: number): number {
+  const raw = typeof liveViewId === 'number' && isFinite(liveViewId)
+    ? Math.trunc(liveViewId)
+    : DEFAULT_LIVE_VIEW_ID;
+  if (raw < -2147483648 || raw > 2147483647) {
+    return DEFAULT_LIVE_VIEW_ID;
+  }
+  return raw;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }

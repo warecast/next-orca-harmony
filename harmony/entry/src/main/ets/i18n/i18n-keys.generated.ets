@@ -864,6 +864,10 @@ export type HarmonyI18nKey =
   | "platform.filePicker.saveFailed"
   | "platform.filePicker.saved"
   | "platform.filePicker.sizeExceeded"
+  | "platform.liveView.capsuleApproval"
+  | "platform.liveView.capsuleDone"
+  | "platform.liveView.capsuleNeedsInput"
+  | "platform.liveView.capsuleWorking"
   | "platform.liveView.closeFailed"
   | "platform.liveView.closed"
   | "platform.liveView.detailApproval"
@@ -873,11 +877,13 @@ export type HarmonyI18nKey =
   | "platform.liveView.disabled"
   | "platform.liveView.ended"
   | "platform.liveView.noneActive"
+  | "platform.liveView.rateLimited"
   | "platform.liveView.sessionEndedTitle"
   | "platform.liveView.stateApproval"
   | "platform.liveView.stateDone"
   | "platform.liveView.stateNeedsInput"
   | "platform.liveView.stateWorking"
+  | "platform.liveView.systemDisabled"
   | "platform.liveView.taskCompleted"
   | "platform.liveView.toastApproval"
   | "platform.liveView.toastDone"
@@ -1476,6 +1482,12 @@ export type HarmonyI18nKey =
   | "settings.harmony.notifications.liveViewDescUnavailable"
   | "settings.harmony.notifications.liveViewDisabled"
   | "settings.harmony.notifications.liveViewEnabled"
+  | "settings.harmony.notifications.liveViewEntitlementMissing"
+  | "settings.harmony.notifications.liveViewNoEntitlementDesc"
+  | "settings.harmony.notifications.liveViewOpenSystemSettings"
+  | "settings.harmony.notifications.liveViewOpenSystemSettingsHint"
+  | "settings.harmony.notifications.liveViewSystemDisabled"
+  | "settings.harmony.notifications.liveViewSystemOffDesc"
   | "settings.harmony.notifications.liveViewTitle"
   | "settings.harmony.notifications.localAlertsDesc"
   | "settings.harmony.notifications.localOnly"
@@ -2758,6 +2770,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.filePicker.saveFailed": "Failed to save file",
   "platform.filePicker.saved": "File saved",
   "platform.filePicker.sizeExceeded": "File exceeds {{limitMb}} MB limit",
+  "platform.liveView.capsuleApproval": "Approve",
+  "platform.liveView.capsuleDone": "Done",
+  "platform.liveView.capsuleNeedsInput": "Action",
+  "platform.liveView.capsuleWorking": "Running",
   "platform.liveView.closeFailed": "Failed to close Live View",
   "platform.liveView.closed": "Live View closed",
   "platform.liveView.detailApproval": "Waiting for your confirmation and approval",
@@ -2767,11 +2783,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.liveView.disabled": "Live View is disabled",
   "platform.liveView.ended": "Ended",
   "platform.liveView.noneActive": "No active Live View",
+  "platform.liveView.rateLimited": "Live View update throttled; retrying",
   "platform.liveView.sessionEndedTitle": "PodPilot session ended",
   "platform.liveView.stateApproval": "Pending approval",
   "platform.liveView.stateDone": "Completed",
   "platform.liveView.stateNeedsInput": "Needs you",
   "platform.liveView.stateWorking": "Working",
+  "platform.liveView.systemDisabled": "Live View is turned off in HarmonyOS system settings",
   "platform.liveView.taskCompleted": "Task completed",
   "platform.liveView.toastApproval": "Live View switched to approval prompt",
   "platform.liveView.toastDone": "Live View marked done and will collapse in 15s",
@@ -3370,6 +3388,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.liveViewDescUnavailable": "System Live View entitlement unavailable; in-app live status strip still updates",
   "settings.harmony.notifications.liveViewDisabled": "Live View disabled",
   "settings.harmony.notifications.liveViewEnabled": "Live View enabled",
+  "settings.harmony.notifications.liveViewEntitlementMissing": "Entitlement Missing",
+  "settings.harmony.notifications.liveViewNoEntitlementDesc": "Current build lacks AGC Live View entitlement; in-app live status still updates",
+  "settings.harmony.notifications.liveViewOpenSystemSettings": "Enable in System Settings",
+  "settings.harmony.notifications.liveViewOpenSystemSettingsHint": "Allow PodPilot to show status bar capsules and lock-screen Live Views",
+  "settings.harmony.notifications.liveViewSystemDisabled": "Off in System",
+  "settings.harmony.notifications.liveViewSystemOffDesc": "System Live View switch is off; tap below to enable in HarmonyOS Settings",
   "settings.harmony.notifications.liveViewTitle": "Live View",
   "settings.harmony.notifications.localAlertsDesc": "Receive local alerts for task completions and approvals",
   "settings.harmony.notifications.localOnly": "Local Only (Unregistered)",

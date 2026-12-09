@@ -53,6 +53,7 @@ import {
   FeedFilterPreference,
   FeedFilterState,
   FeedQuickActionOption,
+  LiveViewSupportIssue,
   SetupDecisionMode,
   SystemKitsFacade,
   TaskDetailModel,
@@ -485,6 +486,10 @@ export class AppStore {
   }
   set liveViewSupported(value: boolean) {
     this.settingsState.liveViewSupported = value;
+  }
+
+  get liveViewSupportIssue(): LiveViewSupportIssue {
+    return this.settingsState.liveViewSupportIssue;
   }
 
   get onboardingCompleted(): boolean {
@@ -1648,9 +1653,14 @@ export class AppStore {
       if (!fg) {
         this.stopLiveSyncTimer();
         this.catalogStore.flushCatalogCache();
-      } else if (this.currentNavDepth === 0) {
+      } else {
+        void this.settingsState.refreshLiveViewSupport().then(() => {
+          void this.feedStore.syncLiveViewStatus();
+        });
         void this.reconcileConnectedHosts();
-        this.scheduleLiveSync();
+        if (this.currentNavDepth === 0) {
+          this.scheduleLiveSync();
+        }
       }
     });
 
@@ -1873,6 +1883,10 @@ export class AppStore {
 
   setLiveViewEnabled(enabled: boolean): void {
     this.settingsState.setLiveViewEnabled(enabled);
+  }
+
+  async refreshLiveViewSupport(): Promise<boolean> {
+    return await this.settingsState.refreshLiveViewSupport();
   }
 
   setNotifyOnlyWhenDesktopAway(enabled: boolean): void {
@@ -2679,6 +2693,11 @@ export class AppStore {
       return;
     }
     await this.openHost(host);
+    if (route.botId) {
+      await this.openBotDetail(host.id, route.botId);
+      this.openRoute({ kind: 'bot-detail', hostId: host.id, botId: route.botId });
+      return;
+    }
     this.openRoute({ kind: 'host', hostId: host.id });
     const workspace = this.workspaces.find((item: Workspace) => item.id === route.worktreeId);
     if (!workspace) {

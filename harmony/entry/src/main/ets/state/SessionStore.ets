@@ -1289,6 +1289,7 @@ export class SessionStore {
           this.questions = page.questions ?? [];
           this.chatFence = page.fence;
           this.chatHasOlder = snap.hasOlder;
+          this.syncOpenSessionLiveViewState();
           this.bridge.notifyChatStream();
         },
         onMethodNotFound: () => {
@@ -1396,6 +1397,7 @@ export class SessionStore {
       this.approvals = page.approvals;
       this.questions = page.questions ?? [];
       this.chatFence = page.fence;
+      this.syncOpenSessionLiveViewState();
       this.bridge.notifyChatStream();
       this.chatTimer = setTimeout(() => void this.refreshChat(revision), 4000);
     } catch (error) {
@@ -1643,8 +1645,10 @@ export class SessionStore {
         }
         if (this.currentSession?.providerId === session.providerId && this.catalogStore.currentHost?.id === host.id) {
           this.workerCards = this.workerCards.filter((c: ApprovalCard) => c.itemId !== card.itemId || c.dispatch !== card.dispatch);
+          this.syncOpenSessionLiveViewState();
         }
         this.kits?.haptics.notify('success');
+        void this.service.refresh(host.id).catch(() => {});
       } catch (error) {
         this.bridge.setBanner((error as Error).message, true);
       } finally {
@@ -1667,7 +1671,10 @@ export class SessionStore {
       if (response['ok'] !== true) {
         throw new Error(t('application.feedAction.approvalNotConfirmed'));
       }
+      this.approvals = this.approvals.filter((item: ApprovalCard) => item.itemId !== card.itemId);
+      this.syncOpenSessionLiveViewState();
       this.kits?.haptics.notify('success');
+      void this.service.refresh(host.id).catch(() => {});
     } catch (error) {
       if (revision === this.chatRevision) {
         this.bridge.setBanner((error as Error).message, true);
@@ -1700,7 +1707,10 @@ export class SessionStore {
       if (response['ok'] !== true) {
         throw new Error(t('application.feedAction.answerNotConfirmed'));
       }
+      this.questions = this.questions.filter((item: QuestionCard) => item.itemId !== card.itemId);
+      this.syncOpenSessionLiveViewState();
       this.kits?.haptics.notify('success');
+      void this.service.refresh(host.id).catch(() => {});
     } catch (error) {
       if (revision === this.chatRevision) {
         this.bridge.setBanner((error as Error).message, true);
@@ -1716,6 +1726,17 @@ export class SessionStore {
       this.sending = false;
       this.bridge.notify();
     }
+  }
+
+  private syncOpenSessionLiveViewState(): void {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const workspace = this.catalogStore.selectedWorkspace;
+    const paneKey = this.currentSession?.paneKey ?? '';
+    if (!hostId || !workspace || !paneKey) {
+      return;
+    }
+    const waiting = this.approvals.length > 0 || this.questions.length > 0 || this.workerCards.length > 0;
+    this.feedStore.updateSessionInteractionState(hostId, workspace, paneKey, waiting);
   }
 
   private showSendOutcome(outcome: SendOutcome): void {

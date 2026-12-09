@@ -345,6 +345,7 @@ export default class EntryAbility extends UIAbility {
       this.mainWin = null;
     }
     networkMonitor.stop();
+    void systemKits.liveView.stopAll();
   }
 
   private restoreContinuation(want: Want): void {
@@ -429,8 +430,9 @@ export default class EntryAbility extends UIAbility {
     }
     const worktreeId = this.readStringParam(parameters, 'worktreeId');
     const paneKey = this.readStringParam(parameters, 'paneKey');
+    const botId = this.readStringParam(parameters, 'botId');
     systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
-    notificationRoutes.publish({ hostId, worktreeId, paneKey });
+    notificationRoutes.publish({ hostId, worktreeId, paneKey, botId: botId || undefined });
   }
 
   private handleOrcaUri(uri: string): boolean {
