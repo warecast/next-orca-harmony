@@ -180,7 +180,7 @@ export struct FeedTabView {
             }
           }
           .width('100%')
-          .padding(14)
+          .padding(OrcaSpacing.MD)
           .backgroundColor($r('app.color.orca_sheet_group'))
           .borderRadius(OrcaRadius.SURFACE)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
@@ -217,44 +217,12 @@ export struct FeedTabView {
   }
 
   @Builder
-  private needsYouSectionHeader() {
+  private feedSectionHeader(title: string, count: number) {
     Column() {
       Column() {
         SectionHeaderView({
-          title: t('home.feed.needsYourAction'),
-          countText: String(this.needsYouItems.length)
-        })
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-  }
-
-  @Builder
-  private runningSectionHeader() {
-    Column() {
-      Column() {
-        SectionHeaderView({
-          title: t('home.feed.running'),
-          countText: String(this.runningItems.length)
-        })
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
-  }
-
-  @Builder
-  private unreadSectionHeader() {
-    Column() {
-      Column() {
-        SectionHeaderView({
-          title: t('home.feed.completedUnread'),
-          countText: String(this.unreadItems.length)
+          title: title,
+          countText: String(count)
         })
       }
       .width('100%')
@@ -336,44 +304,55 @@ export struct FeedTabView {
         })
       } else {
         Refresh({ refreshing: $$this.refreshing }) {
-          List({ space: 10 }) {
+          List({ space: OrcaSpacing.MD }) {
             if (this.needsYouItems.length === 0 && this.runningItems.length === 0 && this.unreadItems.length === 0) {
-              ListItem() {
-                if (this.feedLoading) {
+              if (this.feedLoading) {
+                ListItem() {
                   Column({ space: OrcaSpacing.MD }) {
                     OrcaSkeletonCard({ rowCount: 3 })
                     OrcaSkeletonCard({ rowCount: 2 })
                   }
                   .width('100%')
-                  .padding({
-                    left: this.horizontalPadding(),
-                    right: this.horizontalPadding(),
-                    top: OrcaSpacing.LG
-                  })
-                } else if (this.hasActiveFilterOrSearch) {
-                  EmptyStateView({
-                    icon: $r('app.media.orca_bell'),
-                    title: t('home.feed.noMatchingTitle'),
-                    subtitle: t('home.feed.noMatchingSubtitle'),
-                    actionLabel: t('home.feed.resetFilters'),
-                    onAction: () => {
-                      this.store.resetFeedFilters();
-                      this.store.setFeedSearchQuery('');
-                    }
-                  })
-                } else {
-                  EmptyStateView({
-                    icon: $r('app.media.orca_bell'),
-                    title: t('home.feed.allCaughtUpTitle'),
-                    subtitle: t('home.feed.allCaughtUpSubtitle')
-                  })
+                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .padding({ top: OrcaSpacing.LG })
                 }
+                .width('100%')
+              } else {
+                ListItem() {
+                  Column() {
+                    if (this.hasActiveFilterOrSearch) {
+                      EmptyStateView({
+                        icon: $r('app.media.orca_bell'),
+                        title: t('home.feed.noMatchingTitle'),
+                        subtitle: t('home.feed.noMatchingSubtitle'),
+                        actionLabel: t('home.feed.resetFilters'),
+                        onAction: () => {
+                          this.store.resetFeedFilters();
+                          this.store.setFeedSearchQuery('');
+                        }
+                      })
+                    } else {
+                      EmptyStateView({
+                        icon: $r('app.media.orca_bell'),
+                        title: t('home.feed.allCaughtUpTitle'),
+                        subtitle: t('home.feed.allCaughtUpSubtitle')
+                      })
+                    }
+                  }
+                  .width('100%')
+                  .height('100%')
+                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .justifyContent(FlexAlign.Center)
+                  .alignItems(HorizontalAlign.Center)
+                  .padding({ bottom: floatingTabBottomClearance(this.navIndicatorHeightVp) })
+                }
+                .width('100%')
+                .height('100%')
               }
-              .width('100%')
             } else {
               if (this.needsYouItems.length > 0) {
                 ListItemGroup({
-                  header: this.needsYouSectionHeader()
+                  header: this.feedSectionHeader(t('home.feed.needsYourAction'), this.needsYouItems.length)
                 }) {
                   this.feedSectionCard(this.needsYouItems)
                 }
@@ -381,7 +360,7 @@ export struct FeedTabView {
 
               if (this.runningItems.length > 0) {
                 ListItemGroup({
-                  header: this.runningSectionHeader()
+                  header: this.feedSectionHeader(t('home.feed.running'), this.runningItems.length)
                 }) {
                   this.feedSectionCard(this.runningItems)
                 }
@@ -389,7 +368,7 @@ export struct FeedTabView {
 
               if (this.unreadItems.length > 0) {
                 ListItemGroup({
-                  header: this.unreadSectionHeader()
+                  header: this.feedSectionHeader(t('home.feed.completedUnread'), this.unreadItems.length)
                 }) {
                   this.feedSectionCard(this.unreadItems)
                 }

@@ -13,7 +13,8 @@ import {
   OrcaRadius,
   OrcaShadow,
   OrcaSpacing,
-  OrcaTouch
+  OrcaTouch,
+  OrcaTypography
 } from '../../ui/OrcaTheme';
 import { TerminalDpadCrossIcon, TerminalDpadOverlay } from './TerminalDpadOverlay';
 import { TerminalSmartRail } from './TerminalSmartRail';
@@ -477,7 +478,7 @@ export struct TerminalKeyDock {
               .layoutWeight(1)
               .borderRadius(OrcaRadius.CONTROL)
               .padding(0)
-              .fontFamily('monospace')
+              .fontFamily(OrcaTypography.MONO_FAMILY)
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontWeight(this.isModifierActive(id) ? FontWeight.Bold : FontWeight.Medium)
               .fontColor(
@@ -579,7 +580,7 @@ export struct TerminalKeyDock {
             .layoutWeight(1)
             .height(OrcaTouch.ICON_BUTTON)
             .fontSize($r('app.float.orca_field_size'))
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .enterKeyType(EnterKeyType.Send)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.orca_foreground'))
@@ -822,8 +823,8 @@ export struct TerminalKeyDock {
                               .maxFontScale(1.25)
                             if (key.enter) {
                               Text('↵')
-                                .fontSize(11)
-                                .fontFamily('monospace')
+                                .fontSize($r('app.float.orca_badge_size'))
+                                .fontFamily(OrcaTypography.MONO_FAMILY)
                                 .fontColor($r('app.color.orca_muted'))
                                 .maxFontScale(1.25)
                             }
@@ -958,7 +959,7 @@ export struct TerminalKeyDock {
                   .height(OrcaTouch.ICON_BUTTON)
                   .constraintSize({ minWidth: OrcaTouch.ICON_BUTTON })
                   .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_rowsubtitle_size'))
                   .fontWeight(this.isModifierActive(id) ? FontWeight.Bold : FontWeight.Medium)
                   .backgroundColor(

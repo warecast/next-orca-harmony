@@ -442,7 +442,7 @@ export struct ChatTimelineRowView {
         if (tool.summary) {
           Text(this.masked(tool.summary))
             .layoutWeight(1)
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
@@ -489,7 +489,7 @@ export struct ChatTimelineRowView {
                 .fontColor($r('app.color.orca_muted'))
               Scroll() {
                 Text(this.masked(tool.inputDetail))
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
                   .fontColor($r('app.color.orca_foreground'))
@@ -510,7 +510,7 @@ export struct ChatTimelineRowView {
                 .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
               Scroll() {
                 Text(this.masked(tool.output))
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
                   .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
@@ -640,7 +640,7 @@ export struct ChatTimelineRowView {
 
             if (agent.agentType || agent.model) {
               Text(agent.agentType || agent.model)
-                .fontSize(10)
+                .fontSize($r('app.float.orca_badge_size'))
                 .fontColor($r('app.color.orca_blue'))
                 .backgroundColor($r('app.color.orca_accent'))
                 .borderRadius(OrcaRadius.PILL)
@@ -650,7 +650,7 @@ export struct ChatTimelineRowView {
             if (agent.operation) {
               Text(agent.operation)
                 .layoutWeight(1)
-                .fontFamily('monospace')
+                .fontFamily(OrcaTypography.MONO_FAMILY)
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontColor($r('app.color.orca_muted'))
                 .maxLines(1)
@@ -732,7 +732,7 @@ export struct ChatTimelineRowView {
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(task.state)
-              .fontSize(10)
+              .fontSize($r('app.float.orca_badge_size'))
               .fontColor(task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_accent'))
               .borderRadius(OrcaRadius.PILL)
@@ -776,7 +776,7 @@ export struct ChatTimelineRowView {
               ? this.mergedUpdatesLabel(row.mergedUpdateCount ?? 0)
               : t('session.screen.scheduledBadge')
           )
-            .fontSize(10)
+            .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_skill_token'))
             .backgroundColor($r('app.color.orca_skill_token_bg'))
@@ -985,7 +985,7 @@ export struct ChatTimelineRowView {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           } else if (row.taskHeading) {
             Text(row.taskHeading)
-              .fontSize(10)
+              .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_skill_token'))
               .backgroundColor($r('app.color.orca_skill_token_bg'))
@@ -1009,7 +1009,7 @@ export struct ChatTimelineRowView {
 
           if (row.peerHostLabel || sender.host) {
             Text(row.peerHostLabel || sender.host)
-              .fontSize(10)
+              .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_composer_control'))
@@ -1022,7 +1022,7 @@ export struct ChatTimelineRowView {
 
           if (row.deliveryFailed && row.deliveryFailureReason) {
             Text(row.deliveryFailureReason)
-              .fontSize(10)
+              .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_destructive'))
               .backgroundColor($r('app.color.orca_diff_deleted_bg'))
@@ -1033,7 +1033,7 @@ export struct ChatTimelineRowView {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           } else if (sender.relation) {
             Text(sender.relation)
-              .fontSize(10)
+              .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_blue'))
               .backgroundColor($r('app.color.orca_accent'))
@@ -1268,7 +1268,7 @@ export struct ChatTimelineRowView {
 
             if (row.subagentOwner) {
               Text(t('session.screen.subagentBadge'))
-                .fontSize(10)
+                .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_blue'))
                 .backgroundColor($r('app.color.orca_panel'))
@@ -1278,7 +1278,7 @@ export struct ChatTimelineRowView {
 
             if (row.messageCategory === 'handoff') {
               Text(t('session.screen.handoffBadge'))
-                .fontSize(10)
+                .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_blue'))
                 .backgroundColor($r('app.color.orca_panel'))
@@ -1421,7 +1421,7 @@ export struct ChatTimelineRowView {
             .color($r('app.color.orca_blue'))
             .opacity(0.45)
           Text(t('common.newBadge'))
-            .fontSize(10)
+            .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_button_primary_fg'))
             .backgroundColor($r('app.color.orca_blue'))

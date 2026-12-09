@@ -13,6 +13,7 @@ import {
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
+  OrcaTypography,
   contentMaxWidth,
   horizontalInset,
   safeBottomInset
@@ -108,15 +109,17 @@ export struct PairConfirmScreen {
 
                 Column({ space: 4 }) {
                   Text(this.store.displayEndpoint(this.store.pendingOffer.endpoint, ''))
-                    .fontSize(13)
-                    .fontFamily('monospace')
+                    .fontSize(OrcaTypography.CODE_DENSE)
+                    .lineHeight(OrcaTypography.CODE_DENSE_LINE)
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_muted'))
                     .wordBreak(WordBreak.BREAK_ALL)
 
                   if (this.store.pendingOffer.relay) {
                     Text(`Relay: ${this.store.demoModeEnabled ? 'demo-relay-host' : this.store.pendingOffer.relay.relayHostId} · ${this.store.displayEndpoint(this.store.pendingOffer.relay.cellUrl, '')}`)
-                      .fontSize(11)
-                      .fontFamily('monospace')
+                      .fontSize(OrcaTypography.BADGE)
+                      .lineHeight(OrcaTypography.BADGE_LINE)
+                      .fontFamily(OrcaTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_text_tertiary'))
                       .wordBreak(WordBreak.BREAK_ALL)
                   }
@@ -142,8 +145,9 @@ export struct PairConfirmScreen {
                   .alignItems(VerticalAlign.Center)
 
                   Text(hostFingerprint(this.store.pendingOffer.publicKeyB64))
-                    .fontSize(22)
-                    .fontFamily('monospace')
+                    .fontSize($r('app.float.orca_chatheading1_size'))
+                    .lineHeight($r('app.float.orca_chatheading1_line'))
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontWeight(FontWeight.Bold)
                     .letterSpacing(1.5)
                     .fontColor($r('app.color.orca_foreground'))
@@ -169,7 +173,7 @@ export struct PairConfirmScreen {
 
                   Text(t('home.pairing.compareFingerprint'))
                     .fontSize($r('app.float.orca_footnote_size'))
-                    .lineHeight(19)
+                    .lineHeight($r('app.float.orca_footnote_line'))
                     .fontColor($r('app.color.orca_muted'))
                 }
                 .width('100%')

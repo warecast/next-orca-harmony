@@ -159,7 +159,7 @@ export struct HostScreen {
         }
         Text(this.store.maskText(this.qrDeepLink))
           .fontSize($r('app.float.orca_meta_size'))
-          .fontFamily('monospace')
+          .fontFamily(OrcaTypography.MONO_FAMILY)
           .fontColor($r('app.color.orca_muted'))
           .textAlign(TextAlign.Center)
           .copyOption(CopyOptions.LocalDevice)
@@ -329,7 +329,11 @@ export struct HostScreen {
           if (card.pr) {
             Row({ space: OrcaSpacing.XXS }) {
               Image($r('app.media.orca_pr')).width(10).height(10)
-              Text(card.pr).fontSize(10).fontColor($r('app.color.orca_foreground'))
+              Text(card.pr)
+                .fontSize(OrcaTypography.BADGE)
+                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
             }
             .backgroundColor($r('app.color.orca_accent'))
             .borderRadius(OrcaRadius.PILL)
@@ -346,7 +350,11 @@ export struct HostScreen {
           Row({ space: OrcaSpacing.XS }) {
             if (card.host) {
               Image($r('app.media.orca_laptop')).width(11).height(11)
-              Text(card.host).fontSize(10).fontColor($r('app.color.orca_muted')).maxLines(1)
+              Text(card.host)
+                .fontSize(OrcaTypography.BADGE)
+                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
             }
             if (card.repo) {
               Image($r('app.media.orca_folder')).width(11).height(11)
@@ -412,8 +420,9 @@ export struct HostScreen {
                 Image(AGENT_ICONS[agent.agent]).width(13).height(13).accessibilityText(agent.agent)
               } else if (agent.agent) {
                 Text(agent.agent.slice(0, 1).toUpperCase())
-                  .fontSize(10)
+                  .fontSize(OrcaTypography.BADGE)
                   .fontColor($r('app.color.orca_foreground'))
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                   .width(13)
                   .textAlign(TextAlign.Center)
               }
@@ -423,7 +432,11 @@ export struct HostScreen {
                 .fontColor($r('app.color.orca_foreground'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text(agent.age).fontSize(10).fontColor($r('app.color.orca_muted'))
+              Text(agent.age)
+                .fontSize(OrcaTypography.BADGE)
+                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontColor($r('app.color.orca_muted'))
+                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
             }
             .width('100%')
             .padding({ left: agent.depth * 12, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })

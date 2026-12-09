@@ -127,7 +127,7 @@ export struct HostDeviceCard {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(this.summary.machineLine || this.store.displayEndpoint(this.host.endpoint, this.host.id))
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily('monospace')
+              .fontFamily(OrcaTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -196,20 +196,20 @@ export struct HostDeviceCard {
       Column({ space: OrcaSpacing.XS }) {
         Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`)
           .fontSize($r('app.float.orca_badge_size'))
-          .fontFamily('monospace')
+          .fontFamily(OrcaTypography.MONO_FAMILY)
           .fontColor($r('app.color.orca_muted'))
           .wordBreak(WordBreak.BREAK_ALL)
         if (this.host.vpnEndpoint) {
           Text(`Tailscale / VPN: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .wordBreak(WordBreak.BREAK_ALL)
         }
         if (this.host.relay) {
           Text(`Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .wordBreak(WordBreak.BREAK_ALL)
         }

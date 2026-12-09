@@ -372,7 +372,7 @@ export struct BotItemsSheet {
 
           if (item.number > 0) {
             Text(`#${item.number}`)
-              .fontFamily('monospace')
+              .fontFamily(OrcaTypography.MONO_FAMILY)
               .fontSize($r('app.float.orca_meta_size'))
               .fontColor($r('app.color.orca_muted'))
               .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)

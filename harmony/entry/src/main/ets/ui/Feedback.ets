@@ -10,7 +10,7 @@ import {
 } from '@kit.UIDesignKit';
 import { t } from '../i18n/harmony-i18n';
 import { BANNER_TRANSITION } from './OrcaMotion';
-import { OrcaRadius, OrcaTypography } from './OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaTypography } from './OrcaTheme';
 
 export interface ConfirmDialogOptions {
   title: string;
@@ -324,11 +324,11 @@ export struct SnackBarBanner {
         SymbolGlyph(this.isError
           ? $r('sys.symbol.exclamationmark_triangle_fill')
           : $r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(18)
+          .fontSize(OrcaIconSize.LG)
           .fontColor([this.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_green')])
         Text(this.message)
-          .fontSize(13)
-          .lineHeight(18)
+          .fontSize(OrcaTypography.SECONDARY)
+          .lineHeight(OrcaTypography.SECONDARY_LINE)
           .fontColor($r('app.color.orca_foreground'))
           .layoutWeight(1)
           .maxLines(8)
@@ -338,7 +338,7 @@ export struct SnackBarBanner {
             .height(32)
             .padding({ left: 12, right: 12 })
             .backgroundColor($r('app.color.orca_accent'))
-            .fontSize(13)
+            .fontSize(OrcaTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_blue'))
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
@@ -349,7 +349,7 @@ export struct SnackBarBanner {
         }
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.xmark'))
-            .fontSize(13)
+            .fontSize(OrcaIconSize.SM)
             .fontWeight(FontWeight.Medium)
             .fontColor([$r('app.color.orca_muted')])
         }

@@ -533,8 +533,8 @@ export struct OrcaSearchHeader {
       Row({ space: OrcaSpacing.XSM }) {
         if (this.title) {
           Text(this.title)
-            .fontSize(22)
-            .lineHeight(28)
+            .fontSize(OrcaTypography.PAGE_TITLE)
+            .lineHeight(OrcaTypography.PAGE_TITLE_LINE)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)
@@ -658,7 +658,7 @@ export struct OrcaSearchHeader {
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
             .fontColor($r('app.color.orca_blue'))
-            .fontSize(14)
+            .fontSize(OrcaTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
             .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })

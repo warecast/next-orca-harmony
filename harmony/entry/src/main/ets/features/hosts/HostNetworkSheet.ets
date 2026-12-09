@@ -150,8 +150,8 @@ export struct HostNetworkSheet {
       selectedFontColor: $r('app.color.orca_button_primary_fg'),
       backgroundColor: $r('app.color.orca_panel'),
       selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: 12,
-      selectedFontSize: 12,
+      fontSize: OrcaTypography.META,
+      selectedFontSize: OrcaTypography.META,
       fontWeight: FontWeight.Medium,
       selectedFontWeight: FontWeight.Medium
     });
@@ -335,7 +335,7 @@ export struct HostNetworkSheet {
 
                 Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.currentHost()!.endpoint, this.currentHost()!.id)}`)
                   .fontSize($r('app.float.orca_meta_size'))
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontColor($r('app.color.orca_muted'))
                   .wordBreak(WordBreak.BREAK_ALL)
               }
@@ -496,7 +496,7 @@ export struct HostNetworkSheet {
                       Row({ space: OrcaSpacing.XSM }) {
                         Text(this.store.displayEndpoint(ep, this.currentHost()!.id))
                           .fontSize($r('app.float.orca_meta_size'))
-                          .fontFamily('monospace')
+                          .fontFamily(OrcaTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_foreground'))
                           .layoutWeight(1)
                           .maxLines(1)
@@ -574,11 +574,11 @@ export struct HostNetworkSheet {
                 if (this.currentHost()!.relay) {
                   Text(`Host ID: ${this.store.demoModeEnabled ? 'demo-relay-host' : this.currentHost()!.relay!.relayHostId}`)
                     .fontSize($r('app.float.orca_meta_size'))
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_foreground'))
                   Text(`Cell: ${this.store.displayEndpoint(this.currentHost()!.relay!.cellUrl, this.currentHost()!.id)} (epoch ${this.currentHost()!.relay!.assignmentEpoch})`)
                     .fontSize($r('app.float.orca_badge_size'))
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_muted'))
                     .wordBreak(WordBreak.BREAK_ALL)
                   Text(`${t('hosts.networkSheet.resumeCredential')}: ${this.formatExpiry(this.resumeExpiresAt)}`)

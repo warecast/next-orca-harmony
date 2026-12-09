@@ -140,7 +140,7 @@ export struct McpServersScreen {
               Text(this.selectedServer.command)
                 .fontSize($r('app.float.orca_codedense_size'))
                 .lineHeight($r('app.float.orca_codedense_line'))
-                .fontFamily('monospace')
+                .fontFamily(OrcaTypography.MONO_FAMILY)
                 .fontColor($r('app.color.orca_foreground'))
                 .padding(OrcaSpacing.MD)
                 .width('100%')

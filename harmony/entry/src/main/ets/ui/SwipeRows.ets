@@ -1,5 +1,5 @@
 import { systemKits } from '../platform/system-kits-facade';
-import { OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
 
 @Component
 export struct SettingsRowItem {
@@ -20,7 +20,7 @@ export struct SettingsRowItem {
       if (this.leadingSymbol !== null) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(18)
+            .fontSize(OrcaIconSize.LG)
             .fontColor([this.destructive ? $r('app.color.orca_destructive') : this.leadingSymbolColor])
         }
         .width(32)
@@ -55,7 +55,7 @@ export struct SettingsRowItem {
       }
       if (this.showChevron) {
         SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(16)
+          .fontSize(OrcaIconSize.MD)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -95,7 +95,7 @@ export struct SwipeActionPill {
       .height(40)
       .padding({ left: 16, right: 16 })
       .margin({ left: 4, right: 4 })
-      .fontSize(13)
+      .fontSize(OrcaTypography.BUTTON_COMPACT)
       .fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.orca_button_primary_fg'))
       .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_primary_bg'))
@@ -146,7 +146,7 @@ export struct OrcaSwipeActionButton {
     Button({ type: ButtonType.Normal }) {
       Column({ space: OrcaSpacing.XXS }) {
         SymbolGlyph(this.symbol)
-          .fontSize(18)
+          .fontSize(OrcaIconSize.LG)
           .fontWeight(FontWeight.Medium)
           .fontColor([this.resolveFg()])
         if (this.label) {

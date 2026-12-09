@@ -44,6 +44,38 @@ export class OrcaFeedback {
 
 export class OrcaTypography {
   static readonly MAX_CHROME_SCALE: number = 1.4;
+  static readonly MONO_FAMILY: string = 'monospace';
+
+  static readonly PAGE_TITLE: Resource = $r('app.float.orca_pagetitle_size');
+  static readonly PAGE_TITLE_LINE: Resource = $r('app.float.orca_pagetitle_line');
+  static readonly DETAIL_TITLE: Resource = $r('app.float.orca_detailtitle_size');
+  static readonly DETAIL_TITLE_LINE: Resource = $r('app.float.orca_detailtitle_line');
+  static readonly NAV_TITLE: Resource = $r('app.float.orca_navtitle_size');
+  static readonly NAV_TITLE_LINE: Resource = $r('app.float.orca_navtitle_line');
+  static readonly FIELD: Resource = $r('app.float.orca_field_size');
+  static readonly FIELD_LINE: Resource = $r('app.float.orca_field_line');
+  static readonly ROW_TITLE: Resource = $r('app.float.orca_rowtitle_size');
+  static readonly ROW_TITLE_LINE: Resource = $r('app.float.orca_rowtitle_line');
+  static readonly BODY: Resource = $r('app.float.orca_body_size');
+  static readonly BODY_LINE: Resource = $r('app.float.orca_body_line');
+  static readonly BUTTON: Resource = $r('app.float.orca_button_size');
+  static readonly BUTTON_LINE: Resource = $r('app.float.orca_button_line');
+  static readonly SECONDARY: Resource = $r('app.float.orca_rowsubtitle_size');
+  static readonly SECONDARY_LINE: Resource = $r('app.float.orca_rowsubtitle_line');
+  static readonly SECTION_HEADER: Resource = $r('app.float.orca_sectionheader_size');
+  static readonly SECTION_HEADER_LINE: Resource = $r('app.float.orca_sectionheader_line');
+  static readonly BUTTON_COMPACT: Resource = $r('app.float.orca_buttoncompact_size');
+  static readonly BUTTON_COMPACT_LINE: Resource = $r('app.float.orca_buttoncompact_line');
+  static readonly META: Resource = $r('app.float.orca_meta_size');
+  static readonly META_LINE: Resource = $r('app.float.orca_meta_line');
+  static readonly BADGE: Resource = $r('app.float.orca_badge_size');
+  static readonly BADGE_LINE: Resource = $r('app.float.orca_badge_line');
+  static readonly TAB_LABEL: Resource = $r('app.float.orca_tablabel_size');
+  static readonly TAB_LABEL_LINE: Resource = $r('app.float.orca_tablabel_line');
+  static readonly CODE: Resource = $r('app.float.orca_code_size');
+  static readonly CODE_LINE: Resource = $r('app.float.orca_code_line');
+  static readonly CODE_DENSE: Resource = $r('app.float.orca_codedense_size');
+  static readonly CODE_DENSE_LINE: Resource = $r('app.float.orca_codedense_line');
 }
 
 export class OrcaShadow {

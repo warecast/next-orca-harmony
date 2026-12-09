@@ -51,7 +51,7 @@ export struct CodeBlockCard {
     Column() {
       Row({ space: OrcaSpacing.SM }) {
         Text(this.language || 'text')
-          .fontFamily('monospace')
+          .fontFamily(OrcaTypography.MONO_FAMILY)
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_text_tertiary'))
@@ -127,7 +127,7 @@ export struct CodeBlockCard {
 
       Scroll() {
         Text(this.code)
-          .fontFamily('monospace')
+          .fontFamily(OrcaTypography.MONO_FAMILY)
           .fontSize($r('app.float.orca_codedense_size'))
           .lineHeight($r('app.float.orca_codedense_line'))
           .fontColor($r('app.color.orca_foreground'))

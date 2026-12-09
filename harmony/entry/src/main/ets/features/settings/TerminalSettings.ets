@@ -25,7 +25,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 
-const FONT_FAMILIES: string[] = ['monospace', 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
+const FONT_FAMILIES: string[] = [OrcaTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
 const SPLIT_LAYOUTS: string[] = ['auto', 'horizontal', 'vertical'];
 
 @Component
@@ -66,8 +66,8 @@ export struct TerminalSettings {
       selectedFontColor: $r('app.color.orca_button_primary_fg'),
       backgroundColor: $r('app.color.orca_panel'),
       selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: 13,
-      selectedFontSize: 13,
+      fontSize: OrcaTypography.BUTTON_COMPACT,
+      selectedFontSize: OrcaTypography.BUTTON_COMPACT,
       fontWeight: FontWeight.Medium,
       selectedFontWeight: FontWeight.Medium
     });
@@ -138,7 +138,7 @@ export struct TerminalSettings {
                     .value(this.store.terminalFontFamily)
                     .onSelect((idx: number) => {
                       this.store.kits?.haptics.impact('selection');
-                      this.store.setTerminalFontFamily(FONT_FAMILIES[idx] ?? 'monospace');
+                      this.store.setTerminalFontFamily(FONT_FAMILIES[idx] ?? OrcaTypography.MONO_FAMILY);
                     })
                 }
                 .width('100%')

@@ -16,7 +16,7 @@ import {
   OrcaTextField
 } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 
 interface SetupOptionItem {
   id: SetupDecisionMode;
@@ -574,7 +574,7 @@ export struct NewWorkspaceSheet {
                   Text(this.hooksSummary.command)
                     .width('100%')
                     .fontSize($r('app.float.orca_codedense_size'))
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_foreground'))
                     .padding(OrcaSpacing.MD)
                     .backgroundColor($r('app.color.orca_panel'))

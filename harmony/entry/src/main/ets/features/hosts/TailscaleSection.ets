@@ -16,7 +16,7 @@ import {
   OrcaSecondaryButton,
   OrcaStatusPill
 } from '../../ui/OrcaPrimitives';
-import { OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { maskDemoIp, maskDemoTailnet } from '../../state/demo-mode-mask';
 
@@ -245,7 +245,7 @@ export struct TailscaleSection {
         if (this.snapshot.tailnetName || (this.snapshot.state === 'running' && this.snapshot.peers.length > 0)) {
           Text(this.peersSummaryText())
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
         }
 

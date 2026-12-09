@@ -215,7 +215,7 @@ export struct SourceControlScreen {
               Text(line || ' ')
                 .fontSize($r('app.float.orca_codedense_size'))
                 .lineHeight($r('app.float.orca_codedense_line'))
-                .fontFamily('monospace')
+                .fontFamily(OrcaTypography.MONO_FAMILY)
                 .fontColor(this.diffLineColor(line))
                 .backgroundColor(this.diffLineBackground(line))
                 .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 1, bottom: 1 })
@@ -353,7 +353,7 @@ export struct SourceControlScreen {
                     Row({ space: OrcaSpacing.MD }) {
                       Text(entry.status)
                         .fontSize($r('app.float.orca_meta_size'))
-                        .fontFamily('monospace')
+                        .fontFamily(OrcaTypography.MONO_FAMILY)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(this.gitStatusColor(entry.status))
                         .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)

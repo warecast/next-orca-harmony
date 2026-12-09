@@ -1,5 +1,14 @@
 const widgetStorage: LocalStorage = new LocalStorage();
 
+const WIDGET_METRIC_VALUE_COMPACT_FP: number = 16;
+const WIDGET_METRIC_VALUE_FP: number = 18;
+const WIDGET_TITLE_COMPACT_FP: number = 13;
+const WIDGET_TITLE_FP: number = 15;
+const WIDGET_CAPTION_FP: number = 11;
+const WIDGET_MICRO_FP: number = 10;
+const WIDGET_ICON_SM_FP: number = 12;
+const WIDGET_ICON_MD_FP: number = 14;
+
 @Entry(widgetStorage)
 @Component
 struct OrcaWidgetCard {
@@ -42,12 +51,12 @@ struct OrcaWidgetCard {
   private metricTile(value: string, label: string, highlight: boolean) {
     Column({ space: 2 }) {
       Text(value)
-        .fontSize(this.isCompact() ? 16 : 18)
+        .fontSize(this.isCompact() ? WIDGET_METRIC_VALUE_COMPACT_FP : WIDGET_METRIC_VALUE_FP)
         .fontWeight(FontWeight.Bold)
         .fontColor(highlight ? $r('app.color.orca_question_text') : $r('app.color.orca_foreground'))
         .maxLines(1)
       Text(label)
-        .fontSize(10)
+        .fontSize(WIDGET_MICRO_FP)
         .fontColor(highlight ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
         .maxLines(1)
     }
@@ -62,10 +71,10 @@ struct OrcaWidgetCard {
   private quickTabChip(label: string, targetTab: string, accent: boolean, symbol: Resource) {
     Row({ space: 4 }) {
       SymbolGlyph(symbol)
-        .fontSize(12)
+        .fontSize(WIDGET_ICON_SM_FP)
         .fontColor([accent ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_foreground')])
       Text(label)
-        .fontSize(11)
+        .fontSize(WIDGET_CAPTION_FP)
         .fontWeight(FontWeight.Medium)
         .fontColor(accent ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_foreground'))
         .maxLines(1)
@@ -90,11 +99,11 @@ struct OrcaWidgetCard {
         SymbolGlyph(this.pendingApprovals > 0
           ? $r('sys.symbol.exclamationmark_triangle_fill')
           : $r('sys.symbol.dot_grid_2x2'))
-          .fontSize(14)
+          .fontSize(WIDGET_ICON_MD_FP)
           .fontColor([this.pendingApprovals > 0 ? $r('app.color.orca_question') : $r('app.color.orca_blue')])
 
         Text(this.title)
-          .fontSize(this.isCompact() ? 13 : 15)
+          .fontSize(this.isCompact() ? WIDGET_TITLE_COMPACT_FP : WIDGET_TITLE_FP)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
@@ -103,7 +112,7 @@ struct OrcaWidgetCard {
 
         if (this.pendingApprovals > 0) {
           Text(this.badgePendingLabel || `${this.pendingApprovals}`)
-            .fontSize(10)
+            .fontSize(WIDGET_MICRO_FP)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_on_question'))
             .maxLines(1)
@@ -112,7 +121,7 @@ struct OrcaWidgetCard {
             .backgroundColor($r('app.color.orca_question'))
         } else {
           Text(this.badgeActiveLabel || `${this.activeAgents}`)
-            .fontSize(10)
+            .fontSize(WIDGET_MICRO_FP)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_blue'))
             .maxLines(1)
@@ -136,14 +145,14 @@ struct OrcaWidgetCard {
 
         Row({ space: 4 }) {
           Text(this.pendingApprovals > 0 ? (this.pendingItemsLabel || `${this.pendingApprovals}`) : this.statusText)
-            .fontSize(10)
+            .fontSize(WIDGET_MICRO_FP)
             .fontColor(this.pendingApprovals > 0 ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
           if (this.updatedAt) {
             Text(this.updatedAt)
-              .fontSize(9)
+              .fontSize(WIDGET_MICRO_FP)
               .fontColor($r('app.color.orca_text_tertiary'))
               .maxLines(1)
           }
@@ -161,14 +170,14 @@ struct OrcaWidgetCard {
 
         Row({ space: 6 }) {
           Text(this.statusText)
-            .fontSize(11)
+            .fontSize(WIDGET_CAPTION_FP)
             .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
           if (this.updatedAt) {
             Text(this.updatedAt)
-              .fontSize(10)
+              .fontSize(WIDGET_MICRO_FP)
               .fontColor($r('app.color.orca_text_tertiary'))
               .maxLines(1)
           }

@@ -16,9 +16,16 @@ import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   normalizeOrcaLiveState,
-  OrcaActivityPill
+  OrcaActivityPill,
+  OrcaLiveState
 } from '../../ui/OrcaStatusIndicator';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
 
 export const FEED_SUBMIT_MULTI_OPTION_ID: string = '__submit_multi__';
@@ -92,7 +99,49 @@ export struct FeedActionCard {
     return this.item.category === 'unread';
   }
 
+  private isFailedState(): boolean {
+    return this.item.state === 'failed' || this.item.state === 'error';
+  }
+
+  private showStatusPill(): boolean {
+    if (this.isFailedState() || this.item.offline || this.item.paused) {
+      return true;
+    }
+    const s = this.strip();
+    if (!s) {
+      return false;
+    }
+    return s.kind === 'agent-approval'
+      || s.kind === 'agent-question'
+      || s.kind === 'bot-access-request';
+  }
+
+  private statusPillState(): OrcaLiveState {
+    if (this.isFailedState()) {
+      return 'error';
+    }
+    if (this.item.offline) {
+      return 'offline';
+    }
+    if (this.item.paused) {
+      return 'idle';
+    }
+    if (this.isNeedsYou()) {
+      return 'needs_you';
+    }
+    return normalizeOrcaLiveState(this.resolvedDotState());
+  }
+
   private statusPillLabel(): string {
+    if (this.isFailedState()) {
+      return this.item.stateWord || t('common.status.error');
+    }
+    if (this.item.offline) {
+      return this.item.stateWord || t('common.status.offline');
+    }
+    if (this.item.paused) {
+      return this.item.stateWord || t('common.status.idle');
+    }
     const s = this.strip();
     if (s) {
       if (s.kind === 'agent-approval') {
@@ -247,16 +296,52 @@ export struct FeedActionCard {
     return parts.join(', ');
   }
 
+  private shouldShowBotOpenChat(s: FeedCardActionStrip): boolean {
+    return s.kind === 'bot-item-options'
+      && s.options.some((o: FeedQuickActionOption) => o.id === FEED_BOT_SNOOZE_OPTION_ID)
+      && s.supportsOpenChat;
+  }
+
+  private hasExtraTrailingControls(s: FeedCardActionStrip): boolean {
+    return s.supportsOtherInput
+      || (this.item.questionMultiSelect && (s.kind === 'agent-question' || s.kind === 'bot-item-options'))
+      || this.shouldShowBotOpenChat(s);
+  }
+
+  private detailedOptions(s: FeedCardActionStrip): FeedQuickActionOption[] {
+    return s.options.filter((o: FeedQuickActionOption) => o.detail.trim().length > 0);
+  }
+
+  private compactOptions(s: FeedCardActionStrip): FeedQuickActionOption[] {
+    return s.options.filter((o: FeedQuickActionOption) => o.detail.trim().length === 0);
+  }
+
+  @Builder
+  private avatarStatusDot() {
+    Stack({ alignContent: Alignment.Center }) {
+      StatusDot({
+        state: this.resolvedDotState(),
+        dotSize: 8
+      })
+    }
+    .width(14)
+    .height(14)
+    .borderRadius(7)
+    .backgroundColor($r('app.color.orca_card'))
+    .border({ width: 1.5, color: $r('app.color.orca_card') })
+    .translate({ x: 3, y: 3 })
+  }
+
   @Builder
   private leadingAvatar() {
-    if (
-      this.item.sourceKind === 'bot' ||
-      this.item.sourceKind === 'bot-access' ||
-      this.item.botId.length > 0 ||
-      this.item.mascot.length > 0 ||
-      this.item.avatarUri.length > 0
-    ) {
-      Stack({ alignContent: Alignment.BottomEnd }) {
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      if (
+        this.item.sourceKind === 'bot' ||
+        this.item.sourceKind === 'bot-access' ||
+        this.item.botId.length > 0 ||
+        this.item.mascot.length > 0 ||
+        this.item.avatarUri.length > 0
+      ) {
         BotAvatarView({
           avatarUri: this.item.avatarUri || this.item.row.avatarUri || '',
           mascot: this.item.mascot || this.item.row.mascot || '',
@@ -264,23 +349,7 @@ export struct FeedActionCard {
           avatarText: this.item.avatarText || this.item.row.avatarText || '',
           avatarSize: 36
         })
-        Stack({ alignContent: Alignment.Center }) {
-          StatusDot({
-            state: this.resolvedDotState(),
-            dotSize: 8
-          })
-        }
-        .width(14)
-        .height(14)
-        .borderRadius(7)
-        .backgroundColor($r('app.color.orca_card'))
-        .border({ width: 1.5, color: $r('app.color.orca_card') })
-        .translate({ x: 3, y: 3 })
-      }
-      .width(38)
-      .height(38)
-    } else if (this.item.agentType && AGENT_ICONS[this.item.agentType]) {
-      Stack({ alignContent: Alignment.BottomEnd }) {
+      } else if (this.item.agentType && AGENT_ICONS[this.item.agentType]) {
         Stack({ alignContent: Alignment.Center }) {
           Image(AGENT_ICONS[this.item.agentType])
             .width(22)
@@ -291,24 +360,7 @@ export struct FeedActionCard {
         .borderRadius(OrcaRadius.SURFACE)
         .backgroundColor($r('app.color.orca_accent'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-
-        Stack({ alignContent: Alignment.Center }) {
-          StatusDot({
-            state: this.resolvedDotState(),
-            dotSize: 8
-          })
-        }
-        .width(14)
-        .height(14)
-        .borderRadius(7)
-        .backgroundColor($r('app.color.orca_card'))
-        .border({ width: 1.5, color: $r('app.color.orca_card') })
-        .translate({ x: 3, y: 3 })
-      }
-      .width(38)
-      .height(38)
-    } else {
-      Stack({ alignContent: Alignment.BottomEnd }) {
+      } else {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(OrcaIcons.AGENT)
             .fontSize(OrcaIconSize.LG)
@@ -319,34 +371,27 @@ export struct FeedActionCard {
         .borderRadius(OrcaRadius.SURFACE)
         .backgroundColor($r('app.color.orca_accent'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-
-        Stack({ alignContent: Alignment.Center }) {
-          StatusDot({
-            state: this.resolvedDotState(),
-            dotSize: 8
-          })
-        }
-        .width(14)
-        .height(14)
-        .borderRadius(7)
-        .backgroundColor($r('app.color.orca_card'))
-        .border({ width: 1.5, color: $r('app.color.orca_card') })
-        .translate({ x: 3, y: 3 })
       }
-      .width(38)
-      .height(38)
+
+      this.avatarStatusDot()
     }
+    .width(38)
+    .height(38)
   }
 
   @Builder
   private recommendedBadge(inverted: boolean = false) {
     Text(t('home.feed.recommended'))
-      .fontSize(10)
+      .fontSize($r('app.float.orca_badge_size'))
+      .lineHeight($r('app.float.orca_badge_line'))
       .fontWeight(FontWeight.Medium)
       .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_blue'))
       .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : $r('app.color.orca_card'))
       .borderRadius(OrcaRadius.PILL)
-      .padding({ left: 7, right: 7, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+      .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+      .maxLines(1)
+      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
   }
 
   @Builder
@@ -359,9 +404,11 @@ export struct FeedActionCard {
       }
       Text(opt.label)
         .fontSize($r('app.float.orca_buttoncompact_size'))
+        .lineHeight($r('app.float.orca_buttoncompact_line'))
         .fontWeight(FontWeight.Medium)
         .fontColor(this.optionPillTextColor(opt))
         .maxLines(1)
+        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
       if (opt.recommended) {
         this.recommendedBadge(this.isPrimaryOption(opt))
@@ -372,70 +419,44 @@ export struct FeedActionCard {
 
   @Builder
   private optionCapsuleButton(opt: FeedQuickActionOption) {
-    if (this.isPrimaryOption(opt)) {
-      Button({ type: ButtonType.Capsule }) {
-        this.optionCapsuleContent(opt)
-      }
-      .constraintSize({ minHeight: 36 })
-      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-      .backgroundColor(this.optionPillBg(opt))
-      .enabled(!this.isBusy())
-      .opacity(this.isBusy() ? 0.6 : 1)
-      .stateEffect(false)
-      .stateStyles({
-        normal: {
-          .opacity(this.isBusy() ? 0.6 : 1)
-        },
-        pressed: {
-          .opacity(this.isBusy() ? 0.6 : 0.88)
-        }
-      })
-      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-      .onClick(() => {
-        systemKits.haptics.impact('selection');
-        if (this.item.questionMultiSelect) {
-          this.onToggleOption(opt.id);
-        } else {
-          this.onSelectOption(opt);
-        }
-      })
-    } else {
-      Button({ type: ButtonType.Capsule }) {
-        this.optionCapsuleContent(opt)
-      }
-      .constraintSize({ minHeight: 36 })
-      .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-      .backgroundColor(this.optionPillBg(opt))
-      .border({
-        width: 0.6,
-        color: this.optionBorderColor(opt)
-      })
-      .enabled(!this.isBusy())
-      .opacity(this.isBusy() ? 0.6 : 1)
-      .stateEffect(false)
-      .stateStyles({
-        normal: {
-          .backgroundColor($r('app.color.orca_button_secondary_bg'))
-        },
-        pressed: {
-          .backgroundColor($r('app.color.orca_pressed'))
-        }
-      })
-      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-      .onClick(() => {
-        systemKits.haptics.impact('selection');
-        if (this.item.questionMultiSelect) {
-          this.onToggleOption(opt.id);
-        } else {
-          this.onSelectOption(opt);
-        }
-      })
+    Button({ type: ButtonType.Capsule }) {
+      this.optionCapsuleContent(opt)
     }
+    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP })
+    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .backgroundColor(this.optionPillBg(opt))
+    .border(this.isPrimaryOption(opt)
+      ? { width: 0 }
+      : { width: 0.6, color: this.optionBorderColor(opt) })
+    .enabled(!this.isBusy())
+    .opacity(this.isBusy() ? 0.6 : 1)
+    .stateEffect(false)
+    .stateStyles({
+      normal: {
+        .backgroundColor(this.optionPillBg(opt))
+        .opacity(this.isBusy() ? 0.6 : 1)
+      },
+      pressed: {
+        .backgroundColor(this.isPrimaryOption(opt)
+          ? $r('app.color.orca_button_primary_bg')
+          : $r('app.color.orca_pressed'))
+        .opacity(this.isBusy() ? 0.6 : (this.isPrimaryOption(opt) ? 0.88 : 1))
+      }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .onClick(() => {
+      systemKits.haptics.impact('selection');
+      if (this.item.questionMultiSelect) {
+        this.onToggleOption(opt.id);
+      } else {
+        this.onSelectOption(opt);
+      }
+    })
   }
 
   @Builder
   private optionDetailedPill(opt: FeedQuickActionOption) {
-    Row({ space: 10 }) {
+    Row({ space: OrcaSpacing.MD }) {
       if (this.item.questionMultiSelect) {
         Stack({ alignContent: Alignment.Center }) {
           if (opt.selected) {
@@ -458,10 +479,12 @@ export struct FeedActionCard {
         Row({ space: OrcaSpacing.XSM }) {
           Text(opt.label)
             .fontSize($r('app.float.orca_buttoncompact_size'))
+            .lineHeight($r('app.float.orca_buttoncompact_line'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_button_secondary_fg'))
             .layoutWeight(1)
             .maxLines(2)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           if (opt.recommended) {
             this.recommendedBadge(false)
@@ -490,9 +513,9 @@ export struct FeedActionCard {
       }
     }
     .width('100%')
-    .constraintSize({ minHeight: 42 })
-    .padding({ left: OrcaSpacing.LG, right: 14, top: 9, bottom: 9 })
-    .borderRadius(OrcaRadius.PILL)
+    .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON })
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .borderRadius(OrcaRadius.CONTROL)
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({
       width: (opt.selected || opt.recommended) ? 1 : 0.5,
@@ -522,19 +545,23 @@ export struct FeedActionCard {
   @Builder
   private otherReplyPill() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: 5 }) {
+      Row({ space: OrcaSpacing.XSM }) {
         SymbolGlyph($r('sys.symbol.square_and_pencil'))
           .fontSize(OrcaIconSize.SM)
           .fontColor([$r('app.color.orca_button_secondary_fg')])
         Text(t('home.feed.other'))
           .fontSize($r('app.float.orca_buttoncompact_size'))
+          .lineHeight($r('app.float.orca_buttoncompact_line'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_button_secondary_fg'))
+          .maxLines(1)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .alignItems(VerticalAlign.Center)
     }
-    .constraintSize({ minHeight: 36 })
-    .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP })
+    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({ width: 0.6, color: $r('app.color.orca_border') })
     .enabled(!this.isBusy())
@@ -564,11 +591,15 @@ export struct FeedActionCard {
           : t('home.feed.submit')
       )
         .fontSize($r('app.float.orca_buttoncompact_size'))
+        .lineHeight($r('app.float.orca_buttoncompact_line'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_button_primary_fg'))
+        .maxLines(1)
+        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    .constraintSize({ minHeight: 36 })
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 7, bottom: 7 })
+    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP })
+    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
     .backgroundColor($r('app.color.orca_button_primary_bg'))
     .enabled(!this.isBusy() && this.selectedOptionCount() > 0)
     .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 1)
@@ -614,33 +645,40 @@ export struct FeedActionCard {
           }
           .width('100%')
         } else {
-          Flex({
-            wrap: FlexWrap.Wrap,
-            space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
-          }) {
-            ForEach(s.options, (opt: FeedQuickActionOption, idx: number) => {
-              if (opt.detail.trim().length > 0) {
+          if (this.detailedOptions(s).length > 0) {
+            Column({ space: OrcaSpacing.SM }) {
+              ForEach(this.detailedOptions(s), (opt: FeedQuickActionOption, idx: number) => {
                 this.optionDetailedPill(opt)
-              } else {
-                this.optionCapsuleButton(opt)
-              }
-            }, (opt: FeedQuickActionOption, idx: number) => `strip-opt:${idx}:${opt.id}:${opt.selected ? 1 : 0}:${opt.recommended ? 1 : 0}`)
-
-            if (s.supportsOtherInput) {
-              this.otherReplyPill()
+              }, (opt: FeedQuickActionOption, idx: number) => `detail-opt:${idx}:${opt.id}:${opt.selected ? 1 : 0}:${opt.recommended ? 1 : 0}`)
             }
-            if (this.item.questionMultiSelect && (s.kind === 'agent-question' || s.kind === 'bot-item-options')) {
-              this.multiSubmitPill()
-            }
-            if (s.kind === 'bot-item-options' && s.options.some((o: FeedQuickActionOption) => o.id === FEED_BOT_SNOOZE_OPTION_ID) && s.supportsOpenChat) {
-              this.optionCapsuleButton(this.buildOpenChatOption())
-            }
+            .width('100%')
           }
-          .width('100%')
+
+          if (this.compactOptions(s).length > 0 || this.hasExtraTrailingControls(s)) {
+            Flex({
+              wrap: FlexWrap.Wrap,
+              space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+            }) {
+              ForEach(this.compactOptions(s), (opt: FeedQuickActionOption, idx: number) => {
+                this.optionCapsuleButton(opt)
+              }, (opt: FeedQuickActionOption, idx: number) => `strip-opt:${idx}:${opt.id}:${opt.selected ? 1 : 0}:${opt.recommended ? 1 : 0}`)
+
+              if (s.supportsOtherInput) {
+                this.otherReplyPill()
+              }
+              if (this.item.questionMultiSelect && (s.kind === 'agent-question' || s.kind === 'bot-item-options')) {
+                this.multiSubmitPill()
+              }
+              if (this.shouldShowBotOpenChat(s)) {
+                this.optionCapsuleButton(this.buildOpenChatOption())
+              }
+            }
+            .width('100%')
+          }
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XXS, bottom: 14 })
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XXS, bottom: OrcaSpacing.MD })
       .onClick(() => {
         // Isolated handler: keep quick-action whitespace taps from triggering onOpenBody
       })
@@ -654,8 +692,8 @@ export struct FeedActionCard {
         Row({ space: OrcaSpacing.MD }) {
           this.leadingAvatar()
 
-          Column({ space: 3 }) {
-            Row({ space: OrcaSpacing.XSM }) {
+          Column({ space: OrcaSpacing.XS }) {
+            Row({ space: OrcaSpacing.SM }) {
               Text(this.item.title)
                 .layoutWeight(1)
                 .fontSize($r('app.float.orca_rowtitle_size'))
@@ -665,32 +703,41 @@ export struct FeedActionCard {
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-              OrcaActivityPill({
-                state: this.isNeedsYou()
-                  ? 'needs_you'
-                  : normalizeOrcaLiveState(this.resolvedDotState()),
-                label: this.statusPillLabel(),
-                compact: true
-              })
-
               if (this.item.age) {
                 Text(this.item.age)
                   .fontSize($r('app.float.orca_meta_size'))
                   .lineHeight($r('app.float.orca_meta_line'))
-                  .fontColor($r('app.color.orca_muted'))
+                  .fontColor($r('app.color.orca_text_tertiary'))
+                  .maxLines(1)
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
               }
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            if (this.item.subtitle) {
-              Text(this.item.subtitle)
-                .fontSize($r('app.float.orca_meta_size'))
-                .lineHeight($r('app.float.orca_meta_line'))
-                .fontColor($r('app.color.orca_muted'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
+            if (this.showStatusPill() || this.item.subtitle) {
+              Row({ space: OrcaSpacing.XSM }) {
+                if (this.showStatusPill()) {
+                  OrcaActivityPill({
+                    state: this.statusPillState(),
+                    label: this.statusPillLabel(),
+                    compact: true
+                  })
+                }
+
+                if (this.item.subtitle) {
+                  Text(this.item.subtitle)
+                    .layoutWeight(1)
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .lineHeight($r('app.float.orca_meta_line'))
+                    .fontColor($r('app.color.orca_muted'))
+                    .maxLines(1)
+                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
             }
           }
           .layoutWeight(1)
@@ -724,8 +771,8 @@ export struct FeedActionCard {
       .padding({
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
-        top: 14,
-        bottom: this.hasQuickActions() ? 10 : 14
+        top: OrcaSpacing.MD,
+        bottom: this.hasQuickActions() ? OrcaSpacing.SM : OrcaSpacing.MD
       })
       .alignItems(HorizontalAlign.Start)
       .stateStyles({

@@ -98,7 +98,7 @@ export struct OrcaPrimaryButton {
             .color(this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg'))
         } else if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(18)
+            .fontSize(OrcaIconSize.LG)
             .fontColor([
               this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg')
             ])
@@ -159,7 +159,7 @@ export struct OrcaSecondaryButton {
       Row({ space: OrcaSpacing.SM }) {
         if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(18)
+            .fontSize(OrcaIconSize.LG)
             .fontColor([
               this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_secondary_fg')
             ])
@@ -290,7 +290,7 @@ export struct OrcaStatusPill {
     Row({ space: OrcaSpacing.XS }) {
       if (this.leadingSymbol !== null) {
         SymbolGlyph(this.leadingSymbol)
-          .fontSize(11)
+          .fontSize(OrcaIconSize.XS)
           .fontColor([this.toneColors().fg])
       }
       Text(this.label)
@@ -346,7 +346,7 @@ export struct OrcaTextField {
           .enterKeyType(this.enterKeyType)
           .maxLength(this.maxLength > 0 ? this.maxLength : 32768)
           .fontSize($r('app.float.orca_field_size'))
-          .fontFamily(this.monospace ? 'monospace' : undefined)
+          .fontFamily(this.monospace ? OrcaTypography.MONO_FAMILY : undefined)
           .fontColor($r('app.color.orca_foreground'))
           .placeholderColor($r('app.color.orca_muted'))
           .backgroundColor(Color.Transparent)
@@ -435,7 +435,7 @@ export struct OrcaTextArea {
         .enterKeyType(this.enterKeyType)
         .maxLength(this.maxLength > 0 ? this.maxLength : 32768)
         .fontSize($r('app.float.orca_field_size'))
-        .fontFamily(this.monospace ? 'monospace' : undefined)
+        .fontFamily(this.monospace ? OrcaTypography.MONO_FAMILY : undefined)
         .fontColor($r('app.color.orca_foreground'))
         .placeholderColor($r('app.color.orca_muted'))
         .backgroundColor(this.fieldBg)
@@ -591,7 +591,8 @@ export struct OrcaBadgeIconButton {
 
       if (this.resolvedBadgeText().length > 0) {
         Text(this.resolvedBadgeText())
-          .fontSize(10)
+          .fontSize(OrcaTypography.BADGE)
+          .lineHeight(OrcaTypography.BADGE_LINE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.badgeColors().fg)
           .backgroundColor(this.badgeColors().bg)

@@ -5,7 +5,7 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import {
   buildMarkdownRenderScript,
   estimateMarkdownInitialHeight,
@@ -475,7 +475,7 @@ export struct MarkdownMessageView {
       ForEach(parseInlineMarkdown(raw), (span: MdInlineSpan) => {
         if (span.kind === 'code') {
           Span(span.text)
-            .fontFamily('monospace')
+            .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontSize(Math.max(12, (customSize ?? this.fontSize) - 1))
             .fontColor($r('app.color.orca_blue'))
         } else if (span.kind === 'bold') {

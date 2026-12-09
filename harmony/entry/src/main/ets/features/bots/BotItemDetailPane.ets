@@ -260,7 +260,7 @@ export struct BotItemDetailPane {
                 this.clickableStatusPill()
                 if (this.item.number > 0) {
                   Text(`#${this.item.number}`)
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontColor($r('app.color.orca_muted'))
                 }

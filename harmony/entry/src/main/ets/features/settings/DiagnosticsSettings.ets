@@ -14,6 +14,7 @@ import {
 import {
   OrcaSpacing,
   OrcaTouch,
+  OrcaTypography,
   contentMaxWidth,
   horizontalInset,
   safeBottomInset
@@ -145,7 +146,7 @@ export struct DiagnosticsSettings {
                     .layoutWeight(1)
                   Text(`v${MOBILE_PROTOCOL} · ${ORCA_BASELINE.slice(0, 8)}`)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_muted'))
                 }
                 .width('100%')
@@ -207,7 +208,7 @@ export struct DiagnosticsSettings {
                       if (host.vpnEndpoint) {
                         Text(`VPN / Tailscale: ${this.store.displayEndpoint(host.vpnEndpoint, host.id)}`)
                           .fontSize($r('app.float.orca_badge_size'))
-                          .fontFamily('monospace')
+                          .fontFamily(OrcaTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_muted'))
                           .padding({ left: 18 })
                           .wordBreak(WordBreak.BREAK_ALL)
@@ -215,7 +216,7 @@ export struct DiagnosticsSettings {
                       if (host.relay) {
                         Text(`Relay: ${this.store.demoModeEnabled ? 'demo-relay-host' : host.relay.relayHostId} · ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (ep ${host.relay.assignmentEpoch})`)
                           .fontSize($r('app.float.orca_badge_size'))
-                          .fontFamily('monospace')
+                          .fontFamily(OrcaTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_muted'))
                           .padding({ left: 18 })
                           .wordBreak(WordBreak.BREAK_ALL)

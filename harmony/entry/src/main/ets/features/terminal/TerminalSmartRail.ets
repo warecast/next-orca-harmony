@@ -18,7 +18,7 @@ export struct TerminalSmartRail {
               .constraintSize({ minWidth: OrcaTouch.ICON_BUTTON })
               .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
               .borderRadius($r('app.float.orca_radius_control'))
-              .fontSize(12)
+              .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(FontWeight.Medium)
               .backgroundColor($r('app.color.orca_composer_control'))
               .fontColor($r('app.color.orca_foreground'))

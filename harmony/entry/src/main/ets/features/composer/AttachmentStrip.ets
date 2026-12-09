@@ -56,7 +56,7 @@ export struct AttachmentStrip {
                   .constraintSize({ maxWidth: 140 })
                 if (item.sizeBytes > 0) {
                   Text(formatByteSize(item.sizeBytes))
-                    .fontSize(10)
+                    .fontSize($r('app.float.orca_badge_size'))
                     .fontColor($r('app.color.orca_text_tertiary'))
                 }
               }

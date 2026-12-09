@@ -9,6 +9,7 @@ import {
   OrcaShadow,
   OrcaSpacing,
   OrcaTouch,
+  OrcaTypography,
   contentMaxWidth,
   horizontalInset,
   safeBottomInset
@@ -78,7 +79,7 @@ export struct AboutSettings {
                   .fontColor($r('app.color.orca_muted'))
                 Text(t('settings.harmony.about.baseline', buildI18nParams('baseline', ORCA_BASELINE.slice(0, 8))))
                   .fontSize($r('app.float.orca_meta_size'))
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontColor($r('app.color.orca_text_tertiary'))
 
                 Column() {

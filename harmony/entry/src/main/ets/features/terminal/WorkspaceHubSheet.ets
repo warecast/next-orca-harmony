@@ -211,7 +211,7 @@ export struct WorkspaceHubSheet {
     Row({ space: OrcaSpacing.MD }) {
       Stack({ alignContent: Alignment.Center }) {
         SymbolGlyph(symbol)
-          .fontSize(16)
+          .fontSize(OrcaIconSize.MD)
           .fontColor([$r('app.color.orca_blue')])
       }
       .width(30)
@@ -220,7 +220,7 @@ export struct WorkspaceHubSheet {
       .backgroundColor($r('app.color.orca_composer_control'))
 
       Text(label)
-        .fontSize(14)
+        .fontSize($r('app.float.orca_rowtitle_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_foreground'))
         .maxLines(1)
@@ -229,7 +229,7 @@ export struct WorkspaceHubSheet {
 
       if (trailingChevron) {
         SymbolGlyph(this.botPickerExpanded ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
-          .fontSize(14)
+          .fontSize(OrcaIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -260,7 +260,7 @@ export struct WorkspaceHubSheet {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: 4 }) {
         SymbolGlyph(this.newTabExpanded ? OrcaIcons.CLOSE : $r('sys.symbol.plus'))
-          .fontSize(12)
+          .fontSize(OrcaIconSize.XS)
           .fontColor([
             this.newTabExpanded
               ? $r('app.color.orca_foreground')
@@ -271,7 +271,7 @@ export struct WorkspaceHubSheet {
             this.newTabBounceTrigger
           )
         Text(this.newTabExpanded ? t('terminal.hub.closePicker') : t('terminal.hub.newTab'))
-          .fontSize(12)
+          .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor(
             this.newTabExpanded
@@ -412,7 +412,7 @@ export struct WorkspaceHubSheet {
       Row({ space: OrcaSpacing.MD }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(OrcaIcons.CHAT)
-            .fontSize(16)
+            .fontSize(OrcaIconSize.MD)
             .fontColor([$r('app.color.orca_blue')])
         }
         .width(30)

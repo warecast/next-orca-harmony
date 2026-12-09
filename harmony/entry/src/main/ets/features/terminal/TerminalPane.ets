@@ -230,10 +230,10 @@ export struct TerminalPane {
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: OrcaSpacing.XSM }) {
                   SymbolGlyph($r('sys.symbol.arrow_up_right'))
-                    .fontSize(12)
+                    .fontSize(OrcaIconSize.XS)
                     .fontColor([$r('app.color.orca_muted')])
                   Text(this.splitSession.title)
-                    .fontSize(12)
+                    .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .maxLines(1)

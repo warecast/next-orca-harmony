@@ -385,12 +385,12 @@ export struct RichComposer {
               ForEach(this.activeSlashCommands(), (cmd: QuickSlashCommand) => {
                 Column({ space: OrcaSpacing.XXS }) {
                   Text(cmd.command)
-                    .fontFamily('monospace')
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_skill_token'))
                   Text(cmd.label)
-                    .fontSize(10)
+                    .fontSize($r('app.float.orca_badge_size'))
                     .fontColor($r('app.color.orca_muted'))
                 }
                 .alignItems(HorizontalAlign.Start)
@@ -465,7 +465,7 @@ export struct RichComposer {
                 Button(token, { type: ButtonType.Capsule })
                   .height(32)
                   .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_skill_token'))
                   .backgroundColor($r('app.color.orca_composer_control'))

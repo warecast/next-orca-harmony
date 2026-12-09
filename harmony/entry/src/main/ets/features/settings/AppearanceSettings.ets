@@ -76,8 +76,8 @@ export struct AppearanceSettings {
       selectedFontColor: $r('app.color.orca_button_primary_fg'),
       backgroundColor: $r('app.color.orca_panel'),
       selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: 13,
-      selectedFontSize: 13,
+      fontSize: OrcaTypography.BUTTON_COMPACT,
+      selectedFontSize: OrcaTypography.BUTTON_COMPACT,
       fontWeight: FontWeight.Medium,
       selectedFontWeight: FontWeight.Medium
     });

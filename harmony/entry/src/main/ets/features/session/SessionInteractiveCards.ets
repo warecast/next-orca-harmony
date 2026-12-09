@@ -17,7 +17,8 @@ import {
   OrcaIconSize,
   OrcaRadius,
   OrcaShadow,
-  OrcaSpacing
+  OrcaSpacing,
+  OrcaTypography
 } from '../../ui/OrcaTheme';
 
 @Component
@@ -57,7 +58,7 @@ export struct InlineApprovalCardsView {
             if (card.detail) {
               Scroll() {
                 Text(card.detail)
-                  .fontFamily('monospace')
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_codedense_size'))
                   .lineHeight($r('app.float.orca_codedense_line'))
                   .fontColor($r('app.color.orca_muted'))

@@ -24,7 +24,7 @@ function formRowTextColumn(title: string, subtitle: string, titleBold: boolean, 
       .fontSize($r('app.float.orca_rowtitle_size'))
       .lineHeight($r('app.float.orca_rowtitle_line'))
       .fontWeight(titleBold ? FontWeight.Medium : FontWeight.Normal)
-      .fontFamily(monospaceTitle ? 'monospace' : undefined)
+      .fontFamily(monospaceTitle ? OrcaTypography.MONO_FAMILY : undefined)
       .fontColor($r('app.color.orca_foreground'))
       .maxLines(2)
       .textOverflow({ overflow: TextOverflow.Ellipsis })

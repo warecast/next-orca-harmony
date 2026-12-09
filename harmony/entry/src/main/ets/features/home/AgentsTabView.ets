@@ -348,7 +348,7 @@ export struct AgentsTabView {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             if (row.forked) {
               Text(t('home.harmony.fork'))
-                .fontSize(10)
+                .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .backgroundColor($r('app.color.orca_accent'))
