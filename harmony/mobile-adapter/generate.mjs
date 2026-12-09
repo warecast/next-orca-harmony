@@ -399,6 +399,20 @@ for (const [dir, scheme] of [
 
 write(resolve(main, 'resources/rawfile/terminal.html'), await terminalDocument(root))
 
+const appJson5Path = resolve(here, '../AppScope/app.json5')
+const appJson5Raw = readFileSync(appJson5Path, 'utf8')
+const versionNameMatch = /\bversionName\s*:\s*['"]([^'"]+)['"]/.exec(appJson5Raw)
+const versionCodeMatch = /\bversionCode\s*:\s*(\d+)/.exec(appJson5Raw)
+if (!versionNameMatch || !versionCodeMatch) {
+  throw new Error(`Missing versionName or versionCode in ${appJson5Path}`)
+}
+write(
+  resolve(main, 'ets/protocol/build-version.generated.ets'),
+  `// Auto-generated from harmony/AppScope/app.json5 by harmony/mobile-adapter/generate.mjs\n` +
+    `export const BUILD_VERSION_NAME = '${versionNameMatch[1]}';\n` +
+    `export const BUILD_VERSION_CODE = ${Number(versionCodeMatch[1])};\n`
+)
+
 const i18nGenerator = resolve(here, '../i18n/generate-i18n.mjs')
 if (existsSync(i18nGenerator)) {
   execFileSync(process.execPath, [i18nGenerator], { stdio: 'inherit' })
