@@ -1,5 +1,5 @@
 import { bundleManager, common, WantAgent, wantAgent } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { liveViewManager } from '@kit.LiveViewKit';
 import { t } from '../i18n/harmony-i18n';
@@ -18,8 +18,11 @@ const DEFAULT_LIVE_VIEW_ID = 402601;
 const KEEP_TIME_COMPLETED_SEC = 15;
 const KEEP_TIME_ERROR_SEC = 30;
 const FALLBACK_CAPSULE_ICON = 'live_view_orca.png';
-const ICON_SIZE_PX = 48;
-const MAX_PIXELMAP_BYTES = 30 * 1024;
+const ICON_SIZE_LEGACY_PX = 48;
+const ICON_SIZE_API26_PX = 96;
+const MAX_PIXELMAP_BYTES_LEGACY = 30 * 1024;
+const MAX_PIXELMAP_BYTES_API26 = 192 * 1024;
+const CUSTOM_CARD_ABILITY_NAME = 'OrcaLiveViewCardAbility';
 const MAX_ICON_CACHE_ENTRIES = 16;
 const MAX_SEQUENCE = 2147483647;
 const INVALID_SYSTEM_SEQUENCE = 4294967295;
@@ -32,6 +35,7 @@ const ERR_LIVE_VIEW_RATE_LIMIT = 1003500008;
 const ERR_LIVE_VIEW_NOT_FOUND = 1003500009;
 const ERR_LIVE_VIEW_ENDED = 1003500010;
 const ERR_LIVE_VIEW_BAD_SEQUENCE = 1003500011;
+const ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND = 1003500021;
 
 interface LiveViewSessionState {
   phase: LiveViewPhase;
@@ -46,6 +50,7 @@ export class HarmonyLiveViewService implements LiveViewService {
   private appContext: common.Context | null = null;
   private cachedBundleName: string = '';
   private supportIssue: LiveViewSupportIssue = 'none';
+  private customCardDisabled: boolean = false;
 
   setContext(context: common.Context): void {
     this.appContext = context;
@@ -316,6 +321,13 @@ export class HarmonyLiveViewService implements LiveViewService {
       await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(liveView));
     } catch (startErr) {
       const code = (startErr as BusinessError).code;
+      if (code === ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND && !this.customCardDisabled) {
+        this.customCardDisabled = true;
+        const fallbackPayload = this.buildLiveViewPayload(id, sequence, payload, clickAction, icon, isMute);
+        await this.startOrUpdateLiveView(id, sequence, payload, clickAction, icon, isMute, fallbackPayload);
+        liveView.sequence = fallbackPayload.sequence;
+        return;
+      }
       if (code === ERR_LIVE_VIEW_ALREADY_EXISTS) {
         const recoveredSeq = await this.readActiveSystemSequence(id);
         const seq = recoveredSeq >= 0 && recoveredSeq + 1 < MAX_SEQUENCE ? recoveredSeq + 1 : sequence + 1;
@@ -326,6 +338,13 @@ export class HarmonyLiveViewService implements LiveViewService {
           return;
         } catch (updateErr) {
           const updateCode = (updateErr as BusinessError).code;
+          if (updateCode === ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND && !this.customCardDisabled) {
+            this.customCardDisabled = true;
+            const fallbackPayload = this.buildLiveViewPayload(id, seq, payload, clickAction, icon, isMute);
+            await this.callWithRateLimitRetry(() => liveViewManager.updateLiveView(fallbackPayload));
+            liveView.sequence = seq;
+            return;
+          }
           if (updateCode === ERR_LIVE_VIEW_ENDED || updateCode === ERR_LIVE_VIEW_NOT_FOUND) {
             await this.safeStopRawLiveView(id, seq + 1, 0);
             const freshPayload = this.buildLiveViewPayload(id, 1, payload, clickAction, icon, isMute);
@@ -353,6 +372,13 @@ export class HarmonyLiveViewService implements LiveViewService {
       await this.callWithRateLimitRetry(() => liveViewManager.updateLiveView(liveView));
     } catch (updateErr) {
       const code = (updateErr as BusinessError).code;
+      if (code === ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND && !this.customCardDisabled) {
+        this.customCardDisabled = true;
+        const fallbackView = this.buildLiveViewPayload(id, sequence, payload, clickAction, icon, isMute);
+        await this.updateOrRestartLiveView(id, sequence, payload, clickAction, icon, isMute, fallbackView);
+        liveView.sequence = fallbackView.sequence;
+        return;
+      }
       if (code === ERR_LIVE_VIEW_BAD_SEQUENCE) {
         const activeSeq = await this.readActiveSystemSequence(id);
         if (activeSeq >= 0 && activeSeq + 1 < MAX_SEQUENCE) {
@@ -377,8 +403,19 @@ export class HarmonyLiveViewService implements LiveViewService {
       // System dismissed or ended the previous live view; restart cleanly
       const restartSeq = sequence + 1 < MAX_SEQUENCE ? sequence + 1 : 1;
       const restartView = this.buildLiveViewPayload(id, restartSeq, payload, clickAction, icon, isMute);
-      await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(restartView));
-      liveView.sequence = restartSeq;
+      try {
+        await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(restartView));
+        liveView.sequence = restartSeq;
+      } catch (restartErr) {
+        if ((restartErr as BusinessError).code === ERR_LIVE_VIEW_CUSTOM_ABILITY_NOT_FOUND && !this.customCardDisabled) {
+          this.customCardDisabled = true;
+          const fallbackRestart = this.buildLiveViewPayload(id, restartSeq, payload, clickAction, icon, isMute);
+          await this.callWithRateLimitRetry(() => liveViewManager.startLiveView(fallbackRestart));
+          liveView.sequence = restartSeq;
+          return;
+        }
+        throw restartErr as Error;
+      }
     }
   }
 
@@ -506,20 +543,43 @@ export class HarmonyLiveViewService implements LiveViewService {
     const keepTime = payload.phase === 'completed'
       ? KEEP_TIME_COMPLETED_SEC
       : (payload.phase === 'error' ? KEEP_TIME_ERROR_SEC : 0);
+    const progressValue = this.progressFor(payload);
 
-    const layoutData: liveViewManager.LayoutData | liveViewManager.ProgressLayout = payload.phase === 'error'
-      ? { layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_DEFAULT }
-      : {
-          layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
-          progress: this.progressFor(payload),
-          color: accentColor,
-          lineType: liveViewManager.LineType.LINE_TYPE_NORMAL_SOLID_LINE
-        };
+    let layoutData: liveViewManager.LayoutData | liveViewManager.ProgressLayout | liveViewManager.CustomLayout;
+    if (payload.phase === 'error') {
+      layoutData = { layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_DEFAULT };
+    } else {
+      layoutData = {
+        layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
+        progress: progressValue,
+        color: accentColor,
+        lineType: liveViewManager.LineType.LINE_TYPE_NORMAL_SOLID_LINE
+      };
+      if (!isTerminal && !this.customCardDisabled) {
+        if (deviceInfo.apiAvailable('26.0.0')) {
+          layoutData = {
+            layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_CUSTOM,
+            abilityName: CUSTOM_CARD_ABILITY_NAME,
+            abilityParameters: this.buildCustomCardParameters(payload, progressValue, accentColor, statusBody)
+          };
+        }
+      }
+    }
 
-    const extensionData: liveViewManager.ExtensionData = {
+    let extensionData: liveViewManager.ExtensionData = {
       type: liveViewManager.ExtensionType.EXTENSION_TYPE_CAPSULE_TEXT,
       text: auxText
     };
+    if (!isTerminal) {
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        extensionData = {
+          type: liveViewManager.ExtensionType.EXTENSION_TYPE_PROGRESS,
+          progress: progressValue,
+          clickAction: clickAction,
+          actionType: liveViewManager.ActionType.ACTION_TYPE_OPEN_APP_PAGE
+        };
+      }
+    }
 
     const contentItems: Array<liveViewManager.RichText> = isRunning
       ? [{ text: statusBody + ' · ${placeholder.timer}' }]
@@ -570,6 +630,12 @@ export class HarmonyLiveViewService implements LiveViewService {
       }
     };
 
+    if (!isTerminal) {
+      if (deviceInfo.apiAvailable('26.0.0')) {
+        liveView.lifeCycleMode = liveViewManager.LifeCycleMode.AUTO_STOP_WHEN_APP_TERMINATE;
+      }
+    }
+
     if (isRunning) {
       liveView.timer = {
         time: elapsedMs,
@@ -581,9 +647,34 @@ export class HarmonyLiveViewService implements LiveViewService {
     return liveView;
   }
 
+  private buildCustomCardParameters(
+    payload: LiveViewAgentPayload,
+    progressValue: number,
+    accentColor: string,
+    statusBody: string
+  ): Record<string, string> {
+    const params: Record<string, string> = {};
+    params['phase'] = payload.phase;
+    params['phaseLabel'] = this.capsuleLabelFor(payload.phase);
+    params['agentName'] = this.sanitizeText(payload.agentName, 'PodPilot', 48);
+    params['hostName'] = (payload.hostName || '').trim().slice(0, 48);
+    params['statusText'] = statusBody;
+    params['progress'] = String(progressValue);
+    params['accentColor'] = accentColor;
+    params['isBot'] = payload.isBot ? '1' : '0';
+    return params;
+  }
+
   private async resolveCapsuleIcon(payload: LiveViewAgentPayload): Promise<string | image.PixelMap> {
     if (!this.appContext) {
       return FALLBACK_CAPSULE_ICON;
+    }
+
+    let iconSizePx = ICON_SIZE_LEGACY_PX;
+    let maxPixelMapBytes = MAX_PIXELMAP_BYTES_LEGACY;
+    if (deviceInfo.apiAvailable('26.0.0')) {
+      iconSizePx = ICON_SIZE_API26_PX;
+      maxPixelMapBytes = MAX_PIXELMAP_BYTES_API26;
     }
 
     let cacheKey = '';
@@ -591,19 +682,19 @@ export class HarmonyLiveViewService implements LiveViewService {
     const mascot = (payload.botMascot || '').trim();
     if (payload.isBot) {
       if (mascot && BOT_MASCOTS[mascot]) {
-        cacheKey = `bot:${mascot}`;
+        cacheKey = `bot:${mascot}:${iconSizePx}`;
         resource = BOT_MASCOTS[mascot];
       } else {
-        cacheKey = 'bot:default';
+        cacheKey = `bot:default:${iconSizePx}`;
         resource = $r('app.media.orca_bot');
       }
     } else {
       const normalizedAgent = (payload.agentType || payload.agentName || '').trim().toLowerCase();
       if (normalizedAgent && AGENT_ICONS[normalizedAgent]) {
-        cacheKey = `agent:${normalizedAgent}`;
+        cacheKey = `agent:${normalizedAgent}:${iconSizePx}`;
         resource = AGENT_ICONS[normalizedAgent];
       } else {
-        cacheKey = 'agent:default';
+        cacheKey = `agent:default:${iconSizePx}`;
         resource = $r('app.media.orca_chat');
       }
     }
@@ -620,9 +711,9 @@ export class HarmonyLiveViewService implements LiveViewService {
       );
       try {
         const pixelMap = await imageSource.createPixelMap({
-          desiredSize: { width: ICON_SIZE_PX, height: ICON_SIZE_PX }
+          desiredSize: { width: iconSizePx, height: iconSizePx }
         });
-        if (pixelMap.getPixelBytesNumber() > MAX_PIXELMAP_BYTES) {
+        if (pixelMap.getPixelBytesNumber() > maxPixelMapBytes) {
           pixelMap.release().catch(() => {});
           return FALLBACK_CAPSULE_ICON;
         }

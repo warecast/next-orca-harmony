@@ -93,6 +93,13 @@
             resource: '$profile:form_config'
           }
         ]
+      },
+      {
+        name: 'OrcaLiveViewCardAbility',
+        srcEntry: './ets/liveview/OrcaLiveViewCardAbility.ets',
+        description: '$string:module_desc',
+        type: 'liveViewCard',
+        exported: true
       }
     ]
   }
