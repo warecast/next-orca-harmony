@@ -1921,19 +1921,28 @@ export class AppStore {
     }
     this.activeTab = safeIdx;
     this.bannerMessage = '';
+    if (!this.isSidebarVisibleTab(safeIdx) && this.catalogStore.deviceSidebarOpen) {
+      this.catalogStore.deviceSidebarOpen = false;
+      void this.kits?.settings.patch({ deviceSidebarOpen: false });
+    }
     this.notifyImmediate('home');
-    if (safeIdx === 0) {
-      void this.refreshFeed();
-    } else if (safeIdx === 1 || safeIdx === 2) {
-      void this.loadCatalog();
-    } else if (safeIdx === 3) {
-      this.refreshWorkspacesTab();
-      for (const hostId of this.connectedIds) {
-        if (!this.hostUiMap.has(hostId)) {
-          void this.loadHostMetadata(hostId);
+    setTimeout(() => {
+      if (this.activeTab !== safeIdx) {
+        return;
+      }
+      if (safeIdx === 0) {
+        void this.refreshFeed();
+      } else if (safeIdx === 1 || safeIdx === 2) {
+        void this.loadCatalog();
+      } else if (safeIdx === 3) {
+        this.refreshWorkspacesTab();
+        for (const hostId of this.connectedIds) {
+          if (!this.hostUiMap.has(hostId)) {
+            void this.loadHostMetadata(hostId);
+          }
         }
       }
-    }
+    }, 32);
   }
 
   toggleDeviceSidebar(): void {

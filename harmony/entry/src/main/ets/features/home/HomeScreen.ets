@@ -65,7 +65,7 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
 export struct HomeScreen {
   store: AppStore = new AppStore();
   @Watch('syncFromStore') @Prop rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
+  @Watch('updateTabsModifier') @Prop breakpoint: BreakpointType = 'sm';
   @Prop navDepth: number = 0;
   onOpenSettings: () => void = () => {};
   onOpenPair: () => void = () => {};
@@ -81,6 +81,7 @@ export struct HomeScreen {
   @State private connectedCount: number = 0;
   @State private botsBadge: number = 0;
   @State private agentsBadge: number = 0;
+  @State private deviceSidebarOpen: boolean = false;
   @State private showFeedFilterSheet: boolean = false;
   @State private showBotsFilterSheet: boolean = false;
   @State private showAgentsFilterSheet: boolean = false;
@@ -93,7 +94,8 @@ export struct HomeScreen {
   @State private searchTrigger: number = 0;
   @State private leftHandHeld: boolean = false;
   @State private localWidthVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @StorageProp('navIndicatorHeightVp') @Watch('updateTabsModifier') private navIndicatorHeightVp: number = 0;
+  @State private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(false, 8, true);
 
   private readonly holdingHandCallback = (status: number): void => {
     const nextLeft = canIUse('SystemCapability.MultimodalAwareness.Motion')
@@ -108,7 +110,29 @@ export struct HomeScreen {
     }
   };
 
+  private cachedTabsNarrow: boolean = false;
+  private cachedTabsBottomMargin: number = -1;
+  private cachedTabsPhone: boolean = true;
+
+  private updateTabsModifier(): void {
+    const narrow = this.localWidthVp > 0 && this.localWidthVp < 420;
+    const bottomMargin = Math.max(8, this.navIndicatorHeightVp);
+    const isPhone = this.breakpoint === 'sm';
+    if (
+      this.cachedTabsBottomMargin < 0 ||
+      this.cachedTabsNarrow !== narrow ||
+      this.cachedTabsBottomMargin !== bottomMargin ||
+      this.cachedTabsPhone !== isPhone
+    ) {
+      this.cachedTabsNarrow = narrow;
+      this.cachedTabsBottomMargin = bottomMargin;
+      this.cachedTabsPhone = isPhone;
+      this.tabsModifier = new HomeTabsFloatingModifier(narrow, bottomMargin, isPhone);
+    }
+  }
+
   aboutToAppear(): void {
+    this.updateTabsModifier();
     this.syncFromStore();
     if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
       try {
@@ -157,6 +181,7 @@ export struct HomeScreen {
     this.connectedCount = this.store.connectedIds.length;
     this.botsBadge = this.store.botsNeedsYou;
     this.agentsBadge = this.store.agentsNeedsYou;
+    this.deviceSidebarOpen = this.store.deviceSidebarOpen;
   }
 
   private selectTab(index: number): void {
@@ -215,17 +240,36 @@ export struct HomeScreen {
     }
   }
 
-  private openActiveFilterSheet(): void {
+  private openFilterSheetForTab(tabIndex: number): void {
     this.closeFilterSheets();
-    if (this.activeTab === HOME_TAB_FEED) {
+    if (tabIndex === HOME_TAB_FEED) {
       this.showFeedFilterSheet = true;
-    } else if (this.activeTab === HOME_TAB_BOTS) {
+    } else if (tabIndex === HOME_TAB_BOTS) {
       this.showBotsFilterSheet = true;
-    } else if (this.activeTab === HOME_TAB_AGENTS) {
+    } else if (tabIndex === HOME_TAB_AGENTS) {
       this.showAgentsFilterSheet = true;
-    } else if (this.activeTab === HOME_TAB_WORKSPACES) {
+    } else if (tabIndex === HOME_TAB_WORKSPACES) {
       this.showWorkspacesFilterSheet = true;
     }
+  }
+
+  @Builder
+  private tabPageHeader(tabIndex: number) {
+    HomeTopBar({
+      store: this.store,
+      rev: this.rev,
+      breakpoint: this.breakpoint,
+      activeTab: tabIndex,
+      title: this.store.tabLabel(tabIndex),
+      hostCount: this.hostCount,
+      connectedCount: this.connectedCount,
+      showSidebarButton: this.store.isSidebarVisibleTab(tabIndex) &&
+        (this.navDepth === 0 || this.deviceSidebarOpen || this.breakpoint !== 'sm'),
+      sidebarActive: this.deviceSidebarOpen,
+      searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
+      onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
+      onToggleSidebar: () => this.store.toggleDeviceSidebar()
+    })
   }
 
   private tabBadgeCount(index: number): number {
@@ -381,86 +425,113 @@ export struct HomeScreen {
 
   build() {
     Column() {
-      HomeTopBar({
-        store: this.store,
-        rev: this.rev,
-        breakpoint: this.breakpoint,
-        activeTab: this.activeTab,
-        title: this.store.tabLabel(this.activeTab),
-        hostCount: this.hostCount,
-        connectedCount: this.connectedCount,
-        reserveSidebarSpace: this.navDepth === 0 || this.breakpoint === 'lg',
-        searchTrigger: this.searchTrigger,
-        onOpenFilter: () => this.openActiveFilterSheet()
-      })
-
       Stack({ alignContent: this.isLeftHanded() ? Alignment.BottomStart : Alignment.BottomEnd }) {
         HdsTabs({ controller: this.tabsController, index: this.activeTab, barPosition: BarPosition.End }) {
           TabContent() {
-            FeedTabView({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              inSplitPane: this.isInSplitPane()
-            })
+            Column() {
+              this.tabPageHeader(HOME_TAB_FEED)
+              FeedTabView({
+                store: this.store,
+                rev: this.rev,
+                breakpoint: this.breakpoint,
+                inSplitPane: this.isInSplitPane()
+              })
+                .layoutWeight(1)
+                .width('100%')
+            }
+            .width('100%')
+            .height('100%')
           }
           .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_FEED]))
 
           TabContent() {
-            BotsTabView({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              onOpenSession: () => this.onOpenSession()
-            })
+            Column() {
+              this.tabPageHeader(HOME_TAB_BOTS)
+              BotsTabView({
+                store: this.store,
+                rev: this.rev,
+                breakpoint: this.breakpoint,
+                onOpenSession: () => this.onOpenSession()
+              })
+                .layoutWeight(1)
+                .width('100%')
+            }
+            .width('100%')
+            .height('100%')
           }
           .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_BOTS]))
 
           TabContent() {
-            AgentsTabView({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              onOpenSession: () => this.onOpenSession()
-            })
+            Column() {
+              this.tabPageHeader(HOME_TAB_AGENTS)
+              AgentsTabView({
+                store: this.store,
+                rev: this.rev,
+                breakpoint: this.breakpoint,
+                onOpenSession: () => this.onOpenSession()
+              })
+                .layoutWeight(1)
+                .width('100%')
+            }
+            .width('100%')
+            .height('100%')
           }
           .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_AGENTS]))
 
           TabContent() {
-            WorkspacesTabView({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              inSplitPane: this.isInSplitPane(),
-              onOpenNewWorkspace: () => {
-                this.createTargetHostId = this.resolveCreateTargetHostId();
-                this.showNewWorkspaceSheet = true;
-              }
-            })
+            Column() {
+              this.tabPageHeader(HOME_TAB_WORKSPACES)
+              WorkspacesTabView({
+                store: this.store,
+                rev: this.rev,
+                breakpoint: this.breakpoint,
+                inSplitPane: this.isInSplitPane(),
+                onOpenNewWorkspace: () => {
+                  this.createTargetHostId = this.resolveCreateTargetHostId();
+                  this.showNewWorkspaceSheet = true;
+                }
+              })
+                .layoutWeight(1)
+                .width('100%')
+            }
+            .width('100%')
+            .height('100%')
           }
           .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_WORKSPACES]))
 
           TabContent() {
-            MeTabView({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              onOpenPairSheet: () => {
-                this.store.openPairingSheet();
-              }
-            })
+            Column() {
+              this.tabPageHeader(HOME_TAB_ME)
+              MeTabView({
+                store: this.store,
+                rev: this.rev,
+                breakpoint: this.breakpoint,
+                onOpenPairSheet: () => {
+                  this.store.openPairingSheet();
+                }
+              })
+                .layoutWeight(1)
+                .width('100%')
+            }
+            .width('100%')
+            .height('100%')
           }
           .tabBar(this.tabBarItem(HOME_TABS[HOME_TAB_ME]))
         }
         .vertical(false)
+        .scrollable(false)
+        .animationDuration(0)
         .barOverlap(true)
         .barPosition(BarPosition.End)
         .divider({ mode: DividerMode.NONE, style: { strokeWidth: 0, color: Color.Transparent } })
-        .attributeModifier(new HomeTabsFloatingModifier(
-          this.localWidthVp > 0 && this.localWidthVp < 420,
-          Math.max(8, this.navIndicatorHeightVp),
-          this.breakpoint === 'sm'
-        ))
+        .attributeModifier(this.tabsModifier)
+        .onAppear(() => {
+          try {
+            this.tabsController.preloadItems([HOME_TAB_BOTS, HOME_TAB_AGENTS, HOME_TAB_WORKSPACES, HOME_TAB_ME]);
+          } catch {
+            // Ignore on SDKs/environments where preloadItems is unavailable
+          }
+        })
         .onChange((index: number) => {
           if (index >= 0 && index < HOME_TABS.length) {
             if (index !== this.activeTab) {
@@ -473,7 +544,7 @@ export struct HomeScreen {
         .width('100%')
         .height('100%')
         .backgroundColor($r('app.color.orca_grouped'))
-        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
         .bindSheet(
           $$this.showFeedFilterSheet,
           this.feedFilterSheetBuilder(),
@@ -492,6 +563,10 @@ export struct HomeScreen {
           .height(56)
           .margin(this.fabMargin())
           .animation({ curve: OrcaMotion.SPRING_BOUNCY })
+          .transition(
+            TransitionEffect.OPACITY.animation({ duration: 140, curve: Curve.EaseOut })
+              .combine(TransitionEffect.scale({ x: 0.88, y: 0.88 }).animation({ duration: 140, curve: Curve.EaseOut }))
+          )
           .stateEffect(false)
           .backgroundColor($r('app.color.orca_button_primary_bg'))
           .stateStyles({
@@ -564,6 +639,7 @@ export struct HomeScreen {
       const nextWidth = Number(area.width);
       if (nextWidth > 0 && nextWidth !== this.localWidthVp) {
         this.localWidthVp = nextWidth;
+        this.updateTabsModifier();
       }
     })
     .keyboardShortcut('1', [ModifierKey.CTRL], () => {

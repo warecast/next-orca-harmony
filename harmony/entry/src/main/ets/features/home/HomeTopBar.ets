@@ -18,9 +18,11 @@ export struct HomeTopBar {
   @Prop title: string = '';
   @Prop hostCount: number = 0;
   @Prop connectedCount: number = 0;
-  @Prop reserveSidebarSpace: boolean = true;
+  @Prop showSidebarButton: boolean = false;
+  @Prop sidebarActive: boolean = false;
   @Prop searchTrigger: number = 0;
   onOpenFilter: () => void = () => {};
+  onToggleSidebar: () => void = () => {};
 
   @State private searchQuery: string = '';
   @State private filterCount: number = 0;
@@ -70,17 +72,21 @@ export struct HomeTopBar {
       showSearch: this.supportsSearchAndFilter(),
       showFilter: this.supportsSearchAndFilter(),
       filterCount: this.filterCount,
-      leftPaddingExtra: (this.reserveSidebarSpace && this.store.isSidebarVisibleTab(this.activeTab)) ? 48 : 0,
+      leftPaddingExtra: 0,
+      showSidebarButton: this.showSidebarButton,
+      sidebarActive: this.sidebarActive,
+      sidebarA11yLabel: t('home.harmony.toggleSidebar'),
       includeStatusBarInset: true,
       backgroundColorToken: $r('app.color.orca_grouped'),
-      searchInputIdPrefix: 'orca_home_top_search',
+      searchInputIdPrefix: `orca_home_top_search_${this.activeTab}`,
       searchTrigger: this.searchTrigger,
       resetTrigger: this.resetTrigger,
       onSearchChange: (q: string) => {
         this.searchQuery = q;
         this.store.setSearchQueryForTab(this.activeTab, q);
       },
-      onOpenFilter: () => this.onOpenFilter()
+      onOpenFilter: () => this.onOpenFilter(),
+      onToggleSidebar: () => this.onToggleSidebar()
     })
   }
 }

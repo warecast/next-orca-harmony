@@ -10,11 +10,10 @@ import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
 import {
   OrcaGroupedCard,
-  OrcaIconButton,
   OrcaPrimaryButton,
   OrcaSecondaryButton
 } from '../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../ui/OrcaTheme';
 import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { relativePathInsideRoot } from '../mobile/orca-mobile';
@@ -62,7 +61,6 @@ struct Index {
   @State private showOnboarding: boolean = false;
   @State private activeTab: number = 0;
   @State private deviceSidebarOpen: boolean = false;
-  @State private sidebarBounceTrigger: number = 0;
   @State private navDepth: number = 0;
   @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
   @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
@@ -841,24 +839,6 @@ struct Index {
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
           .width('100%')
           .height('100%')
-
-          if (this.store.isSidebarVisibleTab(this.activeTab) &&
-            (this.navDepth === 0 || this.deviceSidebarOpen || this.breakpoint === 'lg')) {
-            OrcaIconButton({
-              symbol: this.deviceSidebarOpen ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
-              iconSize: OrcaIconSize.XL,
-              buttonSize: OrcaTouch.ICON_BUTTON,
-              active: this.deviceSidebarOpen,
-              glass: true,
-              bounceTrigger: this.sidebarBounceTrigger,
-              a11yLabel: t('home.harmony.toggleSidebar'),
-              onTap: () => {
-                this.sidebarBounceTrigger++;
-                this.store.toggleDeviceSidebar();
-              }
-            })
-              .margin({ top: this.statusBarHeightVp + 6, left: 14 + this.cutoutLeftVp })
-          }
         }
         .width('100%')
         .height('100%')

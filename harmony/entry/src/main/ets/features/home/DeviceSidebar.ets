@@ -177,7 +177,7 @@ export struct DeviceSidebar {
         })
       }
       .width('100%')
-      .padding({ left: 64, right: OrcaSpacing.MD, top: this.statusBarHeightVp + OrcaSpacing.SM, bottom: 10 })
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: this.statusBarHeightVp + OrcaSpacing.SM, bottom: 10 })
       .alignItems(VerticalAlign.Center)
 
       // "Show All Devices" row

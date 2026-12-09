@@ -411,6 +411,9 @@ export struct OrcaSearchHeader {
   @Prop inlineWidthThreshold: number = 460;
   @Prop inlineSearchWidth: number = 196;
   @Prop leftPaddingExtra: number = 0;
+  @Prop showSidebarButton: boolean = false;
+  @Prop sidebarActive: boolean = false;
+  @Prop sidebarA11yLabel: string = '';
   @Prop includeStatusBarInset: boolean = false;
   @Prop backgroundColorToken: ResourceColor = Color.Transparent;
   @Prop searchInputIdPrefix: string = 'orca_search_header';
@@ -420,6 +423,7 @@ export struct OrcaSearchHeader {
   onSearchChange: (query: string) => void = () => {};
   onSearchSubmit: (query: string) => void = () => {};
   onOpenFilter: () => void = () => {};
+  onToggleSidebar: () => void = () => {};
   onSearchExpandedChange: (expanded: boolean) => void = () => {};
 
   private readonly searchController: SearchController = new SearchController();
@@ -427,6 +431,7 @@ export struct OrcaSearchHeader {
   @State private searchExpanded: boolean = false;
   @State private searchBounce: number = 0;
   @State private filterBounce: number = 0;
+  @State private sidebarBounce: number = 0;
   @State private barWidthVp: number = 0;
   @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
   @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
@@ -530,7 +535,23 @@ export struct OrcaSearchHeader {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: this.showSidebarButton ? OrcaSpacing.SM : OrcaSpacing.XSM }) {
+        if (this.showSidebarButton) {
+          OrcaIconButton({
+            symbol: this.sidebarActive ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
+            iconSize: OrcaIconSize.XL,
+            buttonSize: OrcaTouch.ICON_BUTTON,
+            active: this.sidebarActive,
+            glass: true,
+            bounceTrigger: this.sidebarBounce,
+            a11yLabel: this.sidebarA11yLabel || t('home.harmony.toggleSidebar'),
+            onTap: () => {
+              this.sidebarBounce++;
+              this.onToggleSidebar();
+            }
+          })
+        }
+
         if (this.title) {
           Text(this.title)
             .fontSize(OrcaTypography.PAGE_TITLE)
@@ -624,7 +645,9 @@ export struct OrcaSearchHeader {
       .width('100%')
       .height(this.title ? 56 : undefined)
       .padding({
-        left: (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG) + this.cutoutLeftVp,
+        left: (this.showSidebarButton
+          ? OrcaSpacing.MD
+          : (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG)) + this.cutoutLeftVp,
         right: (this.title ? OrcaSpacing.MD : OrcaSpacing.LG) + this.cutoutRightVp,
         bottom: this.title ? 0 : OrcaSpacing.SM
       })
