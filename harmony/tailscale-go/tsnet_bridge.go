@@ -95,7 +95,10 @@ type tsnetBridge struct {
 	selfDNSName  string
 	tailnetName  string
 	hostname     string
-	lastError    string
+	lastError     string
+	networkKnown  bool
+	networkOnline bool
+	networkBearer string
 
 	proxyMu       sync.Mutex
 	proxyApplied  bool
@@ -107,8 +110,9 @@ type tsnetBridge struct {
 }
 
 var bridge = &tsnetBridge{
-	tunnels: newTunnelManager(),
-	state:   "stopped",
+	tunnels:       newTunnelManager(),
+	state:         "stopped",
+	networkOnline: true,
 }
 
 func init() {
@@ -599,7 +603,30 @@ func (b *tsnetBridge) status() statusSnapshot {
 	return snap
 }
 
-func (b *tsnetBridge) triggerNetworkRecheck(online bool) {
+func (b *tsnetBridge) recordNetworkUpdate(online bool, bearer string) {
+	b.mu.Lock()
+	b.networkKnown = true
+	b.networkOnline = online
+	b.networkBearer = strings.TrimSpace(bearer)
+	b.mu.Unlock()
+}
+
+func (b *tsnetBridge) shouldRebindOnForeground() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.networkKnown && !b.networkOnline {
+		b.networkOnline = true
+		return true
+	}
+	return b.state != "running"
+}
+
+func (b *tsnetBridge) onForegroundResume() {
+	rebind := b.shouldRebindOnForeground()
+	b.triggerNetworkRecheck(true, rebind)
+}
+
+func (b *tsnetBridge) triggerNetworkRecheck(online bool, forceRebind bool) {
 	b.mu.Lock()
 	srv := b.server
 	lc := b.localClient
@@ -611,11 +638,15 @@ func (b *tsnetBridge) triggerNetworkRecheck(online bool) {
 		if srv != nil {
 			if sys := srv.Sys(); sys != nil {
 				if nm, ok := sys.NetMon.GetOK(); ok && nm != nil {
-					nm.InjectEvent()
+					if forceRebind || !online {
+						nm.InjectEvent()
+					} else {
+						nm.Poll()
+					}
 				}
 				if ms, ok := sys.MagicSock.GetOK(); ok && ms != nil {
 					ms.SetNetworkUp(online)
-					if online {
+					if online && forceRebind {
 						ms.Rebind()
 					}
 				}
@@ -626,7 +657,9 @@ func (b *tsnetBridge) triggerNetworkRecheck(online bool) {
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		_, _ = lc.CurrentDERPMap(ctx)
+		if forceRebind {
+			_, _ = lc.CurrentDERPMap(ctx)
+		}
 		_, _ = lc.StatusWithoutPeers(ctx)
 	}()
 }
@@ -734,7 +767,8 @@ func orca_tsnet_update_network(networkJSON *C.char) *C.char {
 		setOHOSDNSServers(payload.DNSServers)
 	}
 	bridge.applyProxyEnv(payload.HTTPProxy, payload.NoProxy)
-	bridge.triggerNetworkRecheck(payload.Online)
+	bridge.recordNetworkUpdate(payload.Online, payload.Bearer)
+	bridge.triggerNetworkRecheck(payload.Online, payload.Online)
 	return marshalCString(bridgeResponse{OK: true})
 }
 
@@ -743,7 +777,7 @@ func orca_tsnet_set_foreground(foreground C.int) *C.char {
 	if foreground == 0 {
 		bridge.tunnels.pruneIdle(30 * time.Second)
 	} else {
-		bridge.triggerNetworkRecheck(true)
+		bridge.onForegroundResume()
 	}
 	return marshalCString(bridgeResponse{OK: true})
 }

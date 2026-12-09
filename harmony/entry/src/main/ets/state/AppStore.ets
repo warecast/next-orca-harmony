@@ -227,9 +227,10 @@ export class AppStore {
   @Trace chatRev: number = 0;
   @Trace hostRev: number = 0;
 
-  // Global feedback (UI layer observes bannerMessage / toastSequence / onToastMessage)
+  // Global feedback (UI layer observes bannerMessage / bannerSeq / toastSequence / onToastMessage)
   @Trace bannerMessage: string = '';
-  @Trace bannerIsError: boolean = true;
+  @Trace bannerIsError: boolean = false;
+  @Trace bannerSeq: number = 0;
   @Trace toastMessage: string = '';
   @Trace toastSequence: number = 0;
 
@@ -467,6 +468,7 @@ export class AppStore {
     this.service?.notifications.setDemoModeSuppressed(enabled);
     if (enabled) {
       this.bannerMessage = '';
+      this.bannerIsError = false;
       this.toastMessage = '';
       this.feedStore.endUserLiveView();
     }
@@ -1350,27 +1352,27 @@ export class AppStore {
     this.notifyImmediate('all');
   }
 
-  setBanner(message: string, isError: boolean = true): void {
-    if (this.settingsState.demoModeEnabled) {
-      if (this.bannerMessage) {
-        this.bannerMessage = '';
-        this.notifyImmediate('all');
-      }
+  setBanner(message: string, isError: boolean = false): void {
+    if (this.settingsState.demoModeEnabled || !message) {
+      this.clearBanner();
+      return;
+    }
+    if (this.bannerMessage === message && this.bannerIsError === isError) {
       return;
     }
     this.bannerMessage = message;
     this.bannerIsError = isError;
-    if (message) {
-      this.toastMessage = message;
-      this.toastSequence++;
-      this.onToastMessage?.(message);
-    }
+    this.bannerSeq += 1;
     this.notifyImmediate('all');
   }
 
-  clearBanner(): void {
-    if (this.bannerMessage) {
+  clearBanner(expectedSeq?: number): void {
+    if (expectedSeq !== undefined && expectedSeq !== this.bannerSeq) {
+      return;
+    }
+    if (this.bannerMessage || this.bannerIsError) {
       this.bannerMessage = '';
+      this.bannerIsError = false;
       this.notifyImmediate('all');
     }
   }
@@ -1612,6 +1614,7 @@ export class AppStore {
         this.catalogStore.setCurrentHostConnectionState(state);
         if (state === 'connected') {
           this.bannerMessage = '';
+          this.bannerIsError = false;
         }
       }
       this.scheduleLiveSync();
@@ -1702,7 +1705,7 @@ export class AppStore {
       void this.openNotificationRoute(pendingRoute);
     } else {
       for (const host of this.hosts) {
-        void this.service.openHost(host).catch(() => {});
+        void this.service.openHost(host, false, true).catch(() => {});
       }
     }
     this.scheduleLiveSync();
@@ -1935,6 +1938,7 @@ export class AppStore {
     }
     this.activeTab = safeIdx;
     this.bannerMessage = '';
+    this.bannerIsError = false;
     if (!this.isSidebarVisibleTab(safeIdx) && this.catalogStore.deviceSidebarOpen) {
       this.catalogStore.deviceSidebarOpen = false;
       void this.kits?.settings.patch({ deviceSidebarOpen: false });

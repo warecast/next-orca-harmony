@@ -34,10 +34,17 @@ import type { AgentSessionHistoryPage } from '../../src/shared/agent-session/age
 import { resolveMobileTerminalTabSmartKeys } from '../../mobile/src/session/tabs/mobile-terminal-tab-agent'
 import { WorkerApprovalsFrame } from '../../src/shared/orchestration/orchestration-crew'
 import {
+  AGENT_SESSION_TURN_ITEM_CAPABILITY,
   STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
   CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY
 } from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
-import { STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY } from '../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import {
+  PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_HOLD_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY
+} from '../../src/shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
+import { AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY } from '../../src/shared/agent-session/requests/agent-session-current-requests-capability'
+import { AGENT_SESSION_OPTIONAL_MODEL_CLIENT_CAPABILITY } from '../../src/shared/agent-session/options/protocol/agent-session-optional-model-capability'
 
 export const terminalKeys = TERMINAL_ACCESSORY_KEY_DEFINITIONS
 export const chatAgents = MOBILE_AGENT_CATALOG
@@ -276,7 +283,12 @@ export function workerFrame(raw: unknown) {
 export const chatCapabilities = [
   STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
   CLAUDE_STRUCTURED_AGENT_SESSION_RUNTIME_CAPABILITY,
-  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY
+  STRUCTURED_AGENT_SESSION_REGISTERED_AGENTS_RUNTIME_CAPABILITY,
+  STRUCTURED_AGENT_SESSION_HOLD_RUNTIME_CAPABILITY,
+  AGENT_SESSION_CURRENT_REQUESTS_CLIENT_CAPABILITY,
+  AGENT_SESSION_TURN_ITEM_CAPABILITY,
+  PI_STRUCTURED_DIALOGS_RUNTIME_CAPABILITY,
+  AGENT_SESSION_OPTIONAL_MODEL_CLIENT_CAPABILITY
 ]
 export {
   buildMobileQuickCommandLaunch,

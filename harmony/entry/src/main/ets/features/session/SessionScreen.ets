@@ -183,6 +183,8 @@ export struct SessionScreen {
         void this.store.kits?.keepAwake.setKeepScreenOn(false);
       }
     }
+    this.store.stopChat();
+    this.store.clearBanner();
   }
 
   private transportClient(hostId: string): DirectTransport | null {

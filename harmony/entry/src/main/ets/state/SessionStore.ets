@@ -33,7 +33,7 @@ import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
 import { AgentSessionCreateRequest, SystemKitsFacade } from '../platform/contracts';
 import { BotSettingsPatch } from '../application/home-catalog';
-import { readResult } from '../protocol/reply-readers';
+import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
 import { BotDetailStore } from './BotDetailStore';
 import { CatalogStore } from './CatalogStore';
@@ -94,6 +94,8 @@ export class SessionStore {
   private chatTimer: number = -1;
   private chatController: MobileChatSubscriptionController | null = null;
   private chatPollingFallback: boolean = false;
+  private lastChatError: string = '';
+  private chatPollFailures: number = 0;
   private workerStream: string = '';
   private workerHost: string = '';
   private sessionOpenToken: number = 0;
@@ -1269,12 +1271,21 @@ export class SessionStore {
             return;
           }
           if (snap.status === 'error' && snap.error) {
-            if (!snap.items.length) {
+            if (!snap.items.length && snap.error !== this.lastChatError) {
+              this.lastChatError = snap.error;
+              hilog.warn(
+                0x0001,
+                'OrcaChat',
+                'structured chat error session=%{public}s msg=%{public}s',
+                session.providerId,
+                snap.error
+              );
               this.bridge.setBanner(snap.error, true);
               this.bridge.notify();
             }
             return;
           }
+          this.lastChatError = '';
           const page = projectChatPageFromEntries(
             true,
             snap.items as Object[],
@@ -1317,10 +1328,21 @@ export class SessionStore {
             return;
           }
           if (snap.status === 'error' && snap.error) {
-            this.bridge.setBanner(snap.error, true);
-            this.bridge.notify();
+            if (snap.error !== this.lastChatError) {
+              this.lastChatError = snap.error;
+              hilog.warn(
+                0x0001,
+                'OrcaChat',
+                'native chat error session=%{public}s msg=%{public}s',
+                session.providerId,
+                snap.error
+              );
+              this.bridge.setBanner(snap.error, true);
+              this.bridge.notify();
+            }
             return;
           }
+          this.lastChatError = '';
           const page = projectChatPageFromEntries(false, snap.messages as Object[], -1, session, [], []);
           this.chat = this.mergePendingUserRows(session.providerId, page.rows);
           this.chatFence = -1;
@@ -1365,6 +1387,8 @@ export class SessionStore {
       this.chatController = null;
     }
     this.chatPollingFallback = false;
+    this.lastChatError = '';
+    this.chatPollFailures = 0;
     this.chatHasOlder = false;
     this.chatLoadingEarlier = false;
     this.chatFence = -1;
@@ -1376,6 +1400,21 @@ export class SessionStore {
     this.bridge.notifyImmediate('chat');
   }
 
+  private isPermanentChatPollError(error: Object): boolean {
+    if (!(error instanceof RpcRefusal)) {
+      return false;
+    }
+    const code = error.code;
+    return code === 'method_not_found' ||
+      code === 'method_not_supported' ||
+      code === 'structured_agent_session_unsupported' ||
+      code === 'agent_session_identity_required' ||
+      code === 'agent_session_journal_unreadable' ||
+      code === 'invalid_argument' ||
+      code === 'unauthorized' ||
+      code === 'forbidden';
+  }
+
   private async refreshChat(revision: number): Promise<void> {
     if (this.chatRevision !== revision || !this.catalogStore.currentHost || !this.currentSession || !this.service) {
       return;
@@ -1385,6 +1424,8 @@ export class SessionStore {
       if (revision !== this.chatRevision) {
         return;
       }
+      this.chatPollFailures = 0;
+      this.lastChatError = '';
       if (!page.rows.length && !this.chat.length && this.currentSession.terminal) {
         this.stopChat();
         return;
@@ -1405,12 +1446,29 @@ export class SessionStore {
         if (this.currentSession?.terminal) {
           this.stopChat();
         } else {
-          this.bridge.setBanner((error as Error).message, true);
+          this.chatPollFailures++;
+          const errMsg = (error as Error).message || '';
+          const permanent = this.isPermanentChatPollError(error as Object);
+          hilog.warn(
+            0x0001,
+            'OrcaChat',
+            'refreshChat failed session=%{public}s attempt=%{public}d permanent=%{public}s msg=%{public}s',
+            this.currentSession?.providerId ?? '',
+            this.chatPollFailures,
+            String(permanent),
+            errMsg
+          );
+          if (errMsg && errMsg !== this.lastChatError) {
+            this.lastChatError = errMsg;
+            this.bridge.setBanner(errMsg, true);
+          }
           this.chatFence = -1;
           this.approvals = [];
           this.questions = [];
           this.bridge.notify();
-          this.chatTimer = setTimeout(() => void this.refreshChat(revision), 5000);
+          if (!permanent && this.chatPollFailures < 3) {
+            this.chatTimer = setTimeout(() => void this.refreshChat(revision), 5000 * this.chatPollFailures);
+          }
         }
       }
     }

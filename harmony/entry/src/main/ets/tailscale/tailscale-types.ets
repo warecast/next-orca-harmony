@@ -21,6 +21,8 @@ export interface TailscaleNetworkSnapshot {
 export interface TailscaleBridgeContract {
   getStatus(): TailscaleStatus;
   isReady(): boolean;
+  isEnabled(): boolean;
+  waitUntilReady(timeoutMs?: number): Promise<boolean>;
   onStatusChange(listener: (status: TailscaleStatus) => void): () => void;
   resolveDialEndpoint(targetEndpoint: string): Promise<TailscaleResolvedEndpoint | null>;
   notifyNetworkChanged(snapshot: TailscaleNetworkSnapshot): void;

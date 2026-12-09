@@ -209,9 +209,9 @@ export class HostConnectionService {
     return await this.dialService.pair(offer);
   }
 
-  async openHost(host: PairedHost, forceFresh: boolean = false): Promise<void> {
+  async openHost(host: PairedHost, forceFresh: boolean = false, silent: boolean = false): Promise<void> {
     this.removed.delete(host.id);
-    return this.dialService.openHost(host, forceFresh);
+    return this.dialService.openHost(host, forceFresh, silent);
   }
 
   async refresh(hostId: string): Promise<void> {
@@ -296,7 +296,7 @@ export class HostConnectionService {
       } else {
         this.dialService.clearReconnectTimer(host.id);
         this.dialService.resetReconnectAttempt(host.id);
-        void this.openHost(host).catch(() => {});
+        void this.openHost(host, false, true).catch(() => {});
       }
     }
   }
@@ -319,7 +319,7 @@ export class HostConnectionService {
       } else if (host.vpnEndpoint || (host.connectionPreference ?? 'auto') === 'tailscale') {
         this.dialService.clearReconnectTimer(host.id);
         this.dialService.resetReconnectAttempt(host.id);
-        void this.openHost(host).catch(() => {});
+        void this.openHost(host, false, true).catch(() => {});
       }
     }
   }
@@ -353,9 +353,12 @@ export class HostConnectionService {
       const logical = this.clients.get(host.id);
       if (logical && logical.isAuthenticated()) {
         const activePath = this.activePaths.get(host.id);
-        // Use missedLimit = 2 for Tailscale & Relay foreground probes; 1 for LAN.
+        // Use missedLimit = 2 and a wider timeout for Tailscale foreground probes; skip if traffic just arrived.
         const missedLimit = activePath === 'lan' ? 1 : 2;
-        logical.probeLivenessNow(4000, missedLimit);
+        const probeTimeoutMs = activePath === 'tailscale' ? 6000 : 4000;
+        if (activePath !== 'tailscale' || Date.now() - logical.lastInboundAt >= 3000) {
+          logical.probeLivenessNow(probeTimeoutMs, missedLimit);
+        }
 
         const pref = host.connectionPreference ?? 'auto';
         if (activePath === 'relay') {
@@ -368,7 +371,7 @@ export class HostConnectionService {
       } else {
         this.dialService.clearReconnectTimer(host.id);
         this.dialService.resetReconnectAttempt(host.id);
-        void this.openHost(host).catch(() => {});
+        void this.openHost(host, false, true).catch(() => {});
       }
     }
   }

@@ -52,9 +52,9 @@ struct Index {
   private readonly store: AppStore = new AppStore();
   private readonly nav: AppNavigator = new AppNavigator();
   private unsubscribeStore: (() => void) | null = null;
-  private lastBannerText: string = '';
-  private lastBannerIsError: boolean = true;
-  private lastBannerAt: number = 0;
+  private lastShownBannerSeq: number = 0;
+  private bannerShowing: boolean = false;
+  private bannerAutoClearTimer: number = -1;
   private lastToastSequence: number = 0;
   private lastActiveTab: number = 0;
 
@@ -125,33 +125,60 @@ struct Index {
       const tabChanged = this.store.activeTab !== this.lastActiveTab;
       if (tabChanged) {
         this.lastActiveTab = this.store.activeTab;
-        this.lastBannerText = '';
-        this.lastBannerAt = 0;
-        try {
-          dismissHarmonySnackBar(this.getUIContext());
-        } catch {
-          // Ignore if UI context is not attached yet
+        this.clearBannerAutoClearTimer();
+        if (this.bannerShowing) {
+          this.bannerShowing = false;
+          try {
+            dismissHarmonySnackBar(this.getUIContext());
+          } catch {
+            // Ignore if UI context is not attached yet
+          }
         }
       }
       this.activeTab = this.store.activeTab;
       this.deviceSidebarOpen = this.store.deviceSidebarOpen;
       const msg = this.store.demoModeEnabled ? '' : this.store.bannerMessage;
       const err = this.store.bannerIsError;
-      const now = Date.now();
-      const shouldShow = msg.length > 0 &&
-        (msg !== this.lastBannerText || err !== this.lastBannerIsError || now - this.lastBannerAt > 3500);
-      const shouldDismiss = !tabChanged && msg.length === 0 && this.lastBannerText.length > 0;
-      if (shouldShow || shouldDismiss) {
-        this.lastBannerText = msg;
-        this.lastBannerIsError = err;
-        this.lastBannerAt = now;
-        try {
-          const uiCtx = this.getUIContext();
-          if (shouldShow) {
-            showHarmonySnackBar(uiCtx, msg, err);
-          } else {
-            dismissHarmonySnackBar(uiCtx);
+      const seq = this.store.bannerSeq;
+      const shouldShow = msg.length > 0 && seq !== this.lastShownBannerSeq;
+      const shouldDismiss = !tabChanged && msg.length === 0 && this.bannerShowing;
+      if (shouldShow) {
+        this.lastShownBannerSeq = seq;
+        this.bannerShowing = true;
+        this.clearBannerAutoClearTimer();
+        const shownSeq = seq;
+        const clearDelayMs = err ? 5200 : 3200;
+        this.bannerAutoClearTimer = setTimeout(() => {
+          this.bannerAutoClearTimer = -1;
+          if (this.lastShownBannerSeq === shownSeq) {
+            this.bannerShowing = false;
           }
+          this.store.clearBanner(shownSeq);
+        }, clearDelayMs);
+        try {
+          showHarmonySnackBar(
+            this.getUIContext(),
+            msg,
+            err,
+            undefined,
+            undefined,
+            undefined,
+            () => {
+              this.clearBannerAutoClearTimer();
+              if (this.lastShownBannerSeq === shownSeq) {
+                this.bannerShowing = false;
+              }
+              this.store.clearBanner(shownSeq);
+            }
+          );
+        } catch {
+          // Ignore if UI context is not attached yet
+        }
+      } else if (shouldDismiss) {
+        this.bannerShowing = false;
+        this.clearBannerAutoClearTimer();
+        try {
+          dismissHarmonySnackBar(this.getUIContext());
         } catch {
           // Ignore if UI context is not attached yet
         }
@@ -285,7 +312,15 @@ struct Index {
     this.nav.clearToHome(false);
   }
 
+  private clearBannerAutoClearTimer(): void {
+    if (this.bannerAutoClearTimer !== -1) {
+      clearTimeout(this.bannerAutoClearTimer);
+      this.bannerAutoClearTimer = -1;
+    }
+  }
+
   aboutToDisappear(): void {
+    this.clearBannerAutoClearTimer();
     this.store.onToastMessage = null;
     this.store.onRouteCommand = null;
     if (this.unsubscribeStore) {

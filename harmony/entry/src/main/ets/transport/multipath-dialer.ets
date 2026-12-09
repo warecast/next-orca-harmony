@@ -206,8 +206,9 @@ export class MultipathDialer {
 
     const ordered: DialCandidate[] = [];
     if (preferOffLan) {
-      const tsReady = getTailscaleBridge().isReady();
-      if (tailscaleCandidate && (tsReady || lastGood === 'tailscale' || !relayCandidate)) {
+      const tsBridge = getTailscaleBridge();
+      const tsReadyOrStarting = tsBridge.isReady() || tsBridge.getStatus() === 'starting' || tsBridge.isEnabled();
+      if (tailscaleCandidate && (tsReadyOrStarting || lastGood === 'tailscale' || !relayCandidate)) {
         ordered.push(tailscaleCandidate);
         if (relayCandidate) {
           ordered.push(relayCandidate);
@@ -770,6 +771,8 @@ function isHardUnreachableError(error: Error): boolean {
   return msg.includes('ECONNREFUSED') || msg.includes('ENETUNREACH') ||
     msg.includes('EHOSTUNREACH') || msg.includes('ECONNRESET') ||
     msg.includes('connect-rejected') || msg.includes('2300007') ||
+    msg.includes('(200)') ||
+    msg.includes(t('transport.connection.wsConnectFailed', { 'code': 200 })) ||
     msg.includes(t('transport.connection.wsCreateFailed')) ||
     msg.includes('Unable to create WebSocket connection');
 }

@@ -6,6 +6,18 @@ import {
 } from '../transport/tailscale-bridge';
 import { NetworkSnapshot } from '../transport/transport-types';
 import { embeddedTailscaleService, EmbeddedTailscaleService } from './embedded-tailscale-service';
+import { tailscaleStatusLabel } from './tailscale-types';
+
+const TAILSCALE_READY_WAIT_MS = 6000;
+
+export class TailscaleNotReadyError extends Error {
+  readonly status: TailscaleStatus;
+
+  constructor(status: TailscaleStatus, detail?: string) {
+    super(detail ? `Tailscale: ${detail}` : `Tailscale: ${tailscaleStatusLabel(status)}`);
+    this.status = status;
+  }
+}
 
 interface ParsedEndpoint {
   scheme: string;
@@ -90,16 +102,35 @@ export class EmbeddedTailscaleBridge implements TailscaleBridge {
     return this.service.isReady();
   }
 
+  isEnabled(): boolean {
+    return this.service.isEnabled();
+  }
+
+  waitUntilReady(timeoutMs: number = TAILSCALE_READY_WAIT_MS): Promise<boolean> {
+    return this.service.waitUntilReady(timeoutMs);
+  }
+
   onStatusChange(listener: (status: TailscaleStatus) => void): () => void {
     return this.service.onStatusChange(listener);
   }
 
   async resolveDialEndpoint(targetEndpoint: string): Promise<TailscaleResolvedEndpoint | null> {
-    if (!this.service.isReady()) {
-      return null;
-    }
     if (!isTailscaleEndpoint(targetEndpoint)) {
       return null;
+    }
+
+    if (!this.service.isReady()) {
+      if (this.service.shouldUseEmbeddedTunnel()) {
+        await this.service.waitUntilReady(TAILSCALE_READY_WAIT_MS);
+      }
+      if (!this.service.isReady()) {
+        const status = this.service.getStatus();
+        // Do not silently fall back to raw 100.x.y.z when embedded Tailscale is enabled or in a non-ready state.
+        if (this.service.isEnabled() || status === 'starting' || status === 'needs-login' || status === 'error') {
+          throw new TailscaleNotReadyError(status);
+        }
+        return null;
+      }
     }
 
     const parsed = parseTargetEndpoint(targetEndpoint);
@@ -109,7 +140,7 @@ export class EmbeddedTailscaleBridge implements TailscaleBridge {
 
     const tunnel = await this.service.openTunnel(parsed.hostPort);
     if (!tunnel) {
-      return null;
+      throw new TailscaleNotReadyError(this.service.getStatus());
     }
 
     const tunnelId = tunnel.tunnelId;

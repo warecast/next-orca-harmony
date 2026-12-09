@@ -264,7 +264,7 @@ export class HostDialService {
     }
   }
 
-  async openHost(host: PairedHost, forceFresh: boolean = false): Promise<void> {
+  async openHost(host: PairedHost, forceFresh: boolean = false, silent: boolean = false): Promise<void> {
     if (!forceFresh) {
       const existingLogical = this.deps.clients.get(host.id);
       if (existingLogical && existingLogical.isAuthenticated()) {
@@ -280,7 +280,7 @@ export class HostDialService {
 
     const generation = ++this.openingGenCounter;
     const cancel = new DialCancelToken();
-    const promise = this.connectHostWithSlot(host, generation, cancel, forceFresh);
+    const promise = this.connectHostWithSlot(host, generation, cancel, forceFresh, silent);
     const slot: OpeningSlot = { generation, cancel, promise };
     this.opening.set(host.id, slot);
     try {
@@ -332,7 +332,7 @@ export class HostDialService {
       if (!latestHost || !this.deps.isAlive(hostId) || this.deps.pathHealth.isAuthBlocked(hostId)) {
         return;
       }
-      void this.openHost(latestHost, false).catch(() => {});
+      void this.openHost(latestHost, false, true).catch(() => {});
     }, delay);
     this.reconnectTimers.set(hostId, timer);
   }
@@ -376,7 +376,8 @@ export class HostDialService {
     host: PairedHost,
     generation: number,
     cancel: DialCancelToken,
-    forceFresh: boolean
+    forceFresh: boolean,
+    silent: boolean
   ): Promise<void> {
     this.deps.pathHealth.clearAuthBlocked(host.id);
     this.clearReconnectTimer(host.id);
@@ -506,7 +507,9 @@ export class HostDialService {
         this.opening.delete(host.id);
       }
       this.deps.onStateChange(host.id, 'disconnected');
-      this.deps.onError(host.id, (error as Error).message);
+      if (!silent) {
+        this.deps.onError(host.id, (error as Error).message);
+      }
       this.scheduleReconnect(host.id);
       throw error as Error;
     }

@@ -242,7 +242,8 @@ export function showHarmonySnackBar(
   isError: boolean,
   actionLabel?: string,
   onAction?: () => void,
-  detailLabels?: SnackBarDetailLabels
+  detailLabels?: SnackBarDetailLabels,
+  onDismiss?: () => void
 ): void {
   if (!message.trim()) {
     dismissHarmonySnackBar(uiContext);
@@ -286,15 +287,18 @@ export function showHarmonySnackBar(
               );
             }
             dismissHarmonySnackBar(uiContext);
+            onDismiss?.();
           },
           onCloseButtonClick: () => {
             dismissHarmonySnackBar(uiContext);
+            onDismiss?.();
           }
         }
       : {
           operationType: SnackBarOperationType.CLOSE_BUTTON_ONLY,
           onCloseButtonClick: () => {
             dismissHarmonySnackBar(uiContext);
+            onDismiss?.();
           }
         };
     const styleOptions: SnackBarStyleOptions = {

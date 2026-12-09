@@ -12,7 +12,7 @@ import { concat } from '../security/byte-codec';
 import { PairingOffer } from '../security/pairing-codec';
 import { E2eeV2Codec } from '../security/e2ee-v2-codec';
 import { RpcRefusal, RpcResponse } from '../protocol/reply-readers';
-import { classifyDirectPath, ConnectionState, PhysicalTransport, StreamListener } from './transport-types';
+import { classifyDirectPath, ConnectionPath, ConnectionState, PhysicalTransport, StreamListener } from './transport-types';
 import { LivenessWatchdog } from './liveness-watchdog';
 import { appLifecycleBus } from './network-monitor';
 import { t } from '../i18n/harmony-i18n';
@@ -31,10 +31,24 @@ export class WebSocketCreateError extends Error {
   }
 }
 
-const CAPABILITY_ADVERT_TIMEOUT_MS = 3500;
+const CAPABILITY_ADVERT_TIMEOUT_MS = 8000;
+const CAPABILITY_ADVERT_RETRY_DELAY_MS = 600;
 const DEFAULT_RPC_TIMEOUT_MS = 30000;
 const STREAM_OPEN_TIMEOUT_MS = 15000;
 const DIRECT_ERROR_CLOSE_GRACE_MS = 250;
+
+function shouldBypassSystemProxy(endpoint: string, pathHint?: ConnectionPath): boolean {
+  if (pathHint === 'lan' || pathHint === 'tailscale') {
+    return true;
+  }
+  const lower = endpoint.trim().toLowerCase();
+  return lower.startsWith('ws://127.0.0.1') ||
+    lower.startsWith('wss://127.0.0.1') ||
+    lower.startsWith('ws://localhost') ||
+    lower.startsWith('wss://localhost') ||
+    lower.startsWith('ws://[::1]') ||
+    lower.startsWith('wss://[::1]');
+}
 
 interface AuthMessage {
   type: string;
@@ -84,6 +98,7 @@ interface ActiveStream {
 export class DirectTransport implements PhysicalTransport {
   protected socket: webSocket.WebSocket | null = null;
   protected codec: E2eeV2Codec | null = null;
+  private pendingCodecPromise: Promise<E2eeV2Codec> | null = null;
   private pending: Map<string, PendingRequest> = new Map();
   private streams: Map<string, ActiveStream> = new Map();
   private requestCounter: number = 0;
@@ -446,8 +461,17 @@ export class DirectTransport implements PhysicalTransport {
       this.failConnect(new Error(t('transport.connection.handshakeTimeout')));
       this.close();
     }, timeoutMs);
+    const codecPromise = E2eeV2Codec.create(offer.publicKeyB64);
+    codecPromise.catch(() => {});
+    this.pendingCodecPromise = codecPromise;
     try {
-      const accepted = await socket.connect(offer.endpoint);
+      const connectOptions: webSocket.WebSocketRequestOptions | undefined =
+        shouldBypassSystemProxy(offer.endpoint, effectivePath)
+          ? { proxy: 'no-proxy' }
+          : undefined;
+      const accepted = connectOptions
+        ? await socket.connect(offer.endpoint, connectOptions)
+        : await socket.connect(offer.endpoint);
       if (!accepted) {
         this.close();
         throw new WebSocketCreateError(t('transport.connection.wsCreateFailed'));
@@ -485,16 +509,60 @@ export class DirectTransport implements PhysicalTransport {
 
   protected async finishCapabilityAdvertisement(): Promise<void> {
     const capabilityParams: Record<string, Object> = { 'clientCapabilities': chatCapabilities };
-    try {
-      await this.requestWithTimeout('runtime.clientCapabilities.update', capabilityParams, CAPABILITY_ADVERT_TIMEOUT_MS);
-    } catch (error) {
-      if (error instanceof RpcRefusal) {
-        const fatal = error.code === 'disconnected' || error.code === 'closed' || error.code === 'send_failed';
-        if (!fatal) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const resp = await this.requestWithTimeout(
+          'runtime.clientCapabilities.update',
+          capabilityParams,
+          CAPABILITY_ADVERT_TIMEOUT_MS
+        );
+        if (resp.ok) {
+          return;
+        }
+        const code = resp.error?.code ?? 'unknown';
+        const msg = resp.error?.message ?? '';
+        hilog.warn(
+          0x0001,
+          'OrcaConn',
+          'clientCapabilities.update refused attempt=%{public}d code=%{public}s msg=%{public}s',
+          attempt + 1,
+          code,
+          msg
+        );
+        if (code === 'method_not_found' || code === 'method_not_supported') {
+          return;
+        }
+      } catch (error) {
+        const errCode = error instanceof RpcRefusal ? error.code : 'error';
+        const errMsg = (error as Error).message || 'unknown';
+        hilog.warn(
+          0x0001,
+          'OrcaConn',
+          'clientCapabilities.update failed attempt=%{public}d code=%{public}s msg=%{public}s',
+          attempt + 1,
+          errCode,
+          errMsg
+        );
+        if (error instanceof RpcRefusal) {
+          const fatal = error.code === 'disconnected' || error.code === 'closed' || error.code === 'send_failed';
+          if (fatal) {
+            throw error;
+          }
+          if (error.code === 'method_not_found' || error.code === 'method_not_supported') {
+            return;
+          }
+        } else {
+          throw error as Error;
+        }
+      }
+      if (attempt === 0 && this.authenticated && !this.closed) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, CAPABILITY_ADVERT_RETRY_DELAY_MS);
+        });
+        if (!this.authenticated || this.closed) {
           return;
         }
       }
-      throw error as Error;
     }
   }
 
@@ -689,6 +757,7 @@ export class DirectTransport implements PhysicalTransport {
     const socket = this.socket;
     this.socket = null;
     this.codec = null;
+    this.pendingCodecPromise = null;
     this.clearActiveStreams();
     this.clearTerminalStreams();
     if (socket) {
@@ -776,7 +845,9 @@ export class DirectTransport implements PhysicalTransport {
     }
     try {
       this.emitStateChange('handshaking');
-      const codec = await E2eeV2Codec.create(this.offer.publicKeyB64);
+      const pendingCodec = this.pendingCodecPromise;
+      this.pendingCodecPromise = null;
+      const codec = pendingCodec ? await pendingCodec : await E2eeV2Codec.create(this.offer.publicKeyB64);
       if (this.closed || this.socket !== socket) {
         return;
       }
@@ -1072,6 +1143,7 @@ export class DirectTransport implements PhysicalTransport {
     const socket = this.socket;
     this.socket = null;
     this.codec = null;
+    this.pendingCodecPromise = null;
     if (socket) {
       this.detachSocketListeners(socket);
     }

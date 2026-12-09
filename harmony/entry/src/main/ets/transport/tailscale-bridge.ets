@@ -12,6 +12,8 @@ export interface TailscaleResolvedEndpoint {
 export interface TailscaleBridge {
   getStatus(): TailscaleStatus;
   isReady(): boolean;
+  isEnabled(): boolean;
+  waitUntilReady(timeoutMs?: number): Promise<boolean>;
   onStatusChange(listener: (status: TailscaleStatus) => void): () => void;
   resolveDialEndpoint(targetEndpoint: string): Promise<TailscaleResolvedEndpoint | null>;
   notifyNetworkChanged(snapshot: NetworkSnapshot): void;
@@ -24,6 +26,14 @@ export class NullTailscaleBridge implements TailscaleBridge {
   }
 
   isReady(): boolean {
+    return false;
+  }
+
+  isEnabled(): boolean {
+    return false;
+  }
+
+  async waitUntilReady(_timeoutMs?: number): Promise<boolean> {
     return false;
   }
 

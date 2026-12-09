@@ -129,6 +129,7 @@ export class EmbeddedTailscaleService {
   );
   private readonly stateListeners: Set<(snap: TailscaleStateSnapshot) => void> = new Set();
   private readonly statusListeners: Set<(status: TailscaleStatus) => void> = new Set();
+  private readonly initListeners: Set<() => void> = new Set();
   private initialized: boolean = false;
   private callbackRegistered: boolean = false;
 
@@ -166,6 +167,94 @@ export class EmbeddedTailscaleService {
     return this.snapshot.state === 'running';
   }
 
+  isEnabled(): boolean {
+    return this.config.enabled;
+  }
+
+  shouldUseEmbeddedTunnel(): boolean {
+    if (!this.isAvailable()) {
+      return false;
+    }
+    if (!this.initialized) {
+      return true;
+    }
+    return this.config.enabled ||
+      this.snapshot.state === 'starting' ||
+      this.snapshot.state === 'running';
+  }
+
+  async waitUntilReady(timeoutMs: number = 6000): Promise<boolean> {
+    if (!this.isAvailable()) {
+      return false;
+    }
+    if (this.isReady()) {
+      return true;
+    }
+    if (this.snapshot.state === 'needs-login' || this.snapshot.state === 'error' || this.snapshot.state === 'unavailable') {
+      return false;
+    }
+    if (this.initialized && !this.config.enabled && this.snapshot.state !== 'starting') {
+      return false;
+    }
+
+    const boundedTimeout = Math.max(100, timeoutMs);
+    return new Promise<boolean>((resolve) => {
+      let settled = false;
+      let timer: number = -1;
+      let unsubStatus: (() => void) | null = null;
+      const onInit = (): void => {
+        if (this.isReady()) {
+          finish(true);
+        } else if (!this.config.enabled && this.snapshot.state !== 'starting') {
+          finish(false);
+        }
+      };
+
+      const finish = (ready: boolean): void => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (timer >= 0) {
+          clearTimeout(timer);
+          timer = -1;
+        }
+        if (unsubStatus) {
+          unsubStatus();
+          unsubStatus = null;
+        }
+        this.initListeners.delete(onInit);
+        resolve(ready);
+      };
+
+      this.initListeners.add(onInit);
+      unsubStatus = this.onStatusChange((status: TailscaleStatus) => {
+        if (status === 'running') {
+          finish(true);
+        } else if (status === 'needs-login' || status === 'error' || status === 'unavailable') {
+          finish(false);
+        } else if (status === 'stopped' && this.initialized && !this.config.enabled) {
+          finish(false);
+        }
+      });
+
+      timer = setTimeout(() => {
+        finish(this.isReady());
+      }, boundedTimeout);
+    });
+  }
+
+  private notifyInitComplete(): void {
+    this.initListeners.forEach((listener: () => void) => {
+      try {
+        listener();
+      } catch {
+        // Isolate listener errors
+      }
+    });
+    this.initListeners.clear();
+  }
+
   init(context: common.UIAbilityContext): void {
     this.context = context;
     if (!this.prefs) {
@@ -180,6 +269,7 @@ export class EmbeddedTailscaleService {
     if (!this.isAvailable()) {
       this.applySnapshot(createInitialTailscaleSnapshot('unavailable'));
       this.initialized = true;
+      this.notifyInitComplete();
       return;
     }
 
@@ -194,6 +284,7 @@ export class EmbeddedTailscaleService {
     if (this.config.enabled && this.snapshot.state === 'stopped') {
       void this.start();
     }
+    this.notifyInitComplete();
   }
 
   onStateChange(listener: (snapshot: TailscaleStateSnapshot) => void): () => void {

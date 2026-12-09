@@ -20,8 +20,9 @@ type tunnelEntry struct {
 	localPort    int
 	localAddr    string
 	cancel       context.CancelFunc
-	activeConns  atomic.Int32
-	lastActivity atomic.Int64
+	activeConns    atomic.Int32
+	lastActivity   atomic.Int64
+	lastDialErrLog atomic.Int64
 
 	connsMu sync.Mutex
 	conns   map[net.Conn]struct{}
@@ -64,6 +65,7 @@ type tunnelManager struct {
 	seq     atomic.Uint64
 	stopCh  chan struct{}
 	once    sync.Once
+	onDiag  func(string)
 }
 
 func newTunnelManager() *tunnelManager {
@@ -135,19 +137,86 @@ func (tm *tunnelManager) acceptLoop(ctx context.Context, entry *tunnelEntry, dia
 	}
 }
 
+func tuneTCPConn(c net.Conn) {
+	if c == nil {
+		return
+	}
+	if nd, ok := c.(interface{ SetNoDelay(bool) error }); ok {
+		_ = nd.SetNoDelay(true)
+	}
+	if ka, ok := c.(interface{ SetKeepAlive(bool) error }); ok {
+		_ = ka.SetKeepAlive(true)
+	}
+	if kap, ok := c.(interface{ SetKeepAlivePeriod(time.Duration) error }); ok {
+		_ = kap.SetKeepAlivePeriod(30 * time.Second)
+	}
+}
+
+func dialTarget(ctx context.Context, dial dialFunc, target string) (net.Conn, error) {
+	host, _, err := net.SplitHostPort(target)
+	if err != nil {
+		return nil, err
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		network := "tcp6"
+		if ip.To4() != nil {
+			network = "tcp4"
+		}
+		dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		return dial(dialCtx, network, target)
+	}
+
+	dialCtx4, cancel4 := context.WithTimeout(ctx, 8*time.Second)
+	conn, err4 := dial(dialCtx4, "tcp4", target)
+	cancel4()
+	if err4 == nil {
+		return conn, nil
+	}
+	if ctx.Err() != nil {
+		return nil, err4
+	}
+
+	dialCtx, cancel := context.WithTimeout(ctx, 6*time.Second)
+	defer cancel()
+	conn, err = dial(dialCtx, "tcp", target)
+	if err != nil {
+		return nil, fmt.Errorf("tcp4: %v; tcp: %w", err4, err)
+	}
+	return conn, nil
+}
+
+func (tm *tunnelManager) logDialFailure(entry *tunnelEntry, err error) {
+	now := time.Now().UnixMilli()
+	prev := entry.lastDialErrLog.Load()
+	if prev != 0 && now-prev < 2000 {
+		return
+	}
+	if !entry.lastDialErrLog.CompareAndSwap(prev, now) {
+		return
+	}
+	msg := fmt.Sprintf("tunnel %s dial %s failed: %v", entry.id, entry.target, err)
+	if tm.onDiag != nil {
+		tm.onDiag(msg)
+		return
+	}
+	bridge.noteDiag(msg)
+}
+
 func (tm *tunnelManager) pipeConnection(ctx context.Context, entry *tunnelEntry, localConn net.Conn, dial dialFunc) {
+	tuneTCPConn(localConn)
 	entry.trackConn(localConn)
 	defer func() {
 		_ = localConn.Close()
 		entry.untrackConn(localConn)
 	}()
 
-	dialCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	remoteConn, err := dial(dialCtx, "tcp", entry.target)
-	cancel()
+	remoteConn, err := dialTarget(ctx, dial, entry.target)
 	if err != nil {
+		tm.logDialFailure(entry, err)
 		return
 	}
+	tuneTCPConn(remoteConn)
 
 	entry.trackConn(remoteConn)
 	defer func() {

@@ -1,0 +1,210 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+type tunableConn struct {
+	net.Conn
+	noDelay         bool
+	keepAlive       bool
+	keepAlivePeriod time.Duration
+}
+
+func (c *tunableConn) SetNoDelay(v bool) error {
+	c.noDelay = v
+	return nil
+}
+
+func (c *tunableConn) SetKeepAlive(v bool) error {
+	c.keepAlive = v
+	return nil
+}
+
+func (c *tunableConn) SetKeepAlivePeriod(d time.Duration) error {
+	c.keepAlivePeriod = d
+	return nil
+}
+
+func TestDialTargetIPv4FirstAndFallback(t *testing.T) {
+	t.Run("ipv4 literal uses tcp4 only", func(t *testing.T) {
+		var networks []string
+		dial := func(_ context.Context, network, addr string) (net.Conn, error) {
+			networks = append(networks, network)
+			return nil, errors.New("refused")
+		}
+		_, err := dialTarget(context.Background(), dial, "100.64.0.10:12345")
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if len(networks) != 1 || networks[0] != "tcp4" {
+			t.Fatalf("expected [tcp4], got %v", networks)
+		}
+	})
+
+	t.Run("ipv6 literal uses tcp6 only", func(t *testing.T) {
+		var networks []string
+		dial := func(_ context.Context, network, addr string) (net.Conn, error) {
+			networks = append(networks, network)
+			return nil, errors.New("refused")
+		}
+		_, err := dialTarget(context.Background(), dial, "[fd7a:115c:a1e0::1]:12345")
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if len(networks) != 1 || networks[0] != "tcp6" {
+			t.Fatalf("expected [tcp6], got %v", networks)
+		}
+	})
+
+	t.Run("hostname prefers tcp4 when available", func(t *testing.T) {
+		c1, c2 := net.Pipe()
+		defer c1.Close()
+		defer c2.Close()
+		var networks []string
+		dial := func(_ context.Context, network, addr string) (net.Conn, error) {
+			networks = append(networks, network)
+			return c1, nil
+		}
+		conn, err := dialTarget(context.Background(), dial, "mac.tailnet.ts.net:12345")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if conn != c1 {
+			t.Fatal("unexpected conn returned")
+		}
+		if len(networks) != 1 || networks[0] != "tcp4" {
+			t.Fatalf("expected [tcp4], got %v", networks)
+		}
+	})
+
+	t.Run("hostname falls back to tcp when tcp4 fails", func(t *testing.T) {
+		c1, c2 := net.Pipe()
+		defer c1.Close()
+		defer c2.Close()
+		var networks []string
+		dial := func(_ context.Context, network, addr string) (net.Conn, error) {
+			networks = append(networks, network)
+			if network == "tcp4" {
+				return nil, errors.New("no ipv4 route")
+			}
+			return c1, nil
+		}
+		conn, err := dialTarget(context.Background(), dial, "mac.tailnet.ts.net:12345")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if conn != c1 {
+			t.Fatal("unexpected conn returned")
+		}
+		if len(networks) != 2 || networks[0] != "tcp4" || networks[1] != "tcp" {
+			t.Fatalf("expected [tcp4 tcp], got %v", networks)
+		}
+	})
+}
+
+func TestTuneTCPConn(t *testing.T) {
+	c1, c2 := net.Pipe()
+	defer c1.Close()
+	defer c2.Close()
+
+	tc := &tunableConn{Conn: c1}
+	tuneTCPConn(tc)
+	if !tc.noDelay || !tc.keepAlive || tc.keepAlivePeriod != 30*time.Second {
+		t.Fatalf("unexpected tuning: noDelay=%v keepAlive=%v period=%v", tc.noDelay, tc.keepAlive, tc.keepAlivePeriod)
+	}
+	// Plain net.Pipe does not implement TCP tuning methods; must not panic.
+	tuneTCPConn(c2)
+}
+
+func TestTunnelDialFailureLogsAndPipesCleanly(t *testing.T) {
+	tm := newTunnelManager()
+	defer func() {
+		close(tm.stopCh)
+		tm.closeAll()
+	}()
+
+	var mu sync.Mutex
+	var logs []string
+	tm.onDiag = func(msg string) {
+		mu.Lock()
+		logs = append(logs, msg)
+		mu.Unlock()
+	}
+
+	entry, err := tm.open("100.64.0.99:9999", func(_ context.Context, network, addr string) (net.Conn, error) {
+		return nil, errors.New("connection refused")
+	})
+	if err != nil {
+		t.Fatalf("open failed: %v", err)
+	}
+	defer tm.closeTunnel(entry.id)
+
+	// Two rapid connects should log once (rate-limited) and clean up activeConns.
+	for range 2 {
+		conn, err := net.DialTimeout("tcp", entry.localAddr, 2*time.Second)
+		if err != nil {
+			t.Fatalf("local dial failed: %v", err)
+		}
+		_, _ = io.ReadAll(conn)
+		_ = conn.Close()
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		mu.Lock()
+		n := len(logs)
+		mu.Unlock()
+		if n > 0 && entry.activeConns.Load() == 0 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if len(logs) != 1 {
+		t.Fatalf("expected 1 rate-limited diag log, got %d: %v", len(logs), logs)
+	}
+	if !strings.Contains(logs[0], "100.64.0.99:9999") || !strings.Contains(logs[0], "connection refused") {
+		t.Fatalf("unexpected diag log: %q", logs[0])
+	}
+	if got := entry.activeConns.Load(); got != 0 {
+		t.Fatalf("expected 0 activeConns after failure, got %d", got)
+	}
+}
+
+func TestShouldRebindOnForeground(t *testing.T) {
+	b := &tsnetBridge{
+		state:         "running",
+		networkOnline: true,
+	}
+	if b.shouldRebindOnForeground() {
+		t.Fatal("healthy running state should not rebind on foreground resume")
+	}
+
+	b.recordNetworkUpdate(true, "wifi")
+	if b.shouldRebindOnForeground() {
+		t.Fatal("unchanged online wifi should not rebind on foreground resume")
+	}
+
+	b.recordNetworkUpdate(false, "")
+	if !b.shouldRebindOnForeground() {
+		t.Fatal("resuming after offline should rebind")
+	}
+	if b.shouldRebindOnForeground() {
+		t.Fatal("subsequent foreground resume once online should not rebind again")
+	}
+
+	b.state = "starting"
+	if !b.shouldRebindOnForeground() {
+		t.Fatal("non-running state should allow rebind on foreground resume")
+	}
+}

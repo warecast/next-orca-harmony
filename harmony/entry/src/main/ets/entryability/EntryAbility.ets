@@ -175,6 +175,8 @@ export default class EntryAbility extends UIAbility {
         // Ignore if windowSizeChange listener registration fails
       }
     }).catch(() => {});
+    // Register embedded Tailscale bridge before loading Index so cold-start dials wait for tsnet readiness.
+    registerTailscaleBridge(embeddedTailscaleBridge);
     try {
       windowStage.loadContent('pages/Index', () => {
         if (this.mainWin) {
@@ -200,7 +202,6 @@ export default class EntryAbility extends UIAbility {
       }
       this.deferredServicesStarted = true;
       embeddedTailscaleService.init(this.context);
-      registerTailscaleBridge(embeddedTailscaleBridge);
       networkMonitor.start();
     }, 0);
   }
