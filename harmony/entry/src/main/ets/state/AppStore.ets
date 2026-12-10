@@ -433,6 +433,13 @@ export class AppStore {
     return this.settingsState.liveViewEnabled;
   }
 
+  get diagnosticLogsEnabled(): boolean {
+    return this.settingsState.diagnosticLogsEnabled;
+  }
+  set diagnosticLogsEnabled(value: boolean) {
+    this.settingsState.diagnosticLogsEnabled = value;
+  }
+
   get demoModeEnabled(): boolean {
     return this.settingsState.demoModeEnabled;
   }
@@ -1959,6 +1966,10 @@ export class AppStore {
 
   setLiveViewEnabled(enabled: boolean): void {
     this.settingsState.setLiveViewEnabled(enabled);
+  }
+
+  setDiagnosticLogsEnabled(enabled: boolean): void {
+    this.settingsState.setDiagnosticLogsEnabled(enabled);
   }
 
   async refreshLiveViewSupport(): Promise<boolean> {

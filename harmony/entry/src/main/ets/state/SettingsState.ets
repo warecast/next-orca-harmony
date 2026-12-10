@@ -17,6 +17,7 @@ import {
 } from '../mobile/orca-mobile';
 import { AppRouteCommand } from '../navigation/Routes';
 import { normalizeUiLanguagePreference } from '../persistence/settings-store';
+import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
 import {
   AppSettings,
@@ -75,6 +76,7 @@ export class SettingsState {
   @Trace liveViewEnabled: boolean = true;
   @Trace liveViewSupported: boolean = false;
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
+  @Trace diagnosticLogsEnabled: boolean = true;
   @Trace onboardingCompleted: boolean = false;
   @Trace demoModeEnabled: boolean = false;
   @Trace demoSessionFilter: string = '';
@@ -133,6 +135,8 @@ export class SettingsState {
       this.smartRail = saved.smartRail;
       this.hiddenKeys = saved.hiddenTerminalKeys.slice();
       this.liveViewEnabled = saved.liveViewEnabled;
+      this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled;
+      diagnosticLogService.setEnabled(this.diagnosticLogsEnabled);
       this.keepScreenOn = saved.keepScreenOn;
       this.hapticsEnabled = saved.hapticsEnabled;
       this.biometricGuardEnabled = saved.biometricGuardEnabled;
@@ -328,6 +332,13 @@ export class SettingsState {
       void this.refreshLiveViewSupport();
     }
     this.onLiveViewChanged();
+    this.bridge.notify();
+  }
+
+  setDiagnosticLogsEnabled(enabled: boolean): void {
+    this.diagnosticLogsEnabled = enabled;
+    diagnosticLogService.setEnabled(enabled);
+    void this.kits?.settings.patch({ diagnosticLogsEnabled: enabled });
     this.bridge.notify();
   }
 

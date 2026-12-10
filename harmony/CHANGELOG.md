@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+### 中文更新说明
+
+- 根治外网 Tailscale 自动切换与连接稳定性：配对及每次连上主机时自动持久化服务端 Tailscale/VPN 地址；未同步地址时通过内置 Tailscale 在线节点列表进行端到端加密验签发现并自动回填；诊断日志新增内置 Tailscale 状态及多路径候选拨号日志。
+- 全面升级「反馈与诊断」与系统分享：修复文本分享卡片缺少摘要/标签导致预览为空的问题并移除冗余 PDF 导出；新增默认开启且可随时关闭（Opt-out）的本地日志采集开关与隐私声明（仅存沙箱、约 512 KB 循环上限、导出自动脱敏、绝不自动上传）；扩展 `unhandledRejection` 与卡顿/终止系统事件订阅及 Tailscale/网络/通知/实况窗 `appLog` 埋点；新增分类与问题描述引导、`.log` 诊断包导出、一键复制摘要、应用内脱敏日志分级预览与过期导出文件自动清理。
+
+### English Release Notes
+
+- Fixed external-network Tailscale auto-failover and connection stability: automatically persist desktop Tailscale/VPN endpoints on pair and connect, fall back to E2EE-verified Tailnet peer discovery when an offline host lacks `vpnEndpoint`, and include embedded Tailscale status plus multipath dial traces in exported diagnostics.
+- Upgraded Feedback & Diagnostics and ShareKit text preview: populated `description`/`label` on ShareKit text records and removed the redundant PDF export and text-share buttons; added a default-on opt-out diagnostic log toggle with clear local-sandbox privacy guarantees (~512 KB cap, auto-redacted, never auto-uploaded); expanded `unhandledRejection` & `hiAppEvent` jank/kill capture plus `appLog` traces across Tailscale, network, notifications, and Live View; added guided issue category/note composer, one-tap summary copy, in-app redacted log viewer with filters, and automatic stale export file cleanup.
+
 ## [0.1.4] - 2026-12-10
 
 ### 中文更新说明

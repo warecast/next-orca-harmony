@@ -2,6 +2,7 @@ import { connection } from '@kit.NetworkKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { NetworkBearer, NetworkSnapshot } from './transport-types';
 import { getTailscaleBridge } from './tailscale-bridge';
+import { appLog } from '../platform/diagnostic-log-service';
 
 const NETWORK_DEBOUNCE_MS = 250;
 
@@ -227,6 +228,10 @@ export class HarmonyNetworkMonitor {
       return;
     }
     this.lastSnapshot = next;
+    appLog.info(
+      'OrcaNet',
+      `network changed online=${String(next.online)} internet=${String(next.hasInternet)} bearer=${next.bearer} fp=${next.fingerprint ?? 'none'}`
+    );
     getTailscaleBridge().notifyNetworkChanged(next);
     this.listeners.forEach((listener: NetworkListener) => {
       try {

@@ -1,4 +1,4 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { PairedHost } from '../persistence/host-store';
 import { PairingOffer } from '../security/pairing-codec';
 import {
@@ -266,6 +266,8 @@ export class MultipathDialer {
     if (options.cancel.cancelled) {
       throw new DialCancelledError();
     }
+    const pathNames = candidates.map((c: DialCandidate) => c.path).join(',');
+    appLog.info('OrcaConn', `multipath dial start host=${options.host.id} bearer=${options.network.bearer} candidates=[${pathNames}]`);
 
     return new Promise<MultipathDialResult>((resolve, reject) => {
       let settled = false;
@@ -516,8 +518,7 @@ export class MultipathDialer {
     activeClients: Set<DirectTransport>
   ): Promise<MultipathDialResult> {
     const startedAt = Date.now();
-    hilog.info(0x0001, 'OrcaConn', 'dial candidate start host=%{public}s path=%{public}s',
-      options.host.id, candidate.path);
+    appLog.info('OrcaConn', `dial candidate start host=${options.host.id} path=${candidate.path}`);
     if (candidate.kind === 'direct') {
       let dialEndpoint = candidate.endpoint;
       let releaseHook: (() => void) | null = null;
@@ -572,8 +573,7 @@ export class MultipathDialer {
         activeClients.delete(client);
         client.onStateChange = () => {};
         client.close();
-        hilog.warn(0x0001, 'OrcaConn', 'dial %{public}s failed host=%{public}s: %{public}s',
-          candidate.path, options.host.id, (error as Error).message);
+        appLog.warn('OrcaConn', `dial ${candidate.path} failed host=${options.host.id}: ${(error as Error).message}`);
         if (error instanceof DirectAuthRejectedError || isDirectAuthErrorMessage((error as Error).message)) {
           throw new DialAuthFailedError((error as Error).message);
         }
@@ -623,8 +623,7 @@ export class MultipathDialer {
       activeClients.delete(relayClient);
       relayClient.onStateChange = () => {};
       relayClient.close();
-      hilog.warn(0x0001, 'OrcaConn', 'dial relay failed host=%{public}s: %{public}s',
-        options.host.id, (error as Error).message);
+      appLog.warn('OrcaConn', `dial relay failed host=${options.host.id}: ${(error as Error).message}`);
       if (error instanceof RelayOuterError && error.code === MOBILE_RELAY_CLOSE_CODE.BAD_OUTER_CREDENTIAL) {
         throw new RelayAuthFailedError(error.message);
       }

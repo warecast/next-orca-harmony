@@ -106,6 +106,7 @@ export function defaultAppSettings(): AppSettings {
     smartRail: false,
     hiddenTerminalKeys: [],
     liveViewEnabled: true,
+    diagnosticLogsEnabled: true,
     demoModeEnabled: false,
     demoSessionFilter: ''
   };
@@ -178,6 +179,7 @@ export class SettingsStore implements SettingsStoreService {
       smartRail: this.cached.smartRail,
       hiddenTerminalKeys: this.cached.hiddenTerminalKeys.slice(),
       liveViewEnabled: this.cached.liveViewEnabled,
+      diagnosticLogsEnabled: this.cached.diagnosticLogsEnabled,
       demoModeEnabled: this.cached.demoModeEnabled,
       demoSessionFilter: this.cached.demoSessionFilter
     });
@@ -235,6 +237,8 @@ export class SettingsStore implements SettingsStoreService {
       hiddenTerminalKeys: partial.hiddenTerminalKeys !== undefined
         ? partial.hiddenTerminalKeys.slice() : this.cached.hiddenTerminalKeys,
       liveViewEnabled: partial.liveViewEnabled !== undefined ? partial.liveViewEnabled : this.cached.liveViewEnabled,
+      diagnosticLogsEnabled: partial.diagnosticLogsEnabled !== undefined
+        ? partial.diagnosticLogsEnabled : this.cached.diagnosticLogsEnabled,
       demoModeEnabled: partial.demoModeEnabled !== undefined ? partial.demoModeEnabled : this.cached.demoModeEnabled,
       demoSessionFilter: partial.demoSessionFilter !== undefined
         ? partial.demoSessionFilter : this.cached.demoSessionFilter
@@ -358,6 +362,8 @@ export class SettingsStore implements SettingsStoreService {
         hiddenTerminalKeys: readStringArray(parsed['hiddenTerminalKeys'], base.hiddenTerminalKeys),
         liveViewEnabled: typeof parsed['liveViewEnabled'] === 'boolean'
           ? parsed['liveViewEnabled'] as boolean : base.liveViewEnabled,
+        diagnosticLogsEnabled: typeof parsed['diagnosticLogsEnabled'] === 'boolean'
+          ? parsed['diagnosticLogsEnabled'] as boolean : base.diagnosticLogsEnabled,
         demoModeEnabled: typeof parsed['demoModeEnabled'] === 'boolean'
           ? parsed['demoModeEnabled'] as boolean : base.demoModeEnabled,
         demoSessionFilter: typeof parsed['demoSessionFilter'] === 'string'
@@ -405,6 +411,7 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     smartRail: settings.smartRail,
     hiddenTerminalKeys: settings.hiddenTerminalKeys,
     liveViewEnabled: settings.liveViewEnabled,
+    diagnosticLogsEnabled: settings.diagnosticLogsEnabled,
     demoModeEnabled: settings.demoModeEnabled,
     demoSessionFilter: settings.demoSessionFilter
   });
@@ -494,6 +501,7 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     smartRail: input.smartRail,
     hiddenTerminalKeys: input.hiddenTerminalKeys.filter((item: string) => item.length > 0),
     liveViewEnabled: input.liveViewEnabled,
+    diagnosticLogsEnabled: input.diagnosticLogsEnabled !== false,
     demoModeEnabled: input.demoModeEnabled === true,
     demoSessionFilter: input.demoSessionFilter.trim()
   };
@@ -529,6 +537,7 @@ function cloneSettings(s: AppSettings): AppSettings {
     smartRail: s.smartRail,
     hiddenTerminalKeys: s.hiddenTerminalKeys.slice(),
     liveViewEnabled: s.liveViewEnabled,
+    diagnosticLogsEnabled: s.diagnosticLogsEnabled,
     demoModeEnabled: s.demoModeEnabled,
     demoSessionFilter: s.demoSessionFilter
   };
@@ -588,6 +597,7 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       smartRail: typeof all['smartRail'] === 'boolean' ? all['smartRail'] as boolean : base.smartRail,
       hiddenTerminalKeys: hiddenRaw ? hiddenRaw.split(',').filter((id: string) => !!id) : base.hiddenTerminalKeys,
       liveViewEnabled: typeof all['liveViewEnabled'] === 'boolean' ? all['liveViewEnabled'] as boolean : base.liveViewEnabled,
+      diagnosticLogsEnabled: base.diagnosticLogsEnabled,
       demoModeEnabled: base.demoModeEnabled,
       demoSessionFilter: base.demoSessionFilter
     });

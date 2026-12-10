@@ -124,6 +124,8 @@ export class HostConnectionService {
       stopDirectReturnProbe: (hostId: string): void => this.directProbe.stopDirectReturnProbe(hostId),
       followDirectEndpoints: (host: PairedHost, client: DirectTransport): Promise<void> =>
         this.directProbe.followDirectEndpoints(host, client),
+      discoverTailscalePeer: (host: PairedHost): Promise<boolean> =>
+        this.directProbe.discoverAndAdoptTailscalePeer(host),
       subscribeNotifications: (host: PairedHost): void => this.notificationSync.subscribeNotifications(host),
       refreshHost: (hostId: string): Promise<void> => this.refresh(hostId),
       onHostsChanged: (): void => this.onHostsChanged(),
@@ -234,6 +236,7 @@ export class HostConnectionService {
     this.removed.add(host.id);
     this.dialService.clearHost(host.id);
     this.directProbe.stopDirectReturnProbe(host.id);
+    this.directProbe.clearHostDiscovery(host.id);
     this.relayLease.clearHost(host.id);
     this.notificationSync.clearHost(host.id);
     this.pathHealth.resetHost(host.id);
@@ -317,10 +320,13 @@ export class HostConnectionService {
         if (this.activePaths.get(host.id) === 'relay' && (host.connectionPreference ?? 'auto') === 'auto') {
           this.directProbe.arriveOrStartDirectReturnProbe(host.id);
         }
-      } else if (host.vpnEndpoint || (host.connectionPreference ?? 'auto') === 'tailscale') {
-        this.dialService.clearReconnectTimer(host.id);
-        this.dialService.resetReconnectAttempt(host.id);
-        void this.openHost(host, false, true).catch(() => {});
+      } else {
+        const pref = host.connectionPreference ?? 'auto';
+        if (host.vpnEndpoint || pref === 'tailscale' || pref === 'auto') {
+          this.dialService.clearReconnectTimer(host.id);
+          this.dialService.resetReconnectAttempt(host.id);
+          void this.openHost(host, false, true).catch(() => {});
+        }
       }
     }
   }

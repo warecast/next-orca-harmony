@@ -10,6 +10,16 @@ import {
   ShareTextPayload
 } from './contracts';
 
+const MAX_SHARE_TEXT_CHARS = 60000;
+
+function clipShareDescription(content: string): string {
+  const singleLine = content.replace(/\s+/g, ' ').trim();
+  if (singleLine.length <= 120) {
+    return singleLine;
+  }
+  return `${singleLine.slice(0, 119).trimEnd()}…`;
+}
+
 export class HarmonyShareKitService implements ShareKitService {
   private context: common.UIAbilityContext | null = null;
 
@@ -22,11 +32,16 @@ export class HarmonyShareKitService implements ShareKitService {
       return { ok: false, message: t('platform.share.notInitialized') };
     }
     try {
+      const safeContent = payload.text.length > MAX_SHARE_TEXT_CHARS
+        ? `${payload.text.slice(0, MAX_SHARE_TEXT_CHARS - 1).trimEnd()}…`
+        : payload.text;
+      const safeDescription = (payload.description || '').trim() || clipShareDescription(safeContent);
       const record: systemShare.SharedRecord = {
         utd: utd.UniformDataType.PLAIN_TEXT,
-        content: payload.text,
+        content: safeContent,
         title: payload.title,
-        description: payload.description || ''
+        label: 'TEXT',
+        description: safeDescription
       };
       const sharedData = new systemShare.SharedData(record);
       const controller = new systemShare.ShareController(sharedData);
@@ -55,6 +70,7 @@ export class HarmonyShareKitService implements ShareKitService {
         utd: utdType,
         uri: payload.fileUri,
         title: payload.title,
+        label: 'FILE',
         description: payload.description || ''
       };
       const sharedData = new systemShare.SharedData(record);

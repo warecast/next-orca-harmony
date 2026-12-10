@@ -3,7 +3,7 @@ import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { t } from '../i18n/harmony-i18n';
 import {
   allowsMobilePushDelivery,
@@ -319,8 +319,7 @@ export class LocalNotificationController {
       } catch (publishErr) {
         const err = publishErr as BusinessError;
         if (err.code !== ERR_NOTIFICATION_DISABLED) {
-          hilog.warn(0x0001, 'OrcaNotif', 'notification publish failed code=%{public}d msg=%{public}s',
-            err.code ?? 0, err.message ?? '');
+          appLog.warn('OrcaNotif', `notification publish failed code=${err.code ?? 0} msg=${err.message ?? ''}`);
         }
         return;
       }
@@ -332,8 +331,7 @@ export class LocalNotificationController {
       this.delivered.set(key, new NotificationIdentity(key, systemId, new DeliveredPush(id, epoch, seq)));
     } catch (err) {
       const bizErr = err as BusinessError;
-      hilog.warn(0x0001, 'OrcaNotif', 'notification present failed code=%{public}d msg=%{public}s',
-        bizErr.code ?? 0, bizErr.message ?? '');
+      appLog.warn('OrcaNotif', `notification present failed code=${bizErr.code ?? 0} msg=${bizErr.message ?? ''}`);
     } finally {
       this.presenting.delete(key);
     }
@@ -488,8 +486,10 @@ export class LocalNotificationController {
     } catch (err) {
       const bizErr = err as BusinessError;
       if (bizErr.code !== ERR_NOTIFICATION_NOT_FOUND) {
-        hilog.warn(0x0001, 'OrcaNotif', 'notification cancel failed id=%{public}d code=%{public}d msg=%{public}s',
-          systemId, bizErr.code ?? 0, bizErr.message ?? '');
+        appLog.warn(
+          'OrcaNotif',
+          `notification cancel failed id=${systemId} code=${bizErr.code ?? 0} msg=${bizErr.message ?? ''}`
+        );
       }
     }
   }

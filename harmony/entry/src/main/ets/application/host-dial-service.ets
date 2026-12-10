@@ -1,7 +1,7 @@
 import { BusinessError } from '@kit.BasicServicesKit';
 import { I18nParams, t } from '../i18n/harmony-i18n';
 import { appLog } from '../platform/diagnostic-log-service';
-import { RELAY_FOREGROUND_HEDGE_MS, RelayRetryDelays } from '../mobile/orca-mobile';
+import { isTailscaleEndpoint, RELAY_FOREGROUND_HEDGE_MS, RelayRetryDelays } from '../mobile/orca-mobile';
 import { HostStore, PairedHost } from '../persistence/host-store';
 import { evaluateCompat } from '../protocol/protocol-version';
 import { readResult, readStatus } from '../protocol/reply-readers';
@@ -60,6 +60,7 @@ export interface HostDialServiceDeps {
   attachPhysical: (host: PairedHost, physical: DirectTransport, path: ConnectionPath, seamless: boolean) => void;
   stopDirectReturnProbe: (hostId: string) => void;
   followDirectEndpoints: (host: PairedHost, client: DirectTransport) => Promise<void>;
+  discoverTailscalePeer: (host: PairedHost) => Promise<boolean>;
   subscribeNotifications: (host: PairedHost) => void;
   refreshHost: (hostId: string) => Promise<void>;
   onHostsChanged: () => void;
@@ -282,6 +283,7 @@ export class HostDialService {
       this.reconnectAttempts.set(hostId, 0);
       this.deps.subscribeNotifications(saved);
       this.deps.onHostsChanged();
+      void this.deps.followDirectEndpoints(saved, client);
       return saved;
     } catch (error) {
       client.close();
@@ -454,8 +456,9 @@ export class HostDialService {
     this.deps.onStateChange(host.id, 'connecting');
     appLog.info('OrcaConn', `connectHostWithSlot start host=${host.id} pref=${host.connectionPreference ?? 'auto'} forceFresh=${String(forceFresh)}`);
 
+    let latestHost: PairedHost = host;
     try {
-      const latestHost = this.deps.listHosts().find((item: PairedHost) => item.id === host.id) ?? host;
+      latestHost = this.deps.listHosts().find((item: PairedHost) => item.id === host.id) ?? host;
       const baseOffer = await this.deps.hosts.offerForHost(latestHost);
       const relayCred = await this.deps.hosts.relayCredentialForHost(latestHost);
       if (cancel.cancelled || this.deps.isShuttingDownOrRemoved(host.id)) {
@@ -567,6 +570,22 @@ export class HostDialService {
         this.deps.onError(host.id, (error as Error).message);
       }
       this.scheduleReconnect(host.id);
+      const pref = latestHost.connectionPreference ?? 'auto';
+      if (
+        !latestHost.vpnEndpoint &&
+        !isTailscaleEndpoint(latestHost.endpoint) &&
+        pref !== 'direct' &&
+        pref !== 'relay'
+      ) {
+        void this.deps.discoverTailscalePeer(latestHost).then((adopted: boolean) => {
+          if (adopted && this.deps.isAlive(latestHost.id) && !this.deps.pathHealth.isAuthBlocked(latestHost.id)) {
+            const refreshed = this.deps.listHosts().find((item: PairedHost) => item.id === latestHost.id) ?? latestHost;
+            this.clearReconnectTimer(refreshed.id);
+            this.resetReconnectAttempt(refreshed.id);
+            void this.openHost(refreshed, false, true).catch(() => {});
+          }
+        }).catch(() => {});
+      }
       throw error as Error;
     }
   }
