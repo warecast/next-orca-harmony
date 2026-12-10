@@ -34,10 +34,10 @@ export class UsageStore {
   private readonly catalogStore: CatalogStore;
   private readonly bridge: StoreBridge;
   private service: HostConnectionService | null = null;
-  private readonly snapshotsByHost: Map<string, object> = new Map();
+  @Trace private snapshotsByHost: Map<string, object> = new Map();
   private readonly rosterRevByHost: Map<string, number> = new Map();
-  private readonly statsByHost: Map<string, HomeStatsRowView> = new Map();
-  private readonly errorsByHost: Map<string, string> = new Map();
+  @Trace private statsByHost: Map<string, HomeStatsRowView> = new Map();
+  @Trace private errorsByHost: Map<string, string> = new Map();
   private readonly subscriptionIds: Map<string, string> = new Map();
   private readonly statsInFlight: Set<string> = new Set();
 

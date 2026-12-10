@@ -23,6 +23,7 @@ import {
 import { AppStore, connectionStateLabel } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { TailscalePeer } from '../../tailscale/tailscale-types';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
@@ -44,6 +45,8 @@ import {
   OrcaTypography,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
@@ -64,28 +67,37 @@ const FEEDBACK_CATEGORIES: FeedbackCategoryOption[] = [
 
 const LOG_FILTER_OPTIONS: DiagnosticLogFilter[] = ['all', 'warn', 'fault'];
 
-@Component
+@ComponentV2
 export struct DiagnosticsSettings {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private exportingLogs: boolean = false;
-  @State private logLineCount: number = 0;
-  @State private faultCount: number = 0;
-  @State private logApproxKb: number = 0;
-  @State private selectedCategory: string = 'connection';
-  @State private feedbackNote: string = '';
-  @State private logViewerExpanded: boolean = false;
-  @State private logFilter: DiagnosticLogFilter = 'all';
-  @State private previewEntries: string[] = [];
-  @State private pushNote: string = '';
-  @State private pushTokenPreview: string = '';
-  @State private liveViewSupported: boolean = false;
-  @State private liveViewSupportIssue: LiveViewSupportIssue = 'none';
-  @StorageProp('appForeground') @Watch('onForegroundChange') private appForeground: boolean = true;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  @Local private exportingLogs: boolean = false;
+  @Local private logLineCount: number = 0;
+  @Local private faultCount: number = 0;
+  @Local private logApproxKb: number = 0;
+  @Local private selectedCategory: string = 'connection';
+  @Local private feedbackNote: string = '';
+  @Local private logViewerExpanded: boolean = false;
+  @Local private logFilter: DiagnosticLogFilter = 'all';
+  @Local private previewEntries: string[] = [];
+  @Local private pushNote: string = '';
+  @Local private pushTokenPreview: string = '';
+  @Local private liveViewSupported: boolean = false;
+  @Local private liveViewSupportIssue: LiveViewSupportIssue = 'none';
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Computed
+  get isAppForeground(): boolean {
+    return this.windowMetrics.appForeground;
+  }
 
   aboutToAppear(): void {
     this.liveViewSupported = this.store.liveViewSupported;
@@ -98,8 +110,9 @@ export struct DiagnosticsSettings {
     }
   }
 
-  private onForegroundChange(): void {
-    if (this.appForeground) {
+  @Monitor('isAppForeground')
+  onForegroundChange(): void {
+    if (this.isAppForeground) {
       this.refreshLogStats();
       void this.refreshSupportState();
     }
@@ -535,7 +548,7 @@ export struct DiagnosticsSettings {
                     })
 
                     if (this.store.kits) {
-                      if (this.breakpoint === 'sm') {
+                      if (this.effectiveBreakpoint() === 'sm') {
                         Column({ space: OrcaSpacing.SM }) {
                           OrcaPrimaryButton({
                             label: this.exportingLogs
@@ -751,62 +764,67 @@ export struct DiagnosticsSettings {
                     .width('100%')
                     .padding(OrcaSpacing.LG)
                 } else {
-                  ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
-                    if (idx > 0) {
-                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-                    }
-                    Column({ space: OrcaSpacing.XS }) {
-                      Row({ space: 10 }) {
-                        StatusDot({
-                          state: this.store.connectedIds.includes(host.id) ? 'connected' : 'inactive',
-                          dotSize: 8
-                        })
-                        Column({ space: OrcaSpacing.XXS }) {
-                          Text(this.store.displayHostName(host.id, host.name))
-                            .fontSize($r('app.float.orca_rowtitle_size'))
-                            .fontWeight(FontWeight.Medium)
-                            .fontColor($r('app.color.orca_foreground'))
-                          Text(`${connectionStateLabel(this.store.hostStates.get(host.id) ?? 'disconnected', this.store.language)} · ${connectionPathLabel(this.store.hostPath(host.id), this.store.language)}`)
-                            .fontSize($r('app.float.orca_rowsubtitle_size'))
-                            .fontColor($r('app.color.orca_muted'))
+                  Repeat(this.store.hosts)
+                    .each((hostWrap: RepeatItem<PairedHost>) => {
+                      Column() {
+                        if (hostWrap.index > 0) {
+                          Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
                         }
-                        .layoutWeight(1)
-                        .alignItems(HorizontalAlign.Start)
+                        Column({ space: OrcaSpacing.XS }) {
+                          Row({ space: 10 }) {
+                            StatusDot({
+                              state: this.store.connectedIds.includes(hostWrap.item.id) ? 'connected' : 'inactive',
+                              dotSize: 8
+                            })
+                            Column({ space: OrcaSpacing.XXS }) {
+                              Text(this.store.displayHostName(hostWrap.item.id, hostWrap.item.name))
+                                .fontSize($r('app.float.orca_rowtitle_size'))
+                                .fontWeight(FontWeight.Medium)
+                                .fontColor($r('app.color.orca_foreground'))
+                              Text(`${connectionStateLabel(this.store.hostStates.get(hostWrap.item.id) ?? 'disconnected', this.store.language)} · ${connectionPathLabel(this.store.hostPath(hostWrap.item.id), this.store.language)}`)
+                                .fontSize($r('app.float.orca_rowsubtitle_size'))
+                                .fontColor($r('app.color.orca_muted'))
+                            }
+                            .layoutWeight(1)
+                            .alignItems(HorizontalAlign.Start)
 
-                        OrcaStatusPill({
-                          label: `${(this.store.service?.capabilities.get(host.id) ?? []).length} caps`,
-                          tone: this.store.connectedIds.includes(host.id) ? 'accent' : 'muted'
-                        })
+                            OrcaStatusPill({
+                              label: `${(this.store.service?.capabilities.get(hostWrap.item.id) ?? []).length} caps`,
+                              tone: this.store.connectedIds.includes(hostWrap.item.id) ? 'accent' : 'muted'
+                            })
+                          }
+                          .width('100%')
+
+                          Text(`${t('settings.harmony.diagnostics.mode')}: ${connectionPreferenceLabel(hostWrap.item.connectionPreference ?? 'auto', this.store.language)}`)
+                            .fontSize($r('app.float.orca_badge_size'))
+                            .fontColor($r('app.color.orca_muted'))
+                            .padding({ left: 18 })
+                          if (hostWrap.item.vpnEndpoint) {
+                            Text(`VPN / Tailscale: ${this.store.displayEndpoint(hostWrap.item.vpnEndpoint, hostWrap.item.id)}`)
+                              .fontSize($r('app.float.orca_badge_size'))
+                              .fontFamily(OrcaTypography.MONO_FAMILY)
+                              .fontColor($r('app.color.orca_muted'))
+                              .padding({ left: 18 })
+                              .wordBreak(WordBreak.BREAK_ALL)
+                          }
+                          if (hostWrap.item.relay) {
+                            Text(`Relay: ${isDemoModeEffective(this.store.demoModeEnabled) ? 'demo-relay-host' : hostWrap.item.relay.relayHostId} · ${this.store.displayEndpoint(hostWrap.item.relay.cellUrl, hostWrap.item.id)} (ep ${hostWrap.item.relay.assignmentEpoch})`)
+                              .fontSize($r('app.float.orca_badge_size'))
+                              .fontFamily(OrcaTypography.MONO_FAMILY)
+                              .fontColor($r('app.color.orca_muted'))
+                              .padding({ left: 18 })
+                              .wordBreak(WordBreak.BREAK_ALL)
+                          }
+                        }
+                        .width('100%')
+                        .alignItems(HorizontalAlign.Start)
+                        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                        .hoverEffect(HoverEffect.Highlight)
+                        .accessibilityGroup(true)
                       }
                       .width('100%')
-
-                      Text(`${t('settings.harmony.diagnostics.mode')}: ${connectionPreferenceLabel(host.connectionPreference ?? 'auto', this.store.language)}`)
-                        .fontSize($r('app.float.orca_badge_size'))
-                        .fontColor($r('app.color.orca_muted'))
-                        .padding({ left: 18 })
-                      if (host.vpnEndpoint) {
-                        Text(`VPN / Tailscale: ${this.store.displayEndpoint(host.vpnEndpoint, host.id)}`)
-                          .fontSize($r('app.float.orca_badge_size'))
-                          .fontFamily(OrcaTypography.MONO_FAMILY)
-                          .fontColor($r('app.color.orca_muted'))
-                          .padding({ left: 18 })
-                          .wordBreak(WordBreak.BREAK_ALL)
-                      }
-                      if (host.relay) {
-                        Text(`Relay: ${isDemoModeEffective(this.store.demoModeEnabled) ? 'demo-relay-host' : host.relay.relayHostId} · ${this.store.displayEndpoint(host.relay.cellUrl, host.id)} (ep ${host.relay.assignmentEpoch})`)
-                          .fontSize($r('app.float.orca_badge_size'))
-                          .fontFamily(OrcaTypography.MONO_FAMILY)
-                          .fontColor($r('app.color.orca_muted'))
-                          .padding({ left: 18 })
-                          .wordBreak(WordBreak.BREAK_ALL)
-                      }
-                    }
-                    .width('100%')
-                    .alignItems(HorizontalAlign.Start)
-                    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-                    .hoverEffect(HoverEffect.Highlight)
-                    .accessibilityGroup(true)
-                  }, (host: PairedHost) => host.id)
+                    })
+                    .key((host: PairedHost) => host.id)
                 }
               }
             }
@@ -936,12 +954,12 @@ export struct DiagnosticsSettings {
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -950,6 +968,8 @@ export struct DiagnosticsSettings {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

@@ -1,6 +1,7 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaLoadingBanner, OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
@@ -51,18 +52,17 @@ function addActionRow(symbol: Resource, iconColor: Resource, label: string, onTa
   })
 }
 
-@Component
+@ComponentV2
 export struct AddToMessageSheet {
-  @Prop supportsAttachments: boolean = true;
-  @Prop planFirst: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Param supportsAttachments: boolean = true;
+  @Param planFirst: boolean = false;
 
-  onClose: () => void = () => {};
-  onPickImage: () => void = () => {};
-  onPickFile: () => void = () => {};
-  onOpenMentions: () => void = () => {};
-  onOpenSlashMenu: () => void = () => {};
-  onTogglePlanFirst: (next: boolean) => void = () => {};
+  @Event onClose: () => void = () => {};
+  @Event onPickImage: () => void = () => {};
+  @Event onPickFile: () => void = () => {};
+  @Event onOpenMentions: () => void = () => {};
+  @Event onOpenSlashMenu: () => void = () => {};
+  @Event onTogglePlanFirst: (next: boolean) => void = () => {};
 
   build() {
     Column({ space: OrcaSpacing.MD }) {
@@ -148,7 +148,7 @@ export struct AddToMessageSheet {
         .padding({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -159,16 +159,15 @@ export struct AddToMessageSheet {
   }
 }
 
-@Component
+@ComponentV2
 export struct ModelEffortSheet {
-  @Prop sessionOptions: SessionOptionsState | null = null;
-  @Prop optionsLoading: boolean = false;
-  @Prop currentModelLabel: string = '';
-  @Prop activeEfforts: string[] = [];
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Param sessionOptions: SessionOptionsState | null = null;
+  @Param optionsLoading: boolean = false;
+  @Param currentModelLabel: string = '';
+  @Param activeEfforts: string[] = [];
 
-  onClose: () => void = () => {};
-  onSelectModel: (modelId: string, effort?: string) => void = () => {};
+  @Event onClose: () => void = () => {};
+  @Event onSelectModel: (modelId: string, effort?: string) => void = () => {};
 
   build() {
     Column({ space: OrcaSpacing.MD }) {
@@ -298,7 +297,7 @@ export struct ModelEffortSheet {
         .padding({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -309,14 +308,13 @@ export struct ModelEffortSheet {
   }
 }
 
-@Component
+@ComponentV2
 export struct PermissionModeSheet {
-  @Prop sessionOptions: SessionOptionsState | null = null;
-  @Prop optionsLoading: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Param sessionOptions: SessionOptionsState | null = null;
+  @Param optionsLoading: boolean = false;
 
-  onClose: () => void = () => {};
-  onSelectPermission: (modeId: string) => void = () => {};
+  @Event onClose: () => void = () => {};
+  @Event onSelectPermission: (modeId: string) => void = () => {};
 
   build() {
     Column({ space: OrcaSpacing.MD }) {
@@ -374,7 +372,7 @@ export struct PermissionModeSheet {
         .padding({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -385,13 +383,12 @@ export struct PermissionModeSheet {
   }
 }
 
-@Component
+@ComponentV2
 export struct ContextUsageSheet {
-  @Prop sessionOptions: SessionOptionsState | null = null;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Param sessionOptions: SessionOptionsState | null = null;
 
-  onClose: () => void = () => {};
-  onCompact: () => void = () => {};
+  @Event onClose: () => void = () => {};
+  @Event onCompact: () => void = () => {};
 
   private contextUsedLabel(percent: number): string {
     const params: I18nParams = {};
@@ -479,7 +476,7 @@ export struct ContextUsageSheet {
         .padding({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
       }
       .layoutWeight(1)

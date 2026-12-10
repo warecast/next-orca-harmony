@@ -18,10 +18,11 @@ import {
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import { OrcaRadius, OrcaSpacing, orcaScrollBarState, orcaScrollBarWidth, safeBottomInset } from '../../ui/OrcaTheme';
 import { taskProviderLabel } from './TaskRowCard';
 
 interface FilterChoiceItem {
@@ -101,80 +102,126 @@ const SORT_ITEMS: FilterChoiceItem[] = [
   }
 ];
 
-@Component
+@ComponentV2
 export struct TasksFilterSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onClose: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onClose: () => void = () => {};
 
-  @State private provider: TasksProvider = 'github';
-  @State private githubKind: GitHubTaskKind = 'issues';
-  @State private githubPreset: GitHubTaskPreset = 'issues';
-  @State private githubRepoIds: string[] = [];
-  @State private gitlabView: GitLabTaskView = 'issues';
-  @State private gitlabFilter: GitLabTaskFilter = 'opened';
-  @State private linearFilter: LinearTaskFilter = 'assigned';
-  @State private linearGroupBy: LinearTaskGroupBy = 'status';
-  @State private linearOrderBy: LinearTaskOrderBy = 'priority';
-  @State private linearWorkspaceId: string = '';
-  @State private jiraFilter: JiraTaskFilter = 'assigned';
-  @State private jiraSiteId: string = 'all';
-  @State private sortBy: TasksSortBy = 'updated';
-  @State private visibleProviders: TasksProvider[] = ALL_PROVIDERS;
-  @State private repoCatalog: RepoCatalogOption[] = [];
-  @State private linearWorkspaces: TaskLinearWorkspace[] = [];
-  @State private jiraSites: TaskJiraSite[] = [];
-  @State private linearConnected: boolean = false;
-  @State private jiraConnected: boolean = false;
-  @State private activeCount: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly scrollController: Scroller = new Scroller();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
+  @Computed
+  private get provider(): TasksProvider {
+    return this.store.tasksFilterState.provider;
   }
 
-  private syncFromStore(): void {
-    const f = this.store.tasksFilterState;
-    this.provider = f.provider;
-    this.githubKind = f.githubKind;
-    this.githubPreset = f.githubPreset;
-    this.githubRepoIds = f.githubRepoIds.slice();
-    this.gitlabView = f.gitlabView;
-    this.gitlabFilter = f.gitlabFilter;
-    this.linearFilter = f.linearFilter;
-    this.linearGroupBy = f.linearGroupBy;
-    this.linearOrderBy = f.linearOrderBy;
-    this.linearWorkspaceId = f.linearWorkspaceId;
-    this.jiraFilter = f.jiraFilter;
-    this.jiraSiteId = f.jiraSiteId || 'all';
-    this.sortBy = f.sortBy;
-    this.repoCatalog = this.store.taskRepoCatalog.slice();
-    this.activeCount = this.store.activeTasksFilterCount();
+  @Computed
+  private get githubKind(): GitHubTaskKind {
+    return this.store.tasksFilterState.githubKind;
+  }
 
+  @Computed
+  private get githubPreset(): GitHubTaskPreset {
+    return this.store.tasksFilterState.githubPreset;
+  }
+
+  @Computed
+  private get githubRepoIds(): string[] {
+    return this.store.tasksFilterState.githubRepoIds;
+  }
+
+  @Computed
+  private get gitlabView(): GitLabTaskView {
+    return this.store.tasksFilterState.gitlabView;
+  }
+
+  @Computed
+  private get gitlabFilter(): GitLabTaskFilter {
+    return this.store.tasksFilterState.gitlabFilter;
+  }
+
+  @Computed
+  private get linearFilter(): LinearTaskFilter {
+    return this.store.tasksFilterState.linearFilter;
+  }
+
+  @Computed
+  private get linearGroupBy(): LinearTaskGroupBy {
+    return this.store.tasksFilterState.linearGroupBy;
+  }
+
+  @Computed
+  private get linearOrderBy(): LinearTaskOrderBy {
+    return this.store.tasksFilterState.linearOrderBy;
+  }
+
+  @Computed
+  private get linearWorkspaceId(): string {
+    return this.store.tasksFilterState.linearWorkspaceId;
+  }
+
+  @Computed
+  private get jiraFilter(): JiraTaskFilter {
+    return this.store.tasksFilterState.jiraFilter;
+  }
+
+  @Computed
+  private get jiraSiteId(): string {
+    return this.store.tasksFilterState.jiraSiteId || 'all';
+  }
+
+  @Computed
+  private get sortBy(): TasksSortBy {
+    return this.store.tasksFilterState.sortBy;
+  }
+
+  @Computed
+  private get repoCatalog(): RepoCatalogOption[] {
+    return this.store.taskRepoCatalog;
+  }
+
+  @Computed
+  private get visibleProviders(): TasksProvider[] {
     const hydration = this.store.taskHydration;
-    if (hydration) {
-      const nextProviders: TasksProvider[] = [];
-      for (const p of hydration.visibleProviders) {
-        const cast = p as TasksProvider;
-        if (!nextProviders.includes(cast)) {
-          nextProviders.push(cast);
-        }
-      }
-      if (!nextProviders.includes(f.provider)) {
-        nextProviders.push(f.provider);
-      }
-      this.visibleProviders = nextProviders.length > 0 ? nextProviders : ALL_PROVIDERS;
-      this.linearWorkspaces = hydration.linearWorkspaces.slice();
-      this.jiraSites = hydration.jiraSites.slice();
-      this.linearConnected = hydration.linearConnected;
-      this.jiraConnected = hydration.jiraConnected;
-    } else {
-      this.visibleProviders = ALL_PROVIDERS;
-      this.linearWorkspaces = [];
-      this.jiraSites = [];
-      this.linearConnected = false;
-      this.jiraConnected = false;
+    if (!hydration) {
+      return ALL_PROVIDERS;
     }
+    const nextProviders: TasksProvider[] = [];
+    for (const p of hydration.visibleProviders) {
+      const cast = p as TasksProvider;
+      if (!nextProviders.includes(cast)) {
+        nextProviders.push(cast);
+      }
+    }
+    if (!nextProviders.includes(this.provider)) {
+      nextProviders.push(this.provider);
+    }
+    return nextProviders.length > 0 ? nextProviders : ALL_PROVIDERS;
+  }
+
+  @Computed
+  private get linearWorkspaces(): TaskLinearWorkspace[] {
+    return this.store.taskHydration?.linearWorkspaces ?? [];
+  }
+
+  @Computed
+  private get jiraSites(): TaskJiraSite[] {
+    return this.store.taskHydration?.jiraSites ?? [];
+  }
+
+  @Computed
+  private get linearConnected(): boolean {
+    return this.store.taskHydration?.linearConnected ?? false;
+  }
+
+  @Computed
+  private get jiraConnected(): boolean {
+    return this.store.taskHydration?.jiraConnected ?? false;
+  }
+
+  @Computed
+  private get activeCount(): number {
+    return this.store.activeTasksFilterCount();
   }
 
   private githubPresetList(): FilterChoiceItem[] {
@@ -311,7 +358,7 @@ export struct TasksFilterSheet {
         }
       })
 
-      Scroll() {
+      Scroll(this.scrollController) {
         Column({ space: OrcaSpacing.LG }) {
           if (this.visibleProviders.length > 1) {
             Column({ space: OrcaSpacing.SM }) {
@@ -497,12 +544,13 @@ export struct TasksFilterSheet {
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
           top: 14,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(BarState.Auto)
+      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

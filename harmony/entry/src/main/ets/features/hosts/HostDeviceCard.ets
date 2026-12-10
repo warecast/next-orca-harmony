@@ -45,24 +45,24 @@ const EMPTY_HOST_SUMMARY: HostSummary = {
   needsYouCount: 0
 };
 
-@Component
+@ComponentV2
 export struct HostDeviceCard {
-  store: AppStore = new AppStore();
-  @Prop host: PairedHost = EMPTY_PAIRED_HOST;
-  @Prop summary: HostSummary = EMPTY_HOST_SUMMARY;
-  @Prop reconnecting: boolean = false;
-  @Prop embedded: boolean = false;
-  @Prop showCopyAction: boolean = false;
-  @Prop useLongPressActionSheet: boolean = false;
-  @Prop breakpoint: BreakpointType = 'sm';
+  @Param store: AppStore = new AppStore();
+  @Param host: PairedHost = EMPTY_PAIRED_HOST;
+  @Param summary: HostSummary = EMPTY_HOST_SUMMARY;
+  @Param reconnecting: boolean = false;
+  @Param embedded: boolean = false;
+  @Param showCopyAction: boolean = false;
+  @Param useLongPressActionSheet: boolean = false;
+  @Param breakpoint: BreakpointType = 'sm';
 
-  onOpenNetwork: () => void = () => {};
-  onReconnect: () => void = () => {};
-  onDisconnect: () => void = () => {};
-  onDiagnostics: () => void = () => {};
-  onRemove: () => void = () => {};
-  onCopyEndpoint: () => void = () => {};
-  onLongPressActionSheet: () => void = () => {};
+  @Event onOpenNetwork: () => void = () => {};
+  @Event onReconnect: () => void = () => {};
+  @Event onDisconnect: () => void = () => {};
+  @Event onDiagnostics: () => void = () => {};
+  @Event onRemove: () => void = () => {};
+  @Event onCopyEndpoint: () => void = () => {};
+  @Event onLongPressActionSheet: () => void = () => {};
 
   private activeEndpointLine(): string {
     const activePath = this.store.hostPath(this.host.id);

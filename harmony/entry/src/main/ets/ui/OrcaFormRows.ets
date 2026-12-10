@@ -41,19 +41,19 @@ function formRowTextColumn(title: string, subtitle: string, titleBold: boolean, 
   .alignItems(HorizontalAlign.Start)
 }
 
-@Component
+@ComponentV2
 export struct OrcaToggleRow {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop isOn: boolean = false;
-  @Prop grouped: boolean = true;
-  @Prop showDivider: boolean = false;
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop leadingSymbolColor: Resource = $r('app.color.orca_blue');
-  @Prop monospaceTitle: boolean = false;
-  @Prop isEnabled: boolean = true;
-  @Prop a11yLabel: string = '';
-  onChange: (value: boolean) => void = () => {};
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param isOn: boolean = false;
+  @Param grouped: boolean = true;
+  @Param showDivider: boolean = false;
+  @Param leadingSymbol: Resource | null = null;
+  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param monospaceTitle: boolean = false;
+  @Param isEnabled: boolean = true;
+  @Param a11yLabel: string = '';
+  @Event onChange: (value: boolean) => void = () => {};
 
   build() {
     Column() {
@@ -96,18 +96,18 @@ export struct OrcaToggleRow {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSelectRow {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop selected: boolean = false;
-  @Prop grouped: boolean = true;
-  @Prop showDivider: boolean = false;
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop leadingSymbolColor: Resource = $r('app.color.orca_blue');
-  @Prop isEnabled: boolean = true;
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param selected: boolean = false;
+  @Param grouped: boolean = true;
+  @Param showDivider: boolean = false;
+  @Param leadingSymbol: Resource | null = null;
+  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param isEnabled: boolean = true;
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   build() {
     Column() {
@@ -162,15 +162,15 @@ export struct OrcaSelectRow {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaInlineBanner {
-  @Prop message: string = '';
-  @Prop title: string = '';
-  @Prop tone: OrcaBannerTone = 'info';
-  @Prop actionLabel: string = '';
-  @Prop symbol: Resource | null = null;
-  @Prop cardRadius: number = OrcaRadius.SURFACE;
-  onAction: () => void = () => {};
+  @Param message: string = '';
+  @Param title: string = '';
+  @Param tone: OrcaBannerTone = 'info';
+  @Param actionLabel: string = '';
+  @Param symbol: Resource | null = null;
+  @Param cardRadius: number = OrcaRadius.SURFACE;
+  @Event onAction: () => void = () => {};
 
   private mappedPillTone(): OrcaPillTone {
     if (this.tone === 'error') {
@@ -282,12 +282,12 @@ export struct OrcaInlineBanner {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaLoadingBanner {
-  @Prop message: string = '';
-  @Prop compact: boolean = false;
-  @Prop inline: boolean = false;
-  @Prop cardRadius: number = OrcaRadius.SURFACE;
+  @Param message: string = '';
+  @Param compact: boolean = false;
+  @Param inline: boolean = false;
+  @Param cardRadius: number = OrcaRadius.SURFACE;
 
   build() {
     Row({ space: OrcaSpacing.SM }) {

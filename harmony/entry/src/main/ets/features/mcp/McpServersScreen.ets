@@ -3,6 +3,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import {
   OrcaGroupedCard,
@@ -19,25 +20,31 @@ import {
   OrcaRadius,
   OrcaSpacing,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct McpServersScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Event onBack: () => void = () => {};
 
-  @State private servers: McpServerItem[] = [];
-  @State private loading: boolean = false;
-  @State private refreshing: boolean = false;
-  @State private errorText: string = '';
-  @State private selectedServer: McpServerItem | null = null;
-  @State private detailOpen: boolean = false;
+  private readonly listScroller: Scroller = new Scroller();
+
+  @Local private servers: McpServerItem[] = [];
+  @Local private loading: boolean = false;
+  @Local private refreshing: boolean = false;
+  @Local private errorText: string = '';
+  @Local private selectedServer: McpServerItem | null = null;
+  @Local private detailOpen: boolean = false;
+
+  private effectiveBreakpoint(): BreakpointType {
+    return getWindowMetrics().windowBreakpoint;
+  }
 
   aboutToAppear(): void {
     void this.loadServers();
@@ -158,7 +165,7 @@ export struct McpServersScreen {
           left: OrcaSpacing.LGX,
           right: OrcaSpacing.LGX,
           top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
         .alignItems(HorizontalAlign.Start)
       }
@@ -184,10 +191,10 @@ export struct McpServersScreen {
             })
           }
           .width('100%')
-          .padding({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
         }
 
-        Refresh({ refreshing: $$this.refreshing }) {
+        Refresh({ refreshing: this.refreshing!! }) {
           if (this.loading && this.servers.length === 0) {
             Scroll() {
               Column() {
@@ -195,10 +202,10 @@ export struct McpServersScreen {
               }
               .width('100%')
               .padding({
-                left: horizontalInset(this.windowBreakpoint),
-                right: horizontalInset(this.windowBreakpoint),
+                left: horizontalInset(this.effectiveBreakpoint()),
+                right: horizontalInset(this.effectiveBreakpoint()),
                 top: OrcaSpacing.SM,
-                bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
               })
             }
             .width('100%')
@@ -216,7 +223,7 @@ export struct McpServersScreen {
             .width('100%')
             .height('100%')
           } else {
-            List({ space: OrcaSpacing.SM }) {
+            List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
               ForEach(this.servers, (server: McpServerItem) => {
                 ListItem() {
                   OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
@@ -272,19 +279,20 @@ export struct McpServersScreen {
                 }
               }, (server: McpServerItem) => server.id)
             }
-            .lanes(gridLanes(this.windowBreakpoint), OrcaSpacing.MD)
+            .lanes(gridLanes(this.effectiveBreakpoint()), OrcaSpacing.MD)
             .cachedCount(6)
-            .scrollBar(BarState.Auto)
+            .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
             .chainAnimation(true)
             .fadingEdge(true)
             .width('100%')
             .height('100%')
             .edgeEffect(EdgeEffect.Spring)
             .padding({
-              left: horizontalInset(this.windowBreakpoint),
-              right: horizontalInset(this.windowBreakpoint),
+              left: horizontalInset(this.effectiveBreakpoint()),
+              right: horizontalInset(this.effectiveBreakpoint()),
               top: OrcaSpacing.XS,
-              bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
             })
           }
         }
@@ -297,16 +305,16 @@ export struct McpServersScreen {
       }
       .layoutWeight(1)
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .height('100%')
     .alignItems(HorizontalAlign.Center)
     .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet(
-      $$this.detailOpen,
+      this.detailOpen!!,
       this.serverDetailSheet(),
-      orcaSheetOptions(this.windowBreakpoint, SheetSize.FIT_CONTENT)
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
     )
   }
 }

@@ -16,6 +16,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
   createInitialTailscaleSnapshot,
@@ -38,30 +39,30 @@ import {
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   responsiveSectionGap
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from './host-device-actions';
 
-@Component
+@ComponentV2
 export struct MeTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onOpenPairSheet: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onOpenPairSheet: () => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private connectedIds: string[] = [];
-  @State private workspaceCount: number = 0;
-  @State private refreshing: boolean = false;
-  @State private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Local private refreshing: boolean = false;
+  @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
+  @Local private overviewHovered: boolean = false;
 
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly scrollController: Scroller = new Scroller();
   private unsubscribeTailscale: (() => void) | null = null;
 
   aboutToAppear(): void {
-    this.syncFromStore();
     this.tailscaleSnap = embeddedTailscaleService.getSnapshot();
     this.unsubscribeTailscale = embeddedTailscaleService.onStateChange((next: TailscaleStateSnapshot) => {
       this.tailscaleSnap = next;
@@ -75,27 +76,32 @@ export struct MeTabView {
     }
   }
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedIds = this.store.connectedIds.slice();
-    let totalWorkspaces = 0;
-    for (const host of this.hosts) {
-      totalWorkspaces += this.store.hostSummary(host).worktreeCount;
-    }
-    this.workspaceCount = totalWorkspaces;
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
-  private connectedCount(): number {
-    return countConnectedHosts(this.hosts, this.connectedIds);
+  @Computed
+  get workspaceCount(): number {
+    let totalWorkspaces = 0;
+    for (const host of this.store.hosts) {
+      totalWorkspaces += this.store.hostSummary(host).worktreeCount;
+    }
+    return totalWorkspaces;
+  }
+
+  @Computed
+  get connectedCount(): number {
+    return countConnectedHosts(this.store.hosts, this.store.connectedIds);
   }
 
   private hostsPreviewLine(): string {
-    if (this.hosts.length === 0) {
+    const hosts = this.store.hosts;
+    if (hosts.length === 0) {
       return t('home.emptyState.openSettingsMobile');
     }
-    const names = this.hosts.slice(0, 2).map((host: PairedHost) => this.store.displayHostName(host.id, host.name));
-    if (this.hosts.length > 2) {
-      return `${names.join(' · ')} +${this.hosts.length - 2}`;
+    const names = hosts.slice(0, 2).map((host: PairedHost) => this.store.displayHostName(host.id, host.name));
+    if (hosts.length > 2) {
+      return `${names.join(' · ')} +${hosts.length - 2}`;
     }
     return names.join(' · ');
   }
@@ -104,7 +110,7 @@ export struct MeTabView {
     if (this.refreshing) {
       return 'working';
     }
-    if (this.connectedCount() > 0) {
+    if (this.connectedCount > 0) {
       return 'connected';
     }
     return 'inactive';
@@ -114,7 +120,7 @@ export struct MeTabView {
     if (this.refreshing) {
       return 'working';
     }
-    if (this.connectedCount() > 0) {
+    if (this.connectedCount > 0) {
       return 'completed';
     }
     return 'offline';
@@ -124,7 +130,7 @@ export struct MeTabView {
     if (this.refreshing) {
       return t('hosts.tab.refreshingShort');
     }
-    if (this.connectedCount() > 0) {
+    if (this.connectedCount > 0) {
       return t('settings.harmony.menu.tailscaleConnected');
     }
     return t('settings.harmony.menu.tailscaleNotConnected');
@@ -159,7 +165,6 @@ export struct MeTabView {
     this.refreshing = true;
     try {
       await this.store.refreshAllHosts();
-      this.syncFromStore();
       if (!this.store.demoModeEnabled) {
         showToastMessage(
           t('hosts.tab.refreshed'),
@@ -199,14 +204,14 @@ export struct MeTabView {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.computer'))
                 .fontSize(OrcaIconSize.XXL)
-                .fontColor([this.connectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+                .fontColor([this.connectedCount > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
             }
             .width(46)
             .height(46)
             .borderRadius(OrcaRadius.SURFACE)
             .backgroundColor($r('app.color.orca_accent'))
 
-            if (this.hosts.length > 0) {
+            if (this.store.hosts.length > 0) {
               Stack({ alignContent: Alignment.Center }) {
                 StatusDot({
                   state: this.overviewDotState(),
@@ -225,9 +230,9 @@ export struct MeTabView {
 
           Column({ space: OrcaSpacing.XXS }) {
             Text(
-              this.hosts.length === 0
+              this.store.hosts.length === 0
                 ? t('hosts.tab.noPairedDevices')
-                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.hosts.length))
+                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount, 'total', this.store.hosts.length))
             )
               .fontSize($r('app.float.orca_navtitle_size'))
               .fontWeight(FontWeight.Bold)
@@ -238,13 +243,13 @@ export struct MeTabView {
             Text(this.hostsPreviewLine())
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontColor($r('app.color.orca_muted'))
-              .maxLines(this.hosts.length === 0 ? 2 : 1)
+              .maxLines(this.store.hosts.length === 0 ? 2 : 1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
 
-          if (this.hosts.length > 0) {
+          if (this.store.hosts.length > 0) {
             Row({ space: OrcaSpacing.XS }) {
               OrcaActivityPill({
                 state: this.overviewLiveState(),
@@ -262,14 +267,17 @@ export struct MeTabView {
         .padding(OrcaSpacing.LG)
         .alignItems(VerticalAlign.Center)
         .stateStyles({
-          normal: { .backgroundColor(Color.Transparent) },
+          normal: { .backgroundColor(this.overviewHovered ? $r('app.color.orca_accent') : Color.Transparent) },
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
         .hoverEffect(HoverEffect.Highlight)
+        .onHover((isHover: boolean) => {
+          this.overviewHovered = isHover;
+        })
         .accessibilityGroup(true)
         .onClick(() => {
-          if (this.hosts.length > 0) {
+          if (this.store.hosts.length > 0) {
             this.openSettingsRoute(ROUTE_SETTINGS_DEVICES);
           } else {
             this.store.kits?.haptics.impact('selection');
@@ -282,7 +290,7 @@ export struct MeTabView {
           .strokeWidth(0.5)
           .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
 
-        if (this.hosts.length === 0) {
+        if (this.store.hosts.length === 0) {
           Column() {
             OrcaPrimaryButton({
               label: t('hosts.tab.addDevice'),
@@ -332,10 +340,10 @@ export struct MeTabView {
 
   build() {
     Column() {
-      Refresh({ refreshing: $$this.refreshing }) {
-        Scroll() {
+      Refresh({ refreshing: this.refreshing!! }) {
+        Scroll(this.scrollController) {
           Column() {
-            Column({ space: responsiveSectionGap(this.breakpoint) }) {
+            Column({ space: responsiveSectionGap(this.effectiveBreakpoint()) }) {
               this.deviceOverviewCard()
 
               // Workspaces grouped card
@@ -362,8 +370,8 @@ export struct MeTabView {
                   SettingsRowItem({
                     title: t('hosts.tab.myDevices'),
                     subtitle: t('hosts.tab.subtitle'),
-                    trailingValue: this.hosts.length > 0
-                      ? `${this.connectedCount()}/${this.hosts.length}`
+                    trailingValue: this.store.hosts.length > 0
+                      ? `${this.connectedCount}/${this.store.hosts.length}`
                       : t('hosts.devices.noPaired'),
                     leadingSymbol: $r('sys.symbol.desktop'),
                     leadingSymbolColor: $r('app.color.orca_blue'),
@@ -475,12 +483,12 @@ export struct MeTabView {
               .width('100%')
             }
             .width('100%')
-            .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+            .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
             .padding({
-              left: horizontalInset(this.breakpoint),
-              right: horizontalInset(this.breakpoint),
+              left: horizontalInset(this.effectiveBreakpoint()),
+              right: horizontalInset(this.effectiveBreakpoint()),
               top: OrcaSpacing.SM,
-              bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
             })
           }
           .width('100%')
@@ -489,8 +497,8 @@ export struct MeTabView {
         .align(Alignment.TopStart)
         .width('100%')
         .height('100%')
-        .scrollBar(BarState.Auto)
-        .scrollBarWidth(3)
+        .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(true)
         .edgeEffect(EdgeEffect.Spring)
       }

@@ -1,48 +1,172 @@
+import { KeyCode } from '@kit.InputKit';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ActionSheetOption, showAlertMessage, showConfirmDialog, showNativeActionSheet } from '../../ui/Feedback';
 import { OrcaIconButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTouch, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaShadow,
+  OrcaSpacing,
+  OrcaTouch,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
+struct SidebarHostRow {
+  @Param store: AppStore = new AppStore();
+  @Param host: PairedHost = { id: '', name: '', endpoint: '', publicKeyB64: '', fingerprint: '' };
+  @Param isSelected: boolean = false;
+  @Param isFocused: boolean = false;
+  @Event onSelect: () => void = () => {};
+  @Event onLongPress: () => void = () => {};
+
+  @Local private hovered: boolean = false;
+
+  private rowBackground(): ResourceColor {
+    if (this.isSelected) {
+      return $r('app.color.orca_selected');
+    }
+    if (this.hovered || this.isFocused) {
+      return $r('app.color.orca_pressed');
+    }
+    return Color.Transparent;
+  }
+
+  build() {
+    Row({ space: 10 }) {
+      Stack({ alignContent: Alignment.Center }) {
+        StatusDot({
+          state: this.store.hostSummary(this.host).connected
+            ? 'connected'
+            : (this.store.hostSummary(this.host).state === 'auth-failed' ? 'auth-failed' : 'inactive'),
+          dotSize: 8
+        })
+      }
+      .width(18)
+      .height(20)
+
+      Column({ space: OrcaSpacing.XXS }) {
+        Text(this.store.displayHostName(this.host.id, this.host.name))
+          .fontSize($r('app.float.orca_code_size'))
+          .fontWeight(this.isSelected ? FontWeight.Bold : FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Text(
+          this.store.hostSummary(this.host).connected
+            ? this.store.hostSummary(this.host).worktreeSummary
+            : connectionStateLabel(this.store.hostSummary(this.host).state, this.store.language)
+        )
+          .fontSize($r('app.float.orca_badge_size'))
+          .fontColor($r('app.color.orca_muted'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      if (this.store.hostNeedsYouCount(this.host.id) > 0) {
+        OrcaStatusPill({
+          label: String(this.store.hostNeedsYouCount(this.host.id)),
+          tone: 'question',
+          solid: true
+        })
+      }
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 54 })
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .borderRadius(OrcaRadius.SURFACE)
+    .backgroundColor(this.rowBackground())
+    .border({
+      width: (this.isSelected || this.isFocused) ? 0.5 : 0,
+      color: $r('app.color.orca_border')
+    })
+    .stateStyles({
+      normal: { .backgroundColor(this.rowBackground()) },
+      pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+    })
+    .alignItems(VerticalAlign.Center)
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+    .hoverEffect(HoverEffect.Highlight)
+    .onHover((hovered: boolean) => {
+      this.hovered = hovered;
+    })
+    .accessibilityGroup(true)
+    .accessibilityText(this.store.displayHostName(this.host.id, this.host.name))
+    .onClick(() => this.onSelect())
+    .gesture(
+      LongPressGesture({ repeat: false, duration: 420 })
+        .onAction(() => this.onLongPress())
+    )
+  }
+}
+
+@ComponentV2
 export struct DeviceSidebar {
-  store: AppStore = new AppStore();
-  @Watch('syncFromStore') @Prop rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onOpenPair: () => void = () => {};
-  onScanPair: () => void = () => {};
-  onOpenHost: (host: PairedHost) => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param embedded: boolean = false;
+  @Event onOpenPair: () => void = () => {};
+  @Event onScanPair: () => void = () => {};
+  @Event onOpenHost: (host: PairedHost) => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private catalogHost: string = '';
-  @State private onlineCount: number = 0;
-  @State private totalNeedsYou: number = 0;
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.catalogHost = this.store.catalogHost;
-    this.onlineCount = this.store.onlineDeviceCount();
-    this.totalNeedsYou = this.store.totalNeedsYouCount();
-  }
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
+  @Local private allDevicesHovered: boolean = false;
+  @Local private focusedIndex: number = -1;
 
   private closeOverlayIfNeeded(): void {
-    this.store.setDeviceSidebarOpen(false);
+    if (!this.embedded) {
+      this.store.setDeviceSidebarOpen(false);
+    }
   }
 
   private selectDeviceAndMaybeClose(hostId: string): void {
     this.store.kits?.haptics.impact('selection');
     this.store.selectDevice(hostId);
     this.closeOverlayIfNeeded();
+  }
+
+  private handleSidebarKeyEvent(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const maxIndex = this.store.hosts.length;
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_DOWN) {
+      this.focusedIndex = Math.min(maxIndex, this.focusedIndex + 1);
+      if (this.focusedIndex > 0) {
+        this.listScroller.scrollToIndex(this.focusedIndex - 1, true);
+      }
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_UP) {
+      this.focusedIndex = Math.max(0, this.focusedIndex - 1);
+      if (this.focusedIndex > 0) {
+        this.listScroller.scrollToIndex(this.focusedIndex - 1, true);
+      }
+      return true;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_ENTER || event.keyCode === KeyCode.KEYCODE_NUMPAD_ENTER) {
+      if (this.focusedIndex === 0) {
+        this.selectDeviceAndMaybeClose('');
+        return true;
+      }
+      if (this.focusedIndex > 0 && this.focusedIndex <= this.store.hosts.length) {
+        this.selectDeviceAndMaybeClose(this.store.hosts[this.focusedIndex - 1].id);
+        return true;
+      }
+    }
+    return false;
   }
 
   private openAddDeviceSheet(): void {
@@ -160,8 +284,13 @@ export struct DeviceSidebar {
             .fontSize($r('app.float.orca_detailtitle_size'))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
-          if (this.hosts.length > 0) {
-            Text(t('home.sidebar.onlineProgress', buildI18nParams('online', this.onlineCount, 'total', this.hosts.length)))
+          if (this.store.hosts.length > 0) {
+            Text(
+              t(
+                'home.sidebar.onlineProgress',
+                buildI18nParams('online', this.store.onlineDeviceCount(), 'total', this.store.hosts.length)
+              )
+            )
               .fontSize($r('app.float.orca_meta_size'))
               .fontColor($r('app.color.orca_muted'))
           }
@@ -169,15 +298,22 @@ export struct DeviceSidebar {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        OrcaIconButton({
-          symbol: $r('sys.symbol.xmark'),
-          iconSize: OrcaIconSize.MD,
-          a11yLabel: t('home.sidebar.closeSidebar'),
-          onTap: () => this.store.setDeviceSidebarOpen(false)
-        })
+        if (!this.embedded) {
+          OrcaIconButton({
+            symbol: $r('sys.symbol.xmark'),
+            iconSize: OrcaIconSize.MD,
+            a11yLabel: t('home.sidebar.closeSidebar'),
+            onTap: () => this.store.setDeviceSidebarOpen(false)
+          })
+        }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: this.statusBarHeightVp + OrcaSpacing.SM, bottom: 10 })
+      .padding({
+        left: OrcaSpacing.LG,
+        right: OrcaSpacing.MD,
+        top: this.metrics.statusBarHeightVp + (this.metrics.is2in1 ? OrcaSpacing.MD : OrcaSpacing.SM),
+        bottom: 10
+      })
       .alignItems(VerticalAlign.Center)
 
       // "Show All Devices" row
@@ -187,24 +323,24 @@ export struct DeviceSidebar {
             Image($r('app.media.orca_desktop'))
               .width(OrcaIconSize.MD)
               .height(OrcaIconSize.MD)
-              .opacity(this.catalogHost === '' ? 1 : 0.72)
+              .opacity(this.store.catalogHost === '' ? 1 : 0.72)
           }
           .width(28)
           .height(28)
           .borderRadius(14)
-          .backgroundColor(this.catalogHost === '' ? $r('app.color.orca_card') : $r('app.color.orca_accent'))
+          .backgroundColor(this.store.catalogHost === '' ? $r('app.color.orca_card') : $r('app.color.orca_accent'))
 
           Text(t('home.sidebar.allDevices'))
             .fontSize($r('app.float.orca_code_size'))
-            .fontWeight(this.catalogHost === '' ? FontWeight.Bold : FontWeight.Medium)
+            .fontWeight(this.store.catalogHost === '' ? FontWeight.Bold : FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))
             .layoutWeight(1)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          if (this.totalNeedsYou > 0) {
+          if (this.store.totalNeedsYouCount() > 0) {
             OrcaStatusPill({
-              label: String(this.totalNeedsYou),
+              label: String(this.store.totalNeedsYouCount()),
               tone: 'question',
               solid: true
             })
@@ -214,20 +350,36 @@ export struct DeviceSidebar {
         .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
         .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
         .borderRadius(OrcaRadius.SURFACE)
-        .backgroundColor(this.catalogHost === '' ? $r('app.color.orca_selected') : Color.Transparent)
+        .backgroundColor(
+          this.store.catalogHost === ''
+            ? $r('app.color.orca_selected')
+            : ((this.allDevicesHovered || this.focusedIndex === 0) ? $r('app.color.orca_pressed') : Color.Transparent)
+        )
         .border({
-          width: this.catalogHost === '' ? 0.5 : 0,
+          width: (this.store.catalogHost === '' || this.focusedIndex === 0) ? 0.5 : 0,
           color: $r('app.color.orca_border')
         })
         .stateStyles({
-          normal: { .backgroundColor(this.catalogHost === '' ? $r('app.color.orca_selected') : Color.Transparent) },
+          normal: {
+            .backgroundColor(
+              this.store.catalogHost === ''
+                ? $r('app.color.orca_selected')
+                : ((this.allDevicesHovered || this.focusedIndex === 0) ? $r('app.color.orca_pressed') : Color.Transparent)
+            )
+          },
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
         .hoverEffect(HoverEffect.Highlight)
+        .onHover((hovered: boolean) => {
+          this.allDevicesHovered = hovered;
+        })
         .accessibilityGroup(true)
         .accessibilityText(t('home.sidebar.allDevices'))
-        .onClick(() => this.selectDeviceAndMaybeClose(''))
+        .onClick(() => {
+          this.focusedIndex = 0;
+          this.selectDeviceAndMaybeClose('');
+        })
       }
       .width('100%')
       .padding({ left: 10, right: 10, bottom: OrcaSpacing.SM })
@@ -238,8 +390,8 @@ export struct DeviceSidebar {
         .margin({ left: 14, right: 14, bottom: OrcaSpacing.XSM })
 
       // Paired Hosts List
-      List({ space: OrcaSpacing.XS }) {
-        if (this.hosts.length === 0) {
+      List({ space: OrcaSpacing.XS, scroller: this.listScroller }) {
+        if (this.store.hosts.length === 0) {
           ListItem() {
             Text(t('home.sidebar.noPairedDevices'))
               .fontSize($r('app.float.orca_footnote_size'))
@@ -248,80 +400,28 @@ export struct DeviceSidebar {
               .width('100%')
           }
         } else {
-          ForEach(this.hosts, (host: PairedHost) => {
+          ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
             ListItem() {
-              Row({ space: 10 }) {
-                Stack({ alignContent: Alignment.Center }) {
-                  StatusDot({
-                    state: this.store.hostSummary(host).connected
-                      ? 'connected'
-                      : (this.store.hostSummary(host).state === 'auth-failed' ? 'auth-failed' : 'inactive'),
-                    dotSize: 8
-                  })
-                }
-                .width(18)
-                .height(20)
-
-                Column({ space: OrcaSpacing.XXS }) {
-                  Text(this.store.displayHostName(host.id, host.name))
-                    .fontSize($r('app.float.orca_code_size'))
-                    .fontWeight(this.catalogHost === host.id ? FontWeight.Bold : FontWeight.Medium)
-                    .fontColor($r('app.color.orca_foreground'))
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  Text(
-                    this.store.hostSummary(host).connected
-                      ? this.store.hostSummary(host).worktreeSummary
-                      : connectionStateLabel(this.store.hostSummary(host).state, this.store.language)
-                  )
-                    .fontSize($r('app.float.orca_badge_size'))
-                    .fontColor($r('app.color.orca_muted'))
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                if (this.store.hostNeedsYouCount(host.id) > 0) {
-                  OrcaStatusPill({
-                    label: String(this.store.hostNeedsYouCount(host.id)),
-                    tone: 'question',
-                    solid: true
-                  })
-                }
-              }
-              .width('100%')
-              .constraintSize({ minHeight: 54 })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-              .borderRadius(OrcaRadius.SURFACE)
-              .backgroundColor(this.catalogHost === host.id ? $r('app.color.orca_selected') : Color.Transparent)
-              .border({
-                width: this.catalogHost === host.id ? 0.5 : 0,
-                color: $r('app.color.orca_border')
+              SidebarHostRow({
+                store: this.store,
+                host: host,
+                isSelected: this.store.catalogHost === host.id,
+                isFocused: this.focusedIndex === idx + 1,
+                onSelect: () => {
+                  this.focusedIndex = idx + 1;
+                  this.selectDeviceAndMaybeClose(host.id);
+                },
+                onLongPress: () => this.showHostActionSheet(host)
               })
-              .stateStyles({
-                normal: { .backgroundColor(this.catalogHost === host.id ? $r('app.color.orca_selected') : Color.Transparent) },
-                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-              })
-              .alignItems(VerticalAlign.Center)
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
-              .hoverEffect(HoverEffect.Highlight)
-              .accessibilityGroup(true)
-              .accessibilityText(this.store.displayHostName(host.id, host.name))
-              .onClick(() => this.selectDeviceAndMaybeClose(host.id))
-              .gesture(
-                LongPressGesture({ repeat: false, duration: 420 })
-                  .onAction(() => this.showHostActionSheet(host))
-              )
             }
             .padding({ left: 10, right: 10 })
-          }, (host: PairedHost) => `sidebar-host:${host.id}:${this.catalogHost}:${this.store.hostSummary(host).connected ? 1 : 0}:${this.store.hostSummary(host).state}:${this.store.hostSummary(host).worktreeSummary}:${this.store.hostNeedsYouCount(host.id)}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
+          }, (host: PairedHost) => `sidebar-host:${host.id}`)
         }
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(BarState.Auto)
-      .scrollBarWidth(3)
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       // Bottom-pinned "Add New Device" action
@@ -339,7 +439,7 @@ export struct DeviceSidebar {
       .padding({
         left: OrcaSpacing.MD,
         right: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.MD)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.MD)
       })
     }
     .width('100%')
@@ -347,7 +447,9 @@ export struct DeviceSidebar {
     .backgroundColor($r('app.color.orca_panel'))
     .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     .border({ width: { right: 0.5 }, color: $r('app.color.orca_floating_border') })
-    .shadow(OrcaShadow.FLOATING)
+    .shadow(this.embedded ? undefined : OrcaShadow.FLOATING)
+    .focusable(true)
+    .onKeyEvent((event: KeyEvent) => this.handleSidebarKeyEvent(event))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
   }
 }

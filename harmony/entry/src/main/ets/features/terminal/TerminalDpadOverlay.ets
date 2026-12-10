@@ -15,10 +15,10 @@ const DPAD_GLOW_SHADOW: ShadowOptions = {
 };
 const NO_SHADOW: ShadowOptions = { radius: 0, color: Color.Transparent };
 
-@Component
+@ComponentV2
 export struct TerminalDpadCrossIcon {
-  @Prop active: boolean = false;
-  @Prop iconColor: ResourceColor = $r('app.color.orca_foreground');
+  @Param active: boolean = false;
+  @Param iconColor: ResourceColor = $r('app.color.orca_foreground');
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
@@ -43,16 +43,16 @@ export struct TerminalDpadCrossIcon {
   }
 }
 
-@Component
+@ComponentV2
 export struct TerminalDpadOverlay {
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop modifierParam: number = 1;
-  @Prop open: boolean = true;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param modifierParam: number = 1;
+  @Param open: boolean = true;
 
-  onSendSequence: (bytes: string) => void = () => {};
-  onHapticTap: () => void = () => {};
+  @Event onSendSequence: (bytes: string) => void = () => {};
+  @Event onHapticTap: () => void = () => {};
 
-  @State private activeDpadAction: string = '';
+  @Local private activeDpadAction: string = '';
 
   private dpadRepeatTimer: number = -1;
   private dpadLongPressActive: boolean = false;

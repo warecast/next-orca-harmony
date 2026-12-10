@@ -12,6 +12,7 @@ import {
 } from '../../navigation/Routes';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
   createInitialTailscaleSnapshot,
@@ -24,23 +25,29 @@ import {
   OrcaSpacing,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 
-@Component
+@ComponentV2
 export struct SettingsScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  onBack: () => void = () => {};
-  onNavigate: (route: string) => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+  @Event onNavigate: (route: string) => void = () => {};
 
-  @State private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
 
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private unsubscribeTailscale: (() => void) | null = null;
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
 
   aboutToAppear(): void {
     this.tailscaleSnap = embeddedTailscaleService.getSnapshot();
@@ -215,12 +222,12 @@ export struct SettingsScreen {
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -229,6 +236,8 @@ export struct SettingsScreen {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

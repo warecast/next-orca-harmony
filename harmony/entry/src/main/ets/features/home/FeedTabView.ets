@@ -4,6 +4,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { FeedQuickActionOption } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard, OrcaSkeletonCard, OrcaTextArea } from '../../ui/OrcaPrimitives';
@@ -14,68 +15,57 @@ import {
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID } from './FeedActionCard';
 
-@Component
+@ComponentV2
 export struct FeedTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop inSplitPane: boolean = false;
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param inSplitPane: boolean = false;
 
-  @State private needsYouItems: FeedItemModel[] = [];
-  @State private runningItems: FeedItemModel[] = [];
-  @State private unreadItems: FeedItemModel[] = [];
-  @State private hostCount: number = 0;
-  @State private connectedCount: number = 0;
-  @State private feedLoading: boolean = false;
-  @State private hasActiveFilterOrSearch: boolean = false;
-  @State private refreshing: boolean = false;
+  @Local private refreshing: boolean = false;
+  @Local private customReplyOpen: boolean = false;
+  @Local private customReplyItem: FeedItemModel | null = null;
+  @Local private customReplyText: string = '';
+  @Local private customReplyBusy: boolean = false;
+  @Local private customReplyError: string = '';
 
-  @State private customReplyOpen: boolean = false;
-  @State private customReplyItem: FeedItemModel | null = null;
-  @State private customReplyText: string = '';
-  @State private customReplyBusy: boolean = false;
-  @State private customReplyError: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
-  private syncFromStore(): void {
-    const all = this.store.feedItems;
-    this.needsYouItems = all.filter((item: FeedItemModel) => item.category === 'needs-you');
-    this.runningItems = all.filter((item: FeedItemModel) => item.category === 'running');
-    this.unreadItems = all.filter((item: FeedItemModel) => item.category === 'unread');
-    this.hostCount = this.store.hosts.length;
-    this.connectedCount = this.store.connectedIds.length;
-    this.feedLoading = this.store.feedLoading;
-    this.hasActiveFilterOrSearch = this.store.activeFeedFilterCount() > 0
+  @Computed
+  get needsYouItems(): FeedItemModel[] {
+    return this.store.feedItems.filter((item: FeedItemModel) => item.category === 'needs-you');
+  }
+
+  @Computed
+  get runningItems(): FeedItemModel[] {
+    return this.store.feedItems.filter((item: FeedItemModel) => item.category === 'running');
+  }
+
+  @Computed
+  get unreadItems(): FeedItemModel[] {
+    return this.store.feedItems.filter((item: FeedItemModel) => item.category === 'unread');
+  }
+
+  @Computed
+  get hasActiveFilterOrSearch(): boolean {
+    return this.store.activeFeedFilterCount() > 0
       || this.store.feedFilterState.searchQuery.trim().length > 0;
   }
 
   private horizontalPadding(): number {
-    return horizontalInset(this.breakpoint);
-  }
-
-  private feedItemKey(item: FeedItemModel): string {
-    const strip = item.actionStrip;
-    const optState = strip
-      ? strip.options.map((o: FeedQuickActionOption) => `${o.id}:${o.selected ? '1' : '0'}`).join(',')
-      : '';
-    const stripPart = strip
-      ? `${strip.kind}:${strip.busy ? '1' : '0'}:${strip.errorText}:${strip.promptText}:${optState}`
-      : 'none';
-    const avatarUri = item.avatarUri || item.row.avatarUri || '';
-    const mascot = item.mascot || item.row.mascot || '';
-    const avatarColor = item.avatarColor || item.row.avatarColor || '';
-    const avatarText = item.avatarText || item.row.avatarText || '';
-    const avatarSig = `${avatarUri.length > 0 ? `${avatarUri.length}:${avatarUri.slice(-16)}` : ''}:${mascot}:${avatarColor}:${avatarText}`;
-    return `${item.id}|${item.category}|${item.state}|${item.activityAt}|${item.unread ? '1' : '0'}|${item.needsYou}|${item.questionMultiSelect ? '1' : '0'}|${avatarSig}|${stripPart}`;
+    return horizontalInset(this.effectiveBreakpoint());
   }
 
   private async handleRefresh(): Promise<void> {
@@ -210,7 +200,7 @@ export struct FeedTabView {
         left: OrcaSpacing.LGX,
         right: OrcaSpacing.LGX,
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
       })
     }
     .width('100%')
@@ -246,7 +236,7 @@ export struct FeedTabView {
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -257,34 +247,39 @@ export struct FeedTabView {
     ListItem() {
       Column() {
         OrcaGroupedCard() {
-          ForEach(this.sectionItems(section), (item: FeedItemModel, idx: number) => {
-            if (idx > 0) {
-              Divider()
-                .color($r('app.color.orca_separator'))
-                .strokeWidth(0.5)
-                .margin({ left: 66 })
-            }
-            FeedActionCard({
-              item: item,
-              embedded: true,
-              onOpenBody: () => {
-                void this.store.openFeedItem(item);
-              },
-              onSelectOption: (option: FeedQuickActionOption) => {
-                void this.runQuickAction(item, option);
-              },
-              onToggleOption: (optionId: string) => {
-                this.store.toggleFeedQuestionOption(item, optionId);
-              },
-              onOpenCustomReply: (_option: FeedQuickActionOption) => {
-                this.openCustomReplyForItem(item);
+          Repeat(this.sectionItems(section))
+            .each((itemWrap: RepeatItem<FeedItemModel>) => {
+              Column() {
+                if (itemWrap.index > 0) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: 66 })
+                }
+                FeedActionCard({
+                  item: itemWrap.item,
+                  embedded: true,
+                  onOpenBody: () => {
+                    void this.store.openFeedItem(itemWrap.item);
+                  },
+                  onSelectOption: (option: FeedQuickActionOption) => {
+                    void this.runQuickAction(itemWrap.item, option);
+                  },
+                  onToggleOption: (optionId: string) => {
+                    this.store.toggleFeedQuestionOption(itemWrap.item, optionId);
+                  },
+                  onOpenCustomReply: (_option: FeedQuickActionOption) => {
+                    this.openCustomReplyForItem(itemWrap.item);
+                  }
+                })
               }
+              .width('100%')
             })
-          }, (item: FeedItemModel) => this.feedItemKey(item))
+            .key((item: FeedItemModel) => item.id)
         }
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
   }
@@ -292,7 +287,7 @@ export struct FeedTabView {
   build() {
     Column() {
       OfflineBanner({
-        visible: !this.store.demoModeEnabled && this.hostCount > 0 && this.connectedCount === 0,
+        visible: !this.store.demoModeEnabled && this.store.hosts.length > 0 && this.store.connectedIds.length === 0,
         message: t('home.feed.allDevicesOffline'),
         retryLabel: t('home.harmony.retry'),
         inset: true,
@@ -301,7 +296,7 @@ export struct FeedTabView {
         }
       })
 
-      if (this.hostCount === 0) {
+      if (this.store.hosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -320,20 +315,20 @@ export struct FeedTabView {
         .padding({
           left: this.horizontalPadding(),
           right: this.horizontalPadding(),
-          bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+          bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
         })
       } else {
-        Refresh({ refreshing: $$this.refreshing }) {
-          List({ space: OrcaSpacing.MD }) {
+        Refresh({ refreshing: this.refreshing!! }) {
+          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
             if (this.needsYouItems.length === 0 && this.runningItems.length === 0 && this.unreadItems.length === 0) {
-              if (this.feedLoading) {
+              if (this.store.feedLoading) {
                 ListItem() {
                   Column({ space: OrcaSpacing.MD }) {
                     OrcaSkeletonCard({ rowCount: 3 })
                     OrcaSkeletonCard({ rowCount: 2 })
                   }
                   .width('100%')
-                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                   .padding({ top: OrcaSpacing.LG })
                 }
                 .width('100%')
@@ -361,10 +356,10 @@ export struct FeedTabView {
                   }
                   .width('100%')
                   .height('100%')
-                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                   .justifyContent(FlexAlign.Center)
                   .alignItems(HorizontalAlign.Center)
-                  .padding({ bottom: floatingTabBottomClearance(this.navIndicatorHeightVp) })
+                  .padding({ bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) })
                 }
                 .width('100%')
                 .height('100%')
@@ -396,14 +391,14 @@ export struct FeedTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.navIndicatorHeightVp))
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp))
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({ left: this.horizontalPadding(), right: this.horizontalPadding() })
-          .scrollBar(BarState.Auto)
-          .scrollBarWidth(3)
+          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
         }
@@ -417,9 +412,9 @@ export struct FeedTabView {
     .width('100%')
     .height('100%')
     .bindSheet(
-      $$this.customReplyOpen,
+      this.customReplyOpen!!,
       this.customReplySheetBuilder(),
-      orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
     )
   }
 }

@@ -1,5 +1,6 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { display, KeyboardAvoidMode, window } from '@kit.ArkUI';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { computeBreakpoint } from '../navigation/Routes';
 import { registerFallbackUIContext } from '../ui/Feedback';
 import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
@@ -159,14 +160,21 @@ export default class EntryAbility extends UIAbility {
     setWindowBreakpointStorage('sm');
     setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FOLDABLE, false);
     setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, 0);
+    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_2IN1, this.is2in1Device());
     this.syncFoldableState();
     windowStage.getMainWindow().then((mainWindow: window.Window) => {
       this.mainWin = mainWindow;
       systemKits.attachWindow(mainWindow);
-      void mainWindow.setWindowLayoutFullScreen(true).then(() => {
+      if (this.is2in1Device()) {
+        this.apply2in1WindowPolicy(mainWindow);
         this.syncAvoidAreas(mainWindow);
         this.syncWindowMetrics(mainWindow);
-      }).catch(() => {});
+      } else {
+        void mainWindow.setWindowLayoutFullScreen(true).then(() => {
+          this.syncAvoidAreas(mainWindow);
+          this.syncWindowMetrics(mainWindow);
+        }).catch(() => {});
+      }
       this.applySystemBarAppearance();
       this.syncAvoidAreas(mainWindow);
       this.syncWindowMetrics(mainWindow);
@@ -186,6 +194,9 @@ export default class EntryAbility extends UIAbility {
     try {
       windowStage.loadContent('pages/Index', () => {
         if (this.mainWin) {
+          if (this.is2in1Device()) {
+            this.apply2in1WindowPolicy(this.mainWin);
+          }
           this.syncAvoidAreas(this.mainWin);
           this.syncWindowMetrics(this.mainWin);
           this.syncKeyboardAvoidMode(this.mainWin);
@@ -215,6 +226,47 @@ export default class EntryAbility extends UIAbility {
       embeddedTailscaleService.init(this.context);
       networkMonitor.start();
     }, 0);
+  }
+
+  private is2in1Device(): boolean {
+    try {
+      return deviceInfo.deviceType === '2in1';
+    } catch {
+      return false;
+    }
+  }
+
+  private vpToPx(win: window.Window, vpValue: number): number {
+    if (vpValue <= 0) {
+      return 0;
+    }
+    try {
+      return Math.round(win.getUIContext().vp2px(vpValue));
+    } catch {
+      try {
+        const density = display.getDefaultDisplaySync().densityPixels;
+        return Math.round(density > 0 ? vpValue * density : vpValue * 3);
+      } catch {
+        return Math.round(vpValue * 3);
+      }
+    }
+  }
+
+  private apply2in1WindowPolicy(win: window.Window): void {
+    try {
+      win.setWindowDecorVisible(true);
+    } catch {
+      // Ignore if window decor control is unavailable
+    }
+    try {
+      const limits: window.WindowLimits = {
+        minWidth: this.vpToPx(win, 600),
+        minHeight: this.vpToPx(win, 400)
+      };
+      void win.setWindowLimits(limits).catch(() => {});
+    } catch {
+      // Ignore if window limits API is unavailable
+    }
   }
 
   private pxToVp(win: window.Window, pxValue: number): number {
@@ -299,7 +351,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   private applySystemBarAppearance(): void {
-    if (!this.mainWin) {
+    if (!this.mainWin || this.is2in1Device()) {
       return;
     }
     const isDark = this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;

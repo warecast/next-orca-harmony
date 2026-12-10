@@ -24,15 +24,15 @@ export function orcaSheetOptions(
   return options;
 }
 
-@Component
+@ComponentV2
 export struct OrcaSheetHeader {
-  @Prop title: string = '';
-  @Prop cancelLabel: string = '';
-  @Prop actionLabel: string = '';
-  @Prop actionEnabled: boolean = true;
-  @Prop actionDestructive: boolean = false;
-  onCancel: () => void = () => {};
-  onAction: () => void = () => {};
+  @Param title: string = '';
+  @Param cancelLabel: string = '';
+  @Param actionLabel: string = '';
+  @Param actionEnabled: boolean = true;
+  @Param actionDestructive: boolean = false;
+  @Event onCancel: () => void = () => {};
+  @Event onAction: () => void = () => {};
 
   build() {
     Column() {

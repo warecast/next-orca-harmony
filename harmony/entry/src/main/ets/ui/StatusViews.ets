@@ -2,6 +2,7 @@ import { t } from '../i18n/harmony-i18n';
 import { BOT_MASCOTS } from '../mobile/bot-mascots';
 import { BreakpointType } from '../navigation/Routes';
 import { systemKits } from '../platform/system-kits-facade';
+import { getWindowMetrics } from '../state/WindowMetricsState';
 import { BANNER_TRANSITION, OrcaMotion, TOP_BANNER_TRANSITION } from './OrcaMotion';
 import {
   OrcaBadgeIconButton,
@@ -25,10 +26,10 @@ export function statusDotColor(state: string): Resource {
   return resolveLiveStateColor(normalizeOrcaLiveState(state));
 }
 
-@Component
+@ComponentV2
 export struct StatusDot {
-  @Prop state: string = '';
-  @Prop dotSize: number = 8;
+  @Param state: string = '';
+  @Param dotSize: number = 8;
 
   build() {
     if (
@@ -55,13 +56,13 @@ export struct StatusDot {
   }
 }
 
-@Component
+@ComponentV2
 export struct BotAvatarView {
-  @Prop avatarUri: string = '';
-  @Prop mascot: string = '';
-  @Prop avatarColor: string = '';
-  @Prop avatarText: string = '';
-  @Prop avatarSize: number = 32;
+  @Param avatarUri: string = '';
+  @Param mascot: string = '';
+  @Param avatarColor: string = '';
+  @Param avatarText: string = '';
+  @Param avatarSize: number = 32;
 
   private avatarCornerRadius(): number {
     return Math.max(10, Math.round(this.avatarSize * 0.34));
@@ -94,20 +95,23 @@ export struct BotAvatarView {
   }
 }
 
-@Component
+@ComponentV2
 export struct EmptyStateView {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop actionLabel: string = '';
-  @Prop secondaryLabel: string = '';
-  @Prop icon: Resource | null = null;
-  @Prop symbolIcon: Resource | null = null;
-  @Prop actionSymbol: Resource | null = null;
-  @Prop secondarySymbol: Resource | null = null;
-  @Prop dockActionsBottom: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  onAction: () => void = () => {};
-  onSecondary: () => void = () => {};
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param actionLabel: string = '';
+  @Param secondaryLabel: string = '';
+  @Param icon: Resource | null = null;
+  @Param symbolIcon: Resource | null = null;
+  @Param actionSymbol: Resource | null = null;
+  @Param secondarySymbol: Resource | null = null;
+  @Param dockActionsBottom: boolean = false;
+  @Event onAction: () => void = () => {};
+  @Event onSecondary: () => void = () => {};
+
+  private navIndicatorHeightVp(): number {
+    return getWindowMetrics().navIndicatorHeightVp;
+  }
 
   @Builder
   private emptyBody() {
@@ -192,7 +196,7 @@ export struct EmptyStateView {
             }
           }
           .width('100%')
-          .padding({ top: OrcaSpacing.MD, bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG) })
+          .padding({ top: OrcaSpacing.MD, bottom: safeBottomInset(this.navIndicatorHeightVp(), OrcaSpacing.LG) })
         }
       }
       .width('100%')
@@ -218,13 +222,13 @@ export struct EmptyStateView {
   }
 }
 
-@Component
+@ComponentV2
 export struct OfflineBanner {
-  @Prop visible: boolean = false;
-  @Prop message: string = '';
-  @Prop retryLabel: string = '';
-  @Prop inset: boolean = true;
-  onRetry: () => void = () => {};
+  @Param visible: boolean = false;
+  @Param message: string = '';
+  @Param retryLabel: string = '';
+  @Param inset: boolean = true;
+  @Event onRetry: () => void = () => {};
 
   build() {
     if (this.visible) {
@@ -278,12 +282,12 @@ export struct OfflineBanner {
   }
 }
 
-@Component
+@ComponentV2
 export struct SectionHeaderView {
-  @Prop title: string = '';
-  @Prop countText: string = '';
-  @Prop actionLabel: string = '';
-  onAction: () => void = () => {};
+  @Param title: string = '';
+  @Param countText: string = '';
+  @Param actionLabel: string = '';
+  @Event onAction: () => void = () => {};
 
   build() {
     Row({ space: OrcaSpacing.SM }) {
@@ -331,25 +335,34 @@ export struct SectionHeaderView {
   }
 }
 
-@Component
+@ComponentV2
 export struct PageHeaderBar {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop showBack: boolean = true;
-  @Prop backA11y: string = '';
-  @Prop includeStatusBarInset: boolean = true;
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
-  @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param showBack: boolean = true;
+  @Param backA11y: string = '';
+  @Param includeStatusBarInset: boolean = true;
   @BuilderParam trailing: () => void = this.emptyTrailing;
-  onBack: () => void = () => {};
+  @Event onBack: () => void = () => {};
 
   @Builder
   private emptyTrailing() {
   }
 
+  private statusBarHeightVp(): number {
+    return getWindowMetrics().statusBarHeightVp;
+  }
+
+  private cutoutLeftVp(): number {
+    return getWindowMetrics().cutoutLeftVp;
+  }
+
+  private cutoutRightVp(): number {
+    return getWindowMetrics().cutoutRightVp;
+  }
+
   private topInset(): number {
-    return this.includeStatusBarInset ? this.statusBarHeightVp : 0;
+    return this.includeStatusBarInset ? this.statusBarHeightVp() : 0;
   }
 
   build() {
@@ -391,61 +404,71 @@ export struct PageHeaderBar {
     .height(56 + this.topInset())
     .alignItems(VerticalAlign.Center)
     .padding({
-      left: OrcaSpacing.MD + this.cutoutLeftVp,
-      right: OrcaSpacing.MD + this.cutoutRightVp,
+      left: OrcaSpacing.MD + this.cutoutLeftVp(),
+      right: OrcaSpacing.MD + this.cutoutRightVp(),
       top: this.topInset()
     })
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSearchHeader {
-  @Prop title: string = '';
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop searchQuery: string = '';
-  @Prop searchPlaceholder: string = '';
-  @Prop cancelLabel: string = '';
-  @Prop searchA11yLabel: string = '';
-  @Prop filterA11yLabel: string = '';
-  @Prop showSearch: boolean = true;
-  @Prop showFilter: boolean = true;
-  @Prop filterCount: number = 0;
-  @Prop glassButtons: boolean = false;
-  @Prop inlineWidthThreshold: number = 460;
-  @Prop inlineSearchWidth: number = 196;
-  @Prop leftPaddingExtra: number = 0;
-  @Prop showSidebarButton: boolean = false;
-  @Prop sidebarActive: boolean = false;
-  @Prop sidebarA11yLabel: string = '';
-  @Prop includeStatusBarInset: boolean = false;
-  @Prop backgroundColorToken: ResourceColor = Color.Transparent;
-  @Prop searchInputIdPrefix: string = 'orca_search_header';
-  @Prop @Watch('onSearchTriggerChanged') searchTrigger: number = 0;
-  @Prop @Watch('onResetTriggerChanged') resetTrigger: number = 0;
+  @Param title: string = '';
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param searchQuery: string = '';
+  @Param searchPlaceholder: string = '';
+  @Param cancelLabel: string = '';
+  @Param searchA11yLabel: string = '';
+  @Param filterA11yLabel: string = '';
+  @Param showSearch: boolean = true;
+  @Param showFilter: boolean = true;
+  @Param filterCount: number = 0;
+  @Param glassButtons: boolean = false;
+  @Param inlineWidthThreshold: number = 460;
+  @Param inlineSearchWidth: number = 196;
+  @Param leftPaddingExtra: number = 0;
+  @Param showSidebarButton: boolean = false;
+  @Param sidebarActive: boolean = false;
+  @Param sidebarA11yLabel: string = '';
+  @Param includeStatusBarInset: boolean = false;
+  @Param backgroundColorToken: ResourceColor = Color.Transparent;
+  @Param searchInputIdPrefix: string = 'orca_search_header';
+  @Param searchTrigger: number = 0;
+  @Param resetTrigger: number = 0;
   @BuilderParam leadingSlot: () => void = this.emptyLeadingSlot;
-  onSearchChange: (query: string) => void = () => {};
-  onSearchSubmit: (query: string) => void = () => {};
-  onOpenFilter: () => void = () => {};
-  onToggleSidebar: () => void = () => {};
-  onSearchExpandedChange: (expanded: boolean) => void = () => {};
+  @Event onSearchChange: (query: string) => void = () => {};
+  @Event onSearchSubmit: (query: string) => void = () => {};
+  @Event onOpenFilter: () => void = () => {};
+  @Event onToggleSidebar: () => void = () => {};
+  @Event onSearchExpandedChange: (expanded: boolean) => void = () => {};
 
   private readonly searchController: SearchController = new SearchController();
 
-  @State private searchExpanded: boolean = false;
-  @State private searchBounce: number = 0;
-  @State private filterBounce: number = 0;
-  @State private sidebarBounce: number = 0;
-  @State private barWidthVp: number = 0;
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
-  @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
+  @Local private searchExpanded: boolean = false;
+  @Local private searchBounce: number = 0;
+  @Local private filterBounce: number = 0;
+  @Local private sidebarBounce: number = 0;
+  @Local private barWidthVp: number = 0;
+
+  private statusBarHeightVp(): number {
+    return getWindowMetrics().statusBarHeightVp;
+  }
+
+  private cutoutLeftVp(): number {
+    return getWindowMetrics().cutoutLeftVp;
+  }
+
+  private cutoutRightVp(): number {
+    return getWindowMetrics().cutoutRightVp;
+  }
 
   @Builder
   private emptyLeadingSlot() {
   }
 
   private useInlineSearch(): boolean {
-    return this.breakpoint === 'lg' && (this.barWidthVp === 0 || this.barWidthVp >= this.inlineWidthThreshold);
+    return (this.breakpoint === 'lg' || this.breakpoint === 'xl') &&
+      (this.barWidthVp === 0 || this.barWidthVp >= this.inlineWidthThreshold);
   }
 
   private isCompactExpanded(): boolean {
@@ -501,6 +524,7 @@ export struct OrcaSearchHeader {
     }
   }
 
+  @Monitor('searchTrigger')
   private onSearchTriggerChanged(): void {
     if (!this.showSearch) {
       return;
@@ -511,6 +535,7 @@ export struct OrcaSearchHeader {
     this.focusActiveSearchInput();
   }
 
+  @Monitor('resetTrigger')
   private onResetTriggerChanged(): void {
     this.searchController.stopEditing();
     this.setSearchExpanded(this.searchQuery.trim().length > 0);
@@ -650,8 +675,8 @@ export struct OrcaSearchHeader {
       .padding({
         left: (this.showSidebarButton
           ? OrcaSpacing.MD
-          : (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG)) + this.cutoutLeftVp,
-        right: (this.title ? OrcaSpacing.MD : OrcaSpacing.LG) + this.cutoutRightVp,
+          : (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG)) + this.cutoutLeftVp(),
+        right: (this.title ? OrcaSpacing.MD : OrcaSpacing.LG) + this.cutoutRightVp(),
         bottom: this.title ? 0 : OrcaSpacing.SM
       })
       .alignItems(VerticalAlign.Center)
@@ -698,15 +723,15 @@ export struct OrcaSearchHeader {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG + this.cutoutLeftVp,
-          right: OrcaSpacing.LG + this.cutoutRightVp,
+          left: OrcaSpacing.LG + this.cutoutLeftVp(),
+          right: OrcaSpacing.LG + this.cutoutRightVp(),
           bottom: OrcaSpacing.SM
         })
         .transition(TOP_BANNER_TRANSITION)
       }
     }
     .width('100%')
-    .padding({ top: this.includeStatusBarInset ? this.statusBarHeightVp : 0 })
+    .padding({ top: this.includeStatusBarInset ? this.statusBarHeightVp() : 0 })
     .backgroundColor(this.backgroundColorToken)
     .onAreaChange((_old: Area, area: Area) => {
       const nextWidth = Number(area.width);

@@ -106,19 +106,19 @@ export class CatalogStore {
   @Trace hydratedFromCache: boolean = false;
   @Trace hosts: PairedHost[] = [];
   @Trace connectedIds: string[] = [];
-  hostStates: Map<string, ConnectionState> = new Map();
-  hostPaths: Map<string, ConnectionPath> = new Map();
-  hostCatalogs: Map<string, Workspace[]> = new Map();
-  hostOfflineSince: Map<string, number> = new Map();
-  hostBotsByHost: Map<string, HomeRow[]> = new Map();
-  hostUiMap: Map<string, Record<string, Object>> = new Map();
-  hostSettingsMap: Map<string, Record<string, Object>> = new Map();
-  hostPlatformMap: Map<string, Record<string, Object>> = new Map();
-  hostReposMap: Map<string, RepoCatalogOption[]> = new Map();
-  hostDetectedAgentsMap: Map<string, string[]> = new Map();
-  hostDisabledAgentsMap: Map<string, string[]> = new Map();
-  hostDefaultAgentMap: Map<string, string> = new Map();
-  hostChatCapableAgentsMap: Map<string, string[] | null> = new Map();
+  @Trace hostStates: Map<string, ConnectionState> = new Map();
+  @Trace hostPaths: Map<string, ConnectionPath> = new Map();
+  @Trace hostCatalogs: Map<string, Workspace[]> = new Map();
+  @Trace hostOfflineSince: Map<string, number> = new Map();
+  @Trace hostBotsByHost: Map<string, HomeRow[]> = new Map();
+  @Trace hostUiMap: Map<string, Record<string, Object>> = new Map();
+  @Trace hostSettingsMap: Map<string, Record<string, Object>> = new Map();
+  @Trace hostPlatformMap: Map<string, Record<string, Object>> = new Map();
+  @Trace hostReposMap: Map<string, RepoCatalogOption[]> = new Map();
+  @Trace hostDetectedAgentsMap: Map<string, string[]> = new Map();
+  @Trace hostDisabledAgentsMap: Map<string, string[]> = new Map();
+  @Trace hostDefaultAgentMap: Map<string, string> = new Map();
+  @Trace hostChatCapableAgentsMap: Map<string, string[] | null> = new Map();
   @Trace currentHost: PairedHost | null = null;
   @Trace connectionState: ConnectionState = 'disconnected';
   @Trace connectionLabel: string = '';
@@ -144,7 +144,7 @@ export class CatalogStore {
   @Trace unreadOnly: boolean = false;
   @Trace idleOpen: boolean = false;
   @Trace expandedCoordinators: string[] = [];
-  pendingAgentActivity: Record<string, PendingAgentActivity> = {};
+  @Trace pendingAgentActivity: Record<string, PendingAgentActivity> = {};
 
   // Workspaces tab state
   @Trace workspacesFilterState: WorkspacesFilterState = {
@@ -164,9 +164,9 @@ export class CatalogStore {
   @Trace computerGroups: ComputerSection[] = [];
   @Trace foldedSections: string[] = [];
   @Trace unfoldedAgents: string[] = [];
-  computerPlatform: Record<string, Object> = {};
-  computerUi: Record<string, Object> = {};
-  computerSettings: Record<string, Object> = {};
+  @Trace computerPlatform: Record<string, Object> = {};
+  @Trace computerUi: Record<string, Object> = {};
+  @Trace computerSettings: Record<string, Object> = {};
   @Trace allHostBots: boolean = false;
   @Trace selectedAgent: number = 0;
 

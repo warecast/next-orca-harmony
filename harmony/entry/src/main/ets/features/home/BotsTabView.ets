@@ -1,12 +1,13 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { KeyCode } from '@kit.InputKit';
 import { compareActivityRows } from '../../application/activity-ranking';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { BotsFilterPreference } from '../../platform/contracts';
 import { AppStore, BotComputerGroup } from '../../state/AppStore';
 import { homeRowMatchesDemoFilter } from '../../state/demo-mode-mask';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
@@ -15,7 +16,9 @@ import {
   OrcaSpacing,
   contentMaxWidth,
   floatingTabBottomClearance,
-  horizontalInset
+  horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, SectionHeaderView } from '../../ui/StatusViews';
 import { BotRowCard } from '../bots/BotRowCard';
@@ -25,43 +28,21 @@ import {
   resolveSelectedHostName
 } from './HomeTabControlStrip';
 
-@Component
+@ComponentV2
 export struct BotsTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onOpenSession: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onOpenSession: () => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private hostCount: number = 0;
-  @State private connectedCount: number = 0;
-  @State private catalogHost: string = '';
-  @State private catalogLoading: boolean = false;
-  @State private botQuery: string = '';
-  @State private botsFilter: BotsFilterPreference = 'all';
-  @State private botsFilterCount: number = 0;
-  @State private botGroups: BotComputerGroup[] = [];
-  @State private activeBotId: string = '';
-  @State private activeBotHostId: string = '';
-  @State private refreshing: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Local private refreshing: boolean = false;
+  @Local private focusedIndex: number = -1;
 
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.hostCount = this.hosts.length;
-    this.connectedCount = this.store.connectedIds.length;
-    this.catalogHost = this.store.catalogHost;
-    this.catalogLoading = this.store.catalogLoading;
-    this.botQuery = this.store.botQuery;
-    this.botsFilter = this.store.botsFilter;
-    this.botsFilterCount = this.store.activeBotsFilterCount();
-    this.activeBotId = this.store.activeBotRow?.botId ?? this.store.activeBotId ?? '';
-    this.activeBotHostId = this.store.activeBotRow?.hostId ?? this.store.activeBotHostId ?? '';
-    this.botGroups = this.visibleBotsGrouped();
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
   private async handleRefresh(): Promise<void> {
@@ -73,7 +54,13 @@ export struct BotsTabView {
     }
   }
 
-  private visibleBotsGrouped(): BotComputerGroup[] {
+  @Computed
+  get botsFilterCount(): number {
+    return this.store.activeBotsFilterCount();
+  }
+
+  @Computed
+  get botGroups(): BotComputerGroup[] {
     const words = this.store.botQuery.trim().toLowerCase();
     const filter = this.store.botsFilter;
     const targetHosts = this.store.catalogHost
@@ -118,7 +105,9 @@ export struct BotsTabView {
     return groups;
   }
 
-  private duplicateBotTitles(rows: HomeRow[]): Set<string> {
+  @Computed
+  get duplicateBotTitleSet(): Set<string> {
+    const rows = this.store.botsCatalog();
     const counts: Map<string, number> = new Map();
     for (const row of rows) {
       const key = row.title.trim().toLowerCase();
@@ -136,41 +125,98 @@ export struct BotsTabView {
     return dupes;
   }
 
+  @Computed
+  get flatBotRows(): HomeRow[] {
+    const flat: HomeRow[] = [];
+    for (const group of this.botGroups) {
+      for (const row of group.bots) {
+        flat.push(row);
+      }
+    }
+    return flat;
+  }
+
+  private activeBotId(): string {
+    return this.store.activeBotRow?.botId ?? this.store.activeBotId ?? '';
+  }
+
+  private activeBotHostId(): string {
+    return this.store.activeBotRow?.hostId ?? this.store.activeBotHostId ?? '';
+  }
+
   private isBotRowSelected(row: HomeRow): boolean {
-    if (!this.activeBotId || !row.botId || row.botId !== this.activeBotId) {
+    const curBotId = this.activeBotId();
+    if (!curBotId || !row.botId || row.botId !== curBotId) {
       return false;
     }
-    if (this.activeBotHostId && row.hostId && row.hostId !== this.activeBotHostId) {
+    const curHostId = this.activeBotHostId();
+    if (curHostId && row.hostId && row.hostId !== curHostId) {
       return false;
     }
     return true;
   }
 
-  private botRowAvatarSig(row: HomeRow): string {
-    const uri = row.avatarUri ?? '';
-    const uriSig = uri.length > 0 ? `${uri.length}:${uri.slice(-16)}` : '';
-    return `${uriSig}:${row.avatarVersion ?? ''}:${row.mascot ?? ''}:${row.avatarColor ?? ''}:${row.avatarText ?? ''}`;
-  }
-
-  private botRowKey(groupHostId: string, row: HomeRow, idx: number): string {
-    return `bot:${groupHostId}:${idx}:${row.botId ?? row.title}:${this.isBotRowSelected(row) ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.paused ? 1 : 0}:${row.offline ? 1 : 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${row.botAgent ?? ''}:${this.botRowAvatarSig(row)}`;
-  }
-
-  private botGroupKey(group: BotComputerGroup): string {
-    const rowSigs: string[] = [];
-    for (let i = 0; i < group.bots.length; i++) {
-      const row = group.bots[i];
-      rowSigs.push(`${row.botId ?? row.title}:${row.offline ? 1 : 0}:${row.paused ? 1 : 0}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.state ?? ''}:${row.detail}:${row.age ?? ''}:${this.botRowAvatarSig(row)}`);
+  private isBotRowFocused(row: HomeRow): boolean {
+    const flat = this.flatBotRows;
+    if (this.focusedIndex < 0 || this.focusedIndex >= flat.length) {
+      return false;
     }
-    return `bot-group:${group.hostId}:${group.bots.length}:${group.connected ? 1 : 0}:${this.catalogHost}:${this.activeBotHostId === group.hostId ? this.activeBotId : ''}:${this.botsFilter}:${rowSigs.join('|')}`;
+    const target = flat[this.focusedIndex];
+    return target === row || (!!row.botId && target.botId === row.botId && target.hostId === row.hostId);
+  }
+
+  private handleListKeyEvent(event: KeyEvent): void {
+    if (event.type !== KeyType.Down) {
+      return;
+    }
+    const flat = this.flatBotRows;
+    if (flat.length === 0) {
+      return;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_DOWN) {
+      const next = this.focusedIndex < 0 ? 0 : Math.min(flat.length - 1, this.focusedIndex + 1);
+      this.focusedIndex = next;
+      const groupIdx = this.groupIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_DPAD_UP) {
+      const next = this.focusedIndex <= 0 ? 0 : this.focusedIndex - 1;
+      this.focusedIndex = next;
+      const groupIdx = this.groupIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_ENTER || event.keyCode === KeyCode.KEYCODE_NUMPAD_ENTER) {
+      const targetIdx = this.focusedIndex >= 0 && this.focusedIndex < flat.length ? this.focusedIndex : 0;
+      this.openBotRow(flat[targetIdx]);
+    }
+  }
+
+  private groupIndexForFlatIndex(flatIdx: number): number {
+    let offset = 0;
+    const groups = this.botGroups;
+    for (let i = 0; i < groups.length; i++) {
+      const nextOffset = offset + groups[i].bots.length;
+      if (flatIdx < nextOffset) {
+        return i;
+      }
+      offset = nextOffset;
+    }
+    return -1;
+  }
+
+  private botRowStableKey(groupHostId: string, row: HomeRow, idx: number): string {
+    if (row.botId) {
+      return `bot:${groupHostId}:${row.botId}`;
+    }
+    return `bot:${groupHostId}:${row.workspace}:${row.pane}:${idx}`;
   }
 
   private openBotRow(row: HomeRow): void {
     const hostId = row.hostId || this.store.catalogHost || this.store.connectedIds[0] || this.store.hosts[0]?.id || '';
     this.store.kits?.haptics.impact('selection');
     if (hostId && row.botId) {
-      this.activeBotHostId = hostId;
-      this.activeBotId = row.botId;
       this.store.activeBotHostId = hostId;
       this.store.activeBotId = row.botId;
       this.store.activeBotRow = row;
@@ -192,7 +238,7 @@ export struct BotsTabView {
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -229,14 +275,14 @@ export struct BotsTabView {
     Column() {
       HomeTabControlStrip({
         store: this.store,
-        hostCount: this.hostCount,
-        connectedCount: this.connectedCount,
-        catalogHost: this.catalogHost,
-        selectedHostName: resolveSelectedHostName(this.hosts, this.catalogHost),
+        hostCount: this.store.hosts.length,
+        connectedCount: this.store.connectedIds.length,
+        catalogHost: this.store.catalogHost,
+        selectedHostName: resolveSelectedHostName(this.store.hosts, this.store.catalogHost),
         onRetry: () => void this.handleRefresh()
       })
 
-      if (this.hostCount === 0) {
+      if (this.store.hosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -248,17 +294,17 @@ export struct BotsTabView {
         .width('100%')
         .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: 84 })
       } else {
-        Refresh({ refreshing: $$this.refreshing }) {
-          List() {
-            if (this.catalogLoading && this.botGroups.length === 0) {
+        Refresh({ refreshing: this.refreshing!! }) {
+          List({ scroller: this.listScroller }) {
+            if (this.store.catalogLoading && this.botGroups.length === 0) {
               ListItem() {
                 Column({ space: OrcaSpacing.MD }) {
                   OrcaSkeletonCard({ rowCount: 4 })
                 }
                 .width('100%')
                 .padding({
-                  left: horizontalInset(this.breakpoint),
-                  right: horizontalInset(this.breakpoint),
+                  left: horizontalInset(this.effectiveBreakpoint()),
+                  right: horizontalInset(this.effectiveBreakpoint()),
                   top: OrcaSpacing.MD
                 })
               }
@@ -267,13 +313,13 @@ export struct BotsTabView {
                 EmptyStateView({
                   title: this.store.emptyTitle(HOME_TAB_BOTS),
                   subtitle: t('home.harmony.pullToRefreshBot'),
-                  actionLabel: (!!this.botQuery.trim() || this.botsFilterCount > 0)
+                  actionLabel: (!!this.store.botQuery.trim() || this.botsFilterCount > 0)
                     ? t('home.bots.clearSearchAndFilters')
                     : '',
                   onAction: () => {
                     this.store.setBotQuery('');
                     this.store.setBotsFilter('all');
-                    if (this.catalogHost) {
+                    if (this.store.catalogHost) {
                       this.store.selectDevice('');
                     }
                   }
@@ -281,53 +327,62 @@ export struct BotsTabView {
               }
               .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
             } else {
-              ForEach(this.botGroups, (group: BotComputerGroup) => {
-                ListItemGroup({
-                  header: (this.catalogHost === '' || !group.connected) ? this.botGroupHeader(group) : undefined
-                }) {
-                  ListItem() {
-                    Column() {
-                      OrcaGroupedCard() {
-                        ForEach(group.bots, (row: HomeRow, idx: number) => {
-                          if (idx > 0) {
-                            Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 56 })
-                          }
-                          BotRowCard({
-                            row: row,
-                            showComputerSubtitle: !this.catalogHost && this.duplicateBotTitles(this.store.botsCatalog()).has(row.title.trim().toLowerCase()),
-                            computerSubtitleOverride: group.hostName,
-                            first: idx === 0,
-                            last: idx === group.bots.length - 1,
-                            embedded: true,
-                            dimmed: !group.connected,
-                            isSelected: this.isBotRowSelected(row),
-                            breakpoint: this.breakpoint,
-                            onSelect: () => this.openBotRow(row)
-                          })
-                            .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
-                        }, (row: HomeRow, idx: number) => this.botRowKey(group.hostId, row, idx))
+              Repeat(this.botGroups)
+                .each((groupItem: RepeatItem<BotComputerGroup>) => {
+                  ListItemGroup({
+                    header: (this.store.catalogHost === '' || !groupItem.item.connected) ? this.botGroupHeader(groupItem.item) : undefined
+                  }) {
+                    ListItem() {
+                      Column() {
+                        OrcaGroupedCard() {
+                          Repeat(groupItem.item.bots)
+                            .each((rowItem: RepeatItem<HomeRow>) => {
+                              Column() {
+                                if (rowItem.index > 0) {
+                                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 56 })
+                                }
+                                BotRowCard({
+                                  row: rowItem.item,
+                                  showComputerSubtitle: !this.store.catalogHost && this.duplicateBotTitleSet.has(rowItem.item.title.trim().toLowerCase()),
+                                  computerSubtitleOverride: groupItem.item.hostName,
+                                  first: rowItem.index === 0,
+                                  last: rowItem.index === groupItem.item.bots.length - 1,
+                                  embedded: true,
+                                  dimmed: !groupItem.item.connected,
+                                  isSelected: this.isBotRowSelected(rowItem.item) || this.isBotRowFocused(rowItem.item),
+                                  breakpoint: this.effectiveBreakpoint(),
+                                  onSelect: () => this.openBotRow(rowItem.item)
+                                })
+                                  .bindContextMenu(this.botRowContextMenu(rowItem.item), ResponseType.LongPress, orcaContextMenuOptions())
+                              }
+                              .width('100%')
+                            })
+                            .key((row: HomeRow, idx: number) => this.botRowStableKey(groupItem.item.hostId, row, idx))
+                        }
                       }
+                      .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                     }
                     .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
                   }
-                  .width('100%')
-                }
-              }, (group: BotComputerGroup) => this.botGroupKey(group))
+                })
+                .key((group: BotComputerGroup) => `bot-group:${group.hostId}`)
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.navIndicatorHeightVp) + 48)
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48)
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
-          .padding({ left: horizontalInset(this.breakpoint), right: horizontalInset(this.breakpoint) })
-          .scrollBar(BarState.Auto)
-          .scrollBarWidth(3)
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
+          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .focusable(true)
+          .onKeyEvent((event: KeyEvent) => this.handleListKeyEvent(event))
         }
         .layoutWeight(1)
         .width('100%')

@@ -1,6 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSearchHeader } from '../../ui/StatusViews';
 import {
   HOME_TAB_BOTS,
@@ -9,37 +10,26 @@ import {
   HOME_TAB_USAGE
 } from './HomeTabConfig';
 
-@Component
+@ComponentV2
 export struct HomeTopBar {
-  store: AppStore = new AppStore();
-  @Watch('syncFromStore') @Prop rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Watch('onTabChanged') @Prop activeTab: number = 0;
-  @Prop title: string = '';
-  @Prop hostCount: number = 0;
-  @Prop connectedCount: number = 0;
-  @Prop showSidebarButton: boolean = false;
-  @Prop sidebarActive: boolean = false;
-  @Prop searchTrigger: number = 0;
-  onOpenFilter: () => void = () => {};
-  onToggleSidebar: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param activeTab: number = 0;
+  @Param title: string = '';
+  @Param hostCount: number = 0;
+  @Param connectedCount: number = 0;
+  @Param showSidebarButton: boolean = false;
+  @Param sidebarActive: boolean = false;
+  @Param searchTrigger: number = 0;
+  @Event onOpenFilter: () => void = () => {};
+  @Event onToggleSidebar: () => void = () => {};
 
-  @State private searchQuery: string = '';
-  @State private filterCount: number = 0;
-  @State private resetTrigger: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private resetTrigger: number = 0;
 
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    this.searchQuery = this.store.getSearchQueryForTab(this.activeTab);
-    this.filterCount = this.store.activeFilterCountForTab(this.activeTab);
-  }
-
-  private onTabChanged(): void {
-    this.searchQuery = this.store.getSearchQueryForTab(this.activeTab);
-    this.filterCount = this.store.activeFilterCountForTab(this.activeTab);
+  @Monitor('activeTab')
+  onTabChanged(): void {
     this.resetTrigger++;
   }
 
@@ -60,15 +50,15 @@ export struct HomeTopBar {
   build() {
     OrcaSearchHeader({
       title: this.title || this.store.tabLabel(this.activeTab),
-      breakpoint: this.breakpoint,
-      searchQuery: this.searchQuery,
+      breakpoint: this.metrics.windowBreakpoint,
+      searchQuery: this.store.getSearchQueryForTab(this.activeTab),
       searchPlaceholder: this.searchPlaceholder(),
       cancelLabel: t('common.cancel'),
       searchA11yLabel: t('home.harmony.search'),
       filterA11yLabel: t('agents.filterSheet.title'),
       showSearch: this.supportsSearchAndFilter(),
       showFilter: this.supportsSearchAndFilter(),
-      filterCount: this.filterCount,
+      filterCount: this.store.activeFilterCountForTab(this.activeTab),
       leftPaddingExtra: 0,
       showSidebarButton: this.showSidebarButton,
       sidebarActive: this.sidebarActive,
@@ -79,7 +69,6 @@ export struct HomeTopBar {
       searchTrigger: this.searchTrigger,
       resetTrigger: this.resetTrigger,
       onSearchChange: (q: string) => {
-        this.searchQuery = q;
         this.store.setSearchQueryForTab(this.activeTab, q);
       },
       onOpenFilter: () => this.onOpenFilter(),

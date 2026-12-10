@@ -1,6 +1,5 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
-import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
@@ -20,17 +19,17 @@ import { OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/Orc
 import { StatusDot } from '../../ui/StatusViews';
 import { maskDemoIp, maskDemoTailnet } from '../../state/demo-mode-mask';
 
-@Component
+@ComponentV2
 export struct TailscaleSection {
-  @Prop language: string = 'en';
-  @Prop demoMode: boolean = false;
-  onStatusChanged: (status: TailscaleStatus) => void = () => {};
+  @Param language: string = 'en';
+  @Param demoMode: boolean = false;
+  @Event onStatusChanged: (status: TailscaleStatus) => void = () => {};
 
-  @State private snapshot: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
-  @State private tailscaleEnabled: boolean = false;
-  @State private busy: boolean = false;
-  @State private note: string = '';
-  @State private noteIsError: boolean = false;
+  @Local private snapshot: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
+  @Local private tailscaleEnabled: boolean = false;
+  @Local private busy: boolean = false;
+  @Local private note: string = '';
+  @Local private noteIsError: boolean = false;
 
   private unsubscribeState: (() => void) | null = null;
   private userRequestedSignIn: boolean = false;

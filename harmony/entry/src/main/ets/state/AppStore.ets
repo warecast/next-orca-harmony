@@ -103,12 +103,6 @@ export { BotComputerGroup, HostSummary, connectionStateLabel };
 export { SessionOptionItem, SessionContextUsage, SessionOptionsState };
 export { StoreNotifyScope };
 
-const NOTIFY_MASK_HOME = 1;
-const NOTIFY_MASK_CHAT = 2;
-const NOTIFY_MASK_HOST = 4;
-const NOTIFY_MASK_ALL = NOTIFY_MASK_HOME | NOTIFY_MASK_CHAT | NOTIFY_MASK_HOST;
-const NOTIFY_COALESCE_MS = 16;
-const CHAT_STREAM_THROTTLE_MS = 50;
 const LIVE_SYNC_ACTIVE_MS = 4000;
 const LIVE_SYNC_IDLE_MS = 15000;
 
@@ -228,15 +222,13 @@ class AppFeedHooks implements FeedActionHooks {
 
 @ObservedV2
 export class AppStore {
-  context: common.UIAbilityContext | null = null;
-  service: HostConnectionService | null = null;
+  @Trace context: common.UIAbilityContext | null = null;
+  @Trace service: HostConnectionService | null = null;
   drafts: DraftStore | null = null;
   kits: SystemKitsFacade | null = null;
 
-  @Trace rev: number = 0;
-  @Trace homeRev: number = 0;
-  @Trace chatRev: number = 0;
-  @Trace hostRev: number = 0;
+  // Retained for HomeScreen sheet props until those sheets drop rev
+  readonly rev: number = 0;
 
   // Global feedback (UI layer observes bannerMessage / bannerSeq / toastSequence / onToastMessage)
   @Trace bannerMessage: string = '';
@@ -267,10 +259,6 @@ export class AppStore {
 
   private unsubscribeDeepLink: (() => void) | null = null;
   private unsubscribeLocaleChange: (() => void) | null = null;
-  private notifyTimer: number = -1;
-  private pendingNotifyMask: number = 0;
-  private chatStreamTimer: number = -1;
-  private chatStreamLastEmitAt: number = 0;
   private unsubscribeLifecycle: (() => void) | null = null;
   private readonly calmConnectionTracker: CalmConnectionStateTracker = new CalmConnectionStateTracker(
     {
@@ -287,7 +275,6 @@ export class AppStore {
   private liveSyncTimer: number = -1;
   private liveSyncInFlight: boolean = false;
   private activityRefreshInFlight: Set<string> = new Set();
-  private listeners: (() => void)[] = [];
 
   // -------------------------------------------------------------------------
   // Delegated properties (preserving compatibility for Index.ets & features/**)
@@ -1271,93 +1258,22 @@ export class AppStore {
   }
 
   // -------------------------------------------------------------------------
-  // Notification coalescing, routing & feedback
+  // Notification bridge no-ops (V2 @Trace drives UI updates directly)
   // -------------------------------------------------------------------------
-  subscribe(listener: () => void): () => void {
-    this.listeners.push(listener);
-    return () => {
-      const idx = this.listeners.indexOf(listener);
-      if (idx >= 0) {
-        this.listeners.splice(idx, 1);
-      }
-    };
+  scheduleNotify(_scope: StoreNotifyScope = 'all'): void {
+    void _scope;
   }
 
-  private scopeToMask(scope: StoreNotifyScope): number {
-    if (scope === 'home') {
-      return NOTIFY_MASK_HOME;
-    }
-    if (scope === 'chat') {
-      return NOTIFY_MASK_CHAT;
-    }
-    if (scope === 'host') {
-      return NOTIFY_MASK_HOST;
-    }
-    return NOTIFY_MASK_ALL;
-  }
-
-  private emitNotifyMask(mask: number): void {
-    this.rev++;
-    if ((mask & NOTIFY_MASK_HOME) !== 0) {
-      this.homeRev++;
-    }
-    if ((mask & NOTIFY_MASK_CHAT) !== 0) {
-      this.chatRev++;
-    }
-    if ((mask & NOTIFY_MASK_HOST) !== 0) {
-      this.hostRev++;
-    }
-    for (const listener of this.listeners) {
-      listener();
-    }
-  }
-
-  scheduleNotify(scope: StoreNotifyScope = 'all'): void {
-    this.pendingNotifyMask |= this.scopeToMask(scope);
-    if (this.notifyTimer !== -1) {
-      return;
-    }
-    this.notifyTimer = setTimeout(() => {
-      this.notifyTimer = -1;
-      const mask = this.pendingNotifyMask;
-      this.pendingNotifyMask = 0;
-      if (mask !== 0) {
-        this.emitNotifyMask(mask);
-      }
-    }, NOTIFY_COALESCE_MS);
-  }
-
-  notifyImmediate(scope: StoreNotifyScope = 'all'): void {
-    const mask = this.pendingNotifyMask | this.scopeToMask(scope);
-    this.pendingNotifyMask = 0;
-    if (this.notifyTimer !== -1) {
-      clearTimeout(this.notifyTimer);
-      this.notifyTimer = -1;
-    }
-    this.emitNotifyMask(mask);
+  notifyImmediate(_scope: StoreNotifyScope = 'all'): void {
+    void _scope;
   }
 
   notifyChatStream(): void {
-    const now = Date.now();
-    const elapsed = now - this.chatStreamLastEmitAt;
-    if (elapsed >= CHAT_STREAM_THROTTLE_MS && this.chatStreamTimer === -1) {
-      this.chatStreamLastEmitAt = now;
-      this.emitNotifyMask(NOTIFY_MASK_CHAT);
-      return;
-    }
-    if (this.chatStreamTimer !== -1) {
-      return;
-    }
-    const waitMs = Math.max(16, CHAT_STREAM_THROTTLE_MS - elapsed);
-    this.chatStreamTimer = setTimeout(() => {
-      this.chatStreamTimer = -1;
-      this.chatStreamLastEmitAt = Date.now();
-      this.emitNotifyMask(NOTIFY_MASK_CHAT);
-    }, waitMs);
+    return;
   }
 
-  notify(scope: StoreNotifyScope = 'all'): void {
-    this.scheduleNotify(scope);
+  notify(_scope: StoreNotifyScope = 'all'): void {
+    void _scope;
   }
 
   setNavDepth(depth: number): void {
@@ -1882,14 +1798,6 @@ export class AppStore {
     this.feedStore.dispose();
     this.usageStore.dispose();
     this.stopLiveSyncTimer();
-    if (this.notifyTimer !== -1) {
-      clearTimeout(this.notifyTimer);
-      this.notifyTimer = -1;
-    }
-    if (this.chatStreamTimer !== -1) {
-      clearTimeout(this.chatStreamTimer);
-      this.chatStreamTimer = -1;
-    }
     if (this.unsubscribeLifecycle) {
       this.unsubscribeLifecycle();
       this.unsubscribeLifecycle = null;

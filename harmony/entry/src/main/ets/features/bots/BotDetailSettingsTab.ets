@@ -3,6 +3,7 @@ import { BotNotificationsPatchBase } from '../../application/bot-management-serv
 import { t } from '../../i18n/harmony-i18n';
 import { ChatAgent } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import {
   OrcaFilterChip,
@@ -15,36 +16,38 @@ import {
   horizontalInset,
   OrcaRadius,
   OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct BotDetailSettingsTab {
-  @Prop isPaused: boolean = false;
-  @Prop actionBusy: boolean = false;
-  @Prop notifyNeedsPermission: boolean = true;
-  @Prop notifyTaskComplete: boolean = true;
-  @Prop notifyCouldNotFinish: boolean = true;
-  @Prop editName: string = '';
-  @Prop editAgent: string = '';
-  @Prop editModel: string = '';
-  @Prop agents: ChatAgent[] = [];
-  @Prop windowBreakpoint: BreakpointType = 'sm';
+  @Param isPaused: boolean = false;
+  @Param actionBusy: boolean = false;
+  @Param notifyNeedsPermission: boolean = true;
+  @Param notifyTaskComplete: boolean = true;
+  @Param notifyCouldNotFinish: boolean = true;
+  @Param editName: string = '';
+  @Param editAgent: string = '';
+  @Param editModel: string = '';
+  @Param agents: ChatAgent[] = [];
+  @Param windowBreakpoint: BreakpointType = 'sm';
 
-  onToggleActive: (active: boolean) => void = () => {};
-  onUpdateNotifications: (
+  @Event onToggleActive: (active: boolean) => void = () => {};
+  @Event onUpdateNotifications: (
     needsPermission: boolean,
     taskComplete: boolean,
     couldNotFinish: boolean,
     base: BotNotificationsPatchBase
   ) => void = () => {};
-  onEditNameChange: (value: string) => void = () => {};
-  onEditAgentChange: (agentId: string) => void = () => {};
-  onEditModelChange: (value: string) => void = () => {};
-  onSaveProfile: () => void = () => {};
-  onDeleteBot: () => void = () => {};
+  @Event onEditNameChange: (value: string) => void = () => {};
+  @Event onEditAgentChange: (agentId: string) => void = () => {};
+  @Event onEditModelChange: (value: string) => void = () => {};
+  @Event onSaveProfile: () => void = () => {};
+  @Event onDeleteBot: () => void = () => {};
 
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
   private currentBase(): BotNotificationsPatchBase {
     return {
@@ -219,15 +222,17 @@ export struct BotDetailSettingsTab {
       }
       .width('100%')
       .padding({
-        left: horizontalInset(this.windowBreakpoint),
-        right: horizontalInset(this.windowBreakpoint),
+        left: horizontalInset(this.metrics.windowBreakpoint),
+        right: horizontalInset(this.metrics.windowBreakpoint),
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XXL)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XXL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
+    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

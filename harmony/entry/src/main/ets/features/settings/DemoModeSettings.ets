@@ -2,6 +2,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard, OrcaTextField } from '../../ui/OrcaPrimitives';
 import {
@@ -9,42 +10,48 @@ import {
   OrcaSpacing,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct DemoModeSettings {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private demoEnabled: boolean = false;
-  @State private filterInput: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  @Local private filterInput: string = '';
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Computed
+  get storeFilter(): string {
+    return this.store.demoSessionFilter;
+  }
+
+  @Monitor('storeFilter')
+  onStoreFilterChanged(): void {
+    if (this.filterInput.trim() !== this.storeFilter) {
+      this.filterInput = this.storeFilter;
+    }
+  }
 
   aboutToAppear(): void {
     if (!DEMO_MODE_AVAILABLE) {
-      this.demoEnabled = false;
       if (this.store.demoModeEnabled) {
         this.store.setDemoModeEnabled(false);
       }
       this.onBack();
       return;
     }
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    if (!DEMO_MODE_AVAILABLE) {
-      this.demoEnabled = false;
-      return;
-    }
-    this.demoEnabled = this.store.demoModeEnabled;
-    if (this.filterInput.trim() !== this.store.demoSessionFilter) {
-      this.filterInput = this.store.demoSessionFilter;
-    }
+    this.filterInput = this.store.demoSessionFilter;
   }
 
   private applyFilter(value: string): void {
@@ -79,15 +86,13 @@ export struct DemoModeSettings {
                 OrcaToggleRow({
                   title: t('settings.harmony.demoMode.enableToggle'),
                   subtitle: t('settings.harmony.demoMode.enableToggleDesc'),
-                  isOn: this.demoEnabled,
+                  isOn: DEMO_MODE_AVAILABLE && this.store.demoModeEnabled,
                   grouped: true,
                   showDivider: false,
                   onChange: (enabled: boolean) => {
                     if (!DEMO_MODE_AVAILABLE) {
-                      this.demoEnabled = false;
                       return;
                     }
-                    this.demoEnabled = enabled;
                     this.store.setDemoModeEnabled(enabled);
                   }
                 })
@@ -196,12 +201,12 @@ export struct DemoModeSettings {
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -210,6 +215,8 @@ export struct DemoModeSettings {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

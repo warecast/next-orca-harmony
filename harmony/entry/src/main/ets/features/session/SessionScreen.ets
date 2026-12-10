@@ -47,6 +47,7 @@ import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore, SessionOptionsState } from '../../state/AppStore';
 import { BasicDataSource } from '../../state/DataSource';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
 import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/OrcaMotion';
@@ -61,6 +62,8 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
@@ -78,67 +81,89 @@ import { SessionHeaderBar } from './SessionHeaderBar';
 import { InlineApprovalCardsView, InlineQuestionCardsView } from './SessionInteractiveCards';
 import { NewAgentChatSheetView, UnifiedPanelSheetView } from './SessionPanelSheets';
 
-@Component
+@ComponentV2
 export struct SessionScreen {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncChatSource') rev: number = 0;
-  @Prop routeHostId: string = '';
-  @Prop routeWorktreeId: string = '';
-  @Prop routeSessionKey: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  onBack: () => void = () => {};
-  onOpenBrowser: (url: string) => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param routeHostId: string = '';
+  @Param routeWorktreeId: string = '';
+  @Param routeSessionKey: string = '';
+  @Event onBack: () => void = () => {};
+  @Event onOpenBrowser: (url: string) => void = () => {};
 
   private readonly chatScroll: Scroller = new Scroller();
   private readonly panelSwiper: SwiperController = new SwiperController();
   private chatSource: BasicDataSource<ChatRow> = new BasicDataSource<ChatRow>();
-  @State private followChat: boolean = true;
+  @Local private followChat: boolean = true;
   private lastChatCount: number = 0;
 
-  @State private terminalMode: string = 'auto';
-  @State private chatAction: string = '';
-  @State private workerKept: boolean = false;
-  @State private splitHandle: string = '';
-  @State private paneWidth: number = 360;
-  @State private terminalPanelVisible: boolean = false;
-  @State private terminalPanelKind: TerminalPanelKind = 'quick';
-  @State private terminalPanelBusy: boolean = false;
-  @State private terminalPanelError: string = '';
-  @State private terminalRows: Record<string, Object>[] = [];
-  @State private historyRows: Record<string, Object>[] = [];
-  @State private historyBusy: boolean = false;
-  @State private historyError: string = '';
-  @State private quickCommandRows: Record<string, Object>[] = [];
-  @State private quickCommandBusy: boolean = false;
-  @State private quickCommandError: string = '';
-  @State private historyScope: HistoryScope = 'workspace';
-  @State private historyScopePaths: string[] = [];
-  @State private attachments: PickedAttachment[] = [];
-  @State private sessionOptions: SessionOptionsState | null = null;
-  @State private optionsLoading: boolean = false;
+  @Local private terminalMode: string = 'auto';
+  @Local private chatAction: string = '';
+  @Local private workerKept: boolean = false;
+  @Local private splitHandle: string = '';
+  @Local private paneWidth: number = 360;
+  @Local private terminalPanelVisible: boolean = false;
+  @Local private terminalPanelKind: TerminalPanelKind = 'quick';
+  @Local private terminalPanelBusy: boolean = false;
+  @Local private terminalPanelError: string = '';
+  @Local private terminalRows: Record<string, Object>[] = [];
+  @Local private historyRows: Record<string, Object>[] = [];
+  @Local private historyBusy: boolean = false;
+  @Local private historyError: string = '';
+  @Local private quickCommandRows: Record<string, Object>[] = [];
+  @Local private quickCommandBusy: boolean = false;
+  @Local private quickCommandError: string = '';
+  @Local private historyScope: HistoryScope = 'workspace';
+  @Local private historyScopePaths: string[] = [];
+  @Local private attachments: PickedAttachment[] = [];
+  @Local private sessionOptions: SessionOptionsState | null = null;
+  @Local private optionsLoading: boolean = false;
   private optionsLoadSeq: number = 0;
-  @State private mentionCandidates: string[] = [];
-  @State private planFirst: boolean = false;
-  @State private firstUnreadRowId: string = '';
+  @Local private mentionCandidates: string[] = [];
+  @Local private planFirst: boolean = false;
+  @Local private firstUnreadRowId: string = '';
   private lastOptionsSessionKey: string = '';
-  @State private isDictating: boolean = false;
-  @StorageProp('appForeground') @Watch('onAppForegroundChanged') private appForeground: boolean = true;
-  @State private leaveSheetOpen: boolean = false;
-  @State private moreKeysOpen: boolean = false;
-  @State private newAgentSheetOpen: boolean = false;
-  @State private panelSheetOpen: boolean = false;
-  @State private panelIndex: number = 0;
-  @State private screenWidthVp: number = 390;
-  @State private creatingTerminal: boolean = false;
-  @State private lastSessionKey: string = '';
-  @State private activeQuestions: QuestionCard[] = [];
-  @State private filePreviewOpen: boolean = false;
-  @State private filePreviewName: string = '';
-  @State private filePreviewPath: string = '';
-  @State private filePreviewContent: string = '';
-  @State private filePreviewLoading: boolean = false;
-  @State private filePreviewAsSource: boolean = false;
-  @State private filePreviewFromAttachment: boolean = false;
+  @Local private isDictating: boolean = false;
+  @Local private leaveSheetOpen: boolean = false;
+  @Local private moreKeysOpen: boolean = false;
+  @Local private newAgentSheetOpen: boolean = false;
+  @Local private panelSheetOpen: boolean = false;
+  @Local private panelIndex: number = 0;
+  @Local private screenWidthVp: number = 0;
+  @Local private creatingTerminal: boolean = false;
+  @Local private lastSessionKey: string = '';
+  @Local private filePreviewOpen: boolean = false;
+  @Local private filePreviewName: string = '';
+  @Local private filePreviewPath: string = '';
+  @Local private filePreviewContent: string = '';
+  @Local private filePreviewLoading: boolean = false;
+  @Local private filePreviewAsSource: boolean = false;
+  @Local private filePreviewFromAttachment: boolean = false;
+
+  @Computed
+  private get isAppForeground(): boolean {
+    return getWindowMetrics().appForeground;
+  }
+
+  @Computed
+  private get trackedChat(): ChatRow[] {
+    return this.store.chat;
+  }
+
+  @Computed
+  private get trackedSessionKey(): string {
+    const activeBot = this.resolvedActiveBot();
+    return `${this.store.currentHost?.id ?? ''}|${this.store.selectedWorkspace}|${this.store.currentSession?.id ?? ''}|${this.store.currentSession?.providerId ?? ''}|${activeBot?.botId ?? ''}`;
+  }
+
+  @Computed
+  private get activeQuestions(): QuestionCard[] {
+    if (this.store.questions.length > 0) {
+      return this.store.questions;
+    }
+    const sid = this.store.currentSession?.providerId ?? '';
+    return sid ? getCachedSessionQuestions(sid) : [];
+  }
 
   private subscriberId: string = '';
   private phoneCols: number = 80;
@@ -193,8 +218,9 @@ export struct SessionScreen {
     }
   }
 
+  @Monitor('isAppForeground')
   private onAppForegroundChanged(): void {
-    if (!this.appForeground && this.isDictating) {
+    if (!this.isAppForeground && this.isDictating) {
       this.isDictating = false;
       void this.store.kits?.dictation.stopListening();
       if (!this.store.keepScreenOn) {
@@ -415,6 +441,11 @@ export struct SessionScreen {
     return this.runningToolName() || this.runningSubagentLabel() || this.activeStreamingPreview();
   }
 
+  @Monitor('trackedChat', 'trackedSessionKey', 'rev')
+  private onChatStoreChanged(): void {
+    this.syncChatSource();
+  }
+
   private syncChatSource(): void {
     const activeBot = this.resolvedActiveBot();
     const sessionKey = `${this.store.currentHost?.id ?? ''}|${this.store.selectedWorkspace}|${this.store.currentSession?.id ?? ''}|${this.store.currentSession?.providerId ?? ''}|${activeBot?.botId ?? ''}`;
@@ -445,10 +476,6 @@ export struct SessionScreen {
       (row: ChatRow, idx: number) => row.id || `${idx}:${row.role}`,
       (a: ChatRow, b: ChatRow) => this.chatRowEquals(a, b)
     );
-    const sid = this.store.currentSession?.providerId ?? '';
-    this.activeQuestions = this.store.questions.length > 0
-      ? this.store.questions
-      : (sid ? getCachedSessionQuestions(sid) : []);
     if (this.followChat && this.store.chatMode && this.store.chat.length > this.lastChatCount) {
       setTimeout(() => {
         if (this.followChat && this.store.chatMode) {
@@ -718,7 +745,7 @@ export struct SessionScreen {
   }
 
   private currentBreakpoint(): BreakpointType {
-    return computeBreakpoint(this.screenWidthVp);
+    return this.screenWidthVp > 0 ? computeBreakpoint(this.screenWidthVp) : getWindowMetrics().windowBreakpoint;
   }
 
   private openBotLinkedChat(chatId: string): void {
@@ -1646,7 +1673,7 @@ export struct SessionScreen {
         .margin({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
         })
         .backgroundColor($r('app.color.orca_chat_panel'))
         .borderRadius(OrcaRadius.SURFACE)
@@ -1755,9 +1782,9 @@ export struct SessionScreen {
       }
       .width('100%')
       .bindSheet(
-        $$this.panelSheetOpen,
+        this.panelSheetOpen!!,
         this.unifiedPanelSheetBuilder(),
-        orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+        orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
 
       Column() {
@@ -1827,7 +1854,8 @@ export struct SessionScreen {
                 .width('100%')
                 .height('100%')
                 .cachedCount(8)
-                .scrollBar(BarState.Auto)
+                .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+                .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
                 .fadingEdge(true)
                 .contentStartOffset(8)
                 .contentEndOffset(16)
@@ -1939,7 +1967,6 @@ export struct SessionScreen {
                     breakpoint: this.currentBreakpoint(),
                     onSubmitAnswers: async (card: QuestionCard, answers: QuestionAnswer[]) => {
                       await this.store.answerQuestionCard(card, answers);
-                      this.activeQuestions = this.store.questions;
                     }
                   })
                 }
@@ -2076,12 +2103,12 @@ export struct SessionScreen {
             }
             .width('100%')
             .alignItems(HorizontalAlign.Center)
-            .padding({ bottom: this.navIndicatorHeightVp })
+            .padding({ bottom: getWindowMetrics().navIndicatorHeightVp })
             .backgroundColor($r('app.color.orca_chat_canvas'))
             .bindSheet(
-              $$this.filePreviewOpen,
+              this.filePreviewOpen!!,
               this.chatFilePreviewSheetBuilder(),
-              orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+              orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
             )
           } else if (this.store.currentSession?.terminal && this.store.currentHost && this.store.service) {
             TerminalPane({
@@ -2157,18 +2184,18 @@ export struct SessionScreen {
         .layoutWeight(1)
         .width('100%')
         .bindSheet(
-          $$this.terminalPanelVisible,
+          this.terminalPanelVisible!!,
           this.terminalPanelSheet(),
-          orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+          orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
         )
       }
       .layoutWeight(1)
       .width('100%')
       .backgroundColor(this.store.chatMode ? $r('app.color.orca_chat_canvas') : $r('app.color.orca_background'))
       .bindSheet(
-        $$this.newAgentSheetOpen,
+        this.newAgentSheetOpen!!,
         this.newAgentSheetBuilder(),
-        orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+        orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
     }
     .width('100%')
@@ -2182,9 +2209,9 @@ export struct SessionScreen {
       }
     })
     .bindSheet(
-      $$this.leaveSheetOpen,
+      this.leaveSheetOpen!!,
       this.leaveDraftSheetBuilder(),
-      orcaSheetOptions(this.currentBreakpoint(), SheetSize.FIT_CONTENT)
+      orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT)
     )
     .keyboardShortcut('t', [ModifierKey.CTRL], () => {
       if (this.store.currentSession?.terminal) {

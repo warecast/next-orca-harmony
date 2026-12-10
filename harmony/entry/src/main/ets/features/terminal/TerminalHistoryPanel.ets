@@ -9,10 +9,19 @@ import {
   MobileAgentHistoryCard
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaFilterChip, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth
+} from '../../ui/OrcaTheme';
 
 export type HistoryScope = 'workspace' | 'project' | 'all';
 export type HistorySortOrder = 'newest' | 'oldest';
@@ -23,22 +32,24 @@ export interface HistoryTimeGroup {
   rows: Record<string, Object>[];
 }
 
-@Component
+@ComponentV2
 export struct TerminalHistoryPanel {
-  @Prop busy: boolean = false;
-  @Prop errorMessage: string = '';
-  @Prop rows: Record<string, Object>[] = [];
-  @Prop currentWorkspacePath: string = '';
-  @Prop currentProjectPath: string = '';
-  @Prop historyScopePaths: string[] = [];
+  @Param busy: boolean = false;
+  @Param errorMessage: string = '';
+  @Param rows: Record<string, Object>[] = [];
+  @Param currentWorkspacePath: string = '';
+  @Param currentProjectPath: string = '';
+  @Param historyScopePaths: string[] = [];
 
-  onResumeHistory: (row: Record<string, Object>) => void = () => {};
-  onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
+  @Event onResumeHistory: (row: Record<string, Object>) => void = () => {};
+  @Event onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
 
-  @State private query: string = '';
-  @State private historyScope: HistoryScope = 'workspace';
-  @State private historyAgentFilter: string = 'all';
-  @State private historySort: HistorySortOrder = 'newest';
+  private readonly listScroller: Scroller = new Scroller();
+
+  @Local private query: string = '';
+  @Local private historyScope: HistoryScope = 'workspace';
+  @Local private historyAgentFilter: string = 'all';
+  @Local private historySort: HistorySortOrder = 'newest';
 
   private historyRowAgent(row: Record<string, Object>): string {
     return String(row['agent'] ?? row['agentType'] ?? row['provider'] ?? '').trim().toLowerCase();
@@ -413,7 +424,7 @@ export struct TerminalHistoryPanel {
         .padding({ top: OrcaSpacing.XL })
         .alignItems(HorizontalAlign.Center)
       } else {
-        List({ space: OrcaSpacing.XSM }) {
+        List({ space: OrcaSpacing.XSM, scroller: this.listScroller }) {
           ForEach(this.groupedHistory(), (group: HistoryTimeGroup) => {
             ListItemGroup({ header: this.historyGroupHeader(group.key) }) {
               ForEach(group.rows, (row: Record<string, Object>, idx: number) => {
@@ -471,7 +482,8 @@ export struct TerminalHistoryPanel {
           }, (group: HistoryTimeGroup) => `${group.key}:${group.label}:${group.rows.length}`)
         }
         .cachedCount(6)
-        .scrollBar(BarState.Auto)
+        .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
         .chainAnimation(true)
         .fadingEdge(true)
         .layoutWeight(1)

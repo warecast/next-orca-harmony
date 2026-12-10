@@ -5,15 +5,15 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { CONTROL_SWAP_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct CodeBlockCard {
-  @Prop code: string = '';
-  @Prop language: string = '';
-  @Prop showShare: boolean = true;
-  onCopy: (code: string, language: string) => void = () => {};
-  onShare: (code: string, language: string) => void = () => {};
+  @Param code: string = '';
+  @Param language: string = '';
+  @Param showShare: boolean = true;
+  @Event onCopy: (code: string, language: string) => void = () => {};
+  @Event onShare: (code: string, language: string) => void = () => {};
 
-  @State private copied: boolean = false;
+  @Local private copied: boolean = false;
   private copiedTimer: number = -1;
 
   aboutToDisappear(): void {

@@ -1,6 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
   OrcaBadgeIconButton,
   OrcaIconButton,
@@ -19,21 +20,18 @@ import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
 import { WorkspacesTabView } from './WorkspacesTabView';
 
-@Component
+@ComponentV2
 export struct WorkspacesScreen {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private connectedCount: number = 0;
-  @State private hostCount: number = 0;
-  @State private filterCount: number = 0;
-  @State private searchQuery: string = '';
-  @State private searchOpen: boolean = false;
-  @State private showFilterSheet: boolean = false;
-  @State private showNewWorkspaceSheet: boolean = false;
-  @State private createTargetHostId: string = '';
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private searchOpen: boolean = false;
+  @Local private showFilterSheet: boolean = false;
+  @Local private showNewWorkspaceSheet: boolean = false;
+  @Local private createTargetHostId: string = '';
 
   aboutToAppear(): void {
     this.store.refreshWorkspacesTab();
@@ -42,15 +40,7 @@ export struct WorkspacesScreen {
         void this.store.loadHostMetadata(hostId);
       }
     }
-    this.syncFromStore();
-    this.searchOpen = this.searchQuery.trim().length > 0;
-  }
-
-  private syncFromStore(): void {
-    this.hostCount = this.store.hosts.length;
-    this.connectedCount = this.store.connectedIds.length;
-    this.searchQuery = this.store.workspacesFilterState.searchQuery;
-    this.filterCount = this.store.activeWorkspacesFilterCount();
+    this.searchOpen = this.store.workspacesFilterState.searchQuery.trim().length > 0;
   }
 
   private resolveCreateTargetHostId(): string {
@@ -65,7 +55,7 @@ export struct WorkspacesScreen {
 
   private openNewWorkspace(): void {
     this.store.kits?.haptics.impact('selection');
-    if (this.connectedCount === 0) {
+    if (this.store.connectedIds.length === 0) {
       this.store.setBanner(t('home.harmony.connectComputerFirst'), false);
       return;
     }
@@ -76,19 +66,18 @@ export struct WorkspacesScreen {
   @Builder
   private headerTrailing() {
     Row({ space: OrcaSpacing.XS }) {
-      if (this.hostCount > 0) {
+      if (this.store.hosts.length > 0) {
         OrcaIconButton({
           symbol: $r('sys.symbol.magnifyingglass'),
           iconSize: OrcaIconSize.LG,
           buttonSize: OrcaTouch.ICON_BUTTON,
           glass: true,
-          active: this.searchOpen || this.searchQuery.trim().length > 0,
+          active: this.searchOpen || this.store.workspacesFilterState.searchQuery.trim().length > 0,
           iconColor: $r('app.color.orca_button_secondary_fg'),
           a11yLabel: t('home.harmony.search'),
           onTap: () => {
             this.searchOpen = !this.searchOpen;
-            if (!this.searchOpen && this.searchQuery) {
-              this.searchQuery = '';
+            if (!this.searchOpen && this.store.workspacesFilterState.searchQuery) {
               this.store.setWorkspacesSearchQuery('');
             }
           }
@@ -99,7 +88,7 @@ export struct WorkspacesScreen {
           iconSize: OrcaIconSize.LG,
           buttonSize: OrcaTouch.ICON_BUTTON,
           glass: true,
-          badgeCount: this.filterCount,
+          badgeCount: this.store.activeWorkspacesFilterCount(),
           a11yLabel: t('agents.filterSheet.title'),
           onTap: () => {
             this.showFilterSheet = true;
@@ -107,7 +96,7 @@ export struct WorkspacesScreen {
         })
       }
 
-      if (this.connectedCount > 0) {
+      if (this.store.connectedIds.length > 0) {
         OrcaIconButton({
           symbol: $r('sys.symbol.plus'),
           iconSize: OrcaIconSize.LG,
@@ -159,21 +148,20 @@ export struct WorkspacesScreen {
       if (this.searchOpen) {
         Column() {
           OrcaTextField({
-            value: this.searchQuery,
+            value: this.store.workspacesFilterState.searchQuery,
             placeholder: t('home.harmony.searchWorkspaces'),
             showClearButton: true,
             fieldHeight: 40,
             onChange: (q: string) => {
-              this.searchQuery = q;
               this.store.setWorkspacesSearchQuery(q);
             }
           })
         }
         .width('100%')
-        .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+        .constraintSize({ maxWidth: contentMaxWidth(this.metrics.windowBreakpoint) })
         .padding({
-          left: horizontalInset(this.breakpoint),
-          right: horizontalInset(this.breakpoint),
+          left: horizontalInset(this.metrics.windowBreakpoint),
+          right: horizontalInset(this.metrics.windowBreakpoint),
           bottom: OrcaSpacing.SM
         })
       }
@@ -181,7 +169,7 @@ export struct WorkspacesScreen {
       WorkspacesTabView({
         store: this.store,
         rev: this.rev,
-        breakpoint: this.breakpoint,
+        breakpoint: this.metrics.windowBreakpoint,
         inSplitPane: false,
         embeddedInTab: false,
         onOpenNewWorkspace: () => this.openNewWorkspace()
@@ -191,15 +179,15 @@ export struct WorkspacesScreen {
 
       Column().width(0).height(0)
         .bindSheet(
-          $$this.showFilterSheet,
+          this.showFilterSheet!!,
           this.filterSheetBuilder(),
-          orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
       Column().width(0).height(0)
         .bindSheet(
-          $$this.showNewWorkspaceSheet,
+          this.showNewWorkspaceSheet!!,
           this.newWorkspaceSheetBuilder(),
-          orcaSheetOptions(this.breakpoint, SheetSize.LARGE)
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
         )
     }
     .width('100%')

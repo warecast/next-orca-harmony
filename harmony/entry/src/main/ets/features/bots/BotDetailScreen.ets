@@ -1,7 +1,7 @@
-import { SegmentButton, SegmentButtonOptions, SegmentButtonTextItem } from '@kit.ArkUI';
 import { SessionTab } from '../../application/agent-catalog-service';
 import {
   BotNotificationsPatchBase,
+  BotSettingsData,
   BotSettingsPatch,
   filterOpenBotChats,
   filterOpenBotItems,
@@ -9,11 +9,11 @@ import {
 } from '../../application/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, BotItemEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
-import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { PdfExportSection } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -27,6 +27,7 @@ import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import {
   horizontalInset,
   OrcaIconSize,
+  OrcaRadius,
   OrcaSpacing,
   OrcaTypography,
   safeBottomInset
@@ -36,45 +37,85 @@ import { BotDetailChatsTab } from './BotDetailChatsTab';
 import { BotDetailItemsTab } from './BotDetailItemsTab';
 import { BotDetailSettingsTab } from './BotDetailSettingsTab';
 
-function buildBotTabSegmentOptions(itemsCount: number, chatsCount: number): SegmentButtonOptions {
-  const itemsLabel = t('bots.detail.tabItems') + (itemsCount > 0 ? ` (${itemsCount})` : '');
-  const chatsLabel = t('bots.detail.tabChats') + (chatsCount > 0 ? ` (${chatsCount})` : '');
-  const settingsLabel = t('bots.detail.tabSettings');
-  return SegmentButtonOptions.tab({
-    buttons: [
-      { text: itemsLabel },
-      { text: chatsLabel },
-      { text: settingsLabel }
-    ] as [SegmentButtonTextItem, SegmentButtonTextItem, SegmentButtonTextItem],
-    backgroundBlurStyle: BlurStyle.COMPONENT_ULTRA_THICK,
-    selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-    selectedFontColor: $r('app.color.orca_button_primary_fg'),
-    fontColor: $r('app.color.orca_foreground'),
-    fontWeight: FontWeight.Medium,
-    selectedFontWeight: FontWeight.Bold
-  });
+@ComponentV2
+struct BotDetailSegmentedTabs {
+  @Param labels: string[] = [];
+  @Param selectedIndex: number = 0;
+  @Event onSelect: (index: number) => void = () => {};
+
+  build() {
+    Row({ space: OrcaSpacing.XS }) {
+      ForEach(this.labels, (label: string, idx: number) => {
+        Button({ type: ButtonType.Capsule }) {
+          Text(label)
+            .fontSize($r('app.float.orca_buttoncompact_size'))
+            .fontWeight(this.selectedIndex === idx ? FontWeight.Bold : FontWeight.Medium)
+            .fontColor(
+              this.selectedIndex === idx
+                ? $r('app.color.orca_button_primary_fg')
+                : $r('app.color.orca_foreground')
+            )
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        }
+        .layoutWeight(1)
+        .height(36)
+        .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+        .backgroundColor(
+          this.selectedIndex === idx
+            ? $r('app.color.orca_button_primary_bg')
+            : Color.Transparent
+        )
+        .stateEffect(false)
+        .hoverEffect(HoverEffect.Highlight)
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+        .animation({ curve: OrcaMotion.SPRING_SNAPPY })
+        .onClick(() => this.onSelect(idx))
+      }, (label: string, idx: number) => `${idx}:${label}`)
+    }
+    .width('100%')
+    .padding(OrcaSpacing.XS)
+    .borderRadius(OrcaRadius.PILL)
+    .backgroundColor($r('app.color.orca_panel'))
+    .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
+    .border({ width: 0.5, color: $r('app.color.orca_border') })
+  }
 }
 
-@Component
+@ComponentV2
 export struct BotDetailScreen {
-  store: AppStore = new AppStore();
-  @Watch('onStoreRevChanged') @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop botId: string = '';
-  onBack: () => void = () => {};
-  onOpenSession: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param botId: string = '';
+  @Event onBack: () => void = () => {};
+  @Event onOpenSession: () => void = () => {};
 
-  @State private activeTab: number = 0;
-  @State private selectedTabIndexes: number[] = [0];
-  @State private tabSegmentOptions: SegmentButtonOptions = buildBotTabSegmentOptions(0, 0);
-  @State private editName: string = '';
-  @State private editAgent: string = '';
-  @State private editModel: string = '';
-  @State private syncedSettingsKey: string = '';
-  @State private showExportSheet: boolean = false;
-  @State private exporting: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private activeTab: number = 0;
+  @Local private editName: string = '';
+  @Local private editAgent: string = '';
+  @Local private editModel: string = '';
+  @Local private syncedSettingsKey: string = '';
+  @Local private showExportSheet: boolean = false;
+  @Local private exporting: boolean = false;
+
+  @Computed
+  private get trackedBotSettings(): BotSettingsData | null {
+    return this.store.botDetailSettings;
+  }
+
+  @Computed
+  private get tabLabels(): string[] {
+    const itemsCount = this.pendingItemsCount();
+    const chatsCount = filterOpenBotChats(this.store.botDetailChats).length;
+    return [
+      t('bots.detail.tabItems') + (itemsCount > 0 ? ` (${itemsCount})` : ''),
+      t('bots.detail.tabChats') + (chatsCount > 0 ? ` (${chatsCount})` : ''),
+      t('bots.detail.tabSettings')
+    ];
+  }
 
   aboutToAppear(): void {
     const hId = this.effectiveHostId();
@@ -87,20 +128,13 @@ export struct BotDetailScreen {
       }
     }
     this.syncSettingsDraftIfNeeded();
-    this.syncTabSegmentOptions();
   }
 
-  private onStoreRevChanged(): void {
-    this.syncTabSegmentOptions();
-    if (this.activeTab === 2) {
+  @Monitor('trackedBotSettings')
+  private onBotSettingsChanged(): void {
+    if (this.activeTab === 2 || !this.syncedSettingsKey) {
       this.syncSettingsDraftIfNeeded();
     }
-  }
-
-  private syncTabSegmentOptions(): void {
-    const pending = this.pendingItemsCount();
-    const chatsCount = filterOpenBotChats(this.store.botDetailChats).length;
-    this.tabSegmentOptions = buildBotTabSegmentOptions(pending, chatsCount);
   }
 
   private effectiveHostId(): string {
@@ -626,7 +660,7 @@ export struct BotDetailScreen {
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
       })
     }
     .width('100%')
@@ -634,33 +668,28 @@ export struct BotDetailScreen {
 
   build() {
     Column() {
-      if (this.rev >= 0) {
-        PageHeaderBar({
-          title: this.resolvedBotName(),
-          subtitle: this.resolvedHostName()
-            + (this.isBotPaused() ? ` · ${t('bots.harmony.row.paused')}` : ''),
-          showBack: true,
-          onBack: () => {
-            this.onBack();
-          },
-          trailing: () => {
-            this.headerTrailing();
-          }
-        })
-      }
+      PageHeaderBar({
+        title: this.resolvedBotName(),
+        subtitle: this.resolvedHostName()
+          + (this.isBotPaused() ? ` · ${t('bots.harmony.row.paused')}` : ''),
+        showBack: true,
+        onBack: () => {
+          this.onBack();
+        },
+        trailing: () => {
+          this.headerTrailing();
+        }
+      })
 
       Column() {
-        SegmentButton({
-          options: this.tabSegmentOptions,
-          selectedIndexes: $selectedTabIndexes,
-          maxFontScale: OrcaTypography.MAX_CHROME_SCALE,
-          enableStateAnimation: true,
-          onItemClicked: (index: number) => {
+        BotDetailSegmentedTabs({
+          labels: this.tabLabels,
+          selectedIndex: this.activeTab,
+          onSelect: (index: number) => {
             if (index >= 0 && index <= 2 && index !== this.activeTab) {
               systemKits.haptics.impact('selection');
               this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SNAPPY }, () => {
                 this.activeTab = index;
-                this.selectedTabIndexes = [index];
               });
               if (index === 2) {
                 this.syncSettingsDraftIfNeeded();
@@ -671,8 +700,8 @@ export struct BotDetailScreen {
       }
       .width('100%')
       .padding({
-        left: horizontalInset(this.windowBreakpoint),
-        right: horizontalInset(this.windowBreakpoint),
+        left: horizontalInset(this.metrics.windowBreakpoint),
+        right: horizontalInset(this.metrics.windowBreakpoint),
         top: OrcaSpacing.SM,
         bottom: OrcaSpacing.XS
       })
@@ -690,8 +719,8 @@ export struct BotDetailScreen {
         }
         .width('100%')
         .padding({
-          left: horizontalInset(this.windowBreakpoint),
-          right: horizontalInset(this.windowBreakpoint),
+          left: horizontalInset(this.metrics.windowBreakpoint),
+          right: horizontalInset(this.metrics.windowBreakpoint),
           top: OrcaSpacing.XSM,
           bottom: OrcaSpacing.XS
         })
@@ -704,8 +733,8 @@ export struct BotDetailScreen {
         .layoutWeight(1)
         .width('100%')
         .padding({
-          left: horizontalInset(this.windowBreakpoint),
-          right: horizontalInset(this.windowBreakpoint),
+          left: horizontalInset(this.metrics.windowBreakpoint),
+          right: horizontalInset(this.metrics.windowBreakpoint),
           top: OrcaSpacing.MD
         })
       } else if (this.activeTab === 0) {
@@ -716,7 +745,7 @@ export struct BotDetailScreen {
           botRow: this.resolvedBotRow(),
           botMascot: this.store.botDetailSettings?.mascot ?? '',
           botAvatarColor: this.store.botDetailSettings?.avatarColor ?? '',
-          windowBreakpoint: this.windowBreakpoint,
+          windowBreakpoint: this.metrics.windowBreakpoint,
           onOpenHomeChat: () => {
             void this.openHomeBotChat();
           },
@@ -731,7 +760,7 @@ export struct BotDetailScreen {
         BotDetailChatsTab({
           chats: this.store.botDetailChats,
           chatsSupported: this.store.botDetailChatsSupported,
-          windowBreakpoint: this.windowBreakpoint,
+          windowBreakpoint: this.metrics.windowBreakpoint,
           onOpenHomeChat: () => {
             void this.openHomeBotChat();
           },
@@ -750,7 +779,7 @@ export struct BotDetailScreen {
           editAgent: this.editAgent,
           editModel: this.editModel,
           agents: this.editableAgents(),
-          windowBreakpoint: this.windowBreakpoint,
+          windowBreakpoint: this.metrics.windowBreakpoint,
           onToggleActive: (active: boolean) => {
             void this.store.toggleBotActive(this.effectiveHostId(), this.effectiveBotId(), active);
           },
@@ -784,9 +813,9 @@ export struct BotDetailScreen {
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet(
-      $$this.showExportSheet,
+      this.showExportSheet!!,
       this.exportSheetBuilder(),
-      orcaSheetOptions(this.windowBreakpoint, SheetSize.FIT_CONTENT)
+      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
     )
   }
 }

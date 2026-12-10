@@ -1,13 +1,14 @@
 import { common } from '@kit.AbilityKit';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { AppStore, connectionStateLabel } from '../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import {
   getWindowStorageString,
   setWindowStorageString,
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, computeBreakpoint, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -18,7 +19,13 @@ import {
   OrcaPrimaryButton,
   OrcaSecondaryButton
 } from '../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth
+} from '../ui/OrcaTheme';
 import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { relativePathInsideRoot } from '../mobile/orca-mobile';
@@ -48,33 +55,87 @@ import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
 
 @Entry
-@Component
+@ComponentV2
 struct Index {
   private readonly store: AppStore = new AppStore();
   private readonly nav: AppNavigator = new AppNavigator();
-  private unsubscribeStore: (() => void) | null = null;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
   private lastShownBannerSeq: number = 0;
   private bannerShowing: boolean = false;
   private bannerAutoClearTimer: number = -1;
   private lastToastSequence: number = 0;
   private lastActiveTab: number = 0;
 
-  @State private rev: number = 0;
-  @State private homeRev: number = 0;
-  @State private chatRev: number = 0;
-  @State private hostRev: number = 0;
-  @State private breakpoint: BreakpointType = 'sm';
-  @State private showOnboarding: boolean = false;
-  @State private activeTab: number = 0;
-  @State private deviceSidebarOpen: boolean = false;
-  @State private navDepth: number = 0;
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('cutoutLeftVp') private cutoutLeftVp: number = 0;
-  @StorageProp('cutoutRightVp') private cutoutRightVp: number = 0;
-  @StorageProp(WINDOW_STORAGE_KEYS.PENDING_TAB) @Watch('onPendingTabChange') private pendingTab: string = '';
+  @Local private showOnboarding: boolean = false;
+  @Local private navDepth: number = 0;
 
   private storeInitialized: boolean = false;
+  private syncingSplitDetailRoot: boolean = false;
+
+  @Computed
+  private get breakpoint(): BreakpointType {
+    return this.metrics.windowBreakpoint;
+  }
+
+  @Computed
+  private get is2in1(): boolean {
+    return this.metrics.is2in1;
+  }
+
+  @Computed
+  private get statusBarHeightVp(): number {
+    return this.metrics.statusBarHeightVp;
+  }
+
+  @Computed
+  private get navIndicatorHeightVp(): number {
+    return this.metrics.navIndicatorHeightVp;
+  }
+
+  @Computed
+  private get cutoutLeftVp(): number {
+    return this.metrics.cutoutLeftVp;
+  }
+
+  @Computed
+  private get cutoutRightVp(): number {
+    return this.metrics.cutoutRightVp;
+  }
+
+  @Computed
+  private get isAppForeground(): boolean {
+    return this.metrics.appForeground;
+  }
+
+  @Computed
+  private get hostCount(): number {
+    return this.store.catalogStore.hosts.length;
+  }
+
+  @Computed
+  private get activeTab(): number {
+    return this.store.catalogStore.activeTab;
+  }
+
+  @Computed
+  private get deviceSidebarOpen(): boolean {
+    return this.store.catalogStore.deviceSidebarOpen;
+  }
+
+  @Computed
+  private get storeToastSequence(): number {
+    return this.store.toastSequence;
+  }
+
+  @Computed
+  private get trackedBannerSeq(): number {
+    return this.store.bannerSeq;
+  }
+
+  @Computed
+  private get trackedBannerMessage(): string {
+    return this.store.settingsState.demoModeEnabled ? '' : this.store.bannerMessage;
+  }
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -88,11 +149,11 @@ struct Index {
       const prevDepth = this.navDepth;
       this.navDepth = this.nav.depth();
       this.store.setNavDepth(this.navDepth);
-      if (this.navDepth === 0 && this.homeRev !== this.store.homeRev) {
-        this.homeRev = this.store.homeRev;
-      }
       if (this.navDepth > prevDepth && this.breakpoint === 'sm' && this.store.deviceSidebarOpen) {
         this.store.setDeviceSidebarOpen(false);
+      }
+      if (!this.syncingSplitDetailRoot && this.breakpoint === 'xl' && !this.showOnboarding && this.navDepth === 0) {
+        this.ensureSplitDetailRoot();
       }
     });
 
@@ -108,93 +169,6 @@ struct Index {
         // Ignore if UI context is not attached yet
       }
     };
-
-    this.unsubscribeStore = this.store.subscribe(() => {
-      if (this.store.hosts.length > 0 && this.showOnboarding) {
-        this.showOnboarding = false;
-      }
-      if (this.store.toastSequence !== this.lastToastSequence) {
-        this.lastToastSequence = this.store.toastSequence;
-        if (this.store.toastMessage && !this.store.demoModeEnabled) {
-          try {
-            showToastMessage(this.store.toastMessage, 2200, this.getUIContext());
-          } catch {
-            // Ignore if UI context is not attached yet
-          }
-        }
-      }
-      const tabChanged = this.store.activeTab !== this.lastActiveTab;
-      if (tabChanged) {
-        this.lastActiveTab = this.store.activeTab;
-        this.clearBannerAutoClearTimer();
-        if (this.bannerShowing) {
-          this.bannerShowing = false;
-          try {
-            dismissHarmonySnackBar(this.getUIContext());
-          } catch {
-            // Ignore if UI context is not attached yet
-          }
-        }
-      }
-      this.activeTab = this.store.activeTab;
-      this.deviceSidebarOpen = this.store.deviceSidebarOpen;
-      const msg = this.store.demoModeEnabled ? '' : this.store.bannerMessage;
-      const err = this.store.bannerIsError;
-      const seq = this.store.bannerSeq;
-      const shouldShow = msg.length > 0 && seq !== this.lastShownBannerSeq;
-      const shouldDismiss = !tabChanged && msg.length === 0 && this.bannerShowing;
-      if (shouldShow) {
-        this.lastShownBannerSeq = seq;
-        this.bannerShowing = true;
-        this.clearBannerAutoClearTimer();
-        const shownSeq = seq;
-        const clearDelayMs = err ? 5200 : 3200;
-        this.bannerAutoClearTimer = setTimeout(() => {
-          this.bannerAutoClearTimer = -1;
-          if (this.lastShownBannerSeq === shownSeq) {
-            this.bannerShowing = false;
-          }
-          this.store.clearBanner(shownSeq);
-        }, clearDelayMs);
-        try {
-          showHarmonySnackBar(
-            this.getUIContext(),
-            msg,
-            err,
-            undefined,
-            undefined,
-            undefined,
-            () => {
-              this.clearBannerAutoClearTimer();
-              if (this.lastShownBannerSeq === shownSeq) {
-                this.bannerShowing = false;
-              }
-              this.store.clearBanner(shownSeq);
-            }
-          );
-        } catch {
-          // Ignore if UI context is not attached yet
-        }
-      } else if (shouldDismiss) {
-        this.bannerShowing = false;
-        this.clearBannerAutoClearTimer();
-        try {
-          dismissHarmonySnackBar(this.getUIContext());
-        } catch {
-          // Ignore if UI context is not attached yet
-        }
-      }
-      if (this.chatRev !== this.store.chatRev) {
-        this.chatRev = this.store.chatRev;
-      }
-      if (this.hostRev !== this.store.hostRev) {
-        this.hostRev = this.store.hostRev;
-      }
-      if ((this.navDepth === 0 || this.breakpoint !== 'sm') && this.homeRev !== this.store.homeRev) {
-        this.homeRev = this.store.homeRev;
-      }
-      this.rev = this.store.rev;
-    });
 
     this.store.onRouteCommand = (command: AppRouteCommand) => {
       this.dispatchRouteCommand(command);
@@ -252,30 +226,117 @@ struct Index {
     void this.store.init(context, systemKits).then(() => {
       this.storeInitialized = true;
       this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0;
-      this.activeTab = this.store.activeTab;
       this.lastActiveTab = this.store.activeTab;
-      this.deviceSidebarOpen = this.store.deviceSidebarOpen;
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
-      this.homeRev = this.store.homeRev;
-      this.chatRev = this.store.chatRev;
-      this.hostRev = this.store.hostRev;
-      this.rev = this.store.rev;
     }).catch((err: Error) => {
       this.storeInitialized = true;
       this.store.setBanner(err?.message || 'Initialization failed', true);
     });
   }
 
-  private onPendingTabChange(): void {
-    if (!this.storeInitialized) {
-      return;
+  onPageShow(): void {
+    if (this.storeInitialized) {
+      this.consumePendingTab();
     }
-    this.consumePendingTab();
+  }
+
+  @Monitor('isAppForeground')
+  private onForegroundChanged(): void {
+    if (this.isAppForeground && this.storeInitialized) {
+      this.consumePendingTab();
+    }
+  }
+
+  @Monitor('hostCount')
+  private onHostCountChanged(): void {
+    if (this.hostCount > 0 && this.showOnboarding) {
+      this.showOnboarding = false;
+    }
+  }
+
+  @Monitor('storeToastSequence')
+  private onStoreToastSequenceChanged(): void {
+    if (this.storeToastSequence !== this.lastToastSequence) {
+      this.lastToastSequence = this.storeToastSequence;
+      if (this.store.toastMessage && !this.store.demoModeEnabled) {
+        try {
+          showToastMessage(this.store.toastMessage, 2200, this.getUIContext());
+        } catch {
+          // Ignore if UI context is not attached yet
+        }
+      }
+    }
+  }
+
+  @Monitor('activeTab')
+  private onActiveTabChanged(): void {
+    if (this.activeTab !== this.lastActiveTab) {
+      this.lastActiveTab = this.activeTab;
+      this.clearBannerAutoClearTimer();
+      if (this.bannerShowing) {
+        this.bannerShowing = false;
+        try {
+          dismissHarmonySnackBar(this.getUIContext());
+        } catch {
+          // Ignore if UI context is not attached yet
+        }
+      }
+    }
+  }
+
+  @Monitor('trackedBannerSeq', 'trackedBannerMessage')
+  private onBannerChanged(): void {
+    const msg = this.trackedBannerMessage;
+    const err = this.store.bannerIsError;
+    const seq = this.trackedBannerSeq;
+    const shouldShow = msg.length > 0 && seq !== this.lastShownBannerSeq;
+    const shouldDismiss = msg.length === 0 && this.bannerShowing;
+    if (shouldShow) {
+      this.lastShownBannerSeq = seq;
+      this.bannerShowing = true;
+      this.clearBannerAutoClearTimer();
+      const shownSeq = seq;
+      const clearDelayMs = err ? 5200 : 3200;
+      this.bannerAutoClearTimer = setTimeout(() => {
+        this.bannerAutoClearTimer = -1;
+        if (this.lastShownBannerSeq === shownSeq) {
+          this.bannerShowing = false;
+        }
+        this.store.clearBanner(shownSeq);
+      }, clearDelayMs);
+      try {
+        showHarmonySnackBar(
+          this.getUIContext(),
+          msg,
+          err,
+          undefined,
+          undefined,
+          undefined,
+          () => {
+            this.clearBannerAutoClearTimer();
+            if (this.lastShownBannerSeq === shownSeq) {
+              this.bannerShowing = false;
+            }
+            this.store.clearBanner(shownSeq);
+          }
+        );
+      } catch {
+        // Ignore if UI context is not attached yet
+      }
+    } else if (shouldDismiss) {
+      this.bannerShowing = false;
+      this.clearBannerAutoClearTimer();
+      try {
+        dismissHarmonySnackBar(this.getUIContext());
+      } catch {
+        // Ignore if UI context is not attached yet
+      }
+    }
   }
 
   private consumePendingTab(): void {
-    const raw = (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB) || this.pendingTab || '').trim().toLowerCase();
+    const raw = (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB) || '').trim().toLowerCase();
     if (!raw) {
       return;
     }
@@ -286,7 +347,6 @@ struct Index {
     }
     this.nav.clearToHome(false);
     this.store.setActiveTab(tabIndex);
-    this.activeTab = this.store.activeTab;
     this.lastActiveTab = this.store.activeTab;
   }
 
@@ -308,8 +368,35 @@ struct Index {
     this.nav.dispatch(command);
   }
 
+  @Monitor('breakpoint')
+  private onBreakpointChange(): void {
+    if (this.breakpoint === 'sm' && this.navDepth > 0 && this.store.deviceSidebarOpen) {
+      this.store.setDeviceSidebarOpen(false);
+    }
+    this.ensureSplitDetailRoot();
+  }
+
   private ensureSplitDetailRoot(): void {
-    // Default home view stays single-pane (NavigationMode.Stack) until a detail/session is pushed
+    if (this.showOnboarding || this.syncingSplitDetailRoot) {
+      return;
+    }
+    if (this.breakpoint === 'xl') {
+      if (this.nav.depth() === 0) {
+        this.syncingSplitDetailRoot = true;
+        try {
+          this.nav.push(ROUTE_DETAIL_HOME, undefined, false);
+        } finally {
+          this.syncingSplitDetailRoot = false;
+        }
+      }
+    } else if (this.nav.depth() === 1 && this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
+      this.syncingSplitDetailRoot = true;
+      try {
+        this.nav.pop(false);
+      } finally {
+        this.syncingSplitDetailRoot = false;
+      }
+    }
   }
 
   private resetStackToBase(): void {
@@ -327,10 +414,6 @@ struct Index {
     this.clearBannerAutoClearTimer();
     this.store.onToastMessage = null;
     this.store.onRouteCommand = null;
-    if (this.unsubscribeStore) {
-      this.unsubscribeStore();
-      this.unsubscribeStore = null;
-    }
     this.store.dispose();
   }
 
@@ -341,9 +424,12 @@ struct Index {
       this.ensureSplitDetailRoot();
       return true;
     }
-    if (this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
+    if (this.breakpoint !== 'xl' && this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
       this.store.setDeviceSidebarOpen(false);
       return true;
+    }
+    if (this.breakpoint === 'xl' && this.navDepth <= 1 && this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
+      return false;
     }
     return this.nav.pop();
   }
@@ -383,7 +469,7 @@ struct Index {
             .fontSize($r('app.float.orca_pagetitle_size'))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
-          Text((this.rev >= 0 && this.store.hosts.length > 0)
+          Text(this.store.hosts.length > 0
             ? t('home.harmony.pairedOnline', buildI18nParams('paired', this.store.hosts.length, 'online', this.store.connectedIds.length))
             : t('home.harmony.selectDesktopHint'))
             .fontSize($r('app.float.orca_body_size'))
@@ -393,7 +479,7 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Center)
 
-        if (this.rev >= 0 && this.store.hosts.length > 0) {
+        if (this.store.hosts.length > 0) {
           OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
             ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
               if (idx > 0) {
@@ -443,7 +529,7 @@ struct Index {
                 void this.store.openHost(host);
                 this.nav.openHost(host.id);
               })
-            }, (host: PairedHost) => `detail-host:${host.id}:${this.homeRev}`)
+            }, (host: PairedHost) => `detail-host:${host.id}`)
           }
         }
 
@@ -469,7 +555,7 @@ struct Index {
         .width('100%')
 
         Row({ space: OrcaSpacing.MD }) {
-          if (this.rev >= 0 && this.store.connectedIds.length > 0) {
+          if (this.store.connectedIds.length > 0) {
             Column() {
               OrcaSecondaryButton({
                 label: t('home.sections.tasks'),
@@ -509,8 +595,8 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .scrollBar(BarState.Auto)
-    .scrollBarWidth(3)
+    .scrollBar(orcaScrollBarState(this.breakpoint, this.is2in1))
+    .scrollBarWidth(orcaScrollBarWidth(this.breakpoint, this.is2in1))
     .fadingEdge(true)
     .edgeEffect(EdgeEffect.Spring)
     .backgroundColor($r('app.color.orca_background'))
@@ -524,7 +610,6 @@ struct Index {
       } else if (name === ROUTE_HOST) {
         HostScreen({
           store: this.store,
-          rev: this.hostRev,
           routeHostId: (param as HostRouteParam | null)?.hostId ?? '',
           onBack: () => {
             this.nav.pop();
@@ -571,7 +656,6 @@ struct Index {
       } else if (name === ROUTE_SESSION) {
         SessionScreen({
           store: this.store,
-          rev: this.chatRev,
           routeHostId: (param as SessionRouteParam | null)?.hostId ?? '',
           routeWorktreeId: (param as SessionRouteParam | null)?.worktreeId ?? '',
           routeSessionKey: (param as SessionRouteParam | null)?.sessionKey ?? '',
@@ -585,7 +669,6 @@ struct Index {
       } else if (name === ROUTE_PAIR) {
         PairingScreen({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           },
@@ -596,7 +679,6 @@ struct Index {
       } else if (name === ROUTE_CONFIRM) {
         PairConfirmScreen({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           },
@@ -604,13 +686,11 @@ struct Index {
             this.showOnboarding = false;
             this.resetStackToBase();
             this.nav.openHost(this.store.currentHost?.id ?? '');
-            this.rev++;
           }
         })
       } else if (name === ROUTE_TASKS) {
         TasksScreen({
           store: this.store,
-          rev: this.rev,
           breakpoint: this.breakpoint,
           embeddedInTab: false,
           routeHostId: (param as TasksRouteParam | null)?.hostId ?? '',
@@ -621,7 +701,6 @@ struct Index {
       } else if (name === ROUTE_BOT_DETAIL) {
         BotDetailScreen({
           store: this.store,
-          rev: this.rev,
           hostId: (param as BotDetailRouteParam | null)?.hostId ?? '',
           botId: (param as BotDetailRouteParam | null)?.botId ?? '',
           onBack: () => {
@@ -638,7 +717,6 @@ struct Index {
       } else if (name === ROUTE_SOURCE_CONTROL) {
         SourceControlScreen({
           store: this.store,
-          rev: this.rev,
           hostId: (param as WorkspaceToolParam | null)?.hostId ?? '',
           workspaceId: (param as WorkspaceToolParam | null)?.workspaceId ?? '',
           workspaceName: (param as WorkspaceToolParam | null)?.workspaceName ?? '',
@@ -649,7 +727,6 @@ struct Index {
       } else if (name === ROUTE_FILES) {
         FilesScreen({
           store: this.store,
-          rev: this.rev,
           hostId: (param as WorkspaceToolParam | null)?.hostId ?? '',
           workspaceId: (param as WorkspaceToolParam | null)?.workspaceId ?? '',
           workspaceName: (param as WorkspaceToolParam | null)?.workspaceName ?? '',
@@ -661,7 +738,6 @@ struct Index {
       } else if (name === ROUTE_MCP) {
         McpServersScreen({
           store: this.store,
-          rev: this.rev,
           hostId: this.store.currentHost?.id ?? '',
           onBack: () => {
             this.nav.pop();
@@ -670,7 +746,6 @@ struct Index {
       } else if (name === ROUTE_BROWSER) {
         BrowserScreen({
           store: this.store,
-          rev: this.rev,
           initialUrl: (param as BrowserRouteParam | null)?.initialUrl ?? 'http://localhost:3000',
           onBack: () => {
             this.nav.pop();
@@ -679,7 +754,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS) {
         SettingsScreen({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           },
@@ -690,7 +764,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -698,7 +771,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_NOTIFICATIONS) {
         NotificationSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -706,7 +778,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TERMINAL) {
         TerminalSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -714,7 +785,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_SECURITY) {
         SecuritySettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -722,7 +792,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_DIAGNOSTICS) {
         DiagnosticsSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -730,7 +799,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_ABOUT) {
         AboutSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           },
@@ -742,7 +810,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TAILSCALE) {
         TailscaleSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -750,7 +817,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_DEMO_MODE) {
         DemoModeSettings({
           store: this.store,
-          rev: this.rev,
           onBack: () => {
             this.nav.pop();
           }
@@ -758,7 +824,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_DEVICES) {
         DevicesTabView({
           store: this.store,
-          rev: this.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -770,7 +835,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_WORKSPACES) {
         WorkspacesScreen({
           store: this.store,
-          rev: this.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -779,7 +843,6 @@ struct Index {
       } else if (name === ROUTE_ONBOARDING) {
         OnboardingScreen({
           store: this.store,
-          rev: this.rev,
           onFinish: () => {
             this.nav.pop();
           },
@@ -795,8 +858,8 @@ struct Index {
     .onDisAppear(() => {
       this.navDepth = this.nav.depth();
       this.store.setNavDepth(this.navDepth);
-      if (this.navDepth === 0 && this.homeRev !== this.store.homeRev) {
-        this.homeRev = this.store.homeRev;
+      if (!this.syncingSplitDetailRoot && this.breakpoint === 'xl' && !this.showOnboarding && this.navDepth === 0) {
+        this.ensureSplitDetailRoot();
       }
     })
   }
@@ -807,7 +870,6 @@ struct Index {
         Column() {
           OnboardingScreen({
             store: this.store,
-            rev: this.rev,
             onFinish: () => {
               this.showOnboarding = false;
               this.ensureSplitDetailRoot();
@@ -824,28 +886,34 @@ struct Index {
         .padding({ top: this.statusBarHeightVp, bottom: this.navIndicatorHeightVp })
       } else {
         Stack({ alignContent: Alignment.TopStart }) {
-          SideBarContainer(SideBarContainerType.Overlay) {
-            DeviceSidebar({
-              store: this.store,
-              rev: this.rev,
-              breakpoint: this.breakpoint,
-              onOpenPair: () => {
-                this.nav.push(ROUTE_PAIR);
-              },
-              onScanPair: () => {
-                void this.triggerScanPair();
-              },
-              onOpenHost: (host: PairedHost) => {
-                void this.store.openHost(host);
-                this.nav.openHost(host.id);
+          Row() {
+            Column() {
+              if (this.breakpoint === 'xl') {
+                DeviceSidebar({
+                  store: this.store,
+                  breakpoint: this.breakpoint,
+                  embedded: true,
+                  onOpenPair: () => {
+                    this.nav.push(ROUTE_PAIR);
+                  },
+                  onScanPair: () => {
+                    void this.triggerScanPair();
+                  },
+                  onOpenHost: (host: PairedHost) => {
+                    void this.store.openHost(host);
+                    this.nav.openHost(host.id);
+                  }
+                })
               }
-            })
+            }
+            .width(this.breakpoint === 'xl' ? 256 : 0)
+            .height('100%')
+            .clip(true)
 
             Stack() {
               Navigation(this.nav.pathStack) {
                 HomeScreen({
                   store: this.store,
-                  rev: this.homeRev,
                   breakpoint: this.breakpoint,
                   navDepth: this.navDepth,
                   onOpenSettings: () => {
@@ -869,7 +937,7 @@ struct Index {
                     );
                   },
                   onOpenTasks: () => {
-                    const targetHostId = this.rev >= 0 && this.store.connectedIds.length > 0 ? this.store.connectedIds[0] : '';
+                    const targetHostId = this.store.connectedIds.length > 0 ? this.store.connectedIds[0] : '';
                     if (targetHostId) {
                       void this.store.loadTasks(targetHostId, true);
                     }
@@ -877,49 +945,62 @@ struct Index {
                   }
                 })
               }
-              .mode(this.breakpoint !== 'sm' && this.navDepth > 0 ? NavigationMode.Split : NavigationMode.Stack)
-              .navBarWidth(this.breakpoint === 'lg' ? 380 : 280)
+              .mode(
+                (this.breakpoint === 'xl' || (this.breakpoint !== 'sm' && this.navDepth > 0))
+                  ? NavigationMode.Split
+                  : NavigationMode.Stack
+              )
+              .navBarWidth(this.breakpoint === 'xl' ? 360 : (this.breakpoint === 'lg' ? 380 : 280))
               .navBarWidthRange([260, 440])
               .minContentWidth(320)
-              .enableDragBar(true)
+              .enableDragBar(!this.is2in1)
               .hideTitleBar(true)
               .hideToolBar(true)
               .navDestination(this.destinationBuilder)
               .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
               .width('100%')
               .height('100%')
-
-              if (this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
-                Column()
-                  .width('100%')
-                  .height('100%')
-                  .backgroundColor($r('app.color.orca_scrim'))
-                  .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-                  .transition(TransitionEffect.OPACITY.animation({ duration: 200, curve: Curve.EaseOut }))
-                  .onClick(() => {
-                    this.store.kits?.haptics.impact('light');
-                    this.store.setDeviceSidebarOpen(false);
-                  })
-              }
             }
-            .width('100%')
+            .layoutWeight(1)
             .height('100%')
           }
-          .showControlButton(false)
-          .showSideBar(this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab))
-          .sideBarWidth(this.breakpoint === 'lg' ? 280 : 268)
-          .minSideBarWidth(220)
-          .maxSideBarWidth(320)
-          .autoHide(true)
-          .divider({ strokeWidth: 0.5, color: $r('app.color.orca_border') })
-          .onChange((isOpen: boolean) => {
-            if (this.store.isSidebarVisibleTab(this.store.activeTab)) {
-              this.store.setDeviceSidebarOpen(isOpen);
-            }
-          })
-          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
           .width('100%')
           .height('100%')
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+
+          if (this.breakpoint !== 'xl' && this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
+            Column()
+              .width('100%')
+              .height('100%')
+              .backgroundColor($r('app.color.orca_scrim'))
+              .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+              .transition(TransitionEffect.OPACITY.animation({ duration: 200, curve: Curve.EaseOut }))
+              .onClick(() => {
+                this.store.kits?.haptics.impact('light');
+                this.store.setDeviceSidebarOpen(false);
+              })
+
+            Column() {
+              DeviceSidebar({
+                store: this.store,
+                breakpoint: this.breakpoint,
+                embedded: false,
+                onOpenPair: () => {
+                  this.nav.push(ROUTE_PAIR);
+                },
+                onScanPair: () => {
+                  void this.triggerScanPair();
+                },
+                onOpenHost: (host: PairedHost) => {
+                  void this.store.openHost(host);
+                  this.nav.openHost(host.id);
+                }
+              })
+            }
+            .width(this.breakpoint === 'lg' ? 280 : 268)
+            .height('100%')
+            .transition(TransitionEffect.move(TransitionEdge.START).animation({ duration: 220, curve: Curve.EaseOut }))
+          }
         }
         .width('100%')
         .height('100%')
@@ -939,7 +1020,7 @@ struct Index {
       this.onBackPress();
     })
     .keyboardShortcut('b', [ModifierKey.CTRL], () => {
-      if (!this.showOnboarding && this.store.isSidebarVisibleTab(this.activeTab)) {
+      if (!this.showOnboarding && this.breakpoint !== 'xl' && this.store.isSidebarVisibleTab(this.activeTab)) {
         this.store.kits?.haptics.impact('light');
         this.store.toggleDeviceSidebar();
       }
@@ -955,19 +1036,6 @@ struct Index {
         this.store.refreshActiveFeed();
         this.store.refreshWorkspacesTab();
         this.store.refreshAgentCatalog();
-      }
-    })
-    .onAreaChange((_old, area) => {
-      const next = computeBreakpoint(Number(area.width));
-      if (next !== this.breakpoint) {
-        this.breakpoint = next;
-        if (next !== 'sm' && this.homeRev !== this.store.homeRev) {
-          this.homeRev = this.store.homeRev;
-        }
-        if (next === 'sm' && this.navDepth > 0 && this.store.deviceSidebarOpen) {
-          this.store.setDeviceSidebarOpen(false);
-        }
-        this.ensureSplitDetailRoot();
       }
     })
   }

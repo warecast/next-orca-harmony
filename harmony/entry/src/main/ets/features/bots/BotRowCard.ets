@@ -25,19 +25,20 @@ const EMPTY_BOT_ROW: HomeRow = {
   pane: ''
 };
 
-@Component
+@ComponentV2
 export struct BotRowCard {
-  @Prop row: HomeRow = EMPTY_BOT_ROW;
-  @Prop showComputerSubtitle: boolean = false;
-  @Prop computerSubtitleOverride: string = '';
-  @Prop first: boolean = false;
-  @Prop last: boolean = false;
-  @Prop embedded: boolean = false;
-  @Prop dimmed: boolean = false;
-  @Prop isSelected: boolean = false;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onSelect: () => void = () => {};
-  onLongPress: () => void = () => {};
+  @Param row: HomeRow = EMPTY_BOT_ROW;
+  @Param showComputerSubtitle: boolean = false;
+  @Param computerSubtitleOverride: string = '';
+  @Param first: boolean = false;
+  @Param last: boolean = false;
+  @Param embedded: boolean = false;
+  @Param dimmed: boolean = false;
+  @Param isSelected: boolean = false;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onSelect: () => void = () => {};
+  @Event onLongPress: () => void = () => {};
+  @Local private hovered: boolean = false;
 
   private isRowDimmed(): boolean {
     return this.dimmed || this.row.paused === true || this.row.offline === true;
@@ -293,7 +294,7 @@ export struct BotRowCard {
     .backgroundColor(
       this.isSelected
         ? $r('app.color.orca_selected')
-        : (this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+        : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
     )
     .borderWidth({
       left: this.isSelected ? 3 : 0,
@@ -314,7 +315,7 @@ export struct BotRowCard {
         .backgroundColor(
           this.isSelected
             ? $r('app.color.orca_selected')
-            : (this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+            : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
         )
       },
       pressed: {
@@ -323,6 +324,9 @@ export struct BotRowCard {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
     .hoverEffect(HoverEffect.Highlight)
+    .onHover((isHover: boolean) => {
+      this.hovered = isHover;
+    })
     .accessibilityGroup(true)
     .accessibilityText(this.combinedAccessibilityText())
     .onClick(() => {

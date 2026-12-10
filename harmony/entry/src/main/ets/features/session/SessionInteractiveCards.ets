@@ -21,14 +21,14 @@ import {
   OrcaTypography
 } from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct InlineApprovalCardsView {
-  @Prop cards: ApprovalCard[] = [];
-  @Prop sending: boolean = false;
-  @Prop chatFence: number = -1;
-  @Prop breakpoint: BreakpointType = 'sm';
+  @Param cards: ApprovalCard[] = [];
+  @Param sending: boolean = false;
+  @Param chatFence: number = -1;
+  @Param breakpoint: BreakpointType = 'sm';
 
-  onAnswer: (card: ApprovalCard, choice: ApprovalChoice) => void = () => {};
+  @Event onAnswer: (card: ApprovalCard, choice: ApprovalChoice) => void = () => {};
 
   build() {
     Scroll() {
@@ -126,20 +126,20 @@ export struct InlineApprovalCardsView {
   }
 }
 
-@Component
+@ComponentV2
 export struct InlineQuestionCardsView {
-  @Prop questions: QuestionCard[] = [];
-  @Prop sending: boolean = false;
-  @Prop chatFence: number = -1;
-  @Prop breakpoint: BreakpointType = 'sm';
+  @Param questions: QuestionCard[] = [];
+  @Param sending: boolean = false;
+  @Param chatFence: number = -1;
+  @Param breakpoint: BreakpointType = 'sm';
 
-  onSubmitAnswers: (card: QuestionCard, answers: QuestionAnswer[]) => Promise<void> = async () => {};
+  @Event onSubmitAnswers: (card: QuestionCard, answers: QuestionAnswer[]) => Promise<void> = async () => {};
 
-  @State private questionSelections: Record<string, string[]> = {};
-  @State private questionCustomInputs: Record<string, string> = {};
-  @State private skippedFieldKeys: string[] = [];
-  @State private questionStateTick: number = 0;
-  @State private submittingQuestionId: string = '';
+  @Local private questionSelections: Record<string, string[]> = {};
+  @Local private questionCustomInputs: Record<string, string> = {};
+  @Local private skippedFieldKeys: string[] = [];
+  @Local private questionStateTick: number = 0;
+  @Local private submittingQuestionId: string = '';
 
   private questionFieldKey(cardItemId: string, fieldId: string): string {
     return `${cardItemId}:${fieldId}`;

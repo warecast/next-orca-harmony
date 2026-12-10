@@ -31,14 +31,16 @@ export function resolveSelectedHostName(hosts: PairedHost[], catalogHost: string
   return found?.name ?? '';
 }
 
-@Component
+@ComponentV2
 export struct HomeTabControlStrip {
-  store: AppStore = new AppStore();
-  @Prop hostCount: number = 0;
-  @Prop connectedCount: number = 0;
-  @Prop catalogHost: string = '';
-  @Prop selectedHostName: string = '';
-  onRetry: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param hostCount: number = 0;
+  @Param connectedCount: number = 0;
+  @Param catalogHost: string = '';
+  @Param selectedHostName: string = '';
+  @Event onRetry: () => void = () => {};
+
+  @Local private chipHovered: boolean = false;
 
   build() {
     Column() {
@@ -73,11 +75,15 @@ export struct HomeTabControlStrip {
         .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
         .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.SM })
         .borderRadius(OrcaRadius.PILL)
-        .backgroundColor($r('app.color.orca_card'))
+        .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .stateStyles({
-          normal: { .backgroundColor($r('app.color.orca_card')) },
+          normal: { .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card')) },
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+        })
+        .hoverEffect(HoverEffect.Highlight)
+        .onHover((hovered: boolean) => {
+          this.chipHovered = hovered;
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
         .onClick(() => {

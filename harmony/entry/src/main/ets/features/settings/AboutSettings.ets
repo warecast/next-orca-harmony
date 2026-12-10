@@ -15,6 +15,7 @@ import {
 } from '../../protocol/release-notes.generated';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
 import {
   OrcaRadius,
@@ -24,27 +25,24 @@ import {
   OrcaTypography,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct AboutSettings {
-  store: AppStore = new AppStore();
-  @Watch('onRevChanged') @Prop rev: number = 0;
-  onBack: () => void = () => {};
-  onOpenOnboarding: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+  @Event onOpenOnboarding: () => void = () => {};
 
-  @State private renderRev: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
 
-  aboutToAppear(): void {
-    this.renderRev = this.rev;
-  }
-
-  private onRevChanged(): void {
-    this.renderRev = this.rev;
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
   private summaryText(): string {
@@ -98,7 +96,7 @@ export struct AboutSettings {
                   .fontSize($r('app.float.orca_rowsubtitle_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .textAlign(TextAlign.Center)
-                Text(this.renderRev >= 0 ? this.summaryText() : '')
+                Text(this.summaryText())
                   .fontSize($r('app.float.orca_rowsubtitle_size'))
                   .fontColor($r('app.color.orca_muted'))
                 Text(t('settings.harmony.about.baseline', buildI18nParams('baseline', ORCA_BASELINE.slice(0, 8))))
@@ -290,12 +288,12 @@ export struct AboutSettings {
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -304,6 +302,8 @@ export struct AboutSettings {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

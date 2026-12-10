@@ -3,6 +3,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { getQuickCommandDisplayPreview, windowFitsSideBySide } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner, OrcaLoadingBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
@@ -19,6 +20,8 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { QuickCommandDraft, QuickCommandEditor } from './QuickCommandEditor';
@@ -35,41 +38,41 @@ export function terminalPanelSheetOptions(
   return orcaSheetOptions(breakpoint, height, onDisappear);
 }
 
-@Component
+@ComponentV2
 export struct TerminalPanels {
-  @Prop panelKind: TerminalPanelKind = 'quick';
-  @Prop busy: boolean = false;
-  @Prop errorMessage: string = '';
-  @Prop initialName: string = '';
-  @Prop rows: Record<string, Object>[] = [];
-  @Prop paneWidth: number = 360;
-  @Prop currentSplitLayout: string = 'auto';
-  @Prop currentWorkspacePath: string = '';
-  @Prop currentProjectPath: string = '';
-  @Prop historyScopePaths: string[] = [];
-  @Prop embedded: boolean = false;
+  @Param panelKind: TerminalPanelKind = 'quick';
+  @Param busy: boolean = false;
+  @Param errorMessage: string = '';
+  @Param initialName: string = '';
+  @Param rows: Record<string, Object>[] = [];
+  @Param paneWidth: number = 360;
+  @Param currentSplitLayout: string = 'auto';
+  @Param currentWorkspacePath: string = '';
+  @Param currentProjectPath: string = '';
+  @Param historyScopePaths: string[] = [];
+  @Param embedded: boolean = false;
 
-  onRenameSave: (newName: string) => void = () => {};
-  onSelectLayout: (layout: string) => void = () => {};
-  onClearSplit: () => void = () => {};
-  onLaunchQuickCommand: (row: Record<string, Object>) => void = () => {};
-  onSaveQuickCommand: (draft: QuickCommandDraft) => void = () => {};
-  onDeleteQuickCommand: (row: Record<string, Object>) => void = () => {};
-  onResumeHistory: (row: Record<string, Object>) => void = () => {};
-  onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
-  onSwitchPanel: (kind: TerminalPanelKind) => void = () => {};
-  onError: (message: string) => void = () => {};
+  @Event onRenameSave: (newName: string) => void = () => {};
+  @Event onSelectLayout: (layout: string) => void = () => {};
+  @Event onClearSplit: () => void = () => {};
+  @Event onLaunchQuickCommand: (row: Record<string, Object>) => void = () => {};
+  @Event onSaveQuickCommand: (draft: QuickCommandDraft) => void = () => {};
+  @Event onDeleteQuickCommand: (row: Record<string, Object>) => void = () => {};
+  @Event onResumeHistory: (row: Record<string, Object>) => void = () => {};
+  @Event onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
+  @Event onSwitchPanel: (kind: TerminalPanelKind) => void = () => {};
+  @Event onError: (message: string) => void = () => {};
 
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly listScroller: Scroller = new Scroller();
 
-  @State private renameText: string = '';
-  @State private query: string = '';
-  @State private cmdId: string = '';
-  @State private cmdLabel: string = '';
-  @State private cmdAgent: string = '';
-  @State private cmdBody: string = '';
-  @State private cmdEnter: boolean = true;
-  @State private cmdProject: boolean = false;
+  @Local private renameText: string = '';
+  @Local private query: string = '';
+  @Local private cmdId: string = '';
+  @Local private cmdLabel: string = '';
+  @Local private cmdAgent: string = '';
+  @Local private cmdBody: string = '';
+  @Local private cmdEnter: boolean = true;
+  @Local private cmdProject: boolean = false;
 
   aboutToAppear(): void {
     this.renameText = this.initialName;
@@ -308,7 +311,7 @@ export struct TerminalPanels {
             .alignItems(HorizontalAlign.Center)
           }
 
-          List({ space: OrcaSpacing.XSM }) {
+          List({ space: OrcaSpacing.XSM, scroller: this.listScroller }) {
             ForEach(this.filteredRows(), (row: Record<string, Object>, idx: number) => {
               ListItem() {
                 Row({ space: OrcaSpacing.SM }) {
@@ -388,7 +391,8 @@ export struct TerminalPanels {
             }, (row: Record<string, Object>, idx: number) => `qc:${idx}:${String(row['id'] ?? row['label'] ?? '')}`)
           }
           .cachedCount(6)
-          .scrollBar(BarState.Auto)
+          .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
           .chainAnimation(true)
           .fadingEdge(true)
           .layoutWeight(1)
@@ -410,7 +414,7 @@ export struct TerminalPanels {
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
       })
     }
     .width('100%')

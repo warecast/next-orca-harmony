@@ -1,4 +1,5 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { KeyCode } from '@kit.InputKit';
 import {
   WorkspaceCardItem,
   WorkspaceHostGroup
@@ -8,10 +9,10 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { WorkspacesFilterState } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaIconButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
@@ -24,113 +25,68 @@ import {
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 
-@Component
-export struct WorkspacesTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop inSplitPane: boolean = false;
-  @Prop embeddedInTab: boolean = true;
-  onOpenNewWorkspace: () => void = () => {};
+const EMPTY_COMPUTER_CARD: ComputerCard = {
+  id: '',
+  title: '',
+  active: false,
+  unread: false,
+  state: '',
+  count: 0,
+  pr: '',
+  repo: '',
+  meta: '',
+  host: '',
+  compactAgents: false,
+  agents: []
+};
 
-  @State private hosts: PairedHost[] = [];
-  @State private connectedCount: number = 0;
-  @State private filterState: WorkspacesFilterState = {
-    groupBy: 'desktop',
-    onlyActive: false,
-    hideFolders: false,
-    searchQuery: ''
-  };
-  @State private groups: WorkspaceHostGroup[] = [];
-  @State private recentItems: WorkspaceCardItem[] = [];
-  @State private refreshing: boolean = false;
-  @State private selectedHostId: string = '';
-  @State private selectedWorkspaceId: string = '';
-  @State private selectedPaneId: string = '';
-  @State private hasActiveBot: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+interface WorkspaceNavEntry {
+  hostId: string;
+  workspaceId: string;
+}
 
-  aboutToAppear(): void {
-    this.store.refreshWorkspacesTab();
-    this.syncFromStore();
-  }
+@ComponentV2
+struct WorkspaceCardItemView {
+  @Param store: AppStore = new AppStore();
+  @Param hostId: string = '';
+  @Param hostName: string = '';
+  @Param card: ComputerCard = EMPTY_COMPUTER_CARD;
+  @Param showDeviceBadge: boolean = false;
+  @Param isFocused: boolean = false;
+  @Event onOpenWorkspace: (hostId: string, workspaceId: string, pane: string) => void = () => {};
+  @Event onOpenFiles: (hostId: string, workspaceId: string, title: string) => void = () => {};
+  @Event onArchive: (hostId: string, card: ComputerCard) => void = () => {};
+  @Event onTogglePin: (hostId: string, card: ComputerCard) => void = () => {};
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedCount = this.store.connectedIds.length;
-    this.filterState = this.store.workspacesFilterState;
-    this.groups = this.store.workspaceGroups.slice();
-    this.recentItems = this.store.recentWorkspaces.slice();
-    this.selectedHostId = this.store.currentHost?.id ?? '';
-    this.selectedWorkspaceId = this.store.selectedWorkspace ?? '';
-    this.selectedPaneId = this.store.currentSession?.paneKey || this.store.currentSession?.id || '';
-    this.hasActiveBot = !!(this.store.activeBotRow?.botId || this.store.activeBotId);
-  }
+  @Local private hovered: boolean = false;
 
-  private isWorkspaceSelected(hostId: string, cardId: string): boolean {
-    if (this.hasActiveBot || !this.selectedWorkspaceId) {
+  private isWorkspaceSelected(): boolean {
+    const hasActiveBot = !!(this.store.activeBotRow?.botId || this.store.activeBotId);
+    const selectedWorkspaceId = this.store.selectedWorkspace ?? '';
+    if (hasActiveBot || !selectedWorkspaceId || selectedWorkspaceId !== this.card.id) {
       return false;
     }
-    if (this.selectedWorkspaceId !== cardId) {
-      return false;
-    }
-    if (this.selectedHostId && hostId && this.selectedHostId !== hostId) {
+    const selectedHostId = this.store.currentHost?.id ?? '';
+    if (selectedHostId && this.hostId && selectedHostId !== this.hostId) {
       return false;
     }
     return true;
   }
 
-  private isWorkspaceAgentSelected(hostId: string, cardId: string, pane: string): boolean {
-    return this.isWorkspaceSelected(hostId, cardId) && !!pane && pane === this.selectedPaneId;
+  private isWorkspaceAgentSelected(pane: string): boolean {
+    const selectedPaneId = this.store.currentSession?.paneKey || this.store.currentSession?.id || '';
+    return this.isWorkspaceSelected() && !!pane && pane === selectedPaneId;
   }
 
-  private async handleRefresh(): Promise<void> {
-    this.refreshing = true;
-    try {
-      await this.store.refreshAllHosts();
-      this.store.refreshWorkspacesTab();
-    } finally {
-      this.refreshing = false;
-    }
-  }
-
-  private useFlatRecentList(): boolean {
-    return this.filterState.groupBy === 'recent' || this.filterState.searchQuery.trim().length > 0;
-  }
-
-  private visibleGroups(): WorkspaceHostGroup[] {
-    if (this.groups.length <= 1) {
-      return this.groups;
-    }
-    const nonEmpty = this.groups.filter((g: WorkspaceHostGroup) => g.flatCards.length > 0);
-    return nonEmpty.length > 0 ? nonEmpty : this.groups;
-  }
-
-  private hasAnyCards(): boolean {
-    if (this.useFlatRecentList()) {
-      return this.recentItems.length > 0;
-    }
-    for (const grp of this.groups) {
-      if (grp.flatCards.length > 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private hasActiveFilters(): boolean {
-    return this.filterState.onlyActive ||
-      this.filterState.hideFolders ||
-      this.filterState.searchQuery.trim().length > 0;
-  }
-
-  private cardNeedsYouCount(card: ComputerCard): number {
+  private cardNeedsYouCount(): number {
     let count = 0;
-    for (const agent of card.agents) {
+    for (const agent of this.card.agents) {
       if (
         agent.state === 'waiting' ||
         agent.state === 'blocked' ||
@@ -143,67 +99,495 @@ export struct WorkspacesTabView {
     return count;
   }
 
-  private cardStatusText(card: ComputerCard): string {
-    const needsYou = this.cardNeedsYouCount(card);
+  private cardStatusText(): string {
+    const needsYou = this.cardNeedsYouCount();
     if (needsYou > 0) {
       return t('home.workspaces.needsYouCount', buildI18nParams('count', needsYou));
     }
-    if (card.agents.length > 0) {
-      const firstAgent = card.agents[0];
-      const countText = t('home.workspaces.agentCount_one', buildI18nParams('count', card.agents.length));
+    if (this.card.agents.length > 0) {
+      const firstAgent = this.card.agents[0];
+      const countText = t('home.workspaces.agentCount_one', buildI18nParams('count', this.card.agents.length));
       return firstAgent.stateLabel ? `${countText} · ${firstAgent.stateLabel}` : countText;
     }
-    if (card.count > 0) {
-      return t('home.workspaces.terminalCount_one', buildI18nParams('count', card.count));
+    if (this.card.count > 0) {
+      return t('home.workspaces.terminalCount_one', buildI18nParams('count', this.card.count));
     }
-    if (card.active) {
+    if (this.card.active) {
       return t('home.workspaces.active');
     }
     return '';
   }
 
-  private cardStatusColor(card: ComputerCard): Resource {
-    const needsYou = this.cardNeedsYouCount(card);
-    if (needsYou > 0 || card.state === 'blocked' || card.state === 'permission' || card.state === 'waiting') {
+  private cardStatusColor(): Resource {
+    const needsYou = this.cardNeedsYouCount();
+    if (needsYou > 0 || this.card.state === 'blocked' || this.card.state === 'permission' || this.card.state === 'waiting') {
       return $r('app.color.orca_question');
     }
-    if (card.state === 'failed' || card.state === 'error') {
+    if (this.card.state === 'failed' || this.card.state === 'error') {
       return $r('app.color.orca_destructive');
     }
-    if (card.state === 'working' || card.state === 'monitoring') {
+    if (this.card.state === 'working' || this.card.state === 'monitoring') {
       return $r('app.color.orca_working');
     }
-    if (card.active || card.state === 'active' || card.state === 'done') {
+    if (this.card.active || this.card.state === 'active' || this.card.state === 'done') {
       return $r('app.color.orca_done');
     }
     return $r('app.color.orca_muted');
   }
 
-  private cardPathSubtitle(card: ComputerCard): string {
+  private cardPathSubtitle(): string {
     const parts: string[] = [];
-    if (card.repo) {
-      parts.push(card.repo);
+    if (this.card.repo) {
+      parts.push(this.card.repo);
     }
-    if (card.path) {
-      parts.push(this.store.maskText(card.path));
-    } else if (card.meta && card.meta !== card.branch) {
-      parts.push(this.store.maskText(card.meta));
+    if (this.card.path) {
+      parts.push(this.store.maskText(this.card.path));
+    } else if (this.card.meta && this.card.meta !== this.card.branch) {
+      parts.push(this.store.maskText(this.card.meta));
     }
     return parts.join(' · ');
   }
 
-  private cardKey(hostId: string, card: ComputerCard): string {
-    const sel = this.isWorkspaceSelected(hostId, card.id) ? 1 : 0;
-    const paneSig = sel ? this.selectedPaneId : '';
-    return `${hostId}:${card.id}:${sel}:${paneSig}:${card.title}:${card.pinned ? 1 : 0}:${card.active ? 1 : 0}:${card.unread ? 1 : 0}:${card.state}:${card.count}:${card.agents.length}:${card.branch ?? ''}`;
+  @Builder
+  private workspaceMenu() {
+    Menu() {
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier(
+          this.card.pinned ? $r('sys.symbol.pin_slash') : $r('sys.symbol.pin')
+        ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
+        content: this.card.pinned ? t('home.workspaces.unpin') : t('home.workspaces.pin')
+      })
+        .onClick(() => this.onTogglePin(this.hostId, this.card))
+
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.folder'))
+          .fontSize(OrcaIconSize.LG)
+          .fontColor([$r('app.color.orca_foreground')]),
+        content: t('home.workspaces.files')
+      })
+        .onClick(() => {
+          this.onOpenFiles(this.hostId, this.card.id, this.card.title);
+        })
+
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.archivebox'))
+          .fontSize(OrcaIconSize.LG)
+          .fontColor([$r('app.color.orca_destructive')]),
+        content: t('home.workspaces.archive')
+      })
+        .contentFontColor($r('app.color.orca_destructive'))
+        .onClick(() => {
+          this.onArchive(this.hostId, this.card);
+        })
+    }
+  }
+
+  build() {
+    Column() {
+      Row({ space: 10 }) {
+        Column({ space: OrcaSpacing.XS }) {
+          StatusDot({
+            state: this.card.state || (this.card.active ? 'active' : 'idle'),
+            dotSize: 8
+          })
+          if (this.card.unread) {
+            Row()
+              .width(6)
+              .height(6)
+              .borderRadius(99)
+              .backgroundColor($r('app.color.orca_question'))
+          }
+        }
+        .width(18)
+        .padding({ top: 5 })
+        .alignItems(HorizontalAlign.Center)
+
+        Column({ space: 5 }) {
+          Row({ space: OrcaSpacing.XSM }) {
+            Text(this.card.title)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(this.card.unread ? FontWeight.Bold : FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+
+            if (this.card.pinned) {
+              OrcaStatusPill({
+                label: t('home.workspaces.pinned'),
+                tone: 'accent',
+                leadingSymbol: $r('sys.symbol.pin_fill')
+              })
+            }
+
+            if (this.card.active && this.cardNeedsYouCount() === 0) {
+              OrcaActivityPill({
+                state: normalizeOrcaLiveState(this.card.state || 'working'),
+                label: t('home.workspaces.active'),
+                compact: true
+              })
+            }
+
+            if (this.cardNeedsYouCount() > 0) {
+              OrcaActivityPill({
+                state: 'needs_you',
+                label: String(this.cardNeedsYouCount()),
+                solid: true,
+                compact: true
+              })
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Row({ space: OrcaSpacing.XSM }) {
+            if (this.card.isFolder) {
+              Row({ space: OrcaSpacing.XS }) {
+                Image($r('app.media.orca_folder'))
+                  .width(11)
+                  .height(11)
+                Text(t('home.workspaces.folder'))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_foreground'))
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(OrcaRadius.PILL)
+              .backgroundColor($r('app.color.orca_accent'))
+            } else if (this.card.branch) {
+              Row({ space: OrcaSpacing.XS }) {
+                Image($r('app.media.orca_branch'))
+                  .width(11)
+                  .height(11)
+                Text(this.card.branch)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .constraintSize({ maxWidth: 150 })
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(OrcaRadius.PILL)
+              .backgroundColor($r('app.color.orca_accent'))
+            }
+
+            if (this.card.pr) {
+              Row({ space: 3 }) {
+                Image($r('app.media.orca_pr'))
+                  .width(10)
+                  .height(10)
+                Text(this.card.pr)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_foreground'))
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(OrcaRadius.PILL)
+              .backgroundColor($r('app.color.orca_accent'))
+            }
+
+            if (this.showDeviceBadge && this.store.hosts.length > 1) {
+              Row({ space: OrcaSpacing.XS }) {
+                Image($r('app.media.orca_laptop'))
+                  .width(11)
+                  .height(11)
+                Text(this.hostName)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .maxLines(1)
+                  .constraintSize({ maxWidth: 110 })
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(OrcaRadius.PILL)
+              .backgroundColor($r('app.color.orca_panel'))
+              .border({ width: 0.5, color: $r('app.color.orca_border') })
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          if (this.cardStatusText()) {
+            Text(this.cardStatusText())
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(this.cardNeedsYouCount() > 0 ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(this.cardStatusColor())
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          }
+
+          if (this.card.agents.length > 0) {
+            Column({ space: 3 }) {
+              Repeat(this.card.agents.slice(0, 2))
+                .each((agentItem: RepeatItem<CardAgent>) => {
+                  Row({ space: OrcaSpacing.XSM }) {
+                    StatusDot({ state: agentItem.item.state, dotSize: 6 })
+                    if (agentItem.item.agent && resolveAgentIcon(agentItem.item.agent) !== undefined) {
+                      Image(resolveAgentIcon(agentItem.item.agent) as Resource)
+                        .width(13)
+                        .height(13)
+                        .borderRadius(3)
+                    }
+                    Text(agentItem.item.title || agentItem.item.agent)
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontColor($r('app.color.orca_foreground'))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .layoutWeight(1)
+                    if (agentItem.item.age) {
+                      Text(agentItem.item.age)
+                        .fontSize($r('app.float.orca_badge_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                    }
+                  }
+                  .width('100%')
+                  .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                  .borderRadius(OrcaRadius.TILE)
+                  .backgroundColor(
+                    this.isWorkspaceAgentSelected(agentItem.item.pane)
+                      ? $r('app.color.orca_selected')
+                      : Color.Transparent
+                  )
+                  .border({
+                    width: this.isWorkspaceAgentSelected(agentItem.item.pane) ? 1 : 0,
+                    color: this.isWorkspaceAgentSelected(agentItem.item.pane)
+                      ? $r('app.color.orca_blue')
+                      : Color.Transparent
+                  })
+                  .stateStyles({
+                    normal: {
+                      .backgroundColor(
+                        this.isWorkspaceAgentSelected(agentItem.item.pane)
+                          ? $r('app.color.orca_selected')
+                          : Color.Transparent
+                      )
+                    },
+                    pressed: {
+                      .backgroundColor($r('app.color.orca_pressed'))
+                    }
+                  })
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+                  .onClick(() => {
+                    this.onOpenWorkspace(this.hostId, this.card.id, agentItem.item.pane);
+                  })
+                })
+                .key((agent: CardAgent, idx: number) => `${this.card.id}:agent:${agent.pane || idx}`)
+            }
+            .width('100%')
+            .padding({ top: OrcaSpacing.XXS })
+          }
+
+          if (this.cardPathSubtitle()) {
+            Text(this.cardPathSubtitle())
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+          }
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        OrcaIconButton({
+          symbol: $r('sys.symbol.dot_grid_1x2'),
+          iconSize: OrcaIconSize.LG,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          glass: true,
+          iconColor: $r('app.color.orca_button_secondary_fg'),
+          a11yLabel: t('home.workspaces.workspaceActions')
+        })
+          .bindMenu(this.workspaceMenu())
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
+      .padding({
+        left: (this.isWorkspaceSelected() || this.isFocused) ? 13 : OrcaSpacing.LG,
+        right: OrcaSpacing.MD,
+        top: 14,
+        bottom: 14
+      })
+    }
+    .width('100%')
+    .backgroundColor(
+      (this.isWorkspaceSelected() || this.isFocused)
+        ? $r('app.color.orca_selected')
+        : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+    )
+    .borderWidth({
+      left: (this.isWorkspaceSelected() || this.isFocused) ? 3 : 0,
+      right: 0,
+      top: 0,
+      bottom: 0
+    })
+    .borderColor((this.isWorkspaceSelected() || this.isFocused) ? $r('app.color.orca_blue') : Color.Transparent)
+    .stateStyles({
+      normal: {
+        .backgroundColor(
+          (this.isWorkspaceSelected() || this.isFocused)
+            ? $r('app.color.orca_selected')
+            : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+        )
+      },
+      pressed: {
+        .backgroundColor($r('app.color.orca_pressed'))
+      }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+    .hoverEffect(HoverEffect.Highlight)
+    .onHover((isHover: boolean) => {
+      this.hovered = isHover;
+    })
+    .accessibilityGroup(true)
+    .accessibilityText(this.card.title)
+    .onClick(() => {
+      this.onOpenWorkspace(this.hostId, this.card.id, '');
+    })
+    .bindContextMenu(this.workspaceMenu(), ResponseType.LongPress, orcaContextMenuOptions())
+  }
+}
+
+@ComponentV2
+export struct WorkspacesTabView {
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param inSplitPane: boolean = false;
+  @Param embeddedInTab: boolean = true;
+  @Event onOpenNewWorkspace: () => void = () => {};
+
+  @Local private refreshing: boolean = false;
+  @Local private focusedIndex: number = -1;
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
+
+  aboutToAppear(): void {
+    this.store.refreshWorkspacesTab();
+  }
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  private async handleRefresh(): Promise<void> {
+    this.refreshing = true;
+    try {
+      await this.store.refreshAllHosts();
+      this.store.refreshWorkspacesTab();
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  @Computed
+  get useFlatRecentList(): boolean {
+    const filterState = this.store.workspacesFilterState;
+    return filterState.groupBy === 'recent' || filterState.searchQuery.trim().length > 0;
+  }
+
+  @Computed
+  get visibleGroups(): WorkspaceHostGroup[] {
+    const groups = this.store.workspaceGroups;
+    if (groups.length <= 1) {
+      return groups;
+    }
+    const nonEmpty = groups.filter((g: WorkspaceHostGroup) => g.flatCards.length > 0);
+    return nonEmpty.length > 0 ? nonEmpty : groups;
+  }
+
+  @Computed
+  get hasAnyCards(): boolean {
+    if (this.useFlatRecentList) {
+      return this.store.recentWorkspaces.length > 0;
+    }
+    for (const grp of this.store.workspaceGroups) {
+      if (grp.flatCards.length > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  @Computed
+  get hasActiveFilters(): boolean {
+    const filterState = this.store.workspacesFilterState;
+    return filterState.onlyActive ||
+      filterState.hideFolders ||
+      filterState.searchQuery.trim().length > 0;
+  }
+
+  @Computed
+  get flatNavEntries(): WorkspaceNavEntry[] {
+    const entries: WorkspaceNavEntry[] = [];
+    if (this.useFlatRecentList) {
+      for (const item of this.store.recentWorkspaces) {
+        entries.push({ hostId: item.hostId, workspaceId: item.card.id });
+      }
+    } else {
+      for (const group of this.visibleGroups) {
+        for (const card of group.flatCards) {
+          entries.push({ hostId: group.hostId, workspaceId: card.id });
+        }
+      }
+    }
+    return entries;
+  }
+
+  private isCardFocused(hostId: string, cardId: string): boolean {
+    const flat = this.flatNavEntries;
+    if (this.focusedIndex < 0 || this.focusedIndex >= flat.length) {
+      return false;
+    }
+    const entry = flat[this.focusedIndex];
+    return entry.hostId === hostId && entry.workspaceId === cardId;
+  }
+
+  private groupIndexForFlatIndex(flatIdx: number): number {
+    if (this.useFlatRecentList) {
+      return 0;
+    }
+    let offset = 0;
+    const groups = this.visibleGroups;
+    for (let i = 0; i < groups.length; i++) {
+      offset += groups[i].flatCards.length;
+      if (flatIdx < offset) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private handleListKeyEvent(event: KeyEvent): void {
+    if (event.type !== KeyType.Down) {
+      return;
+    }
+    const flat = this.flatNavEntries;
+    if (flat.length === 0) {
+      return;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_DOWN) {
+      const next = this.focusedIndex < 0 ? 0 : Math.min(flat.length - 1, this.focusedIndex + 1);
+      this.focusedIndex = next;
+      const groupIdx = this.groupIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_DPAD_UP) {
+      const next = this.focusedIndex <= 0 ? 0 : this.focusedIndex - 1;
+      this.focusedIndex = next;
+      const groupIdx = this.groupIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_ENTER || event.keyCode === KeyCode.KEYCODE_NUMPAD_ENTER) {
+      const targetIdx = this.focusedIndex >= 0 && this.focusedIndex < flat.length ? this.focusedIndex : 0;
+      const target = flat[targetIdx];
+      void this.openWorkspace(target.hostId, target.workspaceId);
+    }
   }
 
   private async openWorkspace(hostId: string, workspaceId: string, pane: string = ''): Promise<void> {
     systemKits.haptics.impact('selection');
-    this.hasActiveBot = false;
-    this.selectedHostId = hostId;
-    this.selectedWorkspaceId = workspaceId;
-    this.selectedPaneId = pane;
     this.store.activeBotRow = null;
     this.store.activeBotId = '';
     this.store.activeBotHostId = '';
@@ -283,317 +667,31 @@ export struct WorkspacesTabView {
     });
   }
 
-  @Builder
-  workspaceMenu(hostId: string, card: ComputerCard) {
-    Menu() {
-      MenuItem({
-        symbolStartIcon: new SymbolGlyphModifier(
-          card.pinned ? $r('sys.symbol.pin_slash') : $r('sys.symbol.pin')
-        ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
-        content: card.pinned ? t('home.workspaces.unpin') : t('home.workspaces.pin')
-      })
-        .onClick(() => this.toggleWorkspacePin(hostId, card))
-
-      MenuItem({
-        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.folder'))
-          .fontSize(OrcaIconSize.LG)
-          .fontColor([$r('app.color.orca_foreground')]),
-        content: t('home.workspaces.files')
-      })
-        .onClick(() => {
-          this.openWorkspaceFiles(hostId, card.id, card.title);
-        })
-
-      MenuItem({
-        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.archivebox'))
-          .fontSize(OrcaIconSize.LG)
-          .fontColor([$r('app.color.orca_destructive')]),
-        content: t('home.workspaces.archive')
-      })
-        .contentFontColor($r('app.color.orca_destructive'))
-        .onClick(() => {
-          this.confirmArchiveWorkspace(hostId, card);
-        })
-    }
-  }
-
-  @Builder
-  workspaceCardView(
-    hostId: string,
-    hostName: string,
-    card: ComputerCard,
-    showDeviceBadge: boolean
-  ) {
-    Column() {
-      Row({ space: 10 }) {
-        Column({ space: OrcaSpacing.XS }) {
-          StatusDot({
-            state: card.state || (card.active ? 'active' : 'idle'),
-            dotSize: 8
-          })
-          if (card.unread) {
-            Row()
-              .width(6)
-              .height(6)
-              .borderRadius(99)
-              .backgroundColor($r('app.color.orca_question'))
-          }
-        }
-        .width(18)
-        .padding({ top: 5 })
-        .alignItems(HorizontalAlign.Center)
-
-        Column({ space: 5 }) {
-          Row({ space: OrcaSpacing.XSM }) {
-            Text(card.title)
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(card.unread ? FontWeight.Bold : FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
-
-            if (card.pinned) {
-              OrcaStatusPill({
-                label: t('home.workspaces.pinned'),
-                tone: 'accent',
-                leadingSymbol: $r('sys.symbol.pin_fill')
-              })
-            }
-
-            if (card.active && this.cardNeedsYouCount(card) === 0) {
-              OrcaActivityPill({
-                state: normalizeOrcaLiveState(card.state || 'working'),
-                label: t('home.workspaces.active'),
-                compact: true
-              })
-            }
-
-            if (this.cardNeedsYouCount(card) > 0) {
-              OrcaActivityPill({
-                state: 'needs_you',
-                label: String(this.cardNeedsYouCount(card)),
-                solid: true,
-                compact: true
-              })
-            }
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
-
-          // Pills row: branch / folder pill + PR + device badge (when flat/recent) + status summary
-          Row({ space: OrcaSpacing.XSM }) {
-            if (card.isFolder) {
-              Row({ space: OrcaSpacing.XS }) {
-                Image($r('app.media.orca_folder'))
-                  .width(11)
-                  .height(11)
-                Text(t('home.workspaces.folder'))
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_foreground'))
-              }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
-              .backgroundColor($r('app.color.orca_accent'))
-            } else if (card.branch) {
-              Row({ space: OrcaSpacing.XS }) {
-                Image($r('app.media.orca_branch'))
-                  .width(11)
-                  .height(11)
-                Text(card.branch)
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_foreground'))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .constraintSize({ maxWidth: 150 })
-              }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
-              .backgroundColor($r('app.color.orca_accent'))
-            }
-
-            if (card.pr) {
-              Row({ space: 3 }) {
-                Image($r('app.media.orca_pr'))
-                  .width(10)
-                  .height(10)
-                Text(card.pr)
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_foreground'))
-              }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
-              .backgroundColor($r('app.color.orca_accent'))
-            }
-
-            if (showDeviceBadge && this.hosts.length > 1) {
-              Row({ space: OrcaSpacing.XS }) {
-                Image($r('app.media.orca_laptop'))
-                  .width(11)
-                  .height(11)
-                Text(hostName)
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_muted'))
-                  .maxLines(1)
-                  .constraintSize({ maxWidth: 110 })
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-              }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
-              .backgroundColor($r('app.color.orca_panel'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-            }
-          }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
-
-          if (this.cardStatusText(card)) {
-            Text(this.cardStatusText(card))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(this.cardNeedsYouCount(card) > 0 ? FontWeight.Medium : FontWeight.Normal)
-              .fontColor(this.cardStatusColor(card))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-          }
-
-          if (card.agents.length > 0) {
-            Column({ space: 3 }) {
-              ForEach(card.agents.slice(0, 2), (agent: CardAgent, idx: number) => {
-                Row({ space: OrcaSpacing.XSM }) {
-                  StatusDot({ state: agent.state, dotSize: 6 })
-                  if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
-                    Image(resolveAgentIcon(agent.agent) as Resource)
-                      .width(13)
-                      .height(13)
-                      .borderRadius(3)
-                  }
-                  Text(agent.title || agent.agent)
-                    .fontSize($r('app.float.orca_meta_size'))
-                    .fontColor($r('app.color.orca_foreground'))
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .layoutWeight(1)
-                  if (agent.age) {
-                    Text(agent.age)
-                      .fontSize($r('app.float.orca_badge_size'))
-                      .fontColor($r('app.color.orca_muted'))
-                  }
-                }
-                .width('100%')
-                .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                .borderRadius(OrcaRadius.TILE)
-                .backgroundColor(
-                  this.isWorkspaceAgentSelected(hostId, card.id, agent.pane)
-                    ? $r('app.color.orca_selected')
-                    : Color.Transparent
-                )
-                .border({
-                  width: this.isWorkspaceAgentSelected(hostId, card.id, agent.pane) ? 1 : 0,
-                  color: this.isWorkspaceAgentSelected(hostId, card.id, agent.pane)
-                    ? $r('app.color.orca_blue')
-                    : Color.Transparent
-                })
-                .stateStyles({
-                  normal: {
-                    .backgroundColor(
-                      this.isWorkspaceAgentSelected(hostId, card.id, agent.pane)
-                        ? $r('app.color.orca_selected')
-                        : Color.Transparent
-                    )
-                  },
-                  pressed: {
-                    .backgroundColor($r('app.color.orca_pressed'))
-                  }
-                })
-                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
-                .onClick(() => {
-                  void this.openWorkspace(hostId, card.id, agent.pane);
-                })
-              }, (agent: CardAgent, idx: number) => `${card.id}:${idx}:${agent.pane}:${this.isWorkspaceAgentSelected(hostId, card.id, agent.pane) ? 1 : 0}:${agent.state}:${agent.age}`)
-            }
-            .width('100%')
-            .padding({ top: OrcaSpacing.XXS })
-          }
-
-          if (this.cardPathSubtitle(card)) {
-            Text(this.cardPathSubtitle(card))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .width('100%')
-          }
-        }
-        .layoutWeight(1)
-        .alignItems(HorizontalAlign.Start)
-
-        OrcaIconButton({
-          symbol: $r('sys.symbol.dot_grid_1x2'),
-          iconSize: OrcaIconSize.LG,
-          buttonSize: OrcaTouch.ICON_BUTTON,
-          glass: true,
-          iconColor: $r('app.color.orca_button_secondary_fg'),
-          a11yLabel: t('home.workspaces.workspaceActions')
-        })
-          .bindMenu(this.workspaceMenu(hostId, card))
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Top)
-      .padding({ left: this.isWorkspaceSelected(hostId, card.id) ? 13 : OrcaSpacing.LG, right: OrcaSpacing.MD, top: 14, bottom: 14 })
-    }
-    .width('100%')
-    .backgroundColor(this.isWorkspaceSelected(hostId, card.id) ? $r('app.color.orca_selected') : Color.Transparent)
-    .borderWidth({
-      left: this.isWorkspaceSelected(hostId, card.id) ? 3 : 0,
-      right: 0,
-      top: 0,
-      bottom: 0
-    })
-    .borderColor(this.isWorkspaceSelected(hostId, card.id) ? $r('app.color.orca_blue') : Color.Transparent)
-    .stateStyles({
-      normal: {
-        .backgroundColor(this.isWorkspaceSelected(hostId, card.id) ? $r('app.color.orca_selected') : Color.Transparent)
-      },
-      pressed: {
-        .backgroundColor($r('app.color.orca_pressed'))
-      }
-    })
-    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
-    .hoverEffect(HoverEffect.Highlight)
-    .accessibilityGroup(true)
-    .accessibilityText(card.title)
-    .onClick(() => {
-      void this.openWorkspace(hostId, card.id);
-    })
-    .bindContextMenu(this.workspaceMenu(hostId, card), ResponseType.LongPress, orcaContextMenuOptions())
-  }
-
   build() {
     Column() {
       OfflineBanner({
-        visible: !this.store.demoModeEnabled && this.hosts.length > 0 && this.connectedCount === 0,
+        visible: !this.store.demoModeEnabled && this.store.hosts.length > 0 && this.store.connectedIds.length === 0,
         message: t('home.workspaces.cachedOffline'),
         retryLabel: t('home.harmony.retry'),
         onRetry: () => void this.handleRefresh()
       })
 
-      if (!this.hasAnyCards()) {
+      if (!this.hasAnyCards) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_folder'),
-            title: this.hasActiveFilters()
+            title: this.hasActiveFilters
               ? t('home.workspaces.noMatchingTitle')
               : t('home.workspaces.noWorkspacesTitle'),
-            subtitle: this.hasActiveFilters()
+            subtitle: this.hasActiveFilters
               ? t('home.workspaces.noMatchingSubtitle')
-              : (this.hosts.length === 0
+              : (this.store.hosts.length === 0
                 ? t('home.workspaces.pairFirstSubtitle')
                 : t('home.workspaces.createFirstSubtitle')),
-            actionLabel: this.hosts.length > 0
+            actionLabel: this.store.hosts.length > 0
               ? t('home.workspaces.newWorkspace')
               : '',
-            secondaryLabel: this.hasActiveFilters()
+            secondaryLabel: this.hasActiveFilters
               ? t('home.feed.resetFilters')
               : '',
             actionSymbol: $r('sys.symbol.plus'),
@@ -610,100 +708,142 @@ export struct WorkspacesTabView {
         .width('100%')
         .justifyContent(FlexAlign.Center)
         .padding({
-          left: horizontalInset(this.breakpoint),
-          right: horizontalInset(this.breakpoint),
+          left: horizontalInset(this.effectiveBreakpoint()),
+          right: horizontalInset(this.effectiveBreakpoint()),
           bottom: this.embeddedInTab
-            ? floatingTabBottomClearance(this.navIndicatorHeightVp)
-            : safeBottomInset(this.navIndicatorHeightVp)
+            ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
+            : safeBottomInset(this.windowMetrics.navIndicatorHeightVp)
         })
       } else {
-        Refresh({ refreshing: $$this.refreshing }) {
-          List({ space: OrcaSpacing.MD }) {
-            if (this.useFlatRecentList()) {
+        Refresh({ refreshing: this.refreshing!! }) {
+          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+            if (this.useFlatRecentList) {
               ListItemGroup({
                 header: this.recentSectionHeader()
               }) {
                 ListItem() {
                   Column() {
                     OrcaGroupedCard() {
-                      ForEach(this.recentItems, (entry: WorkspaceCardItem, idx: number) => {
-                        if (idx > 0) {
-                          Divider()
-                            .color($r('app.color.orca_separator'))
-                            .strokeWidth(0.5)
-                            .margin({ left: 44 })
-                        }
-                        this.workspaceCardView(
-                          entry.hostId,
-                          entry.hostName,
-                          entry.card,
-                          true
-                        )
-                      }, (entry: WorkspaceCardItem, idx: number) => `${idx}:${this.cardKey(entry.hostId, entry.card)}`)
-                    }
-                  }
-                  .width('100%')
-                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-                }
-                .width('100%')
-              }
-            } else {
-              ForEach(this.visibleGroups(), (group: WorkspaceHostGroup) => {
-                ListItemGroup({
-                  header: this.deviceSectionHeader(group)
-                }) {
-                  ListItem() {
-                    Column() {
-                      if (group.flatCards.length === 0) {
-                        OrcaGroupedCard() {
-                          Text(t('home.workspaces.noOnDevice'))
-                            .fontSize($r('app.float.orca_footnote_size'))
-                            .fontColor($r('app.color.orca_muted'))
-                            .width('100%')
-                            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
-                        }
-                      } else {
-                        OrcaGroupedCard() {
-                          ForEach(group.flatCards, (card: ComputerCard, idx: number) => {
-                            if (idx > 0) {
+                      Repeat(this.store.recentWorkspaces)
+                        .each((entryItem: RepeatItem<WorkspaceCardItem>) => {
+                          Column() {
+                            if (entryItem.index > 0) {
                               Divider()
                                 .color($r('app.color.orca_separator'))
                                 .strokeWidth(0.5)
                                 .margin({ left: 44 })
                             }
-                            this.workspaceCardView(
-                              group.hostId,
-                              group.hostName,
-                              card,
-                              false
-                            )
-                          }, (card: ComputerCard, idx: number) => `${idx}:${this.cardKey(group.hostId, card)}`)
-                        }
-                      }
+                            WorkspaceCardItemView({
+                              store: this.store,
+                              hostId: entryItem.item.hostId,
+                              hostName: entryItem.item.hostName,
+                              card: entryItem.item.card,
+                              showDeviceBadge: true,
+                              isFocused: this.isCardFocused(entryItem.item.hostId, entryItem.item.card.id),
+                              onOpenWorkspace: (hId: string, wId: string, pane: string) => {
+                                void this.openWorkspace(hId, wId, pane);
+                              },
+                              onOpenFiles: (hId: string, wId: string, title: string) => {
+                                this.openWorkspaceFiles(hId, wId, title);
+                              },
+                              onArchive: (hId: string, c: ComputerCard) => {
+                                this.confirmArchiveWorkspace(hId, c);
+                              },
+                              onTogglePin: (hId: string, c: ComputerCard) => {
+                                this.toggleWorkspacePin(hId, c);
+                              }
+                            })
+                          }
+                          .width('100%')
+                        })
+                        .key((entry: WorkspaceCardItem) => `ws-recent:${entry.hostId}:${entry.card.id}`)
                     }
-                    .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
                   }
                   .width('100%')
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                 }
-              }, (group: WorkspaceHostGroup) => `${group.hostId}:${group.connected ? 1 : 0}:${group.flatCards.length}:${!this.hasActiveBot && this.selectedHostId === group.hostId ? `${this.selectedWorkspaceId}:${this.selectedPaneId}` : ''}`)
+                .width('100%')
+              }
+            } else {
+              Repeat(this.visibleGroups)
+                .each((groupItem: RepeatItem<WorkspaceHostGroup>) => {
+                  ListItemGroup({
+                    header: this.deviceSectionHeader(groupItem.item)
+                  }) {
+                    ListItem() {
+                      Column() {
+                        if (groupItem.item.flatCards.length === 0) {
+                          OrcaGroupedCard() {
+                            Text(t('home.workspaces.noOnDevice'))
+                              .fontSize($r('app.float.orca_footnote_size'))
+                              .fontColor($r('app.color.orca_muted'))
+                              .width('100%')
+                              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
+                          }
+                        } else {
+                          OrcaGroupedCard() {
+                            Repeat(groupItem.item.flatCards)
+                              .each((cardItem: RepeatItem<ComputerCard>) => {
+                                Column() {
+                                  if (cardItem.index > 0) {
+                                    Divider()
+                                      .color($r('app.color.orca_separator'))
+                                      .strokeWidth(0.5)
+                                      .margin({ left: 44 })
+                                  }
+                                  WorkspaceCardItemView({
+                                    store: this.store,
+                                    hostId: groupItem.item.hostId,
+                                    hostName: groupItem.item.hostName,
+                                    card: cardItem.item,
+                                    showDeviceBadge: false,
+                                    isFocused: this.isCardFocused(groupItem.item.hostId, cardItem.item.id),
+                                    onOpenWorkspace: (hId: string, wId: string, pane: string) => {
+                                      void this.openWorkspace(hId, wId, pane);
+                                    },
+                                    onOpenFiles: (hId: string, wId: string, title: string) => {
+                                      this.openWorkspaceFiles(hId, wId, title);
+                                    },
+                                    onArchive: (hId: string, c: ComputerCard) => {
+                                      this.confirmArchiveWorkspace(hId, c);
+                                    },
+                                    onTogglePin: (hId: string, c: ComputerCard) => {
+                                      this.toggleWorkspacePin(hId, c);
+                                    }
+                                  })
+                                }
+                                .width('100%')
+                              })
+                              .key((card: ComputerCard) => `ws-card:${groupItem.item.hostId}:${card.id}`)
+                          }
+                        }
+                      }
+                      .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                    }
+                    .width('100%')
+                  }
+                })
+                .key((group: WorkspaceHostGroup) => `ws-group:${group.hostId}`)
             }
           }
           .cachedCount(6)
           .contentEndOffset(
             this.embeddedInTab
-              ? floatingTabBottomClearance(this.navIndicatorHeightVp) + 48
-              : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48
+              : safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           )
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
-          .padding({ left: horizontalInset(this.breakpoint), right: horizontalInset(this.breakpoint) })
-          .scrollBar(BarState.Auto)
-          .scrollBarWidth(3)
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
+          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
+          .focusable(true)
+          .onKeyEvent((event: KeyEvent) => this.handleListKeyEvent(event))
         }
         .layoutWeight(1)
         .width('100%')
@@ -720,14 +860,14 @@ export struct WorkspacesTabView {
     Column() {
       Column() {
         SectionHeaderView({
-          title: this.filterState.searchQuery.trim().length > 0
+          title: this.store.workspacesFilterState.searchQuery.trim().length > 0
             ? t('home.workspaces.searchResults')
             : t('home.workspaces.recentWorkspaces'),
-          countText: String(this.recentItems.length)
+          countText: String(this.store.recentWorkspaces.length)
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -745,7 +885,7 @@ export struct WorkspacesTabView {
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)

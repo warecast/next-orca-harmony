@@ -65,9 +65,9 @@ export function botItemDisplayStatusLabel(item: BotItemEntry): string {
   return t('bots.harmony.status.planned');
 }
 
-@Component
+@ComponentV2
 export struct BotItemStatusPill {
-  @Prop item: BotItemEntry = EMPTY_BOT_ITEM;
+  @Param item: BotItemEntry = EMPTY_BOT_ITEM;
 
   build() {
     if (this.item.status === 'done') {

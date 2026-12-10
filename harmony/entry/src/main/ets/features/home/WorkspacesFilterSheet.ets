@@ -1,10 +1,16 @@
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { WorkspacesGroupBy } from '../../platform/contracts';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 
 interface GroupByOption {
   id: WorkspacesGroupBy;
@@ -25,30 +31,17 @@ const GROUP_BY_OPTIONS: GroupByOption[] = [
   }
 ];
 
-@Component
+@ComponentV2
 export struct WorkspacesFilterSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onClose: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onClose: () => void = () => {};
 
-  @State private groupBy: WorkspacesGroupBy = 'desktop';
-  @State private onlyActive: boolean = false;
-  @State private hideFolders: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    const state = this.store.workspacesFilterState;
-    this.groupBy = state.groupBy;
-    this.onlyActive = state.onlyActive;
-    this.hideFolders = state.hideFolders;
-  }
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
   private hasCustomFilters(): boolean {
-    return this.groupBy !== 'desktop' || this.onlyActive || this.hideFolders;
+    const state = this.store.workspacesFilterState;
+    return state.groupBy !== 'desktop' || state.onlyActive || state.hideFolders;
   }
 
   build() {
@@ -59,7 +52,6 @@ export struct WorkspacesFilterSheet {
         actionLabel: t('home.harmony.done'),
         onCancel: () => {
           this.store.resetWorkspacesFilters();
-          this.syncFromStore();
         },
         onAction: () => {
           this.onClose();
@@ -79,11 +71,10 @@ export struct WorkspacesFilterSheet {
               OrcaSelectRow({
                 title: t(opt.labelKey),
                 subtitle: t(opt.descKey),
-                selected: this.groupBy === opt.id,
+                selected: this.store.workspacesFilterState.groupBy === opt.id,
                 grouped: true,
                 showDivider: idx < GROUP_BY_OPTIONS.length - 1,
                 onTap: () => {
-                  this.groupBy = opt.id;
                   this.store.setWorkspacesGroupBy(opt.id);
                 }
               })
@@ -100,11 +91,10 @@ export struct WorkspacesFilterSheet {
             OrcaToggleRow({
               title: t('home.workspaces.activeOnly'),
               subtitle: t('home.workspaces.activeOnlyDesc'),
-              isOn: this.onlyActive,
+              isOn: this.store.workspacesFilterState.onlyActive,
               grouped: true,
               showDivider: true,
               onChange: (value: boolean) => {
-                this.onlyActive = value;
                 this.store.setWorkspacesOnlyActive(value);
               }
             })
@@ -112,11 +102,10 @@ export struct WorkspacesFilterSheet {
             OrcaToggleRow({
               title: t('home.workspaces.hideFolders'),
               subtitle: t('home.workspaces.hideFoldersDesc'),
-              isOn: this.hideFolders,
+              isOn: this.store.workspacesFilterState.hideFolders,
               grouped: true,
               showDivider: false,
               onChange: (value: boolean) => {
-                this.hideFolders = value;
                 this.store.setWorkspacesHideFolders(value);
               }
             })
@@ -126,14 +115,14 @@ export struct WorkspacesFilterSheet {
           left: OrcaSpacing.LGX,
           right: OrcaSpacing.LGX,
           top: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
         })
         .width('100%')
       }
       .align(Alignment.TopStart)
       .width('100%')
-      .scrollBar(BarState.Auto)
-      .scrollBarWidth(3)
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

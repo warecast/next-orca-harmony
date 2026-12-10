@@ -14,6 +14,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
@@ -29,6 +30,8 @@ import {
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   responsiveCardPadding,
   responsiveSectionGap
 } from '../../ui/OrcaTheme';
@@ -43,33 +46,24 @@ const USAGE_WINDOW_LABEL_WIDTH: number = USAGE_LEADING_GUTTER - USAGE_WINDOW_GAP
 const USAGE_VALUE_WIDTH_USED: number = 44;
 const USAGE_VALUE_WIDTH_REMAINING: number = 68;
 
-@Component
+@ComponentV2
 export struct UsageTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop @Watch('onActiveChanged') active: boolean = false;
-  onOpenPairSheet: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param active: boolean = false;
+  @Event onOpenPairSheet: () => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private connectedIds: string[] = [];
-  @State private activeHostId: string = '';
-  @State private displayMode: UsageDisplayMode = 'used';
-  @State private sections: UsageSectionView[] = [];
-  @State private stats: HomeStatsSummaryView | null = null;
-  @State private hasSnapshot: boolean = false;
-  @State private loading: boolean = false;
-  @State private refreshing: boolean = false;
-  @State private hostError: string = '';
-  @State private usageRev: number = 0;
-  @State private nowMs: number = Date.now();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Local private refreshing: boolean = false;
+  @Local private nowMs: number = Date.now();
 
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly scrollController: Scroller = new Scroller();
   private clockTimer: number = -1;
 
   aboutToAppear(): void {
     this.nowMs = Date.now();
-    this.syncFromStore();
+    this.refreshing = this.storeRefreshing;
     if (this.active) {
       this.store.usageStore.ensureActiveUsage();
       this.startClockTimer();
@@ -80,15 +74,66 @@ export struct UsageTabView {
     this.stopClockTimer();
   }
 
-  private onActiveChanged(): void {
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Monitor('active')
+  onActiveChanged(): void {
     if (this.active) {
       this.nowMs = Date.now();
       this.store.usageStore.ensureActiveUsage();
-      this.syncFromStore();
       this.startClockTimer();
     } else {
       this.stopClockTimer();
     }
+  }
+
+  @Computed
+  get activeHostId(): string {
+    return this.store.usageStore.resolveActiveHostId();
+  }
+
+  @Computed
+  get displayMode(): UsageDisplayMode {
+    return this.store.usageStore.displayMode;
+  }
+
+  @Computed
+  get hasSnapshot(): boolean {
+    return this.store.usageStore.hasSnapshot(this.activeHostId);
+  }
+
+  @Computed
+  get loading(): boolean {
+    return this.store.usageStore.isHostLoading(this.activeHostId);
+  }
+
+  @Computed
+  get storeRefreshing(): boolean {
+    return this.store.usageStore.isHostRefreshing(this.activeHostId);
+  }
+
+  @Monitor('storeRefreshing')
+  onStoreRefreshingChanged(): void {
+    this.refreshing = this.storeRefreshing;
+  }
+
+  @Computed
+  get hostError(): string {
+    return this.store.usageStore.getHostError(this.activeHostId);
+  }
+
+  @Computed
+  get sections(): UsageSectionView[] {
+    return this.hasSnapshot
+      ? this.store.usageStore.getSections(this.activeHostId, this.nowMs)
+      : [];
+  }
+
+  @Computed
+  get stats(): HomeStatsSummaryView | null {
+    return this.store.usageStore.getStatsSummary();
   }
 
   private startClockTimer(): void {
@@ -97,7 +142,6 @@ export struct UsageTabView {
     }
     this.clockTimer = setInterval(() => {
       this.nowMs = Date.now();
-      this.syncFromStore();
     }, 60_000);
   }
 
@@ -108,31 +152,15 @@ export struct UsageTabView {
     }
   }
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedIds = this.store.connectedIds.slice();
-    this.activeHostId = this.store.usageStore.resolveActiveHostId();
-    this.displayMode = this.store.usageStore.displayMode;
-    this.hasSnapshot = this.store.usageStore.hasSnapshot(this.activeHostId);
-    this.loading = this.store.usageStore.isHostLoading(this.activeHostId);
-    this.refreshing = this.store.usageStore.isHostRefreshing(this.activeHostId);
-    this.hostError = this.store.usageStore.getHostError(this.activeHostId);
-    this.usageRev = this.store.usageStore.revision;
-    this.sections = this.hasSnapshot
-      ? this.store.usageStore.getSections(this.activeHostId, this.nowMs)
-      : [];
-    this.stats = this.store.usageStore.getStatsSummary();
-  }
-
   private activeHost(): PairedHost | null {
     if (!this.activeHostId) {
       return null;
     }
-    return this.hosts.find((host: PairedHost) => host.id === this.activeHostId) ?? null;
+    return this.store.hosts.find((host: PairedHost) => host.id === this.activeHostId) ?? null;
   }
 
   private isHostConnected(hostId: string): boolean {
-    return !!hostId && this.connectedIds.includes(hostId);
+    return !!hostId && this.store.connectedIds.includes(hostId);
   }
 
   private activeHostTitle(): string {
@@ -165,16 +193,6 @@ export struct UsageTabView {
     return label.length > 0 ? label.charAt(0).toUpperCase() : '';
   }
 
-  private cardRenderKey(sectionId: string, card: UsageCardView): string {
-    const winSig = card.windows
-      .map((w: UsageWindowView) => `${w.key}=${w.shownPercent}:${w.valueLabel}:${w.tone}:${w.resetLabel}:${w.loading ? 1 : 0}`)
-      .join('|');
-    const balSig = card.balances
-      .map((b: UsageBalanceRowView) => `${b.currencyCode}=${b.totalText}:${b.breakdownText}`)
-      .join('|');
-    return `${sectionId}:${card.key}:${card.active ? 1 : 0}:${card.fetching ? 1 : 0}:${card.statusLabel}:${card.statusMessage}:${card.balanceNotice}:${winSig}:${balSig}`;
-  }
-
   private async handleRefresh(): Promise<void> {
     if (!this.activeHostId || !this.isHostConnected(this.activeHostId)) {
       this.refreshing = false;
@@ -183,7 +201,7 @@ export struct UsageTabView {
     this.store.kits?.haptics.impact('light');
     this.nowMs = Date.now();
     await this.store.usageStore.refreshUsage(this.activeHostId);
-    this.syncFromStore();
+    this.refreshing = this.storeRefreshing;
   }
 
   private async handleReconnectActiveHost(): Promise<void> {
@@ -194,7 +212,6 @@ export struct UsageTabView {
     this.store.kits?.haptics.impact('selection');
     await this.store.refreshAllHosts();
     this.store.usageStore.ensureActiveUsage();
-    this.syncFromStore();
     if (!this.isHostConnected(host.id)) {
       showToastMessage(t('home.harmony.allOfflineReconnecting'), 1800, this.getUIContext());
     }
@@ -203,7 +220,7 @@ export struct UsageTabView {
   @Builder
   private hostPickerMenu() {
     Menu() {
-      ForEach(this.hosts, (host: PairedHost) => {
+      ForEach(this.store.hosts, (host: PairedHost) => {
         MenuItem({
           symbolStartIcon: new SymbolGlyphModifier(
             this.isHostConnected(host.id) ? $r('sys.symbol.checkmark_circle_fill') : $r('sys.symbol.circle')
@@ -218,7 +235,6 @@ export struct UsageTabView {
           .onClick(() => {
             this.store.kits?.haptics.impact('selection');
             this.store.usageStore.selectHost(host.id);
-            this.syncFromStore();
           })
       }, (host: PairedHost) => `${host.id}:${this.isHostConnected(host.id) ? 1 : 0}:${host.id === this.activeHostId ? 1 : 0}`)
     }
@@ -228,7 +244,7 @@ export struct UsageTabView {
   private controlBar() {
     Row({ space: OrcaSpacing.SM }) {
       if (this.activeHost() !== null) {
-        if (this.hosts.length > 1) {
+        if (this.store.hosts.length > 1) {
           Row({ space: OrcaSpacing.XSM }) {
             StatusDot({
               state: this.isHostConnected(this.activeHostId) ? 'connected' : 'inactive',
@@ -240,7 +256,7 @@ export struct UsageTabView {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: this.breakpoint === 'sm' ? 124 : 160 })
+              .constraintSize({ maxWidth: this.effectiveBreakpoint() === 'sm' ? 124 : 160 })
             SymbolGlyph($r('sys.symbol.chevron_down'))
               .fontSize(OrcaIconSize.XS)
               .fontColor([$r('app.color.orca_muted')])
@@ -265,7 +281,7 @@ export struct UsageTabView {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: this.breakpoint === 'sm' ? 124 : 180 })
+              .constraintSize({ maxWidth: this.effectiveBreakpoint() === 'sm' ? 124 : 180 })
           }
           .height(34)
           .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
@@ -321,7 +337,6 @@ export struct UsageTabView {
         if (this.displayMode !== mode) {
           this.store.kits?.haptics.impact('selection');
           this.store.usageStore.setDisplayMode(mode);
-          this.syncFromStore();
         }
       })
   }
@@ -495,41 +510,43 @@ export struct UsageTabView {
   @Builder
   private balanceSection(card: UsageCardView) {
     Column({ space: OrcaSpacing.XS }) {
-      ForEach(card.balances, (entry: UsageBalanceRowView) => {
-        Column({ space: OrcaSpacing.XXS }) {
-          Row({ space: OrcaSpacing.SM }) {
-            Text(entry.label)
-              .fontSize($r('app.float.orca_meta_size'))
-              .lineHeight($r('app.float.orca_meta_line'))
-              .fontColor($r('app.color.orca_muted'))
-              .layoutWeight(1)
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(entry.totalText)
-              .fontSize($r('app.float.orca_rowsubtitle_size'))
-              .lineHeight($r('app.float.orca_rowsubtitle_line'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .fontFeature('"tnum" on')
-              .flexShrink(0)
-              .maxLines(1)
+      Repeat(card.balances)
+        .each((entryWrap: RepeatItem<UsageBalanceRowView>) => {
+          Column({ space: OrcaSpacing.XXS }) {
+            Row({ space: OrcaSpacing.SM }) {
+              Text(entryWrap.item.label)
+                .fontSize($r('app.float.orca_meta_size'))
+                .lineHeight($r('app.float.orca_meta_line'))
+                .fontColor($r('app.color.orca_muted'))
+                .layoutWeight(1)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text(entryWrap.item.totalText)
+                .fontSize($r('app.float.orca_rowsubtitle_size'))
+                .lineHeight($r('app.float.orca_rowsubtitle_line'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .fontFeature('"tnum" on')
+                .flexShrink(0)
+                .maxLines(1)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            if (entryWrap.item.breakdownText) {
+              Text(entryWrap.item.breakdownText)
+                .fontSize($r('app.float.orca_badge_size'))
+                .lineHeight($r('app.float.orca_badge_line'))
+                .fontColor($r('app.color.orca_text_tertiary'))
+                .fontFeature('"tnum" on')
+                .width('100%')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
           }
           .width('100%')
-          .alignItems(VerticalAlign.Center)
-
-          if (entry.breakdownText) {
-            Text(entry.breakdownText)
-              .fontSize($r('app.float.orca_badge_size'))
-              .lineHeight($r('app.float.orca_badge_line'))
-              .fontColor($r('app.color.orca_text_tertiary'))
-              .fontFeature('"tnum" on')
-              .width('100%')
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-        }
-        .width('100%')
-      }, (entry: UsageBalanceRowView) => `${card.key}:${entry.currencyCode}:${entry.totalText}`)
+        })
+        .key((entry: UsageBalanceRowView) => `${card.key}:${entry.currencyCode}`)
 
       if (card.balanceNotice) {
         Text(card.balanceNotice)
@@ -612,9 +629,11 @@ export struct UsageTabView {
 
       if (card.windows.length > 0) {
         Column({ space: OrcaSpacing.SM }) {
-          ForEach(card.windows, (win: UsageWindowView) => {
-            this.usageWindowRow(win)
-          }, (win: UsageWindowView) => `${card.key}:${win.key}:${win.shownPercent}:${win.valueLabel}:${win.resetLabel}:${win.loading ? 1 : 0}`)
+          Repeat(card.windows)
+            .each((winWrap: RepeatItem<UsageWindowView>) => {
+              this.usageWindowRow(winWrap.item)
+            })
+            .key((win: UsageWindowView) => `${card.key}:${win.key}`)
         }
         .width('100%')
         .padding({ top: OrcaSpacing.XXS })
@@ -650,16 +669,16 @@ export struct UsageTabView {
     }
     .width('100%')
     .padding({
-      left: responsiveCardPadding(this.breakpoint),
-      right: responsiveCardPadding(this.breakpoint),
-      top: this.breakpoint === 'sm' ? OrcaSpacing.MD : 14,
-      bottom: this.breakpoint === 'sm' ? OrcaSpacing.MD : 14
+      left: responsiveCardPadding(this.effectiveBreakpoint()),
+      right: responsiveCardPadding(this.effectiveBreakpoint()),
+      top: this.effectiveBreakpoint() === 'sm' ? OrcaSpacing.MD : 14,
+      bottom: this.effectiveBreakpoint() === 'sm' ? OrcaSpacing.MD : 14
     })
   }
 
   @Builder
   private hostUsageContent() {
-    if (this.hosts.length === 0) {
+    if (this.store.hosts.length === 0) {
       EmptyStateView({
         symbolIcon: OrcaIcons.USAGE,
         title: t('home.usage.emptyTitle'),
@@ -722,27 +741,34 @@ export struct UsageTabView {
         .margin({ top: OrcaSpacing.XL })
     } else {
       Column({ space: OrcaSpacing.MD }) {
-        ForEach(this.sections, (section: UsageSectionView) => {
-          Column({ space: 0 }) {
-            SectionHeaderView({
-              title: section.title,
-              countText: section.updatedLabel
-            })
+        Repeat(this.sections)
+          .each((sectionWrap: RepeatItem<UsageSectionView>) => {
+            Column({ space: 0 }) {
+              SectionHeaderView({
+                title: sectionWrap.item.title,
+                countText: sectionWrap.item.updatedLabel
+              })
 
-            OrcaGroupedCard() {
-              ForEach(section.cards, (card: UsageCardView, idx: number) => {
-                if (idx > 0) {
-                  Divider()
-                    .color($r('app.color.orca_separator'))
-                    .strokeWidth(0.5)
-                    .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-                }
-                this.usageAccountCard(card)
-              }, (card: UsageCardView) => this.cardRenderKey(section.id, card))
+              OrcaGroupedCard() {
+                Repeat(sectionWrap.item.cards)
+                  .each((cardWrap: RepeatItem<UsageCardView>) => {
+                    Column() {
+                      if (cardWrap.index > 0) {
+                        Divider()
+                          .color($r('app.color.orca_separator'))
+                          .strokeWidth(0.5)
+                          .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+                      }
+                      this.usageAccountCard(cardWrap.item)
+                    }
+                    .width('100%')
+                  })
+                  .key((card: UsageCardView) => `${sectionWrap.item.id}:${card.key}`)
+              }
             }
-          }
-          .width('100%')
-        }, (section: UsageSectionView) => `${this.activeHostId}:${section.id}:${this.usageRev}:${this.nowMs}:${section.updatedLabel}:${section.cards.length}:${this.displayMode}`)
+            .width('100%')
+          })
+          .key((section: UsageSectionView) => `${this.activeHostId}:${section.id}`)
       }
       .width('100%')
     }
@@ -750,11 +776,11 @@ export struct UsageTabView {
 
   build() {
     Column() {
-      Refresh({ refreshing: $$this.refreshing }) {
-        Scroll() {
+      Refresh({ refreshing: this.refreshing!! }) {
+        Scroll(this.scrollController) {
           Column() {
-            Column({ space: responsiveSectionGap(this.breakpoint) }) {
-              if (this.hosts.length > 0) {
+            Column({ space: responsiveSectionGap(this.effectiveBreakpoint()) }) {
+              if (this.store.hosts.length > 0) {
                 this.controlBar()
               }
 
@@ -765,12 +791,12 @@ export struct UsageTabView {
               this.hostUsageContent()
             }
             .width('100%')
-            .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+            .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
             .padding({
-              left: horizontalInset(this.breakpoint),
-              right: horizontalInset(this.breakpoint),
+              left: horizontalInset(this.effectiveBreakpoint()),
+              right: horizontalInset(this.effectiveBreakpoint()),
               top: OrcaSpacing.XS,
-              bottom: floatingTabBottomClearance(this.navIndicatorHeightVp)
+              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
             })
           }
           .width('100%')
@@ -779,8 +805,8 @@ export struct UsageTabView {
         .align(Alignment.TopStart)
         .width('100%')
         .height('100%')
-        .scrollBar(BarState.Auto)
-        .scrollBarWidth(3)
+        .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(true)
         .edgeEffect(EdgeEffect.Spring)
       }

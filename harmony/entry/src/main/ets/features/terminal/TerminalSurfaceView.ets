@@ -7,6 +7,7 @@ import {
   TerminalSurfaceOrchestrator,
   TerminalSurfacePropsSnapshot
 } from '../../application/terminal-surface-controller';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import {
   TerminalDocumentBridge,
@@ -15,35 +16,51 @@ import {
 
 export { TerminalModesState };
 
-@Component
+class TerminalWebViewportModifier implements AttributeModifier<WebAttribute> {
+  applyNormalAttribute(instance: WebAttribute): void {
+    if (!getWindowMetrics().is2in1) {
+      // Keep canIUse in its own if-condition so SyscapChecker suppresses the 2in1 warning.
+      if (canIUse('SystemCapability.Web.Webview.Core')) {
+        instance.metaViewport(true);
+      }
+    }
+  }
+}
+
+@ComponentV2
 export struct TerminalSurfaceView {
-  client?: DirectTransport = undefined;
-  hostId: string = '';
-  handle: string = '';
-  @Prop @Watch('onFontPropsChanged') fontSize: number = 13;
-  @Prop @Watch('onFontPropsChanged') fontFamily: string = 'system';
-  @Prop @Watch('onFontPropsChanged') lineHeight: number = 1.0;
-  @Prop @Watch('onFontPropsChanged') fontWeight: number = 400;
-  @Prop @Watch('onThemePropsChanged') isDark: boolean = true;
-  @Prop @Watch('onThemePropsChanged') terminalTheme: Record<string, Object> | undefined = undefined;
-  @Prop @Watch('onKeyboardVisibleChanged') keyboardVisible: boolean = false;
-  @StorageProp('appForeground') @Watch('onForegroundChanged') appForeground: boolean = true;
-  commands?: SessionCommandService = undefined;
-  surfaceController?: TerminalSurfaceController;
-  onMode: (mode: string) => void = () => {};
-  onModesChange: (modes: TerminalModesState) => void = () => {};
-  onFontSizeChange: (fontSize: number) => void = () => {};
-  onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
-  onError: (message: string) => void = () => {};
-  onKeyboard: () => void = () => {};
-  onSelectionModeChange: (selecting: boolean) => void = () => {};
-  onCopyText: (text: string) => void = () => {};
-  onOpenLink: (url: string) => void = () => {};
-  onStreamStateChange: (state: TerminalStreamState) => void = () => {};
-  onRenderRecover: (attempt: number) => void = () => {};
+  @Param client: DirectTransport | undefined = undefined;
+  @Param hostId: string = '';
+  @Param handle: string = '';
+  @Param fontSize: number = 13;
+  @Param fontFamily: string = 'system';
+  @Param lineHeight: number = 1.0;
+  @Param fontWeight: number = 400;
+  @Param isDark: boolean = true;
+  @Param terminalTheme: Record<string, Object> | undefined = undefined;
+  @Param keyboardVisible: boolean = false;
+  @Param commands: SessionCommandService | undefined = undefined;
+  @Param surfaceController: TerminalSurfaceController | undefined = undefined;
+  @Event onMode: (mode: string) => void = () => {};
+  @Event onModesChange: (modes: TerminalModesState) => void = () => {};
+  @Event onFontSizeChange: (fontSize: number) => void = () => {};
+  @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
+  @Event onError: (message: string) => void = () => {};
+  @Event onKeyboard: () => void = () => {};
+  @Event onSelectionModeChange: (selecting: boolean) => void = () => {};
+  @Event onCopyText: (text: string) => void = () => {};
+  @Event onOpenLink: (url: string) => void = () => {};
+  @Event onStreamStateChange: (state: TerminalStreamState) => void = () => {};
+  @Event onRenderRecover: (attempt: number) => void = () => {};
+
+  @Computed
+  private get appForeground(): boolean {
+    return getWindowMetrics().appForeground;
+  }
 
   private controller: webview.WebviewController = new webview.WebviewController();
   private bridge: TerminalDocumentBridge = new TerminalDocumentBridge();
+  private readonly webViewportModifier: TerminalWebViewportModifier = new TerminalWebViewportModifier();
   private alive: boolean = false;
   private orchestrator: TerminalSurfaceOrchestrator = new TerminalSurfaceOrchestrator(
     (): TerminalSurfacePropsSnapshot => ({
@@ -105,18 +122,22 @@ export struct TerminalSurfaceView {
     this.orchestrator.unmount();
   }
 
+  @Monitor('fontSize', 'fontFamily', 'lineHeight', 'fontWeight')
   onFontPropsChanged(): void {
     this.orchestrator.onFontPropsChanged();
   }
 
+  @Monitor('isDark', 'terminalTheme')
   onThemePropsChanged(): void {
     this.orchestrator.onThemePropsChanged();
   }
 
+  @Monitor('keyboardVisible')
   onKeyboardVisibleChanged(): void {
     this.orchestrator.onKeyboardVisibleChanged();
   }
 
+  @Monitor('appForeground')
   onForegroundChanged(): void {
     this.orchestrator.onForegroundChanged();
   }
@@ -142,7 +163,7 @@ export struct TerminalSurfaceView {
 
   build() {
     Web({ src: $rawfile('terminal.html'), controller: this.controller })
-      .metaViewport(true)
+      .attributeModifier(this.webViewportModifier)
       .javaScriptAccess(true)
       .blockNetwork(true)
       .domStorageAccess(false)

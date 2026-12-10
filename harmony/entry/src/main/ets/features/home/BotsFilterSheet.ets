@@ -1,6 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BotsFilterPreference } from '../../platform/contracts';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
@@ -21,34 +22,22 @@ function botsFilterLabel(filter: BotsFilterPreference): string {
   return t('home.botsFilter.allBots');
 }
 
-@Component
+@ComponentV2
 export struct BotsFilterSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onClose: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onClose: () => void = () => {};
 
-  @State private botsFilter: BotsFilterPreference = 'all';
-  @State private botsFilterCount: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    this.botsFilter = this.store.botsFilter;
-    this.botsFilterCount = this.store.activeBotsFilterCount();
-  }
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
   build() {
     Column() {
       OrcaSheetHeader({
         title: t('agents.filterSheet.title'),
-        cancelLabel: this.botsFilterCount > 0 ? t('home.harmony.reset') : '',
+        cancelLabel: this.store.activeBotsFilterCount() > 0 ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
         onCancel: () => {
           this.store.resetBotFilters();
-          this.syncFromStore();
         },
         onAction: () => {
           this.onClose();
@@ -60,11 +49,10 @@ export struct BotsFilterSheet {
           ForEach(BOTS_FILTER_IDS, (filterId: BotsFilterPreference, idx: number) => {
             OrcaSelectRow({
               title: botsFilterLabel(filterId),
-              selected: this.botsFilter === filterId,
+              selected: this.store.botsFilter === filterId,
               grouped: true,
               showDivider: idx < BOTS_FILTER_IDS.length - 1,
               onTap: () => {
-                this.botsFilter = filterId;
                 this.store.setBotsFilter(filterId);
               }
             })
@@ -76,7 +64,7 @@ export struct BotsFilterSheet {
         left: OrcaSpacing.LGX,
         right: OrcaSpacing.LGX,
         top: OrcaSpacing.LG,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
       })
     }
     .width('100%')

@@ -3,65 +3,64 @@ import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaBadgeIconButton, OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaActivityGlyph, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import { OrcaIconSize, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import { BotAvatarView } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct SessionHeaderBar {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop liveState: OrcaLiveState = 'idle';
-  @Prop chatMode: boolean = false;
-  @Prop activeBot: HomeRow | null = null;
-  @Prop agentId: string = '';
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop botPendingCount: number = 0;
-  @Prop hasHost: boolean = false;
-  @Prop tabCount: number = 0;
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param liveState: OrcaLiveState = 'idle';
+  @Param chatMode: boolean = false;
+  @Param activeBot: HomeRow | null = null;
+  @Param agentId: string = '';
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param botPendingCount: number = 0;
+  @Param hasHost: boolean = false;
+  @Param tabCount: number = 0;
 
-  @Prop showSessionMenu: boolean = false;
-  @Prop isTerminalSession: boolean = false;
-  @Prop hasProviderId: boolean = false;
-  @Prop chatAction: string = '';
-  @Prop terminalMode: string = 'auto';
-  @Prop workerKept: boolean = false;
-  @Prop canContinueInTerminal: boolean = false;
-  @Prop canRenameChatSession: boolean = false;
-  @Prop workspaceMenuAllowed: boolean = false;
-  @Prop supportsAiVault: boolean = false;
-  @Prop hasMultipleTerminalOrSplit: boolean = false;
-  @Prop canCloseCurrentTab: boolean = false;
-  @Prop hasOtherClosableTabs: boolean = false;
-  @Prop menuEnabled: boolean = true;
+  @Param showSessionMenu: boolean = false;
+  @Param isTerminalSession: boolean = false;
+  @Param hasProviderId: boolean = false;
+  @Param chatAction: string = '';
+  @Param terminalMode: string = 'auto';
+  @Param workerKept: boolean = false;
+  @Param canContinueInTerminal: boolean = false;
+  @Param canRenameChatSession: boolean = false;
+  @Param workspaceMenuAllowed: boolean = false;
+  @Param supportsAiVault: boolean = false;
+  @Param hasMultipleTerminalOrSplit: boolean = false;
+  @Param canCloseCurrentTab: boolean = false;
+  @Param hasOtherClosableTabs: boolean = false;
+  @Param menuEnabled: boolean = true;
 
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('windowHeightCompact') private heightCompact: boolean = false;
-  @State private backBounceTrigger: number = 0;
+  @Local private backBounceTrigger: number = 0;
 
-  onBackTap: () => void = () => {};
-  onCloseHub: () => void = () => {};
-  onOpenBotItems: () => void = () => {};
-  onOpenBotChats: () => void = () => {};
-  onOpenBotFiles: () => void = () => {};
-  onOpenBotAutomations: () => void = () => {};
-  onOpenHistory: () => void = () => {};
-  onOpenFiles: () => void = () => {};
-  onToggleHub: () => void = () => {};
+  @Event onBackTap: () => void = () => {};
+  @Event onCloseHub: () => void = () => {};
+  @Event onOpenBotItems: () => void = () => {};
+  @Event onOpenBotChats: () => void = () => {};
+  @Event onOpenBotFiles: () => void = () => {};
+  @Event onOpenBotAutomations: () => void = () => {};
+  @Event onOpenHistory: () => void = () => {};
+  @Event onOpenFiles: () => void = () => {};
+  @Event onToggleHub: () => void = () => {};
 
-  onToggleChatMode: () => void = () => {};
-  onContinueInChat: () => void = () => {};
-  onContinueInTerminal: () => void = () => {};
-  onToggleDisplayMode: () => void = () => {};
-  onRename: () => void = () => {};
-  onClearTerminal: () => void = () => {};
-  onAllowWorkerAutoClose: () => void = () => {};
-  onOpenQuickCommands: () => void = () => {};
-  onOpenLayout: () => void = () => {};
-  onCloseCurrentTab: () => void = () => {};
-  onCloseOtherTabs: () => void = () => {};
+  @Event onToggleChatMode: () => void = () => {};
+  @Event onContinueInChat: () => void = () => {};
+  @Event onContinueInTerminal: () => void = () => {};
+  @Event onToggleDisplayMode: () => void = () => {};
+  @Event onRename: () => void = () => {};
+  @Event onClearTerminal: () => void = () => {};
+  @Event onAllowWorkerAutoClose: () => void = () => {};
+  @Event onOpenQuickCommands: () => void = () => {};
+  @Event onOpenLayout: () => void = () => {};
+  @Event onCloseCurrentTab: () => void = () => {};
+  @Event onCloseOtherTabs: () => void = () => {};
 
   @Builder
   private sessionMenu() {
@@ -253,7 +252,7 @@ export struct SessionHeaderBar {
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (!this.heightCompact) {
+        if (!getWindowMetrics().windowHeightCompact) {
           Row({ space: 5 }) {
             if (this.liveState === 'working' || this.liveState === 'monitoring' || this.liveState === 'needs_you') {
               OrcaActivityGlyph({
@@ -451,8 +450,8 @@ export struct SessionHeaderBar {
       }
     }
     .width('100%')
-    .height((this.heightCompact ? 46 : 56) + this.statusBarHeightVp)
-    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: this.statusBarHeightVp })
+    .height((getWindowMetrics().windowHeightCompact ? 46 : 56) + getWindowMetrics().statusBarHeightVp)
+    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: getWindowMetrics().statusBarHeightVp })
     .backgroundColor(this.chatMode ? $r('app.color.orca_chat_canvas') : $r('app.color.orca_background'))
     .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
   }

@@ -6,6 +6,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { AgentSessionMode } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -17,39 +18,48 @@ import {
   OrcaTextArea
 } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct NewAgentSessionSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop initialHostId: string = '';
-  onClose: () => void = () => {};
-  onRequestNewWorkspace: (hostId: string) => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param initialHostId: string = '';
+  @Event onClose: () => void = () => {};
+  @Event onRequestNewWorkspace: (hostId: string) => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private connectedIds: string[] = [];
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private selectedHostId: string = '';
+  @Local private selectedWorktreeId: string = '';
+  @Local private mode: AgentSessionMode = 'chat';
+  @Local private selectedAgentId: string = chatAgents.length > 0 ? chatAgents[0].id : 'claude';
+  @Local private initialPrompt: string = '';
+  @Local private submitting: boolean = false;
+  @Local private errorText: string = '';
 
-  @State private selectedHostId: string = '';
-  @State private selectedWorktreeId: string = '';
-  @State private mode: AgentSessionMode = 'chat';
-  @State private selectedAgentId: string = chatAgents.length > 0 ? chatAgents[0].id : 'claude';
-  @State private initialPrompt: string = '';
-  @State private submitting: boolean = false;
-  @State private errorText: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Computed
+  private get trackedHosts(): PairedHost[] {
+    return this.store.hosts;
+  }
 
   aboutToAppear(): void {
-    this.syncFromStore();
     const hostId = this.resolveDefaultHostId();
     if (hostId) {
       this.selectHost(hostId);
+    } else {
+      this.ensureValidSelectedAgent();
     }
   }
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedIds = this.store.connectedIds.slice();
+  @Monitor('trackedHosts')
+  private onHostsChanged(): void {
     if (!this.selectedHostId) {
       const hostId = this.resolveDefaultHostId();
       if (hostId) {
@@ -238,26 +248,26 @@ export struct NewAgentSessionSheet {
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              if (this.hosts.length === 0) {
+              if (this.store.hosts.length === 0) {
                 Text(t('home.createSession.pairFirst'))
                   .fontSize($r('app.float.orca_footnote_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .width('100%')
               } else {
                 OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
-                  ForEach(this.hosts, (host: PairedHost, idx: number) => {
+                  ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
                     OrcaSelectRow({
                       title: this.store.displayHostName(host.id, host.name),
-                      subtitle: this.connectedIds.includes(host.id)
+                      subtitle: this.store.connectedIds.includes(host.id)
                         ? t('home.createSession.connected')
                         : t('home.createSession.offline'),
                       selected: this.selectedHostId === host.id,
                       leadingSymbol: $r('sys.symbol.desktop'),
-                      leadingSymbolColor: this.connectedIds.includes(host.id)
+                      leadingSymbolColor: this.store.connectedIds.includes(host.id)
                         ? $r('app.color.orca_done')
                         : $r('app.color.orca_muted'),
                       grouped: true,
-                      showDivider: idx < this.hosts.length - 1,
+                      showDivider: idx < this.store.hosts.length - 1,
                       onTap: () => {
                         if (this.selectedHostId !== host.id) {
                           this.selectHost(host.id);
@@ -434,8 +444,8 @@ export struct NewAgentSessionSheet {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(BarState.Auto)
-      .scrollBarWidth(3)
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
@@ -466,7 +476,7 @@ export struct NewAgentSessionSheet {
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     }

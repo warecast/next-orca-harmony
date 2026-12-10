@@ -14,6 +14,7 @@ import {
   HomeRow
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   OrcaGroupedCard,
@@ -29,48 +30,51 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView } from '../../ui/StatusViews';
 import { BotItemStatusPill, EMPTY_BOT_ITEM } from './BotItemStatusPill';
 
-@Component
+@ComponentV2
 export struct BotItemDetailPane {
-  @Prop @Watch('onItemChanged') item: BotItemEntry = EMPTY_BOT_ITEM;
-  @Prop itemIndex: number = -1;
-  @Prop totalItems: number = 0;
-  @Prop botName: string = '';
-  @Prop activeBot: HomeRow | null = null;
-  @Prop detailEvents: BotItemActivityEvent[] = [];
-  @Prop detailLoading: boolean = false;
-  @Prop decision: BotItemDecision | null = null;
-  @Prop openAsk: BotItemOpenAsk | null = null;
-  @Prop askQuestionId: string = '';
-  @Prop canSkipAsk: boolean = false;
-  @Prop busy: boolean = false;
-  @Prop replyDraft: string = '';
+  @Param item: BotItemEntry = EMPTY_BOT_ITEM;
+  @Param itemIndex: number = -1;
+  @Param totalItems: number = 0;
+  @Param botName: string = '';
+  @Param activeBot: HomeRow | null = null;
+  @Param detailEvents: BotItemActivityEvent[] = [];
+  @Param detailLoading: boolean = false;
+  @Param decision: BotItemDecision | null = null;
+  @Param openAsk: BotItemOpenAsk | null = null;
+  @Param askQuestionId: string = '';
+  @Param canSkipAsk: boolean = false;
+  @Param busy: boolean = false;
+  @Param replyDraft: string = '';
 
-  onBack: () => void = () => {};
-  onStepItem: (delta: number) => void = () => {};
-  onClose: () => void = () => {};
-  onOpenChat: (chatId: string) => void = () => {};
-  onRunAction: (action: string, replyText?: string, questionId?: string, skipped?: number[]) => void = () => {};
-  onReplyDraftChange: (value: string) => void = () => {};
+  @Event onBack: () => void = () => {};
+  @Event onStepItem: (delta: number) => void = () => {};
+  @Event onClose: () => void = () => {};
+  @Event onOpenChat: (chatId: string) => void = () => {};
+  @Event onRunAction: (action: string, replyText?: string, questionId?: string, skipped?: number[]) => void = () => {};
+  @Event onReplyDraftChange: (value: string) => void = () => {};
 
-  @State private descriptionExpanded: boolean = false;
-  @State private lastUid: string = '';
-  @State private lastAskId: string = '';
-  @State private multiPicks: Record<string, string> = {};
-  @State private multiSkipped: number[] = [];
-  @State private multiReopened: number = -1;
-  @State private multiTick: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private descriptionExpanded: boolean = false;
+  @Local private lastUid: string = '';
+  @Local private lastAskId: string = '';
+  @Local private multiPicks: Record<string, string> = {};
+  @Local private multiSkipped: number[] = [];
+  @Local private multiReopened: number = -1;
+  @Local private multiTick: number = 0;
 
   aboutToAppear(): void {
     this.lastUid = this.item.uid;
     this.lastAskId = this.askQuestionId;
   }
 
+  @Monitor('item', 'askQuestionId')
   private onItemChanged(): void {
     if (this.item.uid !== this.lastUid || this.askQuestionId !== this.lastAskId) {
       this.lastUid = this.item.uid;
@@ -1061,6 +1065,8 @@ export struct BotItemDetailPane {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       if (!isClosedBotItemStatus(this.item.status)) {
@@ -1099,7 +1105,7 @@ export struct BotItemDetailPane {
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
           top: 10,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.MD)
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.MD)
         })
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
       }

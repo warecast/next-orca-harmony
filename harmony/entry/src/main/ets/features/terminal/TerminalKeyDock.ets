@@ -4,6 +4,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { phoneKey, phoneKeyRows, SmartKey } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
 import { OrcaTextField } from '../../ui/OrcaPrimitives';
@@ -93,48 +94,46 @@ const SHIFTED_PRINTABLE: Record<string, string> = {
   '/': '?'
 };
 
-@Component
+@ComponentV2
 export struct TerminalKeyDock {
-  @Prop smartKeys: SmartKey[] = [];
-  @Prop showSmartRail: boolean = true;
-  @Prop hiddenKeys: string[] = [];
-  @Prop customKeys: TerminalCustomKey[] = [];
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop sending: boolean = false;
-  @Prop selecting: boolean = false;
-  @Prop isDark: boolean = true;
-  @Prop maxDrawerHeight: number = 280;
-  @Prop composerId: string = 'orca-terminal-live-input';
-  @Prop @Watch('onKeyboardTriggerChanged') keyboardTrigger: number = 0;
+  @Param smartKeys: SmartKey[] = [];
+  @Param showSmartRail: boolean = true;
+  @Param hiddenKeys: string[] = [];
+  @Param customKeys: TerminalCustomKey[] = [];
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param sending: boolean = false;
+  @Param selecting: boolean = false;
+  @Param isDark: boolean = true;
+  @Param maxDrawerHeight: number = 280;
+  @Param composerId: string = 'orca-terminal-live-input';
+  @Param keyboardTrigger: number = 0;
 
-  onSendText: (text: string, enter: boolean) => void = () => {};
-  onSendSequence: (bytes: string) => void = () => {};
-  onPressSmartKey: (key: SmartKey) => void = () => {};
-  onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
-  onRemoveCustomKey: (id: string) => void = () => {};
-  onSelectAll: () => void = () => {};
-  onCancelSelect: () => void = () => {};
-  onScrollToBottom: () => void = () => {};
-  onMoreToggle: (open: boolean) => void = () => {};
-  onKeyboardVisibleChange: (visible: boolean) => void = () => {};
-  canAcceptText: () => boolean = () => true;
-  onHapticTap: () => void = () => {};
-  onError: (message: string) => void = () => {};
+  @Event onSendText: (text: string, enter: boolean) => void = () => {};
+  @Event onSendSequence: (bytes: string) => void = () => {};
+  @Event onPressSmartKey: (key: SmartKey) => void = () => {};
+  @Event onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
+  @Event onRemoveCustomKey: (id: string) => void = () => {};
+  @Event onSelectAll: () => void = () => {};
+  @Event onCancelSelect: () => void = () => {};
+  @Event onScrollToBottom: () => void = () => {};
+  @Event onMoreToggle: (open: boolean) => void = () => {};
+  @Event onKeyboardVisibleChange: (visible: boolean) => void = () => {};
+  @Param canAcceptText: () => boolean = () => true;
+  @Event onHapticTap: () => void = () => {};
+  @Event onError: (message: string) => void = () => {};
 
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  @State private moreOpen: boolean = false;
-  @State private dpadOpen: boolean = false;
-  @State private ctrlActive: boolean = false;
-  @State private shiftActive: boolean = false;
-  @State private altActive: boolean = false;
-  @State private keyboardOpen: boolean = false;
-  @State private ephemeralInput: string = '';
-  @State private keyboardBounceTrigger: number = 0;
-  @State private customFormOpen: boolean = false;
-  @State private customLabelInput: string = '';
-  @State private customSequenceInput: string = '';
-  @State private customEnterEnabled: boolean = false;
+  @Local private moreOpen: boolean = false;
+  @Local private dpadOpen: boolean = false;
+  @Local private ctrlActive: boolean = false;
+  @Local private shiftActive: boolean = false;
+  @Local private altActive: boolean = false;
+  @Local private keyboardOpen: boolean = false;
+  @Local private ephemeralInput: string = '';
+  @Local private keyboardBounceTrigger: number = 0;
+  @Local private customFormOpen: boolean = false;
+  @Local private customLabelInput: string = '';
+  @Local private customSequenceInput: string = '';
+  @Local private customEnterEnabled: boolean = false;
 
   private focusGuardTimer: number = -1;
   private focusingKeyboard: boolean = false;
@@ -191,6 +190,7 @@ export struct TerminalKeyDock {
     return rows;
   }
 
+  @Monitor('keyboardTrigger')
   private onKeyboardTriggerChanged(): void {
     if (this.keyboardTrigger > 0) {
       this.openKeyboard();
@@ -940,7 +940,9 @@ export struct TerminalKeyDock {
                 .hoverEffect(HoverEffect.Scale)
                 .accessibilityText(t('terminal.keyDock.dpadController'))
                 .bindPopup(this.dpadOpen, {
-                  builder: this.dpadPopupBuilder,
+                  builder: () => {
+                    this.dpadPopupBuilder();
+                  },
                   placement: Placement.Top,
                   enableArrow: false,
                   autoCancel: true,
@@ -1086,7 +1088,7 @@ export struct TerminalKeyDock {
       left: 10,
       right: 10,
       top: OrcaSpacing.XS,
-      bottom: this.navIndicatorHeightVp > 0 ? this.navIndicatorHeightVp + 4 : 10
+      bottom: getWindowMetrics().navIndicatorHeightVp > 0 ? getWindowMetrics().navIndicatorHeightVp + 4 : 10
     })
     .backgroundColor(Color.Transparent)
   }

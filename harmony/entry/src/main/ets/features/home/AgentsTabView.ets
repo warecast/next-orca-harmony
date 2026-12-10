@@ -1,4 +1,5 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
+import { KeyCode } from '@kit.InputKit';
 import {
   activityRowPriority,
   isWorkingActivityRow,
@@ -11,6 +12,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaMotion, orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
@@ -22,7 +24,9 @@ import {
   OrcaTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
-  horizontalInset
+  horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth
 } from '../../ui/OrcaTheme';
 import {
   BotAvatarView,
@@ -30,7 +34,6 @@ import {
   SectionHeaderView,
   StatusDot
 } from '../../ui/StatusViews';
-import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import { HOME_TAB_AGENTS } from './HomeTabConfig';
 import {
   HomeTabControlStrip,
@@ -43,156 +46,49 @@ export interface AgentGroupBucket {
   rows: HomeRow[];
 }
 
-@Component
-export struct AgentsTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  onOpenSession: () => void = () => {};
+const EMPTY_AGENT_ROW: HomeRow = {
+  title: '',
+  detail: '',
+  workspace: '',
+  pane: ''
+};
 
-  @State private hosts: PairedHost[] = [];
-  @State private hostCount: number = 0;
-  @State private connectedCount: number = 0;
-  @State private catalogHost: string = '';
-  @State private catalogLoading: boolean = false;
-  @State private agentQuery: string = '';
-  @State private agentsFilterCount: number = 0;
-  @State private agentBuckets: AgentGroupBucket[] = [];
-  @State private idleAgents: HomeRow[] = [];
-  @State private idleOpen: boolean = false;
-  @State private expandedCoordinators: string[] = [];
-  @State private activeBotId: string = '';
-  @State private activeHostId: string = '';
-  @State private activeWorkspaceId: string = '';
-  @State private activeSessionPane: string = '';
-  @State private activeSessionId: string = '';
-  @State private refreshing: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  aboutToAppear(): void {
-    this.syncFromStore();
+function agentRowId(row: HomeRow): string {
+  if (row.key && row.key.length > 0) {
+    return row.key;
   }
+  const hostPart = row.hostId ? `${row.hostId}:` : '';
+  return `${hostPart}${row.pane || row.workspace || row.title}`;
+}
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.hostCount = this.hosts.length;
-    this.connectedCount = this.store.connectedIds.length;
-    this.catalogHost = this.store.catalogHost;
-    this.catalogLoading = this.store.catalogLoading;
-    this.agentQuery = this.store.agentQuery;
-    this.agentsFilterCount = this.store.activeAgentFilterCount();
-    this.idleOpen = this.store.idleOpen;
-    this.expandedCoordinators = this.store.expandedCoordinators.slice();
-    this.activeBotId = this.store.activeBotRow?.botId ?? this.store.activeBotId ?? '';
-    this.activeHostId = this.store.currentHost?.id ?? '';
-    this.activeWorkspaceId = this.store.selectedWorkspace ?? '';
-    this.activeSessionPane = this.store.currentSession?.paneKey ?? '';
-    this.activeSessionId = this.store.currentSession?.id ?? '';
-    this.agentBuckets = this.groupedAgentBuckets();
-    this.idleAgents = this.idleAgentRows();
-  }
+@ComponentV2
+struct AgentRowItem {
+  @Param store: AppStore = new AppStore();
+  @Param row: HomeRow = EMPTY_AGENT_ROW;
+  @Param isChild: boolean = false;
+  @Param isFocused: boolean = false;
+  @Event onOpenRow: (row: HomeRow) => void = () => {};
 
-  private async handleRefresh(): Promise<void> {
-    this.refreshing = true;
-    try {
-      await this.store.refreshAllHosts();
-    } finally {
-      this.refreshing = false;
-    }
-  }
+  @Local private hovered: boolean = false;
 
-  private rowIdentifier(row: HomeRow): string {
-    if (row.key && row.key.length > 0) {
-      return row.key;
-    }
-    const hostPart = row.hostId ? `${row.hostId}:` : '';
-    return `${hostPart}${row.pane || row.workspace || row.title}`;
-  }
-
-  private isAgentRowSelected(row: HomeRow): boolean {
-    if (this.activeBotId) {
+  private isRowSelected(): boolean {
+    const activeBotId = this.store.activeBotRow?.botId ?? this.store.activeBotId ?? '';
+    if (activeBotId) {
       return false;
     }
-    if (this.activeHostId && row.hostId && row.hostId !== this.activeHostId) {
+    const activeHostId = this.store.currentHost?.id ?? '';
+    if (activeHostId && this.row.hostId && this.row.hostId !== activeHostId) {
       return false;
     }
-    if (row.pane) {
-      return row.pane === this.activeSessionPane || row.pane === this.activeSessionId;
+    if (this.row.pane) {
+      const paneKey = this.store.currentSession?.paneKey ?? '';
+      const sessionId = this.store.currentSession?.id ?? '';
+      return this.row.pane === paneKey || this.row.pane === sessionId;
     }
-    if (row.workspace) {
-      return row.workspace === this.activeWorkspaceId;
+    if (this.row.workspace) {
+      return this.row.workspace === (this.store.selectedWorkspace ?? '');
     }
     return false;
-  }
-
-  private activeAgentSelectionKey(): string {
-    if (this.activeBotId) {
-      return '';
-    }
-    return `${this.activeHostId}:${this.activeSessionPane || this.activeSessionId || this.activeWorkspaceId}`;
-  }
-
-  private agentRowAvatarSig(row: HomeRow): string {
-    const uri = row.avatarUri ?? '';
-    const uriSig = uri.length > 0 ? `${uri.length}:${uri.slice(-16)}` : '';
-    return `${uriSig}:${row.mascot ?? ''}:${row.avatarColor ?? ''}:${row.avatarText ?? ''}`;
-  }
-
-  private agentRowSummarySig(row: HomeRow): string {
-    const id = this.rowIdentifier(row);
-    const expanded = this.expandedCoordinators.includes(id) ? 1 : 0;
-    let workerSig = '';
-    if (expanded === 1 && row.workers && row.workers.length > 0) {
-      const parts: string[] = [];
-      for (let i = 0; i < row.workers.length; i++) {
-        const w = row.workers[i];
-        parts.push(`${this.rowIdentifier(w)}:${w.offline ? 1 : 0}:${w.state ?? ''}:${w.unread ? 1 : 0}:${w.needsYou ?? 0}:${w.detail}`);
-      }
-      workerSig = parts.join(',');
-    }
-    return `${id}:${row.offline ? 1 : 0}:${row.stale ? 1 : 0}:${row.state ?? ''}:${row.stateWord ?? ''}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.detail}:${row.age ?? ''}:${this.agentRowAvatarSig(row)}:${expanded}:${row.workerCount ?? row.workers?.length ?? 0}:${workerSig}`;
-  }
-
-  private agentBucketKey(bucket: AgentGroupBucket): string {
-    const rowSigs: string[] = [];
-    for (let i = 0; i < bucket.rows.length; i++) {
-      rowSigs.push(this.agentRowSummarySig(bucket.rows[i]));
-    }
-    return `agent-bucket:${bucket.key}:${bucket.title}:${bucket.rows.length}:${this.catalogHost}:${this.activeAgentSelectionKey()}:${rowSigs.join('|')}`;
-  }
-
-  private openAgentRow(row: HomeRow): void {
-    this.store.kits?.haptics.impact('selection');
-    this.activeBotId = '';
-    this.activeHostId = row.hostId || this.store.currentHost?.id || '';
-    this.activeWorkspaceId = row.workspace ?? '';
-    this.activeSessionPane = row.pane ?? '';
-    this.activeSessionId = row.pane ?? '';
-    this.store.activeBotRow = null;
-    this.store.activeBotId = '';
-    this.store.activeBotHostId = '';
-    void this.store.openCatalogRow(row);
-    this.onOpenSession();
-  }
-
-  private currentAgentRows(): HomeRow[] {
-    return this.store.agentCatalog(this.store.catalogHost);
-  }
-
-  private visibleAgentRows(): HomeRow[] {
-    const all = this.currentAgentRows();
-    if (this.store.agentQuery.trim().length > 0) {
-      return all;
-    }
-    return all.filter((row: HomeRow) => row.group !== 'idle');
-  }
-
-  private idleAgentRows(): HomeRow[] {
-    return this.currentAgentRows().filter((row: HomeRow) => row.group === 'idle');
-  }
-
-  private agentRowPriority(row: HomeRow): number {
-    return activityRowPriority(row, false);
   }
 
   private visibleAgentStateWord(row: HomeRow): string {
@@ -212,40 +108,6 @@ export struct AgentsTabView {
       isWorkingActivityRow(row, false);
     const pillLabel = isRunningPillVisible ? (row.stateWord || t('common.status.working')) : '';
     return sanitizeActivityDetail(row.detail, pillLabel, isRunningPillVisible);
-  }
-
-  private groupedAgentBuckets(): AgentGroupBucket[] {
-    const rows = this.visibleAgentRows();
-    const buckets: AgentGroupBucket[] = [];
-    const indexByKey: Map<string, number> = new Map();
-    const hostNameById: Map<string, string> = new Map();
-    for (const host of this.store.hosts) {
-      hostNameById.set(host.id, this.store.displayHostName(host.id, host.name));
-    }
-    for (const row of rows) {
-      const hostId = row.hostId || '';
-      const key = hostId || (row.desktopName || 'default');
-      const baseName = hostNameById.get(hostId) || this.store.displayHostName(hostId, row.desktopName || '') || t('home.harmony.computer');
-      const connected = hostId ? this.store.connectedIds.includes(hostId) : !row.offline;
-      const title = connected ? baseName : `${baseName} · ${t('home.harmony.offline')}`;
-      const existingIdx = indexByKey.get(key);
-      if (existingIdx !== undefined) {
-        buckets[existingIdx].rows.push(row);
-      } else {
-        indexByKey.set(key, buckets.length);
-        buckets.push({ key: key, title: title, rows: [row] });
-      }
-    }
-    for (const bucket of buckets) {
-      bucket.rows.sort((a: HomeRow, b: HomeRow) => {
-        const pDiff = this.agentRowPriority(a) - this.agentRowPriority(b);
-        if (pDiff !== 0) {
-          return pDiff;
-        }
-        return (b.activityAt ?? 0) - (a.activityAt ?? 0);
-      });
-    }
-    return buckets;
   }
 
   private stateWordColor(row: HomeRow): Resource {
@@ -274,43 +136,6 @@ export struct AgentsTabView {
   }
 
   @Builder
-  private agentSwipeStart(row: HomeRow) {
-    Row() {
-      OrcaSwipeActionButton({
-        symbol: row.unread ? $r('sys.symbol.envelope_open') : $r('sys.symbol.bell_fill'),
-        label: row.unread ? t('home.harmony.read') : t('home.harmony.unread'),
-        bgColor: $r('app.color.orca_blue'),
-        fgColor: $r('app.color.orca_button_primary_fg'),
-        onTap: () => {
-          if (row.hostId && !row.offline) {
-            void this.store.markAgentRead(row.hostId, this.rowIdentifier(row), !row.unread);
-          }
-        }
-      })
-    }
-    .height('92%')
-    .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
-  }
-
-  @Builder
-  private agentSwipeEnd(row: HomeRow) {
-    if (row.clearable && row.hostId && !row.offline) {
-      Row() {
-        OrcaSwipeActionButton({
-          symbol: $r('sys.symbol.trash'),
-          label: t('home.harmony.clear'),
-          destructive: true,
-          onTap: () => {
-            void this.store.clearFinishedAgent(row.hostId!, this.rowIdentifier(row));
-          }
-        })
-      }
-      .height('92%')
-      .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
-    }
-  }
-
-  @Builder
   private agentRowContextMenu(row: HomeRow) {
     Menu() {
       MenuItem({
@@ -319,7 +144,7 @@ export struct AgentsTabView {
           .fontColor([$r('app.color.orca_foreground')]),
         content: t('home.harmony.openSession')
       })
-        .onClick(() => this.openAgentRow(row))
+        .onClick(() => this.onOpenRow(row))
 
       if (row.hostId && !row.offline) {
         MenuItem({
@@ -332,7 +157,7 @@ export struct AgentsTabView {
         })
           .onClick(() => {
             this.store.kits?.haptics.impact('light');
-            void this.store.markAgentRead(row.hostId!, this.rowIdentifier(row), !row.unread);
+            void this.store.markAgentRead(row.hostId!, agentRowId(row), !row.unread);
           })
       }
 
@@ -346,17 +171,16 @@ export struct AgentsTabView {
           .contentFontColor($r('app.color.orca_destructive'))
           .onClick(() => {
             this.store.kits?.haptics.impact('medium');
-            void this.store.clearFinishedAgent(row.hostId!, this.rowIdentifier(row));
+            void this.store.clearFinishedAgent(row.hostId!, agentRowId(row));
           })
       }
     }
   }
 
-  @Builder
-  private agentRowContent(row: HomeRow, isChild: boolean = false, isSelected: boolean = false) {
+  build() {
     Column() {
       Row({ space: 10 }) {
-        if (isChild) {
+        if (this.isChild) {
           Column()
             .width(2)
             .height(34)
@@ -366,27 +190,27 @@ export struct AgentsTabView {
         }
 
         Stack() {
-          StatusDot({ state: row.state || 'working', dotSize: isChild ? 7 : 8 })
+          StatusDot({ state: this.row.state || 'working', dotSize: this.isChild ? 7 : 8 })
         }
         .width(20)
-        .height((row.unread && row.hostId && !row.offline) ? 32 : 22)
+        .height((this.row.unread && this.row.hostId && !this.row.offline) ? 32 : 22)
         .alignContent(Alignment.Center)
 
         Column({ space: 3 }) {
           Row({ space: OrcaSpacing.XSM }) {
-            if (row.unread) {
+            if (this.row.unread) {
               SymbolGlyph($r('sys.symbol.bell_fill'))
                 .fontSize(OrcaIconSize.SM)
                 .fontColor([$r('app.color.orca_question')])
             }
-            Text(row.title)
+            Text(this.row.title)
               .layoutWeight(1)
-              .fontSize(isChild ? $r('app.float.orca_code_size') : $r('app.float.orca_rowtitle_size'))
-              .fontWeight(row.unread ? FontWeight.Bold : FontWeight.Medium)
+              .fontSize(this.isChild ? $r('app.float.orca_code_size') : $r('app.float.orca_rowtitle_size'))
+              .fontWeight(this.row.unread ? FontWeight.Bold : FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-            if (row.forked) {
+            if (this.row.forked) {
               Text(t('home.harmony.fork'))
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
@@ -395,26 +219,26 @@ export struct AgentsTabView {
                 .borderRadius(OrcaRadius.PILL)
                 .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
             }
-            if (row.age) {
-              Text(row.age)
+            if (this.row.age) {
+              Text(this.row.age)
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontColor($r('app.color.orca_muted'))
             }
-            if ((row.needsYou ?? 0) > 0 && !row.offline) {
+            if ((this.row.needsYou ?? 0) > 0 && !this.row.offline) {
               OrcaActivityPill({
                 state: 'needs_you',
-                label: String(row.needsYou),
+                label: String(this.row.needsYou),
                 solid: true,
                 compact: true
               })
-            } else if (!row.offline && (row.state === 'working' || row.state === 'monitoring' || row.state === 'running')) {
+            } else if (!this.row.offline && (this.row.state === 'working' || this.row.state === 'monitoring' || this.row.state === 'running')) {
               OrcaActivityPill({
-                state: normalizeOrcaLiveState(row.state),
-                label: row.stateWord || '',
+                state: normalizeOrcaLiveState(this.row.state),
+                label: this.row.stateWord || '',
                 compact: true
               })
             }
-            if (row.unread && row.hostId && !row.offline) {
+            if (this.row.unread && this.row.hostId && !this.row.offline) {
               Button(t('home.harmony.markRead'), { type: ButtonType.Capsule })
                 .height(32)
                 .padding({ left: 10, right: 10 })
@@ -433,27 +257,27 @@ export struct AgentsTabView {
                 .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
                 .onClick(() => {
                   this.store.kits?.haptics.impact('light');
-                  void this.store.markAgentRead(row.hostId!, this.rowIdentifier(row), false);
+                  void this.store.markAgentRead(this.row.hostId!, agentRowId(this.row), false);
                 })
             }
           }
           .width('100%')
-          .constraintSize({ minHeight: (row.unread && row.hostId && !row.offline) ? 32 : 22 })
+          .constraintSize({ minHeight: (this.row.unread && this.row.hostId && !this.row.offline) ? 32 : 22 })
           .alignItems(VerticalAlign.Center)
 
-          if (this.visibleAgentStateWord(row) || this.visibleAgentDetail(row)) {
+          if (this.visibleAgentStateWord(this.row) || this.visibleAgentDetail(this.row)) {
             Text() {
-              if (this.visibleAgentStateWord(row)) {
-                Span(this.visibleAgentStateWord(row))
+              if (this.visibleAgentStateWord(this.row)) {
+                Span(this.visibleAgentStateWord(this.row))
                   .fontWeight(FontWeight.Medium)
-                  .fontColor(this.stateWordColor(row))
-                if (this.visibleAgentDetail(row)) {
+                  .fontColor(this.stateWordColor(this.row))
+                if (this.visibleAgentDetail(this.row)) {
                   Span(' · ')
                     .fontColor($r('app.color.orca_muted'))
                 }
               }
-              if (this.visibleAgentDetail(row)) {
-                Span(this.store.maskText(this.visibleAgentDetail(row)))
+              if (this.visibleAgentDetail(this.row)) {
+                Span(this.store.maskText(this.visibleAgentDetail(this.row)))
                   .fontColor($r('app.color.orca_muted'))
               }
             }
@@ -463,22 +287,22 @@ export struct AgentsTabView {
             .width('100%')
           }
 
-          if (row.agentType || row.botAgent || this.agentPlaceLine(row)) {
+          if (this.row.agentType || this.row.botAgent || this.agentPlaceLine(this.row)) {
             Row({ space: OrcaSpacing.XSM }) {
-              if (row.botAgent) {
+              if (this.row.botAgent) {
                 BotAvatarView({
-                  avatarUri: row.avatarUri ?? '',
-                  mascot: row.mascot ?? '',
-                  avatarColor: row.avatarColor ?? '',
-                  avatarText: row.avatarText ?? '',
+                  avatarUri: this.row.avatarUri ?? '',
+                  mascot: this.row.mascot ?? '',
+                  avatarColor: this.row.avatarColor ?? '',
+                  avatarText: this.row.avatarText ?? '',
                   avatarSize: 15
                 })
-              } else if (row.agentType && resolveAgentIcon(row.agentType) !== undefined) {
-                Image(resolveAgentIcon(row.agentType) as Resource)
+              } else if (this.row.agentType && resolveAgentIcon(this.row.agentType) !== undefined) {
+                Image(resolveAgentIcon(this.row.agentType) as Resource)
                   .width(OrcaIconSize.SM)
                   .height(OrcaIconSize.SM)
               }
-              Text(this.agentPlaceLine(row) || row.agentType || '')
+              Text(this.agentPlaceLine(this.row) || this.row.agentType || '')
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontColor($r('app.color.orca_muted'))
                 .maxLines(1)
@@ -489,10 +313,10 @@ export struct AgentsTabView {
             .alignItems(VerticalAlign.Center)
           }
 
-          if (!isChild && ((row.workerCount ?? 0) > 0 || (row.workers && row.workers.length > 0))) {
+          if (!this.isChild && ((this.row.workerCount ?? 0) > 0 || (this.row.workers && this.row.workers.length > 0))) {
             Row() {
               Text(
-                `${t('home.harmony.workersCount', buildI18nParams('count', row.workerCount ?? row.workers?.length ?? 0))} ${this.expandedCoordinators.includes(this.rowIdentifier(row)) ? '⌃' : '⌄'}`
+                `${t('home.harmony.workersCount', buildI18nParams('count', this.row.workerCount ?? this.row.workers?.length ?? 0))} ${this.store.expandedCoordinators.includes(agentRowId(this.row)) ? '⌃' : '⌄'}`
               )
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
@@ -506,7 +330,7 @@ export struct AgentsTabView {
             .onClick(() => {
               this.store.kits?.haptics.impact('selection');
               this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
-                this.store.toggleCoordinatorExpanded(this.rowIdentifier(row));
+                this.store.toggleCoordinatorExpanded(agentRowId(this.row));
               });
             })
           }
@@ -516,40 +340,218 @@ export struct AgentsTabView {
       }
       .alignItems(VerticalAlign.Top)
       .width('100%')
-      .constraintSize({ minHeight: isChild ? 52 : 62 })
-      .padding({ left: isSelected ? (isChild ? 13 : 11) : (isChild ? 16 : 14), right: 14, top: 10, bottom: 10 })
-      .opacity(row.offline ? 0.55 : 1)
-      .backgroundColor(isSelected ? $r('app.color.orca_selected') : Color.Transparent)
+      .constraintSize({ minHeight: this.isChild ? 52 : 62 })
+      .padding({
+        left: (this.isRowSelected() || this.isFocused) ? (this.isChild ? 13 : 11) : (this.isChild ? 16 : 14),
+        right: 14,
+        top: 10,
+        bottom: 10
+      })
+      .opacity(this.row.offline ? 0.55 : 1)
+      .backgroundColor(
+        (this.isRowSelected() || this.isFocused)
+          ? $r('app.color.orca_selected')
+          : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+      )
       .borderWidth({
-        left: isSelected ? 3 : 0,
+        left: (this.isRowSelected() || this.isFocused) ? 3 : 0,
         right: 0,
         top: 0,
         bottom: 0
       })
-      .borderColor(isSelected ? $r('app.color.orca_blue') : Color.Transparent)
+      .borderColor((this.isRowSelected() || this.isFocused) ? $r('app.color.orca_blue') : Color.Transparent)
       .stateStyles({
-        normal: { .backgroundColor(isSelected ? $r('app.color.orca_selected') : Color.Transparent) },
+        normal: {
+          .backgroundColor(
+            (this.isRowSelected() || this.isFocused)
+              ? $r('app.color.orca_selected')
+              : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+          )
+        },
         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
       })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .hoverEffect(HoverEffect.Highlight)
+      .onHover((isHover: boolean) => {
+        this.hovered = isHover;
+      })
       .accessibilityGroup(true)
-      .accessibilityText(row.title)
-      .onClick(() => this.openAgentRow(row))
-      .bindContextMenu(this.agentRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
+      .accessibilityText(this.row.title)
+      .onClick(() => this.onOpenRow(this.row))
+      .bindContextMenu(this.agentRowContextMenu(this.row), ResponseType.LongPress, orcaContextMenuOptions())
 
-      if (!isChild && row.workers && row.workers.length > 0 && this.expandedCoordinators.includes(this.rowIdentifier(row))) {
+      if (!this.isChild && this.row.workers && this.row.workers.length > 0 && this.store.expandedCoordinators.includes(agentRowId(this.row))) {
         Column() {
-          ForEach(row.workers, (worker: HomeRow, wIdx: number) => {
-            Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: 42 })
-            this.agentRowContent(worker, true, this.isAgentRowSelected(worker))
-          }, (worker: HomeRow, wIdx: number) => `worker:${wIdx}:${this.isAgentRowSelected(worker) ? 1 : 0}:${this.agentRowSummarySig(worker)}`)
+          Repeat(this.row.workers)
+            .each((workerItem: RepeatItem<HomeRow>) => {
+              Column() {
+                Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: 42 })
+                AgentRowItem({
+                  store: this.store,
+                  row: workerItem.item,
+                  isChild: true,
+                  isFocused: false,
+                  onOpenRow: (r: HomeRow) => this.onOpenRow(r)
+                })
+              }
+              .width('100%')
+            })
+            .key((worker: HomeRow) => `worker:${agentRowId(this.row)}:${agentRowId(worker)}`)
         }
         .width('100%')
       }
     }
     .width('100%')
     .backgroundColor(Color.Transparent)
+  }
+}
+
+@ComponentV2
+export struct AgentsTabView {
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onOpenSession: () => void = () => {};
+
+  @Local private refreshing: boolean = false;
+  @Local private focusedIndex: number = -1;
+  @Local private idleToggleHovered: boolean = false;
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  private async handleRefresh(): Promise<void> {
+    this.refreshing = true;
+    try {
+      await this.store.refreshAllHosts();
+    } finally {
+      this.refreshing = false;
+    }
+  }
+
+  @Computed
+  get agentsFilterCount(): number {
+    return this.store.activeAgentFilterCount();
+  }
+
+  @Computed
+  get idleAgents(): HomeRow[] {
+    return this.store.agentCatalog(this.store.catalogHost).filter((row: HomeRow) => row.group === 'idle');
+  }
+
+  @Computed
+  get agentBuckets(): AgentGroupBucket[] {
+    const all = this.store.agentCatalog(this.store.catalogHost);
+    const rows = this.store.agentQuery.trim().length > 0
+      ? all
+      : all.filter((row: HomeRow) => row.group !== 'idle');
+    const buckets: AgentGroupBucket[] = [];
+    const indexByKey: Map<string, number> = new Map();
+    const hostNameById: Map<string, string> = new Map();
+    for (const host of this.store.hosts) {
+      hostNameById.set(host.id, this.store.displayHostName(host.id, host.name));
+    }
+    for (const row of rows) {
+      const hostId = row.hostId || '';
+      const key = hostId || (row.desktopName || 'default');
+      const baseName = hostNameById.get(hostId) || this.store.displayHostName(hostId, row.desktopName || '') || t('home.harmony.computer');
+      const connected = hostId ? this.store.connectedIds.includes(hostId) : !row.offline;
+      const title = connected ? baseName : `${baseName} · ${t('home.harmony.offline')}`;
+      const existingIdx = indexByKey.get(key);
+      if (existingIdx !== undefined) {
+        buckets[existingIdx].rows.push(row);
+      } else {
+        indexByKey.set(key, buckets.length);
+        buckets.push({ key: key, title: title, rows: [row] });
+      }
+    }
+    for (const bucket of buckets) {
+      bucket.rows.sort((a: HomeRow, b: HomeRow) => {
+        const pDiff = activityRowPriority(a, false) - activityRowPriority(b, false);
+        if (pDiff !== 0) {
+          return pDiff;
+        }
+        return (b.activityAt ?? 0) - (a.activityAt ?? 0);
+      });
+    }
+    return buckets;
+  }
+
+  @Computed
+  get flatNavRows(): HomeRow[] {
+    const flat: HomeRow[] = [];
+    for (const bucket of this.agentBuckets) {
+      for (const row of bucket.rows) {
+        flat.push(row);
+      }
+    }
+    if (this.store.idleOpen && !this.store.agentQuery.trim()) {
+      for (const row of this.idleAgents) {
+        flat.push(row);
+      }
+    }
+    return flat;
+  }
+
+  private isAgentRowFocused(row: HomeRow): boolean {
+    const flat = this.flatNavRows;
+    if (this.focusedIndex < 0 || this.focusedIndex >= flat.length) {
+      return false;
+    }
+    return agentRowId(flat[this.focusedIndex]) === agentRowId(row);
+  }
+
+  private bucketIndexForFlatIndex(flatIdx: number): number {
+    let offset = 0;
+    const buckets = this.agentBuckets;
+    for (let i = 0; i < buckets.length; i++) {
+      offset += buckets[i].rows.length;
+      if (flatIdx < offset) {
+        return i;
+      }
+    }
+    return buckets.length;
+  }
+
+  private handleListKeyEvent(event: KeyEvent): void {
+    if (event.type !== KeyType.Down) {
+      return;
+    }
+    const flat = this.flatNavRows;
+    if (flat.length === 0) {
+      return;
+    }
+    if (event.keyCode === KeyCode.KEYCODE_DPAD_DOWN) {
+      const next = this.focusedIndex < 0 ? 0 : Math.min(flat.length - 1, this.focusedIndex + 1);
+      this.focusedIndex = next;
+      const groupIdx = this.bucketIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_DPAD_UP) {
+      const next = this.focusedIndex <= 0 ? 0 : this.focusedIndex - 1;
+      this.focusedIndex = next;
+      const groupIdx = this.bucketIndexForFlatIndex(next);
+      if (groupIdx >= 0) {
+        this.listScroller.scrollToIndex(groupIdx, true, ScrollAlign.AUTO);
+      }
+    } else if (event.keyCode === KeyCode.KEYCODE_ENTER || event.keyCode === KeyCode.KEYCODE_NUMPAD_ENTER) {
+      const targetIdx = this.focusedIndex >= 0 && this.focusedIndex < flat.length ? this.focusedIndex : 0;
+      this.openAgentRow(flat[targetIdx]);
+    }
+  }
+
+  private openAgentRow(row: HomeRow): void {
+    this.store.kits?.haptics.impact('selection');
+    this.store.activeBotRow = null;
+    this.store.activeBotId = '';
+    this.store.activeBotHostId = '';
+    void this.store.openCatalogRow(row);
+    this.onOpenSession();
   }
 
   @Builder
@@ -569,7 +571,7 @@ export struct AgentsTabView {
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -579,14 +581,14 @@ export struct AgentsTabView {
     Column() {
       HomeTabControlStrip({
         store: this.store,
-        hostCount: this.hostCount,
-        connectedCount: this.connectedCount,
-        catalogHost: this.catalogHost,
-        selectedHostName: resolveSelectedHostName(this.hosts, this.catalogHost),
+        hostCount: this.store.hosts.length,
+        connectedCount: this.store.connectedIds.length,
+        catalogHost: this.store.catalogHost,
+        selectedHostName: resolveSelectedHostName(this.store.hosts, this.store.catalogHost),
         onRetry: () => void this.handleRefresh()
       })
 
-      if (this.hostCount === 0) {
+      if (this.store.hosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -598,17 +600,17 @@ export struct AgentsTabView {
         .width('100%')
         .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: 84 })
       } else {
-        Refresh({ refreshing: $$this.refreshing }) {
-          List() {
-            if (this.catalogLoading && this.agentBuckets.length === 0 && this.idleAgents.length === 0) {
+        Refresh({ refreshing: this.refreshing!! }) {
+          List({ scroller: this.listScroller }) {
+            if (this.store.catalogLoading && this.agentBuckets.length === 0 && this.idleAgents.length === 0) {
               ListItem() {
                 Column({ space: OrcaSpacing.MD }) {
                   OrcaSkeletonCard({ rowCount: 4 })
                 }
                 .width('100%')
                 .padding({
-                  left: horizontalInset(this.breakpoint),
-                  right: horizontalInset(this.breakpoint),
+                  left: horizontalInset(this.effectiveBreakpoint()),
+                  right: horizontalInset(this.effectiveBreakpoint()),
                   top: OrcaSpacing.MD
                 })
               }
@@ -617,7 +619,7 @@ export struct AgentsTabView {
                 EmptyStateView({
                   title: this.store.emptyTitle(HOME_TAB_AGENTS),
                   subtitle: t('home.harmony.pullToRefreshSession'),
-                  actionLabel: (!!this.agentQuery.trim() || this.agentsFilterCount > 0)
+                  actionLabel: (!!this.store.agentQuery.trim() || this.agentsFilterCount > 0)
                     ? t('home.bots.clearSearchAndFilters')
                     : '',
                   onAction: () => {
@@ -628,29 +630,42 @@ export struct AgentsTabView {
               }
               .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
             } else {
-              ForEach(this.agentBuckets, (bucket: AgentGroupBucket) => {
-                ListItemGroup({
-                  header: this.agentBucketHeader(bucket)
-                }) {
-                  ListItem() {
-                    Column() {
-                      OrcaGroupedCard() {
-                        ForEach(bucket.rows, (row: HomeRow, idx: number) => {
-                          if (idx > 0) {
-                            Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
-                          }
-                          this.agentRowContent(row, false, this.isAgentRowSelected(row))
-                        }, (row: HomeRow, idx: number) => `agent:${bucket.key}:${idx}:${this.isAgentRowSelected(row) ? 1 : 0}:${this.catalogHost}:${this.agentRowSummarySig(row)}`)
+              Repeat(this.agentBuckets)
+                .each((bucketItem: RepeatItem<AgentGroupBucket>) => {
+                  ListItemGroup({
+                    header: this.agentBucketHeader(bucketItem.item)
+                  }) {
+                    ListItem() {
+                      Column() {
+                        OrcaGroupedCard() {
+                          Repeat(bucketItem.item.rows)
+                            .each((rowItem: RepeatItem<HomeRow>) => {
+                              Column() {
+                                if (rowItem.index > 0) {
+                                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
+                                }
+                                AgentRowItem({
+                                  store: this.store,
+                                  row: rowItem.item,
+                                  isChild: false,
+                                  isFocused: this.isAgentRowFocused(rowItem.item),
+                                  onOpenRow: (r: HomeRow) => this.openAgentRow(r)
+                                })
+                              }
+                              .width('100%')
+                            })
+                            .key((row: HomeRow) => `agent:${bucketItem.item.key}:${agentRowId(row)}`)
+                        }
                       }
+                      .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                     }
                     .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
                   }
-                  .width('100%')
-                }
-              }, (bucket: AgentGroupBucket) => this.agentBucketKey(bucket))
+                })
+                .key((bucket: AgentGroupBucket) => `agent-bucket:${bucket.key}`)
 
-              if (this.idleAgents.length > 0 && !this.agentQuery.trim()) {
+              if (this.idleAgents.length > 0 && !this.store.agentQuery.trim()) {
                 ListItem() {
                   Column() {
                     OrcaGroupedCard() {
@@ -660,7 +675,7 @@ export struct AgentsTabView {
                           .fontWeight(FontWeight.Medium)
                           .fontColor($r('app.color.orca_muted'))
                           .layoutWeight(1)
-                        Text(this.idleOpen ? '⌃' : '⌄')
+                        Text(this.store.idleOpen ? '⌃' : '⌄')
                           .fontSize($r('app.float.orca_code_size'))
                           .fontColor($r('app.color.orca_muted'))
                       }
@@ -668,30 +683,43 @@ export struct AgentsTabView {
                       .constraintSize({ minHeight: 48 })
                       .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
                       .stateStyles({
-                        normal: { .backgroundColor(Color.Transparent) },
+                        normal: { .backgroundColor(this.idleToggleHovered ? $r('app.color.orca_accent') : Color.Transparent) },
                         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
                       })
                       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
                       .hoverEffect(HoverEffect.Highlight)
+                      .onHover((isHover: boolean) => {
+                        this.idleToggleHovered = isHover;
+                      })
                       .onClick(() => {
                         this.store.kits?.haptics.impact('selection');
                         this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
                           this.store.idleOpen = !this.store.idleOpen;
-                          this.idleOpen = this.store.idleOpen;
                           this.store.notify();
                         });
                       })
 
-                      if (this.idleOpen) {
-                        ForEach(this.idleAgents, (row: HomeRow, idx: number) => {
-                          Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
-                          this.agentRowContent(row, false, this.isAgentRowSelected(row))
-                        }, (row: HomeRow, idx: number) => `idle:${idx}:${this.isAgentRowSelected(row) ? 1 : 0}:${this.agentRowSummarySig(row)}`)
+                      if (this.store.idleOpen) {
+                        Repeat(this.idleAgents)
+                          .each((rowItem: RepeatItem<HomeRow>) => {
+                            Column() {
+                              Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
+                              AgentRowItem({
+                                store: this.store,
+                                row: rowItem.item,
+                                isChild: false,
+                                isFocused: this.isAgentRowFocused(rowItem.item),
+                                onOpenRow: (r: HomeRow) => this.openAgentRow(r)
+                              })
+                            }
+                            .width('100%')
+                          })
+                          .key((row: HomeRow) => `idle:${agentRowId(row)}`)
                       }
                     }
                   }
                   .width('100%')
-                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                   .margin({ top: 14 })
                 }
                 .width('100%')
@@ -699,17 +727,19 @@ export struct AgentsTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.navIndicatorHeightVp) + 48)
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48)
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
-          .padding({ left: horizontalInset(this.breakpoint), right: horizontalInset(this.breakpoint) })
-          .scrollBar(BarState.Auto)
-          .scrollBarWidth(3)
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
+          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+          .focusable(true)
+          .onKeyEvent((event: KeyEvent) => this.handleListKeyEvent(event))
         }
         .layoutWeight(1)
         .width('100%')

@@ -71,14 +71,15 @@ const EMPTY_FEED_ITEM: FeedItemModel = {
   actionStrip: null
 };
 
-@Component
+@ComponentV2
 export struct FeedActionCard {
-  @Prop item: FeedItemModel = EMPTY_FEED_ITEM;
-  @Prop embedded: boolean = false;
-  onOpenBody: () => void = () => {};
-  onSelectOption: (option: FeedQuickActionOption) => void = () => {};
-  onToggleOption: (optionId: string) => void = () => {};
-  onOpenCustomReply: (option: FeedQuickActionOption) => void = () => {};
+  @Param item: FeedItemModel = EMPTY_FEED_ITEM;
+  @Param embedded: boolean = false;
+  @Event onOpenBody: () => void = () => {};
+  @Event onSelectOption: (option: FeedQuickActionOption) => void = () => {};
+  @Event onToggleOption: (optionId: string) => void = () => {};
+  @Event onOpenCustomReply: (option: FeedQuickActionOption) => void = () => {};
+  @Local private hovered: boolean = false;
 
   private strip(): FeedCardActionStrip | null {
     return this.item.actionStrip;
@@ -794,7 +795,7 @@ export struct FeedActionCard {
       .alignItems(HorizontalAlign.Start)
       .stateStyles({
         normal: {
-          .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+          .backgroundColor(this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
         },
         pressed: {
           .backgroundColor($r('app.color.orca_pressed'))
@@ -802,6 +803,9 @@ export struct FeedActionCard {
       })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
       .hoverEffect(HoverEffect.Highlight)
+      .onHover((isHover: boolean) => {
+        this.hovered = isHover;
+      })
       .accessibilityGroup(true)
       .accessibilityText(this.accessibilitySummary())
       .onClick(() => {

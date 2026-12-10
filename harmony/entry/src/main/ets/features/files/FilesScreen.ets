@@ -13,6 +13,7 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import {
@@ -29,34 +30,36 @@ import {
   OrcaRadius,
   OrcaSpacing,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct FilesScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop workspaceId: string = '';
-  @Prop workspaceName: string = '';
-  @Prop rootPath: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param workspaceId: string = '';
+  @Param workspaceName: string = '';
+  @Param rootPath: string = '';
+  @Event onBack: () => void = () => {};
 
-  @State private currentDir: string = '';
-  @State private entries: FileNodeEntry[] = [];
-  @State private query: string = '';
-  @State private loading: boolean = false;
-  @State private refreshing: boolean = false;
-  @State private errorText: string = '';
-  @State private previewOpen: boolean = false;
-  @State private previewName: string = '';
-  @State private previewPath: string = '';
-  @State private previewContent: string = '';
-  @State private previewLoading: boolean = false;
-  @State private previewAsSource: boolean = false;
+  private readonly listScroller: Scroller = new Scroller();
+
+  @Local private currentDir: string = '';
+  @Local private entries: FileNodeEntry[] = [];
+  @Local private query: string = '';
+  @Local private loading: boolean = false;
+  @Local private refreshing: boolean = false;
+  @Local private errorText: string = '';
+  @Local private previewOpen: boolean = false;
+  @Local private previewName: string = '';
+  @Local private previewPath: string = '';
+  @Local private previewContent: string = '';
+  @Local private previewLoading: boolean = false;
+  @Local private previewAsSource: boolean = false;
 
   aboutToAppear(): void {
     this.currentDir = '';
@@ -119,12 +122,17 @@ export struct FilesScreen {
     }
   }
 
-  private visibleEntries(): FileNodeEntry[] {
+  @Computed
+  private get visibleEntriesList(): FileNodeEntry[] {
     const q = this.query.trim().toLowerCase();
     if (!q) {
       return this.entries;
     }
     return this.entries.filter((e: FileNodeEntry) => e.name.toLowerCase().includes(q));
+  }
+
+  private effectiveBreakpoint(): BreakpointType {
+    return getWindowMetrics().windowBreakpoint;
   }
 
   private navigateUp(): void {
@@ -307,7 +315,7 @@ export struct FilesScreen {
         .margin({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
         })
         .backgroundColor($r('app.color.orca_chat_panel'))
         .borderRadius(OrcaRadius.SURFACE)
@@ -349,14 +357,14 @@ export struct FilesScreen {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-        .padding({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+        .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
 
         Search({
           value: this.query,
           placeholder: t('files.harmony.filterPlaceholder')
         })
           .cancelButton({ style: CancelButtonStyle.INPUT })
-          .margin({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+          .margin({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
           .onChange((v: string) => {
             this.query = v;
           })
@@ -369,10 +377,10 @@ export struct FilesScreen {
             })
           }
           .width('100%')
-          .padding({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
         }
 
-        Refresh({ refreshing: $$this.refreshing }) {
+        Refresh({ refreshing: this.refreshing!! }) {
           if (this.loading && this.entries.length === 0) {
             Scroll() {
               Column() {
@@ -380,15 +388,15 @@ export struct FilesScreen {
               }
               .width('100%')
               .padding({
-                left: horizontalInset(this.windowBreakpoint),
-                right: horizontalInset(this.windowBreakpoint),
+                left: horizontalInset(this.effectiveBreakpoint()),
+                right: horizontalInset(this.effectiveBreakpoint()),
                 top: OrcaSpacing.SM,
-                bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
               })
             }
             .width('100%')
             .height('100%')
-          } else if (this.visibleEntries().length === 0) {
+          } else if (this.visibleEntriesList.length === 0) {
             List() {
               ListItem() {
                 EmptyStateView({
@@ -401,8 +409,8 @@ export struct FilesScreen {
             .width('100%')
             .height('100%')
           } else {
-            List({ space: OrcaSpacing.SM }) {
-              ForEach(this.visibleEntries(), (entry: FileNodeEntry) => {
+            List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+              ForEach(this.visibleEntriesList, (entry: FileNodeEntry) => {
                 ListItem() {
                   OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
                     Row({ space: OrcaSpacing.MD }) {
@@ -454,19 +462,20 @@ export struct FilesScreen {
                 }
               }, (entry: FileNodeEntry) => entry.path)
             }
-            .lanes(gridLanes(this.windowBreakpoint), OrcaSpacing.MD)
+            .lanes(gridLanes(this.effectiveBreakpoint()), OrcaSpacing.MD)
             .cachedCount(6)
-            .scrollBar(BarState.Auto)
+            .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
             .chainAnimation(true)
             .fadingEdge(true)
             .width('100%')
             .height('100%')
             .edgeEffect(EdgeEffect.Spring)
             .padding({
-              left: horizontalInset(this.windowBreakpoint),
-              right: horizontalInset(this.windowBreakpoint),
+              left: horizontalInset(this.effectiveBreakpoint()),
+              right: horizontalInset(this.effectiveBreakpoint()),
               top: OrcaSpacing.XS,
-              bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
             })
           }
         }
@@ -479,16 +488,16 @@ export struct FilesScreen {
       }
       .layoutWeight(1)
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .height('100%')
     .alignItems(HorizontalAlign.Center)
     .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet(
-      $$this.previewOpen,
+      this.previewOpen!!,
       this.filePreviewSheet(),
-      orcaSheetOptions(this.windowBreakpoint, SheetSize.LARGE)
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE)
     )
   }
 }
