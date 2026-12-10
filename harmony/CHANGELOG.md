@@ -3,6 +3,20 @@
 每次发布测试版或正式版前，请在对应版本号标题（如 `## [0.1.4] - YYYY-MM-DD`）下填写中英文更新说明。
 发版脚本（`harmony:release` / `harmony:ship` / `agc:submit`）与应用内“关于”页会自动读取本文件。
 
+## [0.1.6] - 2026-12-11
+
+### 中文更新说明
+
+- 全面迁移至 ArkUI V2 状态管理体系：全量应用页面与组件（116 个结构体）升级为 `@ComponentV2`、`@ObservedV2`、`@Trace`、`@Computed`、`@Monitor` 与 `AppStorageV2`（仅保留桌面卡片等系统扩展能力所需的 V1 形态），彻底移除全局 `rev` 强刷级联并清零全部 49 条 CodeLinter `@performance` 告警。
+- 多形态设备适配与桌面端体验升级：建立基于 `WindowMetricsState` 的单一事实来源（SSOT）窗口断点体系，新增 `xl`（`>=1200vp`）结构稳定的三栏常驻布局；补齐 `2in1` 窗口最小尺寸限制、悬停高亮、键盘方向键/快捷键导航与常驻宽滚动条细节，并对齐顶部左侧边栏收起按钮位置。
+- 实况窗与连接态显示修复：优化实况窗排版布局及深色模式对比度，并修复冷启动重连后 Bots / Agents / Workspaces 分组头与卡片残留离线状态的问题。
+
+### English Release Notes
+
+- Migrated the application UI to ArkUI V2 state management: upgraded 116 structs across app screens and components to `@ComponentV2`, `@ObservedV2`, `@Trace`, `@Computed`, `@Monitor`, and `AppStorageV2`, eliminating global `rev` forced-refresh cascades and clearing all 49 CodeLinter `@performance` warnings.
+- Multi-form-factor adaptation and PC (`2in1`) polish: unified window/breakpoint state under a `WindowMetricsState` single source of truth, added a structurally stable `xl` (`>=1200vp`) 3-column layout, enabled `2in1` window limits, hover feedback, keyboard navigation/shortcuts, and wide persistent scrollbars, and aligned the top-left `DeviceSidebar` collapse button.
+- Live View and reconnect state fixes: refined Live View layout and dark-mode contrast, and fixed stale offline headers and cards in Bots, Agents, and Workspaces after cold-start host reconnection.
+
 ## [0.1.5] - 2026-12-10
 
 ### 中文更新说明
