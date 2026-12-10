@@ -277,44 +277,53 @@ export struct DeviceSidebar {
 
   build() {
     Column() {
-      // Header: "Devices" + online count
-      Row({ space: OrcaSpacing.SM }) {
-        Column({ space: OrcaSpacing.XXS }) {
-          Text(t('home.sidebar.devices'))
-            .fontSize($r('app.float.orca_detailtitle_size'))
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.orca_foreground'))
-          if (this.store.hosts.length > 0) {
-            Text(
-              t(
-                'home.sidebar.onlineProgress',
-                buildI18nParams('online', this.store.onlineDeviceCount(), 'total', this.store.hosts.length)
-              )
-            )
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
+      // Header: collapse toggle (overlay) + "Devices" + online count
+      Column() {
+        Row({ space: OrcaSpacing.SM }) {
+          if (!this.embedded) {
+            OrcaIconButton({
+              symbol: $r('sys.symbol.open_sidebar'),
+              iconSize: OrcaIconSize.XL,
+              buttonSize: OrcaTouch.ICON_BUTTON,
+              active: true,
+              glass: true,
+              a11yLabel: t('home.sidebar.closeSidebar'),
+              onTap: () => {
+                this.store.kits?.haptics.impact('light');
+                this.store.setDeviceSidebarOpen(false);
+              }
+            })
           }
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
 
-        if (!this.embedded) {
-          OrcaIconButton({
-            symbol: $r('sys.symbol.xmark'),
-            iconSize: OrcaIconSize.MD,
-            a11yLabel: t('home.sidebar.closeSidebar'),
-            onTap: () => this.store.setDeviceSidebarOpen(false)
-          })
+          Column({ space: OrcaSpacing.XXS }) {
+            Text(t('home.sidebar.devices'))
+              .fontSize($r('app.float.orca_detailtitle_size'))
+              .fontWeight(FontWeight.Bold)
+              .fontColor($r('app.color.orca_foreground'))
+            if (this.store.hosts.length > 0) {
+              Text(
+                t(
+                  'home.sidebar.onlineProgress',
+                  buildI18nParams('online', this.store.onlineDeviceCount(), 'total', this.store.hosts.length)
+                )
+              )
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+            }
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
         }
+        .width('100%')
+        .height(56)
+        .alignItems(VerticalAlign.Center)
+        .padding({
+          left: (!this.embedded ? OrcaSpacing.MD : OrcaSpacing.LG) + this.metrics.cutoutLeftVp,
+          right: OrcaSpacing.MD
+        })
       }
       .width('100%')
-      .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.MD,
-        top: this.metrics.statusBarHeightVp + (this.metrics.is2in1 ? OrcaSpacing.MD : OrcaSpacing.SM),
-        bottom: 10
-      })
-      .alignItems(VerticalAlign.Center)
+      .padding({ top: this.metrics.statusBarHeightVp })
 
       // "Show All Devices" row
       Column() {
