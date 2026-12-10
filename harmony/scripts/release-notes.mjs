@@ -152,8 +152,12 @@ export function resolveReleaseNotes({ versionName, notesFile, inlineNotes, allow
   )
 }
 
-export function extractAgcNewFeatures(resolved, maxLen = 500) {
-  const raw = (resolved.zhText || resolved.rawBody || '').trim()
+export function extractAgcNewFeatures(resolved, maxLen = 500, locale = 'zh') {
+  const raw = (
+    locale === 'en'
+      ? resolved.enText || resolved.rawBody || ''
+      : resolved.zhText || resolved.rawBody || ''
+  ).trim()
   const normalized = raw
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -163,6 +167,33 @@ export function extractAgcNewFeatures(resolved, maxLen = 500) {
     return normalized
   }
   return `${normalized.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`
+}
+
+export function extractAgcTestDesc(resolved, versionName, maxLen = 50) {
+  const fallback = `v${versionName} PodPilot Invite Test`.slice(0, maxLen)
+  const raw = (resolved?.zhText || resolved?.rawBody || '').trim()
+  if (!raw) {
+    return fallback
+  }
+  const firstBullet = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find((line) => line.length > 0 && !line.startsWith('#'))
+  if (!firstBullet) {
+    return fallback
+  }
+  const cleanBullet = firstBullet
+    .replace(/^[-*+]\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!cleanBullet) {
+    return fallback
+  }
+  const combined = `v${versionName} ${cleanBullet}`
+  if (combined.length <= maxLen) {
+    return combined
+  }
+  return `${combined.slice(0, Math.max(0, maxLen - 1)).trimEnd()}…`
 }
 
 export function formatGitHubReleaseNotes(resolved, manifest, hapDigest) {
