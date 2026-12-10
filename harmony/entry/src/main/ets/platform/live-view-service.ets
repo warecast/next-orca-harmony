@@ -465,13 +465,14 @@ export class HarmonyLiveViewService implements LiveViewService {
   }
 
   private async stopRawLiveViewWithRetry(liveViewId: number, sequence: number, keepTimeSec: number): Promise<void> {
-    const appTitle = this.sanitizeText(t('settings.harmony.about.appName'), 'PodPilot', 12);
+    const appTitle = sanitizeCapsuleTag(t('settings.harmony.about.appName'), 'Orca', 6);
     const capsule: liveViewManager.TextCapsule = {
       type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
       status: -1,
       icon: FALLBACK_CAPSULE_ICON,
-      title: appTitle,
-      content: this.sanitizeText(t('platform.liveView.ended'), 'Ended', 12)
+      title: sanitizeCapsuleTag(t('platform.liveView.ended'), 'Ended', 7),
+      content: appTitle,
+      isContentDisplayed: true
     };
     const liveView: liveViewManager.LiveView = {
       id: liveViewId,
@@ -532,16 +533,13 @@ export class HarmonyLiveViewService implements LiveViewService {
     isMute: boolean
   ): liveViewManager.LiveView {
     const accentColor = this.accentColorFor(payload.phase);
-    const capsuleTitle = this.sanitizeText(payload.agentName, 'PodPilot', 12);
+    const capsuleAgentTag = sanitizeCapsuleTag(payload.agentName, 'Orca', 6);
     const capsuleStatus = this.capsuleLabelFor(payload.phase);
-    const auxText = this.sanitizeText(payload.hostName || capsuleStatus, capsuleStatus, 32);
+    const auxText = sanitizeCapsuleTag(capsuleStatus, 'Running', 8);
 
     const trimmedTitle = (payload.title || '').trim();
     const trimmedAgent = (payload.agentName || '').trim() || 'PodPilot';
-    const trimmedHost = (payload.hostName || '').trim();
-    const fallbackTitle = trimmedHost ? `${trimmedAgent} · ${trimmedHost}` : trimmedAgent;
-    const primaryTitle = this.sanitizeText(trimmedTitle || fallbackTitle, 'PodPilot', 512);
-    const statusBody = this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 96);
+    const primaryTitle = this.sanitizeText(trimmedTitle || trimmedAgent, 'PodPilot', 64);
 
     const isTerminal = payload.phase === 'completed' || payload.phase === 'error';
     const isRunning = payload.phase === 'running';
@@ -551,46 +549,46 @@ export class HarmonyLiveViewService implements LiveViewService {
       ? KEEP_TIME_COMPLETED_SEC
       : (payload.phase === 'error' ? KEEP_TIME_ERROR_SEC : 0);
     const progressValue = this.progressFor(payload);
+    let useCustomLayout = false;
 
     let layoutData: liveViewManager.LayoutData | liveViewManager.ProgressLayout | liveViewManager.CustomLayout;
-    if (payload.phase === 'error') {
+    if (isTerminal) {
       layoutData = { layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_DEFAULT };
     } else {
       layoutData = {
         layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
         progress: progressValue,
         color: accentColor,
-        lineType: liveViewManager.LineType.LINE_TYPE_NORMAL_SOLID_LINE
+        lineType: liveViewManager.LineType.LINE_TYPE_NORMAL_SOLID_LINE,
+        indicatorType: liveViewManager.IndicatorType.INDICATOR_TYPE_UNDISPLAYED
       };
-      if (!isTerminal && !this.customCardDisabled) {
+      if (!this.customCardDisabled) {
         if (deviceInfo.apiAvailable('26.0.0')) {
+          useCustomLayout = true;
           layoutData = {
             layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_CUSTOM,
             abilityName: CUSTOM_CARD_ABILITY_NAME,
-            abilityParameters: this.buildCustomCardParameters(payload, progressValue, accentColor, statusBody)
+            abilityParameters: this.buildCustomCardParameters(payload, accentColor)
           };
         }
       }
     }
 
-    let extensionData: liveViewManager.ExtensionData = {
-      type: liveViewManager.ExtensionType.EXTENSION_TYPE_CAPSULE_TEXT,
-      text: auxText
-    };
-    if (!isTerminal) {
-      if (deviceInfo.apiAvailable('26.0.0')) {
-        extensionData = {
-          type: liveViewManager.ExtensionType.EXTENSION_TYPE_PROGRESS,
-          progress: progressValue,
-          clickAction: clickAction,
-          actionType: liveViewManager.ActionType.ACTION_TYPE_OPEN_APP_PAGE
-        };
-      }
+    let extensionData: liveViewManager.ExtensionData;
+    if (isTerminal || useCustomLayout) {
+      extensionData = {
+        type: liveViewManager.ExtensionType.EXTENSION_TYPE_DEFAULT
+      };
+    } else {
+      extensionData = {
+        type: liveViewManager.ExtensionType.EXTENSION_TYPE_CAPSULE_TEXT,
+        text: auxText
+      };
     }
 
     const contentItems: Array<liveViewManager.RichText> = isRunning
-      ? [{ text: statusBody + ' · ${placeholder.timer}' }]
-      : [{ text: statusBody }];
+      ? [{ text: '${placeholder.timer} · ' + this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 32) }]
+      : [{ text: this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 40) }];
 
     let capsule: liveViewManager.TextCapsule | liveViewManager.TimerCapsule;
     if (isRunning) {
@@ -599,7 +597,7 @@ export class HarmonyLiveViewService implements LiveViewService {
         status: 1,
         icon: icon,
         backgroundColor: accentColor,
-        content: capsuleTitle,
+        content: capsuleAgentTag,
         time: elapsedMs,
         isCountdown: false,
         isPaused: false,
@@ -612,8 +610,8 @@ export class HarmonyLiveViewService implements LiveViewService {
         status: isTerminal ? -1 : 1,
         icon: icon,
         backgroundColor: accentColor,
-        title: capsuleTitle,
-        content: capsuleStatus,
+        title: capsuleStatus,
+        content: capsuleAgentTag,
         isContentDisplayed: true
       };
       capsule = textCapsule;
@@ -656,17 +654,19 @@ export class HarmonyLiveViewService implements LiveViewService {
 
   private buildCustomCardParameters(
     payload: LiveViewAgentPayload,
-    progressValue: number,
-    accentColor: string,
-    statusBody: string
+    accentColor: string
   ): Record<string, string> {
+    const hasExplicitProgress =
+      typeof payload.progress === 'number' && !isNaN(payload.progress) && isFinite(payload.progress);
     const params: Record<string, string> = {};
     params['phase'] = payload.phase;
     params['phaseLabel'] = this.capsuleLabelFor(payload.phase);
     params['agentName'] = this.sanitizeText(payload.agentName, 'PodPilot', 48);
     params['hostName'] = (payload.hostName || '').trim().slice(0, 48);
-    params['statusText'] = statusBody;
-    params['progress'] = String(progressValue);
+    params['showProgress'] = hasExplicitProgress ? '1' : '0';
+    params['progress'] = hasExplicitProgress
+      ? String(Math.max(0, Math.min(100, Math.round(payload.progress as number))))
+      : '';
     params['accentColor'] = accentColor;
     params['isBot'] = payload.isBot ? '1' : '0';
     return params;
@@ -792,15 +792,15 @@ export class HarmonyLiveViewService implements LiveViewService {
 
   private capsuleLabelFor(phase: LiveViewPhase): string {
     if (phase === 'approval') {
-      return this.sanitizeText(t('platform.liveView.capsuleApproval'), 'Approve', 12);
+      return sanitizeCapsuleTag(t('platform.liveView.capsuleApproval'), 'Approve', 7);
     }
     if (phase === 'error') {
-      return this.sanitizeText(t('platform.liveView.capsuleNeedsInput'), 'Action', 12);
+      return sanitizeCapsuleTag(t('platform.liveView.capsuleNeedsInput'), 'Action', 7);
     }
     if (phase === 'completed') {
-      return this.sanitizeText(t('platform.liveView.capsuleDone'), 'Done', 12);
+      return sanitizeCapsuleTag(t('platform.liveView.capsuleDone'), 'Done', 7);
     }
-    return this.sanitizeText(t('platform.liveView.capsuleWorking'), 'Running', 12);
+    return sanitizeCapsuleTag(t('platform.liveView.capsuleWorking'), 'Running', 7);
   }
 
   private defaultStatusFor(phase: LiveViewPhase): string {
@@ -854,6 +854,31 @@ function normalizeLiveViewId(liveViewId?: number): number {
     return DEFAULT_LIVE_VIEW_ID;
   }
   return raw;
+}
+
+function sanitizeCapsuleTag(raw: string | undefined, fallback: string, maxUnits: number): string {
+  const cleaned = stripMarkdownForNotification(raw || '').replace(/\s+/g, ' ').trim();
+  const value = cleaned.length > 0 ? cleaned : fallback;
+  let units = 0;
+  for (let i = 0; i < value.length; i++) {
+    units += value.charCodeAt(i) > 0x7f ? 2 : 1;
+  }
+  if (units <= maxUnits) {
+    return value;
+  }
+  const budget = Math.max(1, maxUnits - 1);
+  let used = 0;
+  let end = 0;
+  while (end < value.length) {
+    const w = value.charCodeAt(end) > 0x7f ? 2 : 1;
+    if (used + w > budget) {
+      break;
+    }
+    used += w;
+    end++;
+  }
+  const prefix = value.slice(0, Math.max(1, end)).trimEnd();
+  return `${prefix}…`;
 }
 
 function sleepMs(ms: number): Promise<void> {

@@ -279,16 +279,18 @@ export class FeedStore {
     }
     clearTimeout(this.liveViewTimeout);
     const key = this.liveViewTaskKey(host.id, workspace, session.paneKey);
-    const startedAtMs = Date.now();
-    this.liveViewStartedAt.set(key, startedAtMs);
+    const startedAtMs = this.ensureStartedAt(key);
+    const agentName = session.agent || 'Agent';
+    const rawTitle = (session.title || '').trim();
+    const title = rawTitle && rawTitle !== agentName ? rawTitle : t('settings.harmony.about.appName');
     this.liveViewTask = {
       hostId: host.id,
       hostName: host.name,
       worktreeId: workspace,
       paneKey: session.paneKey,
-      agentName: session.agent || 'Agent',
+      agentName: agentName,
       agentType: session.agent || '',
-      title: session.title || t('settings.harmony.about.appName'),
+      title: title,
       statusText: '',
       phase: 'running',
       startedAtMs: startedAtMs
@@ -413,6 +415,8 @@ export class FeedStore {
       candidate.paneKey,
       candidate.phase,
       candidate.isBot ? 'bot' : 'agent',
+      candidate.agentName,
+      candidate.title,
       this.settingsState.language,
       this.settingsState.notifySound ? '1' : '0'
     ].join(':');
@@ -465,14 +469,19 @@ export class FeedStore {
       const waiting = (row !== undefined && this.isWaitingRow(row)) ||
         this.liveViewSessionWaiting.get(key) === true;
       const phase: LiveViewPhase = waiting ? 'approval' : 'running';
+      const agentName = row?.agentType || tracked.agentName;
+      const rawTitle = (row?.title || tracked.title || '').trim();
+      const title = rawTitle && rawTitle !== agentName
+        ? rawTitle
+        : ((row?.workspace || tracked.worktreeId || '').trim() || t('settings.harmony.about.appName'));
       return {
         hostId: tracked.hostId,
         hostName: tracked.hostName,
         worktreeId: tracked.worktreeId,
         paneKey: tracked.paneKey,
-        agentName: row?.agentType || tracked.agentName,
+        agentName: agentName,
         agentType: row?.agentType || tracked.agentType,
-        title: row?.title || tracked.title,
+        title: title,
         statusText: waiting
           ? t('platform.state.liveViewWaiting')
           : t('platform.state.liveViewInProgress'),
@@ -529,6 +538,10 @@ export class FeedStore {
     const agentName = bestIsBot
       ? (selected.botAgent || selected.agentType || selected.title || 'Bot')
       : (selected.agentType || 'Agent');
+    const rawTitle = (selected.title || '').trim();
+    const title = rawTitle && rawTitle !== agentName
+      ? rawTitle
+      : ((selected.workspace || '').trim() || t('settings.harmony.about.appName'));
     return {
       hostId: hostId,
       hostName: hostName,
@@ -539,7 +552,7 @@ export class FeedStore {
       botId: selected.botId,
       botMascot: selected.mascot,
       isBot: bestIsBot,
-      title: selected.title || agentName || t('settings.harmony.about.appName'),
+      title: title,
       statusText: bestWaiting
         ? t('platform.state.liveViewWaiting')
         : t('platform.state.liveViewInProgress'),
