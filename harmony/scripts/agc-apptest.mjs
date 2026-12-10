@@ -129,6 +129,28 @@ async function syncAgcLanguageNewFeatures(cfg, headers, { zhNotes, enNotes, crea
   return results
 }
 
+async function agcWriteWithRetry(stepLabel, fn, maxAttempts = 12) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      return await fn()
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err)
+      const isPendingScan =
+        msg.includes('204144691') ||
+        msg.includes('package state is abnormal') ||
+        msg.includes('204144692') ||
+        msg.includes('cfs not approved')
+      if (!isPendingScan || attempt === maxAttempts) {
+        throw err
+      }
+      console.log(
+        `[agc:submit] AGC ${stepLabel} waiting for async package/CFS check (attempt ${attempt}/${maxAttempts}), retrying in 5s...`
+      )
+      await new Promise((resolveTimer) => setTimeout(resolveTimer, 5000))
+    }
+  }
+}
+
 async function handleInviteTestSubmit(cfg, flags, dryRun) {
   const pkgId = typeof flags['pkg-id'] === 'string' ? flags['pkg-id'] : ''
   if (!pkgId && !dryRun) {
@@ -212,21 +234,25 @@ async function handleInviteTestSubmit(cfg, flags, dryRun) {
       }
     }
   }
-  const updateRes = await agcRequest(versionUrl, {
-    method: 'PUT',
-    headers,
-    body: JSON.stringify(updateBody)
-  })
+  const updateRes = await agcWriteWithRetry('bind package', () =>
+    agcRequest(versionUrl, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(updateBody)
+    })
+  )
   const languageSync = await syncAgcLanguageNewFeatures(cfg, headers, {
     zhNotes,
     enNotes,
     createEn
   })
-  const submitRes = await agcRequest(submitUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ versionId })
-  })
+  const submitRes = await agcWriteWithRetry('submit review', () =>
+    agcRequest(submitUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ versionId })
+    })
+  )
   return { submitted: true, versionId, pkgId, testDesc, updateRes, languageSync, submitRes }
 }
 
