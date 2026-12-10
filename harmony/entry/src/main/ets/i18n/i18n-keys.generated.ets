@@ -1648,21 +1648,39 @@ export type HarmonyI18nKey =
   | "settings.harmony.diagnostics.clearLogsSubtitle"
   | "settings.harmony.diagnostics.clearLogsTitle"
   | "settings.harmony.diagnostics.clientRuntime"
+  | "settings.harmony.diagnostics.collectLogsDesc"
+  | "settings.harmony.diagnostics.collectLogsTitle"
   | "settings.harmony.diagnostics.collectedLogsSummary"
   | "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty"
   | "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue"
   | "settings.harmony.diagnostics.copyPushTokenTitle"
+  | "settings.harmony.diagnostics.copySummaryButton"
   | "settings.harmony.diagnostics.exportLogFailed"
-  | "settings.harmony.diagnostics.exportPdf"
-  | "settings.harmony.diagnostics.exportShareLogSubtitle"
   | "settings.harmony.diagnostics.exportShareLogTitle"
   | "settings.harmony.diagnostics.exporting"
-  | "settings.harmony.diagnostics.feedbackAndLogsDesc"
   | "settings.harmony.diagnostics.feedbackAndLogsTitle"
+  | "settings.harmony.diagnostics.feedbackCatConn"
+  | "settings.harmony.diagnostics.feedbackCatCrash"
+  | "settings.harmony.diagnostics.feedbackCatFeature"
+  | "settings.harmony.diagnostics.feedbackCatSync"
+  | "settings.harmony.diagnostics.feedbackCatUi"
+  | "settings.harmony.diagnostics.feedbackComposerTitle"
   | "settings.harmony.diagnostics.feedbackFallbackCopied"
+  | "settings.harmony.diagnostics.feedbackNotePlaceholder"
   | "settings.harmony.diagnostics.liveViewLabNotice"
   | "settings.harmony.diagnostics.liveViewLabTitle"
+  | "settings.harmony.diagnostics.logFilterAll"
+  | "settings.harmony.diagnostics.logFilterFault"
+  | "settings.harmony.diagnostics.logFilterWarn"
+  | "settings.harmony.diagnostics.logViewerCollapse"
+  | "settings.harmony.diagnostics.logViewerEmpty"
+  | "settings.harmony.diagnostics.logViewerExpand"
+  | "settings.harmony.diagnostics.logViewerSubtitle"
+  | "settings.harmony.diagnostics.logViewerTitle"
   | "settings.harmony.diagnostics.logsCleared"
+  | "settings.harmony.diagnostics.logsDisabledBanner"
+  | "settings.harmony.diagnostics.logsEnabledBanner"
+  | "settings.harmony.diagnostics.logsPausedNotice"
   | "settings.harmony.diagnostics.mode"
   | "settings.harmony.diagnostics.noPairedComputers"
   | "settings.harmony.diagnostics.pairedComputers"
@@ -1670,11 +1688,12 @@ export type HarmonyI18nKey =
   | "settings.harmony.diagnostics.pushTokenCopied"
   | "settings.harmony.diagnostics.pushTokenCopyFailed"
   | "settings.harmony.diagnostics.pushTokenUnavailable"
+  | "settings.harmony.diagnostics.refreshLogs"
   | "settings.harmony.diagnostics.sendTestLiveViewSubtitle"
   | "settings.harmony.diagnostics.sendTestLiveViewTitle"
-  | "settings.harmony.diagnostics.shareReport"
   | "settings.harmony.diagnostics.submitFeedbackSubtitle"
   | "settings.harmony.diagnostics.submitFeedbackTitle"
+  | "settings.harmony.diagnostics.summaryCopied"
   | "settings.harmony.diagnostics.testLiveViewTitle"
   | "settings.harmony.diagnostics.title"
   | "settings.harmony.diagnostics.troubleshootingBody"
@@ -3775,24 +3794,42 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.demoMode.subtitle": "Privacy masking for screenshots & demos",
   "settings.harmony.demoMode.title": "Demo Mode",
   "settings.harmony.diagnostics.appVersion": "App Version",
-  "settings.harmony.diagnostics.clearLogsSubtitle": "Remove buffered and persisted diagnostic log files",
+  "settings.harmony.diagnostics.clearLogsSubtitle": "Remove buffered logs, fault history & cached export files",
   "settings.harmony.diagnostics.clearLogsTitle": "Clear Local Logs",
   "settings.harmony.diagnostics.clientRuntime": "Client Runtime",
-  "settings.harmony.diagnostics.collectedLogsSummary": "{{lines}} log lines collected · {{faults}} fault(s) captured",
+  "settings.harmony.diagnostics.collectLogsDesc": "Enabled by default in the local sandbox only (~512 KB rolling cap). Endpoints and tokens are auto-redacted before export and never uploaded automatically. Turning this off pauses collection and clears cached logs.",
+  "settings.harmony.diagnostics.collectLogsTitle": "Collect Local Diagnostic Logs & Faults",
+  "settings.harmony.diagnostics.collectedLogsSummary": "{{lines}} log line(s) · {{faults}} fault(s) · ~{{kb}} KB",
   "settings.harmony.diagnostics.copyPushTokenSubtitleEmpty": "Fetch and copy device token for AGC Live View test allowlist",
   "settings.harmony.diagnostics.copyPushTokenSubtitleWithValue": "Token: {{token}} (for AGC test-device allowlist)",
   "settings.harmony.diagnostics.copyPushTokenTitle": "Copy Device Push Token",
+  "settings.harmony.diagnostics.copySummaryButton": "Copy Summary",
   "settings.harmony.diagnostics.exportLogFailed": "Failed to export diagnostic log: {{message}}",
-  "settings.harmony.diagnostics.exportPdf": "Export PDF",
-  "settings.harmony.diagnostics.exportShareLogSubtitle": "Includes device info, connection states, fault traces & redacted logs",
   "settings.harmony.diagnostics.exportShareLogTitle": "Export & Share Log Bundle (.log)",
   "settings.harmony.diagnostics.exporting": "Exporting…",
-  "settings.harmony.diagnostics.feedbackAndLogsDesc": "Collects Hilog events, HiAppEvent crash/freeze reports, and unhandled ArkTS errors locally with automatic secret and endpoint redaction.",
-  "settings.harmony.diagnostics.feedbackAndLogsTitle": "Feedback & Log Collection",
+  "settings.harmony.diagnostics.feedbackAndLogsTitle": "Privacy & Local Log Collection",
+  "settings.harmony.diagnostics.feedbackCatConn": "Connection",
+  "settings.harmony.diagnostics.feedbackCatCrash": "Crash / Freeze",
+  "settings.harmony.diagnostics.feedbackCatFeature": "Suggestion",
+  "settings.harmony.diagnostics.feedbackCatSync": "Sync",
+  "settings.harmony.diagnostics.feedbackCatUi": "UI / Layout",
+  "settings.harmony.diagnostics.feedbackComposerTitle": "Category & Description (Optional)",
   "settings.harmony.diagnostics.feedbackFallbackCopied": "Could not open browser; feedback template copied to clipboard",
+  "settings.harmony.diagnostics.feedbackNotePlaceholder": "Briefly describe the issue, network (Wi-Fi/Cellular/Tailscale), or repro steps—included in both the .log export and GitHub Issue…",
   "settings.harmony.diagnostics.liveViewLabNotice": "Live View requires official AppGallery release for general availability and is currently limited to AGC allowlisted test devices.",
   "settings.harmony.diagnostics.liveViewLabTitle": "Live View Lab (Allowlist Beta)",
+  "settings.harmony.diagnostics.logFilterAll": "All",
+  "settings.harmony.diagnostics.logFilterFault": "Faults",
+  "settings.harmony.diagnostics.logFilterWarn": "Warn+",
+  "settings.harmony.diagnostics.logViewerCollapse": "Collapse Preview",
+  "settings.harmony.diagnostics.logViewerEmpty": "No redacted entries match this filter",
+  "settings.harmony.diagnostics.logViewerExpand": "Expand Preview",
+  "settings.harmony.diagnostics.logViewerSubtitle": "Preview recent redacted logs & captured system faults (up to 60 entries)",
+  "settings.harmony.diagnostics.logViewerTitle": "On-Device Redacted Logs",
   "settings.harmony.diagnostics.logsCleared": "Local diagnostic logs cleared",
+  "settings.harmony.diagnostics.logsDisabledBanner": "Local log collection paused and cache cleared",
+  "settings.harmony.diagnostics.logsEnabledBanner": "Local diagnostic log collection enabled",
+  "settings.harmony.diagnostics.logsPausedNotice": "Collection is paused; enable it above to resume capturing runtime logs and crash/freeze events.",
   "settings.harmony.diagnostics.mode": "Mode",
   "settings.harmony.diagnostics.noPairedComputers": "No paired devices",
   "settings.harmony.diagnostics.pairedComputers": "Paired Devices",
@@ -3800,11 +3837,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.diagnostics.pushTokenCopied": "Device Push Token copied",
   "settings.harmony.diagnostics.pushTokenCopyFailed": "Failed to copy Push Token",
   "settings.harmony.diagnostics.pushTokenUnavailable": "Push Token unavailable",
+  "settings.harmony.diagnostics.refreshLogs": "Refresh",
   "settings.harmony.diagnostics.sendTestLiveViewSubtitle": "Trigger a test Live View and display the result code",
   "settings.harmony.diagnostics.sendTestLiveViewTitle": "Send Test Live View",
-  "settings.harmony.diagnostics.shareReport": "Share Report",
-  "settings.harmony.diagnostics.submitFeedbackSubtitle": "Opens pre-filled issue form; attach the exported .log file if needed",
+  "settings.harmony.diagnostics.submitFeedbackSubtitle": "Opens pre-filled issue form with your category and note; attach the .log file if needed",
   "settings.harmony.diagnostics.submitFeedbackTitle": "Submit Feedback (GitHub Issue)",
+  "settings.harmony.diagnostics.summaryCopied": "Redacted diagnostic summary copied",
   "settings.harmony.diagnostics.testLiveViewTitle": "Live View Test",
   "settings.harmony.diagnostics.title": "Feedback & Diagnostics",
   "settings.harmony.diagnostics.troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Tailscale/VPN → Orca Relay and probes direct return when on Relay.",

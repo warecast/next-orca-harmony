@@ -1,12 +1,17 @@
+import { LengthMetrics } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { t } from '../../i18n/harmony-i18n';
+import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { redactConnectionLogText } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { LiveViewSupportIssue } from '../../platform/contracts';
-import { diagnosticLogService } from '../../platform/diagnostic-log-service';
+import {
+  DiagnosticFeedbackContext,
+  DiagnosticLogFilter,
+  diagnosticLogService
+} from '../../platform/diagnostic-log-service';
 import {
   APP_VERSION,
   APP_VERSION_CODE,
@@ -18,16 +23,22 @@ import {
 import { AppStore, connectionStateLabel } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
+import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
+import { TailscalePeer } from '../../tailscale/tailscale-types';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import {
+  OrcaFilterChip,
   OrcaGroupedCard,
+  OrcaIconButton,
   OrcaPrimaryButton,
   OrcaSecondaryButton,
-  OrcaStatusPill
+  OrcaStatusPill,
+  OrcaTextArea
 } from '../../ui/OrcaPrimitives';
 import {
+  OrcaRadius,
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
@@ -38,16 +49,36 @@ import {
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 
+interface FeedbackCategoryOption {
+  id: string;
+  labelKey: HarmonyI18nKey;
+}
+
+const FEEDBACK_CATEGORIES: FeedbackCategoryOption[] = [
+  { id: 'connection', labelKey: 'settings.harmony.diagnostics.feedbackCatConn' },
+  { id: 'sync', labelKey: 'settings.harmony.diagnostics.feedbackCatSync' },
+  { id: 'ui', labelKey: 'settings.harmony.diagnostics.feedbackCatUi' },
+  { id: 'crash', labelKey: 'settings.harmony.diagnostics.feedbackCatCrash' },
+  { id: 'feature', labelKey: 'settings.harmony.diagnostics.feedbackCatFeature' }
+];
+
+const LOG_FILTER_OPTIONS: DiagnosticLogFilter[] = ['all', 'warn', 'fault'];
+
 @Component
 export struct DiagnosticsSettings {
   store: AppStore = new AppStore();
   @Prop rev: number = 0;
   onBack: () => void = () => {};
 
-  @State private exporting: boolean = false;
   @State private exportingLogs: boolean = false;
   @State private logLineCount: number = 0;
   @State private faultCount: number = 0;
+  @State private logApproxKb: number = 0;
+  @State private selectedCategory: string = 'connection';
+  @State private feedbackNote: string = '';
+  @State private logViewerExpanded: boolean = false;
+  @State private logFilter: DiagnosticLogFilter = 'all';
+  @State private previewEntries: string[] = [];
   @State private pushNote: string = '';
   @State private pushTokenPreview: string = '';
   @State private liveViewSupported: boolean = false;
@@ -78,6 +109,76 @@ export struct DiagnosticsSettings {
     const stats = diagnosticLogService.getStats();
     this.logLineCount = stats.logLineCount;
     this.faultCount = stats.faultCount;
+    this.logApproxKb = Math.max(0, Math.round(stats.approxBytes / 1024));
+    if (this.logViewerExpanded) {
+      this.previewEntries = diagnosticLogService.getRecentEntries(this.logFilter, 60);
+    }
+  }
+
+  private selectedCategoryLabel(): string {
+    for (let i = 0; i < FEEDBACK_CATEGORIES.length; i++) {
+      if (FEEDBACK_CATEGORIES[i].id === this.selectedCategory) {
+        return t(FEEDBACK_CATEGORIES[i].labelKey);
+      }
+    }
+    return '';
+  }
+
+  private currentFeedbackContext(): DiagnosticFeedbackContext {
+    return {
+      category: this.selectedCategoryLabel(),
+      note: this.feedbackNote.trim()
+    };
+  }
+
+  private toggleDiagnosticLogs(enabled: boolean): void {
+    this.store.setDiagnosticLogsEnabled(enabled);
+    if (!enabled) {
+      void diagnosticLogService.clearLogs().then(() => {
+        this.previewEntries = [];
+        this.refreshLogStats();
+      });
+    } else {
+      this.refreshLogStats();
+    }
+    showToastMessage(
+      enabled
+        ? t('settings.harmony.diagnostics.logsEnabledBanner')
+        : t('settings.harmony.diagnostics.logsDisabledBanner'),
+      2000,
+      this.getUIContext()
+    );
+  }
+
+  private toggleLogViewer(): void {
+    this.logViewerExpanded = !this.logViewerExpanded;
+    if (this.logViewerExpanded) {
+      this.previewEntries = diagnosticLogService.getRecentEntries(this.logFilter, 60);
+    }
+  }
+
+  private setLogViewerFilter(filter: DiagnosticLogFilter): void {
+    this.logFilter = filter;
+    this.previewEntries = diagnosticLogService.getRecentEntries(filter, 60);
+  }
+
+  private logFilterLabel(filter: DiagnosticLogFilter): string {
+    if (filter === 'warn') {
+      return t('settings.harmony.diagnostics.logFilterWarn');
+    }
+    if (filter === 'fault') {
+      return t('settings.harmony.diagnostics.logFilterFault');
+    }
+    return t('settings.harmony.diagnostics.logFilterAll');
+  }
+
+  private statsSummaryText(): string {
+    if (!this.store.diagnosticLogsEnabled) {
+      return t('settings.harmony.diagnostics.logsPausedNotice');
+    }
+    const params = buildI18nParams('lines', this.logLineCount, 'faults', this.faultCount);
+    params['kb'] = this.logApproxKb;
+    return t('settings.harmony.diagnostics.collectedLogsSummary', params);
   }
 
   private async refreshSupportState(): Promise<void> {
@@ -180,6 +281,10 @@ export struct DiagnosticsSettings {
   }
 
   private buildReportText(): string {
+    const demoMasked = isDemoModeEffective(this.store.demoModeEnabled);
+    const tsSnap = embeddedTailscaleService.getSnapshot();
+    const onlinePeers = tsSnap.peers.filter((p: TailscalePeer) => p.online).length;
+    const tsIp = tsSnap.selfIp ? (demoMasked ? '100.x.x.x' : tsSnap.selfIp) : 'none';
     const lines: string[] = [
       `PodPilot Diagnostics`,
       `App Version: ${APP_VERSION}`,
@@ -188,11 +293,11 @@ export struct DiagnosticsSettings {
       `Baseline: ${ORCA_BASELINE}`,
       `Paired Hosts: ${this.store.hosts.length}`,
       `Connected Hosts: ${this.store.connectedIds.length}`,
+      `Embedded Tailscale: ${tsSnap.state} (ip=${tsIp}, peers=${onlinePeers}/${tsSnap.peers.length})`,
       `Push Status: ${this.store.kits?.push.getStatusNote() ?? 'N/A'}`,
       `Live View: ${this.store.liveViewEnabled ? 'enabled' : 'disabled'} (${this.liveViewSupported ? 'supported' : this.liveViewSupportIssue})`,
       ''
     ];
-    const demoMasked = isDemoModeEffective(this.store.demoModeEnabled);
     for (const host of this.store.hosts) {
       const state = this.store.hostStates.get(host.id) ?? 'disconnected';
       const path = this.store.hostPath(host.id);
@@ -215,26 +320,16 @@ export struct DiagnosticsSettings {
     return redactConnectionLogText(lines.join('\n'));
   }
 
-  private async shareDiagnostics(): Promise<void> {
-    if (!this.store.kits) {
-      return;
-    }
-    const res = await this.store.kits.share.shareText({
-      title: 'PodPilot Diagnostics',
-      text: diagnosticLogService.buildDiagnosticBundle(this.buildReportText())
-    });
-    if (!res.ok && res.message) {
-      this.store.setBanner(res.message, true);
-    }
-  }
-
   private async exportAndShareLogs(): Promise<void> {
     if (!this.store.kits || this.exportingLogs) {
       return;
     }
     this.exportingLogs = true;
     try {
-      const exported = await diagnosticLogService.exportLogFile(this.buildReportText());
+      const exported = await diagnosticLogService.exportLogFile(
+        this.buildReportText(),
+        this.currentFeedbackContext()
+      );
       this.refreshLogStats();
       if (!exported.ok) {
         showToastMessage(
@@ -258,25 +353,46 @@ export struct DiagnosticsSettings {
     }
   }
 
+  private async copyDiagnosticSummary(): Promise<void> {
+    if (!this.store.kits) {
+      return;
+    }
+    const summary = diagnosticLogService.buildCompactSummary(
+      this.buildReportText(),
+      this.currentFeedbackContext()
+    );
+    const copied = await this.store.kits.pasteboard.copyText(summary);
+    if (copied) {
+      showToastMessage(t('settings.harmony.diagnostics.summaryCopied'), 2000, this.getUIContext());
+    }
+  }
+
   private buildFeedbackIssueBody(): string {
-    return [
-      '### 问题描述 / Issue Description',
-      '请描述遇到的问题、复现步骤与预期表现：',
-      '',
-      '### 运行环境 / Environment',
-      `- App: PodPilot ${APP_VERSION} (${APP_VERSION_CODE}) [${BUILD_MODE_NAME}]`,
-      `- Device: ${deviceInfo.brand} ${deviceInfo.marketName} (${deviceInfo.productModel})`,
-      `- OS: ${deviceInfo.osFullName} (SDK API ${deviceInfo.sdkApiVersion})`,
-      `- Connected Hosts: ${this.store.connectedIds.length} / ${this.store.hosts.length}`,
-      `- Captured Faults: ${this.faultCount} | Buffered Log Lines: ${this.logLineCount}`,
-      '',
-      '### 诊断日志 / Diagnostic Log',
-      '（请将应用内导出的 `podpilot-diagnostics-*.log` 文件拖拽附带在此处）'
-    ].join('\n');
+    const feedback = this.currentFeedbackContext();
+    const lines: string[] = [
+      '### 问题描述 / Issue Description'
+    ];
+    if (feedback.category) {
+      lines.push(`- 分类 / Category: ${feedback.category}`);
+    }
+    lines.push(feedback.note ? feedback.note : '请描述遇到的问题、复现步骤与预期表现：');
+    lines.push('');
+    lines.push('### 运行环境 / Environment');
+    lines.push(`- App: PodPilot ${APP_VERSION} (${APP_VERSION_CODE}) [${BUILD_MODE_NAME}]`);
+    lines.push(`- Device: ${deviceInfo.brand} ${deviceInfo.marketName} (${deviceInfo.productModel})`);
+    lines.push(`- OS: ${deviceInfo.osFullName} (SDK API ${deviceInfo.sdkApiVersion})`);
+    lines.push(`- Connected Hosts: ${this.store.connectedIds.length} / ${this.store.hosts.length}`);
+    lines.push(`- Diagnostics Logging: ${this.store.diagnosticLogsEnabled ? 'enabled' : 'disabled'} (${this.faultCount} faults / ${this.logLineCount} lines)`);
+    lines.push('');
+    lines.push('### 诊断日志 / Diagnostic Log');
+    lines.push('（请将应用内导出的 `podpilot-diagnostics-*.log` 文件拖拽附带在此处）');
+    return lines.join('\n');
   }
 
   private async submitFeedbackIssue(): Promise<void> {
-    const title = encodeURIComponent(`[Beta ${APP_VERSION}] `);
+    const categoryLabel = this.selectedCategoryLabel();
+    const prefix = categoryLabel ? `[Beta ${APP_VERSION}][${categoryLabel}] ` : `[Beta ${APP_VERSION}] `;
+    const title = encodeURIComponent(prefix);
     const body = encodeURIComponent(this.buildFeedbackIssueBody());
     const url = `https://github.com/warecast/next-orca-harmony/issues/new?title=${title}&body=${body}`;
     try {
@@ -300,33 +416,9 @@ export struct DiagnosticsSettings {
 
   private async clearCollectedLogs(): Promise<void> {
     await diagnosticLogService.clearLogs();
+    this.previewEntries = [];
     this.refreshLogStats();
     showToastMessage(t('settings.harmony.diagnostics.logsCleared'), 2000, this.getUIContext());
-  }
-
-  private async exportDiagnosticsPdf(): Promise<void> {
-    if (!this.store.kits || this.exporting) {
-      return;
-    }
-    this.exporting = true;
-    try {
-      const res = await this.store.kits.pdf.exportAndSharePdf({
-        title: 'PodPilot Diagnostics Report',
-        subtitle: `${APP_VERSION} · API ${HARMONY_API_VERSION}`,
-        fileName: 'podpilot-diagnostics.pdf',
-        sections: [
-          {
-            heading: 'Runtime, Faults & Recent Logs',
-            body: diagnosticLogService.buildDiagnosticBundle(this.buildReportText())
-          }
-        ]
-      });
-      if (!res.ok) {
-        this.store.setBanner(res.message, true);
-      }
-    } finally {
-      this.exporting = false;
-    }
   }
 
   build() {
@@ -391,35 +483,120 @@ export struct DiagnosticsSettings {
                 .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
 
               OrcaGroupedCard() {
-                Column({ space: OrcaSpacing.XS }) {
-                  Text(t('settings.harmony.diagnostics.feedbackAndLogsDesc'))
-                    .fontSize($r('app.float.orca_rowsubtitle_size'))
-                    .lineHeight(19)
-                    .fontColor($r('app.color.orca_muted'))
-                    .width('100%')
-                  Text(t('settings.harmony.diagnostics.collectedLogsSummary', buildI18nParams('lines', this.logLineCount, 'faults', this.faultCount)))
-                    .fontSize($r('app.float.orca_badge_size'))
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_foreground'))
-                    .width('100%')
-                }
-                .width('100%')
-                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-
-                Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-
-                SettingsRowItem({
-                  title: this.exportingLogs
-                    ? t('settings.harmony.diagnostics.exporting')
-                    : t('settings.harmony.diagnostics.exportShareLogTitle'),
-                  subtitle: t('settings.harmony.diagnostics.exportShareLogSubtitle'),
-                  leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
-                  leadingSymbolColor: $r('app.color.orca_blue'),
+                OrcaToggleRow({
+                  title: t('settings.harmony.diagnostics.collectLogsTitle'),
+                  subtitle: t('settings.harmony.diagnostics.collectLogsDesc'),
+                  isOn: this.store.diagnosticLogsEnabled,
                   grouped: true,
-                  onTap: () => {
-                    void this.exportAndShareLogs();
+                  showDivider: true,
+                  onChange: (checked: boolean) => {
+                    this.toggleDiagnosticLogs(checked);
                   }
                 })
+
+                Column({ space: OrcaSpacing.MD }) {
+                  Text(this.statsSummaryText())
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.store.diagnosticLogsEnabled ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+                    .width('100%')
+
+                  Column({ space: OrcaSpacing.SM }) {
+                    Text(t('settings.harmony.diagnostics.feedbackComposerTitle'))
+                      .fontSize($r('app.float.orca_rowsubtitle_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_muted'))
+                      .width('100%')
+
+                    Flex({
+                      wrap: FlexWrap.Wrap,
+                      space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+                    }) {
+                      ForEach(FEEDBACK_CATEGORIES, (opt: FeedbackCategoryOption) => {
+                        OrcaFilterChip({
+                          label: t(opt.labelKey),
+                          selected: this.selectedCategory === opt.id,
+                          onTap: () => {
+                            this.selectedCategory = this.selectedCategory === opt.id ? '' : opt.id;
+                          }
+                        })
+                      }, (opt: FeedbackCategoryOption) => opt.id)
+                    }
+                    .width('100%')
+
+                    OrcaTextArea({
+                      value: this.feedbackNote,
+                      placeholder: t('settings.harmony.diagnostics.feedbackNotePlaceholder'),
+                      maxLength: 800,
+                      areaHeight: 92,
+                      onChange: (next: string) => {
+                        this.feedbackNote = next;
+                      }
+                    })
+
+                    if (this.store.kits) {
+                      if (this.breakpoint === 'sm') {
+                        Column({ space: OrcaSpacing.SM }) {
+                          OrcaPrimaryButton({
+                            label: this.exportingLogs
+                              ? t('settings.harmony.diagnostics.exporting')
+                              : t('settings.harmony.diagnostics.exportShareLogTitle'),
+                            leadingSymbol: $r('sys.symbol.share'),
+                            loading: this.exportingLogs,
+                            buttonHeight: OrcaTouch.ICON_BUTTON,
+                            onTap: () => {
+                              void this.exportAndShareLogs();
+                            }
+                          })
+                          OrcaSecondaryButton({
+                            label: t('settings.harmony.diagnostics.copySummaryButton'),
+                            leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
+                            buttonHeight: OrcaTouch.ICON_BUTTON,
+                            onTap: () => {
+                              void this.copyDiagnosticSummary();
+                            }
+                          })
+                        }
+                        .width('100%')
+                      } else {
+                        Row({ space: OrcaSpacing.MD }) {
+                          Column() {
+                            OrcaPrimaryButton({
+                              label: this.exportingLogs
+                                ? t('settings.harmony.diagnostics.exporting')
+                                : t('settings.harmony.diagnostics.exportShareLogTitle'),
+                              leadingSymbol: $r('sys.symbol.share'),
+                              loading: this.exportingLogs,
+                              buttonHeight: OrcaTouch.ICON_BUTTON,
+                              onTap: () => {
+                                void this.exportAndShareLogs();
+                              }
+                            })
+                          }
+                          .layoutWeight(1)
+
+                          Column() {
+                            OrcaSecondaryButton({
+                              label: t('settings.harmony.diagnostics.copySummaryButton'),
+                              leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
+                              buttonHeight: OrcaTouch.ICON_BUTTON,
+                              onTap: () => {
+                                void this.copyDiagnosticSummary();
+                              }
+                            })
+                          }
+                          .layoutWeight(1)
+                        }
+                        .width('100%')
+                      }
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(HorizontalAlign.Start)
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
 
                 Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
 
@@ -446,6 +623,114 @@ export struct DiagnosticsSettings {
                     void this.clearCollectedLogs();
                   }
                 })
+              }
+            }
+            .width('100%')
+
+            Column() {
+              Text(t('settings.harmony.diagnostics.logViewerTitle'))
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
+
+              OrcaGroupedCard() {
+                Row({ space: OrcaSpacing.MD }) {
+                  Column({ space: OrcaSpacing.XXS }) {
+                    Text(this.logViewerExpanded
+                      ? t('settings.harmony.diagnostics.logViewerCollapse')
+                      : t('settings.harmony.diagnostics.logViewerExpand'))
+                      .fontSize($r('app.float.orca_rowtitle_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_foreground'))
+                    Text(t('settings.harmony.diagnostics.logViewerSubtitle'))
+                      .fontSize($r('app.float.orca_rowsubtitle_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+
+                  SymbolGlyph($r(this.logViewerExpanded ? 'sys.symbol.chevron_up' : 'sys.symbol.chevron_down'))
+                    .fontSize(16)
+                    .fontColor([$r('app.color.orca_muted')])
+                }
+                .width('100%')
+                .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
+                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                .onClick(() => {
+                  this.toggleLogViewer();
+                })
+
+                if (this.logViewerExpanded) {
+                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+
+                  Column({ space: OrcaSpacing.SM }) {
+                    Row({ space: OrcaSpacing.SM }) {
+                      Flex({
+                        wrap: FlexWrap.Wrap,
+                        space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+                      }) {
+                        ForEach(LOG_FILTER_OPTIONS, (filterOption: DiagnosticLogFilter) => {
+                          OrcaFilterChip({
+                            label: this.logFilterLabel(filterOption),
+                            selected: this.logFilter === filterOption,
+                            onTap: () => {
+                              this.setLogViewerFilter(filterOption);
+                            }
+                          })
+                        }, (filterOption: DiagnosticLogFilter) => filterOption)
+                      }
+                      .layoutWeight(1)
+
+                      OrcaIconButton({
+                        symbol: $r('sys.symbol.arrow_clockwise'),
+                        a11yLabel: t('settings.harmony.diagnostics.refreshLogs'),
+                        onTap: () => {
+                          this.refreshLogStats();
+                        }
+                      })
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+
+                    Column({ space: OrcaSpacing.XS }) {
+                      if (this.previewEntries.length === 0) {
+                        Text(t('settings.harmony.diagnostics.logViewerEmpty'))
+                          .fontSize($r('app.float.orca_rowsubtitle_size'))
+                          .fontColor($r('app.color.orca_muted'))
+                          .width('100%')
+                          .padding(OrcaSpacing.MD)
+                      } else {
+                        Scroll() {
+                          Column({ space: OrcaSpacing.XS }) {
+                            ForEach(this.previewEntries, (line: string, idx: number) => {
+                              Text(line)
+                                .fontSize(11)
+                                .lineHeight(16)
+                                .fontFamily(OrcaTypography.MONO_FAMILY)
+                                .fontColor($r('app.color.orca_foreground'))
+                                .width('100%')
+                                .wordBreak(WordBreak.BREAK_ALL)
+                            }, (line: string, idx: number) => `${idx}:${line.slice(0, 24)}`)
+                          }
+                          .width('100%')
+                          .alignItems(HorizontalAlign.Start)
+                          .padding(OrcaSpacing.MD)
+                        }
+                        .width('100%')
+                        .constraintSize({ maxHeight: 280 })
+                        .edgeEffect(EdgeEffect.Spring)
+                      }
+                    }
+                    .width('100%')
+                    .backgroundColor($r('app.color.orca_composer_control'))
+                    .borderRadius(OrcaRadius.CONTROL)
+                    .border({ width: 0.5, color: $r('app.color.orca_separator') })
+                  }
+                  .width('100%')
+                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                }
               }
             }
             .width('100%')
@@ -649,38 +934,6 @@ export struct DiagnosticsSettings {
               }
             }
             .width('100%')
-
-            if (this.store.kits) {
-              Row({ space: 10 }) {
-                Column() {
-                  OrcaPrimaryButton({
-                    label: t('settings.harmony.diagnostics.shareReport'),
-                    leadingSymbol: $r('sys.symbol.share'),
-                    buttonHeight: OrcaTouch.ICON_BUTTON,
-                    onTap: () => {
-                      void this.shareDiagnostics();
-                    }
-                  })
-                }
-                .layoutWeight(1)
-
-                Column() {
-                  OrcaSecondaryButton({
-                    label: this.exporting
-                      ? t('settings.harmony.diagnostics.exporting')
-                      : t('settings.harmony.diagnostics.exportPdf'),
-                    leadingSymbol: $r('sys.symbol.doc_text'),
-                    buttonHeight: OrcaTouch.ICON_BUTTON,
-                    isEnabled: !this.exporting,
-                    onTap: () => {
-                      void this.exportDiagnosticsPdf();
-                    }
-                  })
-                }
-                .layoutWeight(1)
-              }
-              .width('100%')
-            }
           }
           .width('100%')
           .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })

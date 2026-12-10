@@ -3,12 +3,15 @@ import { appLog } from '../platform/diagnostic-log-service';
 import {
   directProbeTimeoutMsForEndpoint,
   DirectReturnProbe,
+  isTailscaleEndpoint,
   ProbeRpcClient,
   vpnCandidates
 } from '../mobile/orca-mobile';
 import { HostStore, PairedHost } from '../persistence/host-store';
 import { readResult, readStatus } from '../protocol/reply-readers';
 import { PairingOffer } from '../security/pairing-codec';
+import { embeddedTailscaleService } from '../tailscale/embedded-tailscale-service';
+import { TailscalePeer } from '../tailscale/tailscale-types';
 import { DirectTransport } from '../transport/direct-transport';
 import { LogicalRpcTransport } from '../transport/logical-transport';
 import { networkMonitor } from '../transport/network-monitor';
@@ -17,6 +20,70 @@ import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../transport/tail
 import { classifyDirectPath, ConnectionPath } from '../transport/transport-types';
 
 export const TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS = 12000;
+const TAILSCALE_DISCOVERY_COOLDOWN_MS = 60000;
+const TAILSCALE_DISCOVERY_PROBE_TIMEOUT_MS = 6000;
+const MAX_TAILSCALE_PEER_PROBES = 5;
+
+function extractSchemeAndPort(endpoint: string): [string, number] {
+  const trimmed = endpoint.trim();
+  const schemeSep = trimmed.indexOf('://');
+  const scheme = schemeSep > 0 ? trimmed.slice(0, schemeSep).toLowerCase() : 'ws';
+  const afterScheme = schemeSep > 0 ? trimmed.slice(schemeSep + 3) : trimmed;
+  let authorityEnd = afterScheme.length;
+  for (let i = 0; i < afterScheme.length; i++) {
+    const ch = afterScheme.charAt(i);
+    if (ch === '/' || ch === '?' || ch === '#') {
+      authorityEnd = i;
+      break;
+    }
+  }
+  const authority = afterScheme.slice(0, authorityEnd);
+  let portStr = '';
+  if (authority.startsWith('[')) {
+    const closeIdx = authority.indexOf(']');
+    if (closeIdx > 0 && authority.charAt(closeIdx + 1) === ':') {
+      portStr = authority.slice(closeIdx + 2);
+    }
+  } else {
+    const colonIdx = authority.lastIndexOf(':');
+    if (colonIdx > 0) {
+      portStr = authority.slice(colonIdx + 1);
+    }
+  }
+  const parsed = Number(portStr);
+  if (portStr && !Number.isNaN(parsed) && parsed > 0 && parsed <= 65535) {
+    return [scheme === 'wss' ? 'wss' : 'ws', parsed];
+  }
+  return [scheme === 'wss' ? 'wss' : 'ws', scheme === 'wss' ? 443 : 6768];
+}
+
+function normalizeMatchName(raw: string): string {
+  return raw.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function isDesktopTailscalePeer(peer: TailscalePeer): boolean {
+  if (!peer.online) {
+    return false;
+  }
+  const os = (peer.os || '').trim().toLowerCase();
+  if (os === 'ios' || os === 'android' || os === 'harmony' || os === 'harmonyos') {
+    return false;
+  }
+  return true;
+}
+
+function pickPeerIpv4(peer: TailscalePeer): string {
+  if (!Array.isArray(peer.tailscaleIps)) {
+    return '';
+  }
+  for (let i = 0; i < peer.tailscaleIps.length; i++) {
+    const ip = (peer.tailscaleIps[i] || '').trim();
+    if (ip.startsWith('100.') && ip.includes('.') && !ip.includes(':')) {
+      return ip;
+    }
+  }
+  return '';
+}
 
 interface StatusProbeParams {
   probe: boolean;
@@ -211,6 +278,8 @@ export class HostDirectProbeService {
   private readonly deps: DirectReturnProbeDeps;
   private readonly directReturnProbes: Map<string, DirectReturnProbe> = new Map();
   private readonly directProbing: Set<string> = new Set();
+  private readonly tailscaleDiscoveryInFlight: Set<string> = new Set();
+  private readonly lastTailscaleDiscoveryAt: Map<string, number> = new Map();
 
   constructor(deps: DirectReturnProbeDeps) {
     this.deps = deps;
@@ -382,11 +451,132 @@ export class HostDirectProbeService {
     }
   }
 
+  clearHostDiscovery(hostId: string): void {
+    this.tailscaleDiscoveryInFlight.delete(hostId);
+    this.lastTailscaleDiscoveryAt.delete(hostId);
+  }
+
   stopAllProbes(clearProbingFlags: boolean = false): void {
     this.directReturnProbes.forEach((probe: DirectReturnProbe) => probe.stop());
     this.directReturnProbes.clear();
     if (clearProbingFlags) {
       this.directProbing.clear();
+      this.tailscaleDiscoveryInFlight.clear();
+      this.lastTailscaleDiscoveryAt.clear();
+    }
+  }
+
+  async discoverAndAdoptTailscalePeer(host: PairedHost): Promise<boolean> {
+    if (!this.deps.isAlive(host.id) || this.tailscaleDiscoveryInFlight.has(host.id)) {
+      return false;
+    }
+    const pref = host.connectionPreference ?? 'auto';
+    if (pref === 'direct' || pref === 'relay') {
+      return false;
+    }
+    if ((host.vpnEndpoint && host.vpnEndpoint.trim().length > 0) || isTailscaleEndpoint(host.endpoint)) {
+      return false;
+    }
+    if (!embeddedTailscaleService.isReady()) {
+      return false;
+    }
+    const now = Date.now();
+    const lastAttempt = this.lastTailscaleDiscoveryAt.get(host.id) ?? 0;
+    if (now - lastAttempt < TAILSCALE_DISCOVERY_COOLDOWN_MS) {
+      return false;
+    }
+
+    this.tailscaleDiscoveryInFlight.add(host.id);
+    this.lastTailscaleDiscoveryAt.set(host.id, now);
+    try {
+      let snapshot = embeddedTailscaleService.getSnapshot();
+      if (snapshot.peers.length === 0) {
+        snapshot = await embeddedTailscaleService.refreshStatus();
+      }
+      if (!this.deps.isAlive(host.id) || snapshot.peers.length === 0) {
+        return false;
+      }
+
+      const targetKey = normalizeMatchName(host.name);
+      const preferredIps: string[] = [];
+      const otherIps: string[] = [];
+      for (let i = 0; i < snapshot.peers.length; i++) {
+        const peer = snapshot.peers[i];
+        if (!isDesktopTailscalePeer(peer)) {
+          continue;
+        }
+        const ip = pickPeerIpv4(peer);
+        if (!ip) {
+          continue;
+        }
+        const peerHostNorm = normalizeMatchName(peer.hostName || '');
+        const peerDnsNorm = normalizeMatchName((peer.dnsName || '').split('.')[0] ?? '');
+        const nameMatches = targetKey.length > 0 && (
+          (peerHostNorm.length > 0 && (peerHostNorm.includes(targetKey) || targetKey.includes(peerHostNorm))) ||
+          (peerDnsNorm.length > 0 && (peerDnsNorm.includes(targetKey) || targetKey.includes(peerDnsNorm)))
+        );
+        if (nameMatches) {
+          preferredIps.push(ip);
+        } else {
+          otherIps.push(ip);
+        }
+      }
+
+      const orderedIps = preferredIps.concat(otherIps);
+      if (orderedIps.length === 0) {
+        appLog.info('OrcaConn', `tailscale peer discovery: no online desktop peers host=${host.id}`);
+        return false;
+      }
+
+      const schemeAndPort = extractSchemeAndPort(host.endpoint);
+      const scheme = schemeAndPort[0];
+      const port = schemeAndPort[1];
+      const baseOffer = await this.deps.hosts.offerForHost(host);
+      const maxChecks = Math.min(MAX_TAILSCALE_PEER_PROBES, orderedIps.length);
+
+      for (let i = 0; i < maxChecks; i++) {
+        if (!this.deps.isAlive(host.id)) {
+          return false;
+        }
+        const candidate = `${scheme}://${orderedIps[i]}:${port}`;
+        let resolved: TailscaleResolvedEndpoint | null = null;
+        try {
+          resolved = await getTailscaleBridge().resolveDialEndpoint(candidate);
+        } catch {
+          continue;
+        }
+        if (!resolved || !resolved.dialUrl) {
+          resolved?.release?.();
+          continue;
+        }
+        const probe = new DirectTransport();
+        probe.setReleaseHook(resolved.release ?? null);
+        try {
+          await probe.connect({
+            endpoint: resolved.dialUrl,
+            deviceToken: baseOffer.deviceToken,
+            publicKeyB64: baseOffer.publicKeyB64,
+            hostName: baseOffer.hostName,
+            pathHint: 'tailscale'
+          }, TAILSCALE_DISCOVERY_PROBE_TIMEOUT_MS);
+          const probeParams: StatusProbeParams = { probe: true };
+          readStatus(await probe.request('status.get', probeParams));
+          await this.deps.hosts.setVpnEndpoint(host.id, candidate);
+          this.deps.onHostsChanged();
+          appLog.info('OrcaConn', `discovered & saved Tailscale endpoint host=${host.id} ep=${candidate}`);
+          return true;
+        } catch {
+          // Not the matching host or port unreachable; try next peer
+        } finally {
+          probe.close();
+        }
+      }
+      return false;
+    } catch (err) {
+      appLog.warn('OrcaConn', `tailscale peer discovery failed host=${host.id} err=${(err as Error).message}`);
+      return false;
+    } finally {
+      this.tailscaleDiscoveryInFlight.delete(host.id);
     }
   }
 
@@ -396,6 +586,12 @@ export class HostDirectProbeService {
     }
     try {
       const result = readResult(await client.request('pairing.getDirectEndpoints'));
+      const vpns = vpnCandidates(result);
+      if (vpns.length > 0 && (!host.vpnEndpoint || !vpns.includes(host.vpnEndpoint))) {
+        await this.deps.hosts.setVpnEndpoint(host.id, vpns[0]);
+        this.deps.onHostsChanged();
+        appLog.info('OrcaConn', `synced Tailscale/VPN endpoint from host=${host.id} ep=${vpns[0]}`);
+      }
       const rawEndpoints = result['endpoints'];
       if (!Array.isArray(rawEndpoints)) {
         return;

@@ -26,10 +26,17 @@ const WATCHER_NAME = 'podpilot_fault_watcher';
 
 export type LogLevel = 'D' | 'I' | 'W' | 'E';
 
+export type DiagnosticLogFilter = 'all' | 'warn' | 'fault';
+
 export interface DiagnosticLogStats {
   logLineCount: number;
   faultCount: number;
   approxBytes: number;
+}
+
+export interface DiagnosticFeedbackContext {
+  category?: string;
+  note?: string;
 }
 
 export interface DiagnosticExportResult {
@@ -210,12 +217,22 @@ export class DiagnosticLogService {
   private context: common.UIAbilityContext | null = null;
   private logDirPath: string = '';
   private initialized: boolean = false;
+  private enabled: boolean = true;
   private errorObserverId: number = -1;
+  private rejectionObserverRegistered: boolean = false;
   private watcherRegistered: boolean = false;
   private ringLines: string[] = [];
   private pendingFileLines: string[] = [];
   private faults: FaultEntry[] = [];
   private flushTimer: number = -1;
+  private readonly rejectionHandler = (reason: Error): void => {
+    const rawMsg = reason instanceof Error
+      ? `${reason.name}: ${reason.message}${reason.stack ? ` | ${reason.stack}` : ''}`
+      : String(reason);
+    const clean = redactConnectionLogText(truncateText(rawMsg || 'UnhandledRejection', 1200));
+    this.emitHilog('E', 'OrcaFault', `UnhandledRejection: ${clean}`);
+    this.recordFault('UnhandledRejection', 'Promise', clean);
+  };
 
   init(context: common.UIAbilityContext): void {
     this.context = context;
@@ -228,6 +245,21 @@ export class DiagnosticLogService {
       this.registerErrorManager();
       this.registerAppEventWatcher();
     }
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) {
+      if (this.flushTimer !== -1) {
+        clearTimeout(this.flushTimer);
+        this.flushTimer = -1;
+      }
+      this.pendingFileLines = [];
+    }
+  }
+
+  isEnabled(): boolean {
+    return this.enabled;
   }
 
   dispose(): void {
@@ -244,6 +276,14 @@ export class DiagnosticLogService {
       }
       this.errorObserverId = -1;
     }
+    if (this.rejectionObserverRegistered) {
+      try {
+        errorManager.off('unhandledRejection', this.rejectionHandler);
+      } catch {
+        // Ignore unregister failure
+      }
+      this.rejectionObserverRegistered = false;
+    }
     if (this.watcherRegistered) {
       try {
         hiAppEvent.removeWatcher({ name: WATCHER_NAME });
@@ -259,6 +299,9 @@ export class DiagnosticLogService {
     const cleanMsg = redactConnectionLogText(message).replace(/\r?\n/g, ' \\n ');
     this.emitHilog(level, cleanTag, cleanMsg);
 
+    if (!this.enabled) {
+      return;
+    }
     const line = `${formatTimestamp(Date.now())} [${level}] [${cleanTag}] ${cleanMsg}`;
     this.pushRingLine(line);
     this.pendingFileLines.push(line);
@@ -306,17 +349,88 @@ export class DiagnosticLogService {
     };
   }
 
-  buildDiagnosticBundle(runtimeAndHostReport: string): string {
+  getRecentEntries(filter: DiagnosticLogFilter = 'all', limit: number = 60): string[] {
+    this.flushPendingSync();
+    const maxItems = Math.max(1, limit);
+    if (filter === 'fault') {
+      const faultLines: string[] = [];
+      for (let i = 0; i < this.faults.length; i++) {
+        const f = this.faults[i];
+        faultLines.push(`${f.ts} [${f.kind}] ${f.name}${f.detail ? ` — ${f.detail}` : ''}`);
+      }
+      return faultLines.slice(Math.max(0, faultLines.length - maxItems)).reverse();
+    }
+    const matched: string[] = [];
+    for (let i = 0; i < this.ringLines.length; i++) {
+      const line = this.ringLines[i];
+      if (filter === 'warn' && !line.includes(' [W] ') && !line.includes(' [E] ')) {
+        continue;
+      }
+      matched.push(line);
+    }
+    return matched.slice(Math.max(0, matched.length - maxItems)).reverse();
+  }
+
+  buildCompactSummary(runtimeAndHostReport: string, feedback?: DiagnosticFeedbackContext): string {
+    this.flushPendingSync();
+    const lines: string[] = [
+      `PodPilot ${APP_VERSION} (${APP_VERSION_CODE}) [${BUILD_MODE_NAME}]`,
+      `Device: ${deviceInfo.brand} ${deviceInfo.marketName} (${deviceInfo.productModel})`,
+      `OS: ${deviceInfo.osFullName} | SDK API: ${deviceInfo.sdkApiVersion}`
+    ];
+    const category = (feedback?.category || '').trim();
+    const note = (feedback?.note || '').trim();
+    if (category.length > 0 || note.length > 0) {
+      lines.push('');
+      lines.push('Feedback:');
+      if (category.length > 0) {
+        lines.push(`- Category: ${category}`);
+      }
+      if (note.length > 0) {
+        lines.push(`- Note: ${truncateText(note.replace(/\r?\n/g, ' '), 280)}`);
+      }
+    }
+    if (runtimeAndHostReport.trim().length > 0) {
+      lines.push('');
+      lines.push(redactConnectionLogText(truncateText(runtimeAndHostReport.trim(), 700)));
+    }
+    lines.push('');
+    lines.push(`Faults: ${this.faults.length} | Buffered Logs: ${this.ringLines.length}`);
+    const recentWarn = this.getRecentEntries('warn', 3);
+    if (recentWarn.length > 0) {
+      lines.push('Recent Warnings/Errors:');
+      for (let i = 0; i < recentWarn.length; i++) {
+        lines.push(`  ${truncateText(recentWarn[i], 160)}`);
+      }
+    }
+    return truncateText(redactConnectionLogText(lines.join('\n')), 1500);
+  }
+
+  buildDiagnosticBundle(runtimeAndHostReport: string, feedback?: DiagnosticFeedbackContext): string {
     this.flushPendingSync();
     const header: string[] = [
       '=== PodPilot Diagnostic Log Bundle ===',
       `Generated At: ${formatTimestamp(Date.now())}`,
+      `Logging Enabled: ${this.enabled ? 'yes' : 'no (opt-out)'}`,
       `App: ${APP_BUNDLE_NAME} ${APP_VERSION} (${APP_VERSION_CODE}) [${BUILD_MODE_NAME}]`,
       `Protocol: v${MOBILE_PROTOCOL} | Harmony API: ${HARMONY_API_VERSION} | Baseline: ${ORCA_BASELINE}`,
       `Device: ${deviceInfo.brand} ${deviceInfo.marketName} (${deviceInfo.productModel})`,
       `OS: ${deviceInfo.osFullName} | SDK API: ${deviceInfo.sdkApiVersion}`,
       ''
     ];
+
+    const category = (feedback?.category || '').trim();
+    const note = (feedback?.note || '').trim();
+    if (category.length > 0 || note.length > 0) {
+      header.push('--- User Feedback ---');
+      if (category.length > 0) {
+        header.push(`Category: ${category}`);
+      }
+      if (note.length > 0) {
+        header.push(`Description: ${note}`);
+      }
+      header.push('');
+    }
 
     if (runtimeAndHostReport.trim().length > 0) {
       header.push('--- Runtime & Paired Hosts ---');
@@ -349,7 +463,10 @@ export class DiagnosticLogService {
     return redactConnectionLogText(header.join('\n'));
   }
 
-  async exportLogFile(runtimeAndHostReport: string): Promise<DiagnosticExportResult> {
+  async exportLogFile(
+    runtimeAndHostReport: string,
+    feedback?: DiagnosticFeedbackContext
+  ): Promise<DiagnosticExportResult> {
     if (!this.context) {
       return {
         ok: false,
@@ -359,7 +476,8 @@ export class DiagnosticLogService {
       };
     }
     try {
-      const content = this.buildDiagnosticBundle(runtimeAndHostReport);
+      this.cleanupCachedExports();
+      const content = this.buildDiagnosticBundle(runtimeAndHostReport, feedback);
       const fileName = `podpilot-diagnostics-${formatFileTimestamp(Date.now())}.log`;
       const outPath = `${this.context.cacheDir}/${fileName}`;
       const ok = writeTextFileSync(outPath, content);
@@ -396,6 +514,7 @@ export class DiagnosticLogService {
     this.ringLines = [];
     this.pendingFileLines = [];
     this.faults = [];
+    this.cleanupCachedExports();
     const paths = [this.currentLogPath(), this.prevLogPath(), this.faultLogPath()];
     for (let i = 0; i < paths.length; i++) {
       try {
@@ -405,6 +524,31 @@ export class DiagnosticLogService {
       } catch {
         // Ignore cleanup failure
       }
+    }
+  }
+
+  private cleanupCachedExports(): void {
+    if (!this.context) {
+      return;
+    }
+    const cacheDir = this.context.cacheDir;
+    if (!cacheDir) {
+      return;
+    }
+    try {
+      const entries = fileIo.listFileSync(cacheDir);
+      for (let i = 0; i < entries.length; i++) {
+        const name = entries[i];
+        if (name.startsWith('podpilot-diagnostics-') && name.endsWith('.log')) {
+          try {
+            fileIo.unlinkSync(`${cacheDir}/${name}`);
+          } catch {
+            // Ignore unlink error
+          }
+        }
+      }
+    } catch {
+      // Ignore cache listing error
     }
   }
 
@@ -522,50 +666,77 @@ export class DiagnosticLogService {
       const msg = err instanceof Error ? err.message : String(err);
       this.emitHilog('W', 'OrcaDiag', `errorManager registration skipped: ${msg}`);
     }
+    if (!this.rejectionObserverRegistered) {
+      try {
+        errorManager.on('unhandledRejection', this.rejectionHandler);
+        this.rejectionObserverRegistered = true;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        this.emitHilog('W', 'OrcaDiag', `unhandledRejection registration skipped: ${msg}`);
+      }
+    }
   }
 
   private registerAppEventWatcher(): void {
     if (this.watcherRegistered) {
       return;
     }
-    try {
-      hiAppEvent.addWatcher({
-        name: WATCHER_NAME,
-        appEventFilters: [
-          {
-            domain: hiAppEvent.domain.OS,
-            names: [hiAppEvent.event.APP_CRASH, hiAppEvent.event.APP_FREEZE]
-          }
-        ],
-        onReceive: (_domain: string, appEventGroups: Array<hiAppEvent.AppEventGroup>): void => {
-          for (let g = 0; g < appEventGroups.length; g++) {
-            const group = appEventGroups[g];
-            for (let i = 0; i < group.appEventInfos.length; i++) {
-              const info = group.appEventInfos[i];
-              const params = info.params as Record<string, Object>;
-              const crashType = safeParamString(params, 'crash_type');
-              const exception = safeParamString(params, 'exception');
-              const externalLog = safeParamString(params, 'external_log');
-              const rawSummary = [crashType, exception, externalLog]
-                .filter((part: string) => part.length > 0)
-                .join(' | ');
-              const cleanDetail = redactConnectionLogText(
-                truncateText(rawSummary || `event=${info.name}`, 1200)
-              );
-              this.emitHilog('E', 'OrcaFault', `${group.name}: ${cleanDetail}`);
-              this.recordFault(group.name || info.name, crashType || info.name, cleanDetail);
-            }
-          }
+    const onReceiveEvents = (_domain: string, appEventGroups: Array<hiAppEvent.AppEventGroup>): void => {
+      for (let g = 0; g < appEventGroups.length; g++) {
+        const group = appEventGroups[g];
+        for (let i = 0; i < group.appEventInfos.length; i++) {
+          const info = group.appEventInfos[i];
+          const params = info.params as Record<string, Object>;
+          const crashType = safeParamString(params, 'crash_type');
+          const exception = safeParamString(params, 'exception');
+          const externalLog = safeParamString(params, 'external_log');
+          const rawSummary = [crashType, exception, externalLog]
+            .filter((part: string) => part.length > 0)
+            .join(' | ');
+          const cleanDetail = redactConnectionLogText(
+            truncateText(rawSummary || `event=${info.name}`, 1200)
+          );
+          this.emitHilog('E', 'OrcaFault', `${group.name}: ${cleanDetail}`);
+          this.recordFault(group.name || info.name, crashType || info.name, cleanDetail);
         }
-      });
-      this.watcherRegistered = true;
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      this.emitHilog('W', 'OrcaDiag', `hiAppEvent watcher skipped: ${msg}`);
+      }
+    };
+    const eventSets: string[][] = [
+      [
+        hiAppEvent.event.APP_CRASH,
+        hiAppEvent.event.APP_FREEZE,
+        hiAppEvent.event.MAIN_THREAD_JANK,
+        hiAppEvent.event.APP_KILLED
+      ],
+      [hiAppEvent.event.APP_CRASH, hiAppEvent.event.APP_FREEZE]
+    ];
+    for (let idx = 0; idx < eventSets.length; idx++) {
+      try {
+        hiAppEvent.addWatcher({
+          name: WATCHER_NAME,
+          appEventFilters: [
+            {
+              domain: hiAppEvent.domain.OS,
+              names: eventSets[idx]
+            }
+          ],
+          onReceive: onReceiveEvents
+        });
+        this.watcherRegistered = true;
+        return;
+      } catch (err) {
+        if (idx === eventSets.length - 1) {
+          const msg = err instanceof Error ? err.message : String(err);
+          this.emitHilog('W', 'OrcaDiag', `hiAppEvent watcher skipped: ${msg}`);
+        }
+      }
     }
   }
 
   private recordFault(kind: string, name: string, detail: string): void {
+    if (!this.enabled) {
+      return;
+    }
     const entry: FaultEntry = {
       ts: formatTimestamp(Date.now()),
       kind: redactConnectionLogText(kind),

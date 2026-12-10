@@ -1,7 +1,7 @@
 import { preferences } from '@kit.ArkData';
 import { common, Want } from '@kit.AbilityKit';
 import { connection } from '@kit.NetworkKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import tsnetNapi from 'libtsnet_napi.so';
 import { t } from '../i18n/harmony-i18n';
 import {
@@ -488,8 +488,11 @@ export class EmbeddedTailscaleService {
           localAddr: resp.localAddr
         };
       }
+      appLog.warn('OrcaTailscale', `openTunnel failed target=${targetHostPort} err=${resp.error ?? 'unknown'}`);
       return null;
-    } catch {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      appLog.warn('OrcaTailscale', `openTunnel threw target=${targetHostPort} err=${message}`);
       return null;
     }
   }
@@ -539,7 +542,7 @@ export class EmbeddedTailscaleService {
             }
           }
         }
-        hilog.info(0x0001, 'OrcaTsnetNapi', 'system httpProxy=%{public}s', httpProxy);
+        appLog.info('OrcaTsnetNapi', `system httpProxy=${httpProxy}`);
         return {
           httpProxy,
           noProxy: exclusions.join(',')
@@ -634,6 +637,7 @@ export class EmbeddedTailscaleService {
   }
 
   private applyError(message: string): void {
+    appLog.error('OrcaTailscale', `tailscale error=${message}`);
     const next: TailscaleStateSnapshot = {
       state: 'error',
       backendState: this.snapshot.backendState,
@@ -662,6 +666,11 @@ export class EmbeddedTailscaleService {
     });
 
     if (prevStatus !== next.state) {
+      const onlinePeers = next.peers.filter((peer: TailscalePeer) => peer.online).length;
+      appLog.info(
+        'OrcaTailscale',
+        `state ${prevStatus} -> ${next.state} backend=${next.backendState || 'unknown'} peers=${onlinePeers}/${next.peers.length} hasIp=${String(Boolean(next.selfIp))}`
+      );
       this.statusListeners.forEach((listener: (status: TailscaleStatus) => void) => {
         try {
           listener(next.state);
