@@ -13,14 +13,14 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
-  <a href="https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw"><img src="https://img.shields.io/badge/App%20Test-v0.1.2%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.2 已开放" /></a>
+  <a href="https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw"><img src="https://img.shields.io/badge/App%20Test-v0.1.3%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.3 已开放" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
 </p>
 
 ## 当前分发状态
 
-- **App Test（华为「应用尝鲜」/ 邀请测试）**：**已通过审核并开放测试（v0.1.2）**，邀请链接：[`https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw`](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw)。
+- **App Test（华为「应用尝鲜」/ 邀请测试）**：**已通过审核并开放测试（v0.1.3）**，邀请链接：[`https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw`](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw)。
 - **其他安装路径**：也可以在 GitHub Releases 下载 `.hap` 自行重签名安装，或使用 DevEco Studio 从源码编译安装。
 
 ---
@@ -80,7 +80,7 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 ### 方式一：华为「应用尝鲜」/ AGC 邀请测试（推荐，已开放）
 
-> **状态**：**v0.1.2 已通过审核并开放测试**  
+> **状态**：**v0.1.3 已通过审核并开放测试**  
 > **邀请测试链接**：[`https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw`](https://appgallery.huawei.com/link/invite-test-wap?taskId=9a6a04d3ae3156b5df430cf6c8de91a8&invitationCode=5RxrS11OTmw)
 
 1. 在鸿蒙手机 / 平板 **自带系统浏览器** 中打开上方邀请测试链接。
