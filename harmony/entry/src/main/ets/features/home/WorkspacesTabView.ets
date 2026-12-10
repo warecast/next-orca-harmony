@@ -52,6 +52,86 @@ interface WorkspaceNavEntry {
 }
 
 @ComponentV2
+struct WorkspacesRecentSectionHeader {
+  @Param store: AppStore = new AppStore();
+  @Param fallbackBreakpoint: BreakpointType = 'sm';
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.fallbackBreakpoint;
+  }
+
+  build() {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: this.store.catalogStore.workspacesFilterState.searchQuery.trim().length > 0
+            ? t('home.workspaces.searchResults')
+            : t('home.workspaces.recentWorkspaces'),
+          countText: String(this.store.catalogStore.recentWorkspaces.length)
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+}
+
+@ComponentV2
+struct WorkspacesDeviceSectionHeader {
+  @Param store: AppStore = new AppStore();
+  @Param hostId: string = '';
+  @Param fallbackHostName: string = '';
+  @Param fallbackBreakpoint: BreakpointType = 'sm';
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.fallbackBreakpoint;
+  }
+
+  @Computed
+  get isConnected(): boolean {
+    return this.store.catalogStore.connectedIds.includes(this.hostId);
+  }
+
+  @Computed
+  get resolvedHostName(): string {
+    const host = this.store.catalogStore.hosts.find((h: PairedHost) => h.id === this.hostId);
+    if (host) {
+      return this.store.displayHostName(host.id, host.name);
+    }
+    return this.store.displayHostName(this.hostId, this.fallbackHostName);
+  }
+
+  @Computed
+  get cardCount(): number {
+    const group = this.store.catalogStore.workspaceGroups.find((g: WorkspaceHostGroup) => g.hostId === this.hostId);
+    return group ? group.flatCards.length : 0;
+  }
+
+  build() {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: `${this.resolvedHostName} · ${this.cardCount}`,
+          countText: this.isConnected
+            ? t('home.harmony.online')
+            : t('home.harmony.offline')
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+}
+
+@ComponentV2
 struct WorkspaceCardItemView {
   @Param store: AppStore = new AppStore();
   @Param hostId: string = '';
@@ -284,7 +364,7 @@ struct WorkspaceCardItemView {
               .backgroundColor($r('app.color.orca_accent'))
             }
 
-            if (this.showDeviceBadge && this.store.hosts.length > 1) {
+            if (this.showDeviceBadge && this.store.catalogStore.hosts.length > 1) {
               Row({ space: OrcaSpacing.XS }) {
                 Image($r('app.media.orca_laptop'))
                   .width(11)
@@ -481,13 +561,13 @@ export struct WorkspacesTabView {
 
   @Computed
   get useFlatRecentList(): boolean {
-    const filterState = this.store.workspacesFilterState;
+    const filterState = this.store.catalogStore.workspacesFilterState;
     return filterState.groupBy === 'recent' || filterState.searchQuery.trim().length > 0;
   }
 
   @Computed
   get visibleGroups(): WorkspaceHostGroup[] {
-    const groups = this.store.workspaceGroups;
+    const groups = this.store.catalogStore.workspaceGroups;
     if (groups.length <= 1) {
       return groups;
     }
@@ -498,9 +578,9 @@ export struct WorkspacesTabView {
   @Computed
   get hasAnyCards(): boolean {
     if (this.useFlatRecentList) {
-      return this.store.recentWorkspaces.length > 0;
+      return this.store.catalogStore.recentWorkspaces.length > 0;
     }
-    for (const grp of this.store.workspaceGroups) {
+    for (const grp of this.store.catalogStore.workspaceGroups) {
       if (grp.flatCards.length > 0) {
         return true;
       }
@@ -510,7 +590,7 @@ export struct WorkspacesTabView {
 
   @Computed
   get hasActiveFilters(): boolean {
-    const filterState = this.store.workspacesFilterState;
+    const filterState = this.store.catalogStore.workspacesFilterState;
     return filterState.onlyActive ||
       filterState.hideFolders ||
       filterState.searchQuery.trim().length > 0;
@@ -520,7 +600,7 @@ export struct WorkspacesTabView {
   get flatNavEntries(): WorkspaceNavEntry[] {
     const entries: WorkspaceNavEntry[] = [];
     if (this.useFlatRecentList) {
-      for (const item of this.store.recentWorkspaces) {
+      for (const item of this.store.catalogStore.recentWorkspaces) {
         entries.push({ hostId: item.hostId, workspaceId: item.card.id });
       }
     } else {
@@ -605,12 +685,12 @@ export struct WorkspacesTabView {
   }
 
   private prepareWorkspaceContext(hostId: string, workspaceId: string): boolean {
-    const host = this.store.hosts.find((h: PairedHost) => h.id === hostId);
+    const host = this.store.catalogStore.hosts.find((h: PairedHost) => h.id === hostId);
     if (!host) {
       return false;
     }
     this.store.currentHost = host;
-    this.store.workspaces = this.store.hostCatalogs.get(host.id) ?? [];
+    this.store.workspaces = this.store.catalogStore.hostCatalogs.get(host.id) ?? [];
     this.store.selectedWorkspace = workspaceId;
     return true;
   }
@@ -670,7 +750,9 @@ export struct WorkspacesTabView {
   build() {
     Column() {
       OfflineBanner({
-        visible: !this.store.demoModeEnabled && this.store.hosts.length > 0 && this.store.connectedIds.length === 0,
+        visible: !this.store.demoModeEnabled &&
+          this.store.catalogStore.hosts.length > 0 &&
+          this.store.catalogStore.connectedIds.length === 0,
         message: t('home.workspaces.cachedOffline'),
         retryLabel: t('home.harmony.retry'),
         onRetry: () => void this.handleRefresh()
@@ -685,10 +767,10 @@ export struct WorkspacesTabView {
               : t('home.workspaces.noWorkspacesTitle'),
             subtitle: this.hasActiveFilters
               ? t('home.workspaces.noMatchingSubtitle')
-              : (this.store.hosts.length === 0
+              : (this.store.catalogStore.hosts.length === 0
                 ? t('home.workspaces.pairFirstSubtitle')
                 : t('home.workspaces.createFirstSubtitle')),
-            actionLabel: this.store.hosts.length > 0
+            actionLabel: this.store.catalogStore.hosts.length > 0
               ? t('home.workspaces.newWorkspace')
               : '',
             secondaryLabel: this.hasActiveFilters
@@ -723,8 +805,8 @@ export struct WorkspacesTabView {
               }) {
                 ListItem() {
                   Column() {
-                    OrcaGroupedCard() {
-                      Repeat(this.store.recentWorkspaces)
+                    Column() {
+                      Repeat(this.store.catalogStore.recentWorkspaces)
                         .each((entryItem: RepeatItem<WorkspaceCardItem>) => {
                           Column() {
                             if (entryItem.index > 0) {
@@ -758,6 +840,11 @@ export struct WorkspacesTabView {
                         })
                         .key((entry: WorkspaceCardItem) => `ws-recent:${entry.hostId}:${entry.card.id}`)
                     }
+                    .width('100%')
+                    .backgroundColor($r('app.color.orca_card'))
+                    .borderRadius(OrcaRadius.CARD)
+                    .border({ width: 0.5, color: $r('app.color.orca_border') })
+                    .clip(true)
                   }
                   .width('100%')
                   .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
@@ -768,7 +855,7 @@ export struct WorkspacesTabView {
               Repeat(this.visibleGroups)
                 .each((groupItem: RepeatItem<WorkspaceHostGroup>) => {
                   ListItemGroup({
-                    header: this.deviceSectionHeader(groupItem.item)
+                    header: this.deviceSectionHeader(groupItem.item.hostId, groupItem.item.hostName)
                   }) {
                     ListItem() {
                       Column() {
@@ -781,7 +868,7 @@ export struct WorkspacesTabView {
                               .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
                           }
                         } else {
-                          OrcaGroupedCard() {
+                          Column() {
                             Repeat(groupItem.item.flatCards)
                               .each((cardItem: RepeatItem<ComputerCard>) => {
                                 Column() {
@@ -816,6 +903,11 @@ export struct WorkspacesTabView {
                               })
                               .key((card: ComputerCard) => `ws-card:${groupItem.item.hostId}:${card.id}`)
                           }
+                          .width('100%')
+                          .backgroundColor($r('app.color.orca_card'))
+                          .borderRadius(OrcaRadius.CARD)
+                          .border({ width: 0.5, color: $r('app.color.orca_border') })
+                          .clip(true)
                         }
                       }
                       .width('100%')
@@ -824,7 +916,7 @@ export struct WorkspacesTabView {
                     .width('100%')
                   }
                 })
-                .key((group: WorkspaceHostGroup) => `ws-group:${group.hostId}`)
+                .key((group: WorkspaceHostGroup) => `ws-group:${group.hostId}:${group.connected ? 1 : 0}`)
             }
           }
           .cachedCount(6)
@@ -857,37 +949,19 @@ export struct WorkspacesTabView {
 
   @Builder
   recentSectionHeader() {
-    Column() {
-      Column() {
-        SectionHeaderView({
-          title: this.store.workspacesFilterState.searchQuery.trim().length > 0
-            ? t('home.workspaces.searchResults')
-            : t('home.workspaces.recentWorkspaces'),
-          countText: String(this.store.recentWorkspaces.length)
-        })
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
+    WorkspacesRecentSectionHeader({
+      store: this.store,
+      fallbackBreakpoint: this.breakpoint
+    })
   }
 
   @Builder
-  deviceSectionHeader(group: WorkspaceHostGroup) {
-    Column() {
-      Column() {
-        SectionHeaderView({
-          title: `${group.hostName} · ${group.flatCards.length}`,
-          countText: group.connected
-            ? t('home.harmony.online')
-            : t('home.harmony.offline')
-        })
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
+  deviceSectionHeader(hostId: string, hostName: string) {
+    WorkspacesDeviceSectionHeader({
+      store: this.store,
+      hostId: hostId,
+      fallbackHostName: hostName,
+      fallbackBreakpoint: this.breakpoint
+    })
   }
 }

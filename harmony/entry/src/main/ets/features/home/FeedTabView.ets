@@ -22,6 +22,49 @@ import {
 import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID } from './FeedActionCard';
 
+function feedSectionTitle(section: string): string {
+  if (section === 'needs-you') {
+    return t('home.feed.needsYourAction');
+  }
+  if (section === 'running') {
+    return t('home.feed.running');
+  }
+  return t('home.feed.completedUnread');
+}
+
+@ComponentV2
+struct FeedSectionHeader {
+  @Param store: AppStore = new AppStore();
+  @Param section: string = 'needs-you';
+  @Param fallbackBreakpoint: BreakpointType = 'sm';
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.fallbackBreakpoint;
+  }
+
+  @Computed
+  get itemCount(): number {
+    return this.store.feedItems.filter((item: FeedItemModel) => item.category === this.section).length;
+  }
+
+  build() {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: feedSectionTitle(this.section),
+          countText: String(this.itemCount)
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+}
+
 @ComponentV2
 export struct FeedTabView {
   @Param store: AppStore = new AppStore();
@@ -206,16 +249,6 @@ export struct FeedTabView {
     .width('100%')
   }
 
-  private sectionTitle(section: string): string {
-    if (section === 'needs-you') {
-      return t('home.feed.needsYourAction');
-    }
-    if (section === 'running') {
-      return t('home.feed.running');
-    }
-    return t('home.feed.completedUnread');
-  }
-
   private sectionItems(section: string): FeedItemModel[] {
     if (section === 'needs-you') {
       return this.needsYouItems;
@@ -228,18 +261,11 @@ export struct FeedTabView {
 
   @Builder
   private feedSectionHeader(section: string) {
-    Column() {
-      Column() {
-        SectionHeaderView({
-          title: this.sectionTitle(section),
-          countText: String(this.sectionItems(section).length)
-        })
-      }
-      .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-    }
-    .width('100%')
-    .alignItems(HorizontalAlign.Center)
+    FeedSectionHeader({
+      store: this.store,
+      section: section,
+      fallbackBreakpoint: this.breakpoint
+    })
   }
 
   @Builder
