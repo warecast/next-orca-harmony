@@ -48,6 +48,14 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 |                  **分屏 AI 会话详情**                   |                  **多端连接与演示脱敏**                   |
 | ![分屏 AI 会话详情](./docs/assets/podpilot-session.jpg) | ![多端连接与演示脱敏](./docs/assets/podpilot-devices.jpg) |
 
+<div align="center">
+
+**系统实况窗（Live View）**
+
+![系统实况窗](./docs/assets/podpilot-liveview.jpg)
+
+</div>
+
 ---
 
 ## 使用说明与已知限制
