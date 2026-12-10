@@ -43,6 +43,60 @@ export interface FeedActionHooks {
   syncActiveBotAvatar(hostId: string, botId: string, version: string, uri: string): void;
 }
 
+function isStaleOfflineStateWord(stateWord: string | undefined): boolean {
+  if (!stateWord) {
+    return false;
+  }
+  const trimmed = stateWord.trim();
+  return trimmed === 'Offline' || trimmed === t('bots.harmony.row.offline');
+}
+
+function cloneHomeRowWithOffline(row: HomeRow, offline: boolean): HomeRow {
+  const nextStateWord = !offline && isStaleOfflineStateWord(row.stateWord)
+    ? ''
+    : row.stateWord;
+  return {
+    key: row.key,
+    title: row.title,
+    detail: row.detail,
+    workspace: row.workspace,
+    pane: row.pane,
+    age: row.age,
+    state: row.state,
+    botId: row.botId,
+    botSession: row.botSession,
+    uploadBotId: row.uploadBotId,
+    avatarVersion: row.avatarVersion,
+    avatarUri: row.avatarUri,
+    mascot: row.mascot,
+    avatarColor: row.avatarColor,
+    avatarText: row.avatarText,
+    paused: row.paused,
+    botAgent: row.botAgent,
+    needsYou: row.needsYou,
+    groupTitle: row.groupTitle,
+    group: row.group,
+    place: row.place,
+    hostId: row.hostId,
+    unread: row.unread,
+    agentType: row.agentType,
+    stateWord: nextStateWord,
+    forked: row.forked,
+    clearable: row.clearable,
+    parentId: row.parentId,
+    depth: row.depth,
+    workerCount: row.workerCount,
+    workers: row.workers,
+    desktopName: row.desktopName,
+    executionHost: row.executionHost,
+    asking: row.asking,
+    dot: row.dot,
+    stale: row.stale,
+    offline: offline,
+    activityAt: row.activityAt
+  };
+}
+
 @ObservedV2
 export class FeedStore {
   @Trace feedBots: HomeRow[] = [];
@@ -188,10 +242,14 @@ export class FeedStore {
       const hostConnected = this.catalogStore.connectedIds.includes(host.id);
       const rows = this.catalogStore.hostBotsByHost.get(host.id);
       if (rows && rows.length > 0) {
-        for (const row of rows) {
-          if (hostConnected && row.offline) {
-            row.offline = false;
-          }
+        let effectiveRows = rows;
+        if (hostConnected && rows.some((row: HomeRow) => row.offline === true)) {
+          effectiveRows = rows.map((row: HomeRow): HomeRow =>
+            row.offline ? cloneHomeRowWithOffline(row, false) : row
+          );
+          this.catalogStore.hostBotsByHost.set(host.id, effectiveRows);
+        }
+        for (const row of effectiveRows) {
           if (!homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)) {
             continue;
           }
@@ -977,10 +1035,11 @@ export class FeedStore {
         .filter((w: Workspace) => !w.raw['isArchived'])
         .map((w: Workspace) => w.raw);
       const client = this.service.client(hostId);
+      const isOnline = this.catalogStore.connectedIds.includes(hostId) || client.isAuthenticated();
       const rows = await loadHostBots(client, workspaces, {
         id: host.id,
         name: host.name,
-        offline: !this.catalogStore.connectedIds.includes(hostId)
+        offline: !isOnline
       }, force);
       if (!this.catalogStore.hosts.some((item: PairedHost) => item.id === hostId)) {
         return;
@@ -992,9 +1051,16 @@ export class FeedStore {
           previousAvatarByKey.set(`${prev.uploadBotId}:${prev.avatarVersion}`, prev.avatarUri);
         }
       }
+      const rowOnline = this.catalogStore.connectedIds.includes(hostId) || client.isAuthenticated();
       for (const row of rows) {
         row.hostId = hostId;
         row.desktopName = host.name;
+        if (rowOnline) {
+          row.offline = false;
+          if (isStaleOfflineStateWord(row.stateWord)) {
+            row.stateWord = '';
+          }
+        }
         if (!row.avatarUri && row.uploadBotId && row.avatarVersion) {
           const prevUri = previousAvatarByKey.get(`${row.uploadBotId}:${row.avatarVersion}`);
           if (prevUri) {

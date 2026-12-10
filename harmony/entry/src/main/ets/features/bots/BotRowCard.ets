@@ -84,12 +84,24 @@ export struct BotRowCard {
     return parts.join(' · ');
   }
 
+  private visibleStateWord(): string {
+    const word = (this.row.stateWord || '').trim();
+    if (!word) {
+      return '';
+    }
+    if (!this.row.offline && !this.dimmed &&
+      (word === 'Offline' || word === t('bots.harmony.row.offline'))) {
+      return '';
+    }
+    return word;
+  }
+
   private isIdleFallback(): boolean {
     return !this.isActiveRunning() &&
       !(this.row.detail && this.row.detail.trim().length > 0) &&
       !this.row.paused &&
       !this.row.offline &&
-      !(this.row.stateWord && this.row.stateWord.trim().length > 0);
+      this.visibleStateWord().length === 0;
   }
 
   private resolvedAgentIcon(): Resource | undefined {
@@ -112,8 +124,9 @@ export struct BotRowCard {
     if (runningPillShown) {
       return '';
     }
-    if (this.row.stateWord && this.row.stateWord.trim().length > 0) {
-      return this.row.stateWord;
+    const stateWord = this.visibleStateWord();
+    if (stateWord.length > 0) {
+      return stateWord;
     }
     return t('common.status.idle');
   }
