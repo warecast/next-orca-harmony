@@ -16,11 +16,11 @@ function formatByteSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-@Component
+@ComponentV2
 export struct AttachmentStrip {
-  @Prop attachments: PickedAttachment[] = [];
-  @Prop disabled: boolean = false;
-  onRemove: (uri: string) => void = () => {};
+  @Param attachments: PickedAttachment[] = [];
+  @Param disabled: boolean = false;
+  @Event onRemove: (uri: string) => void = () => {};
 
   build() {
     if (this.attachments.length > 0) {

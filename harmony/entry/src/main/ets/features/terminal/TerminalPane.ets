@@ -3,9 +3,10 @@ import { SessionCommandService } from '../../application/session-command-service
 import { TerminalStreamState } from '../../application/terminal-session-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
-import { BreakpointType, computeBreakpoint } from '../../navigation/Routes';
+import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
 import { systemKits } from '../../platform/system-kits-facade';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/OrcaMotion';
@@ -15,58 +16,58 @@ import { TerminalSurfaceController } from './terminal-bridge';
 import { TerminalKeyDock } from './TerminalKeyDock';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
 
-@Component
+@ComponentV2
 export struct TerminalPane {
-  client: DirectTransport | undefined = undefined;
-  commands: SessionCommandService | undefined = undefined;
-  @Prop hostId: string = '';
-  @Prop hostPlatform: string = '';
-  @Prop handle: string = '';
-  @Prop epoch: number = 0;
-  @Prop fontSize: number = 13;
-  @Prop fontFamily: string = 'system';
-  @Prop lineHeight: number = 1.0;
-  @Prop fontWeight: number = 400;
-  @Prop isDark: boolean = true;
-  @Prop terminalTheme: Record<string, Object> | undefined = undefined;
+  @Param client: DirectTransport | undefined = undefined;
+  @Param commands: SessionCommandService | undefined = undefined;
+  @Param hostId: string = '';
+  @Param hostPlatform: string = '';
+  @Param handle: string = '';
+  @Param epoch: number = 0;
+  @Param fontSize: number = 13;
+  @Param fontFamily: string = 'system';
+  @Param lineHeight: number = 1.0;
+  @Param fontWeight: number = 400;
+  @Param isDark: boolean = true;
+  @Param terminalTheme: Record<string, Object> | undefined = undefined;
 
-  @Prop splitSession: SessionTab | undefined = undefined;
-  @Prop splitLayout: string = 'auto';
+  @Param splitSession: SessionTab | undefined = undefined;
+  @Param splitLayout: string = 'auto';
 
-  @Prop smartKeys: SmartKey[] = [];
-  @Prop showSmartRail: boolean = true;
-  @Prop showKeyDock: boolean = true;
-  @Prop hiddenKeys: string[] = [];
-  @Prop customKeys: TerminalCustomKey[] = [];
-  @Prop sending: boolean = false;
-  @Prop composerId: string = 'orca-terminal-live-input';
+  @Param smartKeys: SmartKey[] = [];
+  @Param showSmartRail: boolean = true;
+  @Param showKeyDock: boolean = true;
+  @Param hiddenKeys: string[] = [];
+  @Param customKeys: TerminalCustomKey[] = [];
+  @Param sending: boolean = false;
+  @Param composerId: string = 'orca-terminal-live-input';
 
-  onMode: (mode: string) => void = () => {};
-  onFontSizeChange: (fontSize: number) => void = () => {};
-  onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
-  onSendText: (text: string, enter: boolean) => void = () => {};
-  onSendSequence: (bytes: string) => void = () => {};
-  onPressSmartKey: (key: SmartKey) => void = () => {};
-  onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
-  onRemoveCustomKey: (id: string) => void = () => {};
-  onSwapSplitSession: (tab: SessionTab) => void = () => {};
-  onCloseSplit: () => void = () => {};
-  onCopyText: (text: string) => void = () => {};
-  onOpenLink: (url: string) => void = () => {};
-  onMoreKeysToggle: (open: boolean) => void = () => {};
-  onHapticTap: () => void = () => {};
-  onError: (message: string) => void = () => {};
+  @Event onMode: (mode: string) => void = () => {};
+  @Event onFontSizeChange: (fontSize: number) => void = () => {};
+  @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
+  @Event onSendText: (text: string, enter: boolean) => void = () => {};
+  @Event onSendSequence: (bytes: string) => void = () => {};
+  @Event onPressSmartKey: (key: SmartKey) => void = () => {};
+  @Event onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
+  @Event onRemoveCustomKey: (id: string) => void = () => {};
+  @Event onSwapSplitSession: (tab: SessionTab) => void = () => {};
+  @Event onCloseSplit: () => void = () => {};
+  @Event onCopyText: (text: string) => void = () => {};
+  @Event onOpenLink: (url: string) => void = () => {};
+  @Event onMoreKeysToggle: (open: boolean) => void = () => {};
+  @Event onHapticTap: () => void = () => {};
+  @Event onError: (message: string) => void = () => {};
 
   private primaryController: TerminalSurfaceController = new TerminalSurfaceController();
   private splitController: TerminalSurfaceController = new TerminalSurfaceController();
 
-  @State private paneWidth: number = 360;
-  @State private paneHeight: number = 480;
-  @State private selecting: boolean = false;
-  @State private streamState: TerminalStreamState = 'idle';
-  @State private recoverBanner: string = '';
-  @State private keyboardTrigger: number = 0;
-  @State private keyboardVisible: boolean = false;
+  @Local private paneWidth: number = 360;
+  @Local private paneHeight: number = 480;
+  @Local private selecting: boolean = false;
+  @Local private streamState: TerminalStreamState = 'idle';
+  @Local private recoverBanner: string = '';
+  @Local private keyboardTrigger: number = 0;
+  @Local private keyboardVisible: boolean = false;
   private terminalModes: TerminalModesState | undefined = undefined;
 
 
@@ -83,7 +84,7 @@ export struct TerminalPane {
   }
 
   private currentBreakpoint(): BreakpointType {
-    return computeBreakpoint(this.paneWidth);
+    return getWindowMetrics().windowBreakpoint;
   }
 
   private requestKeyboard(): void {

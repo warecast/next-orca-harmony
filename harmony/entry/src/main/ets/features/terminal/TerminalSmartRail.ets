@@ -2,11 +2,11 @@ import { SmartKey } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaFeedback, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct TerminalSmartRail {
-  @Prop keys: SmartKey[] = [];
-  @Prop disabled: boolean = false;
-  onPressKey: (key: SmartKey) => void = () => {};
+  @Param keys: SmartKey[] = [];
+  @Param disabled: boolean = false;
+  @Event onPressKey: (key: SmartKey) => void = () => {};
 
   build() {
     if (this.keys.length > 0) {

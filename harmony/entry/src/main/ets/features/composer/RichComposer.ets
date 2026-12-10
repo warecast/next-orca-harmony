@@ -1,9 +1,9 @@
 import { unifiedDataChannel, uniformTypeDescriptor } from '@kit.ArkData';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   CARD_APPEAR_TRANSITION,
@@ -72,48 +72,47 @@ function defaultSlashCommands(): QuickSlashCommand[] {
   ];
 }
 
-@Component
+@ComponentV2
 export struct RichComposer {
-  @Prop value: string = '';
-  @Prop placeholder: string = '';
-  @Prop attachments: PickedAttachment[] = [];
-  @Prop sending: boolean = false;
-  @Prop composerEnabled: boolean = true;
-  @Prop isDictating: boolean = false;
-  @Prop supportsDictation: boolean = true;
-  @Prop supportsAttachments: boolean = true;
-  @Prop showRawSend: boolean = false;
-  @Prop quickCommands: QuickSlashCommand[] = [];
-  @Prop composerId: string = 'orca-composer';
-  @Prop sessionOptions: SessionOptionsState | null = null;
-  @Prop optionsLoading: boolean = false;
-  @Prop mentionCandidates: string[] = [];
-  @Prop planFirst: boolean = false;
-  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
+  @Param value: string = '';
+  @Param placeholder: string = '';
+  @Param attachments: PickedAttachment[] = [];
+  @Param sending: boolean = false;
+  @Param composerEnabled: boolean = true;
+  @Param isDictating: boolean = false;
+  @Param supportsDictation: boolean = true;
+  @Param supportsAttachments: boolean = true;
+  @Param showRawSend: boolean = false;
+  @Param quickCommands: QuickSlashCommand[] = [];
+  @Param composerId: string = 'orca-composer';
+  @Param sessionOptions: SessionOptionsState | null = null;
+  @Param optionsLoading: boolean = false;
+  @Param mentionCandidates: string[] = [];
+  @Param planFirst: boolean = false;
 
-  onChange: (text: string) => void = () => {};
-  onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
-  onPickFile: () => void = () => {};
-  onPickImage: () => void = () => {};
-  onRemoveAttachment: (uri: string) => void = () => {};
-  onToggleDictation: () => void = () => {};
-  onTriggerQuickCommand: (command: QuickSlashCommand) => void = () => {};
-  onOpenQuickCommandsSheet: () => void = () => {};
-  onSelectionChange: (start: number, end: number) => void = () => {};
-  onSelectModel: (modelId: string, effort?: string) => void = () => {};
-  onSelectPermission: (modeId: string) => void = () => {};
-  onTogglePlanFirst: (next: boolean) => void = () => {};
-  onCompact: () => void = () => {};
-  onRequestMentions: () => void = () => {};
-  onRefreshOptions: () => void = () => {};
+  @Event onChange: (text: string) => void = () => {};
+  @Event onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
+  @Event onPickFile: () => void = () => {};
+  @Event onPickImage: () => void = () => {};
+  @Event onRemoveAttachment: (uri: string) => void = () => {};
+  @Event onToggleDictation: () => void = () => {};
+  @Event onTriggerQuickCommand: (command: QuickSlashCommand) => void = () => {};
+  @Event onOpenQuickCommandsSheet: () => void = () => {};
+  @Event onSelectionChange: (start: number, end: number) => void = () => {};
+  @Event onSelectModel: (modelId: string, effort?: string) => void = () => {};
+  @Event onSelectPermission: (modeId: string) => void = () => {};
+  @Event onTogglePlanFirst: (next: boolean) => void = () => {};
+  @Event onCompact: () => void = () => {};
+  @Event onRequestMentions: () => void = () => {};
+  @Event onRefreshOptions: () => void = () => {};
 
-  @State private slashMenuForced: boolean = false;
-  @State private mentionTrayOpen: boolean = false;
-  @State private mentionFilter: string = '';
-  @State private optionSheetOpen: boolean = false;
-  @State private optionSheetKind: 'model' | 'permission' | 'context' | 'add' = 'model';
-  @State private dragOver: boolean = false;
-  @State private sendBounceTrigger: number = 0;
+  @Local private slashMenuForced: boolean = false;
+  @Local private mentionTrayOpen: boolean = false;
+  @Local private mentionFilter: string = '';
+  @Local private optionSheetOpen: boolean = false;
+  @Local private optionSheetKind: 'model' | 'permission' | 'context' | 'add' = 'model';
+  @Local private dragOver: boolean = false;
+  @Local private sendBounceTrigger: number = 0;
   private readonly textController: TextAreaController = new TextAreaController();
 
   private effectivePlaceholder(): string {
@@ -899,9 +898,9 @@ export struct RichComposer {
       }
     })
     .bindSheet(
-      $$this.optionSheetOpen,
+      this.optionSheetOpen!!,
       this.optionPickerSheet(),
-      orcaSheetOptions(this.windowBreakpoint, SheetSize.MEDIUM)
+      orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.MEDIUM)
     )
   }
 }

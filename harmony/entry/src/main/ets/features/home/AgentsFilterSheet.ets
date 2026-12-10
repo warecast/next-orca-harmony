@@ -2,10 +2,16 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import { AgentGroupByPreference, AgentsFilterPreference } from '../../platform/contracts';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { countUnreadAgentRows } from './HomeTabControlStrip';
 
 const AGENT_GROUP_IDS: AgentGroupByPreference[] = ['status', 'workspace', 'project', 'agent', 'desktop'];
@@ -40,42 +46,27 @@ function agentGroupByLabel(id: AgentGroupByPreference): string {
   return t('home.agentsFilter.groupStatus');
 }
 
-@Component
+@ComponentV2
 export struct AgentsFilterSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onClose: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onClose: () => void = () => {};
 
-  @State private agentsFilter: AgentsFilterPreference = 'all';
-  @State private agentGroupBy: AgentGroupByPreference = 'status';
-  @State private agentShowWorkers: boolean = true;
-  @State private agentUnreadOnly: boolean = false;
-  @State private agentsFilterCount: number = 0;
-  @State private unreadAgentCount: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    this.agentsFilter = this.store.agentsFilter;
-    this.agentGroupBy = this.store.groupBy;
-    this.agentShowWorkers = this.store.showWorkers;
-    this.agentUnreadOnly = this.store.unreadOnly;
-    this.agentsFilterCount = this.store.activeAgentFilterCount();
-    this.unreadAgentCount = countUnreadAgentRows(this.store.agentCatalog(this.store.catalogHost));
+  @Computed
+  private get unreadAgentCount(): number {
+    return countUnreadAgentRows(this.store.agentCatalog(this.store.catalogHost));
   }
 
   build() {
     Column() {
       OrcaSheetHeader({
         title: t('agents.filterSheet.title'),
-        cancelLabel: this.agentsFilterCount > 0 ? t('home.harmony.reset') : '',
+        cancelLabel: this.store.activeAgentFilterCount() > 0 ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
         onCancel: () => {
           this.store.resetAgentFilters();
-          this.syncFromStore();
         },
         onAction: () => {
           this.onClose();
@@ -94,9 +85,8 @@ export struct AgentsFilterSheet {
             ForEach(AGENT_FILTER_IDS, (filterId: AgentsFilterPreference) => {
               OrcaFilterChip({
                 label: agentsFilterLabel(filterId),
-                selected: this.agentsFilter === filterId,
+                selected: this.store.agentsFilter === filterId,
                 onTap: () => {
-                  this.agentsFilter = filterId;
                   this.store.setAgentsFilter(filterId);
                 }
               })
@@ -114,11 +104,10 @@ export struct AgentsFilterSheet {
             ForEach(AGENT_GROUP_IDS, (groupId: AgentGroupByPreference, idx: number) => {
               OrcaSelectRow({
                 title: agentGroupByLabel(groupId),
-                selected: this.agentGroupBy === groupId,
+                selected: this.store.groupBy === groupId,
                 grouped: true,
                 showDivider: idx < AGENT_GROUP_IDS.length - 1,
                 onTap: () => {
-                  this.agentGroupBy = groupId;
                   this.store.setAgentGroupBy(groupId);
                 }
               })
@@ -128,22 +117,20 @@ export struct AgentsFilterSheet {
           OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
             OrcaToggleRow({
               title: t('agents.filterSheet.showWorkers'),
-              isOn: this.agentShowWorkers,
+              isOn: this.store.showWorkers,
               grouped: true,
               showDivider: true,
               onChange: (v: boolean) => {
-                this.agentShowWorkers = v;
                 this.store.setAgentShowWorkers(v);
               }
             })
 
             OrcaToggleRow({
               title: t('agents.filterSheet.unreadOnly'),
-              isOn: this.agentUnreadOnly,
+              isOn: this.store.unreadOnly,
               grouped: true,
               showDivider: false,
               onChange: (v: boolean) => {
-                this.agentUnreadOnly = v;
                 this.store.setAgentUnreadOnly(v);
               }
             })
@@ -173,14 +160,14 @@ export struct AgentsFilterSheet {
           left: OrcaSpacing.LGX,
           right: OrcaSpacing.LGX,
           top: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
         })
         .width('100%')
       }
       .align(Alignment.TopStart)
       .width('100%')
-      .scrollBar(BarState.Auto)
-      .scrollBarWidth(3)
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

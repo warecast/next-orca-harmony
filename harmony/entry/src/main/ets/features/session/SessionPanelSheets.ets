@@ -4,63 +4,71 @@ import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { BotChatEntry, ChatAgent, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaGroupedCard, OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth
+} from '../../ui/OrcaTheme';
 import { BotItemsSheet } from '../bots/BotItemsSheet';
 import { BotAutomationsSheet, BotChatsHistorySheet } from '../bots/BotSessionSheets';
 import { HistoryScope, QuickCommandDraft, TerminalPanelKind, TerminalPanels } from '../terminal/TerminalPanels';
 import { WorkspaceHubSheet } from '../terminal/WorkspaceHubSheet';
 
-@Component
+@ComponentV2
 export struct UnifiedPanelSheetView {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop panelIndex: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop activeBot: HomeRow | null = null;
-  @Prop terminalPanelKind: TerminalPanelKind = 'quick';
-  @Prop historyBusy: boolean = false;
-  @Prop historyError: string = '';
-  @Prop historyRows: Record<string, Object>[] = [];
-  @Prop quickCommandBusy: boolean = false;
-  @Prop quickCommandError: string = '';
-  @Prop quickCommandRows: Record<string, Object>[] = [];
-  @Prop paneWidth: number = 360;
-  @Prop historyScopePaths: string[] = [];
-  @Prop creatingTerminal: boolean = false;
-  @Prop availableBots: HomeRow[] = [];
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param panelIndex: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param activeBot: HomeRow | null = null;
+  @Param terminalPanelKind: TerminalPanelKind = 'quick';
+  @Param historyBusy: boolean = false;
+  @Param historyError: string = '';
+  @Param historyRows: Record<string, Object>[] = [];
+  @Param quickCommandBusy: boolean = false;
+  @Param quickCommandError: string = '';
+  @Param quickCommandRows: Record<string, Object>[] = [];
+  @Param paneWidth: number = 360;
+  @Param historyScopePaths: string[] = [];
+  @Param creatingTerminal: boolean = false;
+  @Param availableBots: HomeRow[] = [];
 
-  panelSwiper: SwiperController = new SwiperController();
+  @Param panelSwiper: SwiperController = new SwiperController();
 
-  onSelectTab: (idx: number) => void = () => {};
-  onStepPanel: (delta: number) => void = () => {};
-  onPanelSwiped: (idx: number) => void = () => {};
-  onClose: () => void = () => {};
+  @Event onSelectTab: (idx: number) => void = () => {};
+  @Event onStepPanel: (delta: number) => void = () => {};
+  @Event onPanelSwiped: (idx: number) => void = () => {};
+  @Event onClose: () => void = () => {};
 
-  onOpenBotLinkedChat: (chatId: string) => void = () => {};
-  onStartNewBotSideChat: () => void = () => {};
-  onStartNewBotSideChatFor: (peerBotId: string) => void = () => {};
-  onCreateNewAgentChatById: (agentId: string) => void = () => {};
-  onOpenNewAgentSheet: () => void = () => {};
-  onCreateNewTerminal: () => void = () => {};
-  onCreateNewBrowserTab: () => void = () => {};
-  onCreateNewMarkdownNote: () => void = () => {};
-  onSelectSession: (tab: SessionTab) => void = () => {};
-  onCloseSessionTab: (tab: SessionTab) => void = () => {};
-  onCloseBotChat: (chat: BotChatEntry) => void = () => {};
+  @Event onOpenBotLinkedChat: (chatId: string) => void = () => {};
+  @Event onStartNewBotSideChat: () => void = () => {};
+  @Event onStartNewBotSideChatFor: (peerBotId: string) => void = () => {};
+  @Event onCreateNewAgentChatById: (agentId: string) => void = () => {};
+  @Event onOpenNewAgentSheet: () => void = () => {};
+  @Event onCreateNewTerminal: () => void = () => {};
+  @Event onCreateNewBrowserTab: () => void = () => {};
+  @Event onCreateNewMarkdownNote: () => void = () => {};
+  @Event onSelectSession: (tab: SessionTab) => void = () => {};
+  @Event onCloseSessionTab: (tab: SessionTab) => void = () => {};
+  @Event onCloseBotChat: (chat: BotChatEntry) => void = () => {};
 
-  onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
-  onRenameSave: (newName: string) => void = () => {};
-  onSelectLayout: (layout: string) => void = () => {};
-  onClearSplit: () => void = () => {};
-  onLaunchQuickCommand: (row: Record<string, Object>) => void = () => {};
-  onSaveQuickCommand: (draft: QuickCommandDraft) => void = () => {};
-  onDeleteQuickCommand: (row: Record<string, Object>) => void = () => {};
-  onResumeHistory: (row: Record<string, Object>) => void = () => {};
-  onSwitchTerminalPanelKind: (kind: TerminalPanelKind) => void = () => {};
-  onTerminalPanelError: (kind: TerminalPanelKind, msg: string) => void = () => {};
+  @Event onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
+  @Event onRenameSave: (newName: string) => void = () => {};
+  @Event onSelectLayout: (layout: string) => void = () => {};
+  @Event onClearSplit: () => void = () => {};
+  @Event onLaunchQuickCommand: (row: Record<string, Object>) => void = () => {};
+  @Event onSaveQuickCommand: (draft: QuickCommandDraft) => void = () => {};
+  @Event onDeleteQuickCommand: (row: Record<string, Object>) => void = () => {};
+  @Event onResumeHistory: (row: Record<string, Object>) => void = () => {};
+  @Event onSwitchTerminalPanelKind: (kind: TerminalPanelKind) => void = () => {};
+  @Event onTerminalPanelError: (kind: TerminalPanelKind, msg: string) => void = () => {};
 
   private panelLabels(): string[] {
     if (this.activeBot) {
@@ -372,13 +380,13 @@ export struct UnifiedPanelSheetView {
   }
 }
 
-@Component
+@ComponentV2
 export struct NewAgentChatSheetView {
-  @Prop agents: ChatAgent[] = [];
-  @Prop defaultAgentId: string = '';
+  @Param agents: ChatAgent[] = [];
+  @Param defaultAgentId: string = '';
 
-  onSelectAgent: (agentId: string) => void = () => {};
-  onClose: () => void = () => {};
+  @Event onSelectAgent: (agentId: string) => void = () => {};
+  @Event onClose: () => void = () => {};
 
   build() {
     Column({ space: 10 }) {
@@ -442,7 +450,8 @@ export struct NewAgentChatSheetView {
       .layoutWeight(1)
       .width('100%')
       .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.XL })
-      .scrollBar(BarState.Auto)
+      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

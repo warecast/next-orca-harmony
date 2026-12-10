@@ -5,6 +5,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaMotion } from '../../ui/OrcaMotion';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
 import { OrcaIconSize, OrcaShadow, OrcaTypography } from '../../ui/OrcaTheme';
@@ -59,40 +60,35 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   }
 }
 
-@Component
+@ComponentV2
 export struct HomeScreen {
-  store: AppStore = new AppStore();
-  @Watch('syncFromStore') @Prop rev: number = 0;
-  @Watch('updateTabsModifier') @Prop breakpoint: BreakpointType = 'sm';
-  @Prop navDepth: number = 0;
-  onOpenSettings: () => void = () => {};
-  onOpenPair: () => void = () => {};
-  onScanPair: () => void = () => {};
-  onOpenHost: (host: PairedHost) => void = () => {};
-  onOpenSession: () => void = () => {};
-  onOpenTasks: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param navDepth: number = 0;
+  @Event onOpenSettings: () => void = () => {};
+  @Event onOpenPair: () => void = () => {};
+  @Event onScanPair: () => void = () => {};
+  @Event onOpenHost: (host: PairedHost) => void = () => {};
+  @Event onOpenSession: () => void = () => {};
+  @Event onOpenTasks: () => void = () => {};
 
   private readonly tabsController: HdsTabsController = new HdsTabsController();
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
-  @State private activeTab: number = 0;
-  @State private hostCount: number = 0;
-  @State private connectedCount: number = 0;
-  @State private botsBadge: number = 0;
-  @State private agentsBadge: number = 0;
-  @State private deviceSidebarOpen: boolean = false;
-  @State private showFeedFilterSheet: boolean = false;
-  @State private showBotsFilterSheet: boolean = false;
-  @State private showAgentsFilterSheet: boolean = false;
-  @State private newBotOpen: boolean = false;
-  @State private showNewWorkspaceSheet: boolean = false;
-  @State private showNewAgentSheet: boolean = false;
-  @State private createTargetHostId: string = '';
-  @State private fabBounce: number = 0;
-  @State private searchTrigger: number = 0;
-  @State private leftHandHeld: boolean = false;
-  @State private localWidthVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') @Watch('updateTabsModifier') private navIndicatorHeightVp: number = 0;
-  @State private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 8, true);
+  @Local private activeTab: number = 0;
+  @Local private showFeedFilterSheet: boolean = false;
+  @Local private showBotsFilterSheet: boolean = false;
+  @Local private showAgentsFilterSheet: boolean = false;
+  @Local private newBotOpen: boolean = false;
+  @Local private showNewWorkspaceSheet: boolean = false;
+  @Local private showNewAgentSheet: boolean = false;
+  @Local private createTargetHostId: string = '';
+  @Local private fabBounce: number = 0;
+  @Local private searchTrigger: number = 0;
+  @Local private leftHandHeld: boolean = false;
+  @Local private localWidthVp: number = 0;
+  @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 8, true);
 
   private readonly holdingHandCallback = (status: number): void => {
     const nextLeft = canIUse('SystemCapability.MultimodalAwareness.Motion')
@@ -111,12 +107,41 @@ export struct HomeScreen {
   private cachedTabsBottomMargin: number = -1;
   private cachedTabsPhone: boolean = true;
 
+  @Computed
+  private get trackedBreakpoint(): BreakpointType {
+    return this.metrics.windowBreakpoint;
+  }
+
+  @Computed
+  private get trackedNavIndicatorHeight(): number {
+    return this.metrics.navIndicatorHeightVp;
+  }
+
+  @Computed
+  private get storeActiveTab(): number {
+    return this.store.catalogStore.activeTab;
+  }
+
+  @Monitor('trackedBreakpoint', 'trackedNavIndicatorHeight')
+  onWindowMetricsChanged(): void {
+    this.updateTabsModifier();
+  }
+
+  @Monitor('storeActiveTab')
+  onStoreActiveTabChanged(): void {
+    if (this.store.activeTab !== this.activeTab) {
+      this.closeFilterSheets();
+      this.activeTab = this.store.activeTab;
+      this.tabsController.changeIndex(this.activeTab);
+    }
+  }
+
   private updateTabsModifier(): void {
     const barWidthVp = this.localWidthVp > 0
       ? Math.max(304, Math.min(372, Math.floor(this.localWidthVp) - 24))
       : 336;
-    const bottomMargin = Math.max(8, this.navIndicatorHeightVp);
-    const isPhone = this.breakpoint === 'sm';
+    const bottomMargin = Math.max(8, this.metrics.navIndicatorHeightVp);
+    const isPhone = this.metrics.windowBreakpoint === 'sm';
     if (
       this.cachedTabsBottomMargin < 0 ||
       this.cachedTabsBarWidth !== barWidthVp ||
@@ -131,8 +156,8 @@ export struct HomeScreen {
   }
 
   aboutToAppear(): void {
+    this.activeTab = this.store.activeTab;
     this.updateTabsModifier();
-    this.syncFromStore();
     if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
       try {
         motion.on('holdingHandChanged', this.holdingHandCallback);
@@ -160,26 +185,13 @@ export struct HomeScreen {
     if (this.localWidthVp > 0) {
       return this.localWidthVp < 560;
     }
-    return this.breakpoint === 'lg';
+    return this.metrics.windowBreakpoint === 'lg' || this.metrics.windowBreakpoint === 'xl';
   }
 
   private closeFilterSheets(): void {
     this.showFeedFilterSheet = false;
     this.showBotsFilterSheet = false;
     this.showAgentsFilterSheet = false;
-  }
-
-  private syncFromStore(): void {
-    if (this.store.activeTab !== this.activeTab) {
-      this.closeFilterSheets();
-      this.activeTab = this.store.activeTab;
-      this.tabsController.changeIndex(this.activeTab);
-    }
-    this.hostCount = this.store.hosts.length;
-    this.connectedCount = this.store.connectedIds.length;
-    this.botsBadge = this.store.botsNeedsYou;
-    this.agentsBadge = this.store.agentsNeedsYou;
-    this.deviceSidebarOpen = this.store.deviceSidebarOpen;
   }
 
   private selectTab(index: number): void {
@@ -205,16 +217,16 @@ export struct HomeScreen {
   }
 
   private fabMargin(): Margin {
-    const bottomClearance = 68 + Math.max(8, this.navIndicatorHeightVp);
+    const bottomClearance = 68 + Math.max(8, this.metrics.navIndicatorHeightVp);
     return this.isLeftHanded() ? { left: 20, bottom: bottomClearance } : { right: 20, bottom: bottomClearance };
   }
 
   private shouldShowPrimaryFab(): boolean {
     if (this.activeTab === HOME_TAB_BOTS) {
-      return this.hostCount > 0;
+      return this.store.hosts.length > 0;
     }
     if (this.activeTab === HOME_TAB_AGENTS) {
-      return this.connectedCount > 0;
+      return this.store.connectedIds.length > 0;
     }
     return false;
   }
@@ -227,7 +239,7 @@ export struct HomeScreen {
       this.newBotOpen = true;
       return;
     }
-    if (this.connectedCount === 0) {
+    if (this.store.connectedIds.length === 0) {
       this.store.setBanner(t('home.harmony.connectComputerFirst'), false);
       return;
     }
@@ -251,15 +263,16 @@ export struct HomeScreen {
   private tabPageHeader(tabIndex: number) {
     HomeTopBar({
       store: this.store,
-      rev: this.rev,
-      breakpoint: this.breakpoint,
+      rev: this.activeTab === tabIndex ? this.rev : 0,
+      breakpoint: this.metrics.windowBreakpoint,
       activeTab: tabIndex,
       title: this.store.tabLabel(tabIndex),
-      hostCount: this.hostCount,
-      connectedCount: this.connectedCount,
-      showSidebarButton: this.store.isSidebarVisibleTab(tabIndex) &&
-        (this.navDepth === 0 || this.deviceSidebarOpen || this.breakpoint !== 'sm'),
-      sidebarActive: this.deviceSidebarOpen,
+      hostCount: this.store.hosts.length,
+      connectedCount: this.store.connectedIds.length,
+      showSidebarButton: this.metrics.windowBreakpoint !== 'xl' &&
+        this.store.isSidebarVisibleTab(tabIndex) &&
+        (this.navDepth === 0 || this.store.deviceSidebarOpen || this.metrics.windowBreakpoint !== 'sm'),
+      sidebarActive: this.store.deviceSidebarOpen,
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar()
@@ -268,10 +281,10 @@ export struct HomeScreen {
 
   private tabBadgeCount(index: number): number {
     if (index === HOME_TAB_BOTS) {
-      return this.botsBadge;
+      return this.store.botsNeedsYou;
     }
     if (index === HOME_TAB_AGENTS) {
-      return this.agentsBadge;
+      return this.store.agentsNeedsYou;
     }
     return 0;
   }
@@ -324,7 +337,7 @@ export struct HomeScreen {
   newBotSheetBuilder() {
     NewBotSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       initialHostId: this.resolveCreateTargetHostId(),
       onClose: () => {
         this.newBotOpen = false;
@@ -343,7 +356,7 @@ export struct HomeScreen {
   botsFilterSheetBuilder() {
     BotsFilterSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       onClose: () => {
         this.showBotsFilterSheet = false;
       }
@@ -354,7 +367,7 @@ export struct HomeScreen {
   agentsFilterSheetBuilder() {
     AgentsFilterSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       onClose: () => {
         this.showAgentsFilterSheet = false;
       }
@@ -365,7 +378,7 @@ export struct HomeScreen {
   feedFilterSheetBuilder() {
     FeedFilterSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       onClose: () => {
         this.showFeedFilterSheet = false;
       }
@@ -376,7 +389,7 @@ export struct HomeScreen {
   newWorkspaceSheetBuilder() {
     NewWorkspaceSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       initialHostId: this.createTargetHostId || this.resolveCreateTargetHostId(),
       onClose: () => {
         this.showNewWorkspaceSheet = false;
@@ -388,7 +401,7 @@ export struct HomeScreen {
   newAgentSheetBuilder() {
     NewAgentSessionSheet({
       store: this.store,
-      rev: this.rev,
+      rev: this.store.rev,
       initialHostId: this.createTargetHostId || this.resolveCreateTargetHostId(),
       onClose: () => {
         this.showNewAgentSheet = false;
@@ -410,8 +423,8 @@ export struct HomeScreen {
               this.tabPageHeader(HOME_TAB_FEED)
               FeedTabView({
                 store: this.store,
-                rev: this.rev,
-                breakpoint: this.breakpoint,
+                rev: this.activeTab === HOME_TAB_FEED ? this.rev : 0,
+                breakpoint: this.metrics.windowBreakpoint,
                 inSplitPane: this.isInSplitPane()
               })
                 .layoutWeight(1)
@@ -427,8 +440,8 @@ export struct HomeScreen {
               this.tabPageHeader(HOME_TAB_BOTS)
               BotsTabView({
                 store: this.store,
-                rev: this.rev,
-                breakpoint: this.breakpoint,
+                rev: this.activeTab === HOME_TAB_BOTS ? this.rev : 0,
+                breakpoint: this.metrics.windowBreakpoint,
                 onOpenSession: () => this.onOpenSession()
               })
                 .layoutWeight(1)
@@ -444,8 +457,8 @@ export struct HomeScreen {
               this.tabPageHeader(HOME_TAB_AGENTS)
               AgentsTabView({
                 store: this.store,
-                rev: this.rev,
-                breakpoint: this.breakpoint,
+                rev: this.activeTab === HOME_TAB_AGENTS ? this.rev : 0,
+                breakpoint: this.metrics.windowBreakpoint,
                 onOpenSession: () => this.onOpenSession()
               })
                 .layoutWeight(1)
@@ -461,8 +474,8 @@ export struct HomeScreen {
               this.tabPageHeader(HOME_TAB_USAGE)
               UsageTabView({
                 store: this.store,
-                rev: this.rev,
-                breakpoint: this.breakpoint,
+                rev: this.activeTab === HOME_TAB_USAGE ? this.rev : 0,
+                breakpoint: this.metrics.windowBreakpoint,
                 active: this.activeTab === HOME_TAB_USAGE,
                 onOpenPairSheet: () => {
                   this.store.openPairingSheet();
@@ -481,8 +494,8 @@ export struct HomeScreen {
               this.tabPageHeader(HOME_TAB_ME)
               MeTabView({
                 store: this.store,
-                rev: this.rev,
-                breakpoint: this.breakpoint,
+                rev: this.activeTab === HOME_TAB_ME ? this.rev : 0,
+                breakpoint: this.metrics.windowBreakpoint,
                 onOpenPairSheet: () => {
                   this.store.openPairingSheet();
                 }
@@ -523,9 +536,9 @@ export struct HomeScreen {
         .backgroundColor($r('app.color.orca_grouped'))
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
         .bindSheet(
-          $$this.showFeedFilterSheet,
+          this.showFeedFilterSheet!!,
           this.feedFilterSheetBuilder(),
-          orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
 
         if (this.shouldShowPrimaryFab()) {
@@ -568,33 +581,33 @@ export struct HomeScreen {
         // Dedicated 0x0 sheet anchors so each bindSheet has its own node
         Column().width(0).height(0)
           .bindSheet(
-            $$this.newBotOpen,
+            this.newBotOpen!!,
             this.newBotSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.LARGE)
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
         Column().width(0).height(0)
           .bindSheet(
-            $$this.showBotsFilterSheet,
+            this.showBotsFilterSheet!!,
             this.botsFilterSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
           .bindSheet(
-            $$this.showAgentsFilterSheet,
+            this.showAgentsFilterSheet!!,
             this.agentsFilterSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT)
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
           .bindSheet(
-            $$this.showNewWorkspaceSheet,
+            this.showNewWorkspaceSheet!!,
             this.newWorkspaceSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.LARGE)
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
         Column().width(0).height(0)
           .bindSheet(
-            $$this.showNewAgentSheet,
+            this.showNewAgentSheet!!,
             this.newAgentSheetBuilder(),
-            orcaSheetOptions(this.breakpoint, SheetSize.LARGE)
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
       }
       .layoutWeight(1)

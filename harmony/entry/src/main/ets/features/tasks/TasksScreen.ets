@@ -19,6 +19,7 @@ import {
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
 import { BasicDataSource } from '../../state/DataSource';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar } from '../../ui/Feedback';
 import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import {
@@ -35,6 +36,8 @@ import {
   OrcaRadius,
   OrcaSpacing,
   OrcaTouch,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import {
@@ -57,95 +60,42 @@ const GITHUB_PRESET_KEYS: Record<string, HarmonyI18nKey> = {
   'review_requested': 'tasks.harmony.presets.reviewRequested'
 };
 
-@Component
+@ComponentV2
 export struct TasksScreen {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncData') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  embeddedInTab: boolean = false;
-  @Prop routeHostId: string = '';
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param embeddedInTab: boolean = false;
+  @Param routeHostId: string = '';
+  @Event onBack: () => void = () => {};
 
   private readonly taskSource: BasicDataSource<TaskItemEntry> = new BasicDataSource<TaskItemEntry>();
+  private readonly listScroller: Scroller = new Scroller();
 
-  @State private connectedHostsList: PairedHost[] = [];
-  @State private taskHost: string = '';
-  @State private tasksSupported: boolean = true;
-  @State private tasksLoading: boolean = false;
-  @State private tasksLoadingMore: boolean = false;
-  @State private tasksHasMore: boolean = false;
-  @State private tasksNotice: string = '';
-  @State private tasksError: string = '';
-
-  @State private provider: TasksProvider = 'github';
-  @State private githubKind: GitHubTaskKind = 'issues';
-  @State private githubPreset: GitHubTaskPreset = 'issues';
-  @State private githubRepoIds: string[] = [];
-  @State private gitlabView: GitLabTaskView = 'issues';
-  @State private gitlabFilter: GitLabTaskFilter = 'opened';
-  @State private linearFilter: LinearTaskFilter = 'assigned';
-  @State private linearGroupBy: LinearTaskGroupBy = 'status';
-  @State private jiraFilter: JiraTaskFilter = 'assigned';
-  @State private searchQuery: string = '';
-  @State private visibleProviders: TasksProvider[] = DEFAULT_PROVIDERS;
-  @State private activeFilterCount: number = 0;
-
-  @State private taskItems: TaskItemEntry[] = [];
-  @State private taskSections: TaskSectionGroup[] = [];
-
-  @State private refreshing: boolean = false;
-  @State private filterSheetOpen: boolean = false;
-  @State private detailOpen: boolean = false;
-  @State private selectedTask: TaskItemEntry | null = null;
-  @State private searchResetTrigger: number = 0;
-  @State private localWidthVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Local private refreshing: boolean = false;
+  @Local private filterSheetOpen: boolean = false;
+  @Local private detailOpen: boolean = false;
+  @Local private selectedTask: TaskItemEntry | null = null;
+  @Local private searchResetTrigger: number = 0;
+  @Local private localWidthVp: number = 0;
   private lastAutoHydratedHost: string = '';
   private lastSnackError: string = '';
   private uiAttached: boolean = false;
 
-  aboutToAppear(): void {
-    this.uiAttached = true;
-    this.syncData();
-    if (this.routeHostId && this.store.taskHost !== this.routeHostId) {
-      this.taskHost = this.routeHostId;
-      void this.store.loadTasks(this.routeHostId, false);
-    }
-    this.ensureHydrated();
-  }
-
-  aboutToDisappear(): void {
-    this.uiAttached = false;
-  }
-
-  private syncData(): void {
-    this.connectedHostsList = this.store.hosts.filter(
+  @Computed
+  private get connectedHostsList(): PairedHost[] {
+    return this.store.hosts.filter(
       (host: PairedHost) => this.store.connectedIds.includes(host.id)
     );
-    this.taskHost = this.store.taskHost;
-    this.tasksSupported = this.store.tasksSupported;
-    this.tasksLoading = this.store.tasksLoading;
-    this.tasksLoadingMore = this.store.tasksLoadingMore;
-    this.tasksHasMore = this.store.tasksHasMore;
-    this.tasksNotice = this.store.tasksNotice;
-    this.tasksError = this.store.tasksError;
+  }
 
-    const f = this.store.tasksFilterState;
-    this.provider = f.provider;
-    this.githubKind = f.githubKind;
-    this.githubPreset = f.githubPreset;
-    this.githubRepoIds = f.githubRepoIds.slice();
-    this.gitlabView = f.gitlabView;
-    this.gitlabFilter = f.gitlabFilter;
-    this.linearFilter = f.linearFilter;
-    this.linearGroupBy = f.linearGroupBy;
-    this.jiraFilter = f.jiraFilter;
-    if (this.searchQuery !== f.searchQuery && f.searchQuery === '') {
-      this.searchResetTrigger++;
-    }
-    this.searchQuery = f.searchQuery;
-    this.activeFilterCount = this.store.activeTasksFilterCount();
+  @Computed
+  private get provider(): TasksProvider {
+    return this.store.tasksFilterState.provider;
+  }
 
+  @Computed
+  private get visibleProviders(): TasksProvider[] {
     const hydration = this.store.taskHydration;
     if (hydration && hydration.visibleProviders.length > 0) {
       const next: TasksProvider[] = [];
@@ -155,24 +105,74 @@ export struct TasksScreen {
           next.push(cast);
         }
       }
-      if (!next.includes(f.provider)) {
-        next.push(f.provider);
+      if (!next.includes(this.provider)) {
+        next.push(this.provider);
       }
-      this.visibleProviders = next;
-    } else {
-      this.visibleProviders = DEFAULT_PROVIDERS;
+      return next;
     }
+    return DEFAULT_PROVIDERS;
+  }
 
-    this.taskItems = this.store.taskItems.slice();
-    this.taskSections = this.store.taskSections.slice();
-    this.taskSource.setItems(this.taskItems);
+  @Computed
+  private get activeFilterCount(): number {
+    return this.store.activeTasksFilterCount();
+  }
 
-    if (this.uiAttached && this.tasksError && this.taskItems.length > 0 && this.tasksError !== this.lastSnackError) {
-      this.lastSnackError = this.tasksError;
+  @Computed
+  private get filteredTaskItems(): TaskItemEntry[] {
+    return this.store.taskItems;
+  }
+
+  @Computed
+  private get storeSearchQuery(): string {
+    return this.store.tasksFilterState.searchQuery;
+  }
+
+  @Computed
+  private get trackedTasksError(): string {
+    return this.store.tasksError;
+  }
+
+  @Computed
+  private get trackedConnectedHostIds(): string {
+    return this.connectedHostsList.map((h: PairedHost) => h.id).join(',');
+  }
+
+  aboutToAppear(): void {
+    this.uiAttached = true;
+    this.taskSource.setItems(this.filteredTaskItems);
+    if (this.routeHostId && this.store.taskHost !== this.routeHostId) {
+      void this.store.loadTasks(this.routeHostId, false);
+    }
+    this.ensureHydrated();
+  }
+
+  aboutToDisappear(): void {
+    this.uiAttached = false;
+  }
+
+  @Monitor('filteredTaskItems', 'rev')
+  private onTaskItemsChanged(): void {
+    this.taskSource.setItems(this.filteredTaskItems);
+  }
+
+  @Monitor('storeSearchQuery')
+  private onStoreSearchQueryChanged(monitor: IMonitor): void {
+    const val = monitor.value<string>();
+    if (val && val.before !== '' && val.now === '') {
+      this.searchResetTrigger++;
+    }
+  }
+
+  @Monitor('trackedTasksError')
+  private onTasksErrorChanged(): void {
+    const tasksError = this.trackedTasksError;
+    if (this.uiAttached && tasksError && this.filteredTaskItems.length > 0 && tasksError !== this.lastSnackError) {
+      this.lastSnackError = tasksError;
       try {
         showHarmonySnackBar(
           this.getUIContext(),
-          this.tasksError,
+          tasksError,
           true,
           t('common.retry'),
           () => {
@@ -182,11 +182,18 @@ export struct TasksScreen {
       } catch {
         // Ignore if UIContext is unavailable
       }
-    } else if (!this.tasksError) {
+    } else if (!tasksError) {
       this.lastSnackError = '';
     }
+  }
 
+  @Monitor('trackedConnectedHostIds')
+  private onConnectedHostsChanged(): void {
     this.ensureHydrated();
+  }
+
+  private effectiveBreakpoint(): BreakpointType {
+    return getWindowMetrics().windowBreakpoint;
   }
 
   private ensureHydrated(): void {
@@ -210,67 +217,69 @@ export struct TasksScreen {
   }
 
   private currentHostName(): string {
-    const found = this.store.hosts.find((h: PairedHost) => h.id === this.taskHost);
+    const found = this.store.hosts.find((h: PairedHost) => h.id === this.store.taskHost);
     return found?.name ?? this.connectedHostsList[0]?.name ?? '';
   }
 
   private repoScopeText(): string {
-    if (this.githubRepoIds.length > 0) {
+    if (this.store.tasksFilterState.githubRepoIds.length > 0) {
       const p: I18nParams = {};
-      p['count'] = this.githubRepoIds.length;
+      p['count'] = this.store.tasksFilterState.githubRepoIds.length;
       return t('tasks.harmony.summaryReposCount', p);
     }
     return t('tasks.harmony.summaryAllRepos');
   }
 
   private linearGroupByLabel(): string {
-    if (this.linearGroupBy === 'status') {
+    const groupBy = this.store.tasksFilterState.linearGroupBy;
+    if (groupBy === 'status') {
       return t('tasks.harmony.presets.groupStatus');
     }
-    if (this.linearGroupBy === 'assignee') {
+    if (groupBy === 'assignee') {
       return t('tasks.harmony.presets.groupAssignee');
     }
-    if (this.linearGroupBy === 'priority') {
+    if (groupBy === 'priority') {
       return t('tasks.harmony.presets.groupPriority');
     }
-    if (this.linearGroupBy === 'team') {
+    if (groupBy === 'team') {
       return t('tasks.harmony.presets.groupTeam');
     }
     return t('tasks.harmony.presets.groupNone');
   }
 
   private filterSummaryText(): string {
+    const f = this.store.tasksFilterState;
     if (this.provider === 'github') {
-      const presetKey = GITHUB_PRESET_KEYS[this.githubPreset];
-      const presetText = presetKey ? t(presetKey) : this.githubKind;
+      const presetKey = GITHUB_PRESET_KEYS[f.githubPreset];
+      const presetText = presetKey ? t(presetKey) : f.githubKind;
       return `${presetText} · ${this.repoScopeText()}`;
     }
     if (this.provider === 'gitlab') {
-      if (this.gitlabView === 'todos') {
+      if (f.gitlabView === 'todos') {
         return t('tasks.harmony.presets.glTodos');
       }
-      const viewText = this.gitlabView === 'mrs'
+      const viewText = f.gitlabView === 'mrs'
         ? t('tasks.harmony.presets.glMrs')
         : t('tasks.harmony.presets.glIssues');
-      const stateText = this.gitlabFilter === 'merged'
+      const stateText = f.gitlabFilter === 'merged'
         ? t('tasks.harmony.presets.merged')
-        : this.gitlabFilter === 'closed'
+        : f.gitlabFilter === 'closed'
           ? t('tasks.harmony.presets.closed')
-          : this.gitlabFilter === 'all'
+          : f.gitlabFilter === 'all'
             ? t('tasks.harmony.presets.all')
             : t('tasks.harmony.presets.open');
       return `${viewText} · ${stateText} · ${this.repoScopeText()}`;
     }
     if (this.provider === 'linear') {
-      const filterText = this.linearFilter === 'assigned'
+      const filterText = f.linearFilter === 'assigned'
         ? t('tasks.harmony.presets.linearMyIssues')
-        : this.linearFilter === 'created'
+        : f.linearFilter === 'created'
           ? t('tasks.harmony.presets.linearCreated')
-          : this.linearFilter === 'completed'
+          : f.linearFilter === 'completed'
             ? t('tasks.harmony.presets.linearCompleted')
             : t('tasks.harmony.presets.linearAll');
       let groupText: string;
-      if (this.linearGroupBy === 'none') {
+      if (f.linearGroupBy === 'none') {
         groupText = t('tasks.harmony.presets.groupFlat');
       } else {
         const gp: I18nParams = {};
@@ -279,9 +288,9 @@ export struct TasksScreen {
       }
       return `${filterText} · ${groupText}`;
     }
-    return this.jiraFilter === 'assigned'
+    return f.jiraFilter === 'assigned'
       ? t('tasks.harmony.presets.jiraAssigned')
-      : this.jiraFilter === 'reported'
+      : f.jiraFilter === 'reported'
         ? t('tasks.harmony.presets.jiraReported')
         : t('tasks.harmony.presets.jiraAll');
   }
@@ -296,25 +305,26 @@ export struct TasksScreen {
     if (this.localWidthVp > 0) {
       return this.localWidthVp < 560;
     }
-    return this.embeddedInTab && this.breakpoint === 'lg';
+    const bp = this.effectiveBreakpoint();
+    return this.embeddedInTab && (bp === 'lg' || bp === 'xl');
   }
 
   private taskLanes(): number {
-    if (this.taskItems.length === 0) {
+    if (this.filteredTaskItems.length === 0) {
       return 1;
     }
-    return gridLanes(this.breakpoint, this.isInSplitPane());
+    return gridLanes(this.effectiveBreakpoint(), this.isInSplitPane());
   }
 
   private shouldShowGroupedSections(): boolean {
     return this.provider === 'linear'
-      && this.linearGroupBy !== 'none'
-      && this.taskSections.length > 0;
+      && this.store.tasksFilterState.linearGroupBy !== 'none'
+      && this.store.taskSections.length > 0;
   }
 
   private async handleRefresh(): Promise<void> {
     this.refreshing = true;
-    const hostId = this.taskHost || this.connectedHostsList[0]?.id || '';
+    const hostId = this.store.taskHost || this.connectedHostsList[0]?.id || '';
     if (hostId) {
       if (!this.store.taskHydration || this.store.taskHost !== hostId) {
         await this.store.hydrateTasksForHost(hostId);
@@ -335,9 +345,9 @@ export struct TasksScreen {
   @Builder
   private hostPickerLeadingSlot() {
     Select(this.connectedHostsList.map((host: PairedHost): SelectOption => ({ value: this.store.displayHostName(host.id, host.name) })))
-      .selected(Math.max(0, this.connectedHostsList.findIndex((h: PairedHost) => h.id === this.taskHost)))
+      .selected(Math.max(0, this.connectedHostsList.findIndex((h: PairedHost) => h.id === this.store.taskHost)))
       .value(this.currentHostName())
-      .layoutWeight(this.breakpoint === 'lg' ? 0 : 1)
+      .layoutWeight((this.effectiveBreakpoint() === 'lg' || this.effectiveBreakpoint() === 'xl') ? 0 : 1)
       .constraintSize({ minWidth: 110, maxWidth: 180 })
       .onSelect((i: number) => {
         const host = this.connectedHostsList[i];
@@ -360,8 +370,8 @@ export struct TasksScreen {
 
       if (this.connectedHostsList.length > 0) {
         OrcaSearchHeader({
-          breakpoint: this.breakpoint,
-          searchQuery: this.searchQuery,
+          breakpoint: this.effectiveBreakpoint(),
+          searchQuery: this.storeSearchQuery,
           searchPlaceholder: t('tasks.harmony.searchPlaceholder'),
           cancelLabel: t('common.cancel'),
           searchA11yLabel: t('tasks.harmony.searchPlaceholder'),
@@ -377,7 +387,6 @@ export struct TasksScreen {
             this.hostPickerLeadingSlot();
           },
           onSearchChange: (q: string) => {
-            this.searchQuery = q;
             this.store.setTasksSearchQuery(q);
           },
           onSearchSubmit: (q: string) => {
@@ -420,8 +429,8 @@ export struct TasksScreen {
             })
           }
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.XS,
             bottom: OrcaSpacing.XS
           })
@@ -450,8 +459,8 @@ export struct TasksScreen {
         }
         .width('100%')
         .padding({
-          left: horizontalInset(this.breakpoint),
-          right: horizontalInset(this.breakpoint),
+          left: horizontalInset(this.effectiveBreakpoint()),
+          right: horizontalInset(this.effectiveBreakpoint()),
           top: OrcaSpacing.XS,
           bottom: OrcaSpacing.XS
         })
@@ -501,7 +510,7 @@ export struct TasksScreen {
         .width('100%')
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
-      } else if (!this.tasksSupported) {
+      } else if (!this.store.tasksSupported) {
         Column() {
           EmptyStateView({
             title: t('tasks.harmony.unsupportedTitle'),
@@ -509,8 +518,8 @@ export struct TasksScreen {
             icon: $r('app.media.orca_tasks'),
             actionLabel: t('common.retry'),
             onAction: () => {
-              if (this.taskHost) {
-                void this.store.hydrateTasksForHost(this.taskHost);
+              if (this.store.taskHost) {
+                void this.store.hydrateTasksForHost(this.store.taskHost);
               }
             }
           })
@@ -521,41 +530,41 @@ export struct TasksScreen {
       } else {
         this.providerQuickStrip()
 
-        if (this.tasksNotice) {
+        if (this.store.tasksNotice) {
           Column() {
             OrcaInlineBanner({
-              message: this.tasksNotice,
+              message: this.store.tasksNotice,
               tone: 'warning',
               cardRadius: OrcaRadius.SURFACE
             })
           }
           .width('100%')
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             bottom: OrcaSpacing.XS
           })
         }
 
-        if (this.tasksLoading && this.taskItems.length === 0) {
+        if (this.store.tasksLoading && this.filteredTaskItems.length === 0) {
           Column({ space: OrcaSpacing.MD }) {
             OrcaSkeletonCard({ rowCount: 5, showAvatar: false })
           }
           .width('100%')
           .layoutWeight(1)
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM
           })
         } else {
-          Refresh({ refreshing: $$this.refreshing }) {
-            if (this.tasksError && this.taskItems.length === 0) {
+          Refresh({ refreshing: this.refreshing!! }) {
+            if (this.store.tasksError && this.filteredTaskItems.length === 0) {
               List() {
                 ListItem() {
                   EmptyStateView({
                     title: t('tasks.harmony.loadFailedTitle'),
-                    subtitle: this.tasksError,
+                    subtitle: this.store.tasksError,
                     icon: $r('app.media.orca_tasks'),
                     actionLabel: t('common.retry'),
                     onAction: () => {
@@ -566,20 +575,20 @@ export struct TasksScreen {
               }
               .width('100%')
               .height('100%')
-            } else if (this.taskItems.length === 0) {
+            } else if (this.filteredTaskItems.length === 0) {
               List() {
                 ListItem() {
                   EmptyStateView({
                     title: t('tasks.harmony.emptyTitle'),
-                    subtitle: this.searchQuery.trim().length > 0
+                    subtitle: this.storeSearchQuery.trim().length > 0
                       ? t('tasks.harmony.emptySearchSubtitle')
                       : t('tasks.harmony.emptyFilterSubtitle'),
                     icon: $r('app.media.orca_tasks'),
-                    actionLabel: this.activeFilterCount > 0 || this.searchQuery.trim().length > 0
+                    actionLabel: this.activeFilterCount > 0 || this.storeSearchQuery.trim().length > 0
                       ? t('tasks.harmony.resetFilters')
                       : t('common.refresh'),
                     onAction: () => {
-                      if (this.activeFilterCount > 0 || this.searchQuery.trim().length > 0) {
+                      if (this.activeFilterCount > 0 || this.storeSearchQuery.trim().length > 0) {
                         this.store.resetTasksFilters();
                       } else {
                         void this.store.loadTasksForCurrentFilter(true);
@@ -591,8 +600,8 @@ export struct TasksScreen {
               .width('100%')
               .height('100%')
             } else if (this.shouldShowGroupedSections()) {
-              List({ space: 0 }) {
-                ForEach(this.taskSections, (section: TaskSectionGroup) => {
+              List({ space: 0, scroller: this.listScroller }) {
+                ForEach(this.store.taskSections, (section: TaskSectionGroup) => {
                   ListItem() {
                     SectionHeaderView({
                       title: section.label,
@@ -616,7 +625,7 @@ export struct TasksScreen {
                       }, (item: TaskItemEntry) => item.key)
                     }
                   }
-                }, (section: TaskSectionGroup) => `sec:${section.key}:${section.items.length}`)
+                }, (section: TaskSectionGroup) => `sec:${section.key}`)
               }
               .cachedCount(6)
               .chainAnimation(true)
@@ -624,16 +633,17 @@ export struct TasksScreen {
               .width('100%')
               .height('100%')
               .padding({
-                left: horizontalInset(this.breakpoint),
-                right: horizontalInset(this.breakpoint),
+                left: horizontalInset(this.effectiveBreakpoint()),
+                right: horizontalInset(this.effectiveBreakpoint()),
                 bottom: this.embeddedInTab
-                  ? floatingTabBottomClearance(this.navIndicatorHeightVp)
-                  : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+                  ? floatingTabBottomClearance(getWindowMetrics().navIndicatorHeightVp)
+                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
               })
-              .scrollBar(BarState.Auto)
+              .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .edgeEffect(EdgeEffect.Spring)
             } else {
-              List({ space: OrcaSpacing.SM }) {
+              List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
                 LazyForEach(this.taskSource, (item: TaskItemEntry) => {
                   ListItem() {
                     TaskRowCard({
@@ -644,10 +654,10 @@ export struct TasksScreen {
                   }
                 }, (item: TaskItemEntry) => item.key)
 
-                if (this.tasksHasMore || this.tasksLoadingMore) {
+                if (this.store.tasksHasMore || this.store.tasksLoadingMore) {
                   ListItem() {
                     Row() {
-                      if (this.tasksLoadingMore) {
+                      if (this.store.tasksLoadingMore) {
                         OrcaLoadingBanner({
                           message: t('tasks.harmony.loadingMore'),
                           compact: true,
@@ -677,17 +687,18 @@ export struct TasksScreen {
               .width('100%')
               .height('100%')
               .padding({
-                left: horizontalInset(this.breakpoint),
-                right: horizontalInset(this.breakpoint),
+                left: horizontalInset(this.effectiveBreakpoint()),
+                right: horizontalInset(this.effectiveBreakpoint()),
                 top: OrcaSpacing.XS,
                 bottom: this.embeddedInTab
-                  ? floatingTabBottomClearance(this.navIndicatorHeightVp)
-                  : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+                  ? floatingTabBottomClearance(getWindowMetrics().navIndicatorHeightVp)
+                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
               })
-              .scrollBar(BarState.Auto)
+              .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .edgeEffect(EdgeEffect.Spring)
               .onReachEnd(() => {
-                if (this.tasksHasMore && !this.tasksLoadingMore && !this.tasksLoading) {
+                if (this.store.tasksHasMore && !this.store.tasksLoadingMore && !this.store.tasksLoading) {
                   void this.store.loadMoreTasks();
                 }
               })
@@ -709,16 +720,16 @@ export struct TasksScreen {
       }
     })
     .bindSheet(
-      $$this.detailOpen,
+      this.detailOpen!!,
       this.taskDetailSheetBuilder(),
-      orcaSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
         this.detailOpen = false;
       })
     )
     .bindSheet(
-      $$this.filterSheetOpen,
+      this.filterSheetOpen!!,
       this.filterSheetBuilder(),
-      orcaSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
         this.filterSheetOpen = false;
       })
     )

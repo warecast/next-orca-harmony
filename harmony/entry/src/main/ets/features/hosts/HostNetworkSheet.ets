@@ -1,9 +1,3 @@
-import {
-  ItemRestriction,
-  SegmentButton,
-  SegmentButtonOptions,
-  SegmentButtonTextItem
-} from '@kit.ArkUI';
 import { formatShortDateTime } from '../../i18n/harmony-date-format';
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { isTailscaleEndpoint } from '../../mobile/orca-mobile';
@@ -11,6 +5,7 @@ import { ROUTE_SETTINGS_TAILSCALE } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
   createInitialTailscaleSnapshot,
@@ -39,6 +34,8 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
@@ -72,27 +69,26 @@ const PREF_OPTIONS: PreferenceOption[] = [
   }
 ];
 
-@Component
+@ComponentV2
 export struct HostNetworkSheet {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Watch('onHostChanged') @Prop hostId: string = '';
-  onClose: () => void = () => {};
-  onOpenTailscaleSettings?: () => void;
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Event onClose: () => void = () => {};
+  @Event onOpenTailscaleSettings: (() => void) | undefined = undefined;
 
-  @State private vpnInput: string = '';
-  @State private candidates: string[] = [];
-  @State private discovering: boolean = false;
-  @State private verifying: boolean = false;
-  @State private switchingPref: boolean = false;
-  @State private statusNote: string = '';
-  @State private statusIsError: boolean = false;
-  @State private resumeExpiresAt: number = 0;
-  @State private prefIndexes: number[] = [0];
-  @State private prefOptions: SegmentButtonOptions = this.buildPrefOptions();
-  @State private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Local private vpnInput: string = '';
+  @Local private candidates: string[] = [];
+  @Local private discovering: boolean = false;
+  @Local private verifying: boolean = false;
+  @Local private switchingPref: boolean = false;
+  @Local private statusNote: string = '';
+  @Local private statusIsError: boolean = false;
+  @Local private resumeExpiresAt: number = 0;
+  @Local private selectedPref: ConnectionPreference = 'auto';
+  @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
 
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private unsubscribeTailscale: (() => void) | null = null;
 
   aboutToAppear(): void {
@@ -132,34 +128,26 @@ export struct HostNetworkSheet {
     this.store.openRoute({ kind: 'settings', route: ROUTE_SETTINGS_TAILSCALE });
   }
 
-  private onHostChanged(): void {
+  @Monitor('hostId')
+  onHostChanged(): void {
     this.syncFromHost();
   }
 
-  private buildPrefOptions(): SegmentButtonOptions {
-    const buttons: ItemRestriction<SegmentButtonTextItem> = [
-      { text: t('hosts.networkSheet.modeAuto') },
-      { text: t('hosts.networkSheet.lanShort') },
-      { text: 'Tailscale' },
-      { text: 'Relay' }
-    ];
-    return SegmentButtonOptions.capsule({
-      buttons: buttons,
-      multiply: false,
-      fontColor: $r('app.color.orca_muted'),
-      selectedFontColor: $r('app.color.orca_button_primary_fg'),
-      backgroundColor: $r('app.color.orca_panel'),
-      selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: OrcaTypography.META,
-      selectedFontSize: OrcaTypography.META,
-      fontWeight: FontWeight.Medium,
-      selectedFontWeight: FontWeight.Medium
-    });
+  private prefPillLabel(opt: PreferenceOption): string {
+    if (opt.id === 'direct') {
+      return t('hosts.networkSheet.lanShort');
+    }
+    if (opt.id === 'tailscale') {
+      return 'Tailscale';
+    }
+    if (opt.id === 'relay') {
+      return 'Relay';
+    }
+    return t('hosts.networkSheet.modeAuto');
   }
 
   private selectedPrefOption(): PreferenceOption {
-    const idx = this.prefIndexes[0] ?? 0;
-    return PREF_OPTIONS[idx] ?? PREF_OPTIONS[0];
+    return PREF_OPTIONS.find((item: PreferenceOption) => item.id === this.selectedPref) ?? PREF_OPTIONS[0];
   }
 
   private syncFromHost(): void {
@@ -167,16 +155,13 @@ export struct HostNetworkSheet {
     this.candidates = [];
     this.statusNote = '';
     this.statusIsError = false;
-    this.prefOptions = this.buildPrefOptions();
     if (host) {
       this.vpnInput = this.store.displayEndpoint(host.vpnEndpoint ?? '', host.id);
-      const pref = host.connectionPreference ?? 'auto';
-      const idx = PREF_OPTIONS.findIndex((item: PreferenceOption) => item.id === pref);
-      this.prefIndexes = [idx >= 0 ? idx : 0];
+      this.selectedPref = host.connectionPreference ?? 'auto';
       void this.loadRelayMeta(host);
     } else {
       this.vpnInput = '';
-      this.prefIndexes = [0];
+      this.selectedPref = 'auto';
       this.resumeExpiresAt = 0;
     }
   }
@@ -343,7 +328,7 @@ export struct HostNetworkSheet {
               .alignItems(HorizontalAlign.Start)
             }
 
-            // 2. Connection Preference Selector (native SegmentButton)
+            // 2. Connection Preference Selector
             OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
               Column({ space: 10 }) {
                 Row() {
@@ -360,21 +345,46 @@ export struct HostNetworkSheet {
                 }
                 .width('100%')
 
-                SegmentButton({
-                  options: this.prefOptions,
-                  selectedIndexes: $prefIndexes,
-                  maxFontScale: OrcaTypography.MAX_CHROME_SCALE,
-                  enableStateAnimation: true,
-                  onItemClicked: (index: number) => {
-                    const opt = PREF_OPTIONS[index];
-                    if (!opt || this.switchingPref) {
-                      return;
-                    }
-                    this.store.kits?.haptics.impact('selection');
-                    this.prefIndexes = [index];
-                    void this.selectPreference(opt.id);
-                  }
-                })
+                Row({ space: 2 }) {
+                  Repeat(PREF_OPTIONS)
+                    .each((optWrap: RepeatItem<PreferenceOption>) => {
+                      Text(this.prefPillLabel(optWrap.item))
+                        .layoutWeight(1)
+                        .height(32)
+                        .textAlign(TextAlign.Center)
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .maxLines(1)
+                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        .fontColor(
+                          this.selectedPref === optWrap.item.id
+                            ? $r('app.color.orca_button_primary_fg')
+                            : $r('app.color.orca_muted')
+                        )
+                        .backgroundColor(
+                          this.selectedPref === optWrap.item.id
+                            ? $r('app.color.orca_button_primary_bg')
+                            : Color.Transparent
+                        )
+                        .borderRadius(OrcaRadius.PILL)
+                        .hoverEffect(HoverEffect.Highlight)
+                        .onClick(() => {
+                          if (this.switchingPref) {
+                            return;
+                          }
+                          this.store.kits?.haptics.impact('selection');
+                          this.selectedPref = optWrap.item.id;
+                          void this.selectPreference(optWrap.item.id);
+                        })
+                    })
+                    .key((opt: PreferenceOption) => opt.id)
+                }
+                .width('100%')
+                .padding(3)
+                .borderRadius(OrcaRadius.PILL)
+                .backgroundColor($r('app.color.orca_panel'))
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
 
                 Text(t(this.selectedPrefOption().descKey))
                   .fontSize($r('app.float.orca_meta_size'))
@@ -600,13 +610,14 @@ export struct HostNetworkSheet {
           left: OrcaSpacing.LGX,
           right: OrcaSpacing.LGX,
           top: OrcaSpacing.MD,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
         })
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(BarState.Auto)
+      .scrollBar(orcaScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

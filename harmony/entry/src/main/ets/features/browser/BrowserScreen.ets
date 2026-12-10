@@ -1,25 +1,26 @@
 import { webview } from '@kit.ArkWeb';
 import { t } from '../../i18n/harmony-i18n';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct BrowserScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop initialUrl: string = 'http://localhost:3000';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param initialUrl: string = 'http://localhost:3000';
+  @Event onBack: () => void = () => {};
 
   private readonly controller: webview.WebviewController = new webview.WebviewController();
-  @State private urlInput: string = 'http://localhost:3000';
-  @State private currentUrl: string = 'http://localhost:3000';
-  @State private progress: number = 0;
-  @State private pageError: string = '';
-  @State private renderCrashCount: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private urlInput: string = 'http://localhost:3000';
+  @Local private currentUrl: string = 'http://localhost:3000';
+  @Local private progress: number = 0;
+  @Local private pageError: string = '';
+  @Local private renderCrashCount: number = 0;
 
   aboutToAppear(): void {
     const start = this.initialUrl.trim() || 'http://localhost:3000';
@@ -202,7 +203,7 @@ export struct BrowserScreen {
     }
     .width('100%')
     .height('100%')
-    .padding({ bottom: this.navIndicatorHeightVp })
+    .padding({ bottom: this.metrics.navIndicatorHeightVp })
     .backgroundColor($r('app.color.orca_background'))
     .keyboardShortcut('l', [ModifierKey.CTRL], () => {
       try {

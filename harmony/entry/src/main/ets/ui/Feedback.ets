@@ -267,13 +267,13 @@ export function showHarmonySnackBar(
   }
 }
 
-@Component
+@ComponentV2
 export struct SnackBarBanner {
-  @Prop message: string = '';
-  @Prop isError: boolean = true;
-  @Prop actionLabel: string = '';
-  onDismiss: () => void = () => {};
-  onAction: () => void = () => {};
+  @Param message: string = '';
+  @Param isError: boolean = true;
+  @Param actionLabel: string = '';
+  @Event onDismiss: () => void = () => {};
+  @Event onAction: () => void = () => {};
 
   build() {
     if (this.message) {

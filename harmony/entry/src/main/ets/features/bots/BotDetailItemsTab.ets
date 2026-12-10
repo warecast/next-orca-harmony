@@ -3,6 +3,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotItemEntry, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaMotion } from '../../ui/OrcaMotion';
 import {
   OrcaFilterChip,
@@ -18,31 +19,34 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
 import { BotItemStatusPill } from './BotItemStatusPill';
 
-@Component
+@ComponentV2
 export struct BotDetailItemsTab {
-  @Prop items: BotItemEntry[] = [];
-  @Prop itemsSupported: boolean = true;
-  @Prop actionBusy: boolean = false;
-  @Prop botRow: HomeRow | null = null;
-  @Prop botMascot: string = '';
-  @Prop botAvatarColor: string = '';
-  @Prop windowBreakpoint: BreakpointType = 'sm';
+  @Param items: BotItemEntry[] = [];
+  @Param itemsSupported: boolean = true;
+  @Param actionBusy: boolean = false;
+  @Param botRow: HomeRow | null = null;
+  @Param botMascot: string = '';
+  @Param botAvatarColor: string = '';
+  @Param windowBreakpoint: BreakpointType = 'sm';
 
-  onOpenHomeChat: () => void = () => {};
-  onOpenLinkedChat: (chatId: string) => void = () => {};
-  onItemAction: (item: BotItemEntry, action: string, reply?: string) => Promise<void> = async () => {};
+  @Event onOpenHomeChat: () => void = () => {};
+  @Event onOpenLinkedChat: (chatId: string) => void = () => {};
+  @Event onItemAction: (item: BotItemEntry, action: string, reply?: string) => Promise<void> = async () => {};
 
-  @State private showClosedItems: boolean = false;
-  @State private replyingItemUid: string = '';
-  @State private replyDraft: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private showClosedItems: boolean = false;
+  @Local private replyingItemUid: string = '';
+  @Local private replyDraft: string = '';
 
-  private activeItemsList(): BotItemEntry[] {
+  @Computed
+  private get activeItems(): BotItemEntry[] {
     const active = filterOpenBotItems(this.items);
     active.sort((a: BotItemEntry, b: BotItemEntry) => {
       const aNeed = a.needsYou || a.status === 'needs_you' ? 1 : 0;
@@ -55,22 +59,23 @@ export struct BotDetailItemsTab {
     return active;
   }
 
-  private closedItemsList(): BotItemEntry[] {
-    const active = this.activeItemsList();
-    const activeIds: string[] = active.map((item: BotItemEntry) => item.uid);
+  @Computed
+  private get closedItems(): BotItemEntry[] {
+    const activeIds: string[] = this.activeItems.map((item: BotItemEntry) => item.uid);
     return this.items.filter((item: BotItemEntry) => !activeIds.includes(item.uid));
   }
 
-  private displayedItemsList(): BotItemEntry[] {
+  @Computed
+  private get displayedItems(): BotItemEntry[] {
     if (!this.showClosedItems) {
-      return this.activeItemsList();
+      return this.activeItems;
     }
-    return this.activeItemsList().concat(this.closedItemsList());
+    return this.activeItems.concat(this.closedItems);
   }
 
   private showClosedLabel(): string {
     const p: I18nParams = {};
-    p['count'] = this.closedItemsList().length;
+    p['count'] = this.closedItems.length;
     return t('bots.harmony.detailScreen.showClosedCount', p);
   }
 
@@ -131,12 +136,12 @@ export struct BotDetailItemsTab {
             title: t('bots.harmony.itemsSheet.unsupportedTitle'),
             subtitle: t('bots.harmony.detailScreen.itemsUnsupportedSub')
           })
-        } else if (this.displayedItemsList().length === 0) {
+        } else if (this.displayedItems.length === 0) {
           EmptyStateView({
             title: t('bots.harmony.detailScreen.noOpenItemsTitle'),
             subtitle: t('bots.harmony.detailScreen.noOpenItemsSub')
           })
-          if (this.closedItemsList().length > 0) {
+          if (this.closedItems.length > 0) {
             OrcaFilterChip({
               label: this.showClosedLabel(),
               selected: false,
@@ -147,7 +152,7 @@ export struct BotDetailItemsTab {
             })
           }
         } else {
-          if (this.closedItemsList().length > 0) {
+          if (this.closedItems.length > 0) {
             Row() {
               OrcaFilterChip({
                 label: this.showClosedItems
@@ -163,7 +168,7 @@ export struct BotDetailItemsTab {
             .width('100%')
           }
 
-          ForEach(this.displayedItemsList(), (item: BotItemEntry) => {
+          ForEach(this.displayedItems, (item: BotItemEntry) => {
             Column({ space: 10 }) {
               Row({ space: OrcaSpacing.SM }) {
                 BotItemStatusPill({ item: item })
@@ -307,15 +312,17 @@ export struct BotDetailItemsTab {
       }
       .width('100%')
       .padding({
-        left: horizontalInset(this.windowBreakpoint),
-        right: horizontalInset(this.windowBreakpoint),
+        left: horizontalInset(this.metrics.windowBreakpoint),
+        right: horizontalInset(this.metrics.windowBreakpoint),
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
+    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

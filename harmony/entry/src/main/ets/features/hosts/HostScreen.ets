@@ -7,6 +7,7 @@ import { CardAgent, ChatAgent, ComputerCard, ComputerSection, HomeRow } from '..
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { connectionPathLabel } from '../../transport/transport-types';
 import { showConfirmDialog } from '../../ui/Feedback';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
@@ -23,34 +24,36 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView, OfflineBanner, PageHeaderBar } from '../../ui/StatusViews';
 import { HostNetworkSheet } from './HostNetworkSheet';
 
-@Component
+@ComponentV2
 export struct HostScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop routeHostId: string = '';
-  onBack: () => void = () => {};
-  onOpenSession: () => void = () => {};
-  onOpenSourceControl: (workspaceId: string, workspaceName: string) => void = () => {};
-  onOpenFiles: (workspaceId: string, workspaceName: string, rootPath: string) => void = () => {};
-  onOpenMcp: () => void = () => {};
-  onOpenBrowser: (url: string) => void = () => {};
-  onOpenTasks: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param routeHostId: string = '';
+  @Event onBack: () => void = () => {};
+  @Event onOpenSession: () => void = () => {};
+  @Event onOpenSourceControl: (workspaceId: string, workspaceName: string) => void = () => {};
+  @Event onOpenFiles: (workspaceId: string, workspaceName: string, rootPath: string) => void = () => {};
+  @Event onOpenMcp: () => void = () => {};
+  @Event onOpenBrowser: (url: string) => void = () => {};
+  @Event onOpenTasks: () => void = () => {};
 
-  @State private refreshing: boolean = false;
-  @State private createSheet: boolean = false;
-  @State private createWorkspaceId: string = '';
-  @State private createAgentId: string = '';
-  @State private qrSheetOpen: boolean = false;
-  @State private qrPixelMap: image.PixelMap | null = null;
-  @State private qrDeepLink: string = '';
-  @State private networkSheetOpen: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  private readonly listScroller: Scroller = new Scroller();
+
+  @Local private refreshing: boolean = false;
+  @Local private createSheet: boolean = false;
+  @Local private createWorkspaceId: string = '';
+  @Local private createAgentId: string = '';
+  @Local private qrSheetOpen: boolean = false;
+  @Local private qrPixelMap: image.PixelMap | null = null;
+  @Local private qrDeepLink: string = '';
+  @Local private networkSheetOpen: boolean = false;
 
   private refreshTimer: number = -1;
   private computerRefreshing: boolean = false;
@@ -190,7 +193,7 @@ export struct HostScreen {
         left: OrcaSpacing.XL,
         right: OrcaSpacing.XL,
         top: OrcaSpacing.LGX,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
       })
       .width('100%')
       .alignItems(HorizontalAlign.Center)
@@ -262,7 +265,7 @@ export struct HostScreen {
         left: OrcaSpacing.XL,
         right: OrcaSpacing.XL,
         top: OrcaSpacing.LGX,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
       })
       .width('100%')
     }
@@ -590,8 +593,8 @@ export struct HostScreen {
         onRetry: () => void this.handleRefresh()
       })
 
-      Refresh({ refreshing: $$this.refreshing }) {
-        List() {
+      Refresh({ refreshing: this.refreshing!! }) {
+        List({ scroller: this.listScroller }) {
           ListItem() {
             Column({ space: OrcaSpacing.XSM }) {
               Text(this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? ''))
@@ -795,7 +798,7 @@ export struct HostScreen {
                 }, (card: ComputerCard) => card.id)
               }
             }
-          }, (section: ComputerSection) => `${section.key}:${section.title}:${section.cards.length}:${this.store.foldedSections.includes(section.key) ? 1 : 0}`)
+          }, (section: ComputerSection) => section.key)
 
           if (!this.store.busy && this.store.workspaces.length === 0) {
             ListItem() {
@@ -811,7 +814,8 @@ export struct HostScreen {
         .cachedCount(6)
         .chainAnimation(true)
         .fadingEdge(true)
-        .scrollBar(BarState.Auto)
+        .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
         .edgeEffect(EdgeEffect.Spring)
         .onVisibleAreaChange([0], (visible: boolean) => {
           clearInterval(this.refreshTimer);
@@ -854,20 +858,20 @@ export struct HostScreen {
         })
           .backgroundColor($r('app.color.orca_button_primary_bg'))
           .borderRadius(OrcaRadius.PILL)
-          .bindSheet($$this.createSheet, this.newChatSheet(), orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT))
+          .bindSheet(this.createSheet!!, this.newChatSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
       }
       .width('100%')
       .padding({
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
         top: OrcaSpacing.SM,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.MD)
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.MD)
       })
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
-    .bindSheet($$this.qrSheetOpen, this.shareQrSheet(), orcaSheetOptions(this.breakpoint, SheetSize.FIT_CONTENT))
-    .bindSheet($$this.networkSheetOpen, this.networkSheet(), orcaSheetOptions(this.breakpoint, SheetSize.LARGE))
+    .bindSheet(this.qrSheetOpen!!, this.shareQrSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
+    .bindSheet(this.networkSheetOpen!!, this.networkSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE))
   }
 }

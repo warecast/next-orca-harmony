@@ -148,9 +148,12 @@ export class BrowserRouteParam {
   }
 }
 
-export type BreakpointType = 'sm' | 'md' | 'lg';
+export type BreakpointType = 'sm' | 'md' | 'lg' | 'xl';
 
 export function computeBreakpoint(widthVp: number): BreakpointType {
+  if (widthVp >= 1200) {
+    return 'xl';
+  }
   if (widthVp >= 840) {
     return 'lg';
   }

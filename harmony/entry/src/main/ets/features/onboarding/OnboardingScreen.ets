@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaPrimaryButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import {
@@ -14,17 +15,16 @@ import {
 } from '../../ui/OrcaTheme';
 import { t } from '../../i18n/harmony-i18n';
 
-@Component
+@ComponentV2
 export struct OnboardingScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  onFinish: () => void = () => {};
-  onStartPair: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onFinish: () => void = () => {};
+  @Event onStartPair: () => void = () => {};
 
-  @State private step: number = 0;
-  @State private notificationRequested: boolean = false;
-  @StorageProp('statusBarHeightVp') private statusBarHeightVp: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private step: number = 0;
+  @Local private notificationRequested: boolean = false;
 
 
   private async requestNotifications(): Promise<void> {
@@ -240,7 +240,7 @@ export struct OnboardingScreen {
           }
         }
         .width('100%')
-        .padding({ bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX) })
+        .padding({ bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX) })
       }
       .width('100%')
       .height('100%')
@@ -248,7 +248,7 @@ export struct OnboardingScreen {
       .padding({
         left: OrcaSpacing.LGX,
         right: OrcaSpacing.LGX,
-        top: this.statusBarHeightVp + OrcaSpacing.SM
+        top: this.metrics.statusBarHeightVp + OrcaSpacing.SM
       })
     }
     .width('100%')

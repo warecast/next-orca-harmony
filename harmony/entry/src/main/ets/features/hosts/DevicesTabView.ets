@@ -3,6 +3,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
 import {
   OrcaGroupedCard,
@@ -18,6 +19,8 @@ import {
   contentMaxWidth,
   gridLanes,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
@@ -32,34 +35,28 @@ import {
   showHostDiagnosticsDialog
 } from './host-device-actions';
 
-@Component
+@ComponentV2
 export struct DevicesTabView {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop inSplitPane: boolean = false;
-  onBack: () => void = () => {};
-  onOpenPairSheet: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param inSplitPane: boolean = false;
+  @Event onBack: () => void = () => {};
+  @Event onOpenPairSheet: () => void = () => {};
 
-  @State private hosts: PairedHost[] = [];
-  @State private connectedIds: string[] = [];
-  @State private refreshing: boolean = false;
-  @State private reconnectingIds: string[] = [];
-  @State private networkSheetOpen: boolean = false;
-  @State private networkSheetHostId: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly listScroller: Scroller = new Scroller();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
+  @Local private refreshing: boolean = false;
+  @Local private reconnectingIds: string[] = [];
+  @Local private networkSheetOpen: boolean = false;
+  @Local private networkSheetHostId: string = '';
 
-  private syncFromStore(): void {
-    this.hosts = this.store.hosts.slice();
-    this.connectedIds = this.store.connectedIds.slice();
+  private effectiveBreakpoint(): BreakpointType {
+    return getWindowMetrics().windowBreakpoint;
   }
 
   private connectedCount(): number {
-    return countConnectedHosts(this.hosts, this.connectedIds);
+    return countConnectedHosts(this.store.hosts, this.store.connectedIds);
   }
 
   private isHostReconnecting(hostId: string): boolean {
@@ -79,7 +76,6 @@ export struct DevicesTabView {
     this.refreshing = true;
     try {
       await this.store.refreshAllHosts();
-      this.syncFromStore();
       if (!this.store.demoModeEnabled) {
         showToastMessage(
           t('hosts.tab.refreshed'),
@@ -99,9 +95,7 @@ export struct DevicesTabView {
     this.store.kits?.haptics.impact('light');
     this.reconnectingIds = this.reconnectingIds.concat(host.id);
     try {
-      await reconnectHostWithFeedback(this.store, host, this.getUIContext(), () => {
-        this.syncFromStore();
-      });
+      await reconnectHostWithFeedback(this.store, host, this.getUIContext(), () => {});
     } finally {
       this.reconnectingIds = this.reconnectingIds.filter((id: string) => id !== host.id);
     }
@@ -110,7 +104,6 @@ export struct DevicesTabView {
   private disconnectDevice(host: PairedHost): void {
     this.store.kits?.haptics.impact('light');
     this.store.disconnectHost(host.id);
-    this.syncFromStore();
   }
 
   @Builder
@@ -173,7 +166,7 @@ export struct DevicesTabView {
         this.summaryCard()
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -197,9 +190,9 @@ export struct DevicesTabView {
 
           Column({ space: OrcaSpacing.XXS }) {
             Text(
-              this.hosts.length === 0
+              this.store.hosts.length === 0
                 ? t('hosts.devices.noPaired')
-                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.hosts.length))
+                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.store.hosts.length))
             )
               .fontSize($r('app.float.orca_navtitle_size'))
               .fontWeight(FontWeight.Bold)
@@ -221,7 +214,7 @@ export struct DevicesTabView {
                 : t('hosts.tab.refreshAll'),
               leadingSymbol: $r('sys.symbol.arrow_clockwise'),
               buttonHeight: OrcaTouch.COMPACT_CHIP,
-              isEnabled: !this.refreshing && this.hosts.length > 0,
+              isEnabled: !this.refreshing && this.store.hosts.length > 0,
               onTap: () => {
                 void this.handleRefreshAll();
               }
@@ -251,8 +244,8 @@ export struct DevicesTabView {
     Column({ space: 0 }) {
       PageHeaderBar({
         title: t('hosts.tab.myDevices'),
-        subtitle: this.hosts.length > 0
-          ? t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.hosts.length))
+        subtitle: this.store.hosts.length > 0
+          ? t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.store.hosts.length))
           : '',
         showBack: true,
         backA11y: t('common.back'),
@@ -262,7 +255,7 @@ export struct DevicesTabView {
         }
       })
 
-      if (this.hosts.length === 0) {
+      if (this.store.hosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -279,15 +272,15 @@ export struct DevicesTabView {
         .width('100%')
         .justifyContent(FlexAlign.Center)
         .padding({
-          left: horizontalInset(this.breakpoint),
-          right: horizontalInset(this.breakpoint),
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: horizontalInset(this.effectiveBreakpoint()),
+          right: horizontalInset(this.effectiveBreakpoint()),
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
         })
       } else {
-        Refresh({ refreshing: $$this.refreshing }) {
-          List({ space: OrcaSpacing.MD }) {
+        Refresh({ refreshing: this.refreshing!! }) {
+          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
             ListItemGroup({ header: this.summaryHeader(), space: OrcaSpacing.MD }) {
-              ForEach(this.hosts, (host: PairedHost) => {
+              ForEach(this.store.hosts, (host: PairedHost) => {
                 ListItem() {
                   Column() {
                     HostDeviceCard({
@@ -298,17 +291,17 @@ export struct DevicesTabView {
                       embedded: false,
                       showCopyAction: true,
                       useLongPressActionSheet: false,
-                      breakpoint: this.breakpoint,
+                      breakpoint: this.effectiveBreakpoint(),
                       onOpenNetwork: () => this.openNetworkSettings(host),
                       onReconnect: () => void this.reconnectDevice(host),
                       onDisconnect: () => this.disconnectDevice(host),
                       onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
-                      onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => this.syncFromStore()),
+                      onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
                       onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
                     })
                   }
                   .width('100%')
-                  .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                 }
                 .width('100%')
                 .swipeAction({
@@ -319,22 +312,22 @@ export struct DevicesTabView {
                   },
                   edgeEffect: SwipeEdgeEffect.Spring
                 })
-              }, (host: PairedHost) => `device:${host.id}:${host.endpoint}:${host.vpnEndpoint ?? ''}:${host.connectionPreference ?? 'auto'}:${this.connectedIds.includes(host.id) ? 1 : 0}:${this.reconnectingIds.includes(host.id) ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${this.store.demoSessionFilter}`)
+              }, (host: PairedHost) => host.id)
             }
           }
-          .lanes(gridLanes(this.breakpoint, this.inSplitPane), OrcaSpacing.MD)
+          .lanes(gridLanes(this.effectiveBreakpoint(), this.inSplitPane), OrcaSpacing.MD)
           .alignListItem(ListItemAlign.Center)
           .cachedCount(6)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
+            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
           })
-          .scrollBar(BarState.Auto)
-          .scrollBarWidth(3)
+          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
         }
@@ -346,6 +339,6 @@ export struct DevicesTabView {
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
-    .bindSheet($$this.networkSheetOpen, this.networkSheetBuilder(), orcaSheetOptions(this.breakpoint, SheetSize.LARGE))
+    .bindSheet(this.networkSheetOpen!!, this.networkSheetBuilder(), orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE))
   }
 }

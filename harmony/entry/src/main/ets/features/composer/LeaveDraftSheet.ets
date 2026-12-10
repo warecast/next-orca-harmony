@@ -1,16 +1,16 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaGroupedCard, OrcaPrimaryButton, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
 
-@Component
+@ComponentV2
 export struct LeaveDraftSheet {
-  @Prop draftPreview: string = '';
-  @Prop attachmentCount: number = 0;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Param draftPreview: string = '';
+  @Param attachmentCount: number = 0;
 
-  onKeepDraftAndLeave: () => void = () => {};
-  onDiscardAndLeave: () => void = () => {};
-  onContinueEditing: () => void = () => {};
+  @Event onKeepDraftAndLeave: () => void = () => {};
+  @Event onDiscardAndLeave: () => void = () => {};
+  @Event onContinueEditing: () => void = () => {};
 
   private pendingAttachmentsLabel(): string {
     const params: I18nParams = {};
@@ -93,7 +93,7 @@ export struct LeaveDraftSheet {
       left: OrcaSpacing.LGX,
       right: OrcaSpacing.LGX,
       top: OrcaSpacing.LG,
-      bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
     })
   }
 }

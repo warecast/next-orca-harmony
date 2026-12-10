@@ -110,6 +110,9 @@ export function concentricRadius(parentRadius: number, inset: number): number {
 }
 
 export function contentMaxWidth(breakpoint: BreakpointType): Length {
+  if (breakpoint === 'xl') {
+    return 880;
+  }
   if (breakpoint === 'lg') {
     return 720;
   }
@@ -120,7 +123,13 @@ export function contentMaxWidth(breakpoint: BreakpointType): Length {
 }
 
 export function horizontalInset(breakpoint: BreakpointType): number {
-  return breakpoint === 'sm' ? OrcaSpacing.LG : OrcaSpacing.XL;
+  if (breakpoint === 'sm') {
+    return OrcaSpacing.LG;
+  }
+  if (breakpoint === 'xl') {
+    return OrcaSpacing.XXL;
+  }
+  return OrcaSpacing.XL;
 }
 
 export function responsivePageTitleSize(breakpoint: BreakpointType): Length {
@@ -171,7 +180,18 @@ export function gridLanes(breakpoint: BreakpointType, inSplitPane: boolean = fal
   if (breakpoint === 'sm' || inSplitPane) {
     return 1;
   }
+  if (breakpoint === 'xl') {
+    return 3;
+  }
   return 2;
+}
+
+export function orcaScrollBarState(breakpoint: BreakpointType, is2in1: boolean = false): BarState {
+  return (is2in1 || breakpoint === 'xl') ? BarState.On : BarState.Auto;
+}
+
+export function orcaScrollBarWidth(breakpoint: BreakpointType, is2in1: boolean = false): number {
+  return (is2in1 || breakpoint === 'xl') ? 6 : 3;
 }
 
 export function floatingTabBottomClearance(navIndicatorHeightVp: number): number {

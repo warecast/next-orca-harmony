@@ -308,20 +308,20 @@ function getCachedMarkdownBlocks(raw: string): MdBlock[] {
   return parsed;
 }
 
-@Component
+@ComponentV2
 export struct MarkdownMessageView {
-  @Prop @Watch('onRenderPropsChanged') content: string = '';
-  @Prop @Watch('onRenderPropsChanged') isDark: boolean = false;
-  @Prop @Watch('onRenderPropsChanged') fontSize: number = 15;
-  @Prop role: string = 'assistant';
-  @Prop forceRich: boolean = false;
-  @Prop showBubble: boolean = true;
-  @Prop isBot: boolean = false;
+  @Param content: string = '';
+  @Param isDark: boolean = false;
+  @Param fontSize: number = 15;
+  @Param role: string = 'assistant';
+  @Param forceRich: boolean = false;
+  @Param showBubble: boolean = true;
+  @Param isBot: boolean = false;
 
-  onCopyCode: (code: string, language: string) => void = () => {};
-  onShareCode: (code: string, language: string) => void = () => {};
-  onOpenLink: (url: string) => void = () => {};
-  onHeightChange: (height: number) => void = () => {};
+  @Event onCopyCode: (code: string, language: string) => void = () => {};
+  @Event onShareCode: (code: string, language: string) => void = () => {};
+  @Event onOpenLink: (url: string) => void = () => {};
+  @Event onHeightChange: (height: number) => void = () => {};
 
   private controller: webview.WebviewController = new webview.WebviewController();
   private bridge: MarkdownDocumentBridge = new MarkdownDocumentBridge();
@@ -329,8 +329,8 @@ export struct MarkdownMessageView {
   private webReady: boolean = false;
   private renderSeq: number = 0;
 
-  @State private webHeight: number = 64;
-  @State private useFallbackNative: boolean = false;
+  @Local private webHeight: number = 64;
+  @Local private useFallbackNative: boolean = false;
 
   aboutToAppear(): void {
     this.live = true;
@@ -351,6 +351,7 @@ export struct MarkdownMessageView {
     return this.forceRich || needsWebMarkdown(this.content);
   }
 
+  @Monitor('content', 'isDark', 'fontSize')
   onRenderPropsChanged(): void {
     if (!this.live || !this.webReady || !this.shouldUseRichWeb()) {
       return;

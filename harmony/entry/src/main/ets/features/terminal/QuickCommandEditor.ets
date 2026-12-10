@@ -13,23 +13,23 @@ export interface QuickCommandDraft {
   projectScope: boolean;
 }
 
-@Component
+@ComponentV2
 export struct QuickCommandEditor {
-  @Prop busy: boolean = false;
-  @Prop cmdId: string = '';
-  @Prop initialLabel: string = '';
-  @Prop initialAgent: string = '';
-  @Prop initialBody: string = '';
-  @Prop initialAppendEnter: boolean = true;
-  @Prop initialProjectScope: boolean = false;
+  @Param busy: boolean = false;
+  @Param cmdId: string = '';
+  @Param initialLabel: string = '';
+  @Param initialAgent: string = '';
+  @Param initialBody: string = '';
+  @Param initialAppendEnter: boolean = true;
+  @Param initialProjectScope: boolean = false;
 
-  onSave: (draft: QuickCommandDraft) => void = () => {};
+  @Event onSave: (draft: QuickCommandDraft) => void = () => {};
 
-  @State private cmdLabel: string = '';
-  @State private cmdAgent: string = '';
-  @State private cmdBody: string = '';
-  @State private cmdEnter: boolean = true;
-  @State private cmdProject: boolean = false;
+  @Local private cmdLabel: string = '';
+  @Local private cmdAgent: string = '';
+  @Local private cmdBody: string = '';
+  @Local private cmdEnter: boolean = true;
+  @Local private cmdProject: boolean = false;
 
   aboutToAppear(): void {
     this.cmdLabel = this.initialLabel;

@@ -4,6 +4,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   OrcaGroupedCard,
@@ -13,25 +14,35 @@ import {
   OrcaSkeletonCard,
   OrcaStatusPill
 } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct BotChatsHistorySheet {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop botId: string = '';
-  @Prop botName: string = '';
-  @Prop activeBot: HomeRow | null = null;
-  @Prop currentSessionId: string = '';
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param botId: string = '';
+  @Param botName: string = '';
+  @Param activeBot: HomeRow | null = null;
+  @Param currentSessionId: string = '';
 
-  onSelectChat: (chat: BotChatEntry) => void = () => {};
-  onNewChat: () => void = () => {};
-  onClose: () => void = () => {};
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  @Event onSelectChat: (chat: BotChatEntry) => void = () => {};
+  @Event onNewChat: () => void = () => {};
+  @Event onClose: () => void = () => {};
 
-  private openChats(): BotChatEntry[] {
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+
+  @Computed
+  private get openChats(): BotChatEntry[] {
     const list = this.store.botDetailChats.filter((chat: BotChatEntry) => !chat.closed && !!chat.id);
     list.sort((a: BotChatEntry, b: BotChatEntry) => {
       if (a.home !== b.home) {
@@ -42,7 +53,8 @@ export struct BotChatsHistorySheet {
     return list;
   }
 
-  private closedChats(): BotChatEntry[] {
+  @Computed
+  private get closedChats(): BotChatEntry[] {
     const list = this.store.botDetailChats.filter((chat: BotChatEntry) => chat.closed && !!chat.id);
     list.sort((a: BotChatEntry, b: BotChatEntry) => b.lastActivityAt - a.lastActivityAt);
     return list;
@@ -60,7 +72,7 @@ export struct BotChatsHistorySheet {
   }
 
   private chatsForGroup(group: string): BotChatEntry[] {
-    return group === 'open' ? this.openChats() : this.closedChats();
+    return group === 'open' ? this.openChats : this.closedChats;
   }
 
   @Builder
@@ -257,11 +269,11 @@ export struct BotChatsHistorySheet {
               subtitle: t('bots.harmony.chatsSheet.emptySubtitle')
             })
           } else {
-            if (this.openChats().length > 0) {
+            if (this.openChats.length > 0) {
               this.chatSectionHeader('open')
               this.chatGroupList('open')
             }
-            if (this.closedChats().length > 0) {
+            if (this.closedChats.length > 0) {
               this.chatSectionHeader('closed')
               this.chatGroupList('closed')
             }
@@ -272,13 +284,15 @@ export struct BotChatsHistorySheet {
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
           top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')
@@ -286,19 +300,19 @@ export struct BotChatsHistorySheet {
   }
 }
 
-@Component
+@ComponentV2
 export struct BotAutomationsSheet {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop botId: string = '';
-  @Prop botName: string = '';
-  @Prop activeBot: HomeRow | null = null;
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param botId: string = '';
+  @Param botName: string = '';
+  @Param activeBot: HomeRow | null = null;
 
-  onClose: () => void = () => {};
+  @Event onClose: () => void = () => {};
 
-  @State private busyAutomationId: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private busyAutomationId: string = '';
 
   aboutToAppear(): void {
     if (this.hostId && this.botId && !this.store.botDetailAutomationsLoading) {
@@ -607,13 +621,15 @@ export struct BotAutomationsSheet {
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
           top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

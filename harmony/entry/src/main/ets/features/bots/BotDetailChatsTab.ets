@@ -1,26 +1,29 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BotChatEntry } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import {
   horizontalInset,
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct BotDetailChatsTab {
-  @Prop chats: BotChatEntry[] = [];
-  @Prop chatsSupported: boolean = true;
-  @Prop windowBreakpoint: BreakpointType = 'sm';
+  @Param chats: BotChatEntry[] = [];
+  @Param chatsSupported: boolean = true;
+  @Param windowBreakpoint: BreakpointType = 'sm';
 
-  onOpenHomeChat: () => void = () => {};
-  onOpenChatThread: (chat: BotChatEntry) => void = () => {};
+  @Event onOpenHomeChat: () => void = () => {};
+  @Event onOpenChatThread: (chat: BotChatEntry) => void = () => {};
 
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
   build() {
     Scroll() {
@@ -114,15 +117,17 @@ export struct BotDetailChatsTab {
       }
       .width('100%')
       .padding({
-        left: horizontalInset(this.windowBreakpoint),
-        right: horizontalInset(this.windowBreakpoint),
+        left: horizontalInset(this.metrics.windowBreakpoint),
+        right: horizontalInset(this.metrics.windowBreakpoint),
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
+    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

@@ -68,11 +68,11 @@ function itemStatusDotState(item: TaskItemEntry): string {
   return 'active';
 }
 
-@Component
+@ComponentV2
 export struct TaskRowCard {
-  @Prop item: TaskItemEntry = EMPTY_TASK_ITEM;
-  @Prop embedded: boolean = false;
-  onTap: () => void = () => {};
+  @Param item: TaskItemEntry = EMPTY_TASK_ITEM;
+  @Param embedded: boolean = false;
+  @Event onTap: () => void = () => {};
 
   private visibleLabels(): string[] {
     return this.item.labels.slice(0, 3);

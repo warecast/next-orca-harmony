@@ -51,12 +51,12 @@ export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false
   };
 }
 
-@Component
+@ComponentV2
 export struct OrcaGroupedCard {
-  @Prop cardRadius: number = OrcaRadius.CARD;
-  @Prop cardColor: ResourceColor = $r('app.color.orca_card');
-  @Prop showBorder: boolean = true;
-  @Prop cardPadding: number = 0;
+  @Param cardRadius: number = OrcaRadius.CARD;
+  @Param cardColor: ResourceColor = $r('app.color.orca_card');
+  @Param showBorder: boolean = true;
+  @Param cardPadding: number = 0;
   @BuilderParam content: () => void = this.defaultContent;
 
   @Builder
@@ -76,17 +76,17 @@ export struct OrcaGroupedCard {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaPrimaryButton {
-  @Prop label: string = '';
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop fullWidth: boolean = true;
-  @Prop isEnabled: boolean = true;
-  @Prop loading: boolean = false;
-  @Prop destructive: boolean = false;
-  @Prop buttonHeight: number = OrcaTouch.MIN_TARGET;
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param label: string = '';
+  @Param leadingSymbol: Resource | null = null;
+  @Param fullWidth: boolean = true;
+  @Param isEnabled: boolean = true;
+  @Param loading: boolean = false;
+  @Param destructive: boolean = false;
+  @Param buttonHeight: number = OrcaTouch.MIN_TARGET;
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   build() {
     Button({ type: ButtonType.Capsule }) {
@@ -143,16 +143,16 @@ export struct OrcaPrimaryButton {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSecondaryButton {
-  @Prop label: string = '';
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop fullWidth: boolean = true;
-  @Prop isEnabled: boolean = true;
-  @Prop destructive: boolean = false;
-  @Prop buttonHeight: number = OrcaTouch.MIN_TARGET;
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param label: string = '';
+  @Param leadingSymbol: Resource | null = null;
+  @Param fullWidth: boolean = true;
+  @Param isEnabled: boolean = true;
+  @Param destructive: boolean = false;
+  @Param buttonHeight: number = OrcaTouch.MIN_TARGET;
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   build() {
     Button({ type: ButtonType.Capsule }) {
@@ -205,18 +205,18 @@ export struct OrcaSecondaryButton {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaIconButton {
-  @Prop symbol: Resource = $r('sys.symbol.chevron_backward');
-  @Prop iconSize: number = 20;
-  @Prop buttonSize: number = OrcaTouch.ICON_BUTTON;
-  @Prop active: boolean = false;
-  @Prop glass: boolean = false;
-  @Prop iconColor: Resource | null = null;
-  @Prop isEnabled: boolean = true;
-  @Prop a11yLabel: string = '';
-  @Prop bounceTrigger: number = 0;
-  onTap: () => void = () => {};
+  @Param symbol: Resource = $r('sys.symbol.chevron_backward');
+  @Param iconSize: number = 20;
+  @Param buttonSize: number = OrcaTouch.ICON_BUTTON;
+  @Param active: boolean = false;
+  @Param glass: boolean = false;
+  @Param iconColor: Resource | null = null;
+  @Param isEnabled: boolean = true;
+  @Param a11yLabel: string = '';
+  @Param bounceTrigger: number = 0;
+  @Event onTap: () => void = () => {};
 
   private resolvedIconColor(): Resource {
     if (this.iconColor !== null) {
@@ -275,12 +275,12 @@ export struct OrcaIconButton {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaStatusPill {
-  @Prop label: string = '';
-  @Prop tone: OrcaPillTone = 'muted';
-  @Prop solid: boolean = false;
-  @Prop leadingSymbol: Resource | null = null;
+  @Param label: string = '';
+  @Param tone: OrcaPillTone = 'muted';
+  @Param solid: boolean = false;
+  @Param leadingSymbol: Resource | null = null;
 
   private toneColors(): OrcaToneColors {
     return resolveOrcaPillColors(this.tone, this.solid);
@@ -309,23 +309,23 @@ export struct OrcaStatusPill {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaTextField {
-  @Prop value: string = '';
-  @Prop placeholder: string = '';
-  @Prop label: string = '';
-  @Prop errorText: string = '';
-  @Prop inputType: InputType = InputType.Normal;
-  @Prop enterKeyType: EnterKeyType = EnterKeyType.Done;
-  @Prop maxLength: number = 0;
-  @Prop fieldHeight: number = 46;
-  @Prop fieldRadius: number = OrcaRadius.CONTROL;
-  @Prop fieldBg: ResourceColor = $r('app.color.orca_composer_control');
-  @Prop showClearButton: boolean = false;
-  @Prop isEnabled: boolean = true;
-  @Prop monospace: boolean = false;
-  onChange: (value: string) => void = () => {};
-  onSubmit: (enterKey: EnterKeyType) => void = () => {};
+  @Param value: string = '';
+  @Param placeholder: string = '';
+  @Param label: string = '';
+  @Param errorText: string = '';
+  @Param inputType: InputType = InputType.Normal;
+  @Param enterKeyType: EnterKeyType = EnterKeyType.Done;
+  @Param maxLength: number = 0;
+  @Param fieldHeight: number = 46;
+  @Param fieldRadius: number = OrcaRadius.CONTROL;
+  @Param fieldBg: ResourceColor = $r('app.color.orca_composer_control');
+  @Param showClearButton: boolean = false;
+  @Param isEnabled: boolean = true;
+  @Param monospace: boolean = false;
+  @Event onChange: (value: string) => void = () => {};
+  @Event onSubmit: (enterKey: EnterKeyType) => void = () => {};
 
   build() {
     Column({ space: OrcaSpacing.XSM }) {
@@ -402,21 +402,21 @@ export struct OrcaTextField {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaTextArea {
-  @Prop value: string = '';
-  @Prop placeholder: string = '';
-  @Prop label: string = '';
-  @Prop errorText: string = '';
-  @Prop enterKeyType: EnterKeyType = EnterKeyType.NEW_LINE;
-  @Prop maxLength: number = 0;
-  @Prop areaHeight: number = 104;
-  @Prop fieldRadius: number = OrcaRadius.CONTROL;
-  @Prop fieldBg: ResourceColor = $r('app.color.orca_composer_control');
-  @Prop isEnabled: boolean = true;
-  @Prop monospace: boolean = false;
-  onChange: (value: string) => void = () => {};
-  onSubmit: (enterKey: EnterKeyType) => void = () => {};
+  @Param value: string = '';
+  @Param placeholder: string = '';
+  @Param label: string = '';
+  @Param errorText: string = '';
+  @Param enterKeyType: EnterKeyType = EnterKeyType.NEW_LINE;
+  @Param maxLength: number = 0;
+  @Param areaHeight: number = 104;
+  @Param fieldRadius: number = OrcaRadius.CONTROL;
+  @Param fieldBg: ResourceColor = $r('app.color.orca_composer_control');
+  @Param isEnabled: boolean = true;
+  @Param monospace: boolean = false;
+  @Event onChange: (value: string) => void = () => {};
+  @Event onSubmit: (enterKey: EnterKeyType) => void = () => {};
 
   build() {
     Column({ space: OrcaSpacing.XSM }) {
@@ -467,16 +467,16 @@ export struct OrcaTextArea {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaFilterChip {
-  @Prop label: string = '';
-  @Prop selected: boolean = false;
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop badgeText: string = '';
-  @Prop fullWidth: boolean = false;
-  @Prop chipHeight: number = OrcaTouch.COMPACT_CHIP;
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param label: string = '';
+  @Param selected: boolean = false;
+  @Param leadingSymbol: Resource | null = null;
+  @Param badgeText: string = '';
+  @Param fullWidth: boolean = false;
+  @Param chipHeight: number = OrcaTouch.COMPACT_CHIP;
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   private fgColor(): Resource {
     return this.selected ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_button_secondary_fg');
@@ -542,21 +542,21 @@ export struct OrcaFilterChip {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaBadgeIconButton {
-  @Prop symbol: Resource = $r('sys.symbol.slider_horizontal_2');
-  @Prop badgeCount: number = 0;
-  @Prop badgeText: string = '';
-  @Prop badgeTone: OrcaPillTone = 'accent';
-  @Prop iconSize: number = OrcaIconSize.LG;
-  @Prop buttonSize: number = OrcaTouch.ICON_BUTTON;
-  @Prop active: boolean = false;
-  @Prop glass: boolean = false;
-  @Prop iconColor: Resource | null = null;
-  @Prop isEnabled: boolean = true;
-  @Prop a11yLabel: string = '';
-  @Prop bounceTrigger: number = 0;
-  onTap: () => void = () => {};
+  @Param symbol: Resource = $r('sys.symbol.slider_horizontal_2');
+  @Param badgeCount: number = 0;
+  @Param badgeText: string = '';
+  @Param badgeTone: OrcaPillTone = 'accent';
+  @Param iconSize: number = OrcaIconSize.LG;
+  @Param buttonSize: number = OrcaTouch.ICON_BUTTON;
+  @Param active: boolean = false;
+  @Param glass: boolean = false;
+  @Param iconColor: Resource | null = null;
+  @Param isEnabled: boolean = true;
+  @Param a11yLabel: string = '';
+  @Param bounceTrigger: number = 0;
+  @Event onTap: () => void = () => {};
 
   private resolvedBadgeText(): string {
     if (this.badgeText) {
@@ -608,11 +608,11 @@ export struct OrcaBadgeIconButton {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSkeletonRow {
-  @Prop showAvatar: boolean = true;
-  @Prop compact: boolean = false;
-  @State private pulseOpacity: number = 0.45;
+  @Param showAvatar: boolean = true;
+  @Param compact: boolean = false;
+  @Local private pulseOpacity: number = 0.45;
 
   build() {
     Row({ space: OrcaSpacing.MD }) {
@@ -667,10 +667,10 @@ export struct OrcaSkeletonRow {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSkeletonCard {
-  @Prop rowCount: number = 3;
-  @Prop showAvatar: boolean = true;
+  @Param rowCount: number = 3;
+  @Param showAvatar: boolean = true;
 
   private rowIndices(): number[] {
     const count = Math.max(1, Math.min(8, this.rowCount));

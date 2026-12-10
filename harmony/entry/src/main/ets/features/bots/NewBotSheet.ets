@@ -12,6 +12,7 @@ import {
 import { PairedHost } from '../../persistence/host-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaMotion } from '../../ui/OrcaMotion';
@@ -24,7 +25,14 @@ import {
   OrcaTextField
 } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
 
 const MASCOT_KEYS: string[] = PICKABLE_BOT_MASCOT_IDS.length > 0
@@ -35,23 +43,23 @@ const AVATAR_SWATCHES: string[] = BOT_AVATAR_COLORS.length > 0
   ? BOT_AVATAR_COLORS
   : [DEFAULT_BOT_AVATAR_COLOR || '#b3dbf4'];
 
-@Component
+@ComponentV2
 export struct NewBotSheet {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop initialHostId: string = '';
-  onClose: () => void = () => {};
-  onCreated: (hostId: string, botId: string) => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param initialHostId: string = '';
+  @Event onClose: () => void = () => {};
+  @Event onCreated: (hostId: string, botId: string) => void = () => {};
 
-  @State private botName: string = '';
-  @State private purpose: string = '';
-  @State private selectedMascot: string = 'A1';
-  @State private selectedColor: string = DEFAULT_BOT_AVATAR_COLOR;
-  @State private selectedAgentId: string = chatAgents.length > 0 ? chatAgents[0].id : 'claude';
-  @State private selectedHostId: string = '';
-  @State private submitting: boolean = false;
-  @State private errorText: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private botName: string = '';
+  @Local private purpose: string = '';
+  @Local private selectedMascot: string = 'A1';
+  @Local private selectedColor: string = DEFAULT_BOT_AVATAR_COLOR;
+  @Local private selectedAgentId: string = chatAgents.length > 0 ? chatAgents[0].id : 'claude';
+  @Local private selectedHostId: string = '';
+  @Local private submitting: boolean = false;
+  @Local private errorText: string = '';
 
   aboutToAppear(): void {
     const idx = Math.floor(Math.random() * MASCOT_KEYS.length);
@@ -394,6 +402,8 @@ export struct NewBotSheet {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
@@ -426,7 +436,7 @@ export struct NewBotSheet {
         left: OrcaSpacing.LG,
         right: OrcaSpacing.LG,
         top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     }

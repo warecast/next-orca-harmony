@@ -1,9 +1,3 @@
-import {
-  ItemRestriction,
-  SegmentButton,
-  SegmentButtonOptions,
-  SegmentButtonTextItem
-} from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import {
   KeyEntry,
@@ -14,13 +8,17 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import {
+  OrcaRadius,
   OrcaSpacing,
   OrcaTypography,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
@@ -28,49 +26,27 @@ import { PageHeaderBar } from '../../ui/StatusViews';
 const FONT_FAMILIES: string[] = [OrcaTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
 const SPLIT_LAYOUTS: string[] = ['auto', 'horizontal', 'vertical'];
 
-@Component
+@ComponentV2
 export struct TerminalSettings {
-  store: AppStore = new AppStore();
-  @Watch('onRevChanged') @Prop rev: number = 0;
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private splitIndexes: number[] = [0];
-  @State private splitOptions: SegmentButtonOptions = this.buildSplitOptions();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
-  private onRevChanged(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    const idx = SPLIT_LAYOUTS.indexOf(this.store.splitLayout);
-    this.splitIndexes = [idx >= 0 ? idx : 0];
-    this.splitOptions = this.buildSplitOptions();
-  }
-
-  private buildSplitOptions(): SegmentButtonOptions {
-    const buttons: ItemRestriction<SegmentButtonTextItem> = [
-      { text: t('settings.harmony.terminal.layoutAuto') },
-      { text: t('settings.harmony.terminal.layoutHorizontal') },
-      { text: t('settings.harmony.terminal.layoutVertical') }
-    ];
-    return SegmentButtonOptions.capsule({
-      buttons: buttons,
-      multiply: false,
-      fontColor: $r('app.color.orca_muted'),
-      selectedFontColor: $r('app.color.orca_button_primary_fg'),
-      backgroundColor: $r('app.color.orca_panel'),
-      selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: OrcaTypography.BUTTON_COMPACT,
-      selectedFontSize: OrcaTypography.BUTTON_COMPACT,
-      fontWeight: FontWeight.Medium,
-      selectedFontWeight: FontWeight.Medium
-    });
+  private splitLayoutLabel(layout: string): string {
+    if (layout === 'horizontal') {
+      return t('settings.harmony.terminal.layoutHorizontal');
+    }
+    if (layout === 'vertical') {
+      return t('settings.harmony.terminal.layoutVertical');
+    }
+    return t('settings.harmony.terminal.layoutAuto');
   }
 
   build() {
@@ -158,21 +134,45 @@ export struct TerminalSettings {
                   }
                   .width('100%')
 
-                  SegmentButton({
-                    options: this.splitOptions,
-                    selectedIndexes: $splitIndexes,
-                    maxFontScale: OrcaTypography.MAX_CHROME_SCALE,
-                    enableStateAnimation: true,
-                    onItemClicked: (index: number) => {
-                      this.store.kits?.haptics.impact('selection');
-                      this.splitIndexes = [index];
-                      this.store.setSplitLayout(SPLIT_LAYOUTS[index] ?? 'auto');
-                    }
-                  })
+                  Row({ space: 2 }) {
+                    Repeat(SPLIT_LAYOUTS)
+                      .each((itemWrap: RepeatItem<string>) => {
+                        Text(this.splitLayoutLabel(itemWrap.item))
+                          .layoutWeight(1)
+                          .height(34)
+                          .textAlign(TextAlign.Center)
+                          .fontSize($r('app.float.orca_buttoncompact_size'))
+                          .fontWeight(FontWeight.Medium)
+                          .maxLines(1)
+                          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .fontColor(
+                            (this.store.splitLayout || 'auto') === itemWrap.item
+                              ? $r('app.color.orca_button_primary_fg')
+                              : $r('app.color.orca_muted')
+                          )
+                          .backgroundColor(
+                            (this.store.splitLayout || 'auto') === itemWrap.item
+                              ? $r('app.color.orca_button_primary_bg')
+                              : Color.Transparent
+                          )
+                          .borderRadius(OrcaRadius.PILL)
+                          .hoverEffect(HoverEffect.Highlight)
+                          .onClick(() => {
+                            this.store.kits?.haptics.impact('selection');
+                            this.store.setSplitLayout(itemWrap.item);
+                          })
+                      })
+                      .key((layout: string) => layout)
+                  }
+                  .width('100%')
+                  .padding(3)
+                  .borderRadius(OrcaRadius.PILL)
+                  .backgroundColor($r('app.color.orca_panel'))
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
                 }
                 .width('100%')
                 .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: 14 })
-                .hoverEffect(HoverEffect.Highlight)
               }
             }
             .width('100%')
@@ -222,27 +222,29 @@ export struct TerminalSettings {
                 .padding({ left: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
 
               OrcaGroupedCard() {
-                ForEach(terminalKeys, (key: KeyEntry, idx: number) => {
-                  OrcaToggleRow({
-                    title: key.label,
-                    isOn: !this.store.hiddenKeys.includes(key.id),
-                    monospaceTitle: true,
-                    grouped: true,
-                    showDivider: idx < terminalKeys.length - 1,
-                    onChange: (show: boolean) => this.store.toggleHiddenKey(key.id, show)
+                Repeat(terminalKeys)
+                  .each((keyWrap: RepeatItem<KeyEntry>) => {
+                    OrcaToggleRow({
+                      title: keyWrap.item.label,
+                      isOn: !this.store.hiddenKeys.includes(keyWrap.item.id),
+                      monospaceTitle: true,
+                      grouped: true,
+                      showDivider: keyWrap.index < terminalKeys.length - 1,
+                      onChange: (show: boolean) => this.store.toggleHiddenKey(keyWrap.item.id, show)
+                    })
                   })
-                }, (key: KeyEntry) => key.id)
+                  .key((key: KeyEntry) => key.id)
               }
             }
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -251,6 +253,8 @@ export struct TerminalSettings {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

@@ -9,6 +9,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import {
   OrcaGroupedCard,
@@ -22,6 +23,8 @@ import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import {
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
@@ -32,30 +35,36 @@ import {
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 
-@Component
+@ComponentV2
 export struct SourceControlScreen {
-  store: AppStore = new AppStore();
-  @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop workspaceId: string = '';
-  @Prop workspaceName: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private windowBreakpoint: BreakpointType = 'sm';
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param workspaceId: string = '';
+  @Param workspaceName: string = '';
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private branch: string = '';
-  @State private ahead: number = 0;
-  @State private behind: number = 0;
-  @State private changes: GitChangeEntry[] = [];
-  @State private loading: boolean = false;
-  @State private refreshing: boolean = false;
-  @State private errorText: string = '';
-  @State private commitMessage: string = '';
-  @State private committing: boolean = false;
-  @State private diffSheetOpen: boolean = false;
-  @State private diffPath: string = '';
-  @State private diffContent: string = '';
-  @State private diffLoading: boolean = false;
+  @Local private branch: string = '';
+  @Local private ahead: number = 0;
+  @Local private behind: number = 0;
+  @Local private changes: GitChangeEntry[] = [];
+  @Local private loading: boolean = false;
+  @Local private refreshing: boolean = false;
+  @Local private errorText: string = '';
+  @Local private commitMessage: string = '';
+  @Local private committing: boolean = false;
+  @Local private diffSheetOpen: boolean = false;
+  @Local private diffPath: string = '';
+  @Local private diffContent: string = '';
+  @Local private diffLoading: boolean = false;
+
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly listScroller: Scroller = new Scroller();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
 
   aboutToAppear(): void {
     void this.loadStatus();
@@ -233,7 +242,7 @@ export struct SourceControlScreen {
         .margin({
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LG)
         })
         .backgroundColor($r('app.color.orca_chat_panel'))
         .borderRadius(OrcaRadius.SURFACE)
@@ -303,7 +312,7 @@ export struct SourceControlScreen {
             }
           }
           .width('100%')
-          .padding({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
         }
 
         if (this.errorText) {
@@ -314,10 +323,10 @@ export struct SourceControlScreen {
             })
           }
           .width('100%')
-          .padding({ left: horizontalInset(this.windowBreakpoint), right: horizontalInset(this.windowBreakpoint) })
+          .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
         }
 
-        Refresh({ refreshing: $$this.refreshing }) {
+        Refresh({ refreshing: this.refreshing!! }) {
           if (this.loading && this.changes.length === 0) {
             Scroll() {
               Column() {
@@ -325,8 +334,8 @@ export struct SourceControlScreen {
               }
               .width('100%')
               .padding({
-                left: horizontalInset(this.windowBreakpoint),
-                right: horizontalInset(this.windowBreakpoint),
+                left: horizontalInset(this.effectiveBreakpoint()),
+                right: horizontalInset(this.effectiveBreakpoint()),
                 top: OrcaSpacing.SM,
                 bottom: OrcaSpacing.LG
               })
@@ -346,85 +355,88 @@ export struct SourceControlScreen {
             .width('100%')
             .height('100%')
           } else {
-            List({ space: OrcaSpacing.SM }) {
-              ForEach(this.changes, (entry: GitChangeEntry) => {
-                ListItem() {
-                  OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                    Row({ space: OrcaSpacing.MD }) {
-                      Text(entry.status)
-                        .fontSize($r('app.float.orca_meta_size'))
-                        .fontFamily(OrcaTypography.MONO_FAMILY)
-                        .fontWeight(FontWeight.Bold)
-                        .fontColor(this.gitStatusColor(entry.status))
-                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-                        .width(26)
-                        .height(26)
-                        .textAlign(TextAlign.Center)
-                        .borderRadius(OrcaRadius.TILE)
-                        .backgroundColor($r('app.color.orca_composer_control'))
+            List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+              Repeat(this.changes)
+                .each((entryWrap: RepeatItem<GitChangeEntry>) => {
+                  ListItem() {
+                    OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+                      Row({ space: OrcaSpacing.MD }) {
+                        Text(entryWrap.item.status)
+                          .fontSize($r('app.float.orca_meta_size'))
+                          .fontFamily(OrcaTypography.MONO_FAMILY)
+                          .fontWeight(FontWeight.Bold)
+                          .fontColor(this.gitStatusColor(entryWrap.item.status))
+                          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                          .width(26)
+                          .height(26)
+                          .textAlign(TextAlign.Center)
+                          .borderRadius(OrcaRadius.TILE)
+                          .backgroundColor($r('app.color.orca_composer_control'))
 
-                      Column({ space: OrcaSpacing.XS }) {
-                        Text(entry.path)
-                          .fontSize($r('app.float.orca_rowtitle_size'))
-                          .fontWeight(FontWeight.Medium)
-                          .fontColor($r('app.color.orca_foreground'))
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        OrcaStatusPill({
-                          label: entry.staged
-                            ? t('sourceControl.harmony.staged')
-                            : t('sourceControl.harmony.unstaged'),
-                          tone: entry.staged ? 'done' : 'muted'
+                        Column({ space: OrcaSpacing.XS }) {
+                          Text(entryWrap.item.path)
+                            .fontSize($r('app.float.orca_rowtitle_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_foreground'))
+                            .maxLines(1)
+                            .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          OrcaStatusPill({
+                            label: entryWrap.item.staged
+                              ? t('sourceControl.harmony.staged')
+                              : t('sourceControl.harmony.unstaged'),
+                            tone: entryWrap.item.staged ? 'done' : 'muted'
+                          })
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+
+                        OrcaIconButton({
+                          symbol: $r(entryWrap.item.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
+                          iconSize: OrcaIconSize.LG,
+                          buttonSize: 40,
+                          glass: true,
+                          a11yLabel: entryWrap.item.staged
+                            ? t('sourceControl.harmony.unstageFile')
+                            : t('sourceControl.harmony.stageFile'),
+                          onTap: () => void this.toggleStage(entryWrap.item)
                         })
                       }
-                      .layoutWeight(1)
-                      .alignItems(HorizontalAlign.Start)
-
-                      OrcaIconButton({
-                        symbol: $r(entry.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
-                        iconSize: OrcaIconSize.LG,
-                        buttonSize: 40,
-                        glass: true,
-                        a11yLabel: entry.staged
-                          ? t('sourceControl.harmony.unstageFile')
-                          : t('sourceControl.harmony.stageFile'),
-                        onTap: () => void this.toggleStage(entry)
+                      .width('100%')
+                      .padding({ left: 14, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+                      .backgroundColor($r('app.color.orca_card'))
+                      .stateStyles({
+                        normal: { .backgroundColor($r('app.color.orca_card')) },
+                        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                      })
+                      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+                      .hoverEffect(HoverEffect.Highlight)
+                      .accessibilityGroup(true)
+                      .onClick(() => {
+                        systemKits.haptics.impact('selection');
+                        void this.openDiff(entryWrap.item);
                       })
                     }
-                    .width('100%')
-                    .padding({ left: 14, right: OrcaSpacing.MD, top: 10, bottom: 10 })
-                    .backgroundColor($r('app.color.orca_card'))
-                    .stateStyles({
-                      normal: { .backgroundColor($r('app.color.orca_card')) },
-                      pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-                    })
-                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
-                    .hoverEffect(HoverEffect.Highlight)
-                    .accessibilityGroup(true)
-                    .onClick(() => {
-                      systemKits.haptics.impact('selection');
-                      void this.openDiff(entry);
-                    })
                   }
-                }
-                .swipeAction({
-                  start: {
-                    builder: () => {
-                      this.stageSwipeBuilder(entry);
-                    }
-                  },
-                  edgeEffect: SwipeEdgeEffect.Spring
+                  .swipeAction({
+                    start: {
+                      builder: () => {
+                        this.stageSwipeBuilder(entryWrap.item);
+                      }
+                    },
+                    edgeEffect: SwipeEdgeEffect.Spring
+                  })
                 })
-              }, (entry: GitChangeEntry, idx: number) => `${idx}:${entry.staged}:${entry.path}`)
+                .key((entry: GitChangeEntry) => entry.path)
             }
             .cachedCount(6)
-            .scrollBar(BarState.Auto)
+            .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+            .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
             .width('100%')
             .height('100%')
             .edgeEffect(EdgeEffect.Spring)
             .padding({
-              left: horizontalInset(this.windowBreakpoint),
-              right: horizontalInset(this.windowBreakpoint),
+              left: horizontalInset(this.effectiveBreakpoint()),
+              right: horizontalInset(this.effectiveBreakpoint()),
               top: OrcaSpacing.XS,
               bottom: OrcaSpacing.LG
             })
@@ -439,7 +451,7 @@ export struct SourceControlScreen {
       }
       .layoutWeight(1)
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint) })
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
 
       Column() {
         Row({ space: OrcaSpacing.SM }) {
@@ -466,16 +478,16 @@ export struct SourceControlScreen {
           })
         }
         .width('100%')
-        .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint) })
+        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
         .alignItems(VerticalAlign.Center)
       }
       .width('100%')
       .alignItems(HorizontalAlign.Center)
       .padding({
-        left: horizontalInset(this.windowBreakpoint),
-        right: horizontalInset(this.windowBreakpoint),
+        left: horizontalInset(this.effectiveBreakpoint()),
+        right: horizontalInset(this.effectiveBreakpoint()),
         top: 10,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.MD)
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.MD)
       })
       .backgroundColor($r('app.color.orca_composer_surface'))
       .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
@@ -485,9 +497,9 @@ export struct SourceControlScreen {
     .alignItems(HorizontalAlign.Center)
     .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet(
-      $$this.diffSheetOpen,
+      this.diffSheetOpen!!,
       this.diffViewerSheet(),
-      orcaSheetOptions(this.windowBreakpoint, SheetSize.LARGE)
+      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE)
     )
   }
 }

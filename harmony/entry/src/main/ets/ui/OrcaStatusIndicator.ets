@@ -122,14 +122,14 @@ const WAVE_BAR_FRAMES: ReadonlyArray<ReadonlyArray<number>> = [
   [0.94, 0.60, 0.78]
 ];
 
-@Component
+@ComponentV2
 export struct OrcaActivityGlyph {
-  @Prop @Watch('onStateChanged') state: OrcaLiveState = 'idle';
-  @Prop glyphSize: number = 14;
-  @Prop accentColor: Resource | null = null;
+  @Param state: OrcaLiveState = 'idle';
+  @Param glyphSize: number = 14;
+  @Param accentColor: Resource | null = null;
 
-  @State private waveStep: number = 0;
-  @State private haloExpanded: boolean = false;
+  @Local private waveStep: number = 0;
+  @Local private haloExpanded: boolean = false;
   private waveTimerId: number = -1;
   private haloTimerId: number = -1;
 
@@ -141,6 +141,7 @@ export struct OrcaActivityGlyph {
     this.stopTimers();
   }
 
+  @Monitor('state')
   private onStateChanged(): void {
     this.syncAnimations();
   }
@@ -279,12 +280,12 @@ export struct OrcaActivityGlyph {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaActivityPill {
-  @Prop state: OrcaLiveState = 'idle';
-  @Prop label: string = '';
-  @Prop solid: boolean = false;
-  @Prop compact: boolean = false;
+  @Param state: OrcaLiveState = 'idle';
+  @Param label: string = '';
+  @Param solid: boolean = false;
+  @Param compact: boolean = false;
 
   private resolvedLabel(): string {
     return this.label || defaultLiveStateLabel(this.state);
@@ -325,13 +326,13 @@ export struct OrcaActivityPill {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaStreamingBanner {
-  @Prop visible: boolean = true;
-  @Prop state: OrcaLiveState = 'working';
-  @Prop label: string = '';
-  @Prop detail: string = '';
-  @Prop compact: boolean = false;
+  @Param visible: boolean = true;
+  @Param state: OrcaLiveState = 'working';
+  @Param label: string = '';
+  @Param detail: string = '';
+  @Param compact: boolean = false;
 
   private resolvedLabel(): string {
     if (this.label) {

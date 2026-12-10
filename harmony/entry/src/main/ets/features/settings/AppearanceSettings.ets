@@ -1,11 +1,5 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
-import {
-  ItemRestriction,
-  SegmentButton,
-  SegmentButtonOptions,
-  SegmentButtonTextItem,
-  window
-} from '@kit.ArkUI';
+import { window } from '@kit.ArkUI';
 import {
   HARMONY_SUPPORTED_LOCALES,
   getHarmonyLocaleNativeName,
@@ -15,13 +9,18 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
+import { setWindowStorageBoolean, WINDOW_STORAGE_KEYS } from '../../state/WindowStorageKeys';
 import { OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import {
+  OrcaRadius,
   OrcaSpacing,
   OrcaTypography,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
@@ -35,52 +34,27 @@ function buildLocaleOptions(): string[] {
 }
 
 const LANGUAGE_PICKER_OPTIONS: string[] = buildLocaleOptions();
+const THEME_INDICES: number[] = [0, 1, 2];
 
-@Component
+@ComponentV2
 export struct AppearanceSettings {
-  store: AppStore = new AppStore();
-  @Watch('onRevChanged') @Prop rev: number = 0;
-  onBack: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-  @State private themeIndexes: number[] = [0];
-  @State private languagePreference: string = 'system';
-  @State private themeOptions: SegmentButtonOptions = this.buildThemeOptions();
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
 
-  aboutToAppear(): void {
-    this.syncFromStore();
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
-  private onRevChanged(): void {
-    this.syncFromStore();
+  private selectedThemeIndex(): number {
+    return Math.max(0, Math.min(2, this.store.themeIndex));
   }
 
-  private syncFromStore(): void {
-    const clampedTheme = Math.max(0, Math.min(2, this.store.themeIndex));
-    this.themeIndexes = [clampedTheme];
-    this.languagePreference = this.store.languagePreference || 'system';
-    this.themeOptions = this.buildThemeOptions();
-  }
-
-  private buildThemeOptions(): SegmentButtonOptions {
-    const buttons: ItemRestriction<SegmentButtonTextItem> = [
-      { text: this.store.themeName(0) },
-      { text: this.store.themeName(1) },
-      { text: this.store.themeName(2) }
-    ];
-    return SegmentButtonOptions.capsule({
-      buttons: buttons,
-      multiply: false,
-      fontColor: $r('app.color.orca_muted'),
-      selectedFontColor: $r('app.color.orca_button_primary_fg'),
-      backgroundColor: $r('app.color.orca_panel'),
-      selectedBackgroundColor: $r('app.color.orca_button_primary_bg'),
-      fontSize: OrcaTypography.BUTTON_COMPACT,
-      selectedFontSize: OrcaTypography.BUTTON_COMPACT,
-      fontWeight: FontWeight.Medium,
-      selectedFontWeight: FontWeight.Medium
-    });
+  private selectedLanguagePreference(): string {
+    return this.store.languagePreference || 'system';
   }
 
   private languageOptionTitle(option: string): string {
@@ -92,7 +66,7 @@ export struct AppearanceSettings {
   }
 
   private currentLanguageLabel(): string {
-    return this.languageOptionTitle(this.languagePreference);
+    return this.languageOptionTitle(this.selectedLanguagePreference());
   }
 
   private syncSystemBarContrast(themeIndex: number): void {
@@ -103,7 +77,10 @@ export struct AppearanceSettings {
         : themeIndex === 1
           ? false
           : (ctx.config?.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK);
-      AppStorage.setOrCreate('isDarkMode', isDark);
+      setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_DARK_MODE, isDark);
+      if (this.windowMetrics.is2in1) {
+        return;
+      }
       const contentColor = isDark ? '#E5FFFFFF' : '#E5000000';
       void window.getLastWindow(ctx).then((win: window.Window) => {
         void win.setWindowSystemBarProperties({
@@ -151,22 +128,46 @@ export struct AppearanceSettings {
                   }
                   .width('100%')
 
-                  SegmentButton({
-                    options: this.themeOptions,
-                    selectedIndexes: $themeIndexes,
-                    maxFontScale: OrcaTypography.MAX_CHROME_SCALE,
-                    enableStateAnimation: true,
-                    onItemClicked: (index: number) => {
-                      this.store.kits?.haptics.impact('selection');
-                      this.themeIndexes = [index];
-                      this.store.setThemeIndex(index);
-                      this.syncSystemBarContrast(index);
-                    }
-                  })
+                  Row({ space: 2 }) {
+                    Repeat(THEME_INDICES)
+                      .each((itemWrap: RepeatItem<number>) => {
+                        Text(this.store.themeName(itemWrap.item))
+                          .layoutWeight(1)
+                          .height(34)
+                          .textAlign(TextAlign.Center)
+                          .fontSize($r('app.float.orca_buttoncompact_size'))
+                          .fontWeight(FontWeight.Medium)
+                          .maxLines(1)
+                          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .fontColor(
+                            this.selectedThemeIndex() === itemWrap.item
+                              ? $r('app.color.orca_button_primary_fg')
+                              : $r('app.color.orca_muted')
+                          )
+                          .backgroundColor(
+                            this.selectedThemeIndex() === itemWrap.item
+                              ? $r('app.color.orca_button_primary_bg')
+                              : Color.Transparent
+                          )
+                          .borderRadius(OrcaRadius.PILL)
+                          .hoverEffect(HoverEffect.Highlight)
+                          .onClick(() => {
+                            this.store.kits?.haptics.impact('selection');
+                            this.store.setThemeIndex(itemWrap.item);
+                            this.syncSystemBarContrast(itemWrap.item);
+                          })
+                      })
+                      .key((idx: number) => `theme:${idx}`)
+                  }
+                  .width('100%')
+                  .padding(3)
+                  .borderRadius(OrcaRadius.PILL)
+                  .backgroundColor($r('app.color.orca_panel'))
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
                 }
                 .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
                 .width('100%')
-                .hoverEffect(HoverEffect.Highlight)
               }
             }
             .width('100%')
@@ -187,20 +188,19 @@ export struct AppearanceSettings {
               .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, bottom: OrcaSpacing.XSM })
 
               OrcaGroupedCard() {
-                ForEach(LANGUAGE_PICKER_OPTIONS, (option: string, idx: number) => {
-                  OrcaSelectRow({
-                    title: this.languageOptionTitle(option),
-                    selected: this.languagePreference === option,
-                    grouped: true,
-                    showDivider: idx < LANGUAGE_PICKER_OPTIONS.length - 1,
-                    onTap: () => {
-                      this.languagePreference = option;
-                      void this.store.changeLanguage(option).then(() => {
-                        this.themeOptions = this.buildThemeOptions();
-                      });
-                    }
+                Repeat(LANGUAGE_PICKER_OPTIONS)
+                  .each((optWrap: RepeatItem<string>) => {
+                    OrcaSelectRow({
+                      title: this.languageOptionTitle(optWrap.item),
+                      selected: this.selectedLanguagePreference() === optWrap.item,
+                      grouped: true,
+                      showDivider: optWrap.index < LANGUAGE_PICKER_OPTIONS.length - 1,
+                      onTap: () => {
+                        void this.store.changeLanguage(optWrap.item);
+                      }
+                    })
                   })
-                }, (option: string) => `lang:${option}:${this.rev}`)
+                  .key((option: string) => `lang:${option}`)
               }
 
               Text(t('settings.appearance.language.footer'))
@@ -213,12 +213,12 @@ export struct AppearanceSettings {
             .width('100%')
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -227,6 +227,8 @@ export struct AppearanceSettings {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

@@ -12,6 +12,7 @@ import {
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
   ActionSheetOption,
   showHarmonySnackBar,
@@ -34,6 +35,8 @@ import {
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
@@ -50,37 +53,67 @@ const SETUP_OPTIONS: SetupOptionItem[] = [
   { id: 'skip', labelKey: 'tasks.harmony.detail.setupSkip' }
 ];
 
-@Component
+@ComponentV2
 export struct TaskDetailSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  @Prop @Watch('onItemChanged') item: TaskItemEntry | null = null;
-  onClose: () => void = () => {};
-  onOpenSession: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param item: TaskItemEntry | null = null;
+  @Event onClose: () => void = () => {};
+  @Event onOpenSession: () => void = () => {};
 
-  @State private detail: TaskDetailModel | null = null;
-  @State private detailLoading: boolean = false;
-  @State private commentBusy: boolean = false;
-  @State private createBusy: boolean = false;
-  @State private commentDraft: string = '';
+  @Local private commentDraft: string = '';
+  @Local private showWorkspaceOptions: boolean = false;
+  @Local private fetchedRepos: RepoCatalogOption[] = [];
+  @Local private selectedRepoId: string = '';
+  @Local private selectedAgent: string = 'claude';
+  @Local private setupDecision: SetupDecisionMode = 'inherit';
+  @Local private workspaceName: string = '';
+  @Local private workspaceError: string = '';
+  @Local private lastItemKey: string = '';
 
-  @State private showWorkspaceOptions: boolean = false;
-  @State private repoOptions: RepoCatalogOption[] = [];
-  @State private selectedRepoId: string = '';
-  @State private selectedAgent: string = 'claude';
-  @State private setupDecision: SetupDecisionMode = 'inherit';
-  @State private workspaceName: string = '';
-  @State private workspaceError: string = '';
-  @State private lastItemKey: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
 
   aboutToAppear(): void {
-    this.syncFromStore();
     this.resetForItem();
   }
 
-  private onItemChanged(): void {
+  @Monitor('item')
+  onItemChanged(): void {
     this.resetForItem();
+  }
+
+  @Computed
+  get detail(): TaskDetailModel | null {
+    return this.store.taskDetail;
+  }
+
+  @Computed
+  get detailLoading(): boolean {
+    return this.store.taskDetailLoading;
+  }
+
+  @Computed
+  get commentBusy(): boolean {
+    return this.store.taskCommentBusy;
+  }
+
+  @Computed
+  get createBusy(): boolean {
+    return this.store.taskCreateWorkspaceBusy;
+  }
+
+  @Computed
+  get repoOptions(): RepoCatalogOption[] {
+    const hostId = this.targetHostId();
+    const hostRepos = (this.store.hostReposMap.get(hostId) ?? []).filter((r: RepoCatalogOption) => r.isGit);
+    const catalogRepos = this.store.taskRepoCatalog.filter((r: RepoCatalogOption) => r.isGit);
+    if (catalogRepos.length > 0) {
+      return catalogRepos;
+    }
+    if (hostRepos.length > 0) {
+      return hostRepos;
+    }
+    return this.fetchedRepos;
   }
 
   private resetForItem(): void {
@@ -107,27 +140,12 @@ export struct TaskDetailSheet {
       void this.store.loadReposForHost(hostId).then((repos: RepoCatalogOption[]) => {
         const gitRepos = repos.filter((r: RepoCatalogOption) => r.isGit);
         if (gitRepos.length > 0) {
-          this.repoOptions = gitRepos;
+          this.fetchedRepos = gitRepos;
           if (!this.selectedRepoId) {
             this.resolveDefaultRepo();
           }
         }
       });
-    }
-  }
-
-  private syncFromStore(): void {
-    this.detail = this.store.taskDetail;
-    this.detailLoading = this.store.taskDetailLoading;
-    this.commentBusy = this.store.taskCommentBusy;
-    this.createBusy = this.store.taskCreateWorkspaceBusy;
-
-    const hostId = this.targetHostId();
-    const hostRepos = (this.store.hostReposMap.get(hostId) ?? []).filter((r: RepoCatalogOption) => r.isGit);
-    const catalogRepos = this.store.taskRepoCatalog.filter((r: RepoCatalogOption) => r.isGit);
-    this.repoOptions = catalogRepos.length > 0 ? catalogRepos : hostRepos;
-    if (!this.selectedRepoId && this.repoOptions.length > 0) {
-      this.resolveDefaultRepo();
     }
   }
 
@@ -356,7 +374,7 @@ export struct TaskDetailSheet {
     }
     if (this.repoOptions.length === 0) {
       const repos = await this.store.loadReposForHost(hostId, true);
-      this.repoOptions = repos.filter((r: RepoCatalogOption) => r.isGit);
+      this.fetchedRepos = repos.filter((r: RepoCatalogOption) => r.isGit);
       if (!this.selectedRepoId && this.repoOptions.length > 0) {
         this.resolveDefaultRepo();
       }
@@ -867,7 +885,8 @@ export struct TaskDetailSheet {
         }
         .layoutWeight(1)
         .width('100%')
-        .scrollBar(BarState.Auto)
+        .scrollBar(orcaScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
         .edgeEffect(EdgeEffect.Spring)
 
         Column() {
@@ -890,7 +909,7 @@ export struct TaskDetailSheet {
             left: OrcaSpacing.LG,
             right: OrcaSpacing.LG,
             top: 10,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LG)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LG)
           })
         }
         .width('100%')

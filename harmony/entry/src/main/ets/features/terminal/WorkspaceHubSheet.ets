@@ -2,48 +2,56 @@ import { SessionTab, Workspace } from '../../application/agent-catalog-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { BotChatEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { SPRING_SNAPPY } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaIconButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTouch,
+  OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
 
-@Component
+@ComponentV2
 export struct WorkspaceHubSheet {
-  @Prop currentWorkspaceId: string = '';
-  @Prop currentSessionId: string = '';
-  @Prop currentProviderId: string = '';
-  @Prop sessions: SessionTab[] = [];
-  @Prop workspaces: Workspace[] = [];
-  @Prop hostName: string = '';
+  @Param currentWorkspaceId: string = '';
+  @Param currentSessionId: string = '';
+  @Param currentProviderId: string = '';
+  @Param sessions: SessionTab[] = [];
+  @Param workspaces: Workspace[] = [];
+  @Param hostName: string = '';
 
-  @Prop isBotSession: boolean = false;
-  @Prop activeBot: HomeRow | null = null;
-  @Prop botChats: BotChatEntry[] = [];
-  @Prop availableBots: HomeRow[] = [];
-  @Prop availableAgents: ChatAgent[] = chatAgents;
-  @Prop creatingTerminal: boolean = false;
-  @Prop embedded: boolean = false;
+  @Param isBotSession: boolean = false;
+  @Param activeBot: HomeRow | null = null;
+  @Param botChats: BotChatEntry[] = [];
+  @Param availableBots: HomeRow[] = [];
+  @Param availableAgents: ChatAgent[] = chatAgents;
+  @Param creatingTerminal: boolean = false;
+  @Param embedded: boolean = false;
 
-  onSelectBotChat: (chat: BotChatEntry) => void = () => {};
-  onNewBotChat: () => void = () => {};
-  onNewBotHomeChat?: () => void = undefined;
-  onNewBotSideChat: (botId: string) => void = () => {};
-  onNewAgentChat: (agentId?: string) => void = () => {};
-  onNewTerminal: () => void = () => {};
-  onNewBrowser: () => void = () => {};
-  onNewMarkdownNote: () => void = () => {};
-  onSelectSession: (tab: SessionTab) => void = () => {};
-  onCloseSession?: (tab: SessionTab) => void = undefined;
-  onCloseBotChat?: (chat: BotChatEntry) => void = undefined;
-  onClose: () => void = () => {};
-  onHapticTap: () => void = () => {};
+  @Event onSelectBotChat: (chat: BotChatEntry) => void = () => {};
+  @Event onNewBotChat: () => void = () => {};
+  @Param onNewBotHomeChat: (() => void) | undefined = undefined;
+  @Event onNewBotSideChat: (botId: string) => void = () => {};
+  @Event onNewAgentChat: (agentId?: string) => void = () => {};
+  @Event onNewTerminal: () => void = () => {};
+  @Event onNewBrowser: () => void = () => {};
+  @Event onNewMarkdownNote: () => void = () => {};
+  @Event onSelectSession: (tab: SessionTab) => void = () => {};
+  @Param onCloseSession: ((tab: SessionTab) => void) | undefined = undefined;
+  @Param onCloseBotChat: ((chat: BotChatEntry) => void) | undefined = undefined;
+  @Event onClose: () => void = () => {};
+  @Event onHapticTap: () => void = () => {};
 
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  @State private newTabExpanded: boolean = false;
-  @State private botPickerExpanded: boolean = false;
-  @State private newTabBounceTrigger: number = 0;
+  @Local private newTabExpanded: boolean = false;
+  @Local private botPickerExpanded: boolean = false;
+  @Local private newTabBounceTrigger: number = 0;
 
   private currentWorkspace(): Workspace | undefined {
     return this.workspaces.find((ws: Workspace) => ws.id === this.currentWorkspaceId);
@@ -898,14 +906,15 @@ export struct WorkspaceHubSheet {
           left: OrcaSpacing.LG,
           right: OrcaSpacing.LG,
           top: OrcaSpacing.MD,
-          bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(BarState.Auto)
+      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

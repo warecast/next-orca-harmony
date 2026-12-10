@@ -1,6 +1,7 @@
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { FeedFilterPreference } from '../../platform/contracts';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
@@ -30,32 +31,22 @@ const FEED_FILTER_OPTIONS: FeedFilterOption[] = [
   }
 ];
 
-@Component
+@ComponentV2
 export struct FeedFilterSheet {
-  store: AppStore = new AppStore();
-  @Prop @Watch('syncFromStore') rev: number = 0;
-  onClose: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Event onClose: () => void = () => {};
 
-  @State private activeFilter: FeedFilterPreference = 'all';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-
-  aboutToAppear(): void {
-    this.syncFromStore();
-  }
-
-  private syncFromStore(): void {
-    this.activeFilter = this.store.feedFilterState.filter;
-  }
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
 
   build() {
     Column() {
       OrcaSheetHeader({
         title: t('agents.filterSheet.title'),
-        cancelLabel: this.activeFilter !== 'all' ? t('home.harmony.reset') : '',
+        cancelLabel: this.store.feedFilterState.filter !== 'all' ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
         onCancel: () => {
           this.store.resetFeedFilters();
-          this.activeFilter = 'all';
         },
         onAction: () => {
           this.onClose();
@@ -68,11 +59,10 @@ export struct FeedFilterSheet {
             OrcaSelectRow({
               title: t(option.labelKey),
               subtitle: t(option.descKey),
-              selected: this.activeFilter === option.id,
+              selected: this.store.feedFilterState.filter === option.id,
               grouped: true,
               showDivider: idx < FEED_FILTER_OPTIONS.length - 1,
               onTap: () => {
-                this.activeFilter = option.id;
                 this.store.setFeedFilter(option.id);
               }
             })
@@ -84,7 +74,7 @@ export struct FeedFilterSheet {
         left: OrcaSpacing.LGX,
         right: OrcaSpacing.LGX,
         top: OrcaSpacing.LG,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.LGX)
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
       })
     }
     .width('100%')

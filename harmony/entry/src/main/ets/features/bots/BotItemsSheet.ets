@@ -19,6 +19,7 @@ import {
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaMotion } from '../../ui/OrcaMotion';
 import {
@@ -27,40 +28,54 @@ import {
   OrcaSkeletonCard,
   OrcaStatusPill
 } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+import {
+  OrcaIconSize,
+  OrcaRadius,
+  OrcaSpacing,
+  OrcaTypography,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
+  safeBottomInset
+} from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
 import { BotItemDetailPane } from './BotItemDetailPane';
 
-@Component
+@ComponentV2
 export struct BotItemsSheet {
-  store: AppStore = new AppStore();
-  @Watch('onRevChanged') @Prop rev: number = 0;
-  @Prop hostId: string = '';
-  @Prop botId: string = '';
-  @Prop botName: string = '';
-  @Prop activeBot: HomeRow | null = null;
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param hostId: string = '';
+  @Param botId: string = '';
+  @Param botName: string = '';
+  @Param activeBot: HomeRow | null = null;
 
-  onOpenChat: (chatId: string) => void = () => {};
-  onClose: () => void = () => {};
+  @Event onOpenChat: (chatId: string) => void = () => {};
+  @Event onClose: () => void = () => {};
 
-  @State private selectedItemUid: string = '';
-  @State private selectedItemDetail: BotItemEntry | null = null;
-  @State private detailEvents: BotItemActivityEvent[] = [];
-  @State private detailLoading: boolean = false;
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+  @Local private selectedItemUid: string = '';
+  @Local private selectedItemDetail: BotItemEntry | null = null;
+  @Local private detailEvents: BotItemActivityEvent[] = [];
+  @Local private detailLoading: boolean = false;
   private detailLoadSeq: number = 0;
-  @State private replyDraft: string = '';
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @State private hydratedAsks: Record<string, BotItemOpenAsk> = {};
-  @State private hydratingUids: string[] = [];
-  @State private busyItemUid: string = '';
+  @Local private replyDraft: string = '';
+  @Local private hydratedAsks: Record<string, BotItemOpenAsk> = {};
+  @Local private hydratingUids: string[] = [];
+  @Local private busyItemUid: string = '';
+
+  @Computed
+  private get trackedBotItems(): BotItemEntry[] {
+    return this.store.botDetailItems;
+  }
 
   aboutToAppear(): void {
     this.hydrateOpenNeedsYouAsks();
   }
 
-  private onRevChanged(): void {
+  @Monitor('trackedBotItems', 'rev')
+  private onItemsChanged(): void {
     if (this.selectedItemUid) {
-      const refreshed = this.allOrderedItems().find((it: BotItemEntry) => it.uid === this.selectedItemUid) ?? null;
+      const refreshed = this.allOrderedItems.find((it: BotItemEntry) => it.uid === this.selectedItemUid) ?? null;
       this.selectedItemDetail = refreshed;
       if (!refreshed) {
         this.selectedItemUid = '';
@@ -68,7 +83,8 @@ export struct BotItemsSheet {
     }
   }
 
-  private activeItems(): BotItemEntry[] {
+  @Computed
+  private get activeItems(): BotItemEntry[] {
     const open = filterOpenBotItems(this.store.botDetailItems);
     open.sort((a: BotItemEntry, b: BotItemEntry) => {
       const aNeed = botItemGroupOf(a) === 'needs_you' ? 1 : 0;
@@ -86,46 +102,53 @@ export struct BotItemsSheet {
     return open;
   }
 
-  private needsYouItems(): BotItemEntry[] {
-    return this.activeItems().filter((item: BotItemEntry) => botItemGroupOf(item) === 'needs_you');
+  @Computed
+  private get needsYouItems(): BotItemEntry[] {
+    return this.activeItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'needs_you');
   }
 
-  private inProgressItems(): BotItemEntry[] {
-    return this.activeItems().filter((item: BotItemEntry) => botItemGroupOf(item) === 'working');
+  @Computed
+  private get inProgressItems(): BotItemEntry[] {
+    return this.activeItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'working');
   }
 
-  private waitingItems(): BotItemEntry[] {
-    return this.activeItems().filter((item: BotItemEntry) => botItemGroupOf(item) === 'waiting');
+  @Computed
+  private get waitingItems(): BotItemEntry[] {
+    return this.activeItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'waiting');
   }
 
-  private plannedItems(): BotItemEntry[] {
-    return this.activeItems().filter((item: BotItemEntry) => botItemGroupOf(item) === 'planned');
+  @Computed
+  private get plannedItems(): BotItemEntry[] {
+    return this.activeItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'planned');
   }
 
-  private snoozedItems(): BotItemEntry[] {
-    return this.activeItems().filter((item: BotItemEntry) => botItemGroupOf(item) === 'snoozed');
+  @Computed
+  private get snoozedItems(): BotItemEntry[] {
+    return this.activeItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'snoozed');
   }
 
-  private closedItems(): BotItemEntry[] {
+  @Computed
+  private get closedItems(): BotItemEntry[] {
     const closed = this.store.botDetailItems.filter((item: BotItemEntry) => botItemGroupOf(item) === 'closed');
     closed.sort((a: BotItemEntry, b: BotItemEntry) => b.updatedAt - a.updatedAt);
     return closed;
   }
 
-  private allOrderedItems(): BotItemEntry[] {
-    return this.needsYouItems()
-      .concat(this.inProgressItems())
-      .concat(this.waitingItems())
-      .concat(this.plannedItems())
-      .concat(this.snoozedItems())
-      .concat(this.closedItems());
+  @Computed
+  private get allOrderedItems(): BotItemEntry[] {
+    return this.needsYouItems
+      .concat(this.inProgressItems)
+      .concat(this.waitingItems)
+      .concat(this.plannedItems)
+      .concat(this.snoozedItems)
+      .concat(this.closedItems);
   }
 
   private selectedItemIndex(): number {
     if (!this.selectedItemUid) {
       return -1;
     }
-    return this.allOrderedItems().findIndex((it: BotItemEntry) => it.uid === this.selectedItemUid);
+    return this.allOrderedItems.findIndex((it: BotItemEntry) => it.uid === this.selectedItemUid);
   }
 
   private async loadSelectedItemDetail(uid: string): Promise<void> {
@@ -174,7 +197,7 @@ export struct BotItemsSheet {
   }
 
   private stepSelectedItem(delta: number): void {
-    const ordered = this.allOrderedItems();
+    const ordered = this.allOrderedItems;
     const idx = this.selectedItemIndex();
     if (idx < 0 || ordered.length <= 1) {
       return;
@@ -200,7 +223,7 @@ export struct BotItemsSheet {
       return;
     }
     const client = this.store.service.client(this.hostId);
-    for (const item of this.needsYouItems()) {
+    for (const item of this.needsYouItems) {
       if (item.question && item.question.decisions.length > 0) {
         continue;
       }
@@ -246,7 +269,7 @@ export struct BotItemsSheet {
 
   private openItemsCountText(): string {
     const p: I18nParams = {};
-    p['count'] = this.activeItems().length;
+    p['count'] = this.activeItems.length;
     const countLabel = t('bots.harmony.itemsSheet.openCount', p);
     return this.botName ? `${this.botName} · ${countLabel}` : countLabel;
   }
@@ -336,25 +359,25 @@ export struct BotItemsSheet {
 
   private sectionItemsForKey(sectionKey: string): BotItemEntry[] {
     if (sectionKey === 'need') {
-      return this.needsYouItems();
+      return this.needsYouItems;
     }
     if (sectionKey === 'progress') {
-      return this.inProgressItems();
+      return this.inProgressItems;
     }
     if (sectionKey === 'waiting') {
-      return this.waitingItems();
+      return this.waitingItems;
     }
     if (sectionKey === 'planned') {
-      return this.plannedItems();
+      return this.plannedItems;
     }
     if (sectionKey === 'snoozed') {
-      return this.snoozedItems();
+      return this.snoozedItems;
     }
-    return this.closedItems();
+    return this.closedItems;
   }
 
   private isSectionHighlighted(sectionKey: string): boolean {
-    return sectionKey === 'need' && this.needsYouItems().length > 0;
+    return sectionKey === 'need' && this.needsYouItems.length > 0;
   }
 
   @Builder
@@ -477,7 +500,7 @@ export struct BotItemsSheet {
         BotItemDetailPane({
           item: this.selectedItemDetail,
           itemIndex: this.selectedItemIndex(),
-          totalItems: this.allOrderedItems().length,
+          totalItems: this.allOrderedItems.length,
           botName: this.botName,
           activeBot: this.activeBot,
           detailEvents: this.detailEvents,
@@ -535,9 +558,9 @@ export struct BotItemsSheet {
                 .fontSize($r('app.float.orca_detailtitle_size'))
                 .fontWeight(FontWeight.Bold)
                 .fontColor($r('app.color.orca_foreground'))
-              if (this.needsYouItems().length > 0) {
+              if (this.needsYouItems.length > 0) {
                 OrcaStatusPill({
-                  label: String(this.needsYouItems().length),
+                  label: String(this.needsYouItems.length),
                   tone: 'question',
                   solid: true
                 })
@@ -588,7 +611,7 @@ export struct BotItemsSheet {
               OrcaSkeletonCard({ rowCount: 3 })
             } else {
               this.sectionHeader('need')
-              if (this.needsYouItems().length === 0) {
+              if (this.needsYouItems.length === 0) {
                 OrcaGroupedCard() {
                   Row({ space: 10 }) {
                     SymbolGlyph($r('sys.symbol.checkmark_circle'))
@@ -608,28 +631,28 @@ export struct BotItemsSheet {
                 this.titleOnlySectionCard('need')
               }
 
-              if (this.inProgressItems().length > 0) {
+              if (this.inProgressItems.length > 0) {
                 this.sectionHeader('progress')
                 this.titleOnlySectionCard('progress')
               }
 
-              if (this.waitingItems().length > 0) {
+              if (this.waitingItems.length > 0) {
                 this.sectionHeader('waiting')
                 this.titleOnlySectionCard('waiting')
               }
 
-              if (this.plannedItems().length > 0) {
+              if (this.plannedItems.length > 0) {
                 this.sectionHeader('planned')
                 this.titleOnlySectionCard('planned')
               }
 
-              if (this.snoozedItems().length > 0) {
+              if (this.snoozedItems.length > 0) {
                 this.sectionHeader('snoozed')
                 this.titleOnlySectionCard('snoozed')
               }
 
               this.sectionHeader('closed')
-              if (this.closedItems().length === 0) {
+              if (this.closedItems.length === 0) {
                 OrcaGroupedCard() {
                   Row() {
                     Text(t('bots.harmony.itemsSheet.noClosed'))
@@ -651,13 +674,15 @@ export struct BotItemsSheet {
             left: OrcaSpacing.LG,
             right: OrcaSpacing.LG,
             top: OrcaSpacing.XS,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
           .alignItems(HorizontalAlign.Start)
         }
         .align(Alignment.TopStart)
         .layoutWeight(1)
         .width('100%')
+        .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+        .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
         .edgeEffect(EdgeEffect.Spring)
       }
     }

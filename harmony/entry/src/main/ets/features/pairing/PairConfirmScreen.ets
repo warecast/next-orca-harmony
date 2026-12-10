@@ -3,6 +3,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { isTailscaleEndpoint } from '../../mobile/orca-mobile';
 import { hostFingerprint } from '../../security/byte-codec';
 import { AppStore } from '../../state/AppStore';
+import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
   OrcaGroupedCard,
   OrcaPrimaryButton,
@@ -16,30 +17,31 @@ import {
   OrcaTypography,
   contentMaxWidth,
   horizontalInset,
+  orcaScrollBarState,
+  orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { t } from '../../i18n/harmony-i18n';
 
-@Component
+@ComponentV2
 export struct PairConfirmScreen {
-  store: AppStore = new AppStore();
-  @Watch('onRevChanged') @Prop rev: number = 0;
-  onBack: () => void = () => {};
-  onPaired: () => void = () => {};
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+  @Event onPaired: () => void = () => {};
 
-  @State private isBusy: boolean = false;
-  @State private hasOffer: boolean = false;
-  @StorageProp('navIndicatorHeightVp') private navIndicatorHeightVp: number = 0;
-  @StorageProp('windowBreakpoint') private breakpoint: BreakpointType = 'sm';
+  @Local private pairSubmitting: boolean = false;
 
-  aboutToAppear(): void {
-    this.onRevChanged();
+  private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+
+  private effectiveBreakpoint(): BreakpointType {
+    return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
-  private onRevChanged(): void {
-    this.isBusy = this.store.busy;
-    this.hasOffer = this.store.pendingOffer !== null;
+  private isBusyState(): boolean {
+    return this.pairSubmitting || this.store.busy;
   }
 
 
@@ -57,7 +59,7 @@ export struct PairConfirmScreen {
       Scroll() {
         Column() {
           Column() {
-            if (this.hasOffer && this.store.pendingOffer) {
+            if (this.store.pendingOffer !== null) {
             OrcaGroupedCard({ cardPadding: OrcaSpacing.LGX }) {
               Column({ space: 14 }) {
                 Row({ space: OrcaSpacing.MD }) {
@@ -181,16 +183,16 @@ export struct PairConfirmScreen {
 
                 Column({ space: 10 }) {
                   OrcaPrimaryButton({
-                    label: this.isBusy
+                    label: this.isBusyState()
                       ? t('home.pairing.connectingVerifying')
                       : t('home.pairing.fingerprintMatches'),
                     leadingSymbol: $r('sys.symbol.checkmark_shield_fill'),
-                    loading: this.isBusy,
-                    isEnabled: !this.isBusy,
+                    loading: this.isBusyState(),
+                    isEnabled: !this.isBusyState(),
                     onTap: () => {
-                      this.isBusy = true;
+                      this.pairSubmitting = true;
                       void this.store.confirmPair().then((host) => {
-                        this.isBusy = this.store.busy;
+                        this.pairSubmitting = false;
                         if (host) {
                           this.onPaired();
                         }
@@ -200,7 +202,7 @@ export struct PairConfirmScreen {
 
                   OrcaSecondaryButton({
                     label: t('common.cancel'),
-                    isEnabled: !this.isBusy,
+                    isEnabled: !this.isBusyState(),
                     onTap: () => {
                       this.store.pendingOffer = null;
                       this.onBack();
@@ -216,12 +218,12 @@ export struct PairConfirmScreen {
           }
           }
           .width('100%')
-          .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           .padding({
-            left: horizontalInset(this.breakpoint),
-            right: horizontalInset(this.breakpoint),
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
             top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
           })
         }
         .width('100%')
@@ -230,6 +232,8 @@ export struct PairConfirmScreen {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
+      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

@@ -1,19 +1,19 @@
 import { systemKits } from '../platform/system-kits-facade';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
 
-@Component
+@ComponentV2
 export struct SettingsRowItem {
-  @Prop title: string = '';
-  @Prop subtitle: string = '';
-  @Prop trailingValue: string = '';
-  @Prop showChevron: boolean = true;
-  @Prop destructive: boolean = false;
-  @Prop grouped: boolean = false;
-  @Prop cornerRadius: number = 16;
-  @Prop leadingSymbol: Resource | null = null;
-  @Prop leadingSymbolColor: Resource = $r('app.color.orca_blue');
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param title: string = '';
+  @Param subtitle: string = '';
+  @Param trailingValue: string = '';
+  @Param showChevron: boolean = true;
+  @Param destructive: boolean = false;
+  @Param grouped: boolean = false;
+  @Param cornerRadius: number = 16;
+  @Param leadingSymbol: Resource | null = null;
+  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   build() {
     Row({ space: 12 }) {
@@ -84,11 +84,11 @@ export struct SettingsRowItem {
   }
 }
 
-@Component
+@ComponentV2
 export struct SwipeActionPill {
-  @Prop label: string = '';
-  @Prop destructive: boolean = false;
-  onTap: () => void = () => {};
+  @Param label: string = '';
+  @Param destructive: boolean = false;
+  @Event onTap: () => void = () => {};
 
   build() {
     Button(this.label, { type: ButtonType.Capsule })
@@ -118,15 +118,15 @@ export struct SwipeActionPill {
   }
 }
 
-@Component
+@ComponentV2
 export struct OrcaSwipeActionButton {
-  @Prop symbol: Resource = $r('sys.symbol.trash');
-  @Prop label: string = '';
-  @Prop destructive: boolean = false;
-  @Prop bgColor: Resource | null = null;
-  @Prop fgColor: Resource | null = null;
-  @Prop a11yLabel: string = '';
-  onTap: () => void = () => {};
+  @Param symbol: Resource = $r('sys.symbol.trash');
+  @Param label: string = '';
+  @Param destructive: boolean = false;
+  @Param bgColor: Resource | null = null;
+  @Param fgColor: Resource | null = null;
+  @Param a11yLabel: string = '';
+  @Event onTap: () => void = () => {};
 
   private resolveBg(): Resource {
     if (this.bgColor !== null) {

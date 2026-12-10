@@ -195,14 +195,14 @@ function systemCategoryColor(row: ChatRow): Resource {
   return $r('app.color.orca_muted');
 }
 
-@Component
+@ComponentV2
 export struct ChatEmptyStateView {
-  @Prop activeBot: HomeRow | null = null;
-  @Prop sessionTitle: string = '';
-  @Prop sessionAgent: string = '';
-  @Prop sessionOpening: boolean = false;
-  @Prop chatFence: number = -1;
-  @Prop breakpoint: BreakpointType = 'sm';
+  @Param activeBot: HomeRow | null = null;
+  @Param sessionTitle: string = '';
+  @Param sessionAgent: string = '';
+  @Param sessionOpening: boolean = false;
+  @Param chatFence: number = -1;
+  @Param breakpoint: BreakpointType = 'sm';
 
   build() {
     Column({ space: OrcaSpacing.MD }) {
@@ -249,33 +249,34 @@ export struct ChatEmptyStateView {
   }
 }
 
-@Component
+@ComponentV2
 export struct ChatTimelineRowView {
-  @Prop @Watch('onRowChanged') row: ChatRow;
-  @Prop isDark: boolean = false;
-  @Prop activeBot: HomeRow | null = null;
-  @Prop sessionAgent: string = '';
-  @Prop breakpoint: BreakpointType = 'sm';
-  @Prop isFirstUnread: boolean = false;
-  @Prop demoMode: boolean = false;
+  @Require @Param row: ChatRow;
+  @Param isDark: boolean = false;
+  @Param activeBot: HomeRow | null = null;
+  @Param sessionAgent: string = '';
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param isFirstUnread: boolean = false;
+  @Param demoMode: boolean = false;
 
-  maskText: (text: string) => string = (text: string) => text;
-  onOpenLink: (url: string) => void = () => {};
-  onCopyText: (text: string, bannerMsg: string) => void = () => {};
-  onShareCode: (code: string, lang: string) => void = () => {};
-  onOpenBotItems: () => void = () => {};
+  @Param maskText: (text: string) => string = (text: string) => text;
+  @Event onOpenLink: (url: string) => void = () => {};
+  @Event onCopyText: (text: string, bannerMsg: string) => void = () => {};
+  @Event onShareCode: (code: string, lang: string) => void = () => {};
+  @Event onOpenBotItems: () => void = () => {};
 
-  @State private expandedReasoning: boolean = false;
-  @State private expandedEvent: boolean = false;
-  @State private expandedWorkTools: boolean = false;
-  @State private expandedToolKeys: string[] = [];
-  @State private expandedSubagentKeys: string[] = [];
+  @Local private expandedReasoning: boolean = false;
+  @Local private expandedEvent: boolean = false;
+  @Local private expandedWorkTools: boolean = false;
+  @Local private expandedToolKeys: string[] = [];
+  @Local private expandedSubagentKeys: string[] = [];
   private lastRowId: string = '';
 
   aboutToAppear(): void {
     this.lastRowId = this.row.id;
   }
 
+  @Monitor('row')
   onRowChanged(): void {
     if (this.row.id !== this.lastRowId) {
       this.lastRowId = this.row.id;
