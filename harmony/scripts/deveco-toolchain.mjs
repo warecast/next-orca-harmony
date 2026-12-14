@@ -19,7 +19,7 @@ export const WARECAST_GH_CONFIG_DIR =
 
 export const DEFAULT_AGC_APP_ID = ''
 export const DEFAULT_AGC_GROUP_ID = 'REDACTED_GROUP_ID'
-export const DEFAULT_AGC_TASK_ID = '119db97c5bf99df3949a11aa2395861b'
+export const DEFAULT_AGC_TASK_ID = 'REDACTED_TASK_ID'
 
 function pickExisting(candidates) {
   return candidates.find((p) => p && existsSync(p)) ?? candidates[0]
