@@ -5,6 +5,16 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.31] - 2026-12-21
+
+### 中文更新说明
+
+- 新增聊天与 Bot 群聊内的 `::orca-visual` 行内交互式图表/可视化渲染，基于沙箱隔离 ArkWeb（`allow-scripts` 不透明 iframe、CSP 与 CDN 白名单及本地图片内联校验）安全加载，支持深浅色主题实时同步、列表父容器优先纵向滚动、全屏缩放查看以及中继 SSH/WSL 会话访问（#39）。
+
+### English Release Notes
+
+- Added inline `::orca-visual` interactive HTML chart and visualization rendering in chats and Bot groups using sandboxed ArkWeb (`allow-scripts` opaque iframe, CSP/CDN allowlist, and fail-closed local image inlining), with live light/dark theme sync, parent-first vertical scrolling, fullscreen zoom viewer, and relayed SSH/WSL session support (#39).
+
 ## [0.1.30] - 2026-12-19
 
 ### 中文更新说明
