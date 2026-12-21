@@ -16,6 +16,7 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { buildI18nParams } from '../../state/SettingsState';
 import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
+import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import {
   normalizeOrcaLiveState,
   OrcaActivityPill,
@@ -196,7 +197,10 @@ export struct FeedActionCard {
       }
     }
     if (this.item.stateWord) {
-      return this.item.stateWord;
+      const lower = this.item.stateWord.trim().toLowerCase();
+      if (!(this.isNeedsYou() && (lower === 'waiting' || lower === 'waiting...' || lower === '等待' || lower === '等待中'))) {
+        return this.item.stateWord;
+      }
     }
     if (this.isNeedsYou()) {
       return t('home.feed.needsYou');
@@ -814,11 +818,19 @@ export struct FeedActionCard {
             if (this.showStatusPill() || this.item.subtitle) {
               Row({ space: OrcaSpacing.XSM }) {
                 if (this.showStatusPill()) {
-                  OrcaActivityPill({
-                    state: this.statusPillState(),
-                    label: this.statusPillLabel(),
-                    compact: true
-                  })
+                  if (this.isNeedsYou()) {
+                    OrcaStatusPill({
+                      label: this.statusPillLabel(),
+                      tone: 'destructive',
+                      solid: true
+                    })
+                  } else {
+                    OrcaActivityPill({
+                      state: this.statusPillState(),
+                      label: this.statusPillLabel(),
+                      compact: true
+                    })
+                  }
                 }
 
                 if (this.item.subtitle) {

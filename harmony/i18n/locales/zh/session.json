@@ -284,7 +284,10 @@
       "taskFailed": "失败",
       "readOnlyOfflineTitle": "只读离线快照",
       "readOnlyOfflineEmpty": "暂无该会话的本地消息缓存。",
-      "readOnlySavedAt": "快照保存于 {{time}}"
+      "readOnlySavedAt": "快照保存于 {{time}}",
+      "stepDetails": "步骤详情",
+      "liveActivity": "实时进度",
+      "planProgress": "计划 {{done}}/{{total}}"
     },
     "writeNotice": {
       "agentRefused": "Agent 拒绝了此请求",

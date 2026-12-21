@@ -829,6 +829,7 @@ export type HarmonyI18nKey =
   | "home.feed.approval"
   | "home.feed.collapseContext"
   | "home.feed.completedUnread"
+  | "home.feed.crossHostResults"
   | "home.feed.customReply"
   | "home.feed.customReplyPlaceholder"
   | "home.feed.expandContext"
@@ -847,6 +848,12 @@ export type HarmonyI18nKey =
   | "home.feed.runningDesc"
   | "home.feed.send"
   | "home.feed.sending"
+  | "home.feed.startAction"
+  | "home.feed.startNewAgent"
+  | "home.feed.startNewBot"
+  | "home.feed.startNewWorkspace"
+  | "home.feed.startQuickBots"
+  | "home.feed.startTitle"
   | "home.feed.submit"
   | "home.feed.submitCount"
   | "home.feed.working"
@@ -1602,6 +1609,7 @@ export type HarmonyI18nKey =
   | "session.screen.instructions"
   | "session.screen.instructionsCopied"
   | "session.screen.itemFallback"
+  | "session.screen.liveActivity"
   | "session.screen.loadEarlier"
   | "session.screen.loadingEarlier"
   | "session.screen.mergedUpdates_one"
@@ -1616,6 +1624,7 @@ export type HarmonyI18nKey =
   | "session.screen.panelQuick"
   | "session.screen.panelTabs"
   | "session.screen.plan"
+  | "session.screen.planProgress"
   | "session.screen.previousPanel"
   | "session.screen.questionBadge"
   | "session.screen.questionFallbackPrompt"
@@ -1639,6 +1648,7 @@ export type HarmonyI18nKey =
   | "session.screen.skipped"
   | "session.screen.smartKeyStateChanged"
   | "session.screen.smartKeyUnconfirmed"
+  | "session.screen.stepDetails"
   | "session.screen.stopTurn"
   | "session.screen.subagentBadge"
   | "session.screen.subagentWorking"
@@ -3237,6 +3247,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.feed.approval": "Approval",
   "home.feed.collapseContext": "Show less",
   "home.feed.completedUnread": "Completed · Unread",
+  "home.feed.crossHostResults": "Across devices",
   "home.feed.customReply": "Custom Reply",
   "home.feed.customReplyPlaceholder": "Type your custom reply…",
   "home.feed.expandContext": "Show full background",
@@ -3255,6 +3266,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.feed.runningDesc": "Only show actively working agents and bots",
   "home.feed.send": "Send",
   "home.feed.sending": "Sending…",
+  "home.feed.startAction": "Start",
+  "home.feed.startNewAgent": "New Agent Session",
+  "home.feed.startNewBot": "New Bot",
+  "home.feed.startNewWorkspace": "New Workspace",
+  "home.feed.startQuickBots": "Side chat with Bot",
+  "home.feed.startTitle": "Start",
   "home.feed.submit": "Submit",
   "home.feed.submitCount": "Submit ({{count}})",
   "home.feed.working": "Working",
@@ -4010,6 +4027,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.instructions": "Instructions",
   "session.screen.instructionsCopied": "Instructions copied",
   "session.screen.itemFallback": "Item",
+  "session.screen.liveActivity": "Live Activity",
   "session.screen.loadEarlier": "Load earlier",
   "session.screen.loadingEarlier": "Loading earlier...",
   "session.screen.mergedUpdates_one": "{{count}} update",
@@ -4024,6 +4042,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.panelQuick": "Quick",
   "session.screen.panelTabs": "Tabs",
   "session.screen.plan": "Plan",
+  "session.screen.planProgress": "Plan {{done}}/{{total}}",
   "session.screen.previousPanel": "Previous panel",
   "session.screen.questionBadge": "Question",
   "session.screen.questionFallbackPrompt": "Select or type an answer",
@@ -4047,6 +4066,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.skipped": "Skipped",
   "session.screen.smartKeyStateChanged": "Terminal state changed; pick again",
   "session.screen.smartKeyUnconfirmed": "Smart key not confirmed",
+  "session.screen.stepDetails": "Step Details",
   "session.screen.stopTurn": "Stop turn",
   "session.screen.subagentBadge": "Subagent",
   "session.screen.subagentWorking": "Subagent working...",

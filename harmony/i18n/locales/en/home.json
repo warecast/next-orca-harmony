@@ -158,7 +158,14 @@
       "noMatchingSubtitle": "Try adjusting your filters or clearing search.",
       "resetFilters": "Reset filters",
       "allCaughtUpTitle": "All caught up",
-      "allCaughtUpSubtitle": "Agents and bots needing your action or actively running appear here."
+      "allCaughtUpSubtitle": "Agents and bots needing your action or actively running appear here.",
+      "startAction": "Start",
+      "startTitle": "Start",
+      "startNewWorkspace": "New Workspace",
+      "startNewAgent": "New Agent Session",
+      "startNewBot": "New Bot",
+      "startQuickBots": "Side chat with Bot",
+      "crossHostResults": "Across devices"
     },
     "workspaces": {
       "meEntrySubtitle": "Browse and manage workspaces and folders across devices",

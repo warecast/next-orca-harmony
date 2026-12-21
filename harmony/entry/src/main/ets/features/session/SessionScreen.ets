@@ -2,8 +2,11 @@ import { util } from '@kit.ArkTS';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
 import { DesktopSpeechService } from '../../application/desktop-speech-service';
+import { parseAcpPlanChecklist } from '../../application/chat-output-format';
 import {
+  ChatBackgroundTaskItem,
   ChatRow,
+  ChatToolItem,
   clearCachedSessionQuestions,
   getCachedSessionQuestions
 } from '../../application/chat-transcript';
@@ -73,7 +76,7 @@ import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/OrcaMotion';
 import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
-import { normalizeOrcaLiveState, OrcaLiveState, OrcaStreamingBanner } from '../../ui/OrcaStatusIndicator';
+import { normalizeOrcaLiveState, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import {
   contentMaxWidth,
   OrcaIconSize,
@@ -115,6 +118,8 @@ import {
   timelineEntryKey,
   toggleExpandedTurnKey
 } from './chat-turn-collapse';
+import { ChatLiveActivitySheet, ChatLiveRail, ChatLiveRailPill } from './ChatLiveRail';
+import { ChatStepDetailSheet } from './ChatStepDetailSheet';
 import { SessionHeaderBar } from './SessionHeaderBar';
 import {
   InlineApprovalCardsView,
@@ -175,6 +180,10 @@ export struct SessionScreen {
   @Local private quickCommandBusy: boolean = false;
   @Local private quickCommandError: string = '';
   @Local private historyScope: HistoryScope = 'workspace';
+  @Local private stepDetailOpen: boolean = false;
+  @Local private inspectedTool: ChatToolItem | null = null;
+  @Local private inspectedStepSource: string = '';
+  @Local private liveRailSheetOpen: boolean = false;
   @Local private historyScopePaths: string[] = [];
   @Local private attachments: PickedAttachment[] = [];
   @Local private resolvedThumbnails: Record<string, string> = {};
@@ -794,6 +803,72 @@ export struct SessionScreen {
 
   private streamingBannerDetail(): string {
     return this.runningToolName() || this.runningSubagentLabel() || this.activeStreamingPreview();
+  }
+
+  private inspectStepDetail(tool: ChatToolItem, sourceLabel: string): void {
+    this.inspectedTool = tool;
+    this.inspectedStepSource = sourceLabel;
+    this.stepDetailOpen = true;
+  }
+
+  private liveRailPills(): ChatLiveRailPill[] {
+    const pills: ChatLiveRailPill[] = [];
+    if (this.isStreamingBannerVisible() || this.runningToolName().length > 0) {
+      pills.push({
+        id: 'turn-live',
+        kind: 'turn',
+        label: this.streamingBannerLabel(),
+        detail: this.streamingBannerDetail(),
+        running: true
+      });
+    }
+    for (let i = this.store.chat.length - 1; i >= 0; i--) {
+      const row = this.store.chat[i];
+      if (row.messageCategory === 'plan') {
+        const steps = parseAcpPlanChecklist(this.store.maskText(row.text));
+        if (steps && steps.length > 0) {
+          let doneCount = 0;
+          let runningLabel = '';
+          for (let s = 0; s < steps.length; s++) {
+            if (steps[s].status === 'done') {
+              doneCount++;
+            } else if (steps[s].status === 'running' && !runningLabel) {
+              runningLabel = steps[s].label;
+            }
+          }
+          if (doneCount < steps.length) {
+            const p: I18nParams = {};
+            p['done'] = doneCount;
+            p['total'] = steps.length;
+            pills.push({
+              id: `plan:${row.id}`,
+              kind: 'plan',
+              label: t('session.screen.planProgress', p),
+              detail: runningLabel,
+              running: runningLabel.length > 0
+            });
+          }
+        }
+        break;
+      }
+    }
+    const recentStart = Math.max(0, this.store.chat.length - 6);
+    for (let i = recentStart; i < this.store.chat.length; i++) {
+      const tasks: ChatBackgroundTaskItem[] = this.store.chat[i].backgroundTasks ?? [];
+      for (let tIdx = 0; tIdx < tasks.length; tIdx++) {
+        const task = tasks[tIdx];
+        if (task.state === 'running' || task.state === 'in_progress') {
+          pills.push({
+            id: `bg:${task.taskId || `${i}:${tIdx}`}`,
+            kind: 'task',
+            label: this.store.maskText(task.label || t('session.screen.liveActivity')),
+            detail: this.store.maskText(task.summary || ''),
+            running: true
+          });
+        }
+      }
+    }
+    return pills;
   }
 
   private currentChatKey(): string {
@@ -2567,6 +2642,39 @@ export struct SessionScreen {
     })
   }
 
+  @Builder
+  private stepDetailSheetBuilder() {
+    ChatStepDetailSheet({
+      tool: this.inspectedTool,
+      sourceLabel: this.inspectedStepSource,
+      breakpoint: this.currentBreakpoint(),
+      maskText: (text: string) => this.store.maskText(text),
+      onClose: () => {
+        this.stepDetailOpen = false;
+      },
+      onCopyText: (text: string) => {
+        void this.store.kits?.pasteboard.copyText(text);
+        this.store.setBanner(t('session.markdown.copied'), false);
+      }
+    })
+  }
+
+  @Builder
+  private liveActivitySheetBuilder() {
+    ChatLiveActivitySheet({
+      pills: this.liveRailPills(),
+      canStop: this.canStopActiveTurn(),
+      stoppingTurn: this.store.stoppingTurn,
+      breakpoint: this.currentBreakpoint(),
+      onClose: () => {
+        this.liveRailSheetOpen = false;
+      },
+      onStopTurn: () => {
+        void this.store.cancelActiveTurn();
+      }
+    })
+  }
+
   private resolveSessionWorktreeSelector(): string {
     const bot = this.resolvedActiveBot();
     let raw = this.store.selectedWorkspace || bot?.workspace || '';
@@ -3091,7 +3199,8 @@ export struct SessionScreen {
                           isContinuation: entry.isContinuation,
                           isZh: this.store.language.toLowerCase().startsWith('zh'),
                           maskText: (text: string) => this.store.maskText(text),
-                          onQuoteReply: (quote: ComposerQuote) => this.handleQuoteReply(quote)
+                          onQuoteReply: (quote: ComposerQuote) => this.handleQuoteReply(quote),
+                          onInspectStep: (tool: ChatToolItem, sourceLabel: string) => this.inspectStepDetail(tool, sourceLabel)
                         })
                       } else if (entry.row) {
                         ChatTimelineRowView({
@@ -3120,7 +3229,8 @@ export struct SessionScreen {
                           },
                           onShareCode: (code: string, lang: string) => this.shareCodeText(code, lang),
                           onOpenBotItems: () => this.openPanelSheet(0),
-                          onQuoteReply: (quote: ComposerQuote) => this.handleQuoteReply(quote)
+                          onQuoteReply: (quote: ComposerQuote) => this.handleQuoteReply(quote),
+                          onInspectStep: (tool: ChatToolItem, sourceLabel: string) => this.inspectStepDetail(tool, sourceLabel)
                         })
                       }
                     }
@@ -3218,25 +3328,15 @@ export struct SessionScreen {
               .backgroundColor($r('app.color.orca_chat_canvas'))
             }
 
-            Column() {
-              if (this.isStreamingBannerVisible()) {
-                OrcaStreamingBanner({
-                  visible: true,
-                  state: this.activeLiveState(),
-                  label: this.streamingBannerLabel(),
-                  detail: this.streamingBannerDetail(),
-                  compact: true
-                })
-              }
+            if (this.liveRailPills().length > 0) {
+              ChatLiveRail({
+                pills: this.liveRailPills(),
+                breakpoint: this.currentBreakpoint(),
+                onSelectPill: (_pill: ChatLiveRailPill) => {
+                  this.liveRailSheetOpen = true;
+                }
+              })
             }
-            .width('100%')
-            .constraintSize({ maxWidth: contentMaxWidth(this.currentBreakpoint()) })
-            .padding(
-              this.isStreamingBannerVisible()
-                ? { left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS }
-                : { left: 0, right: 0, top: 0, bottom: 0 }
-            )
-            .alignItems(HorizontalAlign.Start)
 
             if (
               !this.store.sessionStore.chatReadOnlyOffline &&
@@ -3297,7 +3397,7 @@ export struct SessionScreen {
                   value: this.store.draft,
                   attachments: this.attachments,
                   sending: this.store.sending,
-                  canStop: this.canStopActiveTurn(),
+                  canStop: !this.isDictating && this.canStopActiveTurn(),
                   stopping: this.store.stoppingTurn,
                   composerEnabled:
                     !this.store.sessionStore.chatReadOnlyOffline &&
@@ -3476,6 +3576,18 @@ export struct SessionScreen {
         this.newAgentSheetBuilder(),
         orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.stepDetailOpen!!,
+          this.stepDetailSheetBuilder(),
+          orcaSheetOptions(this.currentBreakpoint(), SheetSize.MEDIUM)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.liveRailSheetOpen!!,
+          this.liveActivitySheetBuilder(),
+          orcaSheetOptions(this.currentBreakpoint(), SheetSize.FIT_CONTENT)
+        )
     }
     .width('100%')
     .height('100%')
