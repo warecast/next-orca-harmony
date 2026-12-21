@@ -62,8 +62,12 @@ function compactWorkspace(ws: CatalogWorkspaceShape): CachedWorkspaceRecord {
   const isArchived = raw['isArchived'] === true;
   const branch = typeof raw['branch'] === 'string' ? (raw['branch'] as string) : '';
   const isFolder = raw['isFolder'] === true || raw['kind'] === 'folder';
+  const executionHost = typeof raw['executionHost'] === 'string' ? (raw['executionHost'] as string) : '';
+  const executionHostId = typeof raw['executionHostId'] === 'string' ? (raw['executionHostId'] as string) : '';
+  const relayedServer = raw['relayedServer'] === true;
+  const relayedWsl = raw['relayedWsl'] === true;
   const agents = ws.agents.slice(0, MAX_AGENTS_PER_WORKSPACE).map((row: HomeRow) => compactHomeRow(row));
-  return {
+  const rec: CachedWorkspaceRecord = {
     id: ws.id,
     name: ws.name,
     repo: ws.repo,
@@ -74,6 +78,23 @@ function compactWorkspace(ws: CatalogWorkspaceShape): CachedWorkspaceRecord {
     isFolder: isFolder,
     agents: agents
   };
+  if (executionHost) {
+    rec.executionHost = executionHost;
+  }
+  if (executionHostId) {
+    rec.executionHostId = executionHostId;
+  }
+  if (relayedServer) {
+    rec.relayedServer = true;
+    const rawAgents = raw['agents'];
+    if (Array.isArray(rawAgents) && rawAgents.length > 0) {
+      rec.rawAgents = (rawAgents as Object[]).slice(0, MAX_AGENTS_PER_WORKSPACE);
+    }
+  }
+  if (relayedWsl) {
+    rec.relayedWsl = true;
+  }
+  return rec;
 }
 
 export function hydrateCachedWorkspace(record: CachedWorkspaceRecord): CatalogWorkspaceShape {
@@ -87,6 +108,23 @@ export function hydrateCachedWorkspace(record: CachedWorkspaceRecord): CatalogWo
     'branch': record.branch,
     'isFolder': record.isFolder
   };
+  if (record.executionHost) {
+    raw['executionHost'] = record.executionHost;
+  }
+  if (record.executionHostId) {
+    raw['executionHostId'] = record.executionHostId;
+    raw['hostId'] = record.executionHostId;
+  }
+  if (record.relayedServer) {
+    raw['relayedServer'] = true;
+    raw['relayedOfflineSnapshot'] = true;
+    if (Array.isArray(record.rawAgents) && record.rawAgents.length > 0) {
+      raw['agents'] = record.rawAgents;
+    }
+  }
+  if (record.relayedWsl) {
+    raw['relayedWsl'] = true;
+  }
   return {
     id: record.id,
     name: record.name,
@@ -130,6 +168,9 @@ export class CatalogCacheStore {
         hosts: Array.isArray(parsed.hosts) ? parsed.hosts : [],
         botsByHost: parsed.botsByHost && typeof parsed.botsByHost === 'object' ? parsed.botsByHost : {},
         workspacesByHost: parsed.workspacesByHost && typeof parsed.workspacesByHost === 'object' ? parsed.workspacesByHost : {},
+        relayedWorkspacesByHost: parsed.relayedWorkspacesByHost && typeof parsed.relayedWorkspacesByHost === 'object'
+          ? parsed.relayedWorkspacesByHost
+          : {},
         feedAgents: Array.isArray(parsed.feedAgents) ? parsed.feedAgents : []
       };
     } catch {
@@ -141,7 +182,8 @@ export class CatalogCacheStore {
     hosts: CachedHostSummary[],
     botsByHost: Map<string, HomeRow[]>,
     workspacesByHost: Map<string, T[]>,
-    feedAgents: HomeRow[]
+    feedAgents: HomeRow[],
+    relayedWorkspacesByHost?: Map<string, T[]>
   ): void {
     if (!this.prefs) {
       return;
@@ -162,6 +204,17 @@ export class CatalogCacheStore {
           .map((ws: T) => compactWorkspace(ws));
       }
     });
+    const relayedRecord: Record<string, CachedWorkspaceRecord[]> = {};
+    if (relayedWorkspacesByHost) {
+      relayedWorkspacesByHost.forEach((workspaces: T[], hostId: string) => {
+        if (workspaces.length > 0) {
+          relayedRecord[hostId] = workspaces
+            .filter((ws: T) => ws.raw['isArchived'] !== true)
+            .slice(0, MAX_WORKSPACES_PER_HOST)
+            .map((ws: T) => compactWorkspace(ws));
+        }
+      });
+    }
     const compactAgents = feedAgents.slice(0, MAX_FEED_AGENTS).map((row: HomeRow) => compactHomeRow(row));
 
     this.pendingSnapshot = {
@@ -170,6 +223,7 @@ export class CatalogCacheStore {
       hosts: compactHosts,
       botsByHost: botsRecord,
       workspacesByHost: wsRecord,
+      relayedWorkspacesByHost: relayedRecord,
       feedAgents: compactAgents
     };
 

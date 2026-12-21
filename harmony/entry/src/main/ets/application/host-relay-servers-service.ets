@@ -123,6 +123,93 @@ function toRelayedWorkspace(rawRow: Record<string, Object>, server: RelayedServe
   return new Workspace(id, name, repo, path, status, agents, enriched);
 }
 
+function markAgentRowOffline(row: HomeRow): HomeRow {
+  return {
+    key: row.key,
+    title: row.title,
+    detail: row.detail,
+    workspace: row.workspace,
+    pane: row.pane,
+    age: row.age,
+    state: row.state === 'working' || row.state === 'running' || row.state === 'monitoring' || row.state === 'streaming'
+      ? 'done'
+      : row.state,
+    botId: row.botId,
+    botSession: row.botSession,
+    uploadBotId: row.uploadBotId,
+    avatarVersion: row.avatarVersion,
+    avatarUri: row.avatarUri,
+    mascot: row.mascot,
+    avatarColor: row.avatarColor,
+    avatarText: row.avatarText,
+    paused: row.paused,
+    botAgent: row.botAgent,
+    needsYou: 0,
+    groupTitle: row.groupTitle,
+    group: row.group === 'idle' ? 'idle' : 'done',
+    place: row.place,
+    hostId: row.hostId,
+    unread: false,
+    agentType: row.agentType,
+    stateWord: '',
+    forked: row.forked,
+    clearable: false,
+    parentId: row.parentId,
+    depth: row.depth,
+    workerCount: row.workerCount,
+    workers: row.workers,
+    desktopName: row.desktopName,
+    executionHost: row.executionHost,
+    executionHostId: row.executionHostId,
+    asking: false,
+    dot: 'idle',
+    stale: true,
+    offline: true,
+    activityAt: row.activityAt
+  };
+}
+
+function markWorkspaceSnapshotOffline(ws: Workspace): Workspace {
+  const rawCopy: Record<string, Object> = {};
+  const keys = Object.keys(ws.raw);
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i];
+    rawCopy[key] = ws.raw[key];
+  }
+  rawCopy['relayedOfflineSnapshot'] = true;
+  if (typeof rawCopy['status'] === 'string' && rawCopy['status'] === 'working') {
+    rawCopy['status'] = 'idle';
+  }
+  const rawAgents = rawCopy['agents'];
+  if (Array.isArray(rawAgents)) {
+    rawCopy['agents'] = (rawAgents as Object[]).map((item: Object): Object => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        return item;
+      }
+      const agentCopy: Record<string, Object> = {};
+      const rec = item as Record<string, Object>;
+      const aKeys = Object.keys(rec);
+      for (let i = 0; i < aKeys.length; i++) {
+        const ak = aKeys[i];
+        agentCopy[ak] = rec[ak];
+      }
+      if (agentCopy['state'] === 'working' || agentCopy['state'] === 'running' || agentCopy['state'] === 'waiting') {
+        agentCopy['state'] = 'done';
+      }
+      if (agentCopy['status'] === 'working' || agentCopy['status'] === 'running' || agentCopy['status'] === 'waiting') {
+        agentCopy['status'] = 'done';
+      }
+      agentCopy['unread'] = false;
+      agentCopy['needsYou'] = 0;
+      agentCopy['waiting'] = false;
+      agentCopy['blocked'] = false;
+      return agentCopy;
+    });
+  }
+  const offlineAgents = ws.agents.map((row: HomeRow) => markAgentRowOffline(row));
+  return new Workspace(ws.id, ws.name, ws.repo, ws.path, 'idle', offlineAgents, rawCopy);
+}
+
 function pushUnique(list: string[], value: string): void {
   if (value && !list.includes(value)) {
     list.push(value);
@@ -206,19 +293,60 @@ export class HostRelayServersService {
   getCachedWorkspaces(desktopHostId: string): Workspace[] {
     const hosts = this.hostsByDesktop.get(desktopHostId) ?? [];
     const byServer = this.rowsByDesktop.get(desktopHostId);
-    if (!byServer || hosts.length === 0) {
+    if (!byServer) {
       return [];
     }
     const out: Workspace[] = [];
+    const seenServerIds: Set<string> = new Set();
     for (let i = 0; i < hosts.length; i++) {
-      const rows = byServer.get(hosts[i].hostId);
+      const serverId = hosts[i].hostId;
+      seenServerIds.add(serverId);
+      const rows = byServer.get(serverId);
       if (rows) {
         for (let j = 0; j < rows.length; j++) {
           out.push(rows[j]);
         }
       }
     }
+    byServer.forEach((rows: Workspace[], serverId: string) => {
+      if (seenServerIds.has(serverId)) {
+        return;
+      }
+      for (let j = 0; j < rows.length; j++) {
+        out.push(rows[j]);
+      }
+    });
     return out;
+  }
+
+  seedCachedWorkspaces(desktopHostId: string, workspaces: Workspace[]): void {
+    if (!desktopHostId || workspaces.length === 0) {
+      return;
+    }
+    let byServer = this.rowsByDesktop.get(desktopHostId);
+    if (!byServer) {
+      byServer = new Map<string, Workspace[]>();
+      this.rowsByDesktop.set(desktopHostId, byServer);
+    }
+    const grouped: Map<string, Workspace[]> = new Map();
+    for (let i = 0; i < workspaces.length; i++) {
+      const ws = workspaces[i];
+      const execId = stringField(ws.raw, 'executionHostId') || stringField(ws.raw, 'hostId');
+      if (!isRuntimeExecutionHostId(execId)) {
+        continue;
+      }
+      let bucket = grouped.get(execId);
+      if (!bucket) {
+        bucket = [];
+        grouped.set(execId, bucket);
+      }
+      bucket.push(markWorkspaceSnapshotOffline(ws));
+    }
+    grouped.forEach((rows: Workspace[], execId: string) => {
+      if (!byServer!.has(execId)) {
+        byServer!.set(execId, rows);
+      }
+    });
   }
 
   clearHost(desktopHostId: string): void {
@@ -289,6 +417,10 @@ export class HostRelayServersService {
       this.rowsByDesktop.set(desktopHostId, byServer);
     }
     if (server.relay !== 'ready' || server.stoppedOnDesktop || server.unavailableOnDesktop) {
+      const cached = byServer.get(server.hostId);
+      if (cached && cached.length > 0) {
+        byServer.set(server.hostId, cached.map((ws: Workspace) => markWorkspaceSnapshotOffline(ws)));
+      }
       return;
     }
     if (!retryTooLarge && this.isTooLarge(desktopHostId, server.hostId)) {

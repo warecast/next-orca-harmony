@@ -49,6 +49,7 @@ import { NotificationRoute, notificationRoutes } from '../notifications/notifica
 import { CatalogCacheStore } from '../persistence/catalog-cache-store';
 import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
+import { SessionTranscriptCache } from '../persistence/session-transcript-cache';
 import {
   AgentGroupByPreference,
   AgentSessionCreateRequest,
@@ -1482,6 +1483,7 @@ export class AppStore {
     }
     this.drafts = new DraftStore(context);
     const catalogCache = new CatalogCacheStore(context);
+    const transcriptCache = new SessionTranscriptCache(context);
 
     this.settingsState.attachRuntime(
       context,
@@ -1540,6 +1542,7 @@ export class AppStore {
     this.tasksStore.attachRuntime(this.service, kits);
     this.usageStore.attachRuntime(this.service);
     this.sessionStore.attachRuntime(this.service, this.drafts, kits, (host: PairedHost) => this.openHost(host));
+    this.sessionStore.attachTranscriptCache(transcriptCache);
 
     this.hosts = this.service.listHosts();
     this.sessionStore.hydrateHostClientIds(this.hosts);
@@ -2972,6 +2975,10 @@ export class AppStore {
 
   async loadEarlierChat(): Promise<void> {
     await this.sessionStore.loadEarlierChat();
+  }
+
+  async retryReadOnlySession(): Promise<boolean> {
+    return await this.sessionStore.retryReadOnlySession();
   }
 
   stopChat(): void {

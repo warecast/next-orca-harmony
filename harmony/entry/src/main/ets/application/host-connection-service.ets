@@ -441,6 +441,10 @@ export class HostConnectionService {
     }).catch(() => {});
   }
 
+  seedRelayedWorkspaces(hostId: string, workspaces: Workspace[]): void {
+    this.relayServers.seedCachedWorkspaces(hostId, workspaces);
+  }
+
   async retryTooLargeRelayedServers(hostId: string): Promise<void> {
     this.relayServers.requestRetryTooLarge(hostId);
     const client = this.clients.get(hostId);
