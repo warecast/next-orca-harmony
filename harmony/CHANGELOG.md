@@ -5,6 +5,20 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.33] - 2026-12-22
+
+### 中文更新说明
+
+- 新增聊天输入栏上方统一实时运行态条（Live Rail）、步骤详情弹窗（Step Detail Sheet），以及动态页（Feed）跨主机快捷搜索、快速发起会话与加载骨架屏（#41）。
+- 新增已停止 WSL 主机状态提示与只读离线缓存：主机离线或 WSL 停机时可继续浏览已缓存的工作区、Agent 与历史对话记录（#38 / #40）。
+- 改进安装包体积与发版流程：开启原生动态库压缩（`compressNativeLibs`），在完整保留内置 Tailscale 原生库的前提下缩减 HAP 体积约 40%，并消除本地与云端 GitHub Release 双发竞态。
+
+### English Release Notes
+
+- Added a unified Live Rail above the chat composer, Step Detail Sheets, and cross-host quick search, quick session launch, and loading skeletons in the Feed tab (#41).
+- Added stopped WSL host status notices and read-only offline caching so cached workspaces, agents, and chat transcripts remain browsable while a host is offline or its WSL distro is stopped (#38 / #40).
+- Improved package size and release reliability by enabling native library compression (`compressNativeLibs`) to cut HAP size by ~40% with bundled Tailscale intact, and eliminating local vs. cloud GitHub Release publish races.
+
 ## [0.1.32] - 2026-12-21
 
 ### 中文更新说明
