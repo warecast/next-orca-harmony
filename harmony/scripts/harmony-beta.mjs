@@ -93,6 +93,32 @@ function plan(data, rows, resume) {
     jobs
   }
 }
+function assertGeneratedReleaseMetadata(versionName, versionCode, contents) {
+  const buildVersionSrc =
+    contents?.buildVersion ??
+    readFileSync(
+      join(HARMONY_DIR, 'entry/src/main/ets/protocol/build-version.generated.ets'),
+      'utf8'
+    )
+  const releaseNotesSrc =
+    contents?.releaseNotes ??
+    readFileSync(
+      join(HARMONY_DIR, 'entry/src/main/ets/protocol/release-notes.generated.ets'),
+      'utf8'
+    )
+  const nameMatch = buildVersionSrc.match(/BUILD_VERSION_NAME\s*=\s*['"]([^'"]+)['"]/)
+  const codeMatch = buildVersionSrc.match(/BUILD_VERSION_CODE\s*=\s*(\d+)/)
+  const notesMatch = releaseNotesSrc.match(/RELEASE_NOTES_VERSION\s*=\s*['"]([^'"]+)['"]/)
+  if (
+    nameMatch?.[1] !== versionName ||
+    Number(codeMatch?.[1]) !== Number(versionCode) ||
+    notesMatch?.[1] !== versionName
+  ) {
+    throw new Error(
+      `Generated build-version/release-notes files are out of sync with app.json5 (expected ${versionName}/${versionCode}). Run "node harmony/mobile-adapter/generate.mjs" and commit them before publishing.`
+    )
+  }
+}
 function assertReady(data) {
   if (data.branch !== 'main' || data.dirty || data.head !== data.main) {
     throw new Error('Need clean main at remote main')
@@ -115,6 +141,7 @@ function assertReady(data) {
     throw new Error('Check isolated gh identity')
   }
   resolveReleaseNotes({ versionName: data.versionName })
+  assertGeneratedReleaseMetadata(data.versionName, data.versionCode)
 }
 function checkArtifacts(saved, head, hap, app) {
   assert.deepEqual(saved, { head, hap, app }, 'Artifact or commit mismatch')
@@ -170,13 +197,24 @@ function verifyGitHub(bundle) {
     throw new Error('GitHub asset mismatch')
   }
 }
-async function dispatch(jobs, actions) {
+async function dispatch(
+  jobs,
+  actions,
+  onError = (job, reason) =>
+    console.error(
+      `[harmony:beta] ${job} failed: ${reason instanceof Error ? reason.message : String(reason)}`
+    )
+) {
   const results = await Promise.allSettled(jobs.map(async (job) => actions[job]()))
   return Object.fromEntries(
-    jobs.map((job, i) => [
-      job,
-      results[i].status === 'fulfilled' ? results[i].value : 'failed-check-remote'
-    ])
+    jobs.map((job, i) => {
+      const result = results[i]
+      if (result.status === 'fulfilled') {
+        return [job, result.value]
+      }
+      onError(job, result.reason)
+      return [job, 'failed-check-remote']
+    })
   )
 }
 async function main() {
@@ -275,13 +313,46 @@ async function simulate() {
   const released = { ...data, tag: 'a', releases: [{ tagName: 'v1.0.0' }] }
   const { jobs } = plan(data, [])
   assert.deepEqual(jobs, ['github', 'agc'])
-  const results = await dispatch(jobs, {
-    github: async () => {
-      throw new Error('Simulated upload failure')
+  const loggedErrors = []
+  const results = await dispatch(
+    jobs,
+    {
+      github: async () => {
+        throw new Error('Simulated upload failure')
+      },
+      agc: async () => 'pending-confirmation'
     },
-    agc: async () => 'pending-confirmation'
-  })
+    (job, reason) =>
+      loggedErrors.push([job, reason instanceof Error ? reason.message : String(reason)])
+  )
   assert.deepEqual(results, { github: 'failed-check-remote', agc: 'pending-confirmation' })
+  assert.deepEqual(loggedErrors, [['github', 'Simulated upload failure']])
+  assertGeneratedReleaseMetadata('1.0.0', 1000001, {
+    buildVersion:
+      "export const BUILD_VERSION_NAME = '1.0.0';\nexport const BUILD_VERSION_CODE = 1000001;",
+    releaseNotes: 'export const RELEASE_NOTES_VERSION = "1.0.0";'
+  })
+  assert.throws(() =>
+    assertGeneratedReleaseMetadata('1.0.1', 1000001, {
+      buildVersion:
+        "export const BUILD_VERSION_NAME = '1.0.0';\nexport const BUILD_VERSION_CODE = 1000001;",
+      releaseNotes: 'export const RELEASE_NOTES_VERSION = "1.0.1";'
+    })
+  )
+  assert.throws(() =>
+    assertGeneratedReleaseMetadata('1.0.0', 1000002, {
+      buildVersion:
+        "export const BUILD_VERSION_NAME = '1.0.0';\nexport const BUILD_VERSION_CODE = 1000001;",
+      releaseNotes: 'export const RELEASE_NOTES_VERSION = "1.0.0";'
+    })
+  )
+  assert.throws(() =>
+    assertGeneratedReleaseMetadata('1.0.0', 1000001, {
+      buildVersion:
+        "export const BUILD_VERSION_NAME = '1.0.0';\nexport const BUILD_VERSION_CODE = 1000001;",
+      releaseNotes: 'export const RELEASE_NOTES_VERSION = "0.9.9";'
+    })
+  )
   assert.deepEqual(plan(data, [row], 'github').jobs, ['github'])
   assert.deepEqual(plan(released, [], 'agc').jobs, ['agc'])
   assert.equal(plan(released, [row]).agc, 'pending-confirmation')

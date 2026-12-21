@@ -1,21 +1,23 @@
 name: HarmonyOS Release
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to build and publish (e.g. v0.1.27)'
+        description: 'Release tag to build and publish (e.g. v0.1.32)'
         required: true
         type: string
+      overwrite:
+        description: 'Overwrite an existing non-draft GitHub Release if present'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
 
 concurrency:
-  group: harmony-release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: harmony-release-${{ inputs.tag }}
   cancel-in-progress: false
 
 jobs:
@@ -24,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      TARGET_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      TARGET_TAG: ${{ inputs.tag }}
     steps:
       - name: Validate release tag format
         shell: bash
@@ -38,7 +40,7 @@ jobs:
       - name: Checkout release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+          ref: ${{ inputs.tag }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -62,6 +64,28 @@ jobs:
         with:
           version: '26.0.1.450'
           cache: true
+
+      - name: Setup Go for embedded Tailscale library
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: harmony/tailscale-go/go.mod
+          cache-dependency-path: harmony/tailscale-go/go.sum
+
+      - name: Cache embedded Tailscale native library
+        id: tsnet-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            harmony/entry/libs/arm64-v8a/liborca_tsnet.so
+            harmony/entry/src/main/cpp/include/liborca_tsnet.h
+          key: ohos-tsnet-26.0.1.450-${{ hashFiles('harmony/tailscale-go/**') }}
+
+      - name: Build liborca_tsnet.so
+        if: steps.tsnet-cache.outputs.cache-hit != 'true'
+        run: OHOS_SDK_NATIVE="${OHOS_NDK_HOME}/native" bash harmony/tailscale-go/build_ohos.sh
+
+      - name: Verify embedded Tailscale native library exists
+        run: test -f harmony/entry/libs/arm64-v8a/liborca_tsnet.so
 
       - name: Install HarmonyOS packages
         working-directory: harmony
@@ -103,10 +127,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HAP_PATH: ${{ steps.metadata.outputs.hap_path }}
+          OVERWRITE_EXISTING: ${{ inputs.overwrite }}
         run: |
           set -euo pipefail
-          existing_id="$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq ".[] | select(.tag_name == \"$TARGET_TAG\") | .id" | head -n 1)"
-          if [[ -n "$existing_id" ]]; then
+          existing_release="$(gh api "repos/${{ github.repository }}/releases?per_page=30" --jq ".[] | select(.tag_name == \"$TARGET_TAG\") | \"\(.id) \(.draft)\"" | head -n 1)"
+          if [[ -n "$existing_release" ]]; then
+            existing_id="${existing_release%% *}"
+            is_draft="${existing_release#* }"
+            if [[ "$is_draft" != "true" && "$OVERWRITE_EXISTING" != "true" ]]; then
+              echo "Non-draft release $existing_id already exists for $TARGET_TAG; re-run with overwrite=true to replace it." >&2
+              exit 1
+            fi
             echo "Updating existing release/draft $existing_id for $TARGET_TAG"
             gh release upload "$TARGET_TAG" "$HAP_PATH" --repo "${{ github.repository }}" --clobber
             gh release edit "$TARGET_TAG" --repo "${{ github.repository }}" --title "PodPilot $TARGET_TAG" --notes-file /tmp/release-notes.md --draft=false --latest
