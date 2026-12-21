@@ -5,8 +5,18 @@ import { sha256, utf8 } from '../security/byte-codec';
 
 const base64Helper = new util.Base64Helper();
 
-export function avatarCacheKey(botId: string, version: string): string {
-  return `${botId}:${version}`;
+export function avatarCacheKey(
+  botId: string,
+  version: string,
+  hostId: string = '',
+  executionHostId: string = ''
+): string {
+  const host = hostId.trim();
+  const exec = executionHostId.trim();
+  if (!host && !exec) {
+    return `${botId}:${version}`;
+  }
+  return `${host}\u0000${exec}\u0000${botId}\u0000${version}`;
 }
 
 function hashAvatarKeyHex(key: string): string {
@@ -39,23 +49,33 @@ export class BotAvatarRegistry {
     }
   }
 
-  private filePathFor(botId: string, version: string): string {
+  private filePathFor(
+    botId: string,
+    version: string,
+    hostId: string = '',
+    executionHostId: string = ''
+  ): string {
     if (!this.avatarDir) {
       return '';
     }
-    return `${this.avatarDir}/${hashAvatarKeyHex(avatarCacheKey(botId, version))}.png`;
+    return `${this.avatarDir}/${hashAvatarKeyHex(avatarCacheKey(botId, version, hostId, executionHostId))}.png`;
   }
 
-  getCachedUri(botId: string, version: string): string {
+  getCachedUri(
+    botId: string,
+    version: string,
+    hostId: string = '',
+    executionHostId: string = ''
+  ): string {
     if (!botId || !version) {
       return '';
     }
-    const key = avatarCacheKey(botId, version);
+    const key = avatarCacheKey(botId, version, hostId, executionHostId);
     const existing = this.uriByKey.get(key);
     if (existing) {
       return existing;
     }
-    const path = this.filePathFor(botId, version);
+    const path = this.filePathFor(botId, version, hostId, executionHostId);
     if (!path) {
       return '';
     }
@@ -71,7 +91,13 @@ export class BotAvatarRegistry {
     return '';
   }
 
-  saveBase64Png(botId: string, version: string, rawPng: string): string {
+  saveBase64Png(
+    botId: string,
+    version: string,
+    rawPng: string,
+    hostId: string = '',
+    executionHostId: string = ''
+  ): string {
     const trimmed = rawPng.trim();
     if (!trimmed) {
       return '';
@@ -82,8 +108,8 @@ export class BotAvatarRegistry {
       return '';
     }
 
-    const key = avatarCacheKey(botId, version);
-    const path = this.filePathFor(botId, version);
+    const key = avatarCacheKey(botId, version, hostId, executionHostId);
+    const path = this.filePathFor(botId, version, hostId, executionHostId);
     if (path) {
       let file: fileIo.File | null = null;
       try {
@@ -98,7 +124,7 @@ export class BotAvatarRegistry {
           file = null;
           const uri = fileUri.getUriFromPath(path);
           this.uriByKey.set(key, uri);
-          appLog.info('OrcaAvatar', `saved avatar file bot=${botId} bytes=${bytes.byteLength}`);
+          appLog.info('OrcaAvatar', `saved avatar file host=${hostId} bot=${botId} bytes=${bytes.byteLength}`);
           return uri;
         }
       } catch (err) {
@@ -109,7 +135,7 @@ export class BotAvatarRegistry {
             // Ignore close failure
           }
         }
-        appLog.warn('OrcaAvatar', `save avatar file failed bot=${botId} err=${(err as Error).message}`);
+        appLog.warn('OrcaAvatar', `save avatar file failed host=${hostId} bot=${botId} err=${(err as Error).message}`);
       }
     }
 

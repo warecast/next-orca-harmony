@@ -18,6 +18,7 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
+import { withFrontMatterAsCode } from '../markdown/markdown-front-matter';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -672,7 +673,7 @@ export struct FilePreviewSheet {
     Scroll() {
       if (this.previewKind === 'markdown' && !this.previewAsSource) {
         MarkdownMessageView({
-          content: this.textContent || t('files.harmony.emptyOrBinary'),
+          content: this.textContent ? withFrontMatterAsCode(this.textContent) : t('files.harmony.emptyOrBinary'),
           isDark: this.isDark,
           fontSize: 15,
           role: 'assistant',

@@ -22,6 +22,8 @@ export const MOBILE_RELAY_HOSTS_CHANGED_EVENT_RUNTIME_CAPABILITY = 'mobile.relay
 export const MOBILE_RELAY_HOST_ROWS_CHANGED_EVENT_RUNTIME_CAPABILITY = 'mobile.relay-host-rows-changed-event.v1';
 export const MOBILE_RELAY_HOST_ROWS_TOO_LARGE_CAPABILITY = 'mobile.relay-host-rows-too-large.v1';
 export const MOBILE_RELAY_HOST_ROWS_SERVER_DELTA_CAPABILITY = 'mobile.relay-host-rows-server-delta.v1';
+// Cap retryTooLarge requests for a marked server to at most once per 30 s.
+export const TOO_LARGE_RETRY_COOLDOWN_MS = 30000;
 
 export interface RelayedServerInfo extends ExecutionHostTargetInfo {
   hostId: string;
@@ -184,9 +186,46 @@ export function extractRelayedRouteEntries(workspaces: Workspace[]): RelayedWork
  */
 export class HostRelayServersService {
   private readonly tooLargeByDesktop: Map<string, Set<string>> = new Map();
+  private readonly tooLargeRetriedAt: Map<string, number> = new Map();
   private readonly retryTooLargePending: Set<string> = new Set();
   private readonly hostsByDesktop: Map<string, RelayedServerInfo[]> = new Map();
   private readonly rowsByDesktop: Map<string, Map<string, Workspace[]>> = new Map();
+
+  private retryCooldownKey(desktopHostId: string, serverHostId: string): string {
+    return `${desktopHostId}\0${serverHostId}`;
+  }
+
+  private tryAdmitTooLargeRetry(desktopHostId: string, serverHostId: string, nowMs: number): boolean {
+    const key = this.retryCooldownKey(desktopHostId, serverHostId);
+    const prev = this.tooLargeRetriedAt.get(key);
+    if (prev !== undefined && nowMs - prev < TOO_LARGE_RETRY_COOLDOWN_MS) {
+      return false;
+    }
+    const expired: string[] = [];
+    this.tooLargeRetriedAt.forEach((retriedAt: number, retriedKey: string) => {
+      if (nowMs - retriedAt >= TOO_LARGE_RETRY_COOLDOWN_MS) {
+        expired.push(retriedKey);
+      }
+    });
+    for (let i = 0; i < expired.length; i++) {
+      this.tooLargeRetriedAt.delete(expired[i]);
+    }
+    this.tooLargeRetriedAt.set(key, nowMs);
+    return true;
+  }
+
+  private clearTooLargeCooldownForDesktop(desktopHostId: string): void {
+    const prefix = `${desktopHostId}\0`;
+    const keys: string[] = [];
+    this.tooLargeRetriedAt.forEach((_ts: number, key: string) => {
+      if (key.startsWith(prefix)) {
+        keys.push(key);
+      }
+    });
+    for (let i = 0; i < keys.length; i++) {
+      this.tooLargeRetriedAt.delete(keys[i]);
+    }
+  }
 
   requestRetryTooLarge(desktopHostId: string): void {
     if (desktopHostId) {
@@ -223,6 +262,7 @@ export class HostRelayServersService {
 
   clearHost(desktopHostId: string): void {
     this.tooLargeByDesktop.delete(desktopHostId);
+    this.clearTooLargeCooldownForDesktop(desktopHostId);
     this.retryTooLargePending.delete(desktopHostId);
     this.hostsByDesktop.delete(desktopHostId);
     this.rowsByDesktop.delete(desktopHostId);
@@ -230,6 +270,7 @@ export class HostRelayServersService {
 
   clearAll(): void {
     this.tooLargeByDesktop.clear();
+    this.tooLargeRetriedAt.clear();
     this.retryTooLargePending.clear();
     this.hostsByDesktop.clear();
     this.rowsByDesktop.clear();
@@ -261,6 +302,7 @@ export class HostRelayServersService {
           hostId: server.hostId,
           label: server.label
         });
+        continue;
       }
       const rows = byServer?.get(server.hostId);
       if (rows) {
@@ -291,12 +333,20 @@ export class HostRelayServersService {
     if (server.relay !== 'ready' || server.stoppedOnDesktop || server.unavailableOnDesktop) {
       return;
     }
-    if (!retryTooLarge && this.isTooLarge(desktopHostId, server.hostId)) {
-      return;
+    const marked = this.isTooLarge(desktopHostId, server.hostId);
+    let sendRetryTooLarge = false;
+    if (marked) {
+      if (!retryTooLarge || !supportsTooLarge) {
+        return;
+      }
+      if (!this.tryAdmitTooLargeRetry(desktopHostId, server.hostId, Date.now())) {
+        return;
+      }
+      sendRetryTooLarge = true;
     }
 
     const params: Record<string, Object> = { 'hostId': server.hostId };
-    if (retryTooLarge && supportsTooLarge) {
+    if (sendRetryTooLarge) {
       params['retryTooLarge'] = true;
     }
     try {
@@ -312,6 +362,7 @@ export class HostRelayServersService {
         // worktrees: null means desktop has not fetched the server's rows yet; preserve last-known rows.
         return;
       }
+      this.tooLargeRetriedAt.delete(this.retryCooldownKey(desktopHostId, server.hostId));
       const parsedRows: Workspace[] = [];
       const rowList = rows as Object[];
       for (let j = 0; j < rowList.length; j++) {
@@ -402,6 +453,7 @@ export class HostRelayServersService {
 
     if (parsedHosts.length === 0) {
       this.tooLargeByDesktop.delete(desktopHostId);
+      this.clearTooLargeCooldownForDesktop(desktopHostId);
       this.hostsByDesktop.delete(desktopHostId);
       this.rowsByDesktop.delete(desktopHostId);
       return empty;
@@ -419,6 +471,20 @@ export class HostRelayServersService {
       });
       for (let i = 0; i < staleIds.length; i++) {
         existingRows.delete(staleIds[i]);
+        this.tooLargeRetriedAt.delete(this.retryCooldownKey(desktopHostId, staleIds[i]));
+      }
+    }
+    const existingTooLarge = this.tooLargeByDesktop.get(desktopHostId);
+    if (existingTooLarge) {
+      const staleTooLarge: string[] = [];
+      existingTooLarge.forEach((serverId: string) => {
+        if (!activeServerIds.has(serverId)) {
+          staleTooLarge.push(serverId);
+        }
+      });
+      for (let i = 0; i < staleTooLarge.length; i++) {
+        existingTooLarge.delete(staleTooLarge[i]);
+        this.tooLargeRetriedAt.delete(this.retryCooldownKey(desktopHostId, staleTooLarge[i]));
       }
     }
 

@@ -61,6 +61,8 @@ export struct StatusDot {
 @ComponentV2
 export struct BotAvatarView {
   @Param avatarUri: string = '';
+  @Param hostId: string = '';
+  @Param executionHostId: string = '';
   @Param uploadBotId: string = '';
   @Param avatarVersion: string = '';
   @Param mascot: string = '';
@@ -73,9 +75,9 @@ export struct BotAvatarView {
   @Computed
   get effectiveAvatarUri(): string {
     if (this.uploadBotId && this.avatarVersion) {
-      const key = avatarCacheKey(this.uploadBotId, this.avatarVersion);
+      const key = avatarCacheKey(this.uploadBotId, this.avatarVersion, this.hostId, this.executionHostId);
       const regUri = botAvatarRegistry.uriByKey.get(key) ??
-        botAvatarRegistry.getCachedUri(this.uploadBotId, this.avatarVersion);
+        botAvatarRegistry.getCachedUri(this.uploadBotId, this.avatarVersion, this.hostId, this.executionHostId);
       if (regUri) {
         return regUri;
       }

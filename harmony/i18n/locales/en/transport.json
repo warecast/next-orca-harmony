@@ -64,7 +64,10 @@
     "security": {
       "aesEncryptFailed": "AES-256-GCM encryption failed",
       "relayE2eeRequiresHostId": "Relay E2EE handshake requires relayHostId",
-      "handshakeValidationFailed": "E2EE handshake validation failed"
+      "handshakeValidationFailed": "E2EE handshake validation failed",
+      "hostKeyMismatch": "Remote Orca runtime identity does not match the pinned host key. If the server was reinitialized or replaced, generate a new pairing code on the server and re-pair this client.",
+      "handshakeInvalidFrame": "Remote Orca runtime returned an invalid E2EE handshake frame.",
+      "handshakeUnexpectedFrame": "Remote Orca runtime returned an unexpected E2EE handshake frame."
     },
     "pairing": {
       "defaultComputerName": "Orca Device"

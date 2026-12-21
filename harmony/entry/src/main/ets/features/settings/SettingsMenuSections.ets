@@ -1,4 +1,4 @@
-import { t } from '../../i18n/harmony-i18n';
+import { t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
@@ -218,6 +218,21 @@ export struct SettingsMenuSections {
             leadingSymbolColor: $r('app.color.orca_blue'),
             selected: this.isRouteSelected(ROUTE_SETTINGS_WORKSPACES),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_WORKSPACES)
+          })
+        }
+      } else {
+        OrcaSettingsSection({ title: tDynamic('settings.harmony.menu.hostsSection', undefined, 'Hosts') }) {
+          SettingsDestinationRow({
+            title: tDynamic('settings.harmony.menu.manageHosts', undefined, 'Manage Hosts'),
+            subtitle: this.hostsPreviewLine(),
+            trailingValue: this.store.hosts.length > 0
+              ? `${this.connectedCount}/${this.store.hosts.length} · ${this.deviceStatusLabel()}`
+              : t('hosts.devices.noPaired'),
+            trailingDotColor: this.store.hosts.length > 0 ? this.deviceStatusDotColor() : null,
+            leadingSymbol: $r('sys.symbol.desktop'),
+            leadingSymbolColor: $r('app.color.orca_blue'),
+            selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
+            onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
           })
         }
       }

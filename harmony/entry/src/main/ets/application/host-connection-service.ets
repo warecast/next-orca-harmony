@@ -56,6 +56,8 @@ export class HostConnectionService {
   private readonly relayHostsChangedTimers: Map<string, number> = new Map();
   private readonly relayHostRowsChangedTimers: Map<string, number> = new Map();
   private readonly removed: Set<string> = new Set();
+  // Disconnect holds until an explicit Connect, host screen open, re-pair, or preference edit.
+  private readonly userDisconnected: Set<string> = new Set();
   private shuttingDown: boolean = false;
   private foreground: boolean = true;
   private lastNetworkFingerprint: string | null = null;
@@ -102,7 +104,7 @@ export class HostConnectionService {
       activePaths: this.activePaths,
       getClient: (hostId: string): LogicalRpcTransport | undefined => this.clients.get(hostId),
       listHosts: (): PairedHost[] => this.listHosts(),
-      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId),
       isOpening: (hostId: string): boolean => this.dialService.isOpening(hostId),
       onAdoptDirect: (host: PairedHost, client: DirectTransport, path: ConnectionPath): void => {
         this.attachPhysical(host, client, path, true);
@@ -120,7 +122,7 @@ export class HostConnectionService {
       clients: this.clients,
       activePaths: this.activePaths,
       listHosts: (): PairedHost[] => this.listHosts(),
-      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId),
       isOpening: (hostId: string): boolean => this.dialService.isOpening(hostId),
       registerOpeningSlot: (hostId: string, cancel: DialCancelToken, promise: Promise<void>): number =>
         this.dialService.registerOpeningSlot(hostId, cancel, promise),
@@ -141,7 +143,7 @@ export class HostConnectionService {
       getPushController: (): PushKitService | null => this.pushController,
       getClient: (hostId: string): LogicalRpcTransport | undefined => this.clients.get(hostId),
       requireClient: (hostId: string): DirectTransport => this.client(hostId),
-      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId),
       onAgentTaskCompleted: (hostId: string, workspace: string, pane: string): void => {
         this.onAgentTaskCompleted(hostId, workspace, pane);
       },
@@ -150,7 +152,7 @@ export class HostConnectionService {
 
     this.clientEventsSync = new HostClientEventsSync({
       getClient: (hostId: string): LogicalRpcTransport | undefined => this.clients.get(hostId),
-      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId),
       onReplayReady: (hostId: string): void => this.onClientEventsReplay(hostId),
       onBotsChanged: (hostId: string, notice: BotChangeNotice): void => this.onBotsChanged(hostId, notice),
       onAutomationsChanged: (hostId: string): void => this.onAutomationsChanged(hostId),
@@ -166,8 +168,8 @@ export class HostConnectionService {
       clients: this.clients,
       activePaths: this.activePaths,
       listHosts: (): PairedHost[] => this.listHosts(),
-      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId),
-      isShuttingDownOrRemoved: (hostId: string): boolean => this.shuttingDown || this.removed.has(hostId),
+      isAlive: (hostId: string): boolean => !this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId),
+      isShuttingDownOrRemoved: (hostId: string): boolean => this.shuttingDown || this.removed.has(hostId) || this.userDisconnected.has(hostId),
       isForeground: (): boolean => this.foreground,
       attachPhysical: (host: PairedHost, physical: DirectTransport, path: ConnectionPath, seamless: boolean): void => {
         this.attachPhysical(host, physical, path, seamless);
@@ -332,16 +334,43 @@ export class HostConnectionService {
       existing.detachPhysical();
     }
     this.dialService.resetReconnectAttempt(hostId);
+    this.userDisconnected.delete(hostId);
     await this.openHost(updated, true);
   }
 
+  isUserDisconnected(hostId: string): boolean {
+    return this.userDisconnected.has(hostId);
+  }
+
+  disconnectHost(hostId: string): void {
+    if (!hostId) {
+      return;
+    }
+    this.userDisconnected.add(hostId);
+    this.dialService.clearHost(hostId);
+    this.directProbe.stopDirectReturnProbe(hostId);
+    this.relayLease.clearRelayLeaseTimer(hostId);
+    this.clearRelayEventTimersForHost(hostId);
+    const client = this.clients.get(hostId);
+    if (client) {
+      client.close();
+    }
+    this.onStateChange(hostId, 'disconnected');
+  }
+
   async pair(offer: PairingOffer): Promise<PairedHost> {
-    this.removed.delete(hostIdForPublicKey(offer.publicKeyB64));
+    const id = hostIdForPublicKey(offer.publicKeyB64);
+    this.removed.delete(id);
+    this.userDisconnected.delete(id);
     return await this.dialService.pair(offer);
   }
 
   async openHost(host: PairedHost, forceFresh: boolean = false, silent: boolean = false): Promise<void> {
+    if (silent && this.userDisconnected.has(host.id)) {
+      return;
+    }
     this.removed.delete(host.id);
+    this.userDisconnected.delete(host.id);
     return this.dialService.openHost(host, forceFresh, silent);
   }
 
@@ -362,7 +391,7 @@ export class HostConnectionService {
 
   async refreshRelayedServers(hostId: string): Promise<void> {
     const client = this.clients.get(hostId);
-    if (!client || !client.isAuthenticated() || this.shuttingDown || this.removed.has(hostId)) {
+    if (!client || !client.isAuthenticated() || this.shuttingDown || this.removed.has(hostId) || this.userDisconnected.has(hostId)) {
       return;
     }
     const caps = this.capabilities.get(hostId) ?? [];
@@ -373,7 +402,7 @@ export class HostConnectionService {
 
   async refreshRelayedServerRows(hostId: string, serverHostId: string): Promise<void> {
     const client = this.clients.get(hostId);
-    if (!client || !client.isAuthenticated() || this.shuttingDown || this.removed.has(hostId)) {
+    if (!client || !client.isAuthenticated() || this.shuttingDown || this.removed.has(hostId) || this.userDisconnected.has(hostId)) {
       return;
     }
     const caps = this.capabilities.get(hostId) ?? [];
@@ -384,7 +413,7 @@ export class HostConnectionService {
   }
 
   async refreshWidgetHost(hostId: string): Promise<void> {
-    if (this.shuttingDown || this.removed.has(hostId) || this.pathHealth.isAuthBlocked(hostId)) {
+    if (this.shuttingDown || this.removed.has(hostId) || this.userDisconnected.has(hostId) || this.pathHealth.isAuthBlocked(hostId)) {
       return;
     }
     const logical = this.clients.get(hostId);
@@ -474,6 +503,7 @@ export class HostConnectionService {
 
   async removeHost(host: PairedHost): Promise<void> {
     this.removed.add(host.id);
+    this.userDisconnected.delete(host.id);
     this.dialService.clearHost(host.id);
     this.directProbe.stopDirectReturnProbe(host.id);
     this.directProbe.clearHostDiscovery(host.id);
@@ -547,7 +577,7 @@ export class HostConnectionService {
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
-      if (this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
+      if (this.removed.has(host.id) || this.userDisconnected.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
         continue;
       }
       const logical = this.clients.get(host.id);
@@ -583,7 +613,7 @@ export class HostConnectionService {
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
-      if (this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
+      if (this.removed.has(host.id) || this.userDisconnected.has(host.id) || this.pathHealth.isAuthBlocked(host.id)) {
         continue;
       }
       const logical = this.clients.get(host.id);
@@ -624,7 +654,7 @@ export class HostConnectionService {
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
-      const blocked = this.removed.has(host.id) || this.pathHealth.isAuthBlocked(host.id);
+      const blocked = this.removed.has(host.id) || this.userDisconnected.has(host.id) || this.pathHealth.isAuthBlocked(host.id);
       this.relayLease.consumeBackgroundGraceOnForeground(host.id, blocked);
       if (blocked) {
         continue;
@@ -694,7 +724,7 @@ export class HostConnectionService {
     }
     const timer = setTimeout(() => {
       this.relayHostsChangedTimers.delete(hostId);
-      if (!this.shuttingDown && this.foreground && !this.removed.has(hostId)) {
+      if (!this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId)) {
         void this.refreshRelayedServers(hostId).catch(() => {});
       }
     }, RELAY_EVENT_COALESCE_MS);
@@ -713,7 +743,7 @@ export class HostConnectionService {
     }
     const timer = setTimeout(() => {
       this.relayHostRowsChangedTimers.delete(key);
-      if (!this.shuttingDown && this.foreground && !this.removed.has(hostId)) {
+      if (!this.shuttingDown && this.foreground && !this.removed.has(hostId) && !this.userDisconnected.has(hostId)) {
         void this.refreshRelayedServerRows(hostId, serverHostId).catch(() => {});
       }
     }, RELAY_EVENT_COALESCE_MS);
@@ -769,6 +799,7 @@ export class HostConnectionService {
             this.dialService.consumeImmediateResumeRedial(hostId) &&
             !this.shuttingDown &&
             !this.removed.has(hostId) &&
+            !this.userDisconnected.has(hostId) &&
             !this.pathHealth.isAuthBlocked(hostId)
           ) {
             const host = this.listHosts().find((item: PairedHost) => item.id === hostId);

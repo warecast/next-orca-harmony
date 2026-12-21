@@ -188,6 +188,8 @@ export struct BotRowCard {
       Stack({ alignContent: Alignment.BottomEnd }) {
         BotAvatarView({
           avatarUri: this.row.avatarUri ?? '',
+          hostId: this.row.hostId ?? '',
+          executionHostId: this.row.executionHostId ?? '',
           uploadBotId: this.row.uploadBotId ?? '',
           avatarVersion: this.row.avatarVersion ?? '',
           mascot: this.row.mascot ?? '',

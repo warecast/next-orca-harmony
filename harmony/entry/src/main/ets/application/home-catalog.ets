@@ -120,6 +120,22 @@ class BotPicture {
 interface BotPictureTarget {
   botId: string;
   version: string;
+  hostId: string;
+  executionHostId: string;
+}
+
+function pictureScopeKey(botId: string, hostId: string, executionHostId: string): string {
+  if (!hostId && !executionHostId) {
+    return botId;
+  }
+  return `${hostId}\u0000${executionHostId}\u0000${botId}`;
+}
+
+function pictureRequestKey(botId: string, version: string, hostId: string, executionHostId: string): string {
+  if (!hostId && !executionHostId) {
+    return `${botId}:${version}`;
+  }
+  return `${hostId}\u0000${executionHostId}\u0000${botId}\u0000${version}`;
 }
 
 const BOT_AVATAR_CACHE_MAX_BYTES = 8 * 1024 * 1024;
@@ -146,10 +162,10 @@ function getInFlightMap(client: DirectTransport): Map<string, Promise<string | n
   return map;
 }
 
-function storePictureInCache(cache: Map<string, BotPicture>, botId: string, version: string, uri: string): void {
+function storePictureInCache(cache: Map<string, BotPicture>, scopeKey: string, version: string, uri: string): void {
   const picture: BotPicture = { version: version, uri: uri };
-  cache.delete(botId);
-  cache.set(botId, picture);
+  cache.delete(scopeKey);
+  cache.set(scopeKey, picture);
   let size = 0;
   cache.forEach((entry: BotPicture) => {
     size += entry.uri.length;
@@ -166,7 +182,13 @@ function storePictureInCache(cache: Map<string, BotPicture>, botId: string, vers
   }
 }
 
-function enqueuePictureRead(client: DirectTransport, botId: string, version: string): Promise<string | null> {
+function enqueuePictureRead(
+  client: DirectTransport,
+  botId: string,
+  version: string,
+  hostId: string,
+  executionHostId: string
+): Promise<string | null> {
   const previous = pictureReadChains.get(client) ?? Promise.resolve();
   let resolveResult: (uri: string | null) => void = () => {};
   const resultPromise = new Promise<string | null>((resolve) => {
@@ -181,7 +203,7 @@ function enqueuePictureRead(client: DirectTransport, botId: string, version: str
         if (typeof png === 'string') {
           const cleaned = png.trim();
           if (cleaned.length > 0) {
-            const uri = botAvatarRegistry.saveBase64Png(botId, version, cleaned);
+            const uri = botAvatarRegistry.saveBase64Png(botId, version, cleaned, hostId, executionHostId);
             resolveResult(uri || null);
             return;
           }
@@ -242,6 +264,7 @@ export function cloneHomeRowWithAvatarUri(row: HomeRow, avatarUri: string): Home
     workers: row.workers,
     desktopName: row.desktopName,
     executionHost: row.executionHost,
+    executionHostId: row.executionHostId,
     asking: row.asking,
     dot: row.dot,
     stale: row.stale,
@@ -260,10 +283,13 @@ export function applyCachedBotPictures(client: DirectTransport, rows: HomeRow[])
     if (!id || !version) {
       continue;
     }
-    const diskUri = botAvatarRegistry.getCachedUri(id, version);
+    const hostId = row.hostId ?? '';
+    const executionHostId = row.executionHostId ?? '';
+    const scopeKey = pictureScopeKey(id, hostId, executionHostId);
+    const diskUri = botAvatarRegistry.getCachedUri(id, version, hostId, executionHostId);
     if (diskUri) {
       if (cache) {
-        storePictureInCache(cache, id, version, diskUri);
+        storePictureInCache(cache, scopeKey, version, diskUri);
       }
       if (row.avatarUri !== diskUri) {
         row.avatarUri = diskUri;
@@ -274,7 +300,7 @@ export function applyCachedBotPictures(client: DirectTransport, rows: HomeRow[])
     if (!cache || cache.size === 0) {
       continue;
     }
-    const cached = cache.get(id);
+    const cached = cache.get(scopeKey);
     if (cached && cached.version === version && row.avatarUri !== cached.uri) {
       row.avatarUri = cached.uri;
       applied = true;
@@ -300,34 +326,38 @@ export async function loadBotPictures(
     if (!id || !version) {
       continue;
     }
-    const diskUri = botAvatarRegistry.getCachedUri(id, version);
+    const hostId = row.hostId ?? '';
+    const executionHostId = row.executionHostId ?? '';
+    const scopeKey = pictureScopeKey(id, hostId, executionHostId);
+    const diskUri = botAvatarRegistry.getCachedUri(id, version, hostId, executionHostId);
     if (diskUri) {
-      storePictureInCache(cache, id, version, diskUri);
+      storePictureInCache(cache, scopeKey, version, diskUri);
       if (row.avatarUri !== diskUri) {
         onLoaded(id, version, diskUri);
       }
       continue;
     }
-    const cached = cache.get(id);
+    const cached = cache.get(scopeKey);
     if (cached && cached.version === version) {
       if (row.avatarUri !== cached.uri) {
         onLoaded(id, version, cached.uri);
       }
       continue;
     }
-    const key = `${id}:${version}`;
+    const key = pictureRequestKey(id, version, hostId, executionHostId);
     if (!seenKeys.has(key)) {
       seenKeys.add(key);
-      targets.push({ botId: id, version: version });
+      targets.push({ botId: id, version: version, hostId: hostId, executionHostId: executionHostId });
     }
   }
 
   await Promise.all(
     targets.map(async (target: BotPictureTarget): Promise<void> => {
-      const key = `${target.botId}:${target.version}`;
+      const scopeKey = pictureScopeKey(target.botId, target.hostId, target.executionHostId);
+      const key = pictureRequestKey(target.botId, target.version, target.hostId, target.executionHostId);
       let req = inFlight.get(key);
       if (!req) {
-        req = enqueuePictureRead(client, target.botId, target.version).finally(() => {
+        req = enqueuePictureRead(client, target.botId, target.version, target.hostId, target.executionHostId).finally(() => {
           if (inFlight.get(key) === req) {
             inFlight.delete(key);
           }
@@ -338,7 +368,7 @@ export async function loadBotPictures(
       if (!uri) {
         return;
       }
-      storePictureInCache(cache, target.botId, target.version, uri);
+      storePictureInCache(cache, scopeKey, target.version, uri);
       onLoaded(target.botId, target.version, uri);
     })
   );

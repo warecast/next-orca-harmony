@@ -222,6 +222,8 @@ export struct BotGroupSettingsSheet {
                     Row({ space: OrcaSpacing.MD }) {
                       BotAvatarView({
                         avatarUri: row.avatarUri ?? '',
+                        hostId: row.hostId || this.hostId,
+                        executionHostId: row.executionHostId ?? '',
                         uploadBotId: row.uploadBotId ?? '',
                         avatarVersion: row.avatarVersion ?? '',
                         mascot: row.mascot ?? '',

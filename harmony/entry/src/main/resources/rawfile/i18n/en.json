@@ -2251,6 +2251,8 @@
         "diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab",
         "diagnosticsTitle": "Feedback & Diagnostics",
         "general": "General",
+        "hostsSection": "Hosts",
+        "manageHosts": "Manage Hosts",
         "network": "Network",
         "notificationsSubtitle": "Local alerts, delivery rules & system notification settings",
         "notificationsTitle": "Notifications",
@@ -2778,7 +2780,10 @@
     },
     "security": {
       "aesEncryptFailed": "AES-256-GCM encryption failed",
+      "handshakeInvalidFrame": "Remote Orca runtime returned an invalid E2EE handshake frame.",
+      "handshakeUnexpectedFrame": "Remote Orca runtime returned an unexpected E2EE handshake frame.",
       "handshakeValidationFailed": "E2EE handshake validation failed",
+      "hostKeyMismatch": "Remote Orca runtime identity does not match the pinned host key. If the server was reinitialized or replaced, generate a new pairing code on the server and re-pair this client.",
       "relayE2eeRequiresHostId": "Relay E2EE handshake requires relayHostId"
     },
     "state": {
