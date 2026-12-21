@@ -14,6 +14,13 @@ import {
   PairedServerAskEntry
 } from '../application/host-paired-server-asks-service';
 import { RelayedServerInfo, RelayedServerTooLargeEntry } from '../application/host-relay-servers-service';
+import {
+  classifyRelayedHostUnavailableReason,
+  collectUnavailableRelayedHosts,
+  RelayedHostNoticeInput,
+  RelayedHostUnavailableReason,
+  UnavailableRelayedHostNotice
+} from '../application/relayed-host-notice';
 import { pickWorkspaceExecutionHost } from '../application/relayed-route-extract';
 import { HostViewMetadata, loadHostViewMetadata, Workspace } from '../application/agent-catalog-service';
 import {
@@ -68,6 +75,11 @@ import {
 } from './demo-mode-mask';
 import { DemoShowcaseDataset } from './demo-showcase-data';
 import { buildI18nParams, SettingsState, StoreBridge } from './SettingsState';
+
+interface DesktopHostNoticeRef {
+  id: string;
+  name: string;
+}
 
 export interface BotComputerGroup {
   hostId: string;
@@ -267,6 +279,101 @@ export class CatalogStore {
     return (this.relayedHostsByHost.get(hostId) ?? []).slice();
   }
 
+  unavailableRelayedHosts(hostFilter: string = ''): UnavailableRelayedHostNotice[] {
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled)) {
+      return [];
+    }
+    const desktopHosts = this.hosts.map(
+      (h: PairedHost): DesktopHostNoticeRef => ({
+        id: h.id,
+        name: this.displayHostName(h.id, h.name)
+      })
+    );
+    const relayedInput = new Map<string, RelayedHostNoticeInput[]>();
+    this.relayedHostsByHost.forEach((servers: RelayedServerInfo[], desktopId: string) => {
+      relayedInput.set(
+        desktopId,
+        servers.map((s: RelayedServerInfo): RelayedHostNoticeInput => ({
+          hostId: s.hostId,
+          label: s.label,
+          relay: s.relay,
+          isWsl: s.isWsl,
+          wslDistro: s.wslDistro,
+          stoppedOnDesktop: s.stoppedOnDesktop,
+          unavailableOnDesktop: s.unavailableOnDesktop
+        }))
+      );
+    });
+    const cachedByDesktop = new Map<string, Set<string>>();
+    this.relayedWorkspacesByHost.forEach((workspaces: Workspace[], desktopId: string) => {
+      const ids = new Set<string>();
+      for (let i = 0; i < workspaces.length; i++) {
+        const execId = this.workspaceExecutionHost(workspaces[i]);
+        if (execId) {
+          ids.add(execId);
+        }
+      }
+      if (ids.size > 0) {
+        cachedByDesktop.set(desktopId, ids);
+      }
+    });
+    return collectUnavailableRelayedHosts(
+      desktopHosts,
+      this.connectedIds,
+      relayedInput,
+      cachedByDesktop,
+      hostFilter
+    );
+  }
+
+  unavailableReasonForExecutionHost(hostId: string, executionHostId: string): RelayedHostUnavailableReason | null {
+    if (!hostId || !executionHostId) {
+      return null;
+    }
+    const servers = this.relayedHostsByHost.get(hostId) ?? [];
+    const matched = servers.find((s: RelayedServerInfo) => s.hostId === executionHostId);
+    if (!matched) {
+      return null;
+    }
+    return classifyRelayedHostUnavailableReason({
+      hostId: matched.hostId,
+      label: matched.label,
+      relay: matched.relay,
+      isWsl: matched.isWsl,
+      wslDistro: matched.wslDistro,
+      stoppedOnDesktop: matched.stoppedOnDesktop,
+      unavailableOnDesktop: matched.unavailableOnDesktop
+    });
+  }
+
+  unavailableMessageForExecutionHost(hostId: string, executionHostId: string): string {
+    const reason = this.unavailableReasonForExecutionHost(hostId, executionHostId);
+    if (!reason) {
+      return '';
+    }
+    const servers = this.relayedHostsByHost.get(hostId) ?? [];
+    const label = servers.find((s: RelayedServerInfo) => s.hostId === executionHostId)?.label || executionHostId;
+    if (reason === 'stopped') {
+      return t('hosts.relay.serverStopped', buildI18nParams('name', label));
+    }
+    if (reason === 'update-needed') {
+      return t('hosts.relay.serverUpdateNeeded', buildI18nParams('name', label));
+    }
+    return t('hosts.relay.serverUnavailable', buildI18nParams('name', label));
+  }
+
+  private directOwnedInstallations(): Set<string> {
+    const direct = new Set<string>();
+    for (let i = 0; i < this.connectedIds.length; i++) {
+      const id = this.connectedIds[i];
+      const installation = this.hostInstallations.get(id);
+      if (installation && this.hostCatalogs.has(id)) {
+        direct.add(installation);
+      }
+    }
+    return direct;
+  }
+
   @Computed
   private get visibleCatalogs(): Map<string, Workspace[]> {
     return workspaceCatalogs(this.hosts.map((host: PairedHost) => host.id), this.connectedIds,
@@ -274,7 +381,37 @@ export class CatalogStore {
   }
 
   mergedWorkspacesForHost(hostId: string): Workspace[] {
-    return this.visibleCatalogs.get(hostId) ?? [];
+    const base = this.visibleCatalogs.get(hostId) ?? [];
+    const relayed = this.relayedWorkspacesByHost.get(hostId);
+    if (!relayed || relayed.length === 0) {
+      return base;
+    }
+    const seen = new Set<string>(base.map((w: Workspace) => w.id));
+    const direct = this.directOwnedInstallations();
+    const servers = this.relayedHostsByHost.get(hostId) ?? [];
+    const serverByExecId: Map<string, RelayedServerInfo> = new Map();
+    for (let i = 0; i < servers.length; i++) {
+      serverByExecId.set(servers[i].hostId, servers[i]);
+    }
+    const hostConnected = this.connectedIds.includes(hostId);
+    const merged = base.slice();
+    for (let i = 0; i < relayed.length; i++) {
+      const ws = relayed[i];
+      if (seen.has(ws.id)) {
+        continue;
+      }
+      const execId = this.workspaceExecutionHost(ws);
+      const server = execId ? serverByExecId.get(execId) : undefined;
+      if (server?.installationId && direct.has(server.installationId)) {
+        continue;
+      }
+      const isUnavailable = server !== undefined && this.unavailableReasonForExecutionHost(hostId, server.hostId) !== null;
+      if (!hostConnected || ws.raw['relayedOfflineSnapshot'] === true || isUnavailable) {
+        merged.push(ws);
+        seen.add(ws.id);
+      }
+    }
+    return merged;
   }
 
   workspaceExecutionHost(workspace: Workspace | undefined): string {
@@ -661,6 +798,13 @@ export class CatalogStore {
         this.hostCatalogs.set(host.id, hydrated);
         restoredAny = true;
       }
+      const cachedRelayed = snap.relayedWorkspacesByHost?.[host.id];
+      if (Array.isArray(cachedRelayed) && cachedRelayed.length > 0 && !this.relayedWorkspacesByHost.has(host.id)) {
+        const hydratedRelayed = cachedRelayed.map((rec) => hydrateCachedWorkspace(rec));
+        this.relayedWorkspacesByHost.set(host.id, hydratedRelayed);
+        this.service?.seedRelayedWorkspaces(host.id, hydratedRelayed);
+        restoredAny = true;
+      }
       const cachedBots = snap.botsByHost[host.id];
       if (Array.isArray(cachedBots) && cachedBots.length > 0 && !this.hostBotsByHost.has(host.id)) {
         this.hostBotsByHost.set(host.id, cachedBots);
@@ -699,7 +843,13 @@ export class CatalogStore {
       endpoint: h.endpoint,
       installationId: this.hostInstallations.get(h.id)
     }));
-    this.catalogCache.scheduleSave(hostSummaries, this.hostBotsByHost, this.hostCatalogs, feedAgents);
+    this.catalogCache.scheduleSave(
+      hostSummaries,
+      this.hostBotsByHost,
+      this.hostCatalogs,
+      feedAgents,
+      this.relayedWorkspacesByHost
+    );
   }
 
   flushCatalogCache(): void {
@@ -1055,8 +1205,8 @@ export class CatalogStore {
   allFeedCatalogs(): FeedCatalog[] {
     const catalogs: FeedCatalog[] = [];
     for (const host of this.hosts) {
-      const catalog = this.visibleCatalogs.get(host.id);
-      if (!catalog) {
+      const catalog = this.mergedWorkspacesForHost(host.id);
+      if (!catalog || catalog.length === 0) {
         continue;
       }
       const connected = this.connectedIds.includes(host.id);
@@ -1301,6 +1451,68 @@ export class CatalogStore {
       if (!this.isDemoShowcaseActive() || matched.length > 0) {
         rows = matched;
       }
+    }
+    const offlineRelayedHosts = new Map<string, Set<string>>();
+    for (const notice of this.unavailableRelayedHosts(filterHost)) {
+      let set = offlineRelayedHosts.get(notice.desktopHostId);
+      if (!set) {
+        set = new Set<string>();
+        offlineRelayedHosts.set(notice.desktopHostId, set);
+      }
+      set.add(notice.hostId);
+    }
+    if (offlineRelayedHosts.size > 0) {
+      rows = rows.map((row: HomeRow): HomeRow => {
+        const execId = row.executionHostId ?? '';
+        const hId = row.hostId ?? '';
+        const offlineSet = hId ? offlineRelayedHosts.get(hId) : undefined;
+        if (!execId || !offlineSet || !offlineSet.has(execId)) {
+          return row;
+        }
+        return {
+          key: row.key,
+          title: row.title,
+          detail: row.detail,
+          workspace: row.workspace,
+          pane: row.pane,
+          age: row.age,
+          state: row.state === 'working' || row.state === 'running' || row.state === 'monitoring' || row.state === 'streaming'
+            ? 'done'
+            : row.state,
+          botId: row.botId,
+          botSession: row.botSession,
+          uploadBotId: row.uploadBotId,
+          avatarVersion: row.avatarVersion,
+          avatarUri: row.avatarUri,
+          mascot: row.mascot,
+          avatarColor: row.avatarColor,
+          avatarText: row.avatarText,
+          paused: row.paused,
+          botAgent: row.botAgent,
+          needsYou: 0,
+          groupTitle: row.groupTitle,
+          group: row.group === 'idle' ? 'idle' : 'done',
+          place: row.place,
+          hostId: row.hostId,
+          unread: false,
+          agentType: row.agentType,
+          stateWord: '',
+          forked: row.forked,
+          clearable: false,
+          parentId: row.parentId,
+          depth: row.depth,
+          workerCount: row.workerCount,
+          workers: row.workers,
+          desktopName: row.desktopName,
+          executionHost: row.executionHost,
+          executionHostId: row.executionHostId,
+          asking: false,
+          dot: 'idle',
+          stale: true,
+          offline: true,
+          activityAt: row.activityAt
+        };
+      });
     }
     if (this.agentsFilter === 'all' || this.agentsFilter === 'unread') {
       return rows;
@@ -1696,9 +1908,7 @@ export class CatalogStore {
     const inputs: WorkspaceHostInput[] = [];
     for (const host of targetHosts) {
       const localWorkspaces = this.hostCatalogs.get(host.id);
-      const relayedWorkspaces = this.connectedIds.includes(host.id)
-        ? this.relayedWorkspacesByHost.get(host.id)
-        : undefined;
+      const relayedWorkspaces = this.relayedWorkspacesByHost.get(host.id);
       if (!localWorkspaces && (!relayedWorkspaces || relayedWorkspaces.length === 0)) {
         continue;
       }

@@ -6,6 +6,7 @@ import {
   sanitizeActivityDetail
 } from '../../application/activity-ranking';
 import { RelayedServerTooLargeEntry } from '../../application/host-relay-servers-service';
+import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
@@ -15,6 +16,7 @@ import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
+import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaMotion, orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
@@ -63,10 +65,13 @@ function agentBucketKeyForRow(row: HomeRow): string {
 }
 
 function isAgentRowOffline(store: AppStore, row: HomeRow): boolean {
+  if (row.offline === true) {
+    return true;
+  }
   if (row.hostId) {
     return !store.catalogStore.connectedIds.includes(row.hostId);
   }
-  return row.offline === true;
+  return false;
 }
 
 function sortAgentBucketRows(rows: HomeRow[]): HomeRow[] {
@@ -762,6 +767,18 @@ export struct AgentsTabView {
     }
   }
 
+  private unavailableRelayedNotices(): UnavailableRelayedHostNotice[] {
+    if (this.store.demoModeEnabled) {
+      return [];
+    }
+    return this.store.catalogStore.unavailableRelayedHosts(this.store.catalogStore.catalogHost);
+  }
+
+  private unavailableNoticeMessage(entry: UnavailableRelayedHostNotice): string {
+    const base = this.store.catalogStore.unavailableMessageForExecutionHost(entry.desktopHostId, entry.hostId);
+    return entry.hasCachedSnapshot ? `${base}\n${t('hosts.relay.offlineSnapshotHint')}` : base;
+  }
+
   private openAgentRow(row: HomeRow): void {
     this.store.kits?.haptics.impact('selection');
     this.store.activeBotRow = null;
@@ -810,6 +827,37 @@ export struct AgentsTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ scroller: this.listScroller }) {
+            if (this.unavailableRelayedNotices().length > 0) {
+              ListItem() {
+                Column({ space: OrcaSpacing.XS }) {
+                  ForEach(
+                    this.unavailableRelayedNotices(),
+                    (entry: UnavailableRelayedHostNotice) => {
+                      OrcaInlineBanner({
+                        title: this.store.maskText(entry.label),
+                        message: this.unavailableNoticeMessage(entry),
+                        tone: entry.reason === 'update-needed' ? 'error' : 'warning',
+                        actionLabel: t('common.retry'),
+                        onAction: () => {
+                          void this.handleRefresh();
+                        }
+                      })
+                    },
+                    (entry: UnavailableRelayedHostNotice) =>
+                      `unavailable-relay:${entry.desktopHostId}:${entry.hostId}:${entry.reason}`
+                  )
+                }
+                .width('100%')
+                .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                .padding({
+                  left: horizontalInset(this.effectiveBreakpoint()),
+                  right: horizontalInset(this.effectiveBreakpoint())
+                })
+                .margin({ top: OrcaSpacing.SM })
+              }
+              .width('100%')
+            }
+
             if (this.store.catalogStore.tooLargeRelayedServers().length > 0) {
               ListItem() {
                 Column({ space: OrcaSpacing.XS }) {

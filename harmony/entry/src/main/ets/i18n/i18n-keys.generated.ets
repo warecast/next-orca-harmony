@@ -1077,6 +1077,7 @@ export type HarmonyI18nKey =
   | "hosts.networkSheet.vpnUnreachable"
   | "hosts.networkSheet.vpnVerified"
   | "hosts.relay.desktopRelayUnsupported"
+  | "hosts.relay.offlineSnapshotHint"
   | "hosts.relay.serverStopped"
   | "hosts.relay.serverUnavailable"
   | "hosts.relay.serverUpdateNeeded"
@@ -1621,6 +1622,9 @@ export type HarmonyI18nKey =
   | "session.screen.quickCommands"
   | "session.screen.ranTools_one"
   | "session.screen.ranTools_other"
+  | "session.screen.readOnlyOfflineEmpty"
+  | "session.screen.readOnlyOfflineTitle"
+  | "session.screen.readOnlySavedAt"
   | "session.screen.recommendedSuffix"
   | "session.screen.rename"
   | "session.screen.replyCopied"
@@ -3481,6 +3485,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "hosts.networkSheet.vpnUnreachable": "Unable to reach endpoint; verify Tailscale is active",
   "hosts.networkSheet.vpnVerified": "Verified and saved Private Mesh / Tailscale endpoint",
   "hosts.relay.desktopRelayUnsupported": "This desktop does not support relayed execution servers yet. Update Orca Desktop and try again.",
+  "hosts.relay.offlineSnapshotHint": "Cached locally. Workspaces and recent chat snapshots can still be opened read-only.",
   "hosts.relay.serverStopped": "{{name}} is stopped on the desktop. Start it on the desktop first.",
   "hosts.relay.serverUnavailable": "{{name}} is currently unreachable through this desktop.",
   "hosts.relay.serverUpdateNeeded": "{{name}} needs an Orca update before mobile can connect through this desktop.",
@@ -4025,6 +4030,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.quickCommands": "Quick commands",
   "session.screen.ranTools_one": "Ran {{count}} tool",
   "session.screen.ranTools_other": "Ran {{count}} tools",
+  "session.screen.readOnlyOfflineEmpty": "No locally cached chat transcript for this session yet.",
+  "session.screen.readOnlyOfflineTitle": "Read-only offline snapshot",
+  "session.screen.readOnlySavedAt": "Snapshot saved at {{time}}",
   "session.screen.recommendedSuffix": " (Recommended)",
   "session.screen.rename": "Rename",
   "session.screen.replyCopied": "Reply copied",

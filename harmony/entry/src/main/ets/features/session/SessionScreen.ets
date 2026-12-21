@@ -33,6 +33,7 @@ import {
   switchInteractionModeConfirmed
 } from '../../application/session-options-service';
 import { readWorkspaceFilePreview } from '../../application/workspace-tools-service';
+import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
@@ -68,6 +69,7 @@ import { BasicDataSource } from '../../state/DataSource';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
+import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/OrcaMotion';
 import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
@@ -738,6 +740,22 @@ export struct SessionScreen {
       return true;
     }
     return this.activeStreamingPreview().length > 0;
+  }
+
+  private readOnlyOfflineBannerMessage(): string {
+    const fallbackParams: I18nParams = {};
+    fallbackParams['name'] = '';
+    const reason = this.store.sessionStore.chatReadOnlyReason || t('hosts.relay.serverUnavailable', fallbackParams);
+    const parts: string[] = [reason];
+    if (this.store.sessionStore.chatReadOnlySavedAt > 0) {
+      const timeParams: I18nParams = {};
+      timeParams['time'] = formatClock(this.store.sessionStore.chatReadOnlySavedAt);
+      parts.push(t('session.screen.readOnlySavedAt', timeParams));
+    }
+    if (this.store.chat.length === 0) {
+      parts.push(t('session.screen.readOnlyOfflineEmpty'));
+    }
+    return parts.join('\n');
   }
 
   private isStreamingBannerVisible(): boolean {
@@ -2978,6 +2996,28 @@ export struct SessionScreen {
           }
           if (this.store.chatMode || (!this.store.currentSession?.terminal && this.store.sessionOpening)) {
             Column() {
+              if (this.store.sessionStore.chatReadOnlyOffline) {
+                Column() {
+                  OrcaInlineBanner({
+                    title: t('session.screen.readOnlyOfflineTitle'),
+                    message: this.readOnlyOfflineBannerMessage(),
+                    tone: 'warning',
+                    actionLabel: t('common.retry'),
+                    onAction: () => {
+                      void this.store.retryReadOnlySession();
+                    }
+                  })
+                }
+                .width('100%')
+                .constraintSize({ maxWidth: contentMaxWidth(this.currentBreakpoint()) })
+                .padding({
+                  left: OrcaSpacing.MD,
+                  right: OrcaSpacing.MD,
+                  top: OrcaSpacing.XS,
+                  bottom: OrcaSpacing.XS
+                })
+              }
+
               if (this.store.chat.length === 0) {
               ChatEmptyStateView({
                 activeBot: this.resolvedActiveBot(),
@@ -3199,10 +3239,11 @@ export struct SessionScreen {
             .alignItems(HorizontalAlign.Start)
 
             if (
-              this.store.approvals.length > 0 ||
-              this.store.workerCards.length > 0 ||
-              this.activeQuestions.length > 0 ||
-              this.activePairedServerAsks().length > 0
+              !this.store.sessionStore.chatReadOnlyOffline &&
+              (this.store.approvals.length > 0 ||
+                this.store.workerCards.length > 0 ||
+                this.activeQuestions.length > 0 ||
+                this.activePairedServerAsks().length > 0)
             ) {
               Scroll() {
                 Column() {
@@ -3258,7 +3299,9 @@ export struct SessionScreen {
                   sending: this.store.sending,
                   canStop: this.canStopActiveTurn(),
                   stopping: this.store.stoppingTurn,
-                  composerEnabled: !!this.store.currentSession?.terminal || this.store.chatFence >= 0,
+                  composerEnabled:
+                    !this.store.sessionStore.chatReadOnlyOffline &&
+                    (!!this.store.currentSession?.terminal || this.store.chatFence >= 0),
                   isDictating: this.isDictating,
                   supportsDictation: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable,
                   dictationEngine: this.isDictating || this.isDictationTranscribing ? this.activeDictationEngine : this.dictationEngine,

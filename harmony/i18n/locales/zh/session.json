@@ -281,7 +281,10 @@
       "change": "修改",
       "taskListEmpty": "暂无任务",
       "taskListProgress": "已完成 {{completed}} / {{total}} 项任务",
-      "taskFailed": "失败"
+      "taskFailed": "失败",
+      "readOnlyOfflineTitle": "只读离线快照",
+      "readOnlyOfflineEmpty": "暂无该会话的本地消息缓存。",
+      "readOnlySavedAt": "快照保存于 {{time}}"
     },
     "writeNotice": {
       "agentRefused": "Agent 拒绝了此请求",

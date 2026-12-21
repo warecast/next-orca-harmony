@@ -215,7 +215,10 @@
       "change": "Change",
       "taskListEmpty": "No tasks",
       "taskListProgress": "{{completed}} of {{total}} tasks completed",
-      "taskFailed": "Failed"
+      "taskFailed": "Failed",
+      "readOnlyOfflineTitle": "Read-only offline snapshot",
+      "readOnlyOfflineEmpty": "No locally cached chat transcript for this session yet.",
+      "readOnlySavedAt": "Snapshot saved at {{time}}"
     }
   },
   "harmony": {
