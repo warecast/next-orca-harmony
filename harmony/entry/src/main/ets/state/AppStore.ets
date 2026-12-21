@@ -2563,7 +2563,7 @@ export class AppStore {
       return;
     }
     await Promise.allSettled(
-      this.hosts.map((host: PairedHost) => this.service!.openHost(host))
+      this.hosts.map((host: PairedHost) => this.service!.openHost(host, false, true))
     );
     if (this.activeTab === 0) {
       await Promise.allSettled(

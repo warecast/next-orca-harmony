@@ -64,7 +64,10 @@
     "security": {
       "aesEncryptFailed": "AES-256-GCM 加密失败",
       "relayE2eeRequiresHostId": "Relay E2EE 握手需要 relayHostId",
-      "handshakeValidationFailed": "E2EE 握手校验失败"
+      "handshakeValidationFailed": "E2EE 握手校验失败",
+      "hostKeyMismatch": "远端 Orca 运行时身份与已固定的主机密钥不匹配。如果服务端已重置或更换，请在服务端生成新的配对码并重新配对。",
+      "handshakeInvalidFrame": "远端 Orca 运行时返回了无效的 E2EE 握手帧。",
+      "handshakeUnexpectedFrame": "远端 Orca 运行时返回了意外的 E2EE 握手帧。"
     },
     "pairing": {
       "defaultComputerName": "Orca 设备"

@@ -2,6 +2,8 @@
   "settings": {
     "harmony": {
       "menu": {
+        "hostsSection": "Hosts",
+        "manageHosts": "Manage Hosts",
         "network": "Network",
         "general": "General",
         "securityAndDiagnostics": "Security & Diagnostics",

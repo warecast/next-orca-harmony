@@ -1899,6 +1899,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.menu.diagnosticsSubtitle"
   | "settings.harmony.menu.diagnosticsTitle"
   | "settings.harmony.menu.general"
+  | "settings.harmony.menu.hostsSection"
+  | "settings.harmony.menu.manageHosts"
   | "settings.harmony.menu.network"
   | "settings.harmony.menu.notificationsSubtitle"
   | "settings.harmony.menu.notificationsTitle"
@@ -2353,7 +2355,10 @@ export type HarmonyI18nKey =
   | "transport.rpc.hostDisconnected"
   | "transport.rpc.requestRefused"
   | "transport.security.aesEncryptFailed"
+  | "transport.security.handshakeInvalidFrame"
+  | "transport.security.handshakeUnexpectedFrame"
   | "transport.security.handshakeValidationFailed"
+  | "transport.security.hostKeyMismatch"
   | "transport.security.relayE2eeRequiresHostId"
   | "transport.state.authFailed"
   | "transport.state.connected"
@@ -4298,6 +4303,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.menu.diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab",
   "settings.harmony.menu.diagnosticsTitle": "Feedback & Diagnostics",
   "settings.harmony.menu.general": "General",
+  "settings.harmony.menu.hostsSection": "Hosts",
+  "settings.harmony.menu.manageHosts": "Manage Hosts",
   "settings.harmony.menu.network": "Network",
   "settings.harmony.menu.notificationsSubtitle": "Local alerts, delivery rules & system notification settings",
   "settings.harmony.menu.notificationsTitle": "Notifications",
@@ -4752,7 +4759,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "transport.rpc.hostDisconnected": "Device is disconnected",
   "transport.rpc.requestRefused": "Request refused",
   "transport.security.aesEncryptFailed": "AES-256-GCM encryption failed",
+  "transport.security.handshakeInvalidFrame": "Remote Orca runtime returned an invalid E2EE handshake frame.",
+  "transport.security.handshakeUnexpectedFrame": "Remote Orca runtime returned an unexpected E2EE handshake frame.",
   "transport.security.handshakeValidationFailed": "E2EE handshake validation failed",
+  "transport.security.hostKeyMismatch": "Remote Orca runtime identity does not match the pinned host key. If the server was reinitialized or replaced, generate a new pairing code on the server and re-pair this client.",
   "transport.security.relayE2eeRequiresHostId": "Relay E2EE handshake requires relayHostId",
   "transport.state.authFailed": "Auth failed, please re-pair",
   "transport.state.connected": "Connected",

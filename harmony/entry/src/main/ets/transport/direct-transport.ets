@@ -10,7 +10,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 import { util } from '@kit.ArkTS';
 import { concat } from '../security/byte-codec';
 import { PairingOffer } from '../security/pairing-codec';
-import { E2eeV2Codec } from '../security/e2ee-v2-codec';
+import { E2eeHostKeyMismatchError, E2eeV2Codec, HOST_KEY_MISMATCH_REASON } from '../security/e2ee-v2-codec';
 import { RpcRefusal, RpcResponse } from '../protocol/reply-readers';
 import {
   classifyDirectPath,
@@ -25,7 +25,7 @@ import { LivenessWatchdog } from './liveness-watchdog';
 import { appLifecycleBus } from './network-monitor';
 import { t } from '../i18n/harmony-i18n';
 
-export { ConnectionState, StreamListener };
+export { ConnectionState, E2eeHostKeyMismatchError, HOST_KEY_MISMATCH_REASON, StreamListener };
 
 export class DirectAuthRejectedError extends Error {
   constructor(message: string) {
@@ -135,6 +135,7 @@ export class DirectTransport implements PhysicalTransport {
   protected connectTimeout: number = -1;
   private directCloseGraceTimer: number = -1;
   private pendingErrorCode: number | null = null;
+  protected lastHandshakeError: E2eeHostKeyMismatchError | Error | null = null;
   protected transportGeneration: number = 0;
   private outboundQueue: OutboundSendItem[] = [];
   private outboundDraining: boolean = false;
@@ -187,6 +188,10 @@ export class DirectTransport implements PhysicalTransport {
 
   get ewmaRttMs(): number | null {
     return this.watchdog.ewmaRttMs;
+  }
+
+  getLastHandshakeError(): E2eeHostKeyMismatchError | Error | null {
+    return this.lastHandshakeError;
   }
 
   isAuthenticated(): boolean {
@@ -440,6 +445,7 @@ export class DirectTransport implements PhysicalTransport {
     this.closed = false;
     this._lastInboundAt = 0;
     this.pendingErrorCode = null;
+    this.lastHandshakeError = null;
     this.transportGeneration++;
     const effectivePath = offer.pathHint ?? classifyDirectPath(offer.endpoint);
     const isTailscale = effectivePath === 'tailscale';
@@ -921,12 +927,22 @@ export class DirectTransport implements PhysicalTransport {
     }
     if (!this.authenticated) {
       if (!this.codec.transcriptReady) {
-        const accepted = await this.codec.acceptReady(raw);
+        const verdict = await this.codec.acceptReadyWithVerdict(raw);
         if (this.closed || !this.codec) {
           return;
         }
-        if (!accepted) {
-          this.failConnect(new Error(t('transport.connection.e2eeVerifyFailed', { 'detail': this.codec.lastError })));
+        if (verdict !== 'accepted') {
+          if (verdict === 'host_key_mismatch') {
+            const mismatchError = new E2eeHostKeyMismatchError(this.codec.lastError);
+            this.lastHandshakeError = mismatchError;
+            this.failConnect(mismatchError);
+            this.close();
+            this.emitStateChange('auth-failed');
+            return;
+          }
+          const verifyError = new Error(t('transport.connection.e2eeVerifyFailed', { 'detail': this.codec.lastError }));
+          this.lastHandshakeError = verifyError;
+          this.failConnect(verifyError);
           this.close();
           return;
         }

@@ -66,7 +66,7 @@ export function extractEndpointHost(endpoint: string): string | null {
   return normalized.length > 0 ? normalized : null;
 }
 
-function isTailscaleCgnatIpv4(host: string): boolean {
+function isCgnatIpv4Octets(host: string): boolean {
   const parts = host.split('.');
   if (parts.length !== 4) {
     return false;
@@ -92,11 +92,17 @@ function isTailscaleCgnatIpv4(host: string): boolean {
   return octets[0] === 100 && octets[1] >= 64 && octets[1] <= 127;
 }
 
+// 100.64.0.0/10 is shared with Twingate, WARP, and carrier NAT; treat it as Tailscale only when hinted or matched in a snapshot.
+export function isCgnatIpv4Address(rawHost: string): boolean {
+  const host = normalizeHostToken(rawHost);
+  return host.length > 0 && isCgnatIpv4Octets(host);
+}
+
 function isTailscaleIpv6(host: string): boolean {
   return host.startsWith('fd7a:115c:a1e0:');
 }
 
-export function isBuiltinTailscaleHost(rawHost: string): boolean {
+export function isBuiltinTailscaleHost(rawHost: string, tailscaleHint: boolean = false): boolean {
   const host = normalizeHostToken(rawHost);
   if (host.length === 0) {
     return false;
@@ -104,10 +110,13 @@ export function isBuiltinTailscaleHost(rawHost: string): boolean {
   if (host.endsWith('.ts.net') && host.length > '.ts.net'.length) {
     return true;
   }
-  if (isTailscaleCgnatIpv4(host)) {
+  if (isTailscaleIpv6(host)) {
     return true;
   }
-  return isTailscaleIpv6(host);
+  if (tailscaleHint && isCgnatIpv4Octets(host)) {
+    return true;
+  }
+  return false;
 }
 
 function isUsableMagicDnsDomain(domain: string): boolean {
@@ -178,13 +187,14 @@ export function matchesTailscaleSnapshotHost(rawHost: string, snapshot: Tailscal
 
 export function isTailscaleEndpointForSnapshot(
   targetEndpoint: string,
-  snapshot?: TailscaleStateSnapshot | null
+  snapshot?: TailscaleStateSnapshot | null,
+  tailscaleHint: boolean = false
 ): boolean {
   const host = extractEndpointHost(targetEndpoint);
   if (!host) {
     return false;
   }
-  if (isBuiltinTailscaleHost(host)) {
+  if (isBuiltinTailscaleHost(host, tailscaleHint)) {
     return true;
   }
   return matchesTailscaleSnapshotHost(host, snapshot);

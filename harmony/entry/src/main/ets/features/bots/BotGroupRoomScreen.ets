@@ -463,6 +463,8 @@ export struct BotGroupRoomScreen {
       Row({ space: OrcaSpacing.SM }) {
         BotAvatarView({
           avatarUri: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.avatarUri ?? '',
+          hostId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.hostId || this.resolvedHostId(),
+          executionHostId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.executionHostId ?? '',
           uploadBotId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.uploadBotId ?? '',
           avatarVersion: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.avatarVersion ?? '',
           mascot: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.mascot ?? turn.avatar,

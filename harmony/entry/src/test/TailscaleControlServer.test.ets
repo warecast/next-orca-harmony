@@ -86,10 +86,14 @@ export default function tailscaleControlServerTest(): void {
 
     it('matches builtin Tailscale hosts and Headscale custom MagicDNS domains safely', 0, () => {
       expect(isBuiltinTailscaleHost('macbook.tail1234.ts.net.')).assertTrue();
-      expect(isBuiltinTailscaleHost('100.64.0.1')).assertTrue();
-      expect(isBuiltinTailscaleHost('100.127.255.254')).assertTrue();
+      expect(isBuiltinTailscaleHost('100.64.0.1')).assertFalse();
+      expect(isBuiltinTailscaleHost('100.127.255.254')).assertFalse();
+      expect(isBuiltinTailscaleHost('100.64.0.1', true)).assertTrue();
+      expect(isBuiltinTailscaleHost('100.127.255.254', true)).assertTrue();
       expect(isBuiltinTailscaleHost('100.63.255.254')).assertFalse();
       expect(isBuiltinTailscaleHost('100.128.0.1')).assertFalse();
+      expect(isBuiltinTailscaleHost('100.63.255.254', true)).assertFalse();
+      expect(isBuiltinTailscaleHost('100.128.0.1', true)).assertFalse();
       expect(isBuiltinTailscaleHost('fd7a:115c:a1e0::1')).assertTrue();
       expect(isBuiltinTailscaleHost('192.168.1.20')).assertFalse();
 

@@ -1,4 +1,5 @@
 import { RpcRefusal, RpcResponse } from '../protocol/reply-readers';
+import { E2eeHostKeyMismatchError, HOST_KEY_MISMATCH_REASON } from '../security/e2ee-v2-codec';
 import { DirectTransport } from './direct-transport';
 import { ExecutionHostRouteRegistry } from './execution-host-router';
 import { t } from '../i18n/harmony-i18n';
@@ -10,6 +11,8 @@ import {
   RpcEnvelopeFields,
   StreamListener
 } from './transport-types';
+
+export { E2eeHostKeyMismatchError, HOST_KEY_MISMATCH_REASON };
 
 const CUTOVER_WAIT_TIMEOUT_MS = 4000;
 const UPLOAD_RECONNECT_WAIT_TIMEOUT_MS = 15000;
@@ -195,6 +198,14 @@ export class LogicalRpcTransport extends DirectTransport {
 
   getLastPhysical(): PhysicalTransport | null {
     return this.physical ?? this.lastPhysical;
+  }
+
+  getLastHandshakeError(): E2eeHostKeyMismatchError | Error | null {
+    const target = this.physical ?? this.lastPhysical;
+    if (target instanceof DirectTransport) {
+      return target.getLastHandshakeError();
+    }
+    return this.lastHandshakeError;
   }
 
   setCutoverPending(pending: boolean): void {
@@ -561,6 +572,9 @@ export class LogicalRpcTransport extends DirectTransport {
 }
 
 export function isTransportCutoverOrInterruptionError(error: Object): boolean {
+  if (error instanceof E2eeHostKeyMismatchError) {
+    return false;
+  }
   if (error instanceof RpcRefusal) {
     return error.code === 'closed' ||
       error.code === 'disconnected' ||

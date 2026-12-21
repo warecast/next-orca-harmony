@@ -2,6 +2,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
+import { hostFingerprint } from '../../security/byte-codec';
 import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
@@ -107,6 +108,20 @@ export struct HostDeviceCardUpper {
       return `Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`;
     }
     return `${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`;
+  }
+
+  private hostKeyFingerprint(): string {
+    if (this.store.demoModeEnabled) {
+      return '•••• •••• •••• ••••';
+    }
+    if (this.host.publicKeyB64) {
+      try {
+        return hostFingerprint(this.host.publicKeyB64);
+      } catch {
+        // Fall back to persisted fingerprint if publicKeyB64 is malformed
+      }
+    }
+    return this.host.fingerprint ?? '';
   }
 
   @Builder
@@ -286,6 +301,22 @@ export struct HostDeviceCardUpper {
               .fontColor($r('app.color.orca_muted'))
               .wordBreak(WordBreak.BREAK_ALL)
           }
+        }
+        if (this.hostKeyFingerprint().length > 0) {
+          Row({ space: OrcaSpacing.XSM }) {
+            SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
+              .fontSize(OrcaIconSize.XS)
+              .fontColor([$r('app.color.orca_muted')])
+            Text(`${t('app.pairConfirm.fingerprint')}: ${this.hostKeyFingerprint()}`)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_muted'))
+              .copyOption(CopyOptions.LocalDevice)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
         }
       }
       .width('100%')

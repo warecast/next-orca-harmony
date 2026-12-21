@@ -2,6 +2,8 @@
   "settings": {
     "harmony": {
       "menu": {
+        "hostsSection": "主机",
+        "manageHosts": "管理主机",
         "network": "网络与连接",
         "general": "通用",
         "securityAndDiagnostics": "安全与诊断",

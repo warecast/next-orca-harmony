@@ -2220,6 +2220,8 @@
         "diagnosticsSubtitle": "问题反馈、日志导出、连接诊断与实况窗测试",
         "diagnosticsTitle": "反馈与诊断",
         "general": "通用",
+        "hostsSection": "主机",
+        "manageHosts": "管理主机",
         "network": "网络与连接",
         "notificationsSubtitle": "本地通知提醒、投递规则与系统通知",
         "notificationsTitle": "通知提醒",
@@ -2747,7 +2749,10 @@
     },
     "security": {
       "aesEncryptFailed": "AES-256-GCM 加密失败",
+      "handshakeInvalidFrame": "远端 Orca 运行时返回了无效的 E2EE 握手帧。",
+      "handshakeUnexpectedFrame": "远端 Orca 运行时返回了意外的 E2EE 握手帧。",
       "handshakeValidationFailed": "E2EE 握手校验失败",
+      "hostKeyMismatch": "远端 Orca 运行时身份与已固定的主机密钥不匹配。如果服务端已重置或更换，请在服务端生成新的配对码并重新配对。",
       "relayE2eeRequiresHostId": "Relay E2EE 握手需要 relayHostId"
     },
     "state": {

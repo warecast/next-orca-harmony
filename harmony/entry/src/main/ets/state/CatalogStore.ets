@@ -1241,7 +1241,10 @@ export class CatalogStore {
           }
           try {
             if (!this.connectedIds.includes(host.id)) {
-              await this.service.openHost(host);
+              if (this.service.isUserDisconnected(host.id)) {
+                return;
+              }
+              await this.service.openHost(host, false, true);
             }
             if (revision !== this.catalogRevision) {
               return;
@@ -1417,11 +1420,7 @@ export class CatalogStore {
     if (!this.service || !hostId) {
       return;
     }
-    try {
-      this.service.client(hostId).close();
-    } catch {
-      // Already disconnected
-    }
+    this.service.disconnectHost(hostId);
     if (!this.hostOfflineSince.has(hostId)) {
       this.hostOfflineSince.set(hostId, Date.now());
     }

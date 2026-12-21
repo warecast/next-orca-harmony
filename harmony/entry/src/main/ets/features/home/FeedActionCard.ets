@@ -432,6 +432,8 @@ export struct FeedActionCard {
       ) {
         BotAvatarView({
           avatarUri: this.item.avatarUri || this.item.row.avatarUri || '',
+          hostId: this.item.row.hostId || this.item.hostId || '',
+          executionHostId: this.item.row.executionHostId ?? '',
           uploadBotId: this.item.row.uploadBotId ?? '',
           avatarVersion: this.item.row.avatarVersion ?? '',
           mascot: this.item.mascot || this.item.row.mascot || '',
