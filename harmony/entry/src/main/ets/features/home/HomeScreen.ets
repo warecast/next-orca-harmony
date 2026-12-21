@@ -2,6 +2,7 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { motion } from '@kit.MultimodalAwarenessKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
 import { t } from '../../i18n/harmony-i18n';
+import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
@@ -16,6 +17,7 @@ import { AgentsTabView } from './AgentsTabView';
 import { BotsFilterSheet } from './BotsFilterSheet';
 import { BotsTabView } from './BotsTabView';
 import { FeedFilterSheet } from './FeedFilterSheet';
+import { FeedStartSheet, FeedStartTarget } from './FeedStartSheet';
 import { FeedTabView } from './FeedTabView';
 import {
   HOME_TABS,
@@ -96,6 +98,8 @@ export struct HomeScreen {
   @Local private newBotOpen: boolean = false;
   @Local private showNewWorkspaceSheet: boolean = false;
   @Local private showNewAgentSheet: boolean = false;
+  @Local private showFeedStartSheet: boolean = false;
+  private pendingFeedStartTarget: '' | FeedStartTarget = '';
   @Local private createTargetHostId: string = '';
   @Local private fabBounce: number = 0;
   @Local private searchTrigger: number = 0;
@@ -285,6 +289,28 @@ export struct HomeScreen {
     }
   }
 
+  private runPendingFeedStartTarget(): void {
+    const target = this.pendingFeedStartTarget;
+    this.pendingFeedStartTarget = '';
+    if (!target) {
+      return;
+    }
+    this.createTargetHostId = this.resolveCreateTargetHostId();
+    if (target === 'bot') {
+      this.newBotOpen = true;
+      return;
+    }
+    if (this.store.connectedIds.length === 0) {
+      this.store.setBanner(t('home.harmony.connectComputerFirst'), false);
+      return;
+    }
+    if (target === 'workspace') {
+      this.showNewWorkspaceSheet = true;
+    } else if (target === 'agent') {
+      this.showNewAgentSheet = true;
+    }
+  }
+
   @Builder
   private tabPageHeader(tabIndex: number) {
     HomeTopBar({
@@ -310,7 +336,11 @@ export struct HomeScreen {
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar(),
-      onOpenPairSheet: () => this.store.openPairingSheet()
+      onOpenPairSheet: () => this.store.openPairingSheet(),
+      onOpenFeedStart: () => {
+        this.pendingFeedStartTarget = '';
+        this.showFeedStartSheet = true;
+      }
     })
   }
 
@@ -332,10 +362,10 @@ export struct HomeScreen {
         maxCount: 99,
         position: BadgePosition.RightTop,
         style: {
-          badgeColor: $r('app.color.orca_question'),
+          badgeColor: $r('app.color.orca_destructive'),
           badgeSize: 16,
           fontSize: 10,
-          color: $r('app.color.orca_on_question')
+          color: $r('app.color.orca_on_destructive')
         }
       }) {
         if (tab.symbolIcon !== undefined) {
@@ -417,6 +447,31 @@ export struct HomeScreen {
       rev: this.store.rev,
       onClose: () => {
         this.showFeedFilterSheet = false;
+      }
+    })
+  }
+
+  @Builder
+  feedStartSheetBuilder() {
+    FeedStartSheet({
+      store: this.store,
+      rev: this.store.rev,
+      breakpoint: this.metrics.windowBreakpoint,
+      onClose: () => {
+        this.pendingFeedStartTarget = '';
+        this.showFeedStartSheet = false;
+      },
+      onSelectAction: (target: FeedStartTarget) => {
+        this.pendingFeedStartTarget = target;
+        this.showFeedStartSheet = false;
+      },
+      onOpenBot: (row: HomeRow) => {
+        this.pendingFeedStartTarget = '';
+        this.showFeedStartSheet = false;
+        if (row.hostId && row.botId) {
+          void this.store.openBotDetail(row.hostId, row.botId);
+          this.store.openRoute({ kind: 'bot-detail', hostId: row.hostId, botId: row.botId });
+        }
       }
     })
   }
@@ -649,6 +704,14 @@ export struct HomeScreen {
             this.showNewAgentSheet!!,
             this.newAgentSheetBuilder(),
             orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+          )
+        Column().width(0).height(0)
+          .bindSheet(
+            this.showFeedStartSheet!!,
+            this.feedStartSheetBuilder(),
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
+              this.runPendingFeedStartTarget();
+            })
           )
       }
       .layoutWeight(1)

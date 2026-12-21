@@ -104,6 +104,10 @@ export struct BotRowCard {
       (word === 'Offline' || word === t('bots.harmony.row.offline'))) {
       return '';
     }
+    const lower = word.toLowerCase();
+    if (!this.isRowOffline() && (lower === 'waiting' || lower === 'waiting...' || lower === '等待' || lower === '等待中')) {
+      return '';
+    }
     return word;
   }
 
@@ -249,11 +253,10 @@ export struct BotRowCard {
           }
 
           if ((this.row.needsYou ?? 0) > 0 && !this.isRowOffline()) {
-            OrcaActivityPill({
-              state: 'needs_you',
+            OrcaStatusPill({
               label: formatBotCountBadge(this.row.needsYou ?? 0),
-              solid: true,
-              compact: true
+              tone: 'destructive',
+              solid: true
             })
           } else if (this.row.paused) {
             OrcaStatusPill({

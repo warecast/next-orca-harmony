@@ -1,5 +1,6 @@
 import { curves, LengthMetrics } from '@kit.ArkUI';
 import { formatReadableToolDetail } from '../../application/activity-ranking';
+import { parseAcpPlanChecklist, PlanChecklistStep } from '../../application/chat-output-format';
 import {
   ChatAgentSenderInfo,
   ChatBackgroundTaskItem,
@@ -39,14 +40,11 @@ import {
 } from '../../ui/OrcaTheme';
 import { BotAvatarView } from '../../ui/StatusViews';
 import { ComposerQuote } from '../composer/quote-state';
-import { createQuoteEditMenuOptions } from '../composer/quote-reply';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { markdownNeedsFullBubbleWidth } from '../markdown/markdown-parser';
 import {
-  getExpandedToolItemKeys,
   isToolRunExpanded,
   setToolRunExpanded,
-  toggleExpandedToolItemKey,
   ToolRunLiveState
 } from './chat-turn-collapse';
 
@@ -713,19 +711,17 @@ export struct ChatToolRunCardView {
   @Param isZh: boolean = false;
   @Param maskText: (text: string) => string = (text: string) => text;
   @Event onQuoteReply: (quote: ComposerQuote) => void = () => {};
+  @Event onInspectStep: (tool: ChatToolItem, sourceLabel: string) => void = () => {};
 
   @Local private expanded: boolean = false;
-  @Local private expandedToolKeys: string[] = [];
 
   aboutToAppear(): void {
     this.expanded = isToolRunExpanded(this.runKey);
-    this.expandedToolKeys = getExpandedToolItemKeys(this.runKey);
   }
 
   @Monitor('runKey')
   onRunKeyChanged(): void {
     this.expanded = isToolRunExpanded(this.runKey);
-    this.expandedToolKeys = getExpandedToolItemKeys(this.runKey);
   }
 
   private currentTools(): ChatToolItem[] {
@@ -747,19 +743,6 @@ export struct ChatToolRunCardView {
       }
     }
     return false;
-  }
-
-  private itemKey(tool: ChatToolItem, idx: number): string {
-    return `${this.runKey}:${tool.callId || idx}`;
-  }
-
-  private isItemExpanded(key: string): boolean {
-    return this.expandedToolKeys.includes(key);
-  }
-
-  private toggleItemExpanded(key: string): void {
-    systemKits.haptics.impact('selection');
-    this.expandedToolKeys = toggleExpandedToolItemKey(this.runKey, key);
   }
 
   private headerSentence(): string {
@@ -823,13 +806,7 @@ export struct ChatToolRunCardView {
         }
 
         if (tool.inputDetail || tool.output) {
-          SymbolGlyph(
-            $r(
-              this.isItemExpanded(this.itemKey(tool, idx))
-                ? 'sys.symbol.chevron_down'
-                : 'sys.symbol.chevron_right'
-            )
-          )
+          SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(OrcaIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
@@ -837,81 +814,6 @@ export struct ChatToolRunCardView {
       .width('100%')
       .constraintSize({ minHeight: 30 })
       .alignItems(VerticalAlign.Center)
-
-      if (this.isItemExpanded(this.itemKey(tool, idx)) && (tool.inputDetail || tool.output)) {
-        Column({ space: OrcaSpacing.SM }) {
-          if (tool.inputDetail) {
-            Column({ space: 3 }) {
-              Text(t('session.screen.toolInput'))
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_muted'))
-              Scroll() {
-                Text(this.maskText(tool.inputDetail))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_codedense_size'))
-                  .lineHeight($r('app.float.orca_codedense_line'))
-                  .fontColor($r('app.color.orca_foreground'))
-                  .copyOption(CopyOptions.LocalDevice)
-                  .editMenuOptions(
-                    createQuoteEditMenuOptions(
-                      this.maskText(tool.inputDetail),
-                      true,
-                      (selected: string) =>
-                        this.onQuoteReply({
-                          text: selected,
-                          sourceLabel: tool.summary || tool.name || 'Tool',
-                          rowId: this.runKey
-                        })
-                    )
-                  )
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .constraintSize({ maxHeight: 160 })
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-
-          if (tool.output) {
-            Column({ space: 3 }) {
-              Text(tool.isError ? t('session.screen.toolError') : t('session.screen.toolOutput'))
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
-              Scroll() {
-                Text(this.maskText(tool.output))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_codedense_size'))
-                  .lineHeight($r('app.float.orca_codedense_line'))
-                  .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
-                  .copyOption(CopyOptions.LocalDevice)
-                  .editMenuOptions(
-                    createQuoteEditMenuOptions(
-                      this.maskText(tool.output),
-                      true,
-                      (selected: string) =>
-                        this.onQuoteReply({
-                          text: selected,
-                          sourceLabel: tool.summary || tool.name || 'Tool',
-                          rowId: this.runKey
-                        })
-                    )
-                  )
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .constraintSize({ maxHeight: 200 })
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-        }
-        .width('100%')
-        .padding({ top: OrcaSpacing.XSM })
-        .border({ width: { top: 0.5 }, color: $r('app.color.orca_border') })
-      }
     }
     .width('100%')
     .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 5, bottom: 5 })
@@ -927,8 +829,9 @@ export struct ChatToolRunCardView {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
     .onClick(() => {
-      if (tool.inputDetail || tool.output) {
-        this.toggleItemExpanded(this.itemKey(tool, idx));
+      if (tool.inputDetail || tool.output || tool.summary) {
+        systemKits.haptics.impact('selection');
+        this.onInspectStep(tool, tool.summary || tool.name);
       }
     })
   }
@@ -1020,7 +923,7 @@ export struct ChatToolRunCardView {
         }
         .align(Alignment.TopStart)
         .width('100%')
-        .constraintSize({ maxHeight: this.expandedToolKeys.length > 0 ? 400 : 288 })
+        .constraintSize({ maxHeight: 288 })
         .scrollBar(BarState.Auto)
         .edgeEffect(EdgeEffect.Spring)
         .nestedScroll({
@@ -1053,6 +956,7 @@ export struct ChatToolRunRowView {
   @Param isZh: boolean = false;
   @Param maskText: (text: string) => string = (text: string) => text;
   @Event onQuoteReply: (quote: ComposerQuote) => void = () => {};
+  @Event onInspectStep: (tool: ChatToolItem, sourceLabel: string) => void = () => {};
 
   build() {
     Column() {
@@ -1085,7 +989,8 @@ export struct ChatToolRunRowView {
           live: this.live,
           isZh: this.isZh,
           maskText: this.maskText,
-          onQuoteReply: (quote: ComposerQuote) => this.onQuoteReply(quote)
+          onQuoteReply: (quote: ComposerQuote) => this.onQuoteReply(quote),
+          onInspectStep: (tool: ChatToolItem, sourceLabel: string) => this.onInspectStep(tool, sourceLabel)
         })
       }
       .width('100%')
@@ -1127,11 +1032,11 @@ export struct ChatTimelineRowView {
   @Event onShareCode: (code: string, lang: string) => void = () => {};
   @Event onOpenBotItems: () => void = () => {};
   @Event onQuoteReply: (quote: ComposerQuote) => void = () => {};
+  @Event onInspectStep: (tool: ChatToolItem, sourceLabel: string) => void = () => {};
 
   @Local private expandedReasoning: boolean = false;
   @Local private expandedEvent: boolean = false;
   @Local private expandedWorkTools: boolean = false;
-  @Local private expandedToolKeys: string[] = [];
   @Local private expandedSubagentKeys: string[] = [];
   private lastRowId: string = '';
 
@@ -1146,7 +1051,6 @@ export struct ChatTimelineRowView {
       this.expandedReasoning = false;
       this.expandedEvent = false;
       this.expandedWorkTools = false;
-      this.expandedToolKeys = [];
       this.expandedSubagentKeys = [];
     }
   }
@@ -1184,10 +1088,6 @@ export struct ChatTimelineRowView {
     return false;
   }
 
-  private toolKey(rowId: string, tool: ChatToolItem, idx: number): string {
-    return `${rowId}:${tool.callId || idx}`;
-  }
-
   private toolRenderKey(rowId: string, tool: ChatToolItem, idx: number): string {
     let taskSig = '';
     if (tool.taskList) {
@@ -1200,19 +1100,53 @@ export struct ChatTimelineRowView {
     return `${rowId}:tool:${tool.callId || idx}:${tool.category}:${tool.state}:${tool.output.length}${taskSig}`;
   }
 
-  private isToolExpanded(key: string): boolean {
-    return this.expandedToolKeys.includes(key);
+  private planChecklistSteps(row: ChatRow): PlanChecklistStep[] {
+    return parseAcpPlanChecklist(this.masked(row.text)) ?? [];
   }
 
-  private toggleToolExpanded(key: string): void {
-    systemKits.haptics.impact('selection');
-    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
-      if (this.expandedToolKeys.includes(key)) {
-        this.expandedToolKeys = this.expandedToolKeys.filter((item: string) => item !== key);
-      } else {
-        this.expandedToolKeys = this.expandedToolKeys.concat(key);
-      }
-    });
+  @Builder
+  private acpPlanChecklistView(rowId: string, steps: PlanChecklistStep[]) {
+    Column({ space: 6 }) {
+      ForEach(
+        steps,
+        (step: PlanChecklistStep, idx: number) => {
+          Row({ space: OrcaSpacing.SM }) {
+            Row() {
+              if (step.status === 'done') {
+                SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+                  .fontSize(OrcaIconSize.SM)
+                  .fontColor([$r('app.color.orca_green')])
+              } else if (step.status === 'running') {
+                OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+              } else {
+                SymbolGlyph($r('sys.symbol.circle'))
+                  .fontSize(OrcaIconSize.SM)
+                  .fontColor([$r('app.color.orca_muted')])
+              }
+            }
+            .width(24)
+            .justifyContent(FlexAlign.Center)
+            .alignItems(VerticalAlign.Center)
+
+            Text(step.label)
+              .layoutWeight(1)
+              .fontSize(15)
+              .lineHeight(22)
+              .fontWeight(step.status === 'running' ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(step.status === 'done' ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
+              .decoration(
+                step.status === 'done'
+                  ? { type: TextDecorationType.LineThrough, color: $r('app.color.orca_muted') }
+                  : { type: TextDecorationType.None }
+              )
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
+        },
+        (step: PlanChecklistStep, idx: number) => `${rowId}:plan:${idx}:${step.status}:${step.label}`
+      )
+    }
+    .width('100%')
   }
 
   private isSubagentExpanded(key: string): boolean {
@@ -1496,13 +1430,7 @@ export struct ChatTimelineRowView {
         }
 
         if (tool.inputDetail || tool.output) {
-          SymbolGlyph(
-            $r(
-              this.isToolExpanded(this.toolKey(rowId, tool, idx))
-                ? 'sys.symbol.chevron_down'
-                : 'sys.symbol.chevron_right'
-            )
-          )
+          SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(OrcaIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
@@ -1520,80 +1448,6 @@ export struct ChatTimelineRowView {
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
-
-      if (this.isToolExpanded(this.toolKey(rowId, tool, idx)) && (tool.inputDetail || tool.output)) {
-        Column({ space: OrcaSpacing.SM }) {
-          if (tool.inputDetail) {
-            Column({ space: 3 }) {
-              Text(t('session.screen.toolInput'))
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_muted'))
-              Scroll() {
-                Text(this.masked(tool.inputDetail))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_codedense_size'))
-                  .lineHeight($r('app.float.orca_codedense_line'))
-                  .fontColor($r('app.color.orca_foreground'))
-                  .copyOption(CopyOptions.LocalDevice)
-                  .editMenuOptions(
-                    createQuoteEditMenuOptions(
-                      this.masked(tool.inputDetail),
-                      true,
-                      (selected: string) =>
-                        this.onQuoteReply({
-                          text: selected,
-                          sourceLabel: tool.summary || tool.name || 'Tool',
-                          rowId
-                        })
-                    )
-                  )
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .constraintSize({ maxHeight: 160 })
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-          if (tool.output) {
-            Column({ space: 3 }) {
-              Text(tool.isError ? t('session.screen.toolError') : t('session.screen.toolOutput'))
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
-              Scroll() {
-                Text(this.masked(tool.output))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_codedense_size'))
-                  .lineHeight($r('app.float.orca_codedense_line'))
-                  .fontColor(tool.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
-                  .copyOption(CopyOptions.LocalDevice)
-                  .editMenuOptions(
-                    createQuoteEditMenuOptions(
-                      this.masked(tool.output),
-                      true,
-                      (selected: string) =>
-                        this.onQuoteReply({
-                          text: selected,
-                          sourceLabel: tool.summary || tool.name || 'Tool',
-                          rowId
-                        })
-                    )
-                  )
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .constraintSize({ maxHeight: 200 })
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
-          }
-        }
-        .width('100%')
-        .padding({ top: OrcaSpacing.XSM })
-        .border({ width: { top: 0.5 }, color: $r('app.color.orca_border') })
-      }
     }
     .width('100%')
     .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
@@ -1609,8 +1463,9 @@ export struct ChatTimelineRowView {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
     .onClick(() => {
-      if (tool.inputDetail || tool.output) {
-        this.toggleToolExpanded(this.toolKey(rowId, tool, idx));
+      if (tool.inputDetail || tool.output || tool.summary) {
+        systemKits.haptics.impact('selection');
+        this.onInspectStep(tool, tool.summary || tool.name);
       }
     })
     }
@@ -2279,17 +2134,21 @@ export struct ChatTimelineRowView {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        MarkdownMessageView({
-          content: this.masked(row.text),
-          isDark: this.isDark,
-          fontSize: 14,
-          role: 'plan',
-          showBubble: false,
-          quoteEnabled: true,
-          onOpenLink: (url: string) => this.onOpenLink(url),
-          onQuoteText: (selected: string) =>
-            this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(row), rowId: row.id })
-        })
+        if (this.planChecklistSteps(row).length > 0) {
+          this.acpPlanChecklistView(row.id, this.planChecklistSteps(row))
+        } else {
+          MarkdownMessageView({
+            content: this.masked(row.text),
+            isDark: this.isDark,
+            fontSize: 14,
+            role: 'plan',
+            showBubble: false,
+            quoteEnabled: true,
+            onOpenLink: (url: string) => this.onOpenLink(url),
+            onQuoteText: (selected: string) =>
+              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(row), rowId: row.id })
+          })
+        }
       }
       .width('100%')
       .padding(14)
@@ -2385,7 +2244,7 @@ export struct ChatTimelineRowView {
                 this.expandedWorkTools = !this.expandedWorkTools;
               })
 
-              if (this.expandedWorkTools || row.text.trim().length > 0) {
+              if (this.expandedWorkTools) {
                 Divider()
                   .color($r('app.color.orca_separator'))
                   .strokeWidth(0.5)

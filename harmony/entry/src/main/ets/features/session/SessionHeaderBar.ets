@@ -345,7 +345,7 @@ export struct SessionHeaderBar {
         symbol: $r('sys.symbol.chevron_backward'),
         iconSize: OrcaIconSize.XL,
         buttonSize: this.isCompactPane() ? 36 : 40,
-        glass: true,
+        glass: false,
         bounceTrigger: this.backBounceTrigger,
         a11yLabel: t('session.screen.back'),
         onTap: () => {
@@ -360,7 +360,7 @@ export struct SessionHeaderBar {
           symbol: this.sidebarCollapsed ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
           iconSize: OrcaIconSize.LG,
           buttonSize: this.isCompactPane() ? 36 : 40,
-          glass: true,
+          glass: false,
           a11yLabel: this.sidebarCollapsed ? t('home.harmony.toggleSidebar') : t('home.sidebar.closeSidebar'),
           onTap: () => {
             this.onCloseHub();
@@ -466,7 +466,7 @@ export struct SessionHeaderBar {
             badgeTone: 'question',
             iconSize: OrcaIconSize.LG,
             buttonSize: this.isCompactPane() ? 36 : 40,
-            glass: true,
+            glass: false,
             iconColor: $r('app.color.orca_button_secondary_fg'),
             a11yLabel: t('session.screen.botItems'),
             onTap: () => this.onOpenBotItems()
@@ -478,7 +478,7 @@ export struct SessionHeaderBar {
             symbol: OrcaIcons.HISTORY,
             iconSize: OrcaIconSize.LG,
             buttonSize: 40,
-            glass: true,
+            glass: false,
             a11yLabel: t('session.screen.chatsHistory'),
             onTap: () => this.onOpenBotChats()
           })
@@ -487,7 +487,7 @@ export struct SessionHeaderBar {
             symbol: OrcaIcons.FILES,
             iconSize: OrcaIconSize.LG,
             buttonSize: 40,
-            glass: true,
+            glass: false,
             a11yLabel: t('session.screen.files'),
             onTap: () => this.onOpenBotFiles()
           })
@@ -496,7 +496,7 @@ export struct SessionHeaderBar {
             symbol: OrcaIcons.AUTOMATIONS,
             iconSize: OrcaIconSize.LG,
             buttonSize: 40,
-            glass: true,
+            glass: false,
             a11yLabel: t('session.screen.automations'),
             onTap: () => this.onOpenBotAutomations()
           })
@@ -507,7 +507,7 @@ export struct SessionHeaderBar {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.ellipsis_circle'))
                 .fontSize(OrcaIconSize.LG)
-                .fontColor([$r('app.color.orca_button_secondary_fg')])
+                .fontColor([$r('app.color.orca_foreground')])
             }
             .width('100%')
             .height('100%')
@@ -517,11 +517,10 @@ export struct SessionHeaderBar {
           .padding(0)
           .responseRegion({ x: -4, y: -4, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
           .accessibilityText(t('session.screen.botTools'))
-          .backgroundColor($r('app.color.orca_button_secondary_bg'))
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .backgroundColor(Color.Transparent)
           .stateEffect(false)
           .stateStyles({
-            normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+            normal: { .backgroundColor(Color.Transparent) },
             pressed: { .backgroundColor($r('app.color.orca_pressed')) }
           })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -571,7 +570,7 @@ export struct SessionHeaderBar {
               symbol: this.surfaceTargetsTerminal() ? OrcaIcons.TUI : OrcaIcons.CHAT,
               iconSize: OrcaIconSize.LG,
               buttonSize: 36,
-              glass: true,
+              glass: false,
               isEnabled: this.menuEnabled,
               a11yLabel: this.surfaceLabel(),
               onTap: () => {
@@ -587,7 +586,7 @@ export struct SessionHeaderBar {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.ellipsis_circle'))
                 .fontSize(OrcaIconSize.LG)
-                .fontColor([$r('app.color.orca_button_secondary_fg')])
+                .fontColor([$r('app.color.orca_foreground')])
             }
             .width('100%')
             .height('100%')
@@ -597,11 +596,10 @@ export struct SessionHeaderBar {
           .padding(0)
           .responseRegion({ x: -4, y: -4, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
           .accessibilityText(t('common.more'))
-          .backgroundColor($r('app.color.orca_button_secondary_bg'))
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .backgroundColor(Color.Transparent)
           .stateEffect(false)
           .stateStyles({
-            normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
+            normal: { .backgroundColor(Color.Transparent) },
             pressed: { .backgroundColor($r('app.color.orca_pressed')) }
           })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -614,7 +612,7 @@ export struct SessionHeaderBar {
             symbol: OrcaIcons.HISTORY,
             iconSize: OrcaIconSize.LG,
             buttonSize: 40,
-            glass: true,
+            glass: false,
             a11yLabel: t('session.screen.agentHistory'),
             onTap: () => {
               this.onCloseHub();
@@ -626,7 +624,7 @@ export struct SessionHeaderBar {
             symbol: OrcaIcons.FILES,
             iconSize: OrcaIconSize.LG,
             buttonSize: 40,
-            glass: true,
+            glass: false,
             a11yLabel: t('session.screen.files'),
             onTap: () => this.onOpenFiles()
           })

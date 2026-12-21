@@ -172,7 +172,14 @@
       "allCaughtUpTitle": "暂无待处理动态",
       "allCaughtUpSubtitle": "待你审批、回答或正在运行的 Agent 与 Bot 会显示在这里。",
       "expandContext": "展开背景",
-      "collapseContext": "收起"
+      "collapseContext": "收起",
+      "startAction": "新建或启动",
+      "startTitle": "快速开始",
+      "startNewWorkspace": "新建工作区",
+      "startNewAgent": "新建 Agent 会话",
+      "startNewBot": "新建 Bot",
+      "startQuickBots": "直达 Bot 对话",
+      "crossHostResults": "跨设备搜索结果"
     },
     "workspaces": {
       "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",

@@ -1,4 +1,5 @@
 import { ChatTurnIndex } from './chat-turn-index';
+import { stripAnsiEscapeCodes } from './chat-output-format';
 import { util } from '@kit.ArkTS';
 import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
@@ -1389,7 +1390,7 @@ function projectMessage(
         : classifyToolCategory(toolName, block['input'], block['mcpIdentity']);
       const pairedResult = pairing.resultByCall.get(block as Record<string, object>);
       const rawPairedOutput = pairedResult && typeof pairedResult['output'] === 'string'
-        ? (pairedResult['output'] as string)
+        ? stripAnsiEscapeCodes(pairedResult['output'] as string)
         : '';
       const output = rawPairedOutput ? truncateToolDetail(rawPairedOutput) : '';
       const pairedError = pairedResult ? (pairedResult['isError'] as Object | undefined) : undefined;
@@ -1399,8 +1400,8 @@ function projectMessage(
         callId: callId,
         name: toolName,
         category: category,
-        summary: parsedInput.summary || summaryFallback || taskSummary,
-        inputDetail: parsedInput.detail,
+        summary: stripAnsiEscapeCodes(parsedInput.summary || summaryFallback || taskSummary),
+        inputDetail: stripAnsiEscapeCodes(parsedInput.detail),
         output: output,
         state: state,
         endedAs: endedAs,
@@ -1414,7 +1415,7 @@ function projectMessage(
       if (pairing.pairedResults.has(block as Record<string, object>)) {
         continue;
       }
-      const rawOutput = typeof block['output'] === 'string' ? (block['output'] as string) : '';
+      const rawOutput = typeof block['output'] === 'string' ? stripAnsiEscapeCodes(block['output'] as string) : '';
       const output = rawOutput ? truncateToolDetail(rawOutput) : '';
       if (output) {
         parts.push('```\n' + output + '\n```');
