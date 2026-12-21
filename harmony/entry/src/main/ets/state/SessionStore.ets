@@ -6,6 +6,7 @@ import { loadSessions, SessionTab, Workspace } from '../application/agent-catalo
 import { readSessionPromptSnapshot } from '../application/feed-action-service';
 import {
   cancelChatTurn,
+  ChatMessageCategory,
   ChatProjectionCache,
   ChatRow,
   projectChatPageFromEntries,
@@ -60,6 +61,14 @@ import {
   workerParty
 } from '../mobile/orca-mobile';
 import { DraftStore } from '../persistence/draft-store';
+import {
+  buildTranscriptCacheKey,
+  SessionTranscriptCache
+} from '../persistence/session-transcript-cache';
+import {
+  CachedTranscriptRow,
+  compactTranscriptRowsForCache
+} from '../persistence/session-transcript-snapshot';
 import { findNotificationPaneTab } from '../notifications/notification-route';
 import { PairedHost } from '../persistence/host-store';
 import { executeWithReconnectRetry } from '../transport/logical-transport';
@@ -103,6 +112,23 @@ export interface SessionOptionsState {
   commands: string[];
 }
 
+interface OpenedCardPaneTarget {
+  workspaceId: string;
+  pane: string;
+}
+
+interface TranscriptSnapshotRowInput {
+  id: string;
+  role: string;
+  category: string;
+  text: string;
+  timestamp: string;
+  at: number;
+  senderName?: string;
+  status?: string;
+  rich?: boolean;
+}
+
 interface CatalogQueryScope {
   label: string;
   params: Record<string, Object>;
@@ -122,6 +148,9 @@ export class SessionStore {
   @Trace chatFence: number = -1;
   @Trace chatHasOlder: boolean = false;
   @Trace chatLoadingEarlier: boolean = false;
+  @Trace chatReadOnlyOffline: boolean = false;
+  @Trace chatReadOnlyReason: string = '';
+  @Trace chatReadOnlySavedAt: number = 0;
   @Trace approvals: ApprovalCard[] = [];
   @Trace questions: QuestionCard[] = [];
   @Trace workerCards: ApprovalCard[] = [];
@@ -146,6 +175,9 @@ export class SessionStore {
 
   private service: HostConnectionService | null = null;
   private drafts: DraftStore | null = null;
+  private transcriptCache: SessionTranscriptCache | null = null;
+  private lastOpenedCatalogRow: HomeRow | null = null;
+  private lastOpenedCardPane: OpenedCardPaneTarget | null = null;
   private kits: SystemKitsFacade | null = null;
   private readonly settingsState: SettingsState;
   private readonly catalogStore: CatalogStore;
@@ -179,6 +211,135 @@ export class SessionStore {
     this.drafts = drafts;
     this.kits = kits;
     this.openHostFn = openHostFn;
+  }
+
+  attachTranscriptCache(cache: SessionTranscriptCache | null): void {
+    this.transcriptCache = cache;
+  }
+
+  private saveLiveTranscriptSnapshot(session: SessionTab | null, rows: ChatRow[]): void {
+    if (!this.transcriptCache || !session || !session.providerId || this.chatReadOnlyOffline || rows.length === 0) {
+      return;
+    }
+    const host = this.catalogStore.currentHost;
+    if (!host || (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(host.id))) {
+      return;
+    }
+    const workspaceId = this.catalogStore.selectedWorkspace ?? '';
+    const executionHostId = this.catalogStore.selectedExecutionHost ||
+      this.catalogStore.resolveExecutionHostForWorkspace(host.id, workspaceId);
+    const compactRows = compactTranscriptRowsForCache(
+      rows.map(
+        (r: ChatRow): TranscriptSnapshotRowInput => ({
+          id: r.id,
+          role: r.role,
+          category: r.messageCategory ?? r.role,
+          text: r.text,
+          timestamp: r.timestamp ?? '',
+          at: r.timestampMs ?? 0,
+          senderName: r.agentFromName,
+          status: r.categoryDetail,
+          rich: r.hasRichContent
+        })
+      )
+    );
+    if (compactRows.length === 0) {
+      return;
+    }
+    this.transcriptCache.scheduleSave({
+      key: buildTranscriptCacheKey(host.id, executionHostId, session.providerId),
+      savedAt: Date.now(),
+      title: session.title || 'Chat',
+      workspaceId,
+      hostId: host.id,
+      executionHostId,
+      sessionId: session.providerId,
+      rows: compactRows
+    });
+  }
+
+  private tryOpenReadOnlySnapshot(
+    host: PairedHost,
+    executionHostId: string,
+    workspaceId: string,
+    sessionId: string,
+    title: string,
+    reasonMessage: string,
+    paneKey: string,
+    agent: string
+  ): boolean {
+    const snap = sessionId && this.transcriptCache
+      ? this.transcriptCache.loadSnapshot(host.id, executionHostId, sessionId)
+      : null;
+    this.stopChat();
+    this.catalogStore.currentHost = host;
+    this.catalogStore.selectedWorkspace = workspaceId || snap?.workspaceId || '';
+    this.catalogStore.selectedExecutionHost = executionHostId || snap?.executionHostId || '';
+    const effectiveSessionId = sessionId || snap?.sessionId || '';
+    const resolvedPane = paneKey || (effectiveSessionId ? ('chat:' + effectiveSessionId) : ('offline:' + workspaceId));
+    const offlineTab = new SessionTab(
+      resolvedPane,
+      title || snap?.title || 'Chat',
+      '',
+      'offline',
+      agent,
+      effectiveSessionId,
+      '',
+      resolvedPane
+    );
+    this.sessions = [offlineTab];
+    this.currentSession = offlineTab;
+    this.chatMode = true;
+    this.chatFence = -1;
+    this.chatHasOlder = false;
+    this.chatLoadingEarlier = false;
+    this.sessionOpening = false;
+    this.chatReadOnlyOffline = true;
+    this.chatReadOnlyReason = reasonMessage;
+    this.chatReadOnlySavedAt = snap?.savedAt ?? 0;
+    this.chat = (snap?.rows ?? []).map((item: CachedTranscriptRow): ChatRow => ({
+      id: item.id,
+      role: item.role,
+      text: item.text,
+      timestamp: item.timestamp,
+      timestampMs: item.at > 0 ? item.at : undefined,
+      hasRichContent: item.rich,
+      agentFromName: item.senderName,
+      messageCategory: item.category as ChatMessageCategory,
+      categoryDetail: item.status
+    }));
+    this.bridge.clearBanner();
+    this.bridge.notifyChatStream();
+    this.bridge.notifyImmediate('all');
+    return true;
+  }
+
+  async retryReadOnlySession(): Promise<boolean> {
+    const host = this.catalogStore.currentHost;
+    if (!host || !this.service) {
+      return false;
+    }
+    this.sessionOpening = true;
+    this.bridge.notify();
+    try {
+      if (!this.catalogStore.connectedIds.includes(host.id)) {
+        await this.openHostFn(host);
+      }
+      if (this.catalogStore.connectedIds.includes(host.id)) {
+        await this.service.refresh(host.id).catch(() => {});
+      }
+    } catch {
+      // Fall through to open attempt, which will keep or update read-only state.
+    }
+    if (this.lastOpenedCatalogRow) {
+      return await this.openCatalogRow(this.lastOpenedCatalogRow);
+    }
+    if (this.lastOpenedCardPane) {
+      return await this.openCardPane(this.lastOpenedCardPane.workspaceId, this.lastOpenedCardPane.pane);
+    }
+    this.sessionOpening = false;
+    this.bridge.notify();
+    return false;
   }
 
   getWorkerHost(): string {
@@ -275,6 +436,7 @@ export class SessionStore {
       '';
     this.catalogStore.selectedExecutionHost = resolvedExecutionHost;
     const matchedBotId = botMatch?.botId ?? '';
+    this.lastOpenedCardPane = { workspaceId, pane };
     if (!botMatch || !matchedBotId) {
       this.botDetailStore.clearActiveBotState();
     } else if (this.botDetailStore.activeBotId !== matchedBotId || this.botDetailStore.activeBotHostId !== hostId) {
@@ -283,6 +445,27 @@ export class SessionStore {
       this.botDetailStore.activeBotId = matchedBotId;
       this.botDetailStore.activeBotRow = botMatch;
       void this.botDetailStore.loadBotDetail(hostId, matchedBotId);
+    }
+    const unavailableMsg = resolvedExecutionHost
+      ? this.catalogStore.unavailableMessageForExecutionHost(hostId, resolvedExecutionHost)
+      : '';
+    if (unavailableMsg) {
+      const host = this.catalogStore.hosts.find((item: PairedHost) => item.id === hostId);
+      const firstAgent = workspace?.agents[0];
+      const offlineSessionId = extractedId || botMatch?.botSession ||
+        (firstAgent ? (firstAgent.botSession || this.extractSessionIdFromPane(firstAgent.pane)) : '');
+      if (host) {
+        return this.tryOpenReadOnlySnapshot(
+          host,
+          resolvedExecutionHost,
+          workspaceId,
+          offlineSessionId,
+          botMatch?.title || firstAgent?.title || workspace?.name || 'Chat',
+          unavailableMsg,
+          pane || firstAgent?.pane || '',
+          botMatch?.botAgent || firstAgent?.agentType || ''
+        );
+      }
     }
     this.bridge.clearBanner();
     try {
@@ -355,6 +538,8 @@ export class SessionStore {
     if (!host) {
       return false;
     }
+    this.lastOpenedCatalogRow = row;
+    this.lastOpenedCardPane = null;
     let resolvedBotSession = row.botSession || this.extractSessionIdFromPane(row.pane);
     if (!row.workspace && !resolvedBotSession && !row.botId) {
       return false;
@@ -362,6 +547,21 @@ export class SessionStore {
 
     const resolvedExecutionHost = row.executionHostId ||
       this.catalogStore.resolveExecutionHostForWorkspace(host.id, row.workspace || '');
+    if (!isDemoModeEffective(this.settingsState.demoModeEnabled) && resolvedExecutionHost) {
+      const unavailableMsg = this.catalogStore.unavailableMessageForExecutionHost(host.id, resolvedExecutionHost);
+      if (unavailableMsg) {
+        return this.tryOpenReadOnlySnapshot(
+          host,
+          resolvedExecutionHost,
+          row.workspace || '',
+          resolvedBotSession,
+          row.title || 'Chat',
+          unavailableMsg,
+          row.pane || '',
+          row.botAgent || row.agentType || ''
+        );
+      }
+    }
     const token = ++this.sessionOpenToken;
     const prevHostId = this.catalogStore.currentHost?.id ?? '';
     this.catalogStore.currentHost = host;
@@ -491,7 +691,22 @@ export class SessionStore {
     } catch (error) {
       if (token === this.sessionOpenToken) {
         this.sessionOpening = false;
-        this.bridge.setBanner((error as Error).message, true);
+        const msg = (error as Error).message || '';
+        const fallbackExecHost = resolvedExecutionHost || this.catalogStore.resolveExecutionHostForWorkspace(host.id, row.workspace || '');
+        const hasOfflineSnap = resolvedBotSession && this.transcriptCache?.loadSnapshot(host.id, fallbackExecHost, resolvedBotSession) !== null;
+        if (hasOfflineSnap || row.offline === true) {
+          return this.tryOpenReadOnlySnapshot(
+            host,
+            fallbackExecHost,
+            row.workspace || '',
+            resolvedBotSession,
+            row.title || 'Chat',
+            msg || t('home.harmony.offline'),
+            row.pane || '',
+            row.botAgent || row.agentType || ''
+          );
+        }
+        this.bridge.setBanner(msg, true);
       }
       return false;
     }
@@ -1503,6 +1718,7 @@ export class SessionStore {
         return;
       }
       this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+      this.saveLiveTranscriptSnapshot(session, this.chat);
       this.bridge.notifyChatStream();
     } catch {
       // Keep the subscription alive until the initial transcript deadline.
@@ -1596,6 +1812,7 @@ export class SessionStore {
             }
           }
           this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+          this.saveLiveTranscriptSnapshot(session, this.chat);
           if (page.approvals.length > 0 || this.approvals.length > 0) {
             this.approvals = page.approvals;
           }
@@ -1675,6 +1892,7 @@ export class SessionStore {
           this.lastChatError = '';
           const page = projectChatPageFromEntries(false, snap.messages as Object[], -1, session, [], [], { projectionCache });
           this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+          this.saveLiveTranscriptSnapshot(session, this.chat);
           if (this.chat.length > 0) {
             clearTimeout(this.chatTimer);
           }
@@ -1730,6 +1948,9 @@ export class SessionStore {
     this.chatPollFailures = 0;
     this.chatHasOlder = false;
     this.chatLoadingEarlier = false;
+    this.chatReadOnlyOffline = false;
+    this.chatReadOnlyReason = '';
+    this.chatReadOnlySavedAt = 0;
     this.chatFence = -1;
     this.runningTurnId = '';
     this.stoppingTurn = false;
@@ -1782,6 +2003,7 @@ export class SessionStore {
         }
       }
       this.chat = this.mergePendingUserRows(this.currentSession.providerId, page.rows);
+      this.saveLiveTranscriptSnapshot(this.currentSession, this.chat);
       if (page.approvals.length > 0 || this.approvals.length > 0) {
         this.approvals = page.approvals;
       }
@@ -2519,5 +2741,6 @@ export class SessionStore {
 
   dispose(): void {
     this.stopChat();
+    this.transcriptCache?.dispose();
   }
 }

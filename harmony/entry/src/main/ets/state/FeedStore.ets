@@ -1125,7 +1125,15 @@ export class FeedStore {
   }
 
   refreshActiveFeed(): void {
-    const rawAgents = activeFeedRows(this.catalogStore.allFeedCatalogs(), this.catalogStore.pendingAgentActivity);
+    const rawAgents = activeFeedRows(this.catalogStore.allFeedCatalogs(), this.catalogStore.pendingAgentActivity)
+      .filter((row: HomeRow) => {
+        if (row.offline || row.stale) {
+          return false;
+        }
+        const execId = row.executionHostId ?? '';
+        const hostId = row.hostId ?? '';
+        return !execId || !hostId || this.catalogStore.unavailableReasonForExecutionHost(hostId, execId) === null;
+      });
     this.feedAgents = this.catalogStore.filterHomeRowsForDemo(rawAgents);
     this.recomputeBadgeCounts();
     this.rebuildFeedItems();

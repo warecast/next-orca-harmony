@@ -1315,6 +1315,7 @@
     },
     "relay": {
       "desktopRelayUnsupported": "当前桌面端尚未支持中继远端执行设备，请更新 Orca 桌面端后重试。",
+      "offlineSnapshotHint": "已保留本地缓存快照，可只读查看工作区与最近对话记录。",
       "serverStopped": "{{name}} 已在桌面端停止，请先在桌面端启动。",
       "serverUnavailable": "当前无法经由桌面端访问 {{name}}。",
       "serverUpdateNeeded": "{{name}} 需要更新 Orca 后才能经由桌面端在移动端连接。"
@@ -1911,6 +1912,9 @@
       "quickCommands": "快捷命令",
       "ranTools_one": "已执行 {{count}} 个工具",
       "ranTools_other": "已执行 {{count}} 个工具",
+      "readOnlyOfflineEmpty": "暂无该会话的本地消息缓存。",
+      "readOnlyOfflineTitle": "只读离线快照",
+      "readOnlySavedAt": "快照保存于 {{time}}",
       "recommendedSuffix": " (推荐)",
       "rename": "重命名",
       "replyCopied": "已复制回复内容",

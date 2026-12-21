@@ -27,6 +27,11 @@ export interface CachedWorkspaceRecord {
   branch: string;
   isFolder: boolean;
   agents: HomeRow[];
+  executionHost?: string;
+  executionHostId?: string;
+  relayedServer?: boolean;
+  relayedWsl?: boolean;
+  rawAgents?: Object[];
 }
 
 export interface CatalogCacheSnapshot {
@@ -35,5 +40,6 @@ export interface CatalogCacheSnapshot {
   hosts: CachedHostSummary[];
   botsByHost: Record<string, HomeRow[]>;
   workspacesByHost: Record<string, CachedWorkspaceRecord[]>;
+  relayedWorkspacesByHost?: Record<string, CachedWorkspaceRecord[]>;
   feedAgents: HomeRow[];
 }

@@ -1328,6 +1328,7 @@
     },
     "relay": {
       "desktopRelayUnsupported": "This desktop does not support relayed execution servers yet. Update Orca Desktop and try again.",
+      "offlineSnapshotHint": "Cached locally. Workspaces and recent chat snapshots can still be opened read-only.",
       "serverStopped": "{{name}} is stopped on the desktop. Start it on the desktop first.",
       "serverUnavailable": "{{name}} is currently unreachable through this desktop.",
       "serverUpdateNeeded": "{{name}} needs an Orca update before mobile can connect through this desktop."
@@ -1940,6 +1941,9 @@
       "quickCommands": "Quick commands",
       "ranTools_one": "Ran {{count}} tool",
       "ranTools_other": "Ran {{count}} tools",
+      "readOnlyOfflineEmpty": "No locally cached chat transcript for this session yet.",
+      "readOnlyOfflineTitle": "Read-only offline snapshot",
+      "readOnlySavedAt": "Snapshot saved at {{time}}",
       "recommendedSuffix": " (Recommended)",
       "rename": "Rename",
       "replyCopied": "Reply copied",

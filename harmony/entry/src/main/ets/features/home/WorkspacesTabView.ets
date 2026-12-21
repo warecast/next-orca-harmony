@@ -1,5 +1,6 @@
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import { Workspace } from '../../application/agent-catalog-service';
+import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { KeyCode } from '@kit.InputKit';
@@ -17,6 +18,7 @@ import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
+import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { normalizeOrcaLiveState, OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
@@ -802,6 +804,18 @@ export struct WorkspacesTabView {
     });
   }
 
+  private unavailableRelayedNotices(): UnavailableRelayedHostNotice[] {
+    if (this.store.demoModeEnabled) {
+      return [];
+    }
+    return this.store.catalogStore.unavailableRelayedHosts('');
+  }
+
+  private unavailableNoticeMessage(entry: UnavailableRelayedHostNotice): string {
+    const base = this.store.catalogStore.unavailableMessageForExecutionHost(entry.desktopHostId, entry.hostId);
+    return entry.hasCachedSnapshot ? `${base}\n${t('hosts.relay.offlineSnapshotHint')}` : base;
+  }
+
   build() {
     Column() {
       OfflineBanner({
@@ -812,6 +826,35 @@ export struct WorkspacesTabView {
         retryLabel: t('home.harmony.retry'),
         onRetry: () => void this.handleRefresh()
       })
+
+      if (this.unavailableRelayedNotices().length > 0) {
+        Column({ space: OrcaSpacing.XS }) {
+          ForEach(
+            this.unavailableRelayedNotices(),
+            (entry: UnavailableRelayedHostNotice) => {
+              OrcaInlineBanner({
+                title: this.store.maskText(entry.label),
+                message: this.unavailableNoticeMessage(entry),
+                tone: entry.reason === 'update-needed' ? 'error' : 'warning',
+                actionLabel: t('common.retry'),
+                onAction: () => {
+                  void this.handleRefresh();
+                }
+              })
+            },
+            (entry: UnavailableRelayedHostNotice) =>
+              `ws-unavailable-relay:${entry.desktopHostId}:${entry.hostId}:${entry.reason}`
+          )
+        }
+        .width('100%')
+        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+        .padding({
+          left: horizontalInset(this.effectiveBreakpoint()),
+          right: horizontalInset(this.effectiveBreakpoint()),
+          top: OrcaSpacing.XS,
+          bottom: OrcaSpacing.XS
+        })
+      }
 
       if (!this.hasAnyCards) {
         Column() {
