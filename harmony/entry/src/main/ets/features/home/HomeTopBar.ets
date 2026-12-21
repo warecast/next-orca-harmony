@@ -28,10 +28,12 @@ export struct HomeTopBar {
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
+  @Event onOpenFeedStart: () => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   @Local private resetTrigger: number = 0;
   @Local private addDeviceBounce: number = 0;
+  @Local private feedStartBounce: number = 0;
 
   @Monitor('activeTab')
   onTabChanged(): void {
@@ -44,6 +46,10 @@ export struct HomeTopBar {
 
   private showAddDeviceAction(): boolean {
     return this.activeTab === HOME_TAB_ME && this.hostCount > 0;
+  }
+
+  private showFeedStartAction(): boolean {
+    return this.activeTab === HOME_TAB_FEED && this.hostCount > 0;
   }
 
   private searchPlaceholder(): string {
@@ -68,6 +74,18 @@ export struct HomeTopBar {
         onTap: () => {
           this.addDeviceBounce++;
           this.onOpenPairSheet();
+        }
+      })
+    } else if (this.showFeedStartAction()) {
+      OrcaIconButton({
+        symbol: $r('sys.symbol.plus'),
+        iconSize: OrcaIconSize.XL,
+        buttonSize: OrcaTouch.ICON_BUTTON,
+        bounceTrigger: this.feedStartBounce,
+        a11yLabel: t('home.feed.startAction'),
+        onTap: () => {
+          this.feedStartBounce++;
+          this.onOpenFeedStart();
         }
       })
     }

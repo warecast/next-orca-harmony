@@ -18,7 +18,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaMotion, orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
+import { OrcaSkeletonCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import {
   OrcaIconSize,
@@ -275,6 +275,10 @@ struct AgentRowItem {
     if (!word) {
       return '';
     }
+    const lower = word.toLowerCase();
+    if (!this.rowOffline(row) && (lower === 'waiting' || lower === 'waiting...' || lower === '等待' || lower === '等待中')) {
+      return '';
+    }
     if (!this.rowOffline(row) && isWorkingActivityRow(row, false)) {
       return sanitizeActivityDetail(word, '', true);
     }
@@ -368,11 +372,10 @@ struct AgentRowItem {
         .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
     }
     if ((this.row.needsYou ?? 0) > 0 && !this.rowOffline()) {
-      OrcaActivityPill({
-        state: 'needs_you',
+      OrcaStatusPill({
         label: String(this.row.needsYou),
-        solid: true,
-        compact: true
+        tone: 'destructive',
+        solid: true
       })
     } else if (!this.rowOffline() && (this.row.state === 'working' || this.row.state === 'monitoring' || this.row.state === 'running')) {
       OrcaActivityPill({

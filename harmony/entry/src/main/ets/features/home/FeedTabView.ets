@@ -1,5 +1,7 @@
 import { FeedItemModel } from '../../application/feed-action-service';
+import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/feed-quick-search';
 import { t } from '../../i18n/harmony-i18n';
+import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { FeedCardActionStrip, FeedQuickActionOption } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -7,12 +9,15 @@ import { AppStore } from '../../state/AppStore';
 import { isDemoModeEffective, maskDemoHostName, maskDemoText } from '../../state/demo-mode-mask';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
+import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard, OrcaSkeletonCard, OrcaTextArea } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import {
+  OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
+  OrcaTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
@@ -22,6 +27,16 @@ import {
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID, stripMarkdownPreview } from './FeedActionCard';
+
+let lastNeedsYouSkeletonRows: number = 2;
+let lastRunningSkeletonRows: number = 2;
+
+function clampSkeletonRows(count: number, fallback: number): number {
+  if (count <= 0) {
+    return fallback;
+  }
+  return Math.max(1, Math.min(4, count));
+}
 
 function feedItemRenderKey(item: FeedItemModel, idx: number): string {
   const stripBusy = item.actionStrip?.busy ? 1 : 0;
@@ -64,7 +79,7 @@ struct FeedSectionHeader {
       Column() {
         SectionHeaderView({
           title: feedSectionTitle(this.section),
-          countText: String(this.itemCount)
+          countText: this.itemCount > 0 ? String(this.itemCount) : ''
         })
       }
       .width('100%')
@@ -123,8 +138,176 @@ export struct FeedTabView {
       || this.store.feedFilterState.searchQuery.trim().length > 0;
   }
 
+  aboutToAppear(): void {
+    this.rememberSkeletonLayout();
+  }
+
+  @Monitor('rev')
+  onFeedRevisionChanged(): void {
+    this.rememberSkeletonLayout();
+  }
+
   private horizontalPadding(): number {
     return horizontalInset(this.effectiveBreakpoint(), this.inSplitPane);
+  }
+
+  private rememberSkeletonLayout(): void {
+    if (this.store.feedLoading || !this.hasFeedItems) {
+      return;
+    }
+    lastNeedsYouSkeletonRows = clampSkeletonRows(this.needsYouItems.length, lastNeedsYouSkeletonRows);
+    lastRunningSkeletonRows = clampSkeletonRows(
+      this.runningItems.length + this.unreadItems.length,
+      lastRunningSkeletonRows
+    );
+  }
+
+  private crossHostSearchResults(): FeedSearchEntry[] {
+    const query = this.store.feedFilterState.searchQuery.trim();
+    if (!query) {
+      return [];
+    }
+    const entries: FeedSearchEntry[] = [];
+    const seen = new Set<string>();
+    const bots = this.store.botsCatalog();
+    for (let i = 0; i < bots.length; i++) {
+      const row = bots[i];
+      const entryId = row.botId || row.pane || row.title;
+      const dedupeKey = `bot:${row.hostId ?? ''}:${entryId}`;
+      if (seen.has(dedupeKey)) {
+        continue;
+      }
+      seen.add(dedupeKey);
+      const item: FeedSearchEntry = {
+        kind: 'bot',
+        id: entryId,
+        hostId: row.hostId ?? '',
+        hostName: this.store.displayHostName(row.hostId ?? '', row.desktopName ?? ''),
+        title: row.title,
+        subtitle: row.place || row.detail || '',
+        active: row.state === 'working' || row.state === 'running' || (row.needsYou ?? 0) > 0,
+        offline: row.offline === true
+      };
+      entries.push(item);
+    }
+    const agents = this.store.agentCatalog();
+    for (let i = 0; i < agents.length; i++) {
+      const row = agents[i];
+      const entryId = row.pane || row.workspace || row.title;
+      const dedupeKey = `agent:${row.hostId ?? ''}:${entryId}`;
+      if (seen.has(dedupeKey)) {
+        continue;
+      }
+      seen.add(dedupeKey);
+      const item: FeedSearchEntry = {
+        kind: 'agent',
+        id: entryId,
+        hostId: row.hostId ?? '',
+        hostName: this.store.displayHostName(row.hostId ?? '', row.desktopName ?? ''),
+        title: row.title,
+        subtitle: row.place || row.workspace || row.detail || '',
+        active: row.state === 'working' || row.state === 'running' || (row.needsYou ?? 0) > 0,
+        offline: row.offline === true
+      };
+      entries.push(item);
+    }
+    const groups = this.store.catalogStore.workspaceGroups;
+    for (let gIdx = 0; gIdx < groups.length; gIdx++) {
+      const group = groups[gIdx];
+      for (let cIdx = 0; cIdx < group.flatCards.length; cIdx++) {
+        const card = group.flatCards[cIdx];
+        const dedupeKey = `workspace:${group.hostId}:${card.id}`;
+        if (seen.has(dedupeKey)) {
+          continue;
+        }
+        seen.add(dedupeKey);
+        const item: FeedSearchEntry = {
+          kind: 'workspace',
+          id: card.id,
+          hostId: group.hostId,
+          hostName: group.hostName,
+          title: card.title,
+          subtitle: card.repo || card.meta || card.host || '',
+          active: card.active,
+          offline: !group.connected
+        };
+        entries.push(item);
+      }
+    }
+    return filterFeedCrossHostSearch(query, entries, 15);
+  }
+
+  private searchEntryIcon(kind: 'workspace' | 'bot' | 'agent'): Resource {
+    if (kind === 'bot') {
+      return OrcaIcons.BOT;
+    }
+    if (kind === 'workspace') {
+      return OrcaIcons.WORKSPACE;
+    }
+    return OrcaIcons.AGENT;
+  }
+
+  private async openCrossHostSearchResult(entry: FeedSearchEntry): Promise<void> {
+    if (entry.kind === 'bot') {
+      const match = this.store.botsCatalog().find(
+        (r: HomeRow) => (r.hostId ?? '') === entry.hostId && (r.botId || r.pane || r.title) === entry.id
+      );
+      if (match && match.botId) {
+        await this.store.openBotDetail(entry.hostId, match.botId);
+        this.store.openRoute({ kind: 'bot-detail', hostId: entry.hostId, botId: match.botId });
+        return;
+      }
+    }
+    if (entry.kind === 'agent') {
+      const match = this.store.agentCatalog().find(
+        (r: HomeRow) => (r.hostId ?? '') === entry.hostId && (r.pane || r.workspace || r.title) === entry.id
+      );
+      if (match && await this.store.openCatalogRow(match)) {
+        this.store.openRoute({
+          kind: 'session',
+          hostId: this.store.currentHost?.id ?? entry.hostId,
+          worktreeId: this.store.selectedWorkspace,
+          sessionKey: this.store.currentSession?.id ?? ''
+        });
+        return;
+      }
+    }
+    if (entry.kind === 'workspace' && await this.store.openWorkspaceCard(entry.hostId, entry.id)) {
+      this.store.openRoute({
+        kind: 'session',
+        hostId: entry.hostId,
+        worktreeId: entry.id,
+        sessionKey: this.store.currentSession?.id ?? ''
+      });
+    }
+  }
+
+  @Builder
+  private crossHostSearchHeader(count: number) {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: t('home.feed.crossHostResults'),
+          countText: String(count)
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  private skeletonSectionCard(rowCount: number) {
+    ListItem() {
+      Column() {
+        OrcaSkeletonCard({ rowCount: rowCount })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
   }
 
   private maskFeedTextField(text: string, rawHostName: string, maskedHostName: string): string {
@@ -480,8 +663,20 @@ export struct FeedTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
-            if (!this.hasFeedItems) {
-              if (this.store.feedLoading) {
+            if (!this.hasFeedItems && this.crossHostSearchResults().length === 0) {
+              if (this.store.feedLoading && !this.hasActiveFilterOrSearch) {
+                ListItemGroup({
+                  header: this.feedSectionHeader('needs-you')
+                }) {
+                  this.skeletonSectionCard(lastNeedsYouSkeletonRows)
+                }
+
+                ListItemGroup({
+                  header: this.feedSectionHeader('running')
+                }) {
+                  this.skeletonSectionCard(lastRunningSkeletonRows)
+                }
+              } else if (this.store.feedLoading) {
                 ListItem() {
                   Column({ space: OrcaSpacing.MD }) {
                     OrcaSkeletonCard({ rowCount: 3 })
@@ -548,10 +743,88 @@ export struct FeedTabView {
                   this.feedSectionCard('running')
                 }
               }
+
+              if (this.crossHostSearchResults().length > 0) {
+                ListItemGroup({
+                  header: this.crossHostSearchHeader(this.crossHostSearchResults().length)
+                }) {
+                  ListItem() {
+                    Column() {
+                      OrcaGroupedCard() {
+                        ForEach(
+                          this.crossHostSearchResults(),
+                          (entry: FeedSearchEntry, idx: number) => {
+                            Column() {
+                              if (idx > 0) {
+                                Divider()
+                                  .color($r('app.color.orca_separator'))
+                                  .strokeWidth(0.5)
+                                  .margin({ left: 48 })
+                              }
+                              Row({ space: OrcaSpacing.MD }) {
+                                SymbolGlyph(this.searchEntryIcon(entry.kind))
+                                  .fontSize(OrcaIconSize.LG)
+                                  .fontColor([entry.offline ? $r('app.color.orca_muted') : $r('app.color.orca_blue')])
+                                Column({ space: 2 }) {
+                                  Text(this.store.maskText(entry.title))
+                                    .fontSize($r('app.float.orca_rowtitle_size'))
+                                    .fontWeight(FontWeight.Medium)
+                                    .fontColor($r('app.color.orca_foreground'))
+                                    .maxLines(1)
+                                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                    .width('100%')
+                                  Text(
+                                    entry.subtitle
+                                      ? `${this.store.maskText(entry.hostName)} · ${this.store.maskText(entry.subtitle)}`
+                                      : this.store.maskText(entry.hostName)
+                                  )
+                                    .fontSize($r('app.float.orca_meta_size'))
+                                    .fontColor($r('app.color.orca_muted'))
+                                    .maxLines(1)
+                                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                    .width('100%')
+                                }
+                                .layoutWeight(1)
+                                .alignItems(HorizontalAlign.Start)
+
+                                SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
+                                  .fontSize(OrcaIconSize.SM)
+                                  .fontColor([$r('app.color.orca_muted')])
+                              }
+                              .width('100%')
+                              .constraintSize({ minHeight: 50 })
+                              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                              .opacity(entry.offline ? 0.68 : 1)
+                              .alignItems(VerticalAlign.Center)
+                              .stateStyles({
+                                normal: { .backgroundColor(Color.Transparent) },
+                                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                              })
+                              .onClick(() => {
+                                systemKits.haptics.impact('selection');
+                                void this.openCrossHostSearchResult(entry);
+                              })
+                            }
+                            .width('100%')
+                          },
+                          (entry: FeedSearchEntry, idx: number) => `feed-search:${entry.kind}:${entry.hostId}:${entry.id}:${idx}`
+                        )
+                      }
+                    }
+                    .width('100%')
+                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                  }
+                  .width('100%')
+                }
+              }
             }
           }
           .cachedCount(6)
-          .contentEndOffset(this.hasFeedItems ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) : 0)
+          .contentEndOffset(
+            (this.hasFeedItems || this.crossHostSearchResults().length > 0)
+              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
+              : 0
+          )
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

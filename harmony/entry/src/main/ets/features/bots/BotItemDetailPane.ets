@@ -8,6 +8,7 @@ import {
   isSnoozedBotItem,
   splitBotItemActivityBeforeLiveAsk
 } from '../../application/bot-management-service';
+import { shouldCollapseMessageText } from '../../application/chat-output-format';
 import { formatShortDateTime } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
@@ -701,11 +702,13 @@ export struct BotItemDetailPane {
                   .fontSize($r('app.float.orca_body_size'))
                   .lineHeight($r('app.float.orca_body_line'))
                   .fontColor($r('app.color.orca_muted'))
-                  .maxLines(this.descriptionExpanded ? 50 : 3)
+                  .maxLines(
+                    this.descriptionExpanded || !shouldCollapseMessageText(this.item.description, 3, 3, 38) ? 50 : 3
+                  )
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .copyOption(CopyOptions.LocalDevice)
 
-                if (this.item.description.length > 110 || this.item.description.includes('\n')) {
+                if (shouldCollapseMessageText(this.item.description, 3, 3, 38)) {
                   Text(
                     this.descriptionExpanded
                       ? t('bots.harmony.itemDetail.showLess')
