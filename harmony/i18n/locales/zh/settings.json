@@ -225,6 +225,7 @@
         "repositoryLabel": "开源仓库",
         "licenseLabel": "开源协议",
         "upstreamLabel": "上游项目",
+        "icpFilingLabel": "APP 备案号",
         "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。",
         "whatsNewTitle": "本版更新说明（v{{version}}）",
         "whatsNewEmpty": "暂无本版本更新说明。"
