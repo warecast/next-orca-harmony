@@ -776,6 +776,23 @@ export struct TasksScreen {
           .onRefreshing(() => void this.handleRefresh())
         }
       }
+
+      Column().width(0).height(0)
+        .bindSheet(
+          this.detailOpen!!,
+          this.taskDetailSheetBuilder(),
+          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+            this.detailOpen = false;
+          })
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.filterSheetOpen!!,
+          this.filterSheetBuilder(),
+          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+            this.filterSheetOpen = false;
+          })
+        )
     }
     .width('100%')
     .height('100%')
@@ -786,19 +803,5 @@ export struct TasksScreen {
         this.localWidthVp = nextWidth;
       }
     })
-    .bindSheet(
-      this.detailOpen!!,
-      this.taskDetailSheetBuilder(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
-        this.detailOpen = false;
-      })
-    )
-    .bindSheet(
-      this.filterSheetOpen!!,
-      this.filterSheetBuilder(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
-        this.filterSheetOpen = false;
-      })
-    )
   }
 }

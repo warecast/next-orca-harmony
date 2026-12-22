@@ -909,19 +909,22 @@ export struct BotGroupRoomScreen {
       .width('100%')
       .backgroundColor($r('app.color.orca_composer_surface'))
       .border({ width: { top: 0.5 }, color: $r('app.color.orca_composer_border') })
+
+      Column().width(0).height(0)
+        .bindSheet(
+          this.showGroupSettingsSheet!!,
+          this.groupSettingsSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.showRenameThreadSheet!!,
+          this.renameThreadSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+        )
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_chat_canvas'))
-    .bindSheet(
-      this.showGroupSettingsSheet!!,
-      this.groupSettingsSheetBuilder(),
-      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
-    )
-    .bindSheet(
-      this.showRenameThreadSheet!!,
-      this.renameThreadSheetBuilder(),
-      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
-    )
   }
 }
