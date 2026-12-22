@@ -2168,6 +2168,7 @@
         "baseline": "Baseline {{baseline}}",
         "bundleNameLabel": "Bundle Name",
         "communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+        "icpFilingLabel": "APP Filing",
         "licenseLabel": "License",
         "mobileProtocol": "Mobile Protocol",
         "projectInfo": "Project & Open Source",

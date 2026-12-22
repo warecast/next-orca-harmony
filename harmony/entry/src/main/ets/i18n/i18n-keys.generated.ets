@@ -1824,6 +1824,7 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.baseline"
   | "settings.harmony.about.bundleNameLabel"
   | "settings.harmony.about.communityNotice"
+  | "settings.harmony.about.icpFilingLabel"
   | "settings.harmony.about.licenseLabel"
   | "settings.harmony.about.mobileProtocol"
   | "settings.harmony.about.projectInfo"
@@ -4242,6 +4243,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.baseline": "Baseline {{baseline}}",
   "settings.harmony.about.bundleNameLabel": "Bundle Name",
   "settings.harmony.about.communityNotice": "PodPilot is an unofficial community HarmonyOS companion client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+  "settings.harmony.about.icpFilingLabel": "APP Filing",
   "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
   "settings.harmony.about.projectInfo": "Project & Open Source",

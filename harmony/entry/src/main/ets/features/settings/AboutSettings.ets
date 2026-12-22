@@ -322,6 +322,27 @@ export struct AboutSettings {
           .constraintSize({ minHeight: 52 })
           .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
+
+          OrcaSettingsDivider()
+
+          Row({ space: OrcaSpacing.SM }) {
+            Text(t('settings.harmony.about.icpFilingLabel'))
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .layoutWeight(1)
+            Text('苏ICP备2024072299号-2A')
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_muted'))
+              .constraintSize({ maxWidth: '58%' })
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 52 })
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .accessibilityGroup(true)
         }
       }
     }
