@@ -12,6 +12,7 @@ import {
   ChatToolCategory,
   ChatToolItem
 } from '../../application/chat-transcript';
+import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {
@@ -47,6 +48,7 @@ import {
   setToolRunExpanded,
   ToolRunLiveState
 } from './chat-turn-collapse';
+import { HarnessSwitchDivider } from './HarnessSwitchSheet';
 
 const TRANSCRIPT_CHEVRON_SIZE: number = 14;
 
@@ -98,6 +100,14 @@ export function computeReplyActionRowIds(rows: readonly ChatRow[], isLiveWorking
 function agentDisplayLabel(agentId: string): string {
   const found = chatAgents.find((a: ChatAgent) => a.id === agentId);
   return found ? found.label : agentId;
+}
+
+function formatHarnessSwitchTime(row: ChatRow): string {
+  const ts = row.harnessSwitch?.at ?? row.harnessSwitch?.createdAt ?? row.timestampMs ?? 0;
+  if (ts > 0) {
+    return formatClock(ts);
+  }
+  return row.timestamp ?? '';
 }
 
 function formatDurationMs(ms: number): string {
@@ -2387,7 +2397,16 @@ export struct ChatTimelineRowView {
       }
 
       Column() {
-        if (this.row.role === 'user') {
+        if (this.row.harnessSwitch) {
+          HarnessSwitchDivider({
+            fromAgentId: this.row.harnessSwitch.fromAgent,
+            fromLabel: agentDisplayLabel(this.row.harnessSwitch.fromAgent),
+            toAgentId: this.row.harnessSwitch.toAgent,
+            toLabel: agentDisplayLabel(this.row.harnessSwitch.toAgent),
+            origin: this.row.harnessSwitch.origin ?? '',
+            timeLabel: formatHarnessSwitchTime(this.row)
+          })
+        } else if (this.row.role === 'user') {
           Column({ space: OrcaSpacing.XS }) {
             if (this.row.askerLabel) {
               Row({ space: 5 }) {
