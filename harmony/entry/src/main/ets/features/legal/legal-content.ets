@@ -48,7 +48,7 @@ const PRIVACY_CONSENT_ZH: PrivacyConsentCopy = {
   summaryLead: '欢迎使用 PodPilot。我们高度重视您的隐私与数据安全，坚持本地优先（Local-First）原则。在您继续使用前，请阅读并确认以下核心要点：',
   highlights: [
     '本地优先与零中心化内容采集：PodPilot 仅作为连接您自有桌面端工作区的移动控制端，不运营云端大模型推理服务，不向开发者服务器上传终端会话、AI 对话内容、项目代码或配对凭据。',
-    '最小化权限说明：应用仅在必要场景使用网络访问（INTERNET）、网络状态检测（GET_NETWORK_INFO）、触感反馈（VIBRATE）、本地生物特征解锁（ACCESS_BIOMETRIC）、握持姿态感知（DETECT_GESTURE）及用户主动触发的语音听写（MICROPHONE）共 6 项常规权限。',
+    '最小化权限说明：应用仅在必要场景声明并使用网络访问（INTERNET）、网络状态检测（GET_NETWORK_INFO）、触感反馈（VIBRATE）、本地生物特征解锁（ACCESS_BIOMETRIC）、握持姿态感知（DETECT_GESTURE）、后台数据传输模式（KEEP_BACKGROUND_RUNNING）及用户主动触发的语音听写（MICROPHONE）共 7 项常规权限。',
     '诊断日志默认关闭：本地诊断日志与崩溃信息采集默认关闭（opt-in），仅在您同意本政策并在「设置 → 诊断与反馈」手动开启后于设备本地留存，未同意前不会初始化采集服务。'
   ],
   promptPrefix: '点击「同意并继续」即表示您已完整阅读并同意',
@@ -66,7 +66,7 @@ const PRIVACY_CONSENT_EN: PrivacyConsentCopy = {
   summaryLead: 'Welcome to PodPilot. We follow a strict local-first architecture to protect your privacy and workspace data. Before continuing, please review the key points below:',
   highlights: [
     'Local-First Architecture: PodPilot connects directly to your self-hosted desktop workspace. We do not operate cloud LLM inference services or upload terminal sessions, AI chats, source code, or pairing credentials to developer servers.',
-    'Minimal Permissions (6 Total): Only network access (INTERNET), network state monitoring (GET_NETWORK_INFO), local haptics (VIBRATE), optional biometric lock (ACCESS_BIOMETRIC), local holding-hand gesture adaptation (DETECT_GESTURE), and user-initiated speech dictation (MICROPHONE) are used when needed.',
+    'Minimal Permissions (7 Total): Only network access (INTERNET), network state monitoring (GET_NETWORK_INFO), local haptics (VIBRATE), optional biometric lock (ACCESS_BIOMETRIC), local holding-hand gesture adaptation (DETECT_GESTURE), background data-transfer mode (KEEP_BACKGROUND_RUNNING), and user-initiated speech dictation (MICROPHONE) are declared when needed.',
     'Diagnostic Logging Off by Default: Local diagnostic logs and fault capture are disabled by default (opt-in) and never initialized prior to your consent. You can enable, disable, or clear local logs anytime in Settings.'
   ],
   promptPrefix: 'By tapping "Agree and Continue", you acknowledge that you have read and agree to the ',
@@ -99,15 +99,15 @@ const ABOUT_LEGAL_EN: AboutLegalCopy = {
 const PRIVACY_POLICY_ZH: LegalDocumentContent = {
   title: 'PodPilot 隐私政策',
   subtitle: '应用包名：io.github.warecast.nextorca',
-  effectiveDate: '生效日期：2026 年 12 月 12 日',
+  effectiveDate: '生效日期：2026 年 12 月 22 日',
   sections: [
     {
       heading: '一、核心原则与信息收集说明',
       body: 'PodPilot 是面向个人开发者的本地优先（Local-First）移动伴侣客户端，用于远程查看与操控用户自有桌面端 Orca / PodPilot 工作区。\n\n开发者不运营中心化云端账号系统，也不运营公网大模型推理服务。您的终端会话内容、AI 对话消息、代码仓库文件、工作区配置及设备配对密钥均仅在您的移动设备与您授权的个人桌面端之间传输，或保存在移动设备本地应用沙箱中，不会上传至开发者服务器。'
     },
     {
-      heading: '二、系统权限使用清单（共 6 项）',
-      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道或加密中继通道中与您已配对的个人桌面端通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人工作区，不提供公网代理或跨境流量转发服务。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与桌面端的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n6. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
+      heading: '二、系统权限使用清单（共 7 项）',
+      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道或加密中继通道中与您已配对的个人桌面端通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人工作区，不提供公网代理或跨境流量转发服务。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与桌面端的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n6. ohos.permission.KEEP_BACKGROUND_RUNNING（后台运行，dataTransfer 模式）：声明用于数据传输后台模式（backgroundModes: dataTransfer），以支持应用切至后台的短暂过渡期间维持与已配对桌面端的数据同步与连接状态更新；当前版本默认未启用长时后台常驻任务。\n\n7. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
     },
     {
       heading: '三、本地诊断日志与故障信息（默认关闭）',
@@ -127,15 +127,15 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
 const PRIVACY_POLICY_EN: LegalDocumentContent = {
   title: 'PodPilot Privacy Policy',
   subtitle: 'Bundle Name: io.github.warecast.nextorca',
-  effectiveDate: 'Effective Date: December 12, 2026',
+  effectiveDate: 'Effective Date: December 22, 2026',
   sections: [
     {
       heading: '1. Local-First Principle & Data Collection',
       body: 'PodPilot is a local-first mobile companion client designed for developers to monitor and control their self-hosted desktop Orca / PodPilot workspaces.\n\nWe do not operate a centralized user account backend or cloud LLM inference service. Terminal sessions, AI chat transcripts, repository files, workspace configurations, and pairing credentials remain strictly between your mobile device and your own authorized desktop hosts, stored only inside your device app sandbox.'
     },
     {
-      heading: '2. Permissions Used (6 Permissions Total)',
-      body: '1. ohos.permission.INTERNET: Used to communicate with your paired desktop workspaces over LAN, private mesh, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own paired desktop and does not provide public proxy services.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active desktop connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n6. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
+      heading: '2. Permissions Used (7 Permissions Total)',
+      body: '1. ohos.permission.INTERNET: Used to communicate with your paired desktop workspaces over LAN, private mesh, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own paired desktop and does not provide public proxy services.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active desktop connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n6. ohos.permission.KEEP_BACKGROUND_RUNNING: Declared with backgroundModes (dataTransfer) to support maintaining data synchronization and connection state updates with your paired desktop during brief background transitions. The current version does not enable persistent long-running background tasks by default.\n\n7. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
     },
     {
       heading: '3. Local Diagnostic Logs & Fault Capture (Opt-In)',
