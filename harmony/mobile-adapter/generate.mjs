@@ -75,7 +75,7 @@ const adapter = {
     b.onResolve({ filter: /^expo-crypto$/ }, () => ({ path: 'crypto', namespace: 'harmony' }))
     b.onLoad({ filter: /^crypto$/, namespace: 'harmony' }, () => ({
       contents:
-        "import cryptoFramework from '@ohos.security.cryptoFramework';export const getRandomBytes=n=>cryptoFramework.createRandom().generateRandomSync(n).data"
+        "import cryptoFramework from '@ohos.security.cryptoFramework';export const getRandomBytes=n=>cryptoFramework.createRandom().generateRandomSync(n).data;export const getRandomValues=arr=>{if(arr&&arr.byteLength>0){const b=cryptoFramework.createRandom().generateRandomSync(arr.byteLength).data;new Uint8Array(arr.buffer,arr.byteOffset,arr.byteLength).set(b)}return arr}"
     }))
     b.onResolve({ filter: /^react-native$/ }, () => ({
       path: 'react-native',

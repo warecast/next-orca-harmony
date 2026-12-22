@@ -86,6 +86,16 @@
       "tabChats": "对话",
       "tabSettings": "设置"
     },
+    "agentSwitch": {
+      "title": "将 {{name}} 切换为 {{agent}}？",
+      "action": "切换为 {{agent}}",
+      "changesHeading": "将会改变",
+      "homeChatContinuesOn": "主对话会在原处继续使用 {{agent}}",
+      "newChatsUse": "新对话和自动化任务将使用 {{agent}}",
+      "staysSameHeading": "保持不变",
+      "keptItems": "主对话记录、记忆、技能和工具",
+      "otherChatsKeep": "其他对话继续使用各自的 Agent"
+    },
     "events": {
       "created": "创建了此事项",
       "markedAs": "标记为 {{status}}",

@@ -147,6 +147,27 @@ export interface ChatBotItemNoteInfo {
   items: ChatBotItemRef[];
 }
 
+export interface ChatHarnessSwitchInfo {
+  fromAgent: string;
+  toAgent: string;
+  fromModel?: string;
+  toModel?: string;
+  fromModelLabel?: string;
+  toModelLabel?: string;
+  origin?: string;
+  createdAt?: number;
+  at?: number;
+}
+
+export interface ChatUsageLimitInfo {
+  turnItemId: string;
+  window?: string;
+  resetsAt?: number;
+  continueAt?: number;
+  limitedAccount?: string;
+  autoContinueState?: string;
+}
+
 export interface ChatToolItem {
   callId: string;
   name: string;
@@ -176,6 +197,8 @@ export interface ChatRow {
   subagents?: ChatSubagentEntry[];
   backgroundTasks?: ChatBackgroundTaskItem[];
   botItemNote?: ChatBotItemNoteInfo;
+  harnessSwitch?: ChatHarnessSwitchInfo;
+  usageLimit?: ChatUsageLimitInfo;
   isQuietNothingToReport?: boolean;
   messageCategory?: ChatMessageCategory;
   categoryDetail?: string;
@@ -1313,6 +1336,164 @@ function applyTurn(row: ChatRow, turns: ChatTurnIndex, key: string): void {
   }
 }
 
+function readFiniteTimestamp(val: Object | undefined): number | undefined {
+  if (typeof val === 'number' && Number.isFinite(val) && val > 0) {
+    return val;
+  }
+  return parseTimestampMs(val);
+}
+
+function extractHarnessSwitchInfo(
+  blocks: Record<string, Object>[],
+  rawBody: Record<string, Object> | undefined,
+  fallbackTimestampMs: number | undefined
+): ChatHarnessSwitchInfo | undefined {
+  let hs: Record<string, Object> | undefined = undefined;
+  for (let i = 0; i < blocks.length; i++) {
+    const candidate = blocks[i]['harnessSwitch'];
+    if (candidate && typeof candidate === 'object') {
+      hs = candidate as Record<string, Object>;
+      break;
+    }
+  }
+  if (!hs && rawBody?.['harnessSwitch'] && typeof rawBody['harnessSwitch'] === 'object') {
+    hs = rawBody['harnessSwitch'] as Record<string, Object>;
+  }
+  if (!hs) {
+    return undefined;
+  }
+  const fromAgent = typeof hs['fromAgent'] === 'string' ? (hs['fromAgent'] as string).trim() : '';
+  const toAgent = typeof hs['toAgent'] === 'string' ? (hs['toAgent'] as string).trim() : '';
+  if (!fromAgent && !toAgent) {
+    return undefined;
+  }
+  const changedBy = hs['changedBy'] as Record<string, Object> | undefined;
+  const originRaw = typeof changedBy?.['via'] === 'string'
+    ? (changedBy['via'] as string).trim()
+    : (typeof hs['origin'] === 'string'
+      ? (hs['origin'] as string).trim()
+      : (typeof rawBody?.['origin'] === 'string' ? (rawBody['origin'] as string).trim() : ''));
+  const atRaw = readFiniteTimestamp(changedBy?.['at']) ??
+    readFiniteTimestamp(hs['at']) ??
+    readFiniteTimestamp(hs['createdAt']) ??
+    readFiniteTimestamp(rawBody?.['createdAt']) ??
+    fallbackTimestampMs;
+  const info: ChatHarnessSwitchInfo = {
+    fromAgent: fromAgent,
+    toAgent: toAgent
+  };
+  if (typeof hs['fromModel'] === 'string' && (hs['fromModel'] as string).trim()) {
+    info.fromModel = (hs['fromModel'] as string).trim();
+  }
+  if (typeof hs['toModel'] === 'string' && (hs['toModel'] as string).trim()) {
+    info.toModel = (hs['toModel'] as string).trim();
+  }
+  if (typeof hs['fromModelLabel'] === 'string' && (hs['fromModelLabel'] as string).trim()) {
+    info.fromModelLabel = (hs['fromModelLabel'] as string).trim();
+  }
+  if (typeof hs['toModelLabel'] === 'string' && (hs['toModelLabel'] as string).trim()) {
+    info.toModelLabel = (hs['toModelLabel'] as string).trim();
+  }
+  if (originRaw) {
+    info.origin = originRaw;
+  }
+  if (atRaw !== undefined) {
+    info.createdAt = atRaw;
+    info.at = atRaw;
+  }
+  return info;
+}
+
+function extractUsageLimitInfo(
+  blocks: Record<string, Object>[],
+  rawBody: Record<string, Object> | undefined,
+  fallbackId: string
+): ChatUsageLimitInfo | undefined {
+  let found = false;
+  let turnItemId = '';
+  let windowName = '';
+  let resetsAt: number | undefined = undefined;
+  let continueAt: number | undefined = undefined;
+  let limitedAccount = '';
+  let autoContinueState = '';
+
+  const readLimitObj = (limitObj: Record<string, Object> | undefined): void => {
+    if (!limitObj || typeof limitObj !== 'object') {
+      return;
+    }
+    found = true;
+    if (!windowName && typeof limitObj['window'] === 'string' && (limitObj['window'] as string).trim()) {
+      windowName = (limitObj['window'] as string).trim();
+    }
+    if (resetsAt === undefined && typeof limitObj['resetsAt'] === 'number' && Number.isFinite(limitObj['resetsAt'] as number)) {
+      resetsAt = limitObj['resetsAt'] as number;
+    }
+    if (continueAt === undefined && typeof limitObj['continueAt'] === 'number' && Number.isFinite(limitObj['continueAt'] as number)) {
+      continueAt = limitObj['continueAt'] as number;
+    }
+    if (!limitedAccount && typeof limitObj['limitedAccount'] === 'string') {
+      limitedAccount = limitObj['limitedAccount'] as string;
+    }
+    if (!turnItemId && typeof limitObj['turnItemId'] === 'string' && (limitObj['turnItemId'] as string).trim()) {
+      turnItemId = (limitObj['turnItemId'] as string).trim();
+    }
+    if (!autoContinueState && typeof limitObj['state'] === 'string' && (limitObj['state'] as string).trim()) {
+      autoContinueState = (limitObj['state'] as string).trim();
+    }
+    if (!autoContinueState && typeof limitObj['autoContinueState'] === 'string' && (limitObj['autoContinueState'] as string).trim()) {
+      autoContinueState = (limitObj['autoContinueState'] as string).trim();
+    }
+  };
+
+  for (let i = 0; i < blocks.length; i++) {
+    const block = blocks[i];
+    if (!turnItemId && typeof block['usageLimitTurnItemId'] === 'string' && (block['usageLimitTurnItemId'] as string).trim()) {
+      turnItemId = (block['usageLimitTurnItemId'] as string).trim();
+      found = true;
+    }
+    const failure = block['failure'] as Record<string, Object> | undefined;
+    if (failure && typeof failure === 'object' && failure['kind'] === 'usageLimitReached') {
+      found = true;
+      readLimitObj(failure['usageLimit'] as Record<string, Object> | undefined);
+    }
+    readLimitObj(block['usageLimitContinue'] as Record<string, Object> | undefined);
+    readLimitObj(block['usageLimit'] as Record<string, Object> | undefined);
+  }
+
+  if (rawBody) {
+    const failure = rawBody['failure'] as Record<string, Object> | undefined;
+    if (failure && typeof failure === 'object' && failure['kind'] === 'usageLimitReached') {
+      found = true;
+      readLimitObj(failure['usageLimit'] as Record<string, Object> | undefined);
+    }
+    readLimitObj(rawBody['usageLimitContinue'] as Record<string, Object> | undefined);
+    readLimitObj(rawBody['usageLimit'] as Record<string, Object> | undefined);
+  }
+
+  if (!found) {
+    return undefined;
+  }
+  const info: ChatUsageLimitInfo = {
+    turnItemId: turnItemId || fallbackId
+  };
+  if (windowName) {
+    info.window = windowName;
+  }
+  if (resetsAt !== undefined) {
+    info.resetsAt = resetsAt;
+  }
+  if (continueAt !== undefined) {
+    info.continueAt = continueAt;
+  }
+  if (limitedAccount) {
+    info.limitedAccount = limitedAccount;
+  }
+  if (autoContinueState) {
+    info.autoContinueState = autoContinueState;
+  }
+  return info;
+}
+
 function projectMessage(
   message: Record<string, Object>,
   id: string,
@@ -1528,12 +1709,16 @@ function projectMessage(
       : (typeof message['taskTitle'] === 'string' ? t('application.chatTranscript.task') : ''));
 
   const effectiveRole = agentSender && role === 'user' ? 'assistant' : role;
+  const harnessSwitch = extractHarnessSwitchInfo(blocks, rawBody, timestampMs);
+  const usageLimit = extractUsageLimitInfo(blocks, rawBody, id);
   if (
     cleaned.text.length > 0 ||
     tools.length > 0 ||
     subagents.length > 0 ||
     backgroundTasks.length > 0 ||
     botItemNote !== undefined ||
+    harnessSwitch !== undefined ||
+    usageLimit !== undefined ||
     cleaned.quietOnly ||
     deliveryFailed ||
     (messageCategory === 'automation' && (autoDetails.name.length > 0 || autoDetails.instructions.length > 0 || autoDetails.eventText.length > 0 || autoDetails.error.length > 0))
@@ -1556,6 +1741,8 @@ function projectMessage(
         subagents: subagents.length > 0 ? subagents : undefined,
         backgroundTasks: backgroundTasks.length > 0 ? backgroundTasks : undefined,
         botItemNote: botItemNote,
+        harnessSwitch: harnessSwitch,
+        usageLimit: usageLimit,
         isQuietNothingToReport: cleaned.nothingToReport && tools.length === 0 ? true : undefined,
         messageCategory: messageCategory,
         categoryDetail: categoryDetail || undefined,
