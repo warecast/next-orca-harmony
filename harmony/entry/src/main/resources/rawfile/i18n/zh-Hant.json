@@ -195,6 +195,10 @@
     }
   },
   "bots": {
+    "agentSwitch": {
+      "action": "切換到 {{agent}}",
+      "title": "要將 {{name}} 切換到 {{agent}} 嗎？"
+    },
     "automations": {
       "paused": "已暫停"
     },

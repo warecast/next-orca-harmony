@@ -9,6 +9,8 @@ import {
   ChatMessageCategory,
   ChatProjectionCache,
   ChatRow,
+  ChatUsageLimitInfo,
+  formatSessionFileReference,
   projectChatPageFromEntries,
   readChat,
   sendChat,
@@ -26,21 +28,41 @@ import {
 import { HostConnectionService } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
 import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../application/workspace-create-service';
-import { t } from '../i18n/harmony-i18n';
+import { t, tDynamic } from '../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
   AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY,
+  AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY,
+  AGENT_SESSION_QUEUE_BATCH_METHOD,
+  AGENT_SESSION_SET_TARGET_SELECTION_METHOD,
+  AGENT_SESSION_STAGED_TARGET_SELECTION_V1_CAPABILITY,
+  AGENT_SESSION_SWITCH_PROVIDER_V2_CAPABILITY,
+  AGENT_SESSION_USAGE_LIMIT_PHONE_RESUME_V1_CAPABILITY,
   ApprovalCard,
   ApprovalChoice,
   approvalRequest,
+  buildQueueBatchSendRequest,
+  buildTargetSelection,
+  buildTargetSelectionSendRequest,
+  canSendQueueBatchLive,
+  ChatAgent,
+  evaluateQueueBatchEligibility,
   HarmonyVisualImageLabels,
   HarmonyVisualReadResult,
   HarmonyVisualReadyResult,
   HarmonyVisualRpcResponse,
   HarmonyVisualRpcSource,
+  messageOutcome,
+  ParsedUsageLimitContinue,
+  parseUsageLimitContinueStatus,
   peekCachedVisual,
+  QueueBatchEligibility,
   readHarmonyVisual,
+  setTargetSelectionRequest,
+  TargetSelectionPayload,
+  usageLimitContinueMethod,
+  usageLimitContinueRequest,
   BotChatEntry,
   chatAgents,
   conversationCommandRequest,
@@ -79,6 +101,16 @@ import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
 import { BotDetailStore } from './BotDetailStore';
 import { CatalogStore } from './CatalogStore';
+import {
+  HarnessSwitchAgentOption,
+  HarnessSwitchModelOption,
+  HarnessSwitchTarget,
+  HarnessSwitchUnavailableReason
+} from '../features/session/HarnessSwitchSheet';
+import {
+  QueuedMessageItem,
+  QueuedMessageState
+} from '../features/session/QueuedMessagesCard';
 import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
 import {
   getDemoShowcaseChatPage,
@@ -159,6 +191,31 @@ export class SessionStore {
   @Trace runningTurnId: string = '';
   @Trace stoppingTurn: boolean = false;
   @Trace terminalEpoch: number = 0;
+
+  @Trace stagedTargetSelection: HarnessSwitchTarget | null = null;
+  @Trace harnessSwitchBusy: boolean = false;
+  @Trace harnessAgents: HarnessSwitchAgentOption[] = [];
+  @Trace harnessInventoryFailed: boolean = false;
+
+  @Trace queuedMessages: QueuedMessageItem[] = [];
+  @Trace queueBatchRevision: string = '';
+  @Trace queueBatchBlock: string = '';
+  @Trace queuePaused: boolean = false;
+  @Trace queueSendsNext: boolean = true;
+  @Trace queueSendAllBusy: boolean = false;
+  @Trace queueBusyItemId: string = '';
+  @Trace queueBusyAction: string = '';
+  @Trace queueEditingItemId: string = '';
+  @Trace queueClearAllBusy: boolean = false;
+
+  @Trace activeUsageLimit: ChatUsageLimitInfo | null = null;
+  @Trace parsedUsageLimitContinue: ParsedUsageLimitContinue | null = null;
+  @Trace usageLimitPending: boolean = false;
+  @Trace usageLimitError: string = '';
+
+  private lastQueueProbeAt: number = 0;
+  private queueProbeInFlight: boolean = false;
+  private explicitUsageLimitStatus: boolean = false;
 
   private chatRevision: number = 0;
   private chatTimer: number = -1;
@@ -1823,6 +1880,8 @@ export class SessionStore {
           this.chatFence = page.fence;
           this.runningTurnId = snap.runningTurnId ?? '';
           this.chatHasOlder = snap.hasOlder;
+          this.syncUsageLimitFromRows(this.chat);
+          void this.refreshQueuedMessages(false);
           this.syncOpenSessionLiveViewState();
           this.bridge.notifyChatStream();
         },
@@ -1954,6 +2013,26 @@ export class SessionStore {
     this.chatFence = -1;
     this.runningTurnId = '';
     this.stoppingTurn = false;
+    this.stagedTargetSelection = null;
+    this.harnessSwitchBusy = false;
+    this.harnessInventoryFailed = false;
+    this.queuedMessages = [];
+    this.queueBatchRevision = '';
+    this.queueBatchBlock = '';
+    this.queuePaused = false;
+    this.queueSendsNext = true;
+    this.queueSendAllBusy = false;
+    this.queueBusyItemId = '';
+    this.queueBusyAction = '';
+    this.queueEditingItemId = '';
+    this.queueClearAllBusy = false;
+    this.activeUsageLimit = null;
+    this.parsedUsageLimitContinue = null;
+    this.usageLimitPending = false;
+    this.usageLimitError = '';
+    this.lastQueueProbeAt = 0;
+    this.queueProbeInFlight = false;
+    this.explicitUsageLimitStatus = false;
     this.chatMode = false;
     this.stopWorkerCards();
     this.chat = [];
@@ -2013,6 +2092,8 @@ export class SessionStore {
       }
       this.chatFence = page.fence;
       this.runningTurnId = page.runningTurnId ?? '';
+      this.syncUsageLimitFromRows(this.chat);
+      void this.refreshQueuedMessages(false);
       this.syncOpenSessionLiveViewState();
       this.bridge.notifyChatStream();
       clearTimeout(this.chatTimer);
@@ -2285,15 +2366,67 @@ export class SessionStore {
         uploadedAttachments.push(uploaded);
       }
 
-      const outcome: SendOutcome = await sendChat(
-        client,
-        session.providerId,
-        this.chatFence,
-        text,
-        uploadedAttachments
-      );
+      const stagedTarget = this.stagedTargetSelection;
+      let outcome: SendOutcome;
+      if (stagedTarget !== null && stagedTarget.agentId.length > 0) {
+        const targetOptions: Record<string, string> = {};
+        if (stagedTarget.modelId.length > 0) {
+          targetOptions['model'] = stagedTarget.modelId;
+        }
+        const payload = buildTargetSelection(
+          stagedTarget.agentId,
+          stagedTarget.modelId.length > 0 ? targetOptions : undefined
+        );
+        const imageRefs: MessageAttachmentRef[] = [];
+        const fileRefs: string[] = [];
+        for (let i = 0; i < uploadedAttachments.length; i++) {
+          const item = uploadedAttachments[i];
+          if (item.isImage) {
+            imageRefs.push({ path: item.path, previewUri: item.previewUri });
+          } else {
+            fileRefs.push(formatSessionFileReference(item.path));
+          }
+        }
+        const effectiveText = fileRefs.length > 0
+          ? (text.trim().length > 0 ? `${text.trimEnd()}\n${fileRefs.join(' ')}` : fileRefs.join(' '))
+          : text;
+        if (this.chatFence < 0 || (!effectiveText.trim() && imageRefs.length === 0)) {
+          outcome = 'rejected';
+        } else {
+          const sendParams = buildTargetSelectionSendRequest(
+            session.providerId,
+            this.chatFence,
+            effectiveText,
+            util.generateRandomUUID(),
+            payload,
+            imageRefs
+          );
+          try {
+            outcome = messageOutcome(await client.request('agentSession.send', sendParams as Object));
+          } catch {
+            outcome = 'unknown';
+          }
+        }
+      } else {
+        outcome = await sendChat(
+          client,
+          session.providerId,
+          this.chatFence,
+          text,
+          uploadedAttachments
+        );
+      }
       if (outcome === 'accepted') {
+        if (
+          stagedTarget !== null &&
+          this.stagedTargetSelection === stagedTarget &&
+          this.catalogStore.currentHost?.id === host.id &&
+          this.currentSession?.id === session.id
+        ) {
+          this.stagedTargetSelection = null;
+        }
         this.feedStore.beginUserLiveView(host, workspace, session);
+        void this.refreshQueuedMessages(true);
       }
       if (outcome !== 'accepted') {
         this.removePendingUserRow(session.providerId, pendingId);
@@ -2737,6 +2870,605 @@ export class SessionStore {
       unavailable: t('chat.nativeChatVisual.imageUnavailable')
     };
     return await readHarmonyVisual(source, file, labels, forceRefresh);
+  }
+
+  hostCapabilities(hostId?: string): string[] {
+    const resolvedHostId = hostId ?? this.catalogStore.currentHost?.id ?? '';
+    if (!resolvedHostId || !this.service) {
+      return [];
+    }
+    return this.service.capabilities.get(resolvedHostId) ?? [];
+  }
+
+  harnessSwitchUnavailableReason(hostId?: string): HarnessSwitchUnavailableReason {
+    const resolvedHostId = hostId ?? this.catalogStore.currentHost?.id ?? '';
+    if (!resolvedHostId || !this.service || this.chatReadOnlyOffline) {
+      return 'host-unreachable';
+    }
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(resolvedHostId)) {
+      return '';
+    }
+    if (!this.catalogStore.connectedIds.includes(resolvedHostId)) {
+      return 'host-unreachable';
+    }
+    const caps = this.hostCapabilities(resolvedHostId);
+    if (caps.includes(AGENT_SESSION_SWITCH_PROVIDER_V2_CAPABILITY)) {
+      return '';
+    }
+    if (caps.includes(AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY) || this.chatFence >= 0) {
+      return 'host-outdated';
+    }
+    return 'host-unsupported';
+  }
+
+  supportsStagedTargetSelection(hostId?: string): boolean {
+    return this.hostCapabilities(hostId).includes(AGENT_SESSION_STAGED_TARGET_SELECTION_V1_CAPABILITY);
+  }
+
+  private toHarnessModelOptions(items: SessionOptionItem[]): HarnessSwitchModelOption[] {
+    const result: HarnessSwitchModelOption[] = [];
+    for (let i = 0; i < items.length; i++) {
+      result.push({
+        id: items[i].id,
+        label: items[i].label,
+        isDefault: i === 0
+      });
+    }
+    return result;
+  }
+
+  async loadHarnessAgents(currentAgentId: string, currentAgentModels: SessionOptionItem[] = []): Promise<void> {
+    const host = this.catalogStore.currentHost;
+    const baseAgents: HarnessSwitchAgentOption[] = [];
+    for (let i = 0; i < chatAgents.length; i++) {
+      const entry: ChatAgent = chatAgents[i];
+      const option: HarnessSwitchAgentOption = {
+        agentId: entry.id,
+        label: entry.label
+      };
+      if (entry.id === currentAgentId && currentAgentModels.length > 0) {
+        option.models = this.toHarnessModelOptions(currentAgentModels);
+      }
+      baseAgents.push(option);
+    }
+    this.harnessAgents = baseAgents;
+    this.harnessInventoryFailed = false;
+    if (!host || !this.service || !this.catalogStore.connectedIds.includes(host.id)) {
+      return;
+    }
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(host.id)) {
+      return;
+    }
+    const client = this.sessionClient(host.id);
+    const workspaceId = this.catalogStore.selectedWorkspace ?? '';
+    const updated: HarnessSwitchAgentOption[] = [];
+    let anyFailed = false;
+    for (let i = 0; i < baseAgents.length; i++) {
+      const item = baseAgents[i];
+      if (item.models && item.models.length > 0) {
+        updated.push(item);
+        continue;
+      }
+      try {
+        const params: Record<string, Object> = { 'agent': item.agentId };
+        if (workspaceId) {
+          params['worktree'] = workspaceId.startsWith('id:') ? workspaceId : ('id:' + workspaceId);
+        }
+        const raw = readResult(await client.request('agentSession.modelCatalog', params, undefined, 8000));
+        const parsed = this.parseModelOptionsFromRaw(raw['models']);
+        updated.push({
+          agentId: item.agentId,
+          label: item.label,
+          models: parsed.length > 0 ? this.toHarnessModelOptions(parsed) : undefined
+        });
+      } catch {
+        anyFailed = true;
+        updated.push(item);
+      }
+    }
+    if (this.catalogStore.currentHost?.id === host.id) {
+      this.harnessAgents = updated;
+      this.harnessInventoryFailed = anyFailed && updated.every(
+        (entry: HarnessSwitchAgentOption) => !entry.models || entry.models.length === 0
+      );
+      this.bridge.notifyImmediate('chat');
+    }
+  }
+
+  async confirmHarnessSwitch(
+    target: HarnessSwitchTarget,
+    currentAgentId: string,
+    currentModelId: string
+  ): Promise<boolean> {
+    if (target.agentId === currentAgentId && target.modelId === currentModelId) {
+      return await this.clearStagedTargetSelection();
+    }
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (!host || !session || session.terminal || !session.providerId) {
+      return false;
+    }
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(host.id)) {
+      this.stagedTargetSelection = target;
+      this.kits?.haptics.impact('light');
+      this.bridge.notifyImmediate('chat');
+      return true;
+    }
+    const reason = this.harnessSwitchUnavailableReason(host.id);
+    if (reason.length > 0 || !this.service) {
+      return false;
+    }
+    const opts: Record<string, string> = {};
+    if (target.modelId.length > 0) {
+      opts['model'] = target.modelId;
+    }
+    const payload: TargetSelectionPayload | null = buildTargetSelection(
+      target.agentId,
+      target.modelId.length > 0 ? opts : undefined
+    );
+    if (!payload) {
+      return false;
+    }
+    if (this.supportsStagedTargetSelection(host.id) && this.chatFence >= 0) {
+      this.harnessSwitchBusy = true;
+      this.bridge.notifyImmediate('chat');
+      try {
+        const client = this.sessionClient(host.id);
+        const req = setTargetSelectionRequest(
+          session.providerId,
+          this.chatFence,
+          payload,
+          util.generateRandomUUID()
+        );
+        const resp = await client.request(AGENT_SESSION_SET_TARGET_SELECTION_METHOD, req as Object);
+        if (!resp.ok) {
+          this.bridge.setBanner(
+            resp.error?.message || tDynamic('session.harnessSwitch.loadFailed', undefined, "Couldn't load agents"),
+            true
+          );
+          return false;
+        }
+        this.stagedTargetSelection = target;
+        this.kits?.haptics.impact('light');
+        this.bridge.notifyImmediate('chat');
+        return true;
+      } catch (err) {
+        this.bridge.setBanner((err as Error).message || t('platform.state.updateOptionFailed'), true);
+        return false;
+      } finally {
+        this.harnessSwitchBusy = false;
+        this.bridge.notifyImmediate('chat');
+      }
+    }
+    this.stagedTargetSelection = target;
+    this.kits?.haptics.impact('light');
+    this.bridge.notifyImmediate('chat');
+    return true;
+  }
+
+  async clearStagedTargetSelection(): Promise<boolean> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (
+      host &&
+      session &&
+      !session.terminal &&
+      session.providerId &&
+      this.service &&
+      this.catalogStore.connectedIds.includes(host.id) &&
+      this.supportsStagedTargetSelection(host.id) &&
+      this.chatFence >= 0 &&
+      !(isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(host.id))
+    ) {
+      this.harnessSwitchBusy = true;
+      this.bridge.notifyImmediate('chat');
+      try {
+        const client = this.sessionClient(host.id);
+        const req = setTargetSelectionRequest(
+          session.providerId,
+          this.chatFence,
+          null,
+          util.generateRandomUUID()
+        );
+        const resp = await client.request(AGENT_SESSION_SET_TARGET_SELECTION_METHOD, req as Object);
+        if (!resp.ok) {
+          this.bridge.setBanner(resp.error?.message || t('platform.state.updateOptionFailed'), true);
+          return false;
+        }
+      } catch (err) {
+        this.bridge.setBanner((err as Error).message || t('platform.state.updateOptionFailed'), true);
+        return false;
+      } finally {
+        this.harnessSwitchBusy = false;
+      }
+    }
+    this.stagedTargetSelection = null;
+    this.bridge.notifyImmediate('chat');
+    return true;
+  }
+
+  private extractQueuedMessageText(body: Record<string, Object> | undefined): string {
+    if (!body || typeof body !== 'object') {
+      return '';
+    }
+    const content = body['content'];
+    if (typeof content === 'string') {
+      return content.trim();
+    }
+    if (Array.isArray(content)) {
+      const parts: string[] = [];
+      const arr = content as Object[];
+      for (let i = 0; i < arr.length; i++) {
+        const block = arr[i];
+        if (typeof block === 'string' && block.trim()) {
+          parts.push(block.trim());
+        } else if (block && typeof block === 'object') {
+          const rec = block as Record<string, Object>;
+          if (typeof rec['text'] === 'string' && (rec['text'] as string).trim()) {
+            parts.push((rec['text'] as string).trim());
+          }
+        }
+      }
+      if (parts.length > 0) {
+        return parts.join('\n');
+      }
+    }
+    if (typeof body['text'] === 'string') {
+      return (body['text'] as string).trim();
+    }
+    return '';
+  }
+
+  private countQueuedMessageAttachments(body: Record<string, Object> | undefined): number {
+    if (!body || typeof body !== 'object') {
+      return 0;
+    }
+    const content = body['content'];
+    if (!Array.isArray(content)) {
+      return 0;
+    }
+    let count = 0;
+    const arr = content as Object[];
+    for (let i = 0; i < arr.length; i++) {
+      const block = arr[i];
+      if (block && typeof block === 'object') {
+        const kind = (block as Record<string, Object>)['type'];
+        if (kind === 'image' || kind === 'attachment' || kind === 'file') {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  private parseQueuedMessagesFromPage(page: Record<string, Object> | undefined): void {
+    if (!page || typeof page !== 'object') {
+      return;
+    }
+    const rawList = page['queuedMessages'];
+    if (rawList === undefined) {
+      return;
+    }
+    const nextItems: QueuedMessageItem[] = [];
+    let nextRevision = '';
+    let nextBlock = '';
+    if (Array.isArray(rawList)) {
+      const arr = rawList as Object[];
+      for (let i = 0; i < arr.length; i++) {
+        const rawEntry = arr[i];
+        if (!rawEntry || typeof rawEntry !== 'object') {
+          continue;
+        }
+        const rec = rawEntry as Record<string, Object>;
+        const id = typeof rec['messageId'] === 'string' ? (rec['messageId'] as string).trim() : '';
+        if (!id) {
+          continue;
+        }
+        if (i === 0 && typeof rec['batchRevision'] === 'string') {
+          nextRevision = (rec['batchRevision'] as string).trim();
+        }
+        if (i === 0 && typeof rec['batchBlock'] === 'string') {
+          nextBlock = (rec['batchBlock'] as string).trim();
+        }
+        const body = rec['body'] as Record<string, Object> | undefined;
+        const isReturned = rec['state'] === 'returned';
+        const isPaused = rec['paused'] === true;
+        const itemState: QueuedMessageState = isReturned ? 'returned' : (isPaused ? 'paused' : 'queued');
+        const reason = typeof rec['returnedReason'] === 'string' ? (rec['returnedReason'] as string).trim() : '';
+        const item: QueuedMessageItem = {
+          id: id,
+          text: this.extractQueuedMessageText(body),
+          state: itemState,
+          attachmentCount: this.countQueuedMessageAttachments(body),
+          caption: reason.length > 0 ? reason : undefined,
+          needsAttention: isReturned || isPaused,
+          canEdit: false,
+          canRemove: false
+        };
+        nextItems.push(item);
+      }
+    }
+    const nextPaused = page['queuePause'] !== undefined && page['queuePause'] !== null;
+    const nextSendsNext = page['nextQueuedMessageId'] === undefined
+      ? true
+      : page['nextQueuedMessageId'] !== null;
+    this.queuedMessages = nextItems;
+    this.queueBatchRevision = nextRevision;
+    this.queueBatchBlock = nextBlock;
+    this.queuePaused = nextPaused;
+    this.queueSendsNext = nextSendsNext;
+    this.bridge.notifyImmediate('chat');
+  }
+
+  async refreshQueuedMessages(force: boolean = false): Promise<void> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (
+      !host ||
+      !session ||
+      session.terminal ||
+      !session.providerId ||
+      !this.service ||
+      this.chatReadOnlyOffline ||
+      !this.catalogStore.connectedIds.includes(host.id)
+    ) {
+      return;
+    }
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(host.id)) {
+      return;
+    }
+    const now = Date.now();
+    if (!force && (this.queueProbeInFlight || now - this.lastQueueProbeAt < 1500)) {
+      return;
+    }
+    const revision = this.chatRevision;
+    this.queueProbeInFlight = true;
+    this.lastQueueProbeAt = now;
+    try {
+      const params: Record<string, Object> = {
+        'sessionId': session.providerId,
+        'direction': 'tail',
+        'limit': 1
+      };
+      const hist = readResult(await this.sessionClient(host.id).request('agentSession.history', params));
+      if (revision !== this.chatRevision) {
+        return;
+      }
+      const page = hist['page'] as Record<string, Object> | undefined;
+      this.parseQueuedMessagesFromPage(page);
+    } catch {
+      // Best-effort tail probe for queued drafts; keep existing state.
+    } finally {
+      if (revision === this.chatRevision) {
+        this.queueProbeInFlight = false;
+      }
+    }
+  }
+
+  queueBatchEligibility(): QueueBatchEligibility {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const ids = this.queuedMessages.map((m: QueuedMessageItem) => m.id);
+    const working = this.runningTurnId.length > 0 || this.sending;
+    const unavailable = !hostId || !this.service || this.chatReadOnlyOffline ||
+      !this.catalogStore.connectedIds.includes(hostId) || this.chatFence < 0;
+    return evaluateQueueBatchEligibility(
+      this.hostCapabilities(hostId),
+      this.queueBatchRevision || undefined,
+      ids,
+      working,
+      this.runningTurnId || null,
+      this.queueSendsNext,
+      this.stoppingTurn,
+      this.approvals.length > 0 || this.questions.length > 0 || this.workerCards.length > 0,
+      this.queueEditingItemId.length > 0,
+      unavailable
+    );
+  }
+
+  canSendQueuedBatchLive(): boolean {
+    return canSendQueueBatchLive(
+      this.hostCapabilities(),
+      this.runningTurnId || null,
+      this.queueSendsNext
+    );
+  }
+
+  async sendAllQueuedMessages(): Promise<boolean> {
+    if (this.queueSendAllBusy || this.queuedMessages.length < 2) {
+      return false;
+    }
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (!host || !session || session.terminal || !session.providerId || !this.service || this.chatFence < 0) {
+      return false;
+    }
+    const eligibility = this.queueBatchEligibility();
+    if (!eligibility.eligible) {
+      if (eligibility.block.length > 0) {
+        this.bridge.setBanner(eligibility.block, true);
+      }
+      return false;
+    }
+    const ids = this.queuedMessages.map((m: QueuedMessageItem) => m.id);
+    const req = buildQueueBatchSendRequest(
+      session.providerId,
+      this.chatFence,
+      this.queueBatchRevision,
+      ids,
+      util.generateRandomUUID()
+    );
+    if (!req) {
+      return false;
+    }
+    this.queueSendAllBusy = true;
+    this.bridge.notifyImmediate('chat');
+    try {
+      const resp = await this.sessionClient(host.id).request(AGENT_SESSION_QUEUE_BATCH_METHOD, req as Object);
+      if (!resp.ok) {
+        this.bridge.setBanner(resp.error?.message || t('session.failure.writeFailed'), true);
+        void this.refreshQueuedMessages(true);
+        return false;
+      }
+      this.kits?.haptics.impact('medium');
+      void this.refreshQueuedMessages(true);
+      return true;
+    } catch (err) {
+      this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
+      void this.refreshQueuedMessages(true);
+      return false;
+    } finally {
+      this.queueSendAllBusy = false;
+      this.bridge.notifyImmediate('chat');
+    }
+  }
+
+  editQueuedMessage(_item: QueuedMessageItem): void {
+    this.bridge.setBanner(tDynamic('session.queuedMessages.edit', undefined, 'Edit message'), false);
+  }
+
+  removeQueuedMessage(_item: QueuedMessageItem): void {
+    this.bridge.setBanner(tDynamic('session.queuedMessages.remove', undefined, 'Remove message'), false);
+  }
+
+  resumeQueuedMessages(): void {
+    this.bridge.setBanner(tDynamic('session.queuedMessages.resume', undefined, 'Resume'), false);
+  }
+
+  clearAllQueuedMessages(): void {
+    this.bridge.setBanner(tDynamic('session.queuedMessages.deleteAll', undefined, 'Delete all'), false);
+  }
+
+  private syncUsageLimitFromRows(rows: ChatRow[]): void {
+    if (this.explicitUsageLimitStatus) {
+      return;
+    }
+    let found: ChatUsageLimitInfo | null = null;
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const info = rows[i].usageLimit;
+      if (info !== undefined) {
+        found = info;
+        break;
+      }
+    }
+    this.activeUsageLimit = found;
+    if (found && found.resetsAt !== undefined) {
+      const raw: Record<string, Object> = {
+        'turnItemId': found.turnItemId,
+        'resetsAt': found.resetsAt,
+        'state': found.autoContinueState || 'off'
+      };
+      if (found.continueAt !== undefined) {
+        raw['continueAt'] = found.continueAt;
+      }
+      if (found.limitedAccount !== undefined) {
+        raw['limitedAccount'] = found.limitedAccount;
+      }
+      this.parsedUsageLimitContinue = parseUsageLimitContinueStatus(raw, this.hostCapabilities());
+    } else {
+      this.parsedUsageLimitContinue = null;
+    }
+  }
+
+  applyUsageLimitStatusRaw(raw: object | null | undefined): void {
+    const parsed = parseUsageLimitContinueStatus(raw, this.hostCapabilities());
+    this.parsedUsageLimitContinue = parsed;
+    this.explicitUsageLimitStatus = parsed !== null;
+    if (parsed !== null) {
+      const info: ChatUsageLimitInfo = {
+        turnItemId: parsed.turnItemId,
+        resetsAt: parsed.resetsAt,
+        autoContinueState: parsed.state
+      };
+      if (parsed.continueAt !== undefined) {
+        info.continueAt = parsed.continueAt;
+      }
+      if (parsed.limitedAccount !== undefined) {
+        info.limitedAccount = parsed.limitedAccount;
+      }
+      this.activeUsageLimit = info;
+    }
+    this.bridge.notifyImmediate('chat');
+  }
+
+  canResumeUsageLimit(): boolean {
+    const caps = this.hostCapabilities();
+    if (!caps.includes(AGENT_SESSION_USAGE_LIMIT_PHONE_RESUME_V1_CAPABILITY)) {
+      return false;
+    }
+    return this.parsedUsageLimitContinue?.canResume === true;
+  }
+
+  async toggleUsageLimitAutoContinue(enable: boolean): Promise<boolean> {
+    if (this.usageLimitPending) {
+      return false;
+    }
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    const info = this.activeUsageLimit;
+    const parsed = this.parsedUsageLimitContinue;
+    const turnItemId = parsed?.turnItemId ?? info?.turnItemId ?? '';
+    const resetsAt = parsed?.resetsAt ?? info?.resetsAt ?? NaN;
+    if (!host || !session || session.terminal || !session.providerId || !this.service || !turnItemId || !Number.isFinite(resetsAt)) {
+      return false;
+    }
+    if (enable && !this.canResumeUsageLimit()) {
+      return false;
+    }
+    if (!enable && parsed !== null && !parsed.canCancel) {
+      return false;
+    }
+    const method = usageLimitContinueMethod(enable);
+    const rpcParams = usageLimitContinueRequest(session.providerId, turnItemId, resetsAt);
+    const wireParams: Record<string, Object> = {
+      'sessionId': rpcParams.sessionId,
+      'turnItemId': rpcParams.turnItemId,
+      'resetsAt': rpcParams.resetsAt
+    };
+    this.usageLimitPending = true;
+    this.usageLimitError = '';
+    this.bridge.notifyImmediate('chat');
+    try {
+      const resp = await this.sessionClient(host.id).request(method, wireParams as Object);
+      if (!resp.ok) {
+        this.usageLimitError = resp.error?.message || t('session.failure.writeFailed');
+        return false;
+      }
+      const nextState = enable ? 'scheduled' : 'cancelled';
+      const updatedRaw: Record<string, Object> = {
+        'turnItemId': turnItemId,
+        'resetsAt': resetsAt,
+        'state': nextState
+      };
+      if (parsed?.continueAt !== undefined) {
+        updatedRaw['continueAt'] = parsed.continueAt;
+      }
+      if (parsed?.limitedAccount !== undefined) {
+        updatedRaw['limitedAccount'] = parsed.limitedAccount;
+      }
+      this.parsedUsageLimitContinue = parseUsageLimitContinueStatus(updatedRaw, this.hostCapabilities(host.id));
+      if (this.activeUsageLimit) {
+        this.activeUsageLimit = {
+          turnItemId: this.activeUsageLimit.turnItemId,
+          window: this.activeUsageLimit.window,
+          resetsAt: this.activeUsageLimit.resetsAt,
+          continueAt: this.activeUsageLimit.continueAt,
+          limitedAccount: this.activeUsageLimit.limitedAccount,
+          autoContinueState: nextState
+        };
+      }
+      this.kits?.haptics.impact('light');
+      return true;
+    } catch (err) {
+      this.usageLimitError = (err as Error).message || t('session.failure.writeFailed');
+      return false;
+    } finally {
+      this.usageLimitPending = false;
+      this.bridge.notifyImmediate('chat');
+    }
+  }
+
+  async resumeUsageLimitContinue(): Promise<boolean> {
+    return await this.toggleUsageLimitAutoContinue(true);
   }
 
   dispose(): void {

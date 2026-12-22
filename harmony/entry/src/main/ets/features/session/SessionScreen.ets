@@ -37,11 +37,13 @@ import {
 } from '../../application/session-options-service';
 import { readWorkspaceFilePreview } from '../../application/workspace-tools-service';
 import { formatClock } from '../../i18n/harmony-date-format';
-import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {
   activeSessionTabOf,
   BotChatEntry,
   canForkChatToTerminal,
+  ChatAgent,
   chatAgents,
   ChatStreamingRowSummary,
   deriveChatStreamingPreview,
@@ -120,11 +122,15 @@ import {
 } from './chat-turn-collapse';
 import { ChatLiveActivitySheet, ChatLiveRail, ChatLiveRailPill } from './ChatLiveRail';
 import { ChatStepDetailSheet } from './ChatStepDetailSheet';
+import { HarnessSwitchSheet, HarnessSwitchTarget } from './HarnessSwitchSheet';
+import { QueuedMessageItem, QueuedMessagesCard } from './QueuedMessagesCard';
 import { SessionHeaderBar } from './SessionHeaderBar';
 import {
   InlineApprovalCardsView,
   InlinePairedServerAsksView,
-  InlineQuestionCardsView
+  InlineQuestionCardsView,
+  UsageLimitStatusCard,
+  UsageLimitWindowKind
 } from './SessionInteractiveCards';
 import { NewAgentChatSheetView, UnifiedPanelSheetView } from './SessionPanelSheets';
 
@@ -184,6 +190,21 @@ export struct SessionScreen {
   @Local private inspectedTool: ChatToolItem | null = null;
   @Local private inspectedStepSource: string = '';
   @Local private liveRailSheetOpen: boolean = false;
+  @Local private harnessSwitchSheetOpen: boolean = false;
+
+  @Computed
+  private get queueBatchBlockedText(): string {
+    const elig = this.store.sessionStore.queueBatchEligibility();
+    if (elig.eligible) {
+      return '';
+    }
+    return this.store.sessionStore.queueBatchBlock || elig.block;
+  }
+
+  @Computed
+  private get canSendQueueBatch(): boolean {
+    return this.store.sessionStore.queueBatchEligibility().eligible;
+  }
   @Local private historyScopePaths: string[] = [];
   @Local private attachments: PickedAttachment[] = [];
   @Local private resolvedThumbnails: Record<string, string> = {};
@@ -2675,6 +2696,121 @@ export struct SessionScreen {
     })
   }
 
+  private currentAgentDisplayLabel(): string {
+    const id = this.store.currentSession?.agent ?? '';
+    const found = chatAgents.find((a: ChatAgent) => a.id === id);
+    return found ? found.label : id;
+  }
+
+  private currentModelDisplayLabel(): string {
+    const modelId = this.sessionOptions?.currentModel ?? '';
+    if (!modelId) {
+      return '';
+    }
+    const models = this.sessionOptions?.models ?? [];
+    for (let i = 0; i < models.length; i++) {
+      if (models[i].id === modelId) {
+        return models[i].label;
+      }
+    }
+    return modelId;
+  }
+
+  private harnessPillAgentId(): string {
+    const staged = this.store.sessionStore.stagedTargetSelection;
+    if (staged !== null && staged.agentId.length > 0) {
+      return staged.agentId;
+    }
+    return this.store.currentSession?.agent ?? '';
+  }
+
+  private harnessPillLabel(): string {
+    const staged = this.store.sessionStore.stagedTargetSelection;
+    if (staged !== null && staged.agentId.length > 0) {
+      return staged.agentLabel || staged.agentId;
+    }
+    return this.currentAgentDisplayLabel() || tDynamic('session.harnessSwitch.title', undefined, 'Switch agent');
+  }
+
+  private openHarnessSwitchSheet(): void {
+    systemKits.haptics.impact('selection');
+    this.harnessSwitchSheetOpen = true;
+    const currentAgentId = this.store.currentSession?.agent ?? '';
+    void this.store.sessionStore.loadHarnessAgents(
+      currentAgentId,
+      this.sessionOptions?.models ?? []
+    );
+  }
+
+  private usageLimitWindowKind(raw?: string): UsageLimitWindowKind {
+    if (raw === 'session' || raw === 'weekly' || raw === 'weeklyModel' || raw === 'credits') {
+      return raw;
+    }
+    return '';
+  }
+
+  private usageLimitResetLabel(): string {
+    const resetsAt = this.store.sessionStore.parsedUsageLimitContinue?.resetsAt ??
+      this.store.sessionStore.activeUsageLimit?.resetsAt ?? 0;
+    if (resetsAt > 0 && Number.isFinite(resetsAt)) {
+      return formatClock(resetsAt);
+    }
+    return '';
+  }
+
+  private usageLimitResetPassed(): boolean {
+    const resetsAt = this.store.sessionStore.parsedUsageLimitContinue?.resetsAt ??
+      this.store.sessionStore.activeUsageLimit?.resetsAt ?? 0;
+    return resetsAt > 0 && Number.isFinite(resetsAt) && Date.now() >= resetsAt;
+  }
+
+  @Builder
+  private harnessSwitchSheetBuilder() {
+    HarnessSwitchSheet({
+      agents: this.store.sessionStore.harnessAgents,
+      currentAgentId: this.store.currentSession?.agent ?? '',
+      currentAgentLabel: this.currentAgentDisplayLabel(),
+      currentModelId: this.sessionOptions?.currentModel ?? '',
+      currentModelLabel: this.currentModelDisplayLabel(),
+      stagedTarget: this.store.sessionStore.stagedTargetSelection,
+      hostName: this.store.displayHostName(
+        this.store.currentHost?.id ?? '',
+        this.store.currentHost?.name ?? ''
+      ),
+      busy: this.store.sessionStore.harnessSwitchBusy,
+      unavailableReason: this.store.sessionStore.harnessSwitchUnavailableReason(),
+      inventoryFailed: this.store.sessionStore.harnessInventoryFailed,
+      breakpoint: this.currentBreakpoint(),
+      onConfirm: (target: HarnessSwitchTarget) => {
+        void this.store.sessionStore.confirmHarnessSwitch(
+          target,
+          this.store.currentSession?.agent ?? '',
+          this.sessionOptions?.currentModel ?? ''
+        ).then((ok: boolean) => {
+          if (ok) {
+            this.harnessSwitchSheetOpen = false;
+          }
+        });
+      },
+      onCancel: () => {
+        this.harnessSwitchSheetOpen = false;
+      },
+      onClearStaged: () => {
+        void this.store.sessionStore.clearStagedTargetSelection().then((ok: boolean) => {
+          if (ok) {
+            this.harnessSwitchSheetOpen = false;
+          }
+        });
+      },
+      onRetryInventory: () => {
+        void this.store.sessionStore.loadHarnessAgents(
+          this.store.currentSession?.agent ?? '',
+          this.sessionOptions?.models ?? []
+        );
+      }
+    })
+  }
+
   private resolveSessionWorktreeSelector(): string {
     const bot = this.resolvedActiveBot();
     let raw = this.store.selectedWorkspace || bot?.workspace || '';
@@ -3343,10 +3479,40 @@ export struct SessionScreen {
               (this.store.approvals.length > 0 ||
                 this.store.workerCards.length > 0 ||
                 this.activeQuestions.length > 0 ||
-                this.activePairedServerAsks().length > 0)
+                this.activePairedServerAsks().length > 0 ||
+                this.store.sessionStore.activeUsageLimit !== null)
             ) {
               Scroll() {
-                Column() {
+                Column({ space: OrcaSpacing.SM }) {
+                  if (this.store.sessionStore.activeUsageLimit !== null) {
+                    UsageLimitStatusCard({
+                      message: '',
+                      limitWindow: this.usageLimitWindowKind(this.store.sessionStore.activeUsageLimit?.window),
+                      resetTimeLabel: this.usageLimitResetLabel(),
+                      resetPassed: this.usageLimitResetPassed(),
+                      limitedAccount: this.store.sessionStore.parsedUsageLimitContinue?.limitedAccount ??
+                        this.store.sessionStore.activeUsageLimit?.limitedAccount ?? '',
+                      autoContinueEnabled: this.store.sessionStore.parsedUsageLimitContinue?.state === 'scheduled',
+                      canToggleAutoContinue: Boolean(
+                        this.store.sessionStore.parsedUsageLimitContinue?.canCancel === true ||
+                        this.store.sessionStore.canResumeUsageLimit()
+                      ),
+                      autoContinuePending: this.store.sessionStore.usageLimitPending,
+                      autoContinueError: this.store.sessionStore.usageLimitError,
+                      canResume: this.store.sessionStore.canResumeUsageLimit(),
+                      resuming: this.store.sessionStore.usageLimitPending,
+                      canSwitchAccount: false,
+                      breakpoint: this.currentBreakpoint(),
+                      onToggleAutoContinue: (enabled: boolean) => {
+                        void this.store.sessionStore.toggleUsageLimitAutoContinue(enabled);
+                      },
+                      onResume: () => {
+                        void this.store.sessionStore.resumeUsageLimitContinue();
+                      },
+                      onSwitchAccount: () => {}
+                    })
+                  }
+
                   if (this.store.approvals.length > 0 || this.store.workerCards.length > 0) {
                     InlineApprovalCardsView({
                       cards: this.store.approvals.concat(this.store.workerCards),
@@ -3392,7 +3558,102 @@ export struct SessionScreen {
             }
 
             Column() {
-              Column() {
+              Column({ space: OrcaSpacing.XS }) {
+                if (
+                  !this.store.sessionStore.chatReadOnlyOffline &&
+                  this.store.sessionStore.queuedMessages.length > 0
+                ) {
+                  QueuedMessagesCard({
+                    items: this.store.sessionStore.queuedMessages,
+                    paused: this.store.sessionStore.queuePaused,
+                    agentWorking: this.store.runningTurnId.length > 0 || this.store.sending,
+                    canSendAllLive: this.canSendQueueBatch,
+                    sendAllBusy: this.store.sessionStore.queueSendAllBusy,
+                    sendAllBlockedReason: this.queueBatchBlockedText,
+                    busyItemId: this.store.sessionStore.queueBusyItemId,
+                    busyAction: this.store.sessionStore.queueBusyAction,
+                    editingItemId: this.store.sessionStore.queueEditingItemId,
+                    showResume: this.store.sessionStore.queuePaused,
+                    clearAllBusy: this.store.sessionStore.queueClearAllBusy,
+                    onSendAll: () => {
+                      void this.store.sessionStore.sendAllQueuedMessages();
+                    },
+                    onEditItem: (item: QueuedMessageItem) => {
+                      this.store.sessionStore.editQueuedMessage(item);
+                    },
+                    onRemoveItem: (item: QueuedMessageItem) => {
+                      this.store.sessionStore.removeQueuedMessage(item);
+                    },
+                    onResumeQueue: () => {
+                      this.store.sessionStore.resumeQueuedMessages();
+                    },
+                    onClearAll: () => {
+                      this.store.sessionStore.clearAllQueuedMessages();
+                    }
+                  })
+                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                }
+
+                if (
+                  !this.store.sessionStore.chatReadOnlyOffline &&
+                  this.store.currentSession !== null &&
+                  !this.store.currentSession.terminal &&
+                  this.store.currentSession.providerId.length > 0
+                ) {
+                  Row({ space: OrcaSpacing.XS }) {
+                    Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
+                      Row({ space: OrcaSpacing.XS }) {
+                        if (this.harnessPillAgentId() && resolveAgentIcon(this.harnessPillAgentId()) !== undefined) {
+                          Image(resolveAgentIcon(this.harnessPillAgentId()) as Resource)
+                            .width(OrcaIconSize.SM)
+                            .height(OrcaIconSize.SM)
+                            .borderRadius(3)
+                        }
+                        Text(this.harnessPillLabel())
+                          .fontSize($r('app.float.orca_meta_size'))
+                          .fontWeight(FontWeight.Medium)
+                          .fontColor(
+                            this.store.sessionStore.stagedTargetSelection !== null
+                              ? $r('app.color.orca_blue')
+                              : $r('app.color.orca_foreground')
+                          )
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        if (this.store.sessionStore.stagedTargetSelection !== null) {
+                          Text('·')
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontColor($r('app.color.orca_blue'))
+                          Text(tDynamic('session.harnessSwitch.stagedForNextTurn', undefined, 'Staged for next turn'))
+                            .fontSize($r('app.float.orca_badge_size'))
+                            .fontColor($r('app.color.orca_blue'))
+                            .maxLines(1)
+                            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        }
+                        SymbolGlyph($r('sys.symbol.chevron_down'))
+                          .fontSize(OrcaIconSize.XS)
+                          .fontColor([$r('app.color.orca_muted')])
+                      }
+                      .alignItems(VerticalAlign.Center)
+                    }
+                    .height(28)
+                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                    .backgroundColor($r('app.color.orca_panel'))
+                    .border({
+                      width: 0.5,
+                      color: this.store.sessionStore.stagedTargetSelection !== null
+                        ? $r('app.color.orca_blue')
+                        : $r('app.color.orca_border')
+                    })
+                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                    .accessibilityText(tDynamic('session.harnessSwitch.title', undefined, 'Switch agent'))
+                    .onClick(() => this.openHarnessSwitchSheet())
+                    Blank()
+                  }
+                  .width('100%')
+                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                }
+
                 RichComposer({
                   value: this.store.draft,
                   attachments: this.attachments,
@@ -3587,6 +3848,12 @@ export struct SessionScreen {
           this.liveRailSheetOpen!!,
           this.liveActivitySheetBuilder(),
           orcaSheetOptions(this.currentBreakpoint(), SheetSize.FIT_CONTENT)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.harnessSwitchSheetOpen!!,
+          this.harnessSwitchSheetBuilder(),
+          orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
         )
     }
     .width('100%')

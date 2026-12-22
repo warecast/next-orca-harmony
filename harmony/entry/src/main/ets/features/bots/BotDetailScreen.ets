@@ -41,7 +41,7 @@ import {
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { BotDetailChatsTab } from './BotDetailChatsTab';
 import { BotDetailItemsTab } from './BotDetailItemsTab';
-import { BotDetailSettingsTab } from './BotDetailSettingsTab';
+import { BotAgentSwitchConfirmSheet, BotDetailSettingsTab } from './BotDetailSettingsTab';
 
 @ComponentV2
 struct BotDetailSegmentedTabs {
@@ -107,6 +107,10 @@ export struct BotDetailScreen {
   @Local private syncedSettingsKey: string = '';
   @Local private showExportSheet: boolean = false;
   @Local private exporting: boolean = false;
+  @Local private showAgentSwitchConfirm: boolean = false;
+  @Local private pendingSwitchAgent: string = '';
+  @Local private pendingSwitchModel: string = '';
+  private pendingProfilePatch: BotSettingsPatch | null = null;
 
   @Computed
   private get trackedBotSettings(): BotSettingsData | null {
@@ -456,23 +460,60 @@ export struct BotDetailScreen {
     return ok;
   }
 
-  private async saveProfileSettings(): Promise<void> {
+  private resolveAgentLabel(agentId: string): string {
+    const matched = chatAgents.find((a: ChatAgent) => a.id === agentId);
+    return matched ? matched.label : agentId;
+  }
+
+  private clearPendingAgentSwitch(): void {
+    this.pendingProfilePatch = null;
+    this.pendingSwitchAgent = '';
+    this.pendingSwitchModel = '';
+  }
+
+  private async commitProfileSettings(patch: BotSettingsPatch): Promise<void> {
     const hId = this.effectiveHostId();
     const bId = this.effectiveBotId();
+    systemKits.haptics.impact('medium');
+    const ok = await this.store.updateBotSettings(hId, bId, patch);
+    if (ok) {
+      showHarmonySnackBar(this.getUIContext(), t('bots.harmony.detailScreen.settingsSaved'), false);
+    } else if (this.store.bannerMessage) {
+      showHarmonySnackBar(this.getUIContext(), this.store.bannerMessage, true);
+    }
+  }
+
+  private confirmAgentSwitch(): void {
+    if (this.store.botActionBusy) {
+      return;
+    }
+    const patch = this.pendingProfilePatch;
+    this.showAgentSwitchConfirm = false;
+    this.clearPendingAgentSwitch();
+    if (!patch) {
+      return;
+    }
+    void this.commitProfileSettings(patch);
+  }
+
+  private async saveProfileSettings(): Promise<void> {
+    if (this.store.botActionBusy) {
+      return;
+    }
     const trimmedName = this.editName.trim();
     if (!trimmedName) {
       showHarmonySnackBar(this.getUIContext(), t('bots.harmony.detailScreen.nameEmpty'), true);
       return;
     }
-    systemKits.haptics.impact('medium');
-    const prevAgent = this.store.botDetailSettings?.agent ?? '';
+    const prevAgent = (this.store.botDetailSettings?.agent ?? '').trim();
+    const nextAgent = this.editAgent.trim();
     const prevModel = this.store.botDetailSettings?.model ?? '';
     const trimmedModel = this.editModel.trim();
     const patch: BotSettingsPatch = {
       name: trimmedName,
       agent: this.editAgent
     };
-    if (this.editAgent !== prevAgent && prevAgent.length > 0 && trimmedModel.length === 0) {
+    if (nextAgent !== prevAgent && prevAgent.length > 0 && trimmedModel.length === 0) {
       patch.clearLaunch = true;
     } else if (trimmedModel !== prevModel) {
       if (trimmedModel.length > 0) {
@@ -481,12 +522,15 @@ export struct BotDetailScreen {
         patch.clearLaunch = true;
       }
     }
-    const ok = await this.store.updateBotSettings(hId, bId, patch);
-    if (ok) {
-      showHarmonySnackBar(this.getUIContext(), t('bots.harmony.detailScreen.settingsSaved'), false);
-    } else if (this.store.bannerMessage) {
-      showHarmonySnackBar(this.getUIContext(), this.store.bannerMessage, true);
+    if (prevAgent.length > 0 && nextAgent.length > 0 && prevAgent.toLowerCase() !== nextAgent.toLowerCase()) {
+      systemKits.haptics.impact('selection');
+      this.pendingProfilePatch = patch;
+      this.pendingSwitchAgent = nextAgent;
+      this.pendingSwitchModel = trimmedModel;
+      this.showAgentSwitchConfirm = true;
+      return;
     }
+    await this.commitProfileSettings(patch);
   }
 
   private async updateNotifications(
@@ -649,6 +693,24 @@ export struct BotDetailScreen {
       })
     }
     .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  private agentSwitchConfirmSheetBuilder() {
+    BotAgentSwitchConfirmSheet({
+      botName: this.resolvedBotName(),
+      targetAgentId: this.pendingSwitchAgent,
+      targetAgentLabel: this.resolveAgentLabel(this.pendingSwitchAgent),
+      targetModel: this.pendingSwitchModel,
+      actionBusy: this.store.botActionBusy,
+      onCancel: () => {
+        this.showAgentSwitchConfirm = false;
+        this.clearPendingAgentSwitch();
+      },
+      onConfirm: () => {
+        this.confirmAgentSwitch();
+      }
+    })
   }
 
   @Builder
@@ -890,6 +952,13 @@ export struct BotDetailScreen {
       this.showExportSheet!!,
       this.exportSheetBuilder(),
       orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+    )
+    .bindSheet(
+      this.showAgentSwitchConfirm!!,
+      this.agentSwitchConfirmSheetBuilder(),
+      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
+        this.clearPendingAgentSwitch();
+      })
     )
   }
 }
