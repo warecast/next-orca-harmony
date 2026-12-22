@@ -178,13 +178,23 @@ export struct FeedTabView {
         continue;
       }
       seen.add(dedupeKey);
+      const botParts: string[] = [];
+      if (row.place) {
+        botParts.push(row.place);
+      }
+      if (row.botAgent) {
+        botParts.push(row.botAgent);
+      }
+      if (row.detail && row.detail !== row.place) {
+        botParts.push(row.detail);
+      }
       const item: FeedSearchEntry = {
         kind: 'bot',
         id: entryId,
         hostId: row.hostId ?? '',
         hostName: this.store.displayHostName(row.hostId ?? '', row.desktopName ?? ''),
         title: row.title,
-        subtitle: row.place || row.detail || '',
+        subtitle: botParts.join(' · '),
         active: row.state === 'working' || row.state === 'running' || (row.needsYou ?? 0) > 0,
         offline: row.offline === true
       };
@@ -199,13 +209,23 @@ export struct FeedTabView {
         continue;
       }
       seen.add(dedupeKey);
+      const agentParts: string[] = [];
+      if (row.place) {
+        agentParts.push(row.place);
+      }
+      if (row.workspace && row.workspace !== row.place) {
+        agentParts.push(row.workspace);
+      }
+      if (row.detail) {
+        agentParts.push(row.detail);
+      }
       const item: FeedSearchEntry = {
         kind: 'agent',
         id: entryId,
         hostId: row.hostId ?? '',
         hostName: this.store.displayHostName(row.hostId ?? '', row.desktopName ?? ''),
         title: row.title,
-        subtitle: row.place || row.workspace || row.detail || '',
+        subtitle: agentParts.join(' · '),
         active: row.state === 'working' || row.state === 'running' || (row.needsYou ?? 0) > 0,
         offline: row.offline === true
       };
