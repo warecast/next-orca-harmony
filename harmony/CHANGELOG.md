@@ -5,6 +5,18 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.34] - 2026-12-22
+
+### 中文更新说明
+
+- 在“设置 → 关于”页面新增展示工信部 APP 备案号（``）。
+- 移除未使用的后台长时任务权限 `ohos.permission.KEEP_BACKGROUND_RUNNING` 及 `dataTransfer` 后台模式声明，仅保留 6 项常规运行权限，并同步更新隐私政策与合规模板日期。
+
+### English Release Notes
+
+- Displayed the approved MIIT APP filing number (``) under Settings → About.
+- Removed the unused `ohos.permission.KEEP_BACKGROUND_RUNNING` permission and `dataTransfer` background mode declaration so only the 6 required standard permissions remain, and synced the privacy policy effective date.
+
 ## [0.1.33] - 2026-12-22
 
 ### 中文更新说明
