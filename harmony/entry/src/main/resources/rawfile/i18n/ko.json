@@ -195,6 +195,10 @@
     }
   },
   "bots": {
+    "agentSwitch": {
+      "action": "{{agent}}(으)로 전환",
+      "title": "{{name}}을(를) {{agent}}(으)로 전환할까요?"
+    },
     "automations": {
       "paused": "일시중지됨"
     },

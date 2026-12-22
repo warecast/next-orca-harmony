@@ -195,6 +195,10 @@
     }
   },
   "bots": {
+    "agentSwitch": {
+      "action": "Zu {{agent}} wechseln",
+      "title": "{{name}} zu {{agent}} wechseln?"
+    },
     "automations": {
       "paused": "Pausiert"
     },

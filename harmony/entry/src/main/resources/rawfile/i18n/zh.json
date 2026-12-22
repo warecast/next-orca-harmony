@@ -332,6 +332,16 @@
     }
   },
   "bots": {
+    "agentSwitch": {
+      "action": "切换为 {{agent}}",
+      "changesHeading": "将会改变",
+      "homeChatContinuesOn": "主对话会在原处继续使用 {{agent}}",
+      "keptItems": "主对话记录、记忆、技能和工具",
+      "newChatsUse": "新对话和自动化任务将使用 {{agent}}",
+      "otherChatsKeep": "其他对话继续使用各自的 Agent",
+      "staysSameHeading": "保持不变",
+      "title": "将 {{name}} 切换为 {{agent}}？"
+    },
     "automations": {
       "enabled": "已启用",
       "paused": "已暂停"
@@ -1831,6 +1841,28 @@
       "waitForStart": "请等待 Agent 完成启动",
       "writeFailed": "Orca 无法将此消息交给 Agent，因此消息未发送"
     },
+    "harnessSwitch": {
+      "agentSection": "代理",
+      "clearStaged": "清除暂存",
+      "confirm": "确认",
+      "currentAgent": "当前",
+      "defaultMarker": "默认",
+      "dividerSummary": "已从 {{from}} 切换到 {{to}}",
+      "hostOutdated": "切换智能体需要 {{host}} 更新到更高版本",
+      "hostUnreachable": "无法连接到 {{host}}",
+      "hostUnsupported": "{{host}} 暂不支持切换智能体",
+      "loadFailed": "无法加载代理",
+      "modelSection": "模型",
+      "nextTurnCaption": "更改将在下一条消息发送时生效。",
+      "noModelsMatch": "没有匹配“{{query}}”的模型",
+      "retry": "重试",
+      "searchModels": "搜索模型",
+      "serverUnsupported": "此服务器暂不支持切换智能体",
+      "stagedForNextTurn": "已暂存（下条消息生效）",
+      "thisServer": "此服务器",
+      "title": "切换代理",
+      "viaCli": "通过 CLI"
+    },
     "intents": {
       "openedAgentsTab": "已打开 Agent 页面",
       "openedTask": "已打开优先 Agent 任务",
@@ -1856,6 +1888,21 @@
       "share": "分享",
       "shareCode": "分享代码",
       "shareMessage": "分享消息"
+    },
+    "queuedMessages": {
+      "collapse": "收起排队消息",
+      "countOne": "{{count}} 条排队消息",
+      "countOther": "{{count}} 条排队消息",
+      "deleteAll": "全部删除",
+      "edit": "编辑消息",
+      "expand": "展开排队消息",
+      "needsAttentionSuffix": "{{summary}}，有消息需要处理",
+      "pausedState": "已暂停",
+      "queuedState": "已排队",
+      "remove": "移除消息",
+      "resume": "继续",
+      "sendAll": "全部发送",
+      "you": "你"
     },
     "quickCommandLaunch": {
       "defaultLabel": "快捷命令",
@@ -2028,6 +2075,20 @@
     },
     "terminalViewportResubscribe": {
       "fitFailed": "无法调整终端大小以适应此屏幕"
+    },
+    "usageLimit": {
+      "autoContinue": "自动继续",
+      "autoContinueAt": "将于 {{time}} 自动继续",
+      "metaLimitedAccount": "{{account}} · {{time}}",
+      "metaReset": "已重置",
+      "metaResets": "将于 {{time}} 重置",
+      "resume": "继续",
+      "switchAccount": "切换账号",
+      "title": "用量限制",
+      "titleCredits": "额外用量限制",
+      "titleSession": "会话用量限制",
+      "titleWeekly": "每周用量限制",
+      "titleWeeklyModel": "模型每周用量限制"
     },
     "useNativeChatStop": {
       "stopNotSent": "停止指令未发送",

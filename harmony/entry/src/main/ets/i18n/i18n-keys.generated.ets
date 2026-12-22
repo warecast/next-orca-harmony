@@ -248,6 +248,14 @@ export type HarmonyI18nKey =
   | "auto.lib.rateLimits.errors.wslClaudeConfigUnavailable"
   | "auto.lib.rateLimits.errors.wslCodexHomeUnavailable"
   | "auto.lib.rateLimits.errors.wslKimiHomeUnavailable"
+  | "bots.agentSwitch.action"
+  | "bots.agentSwitch.changesHeading"
+  | "bots.agentSwitch.homeChatContinuesOn"
+  | "bots.agentSwitch.keptItems"
+  | "bots.agentSwitch.newChatsUse"
+  | "bots.agentSwitch.otherChatsKeep"
+  | "bots.agentSwitch.staysSameHeading"
+  | "bots.agentSwitch.title"
   | "bots.automations.enabled"
   | "bots.automations.paused"
   | "bots.chat.home"
@@ -1550,6 +1558,26 @@ export type HarmonyI18nKey =
   | "session.failure.waitForBackgroundTasks"
   | "session.failure.waitForStart"
   | "session.failure.writeFailed"
+  | "session.harnessSwitch.agentSection"
+  | "session.harnessSwitch.clearStaged"
+  | "session.harnessSwitch.confirm"
+  | "session.harnessSwitch.currentAgent"
+  | "session.harnessSwitch.defaultMarker"
+  | "session.harnessSwitch.dividerSummary"
+  | "session.harnessSwitch.hostOutdated"
+  | "session.harnessSwitch.hostUnreachable"
+  | "session.harnessSwitch.hostUnsupported"
+  | "session.harnessSwitch.loadFailed"
+  | "session.harnessSwitch.modelSection"
+  | "session.harnessSwitch.nextTurnCaption"
+  | "session.harnessSwitch.noModelsMatch"
+  | "session.harnessSwitch.retry"
+  | "session.harnessSwitch.searchModels"
+  | "session.harnessSwitch.serverUnsupported"
+  | "session.harnessSwitch.stagedForNextTurn"
+  | "session.harnessSwitch.thisServer"
+  | "session.harnessSwitch.title"
+  | "session.harnessSwitch.viaCli"
   | "session.intents.openedAgentsTab"
   | "session.intents.openedTask"
   | "session.intents.statusSummary"
@@ -1570,6 +1598,19 @@ export type HarmonyI18nKey =
   | "session.markdown.share"
   | "session.markdown.shareCode"
   | "session.markdown.shareMessage"
+  | "session.queuedMessages.collapse"
+  | "session.queuedMessages.countOne"
+  | "session.queuedMessages.countOther"
+  | "session.queuedMessages.deleteAll"
+  | "session.queuedMessages.edit"
+  | "session.queuedMessages.expand"
+  | "session.queuedMessages.needsAttentionSuffix"
+  | "session.queuedMessages.pausedState"
+  | "session.queuedMessages.queuedState"
+  | "session.queuedMessages.remove"
+  | "session.queuedMessages.resume"
+  | "session.queuedMessages.sendAll"
+  | "session.queuedMessages.you"
   | "session.quickCommandLaunch.defaultLabel"
   | "session.quickCommandLaunch.inserted"
   | "session.screen.agentHistory"
@@ -1728,6 +1769,18 @@ export type HarmonyI18nKey =
   | "session.terminalTabAgent.newBrowser"
   | "session.terminalTabAgent.terminal"
   | "session.terminalViewportResubscribe.fitFailed"
+  | "session.usageLimit.autoContinue"
+  | "session.usageLimit.autoContinueAt"
+  | "session.usageLimit.metaLimitedAccount"
+  | "session.usageLimit.metaReset"
+  | "session.usageLimit.metaResets"
+  | "session.usageLimit.resume"
+  | "session.usageLimit.switchAccount"
+  | "session.usageLimit.title"
+  | "session.usageLimit.titleCredits"
+  | "session.usageLimit.titleSession"
+  | "session.usageLimit.titleWeekly"
+  | "session.usageLimit.titleWeeklyModel"
   | "session.useNativeChatStop.stopNotSent"
   | "session.useNativeChatStop.stopUnconfirmed"
   | "session.writeNotice.agentRefused"
@@ -2667,6 +2720,14 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "auto.lib.rateLimits.errors.wslClaudeConfigUnavailable": "WSL Claude config unavailable for {{distro}}",
   "auto.lib.rateLimits.errors.wslCodexHomeUnavailable": "WSL Codex home unavailable for {{distro}}",
   "auto.lib.rateLimits.errors.wslKimiHomeUnavailable": "WSL Kimi home unavailable for {{distro}}",
+  "bots.agentSwitch.action": "Switch to {{agent}}",
+  "bots.agentSwitch.changesHeading": "Changes",
+  "bots.agentSwitch.homeChatContinuesOn": "Home Chat continues in place on {{agent}}",
+  "bots.agentSwitch.keptItems": "Home Chat history, memory, skills and tools",
+  "bots.agentSwitch.newChatsUse": "New chats and automations use {{agent}}",
+  "bots.agentSwitch.otherChatsKeep": "Other chats keep their agent",
+  "bots.agentSwitch.staysSameHeading": "Stays the same",
+  "bots.agentSwitch.title": "Switch {{name}} to {{agent}}?",
   "bots.automations.enabled": "Enabled",
   "bots.automations.paused": "Paused",
   "bots.chat.home": "Home Chat",
@@ -3969,6 +4030,26 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.failure.waitForBackgroundTasks": "Wait for the background tasks to finish.",
   "session.failure.waitForStart": "Wait for the agent to finish starting.",
   "session.failure.writeFailed": "Orca couldn't hand this message to the agent, so it was not sent.",
+  "session.harnessSwitch.agentSection": "Agent",
+  "session.harnessSwitch.clearStaged": "Clear staged",
+  "session.harnessSwitch.confirm": "Confirm",
+  "session.harnessSwitch.currentAgent": "Current",
+  "session.harnessSwitch.defaultMarker": "Default",
+  "session.harnessSwitch.dividerSummary": "Switched from {{from}} to {{to}}",
+  "session.harnessSwitch.hostOutdated": "Switching needs a newer version on {{host}}",
+  "session.harnessSwitch.hostUnreachable": "Can't reach {{host}}",
+  "session.harnessSwitch.hostUnsupported": "{{host}} can't switch agents yet",
+  "session.harnessSwitch.loadFailed": "Couldn't load agents",
+  "session.harnessSwitch.modelSection": "Model",
+  "session.harnessSwitch.nextTurnCaption": "Changes take effect on your next message.",
+  "session.harnessSwitch.noModelsMatch": "No models match “{{query}}”",
+  "session.harnessSwitch.retry": "Retry",
+  "session.harnessSwitch.searchModels": "Search models",
+  "session.harnessSwitch.serverUnsupported": "This server can't switch agents yet",
+  "session.harnessSwitch.stagedForNextTurn": "Staged for next turn",
+  "session.harnessSwitch.thisServer": "this server",
+  "session.harnessSwitch.title": "Switch agent",
+  "session.harnessSwitch.viaCli": "via CLI",
   "session.intents.openedAgentsTab": "Opened Agents tab",
   "session.intents.openedTask": "Opened priority Agent task",
   "session.intents.statusSummary": "{{approvals}} pending approvals · {{agents}} running Agents · {{devices}} online devices",
@@ -3989,6 +4070,19 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.markdown.share": "Share",
   "session.markdown.shareCode": "Share code",
   "session.markdown.shareMessage": "Share message",
+  "session.queuedMessages.collapse": "Collapse queued messages",
+  "session.queuedMessages.countOne": "{{count}} queued message",
+  "session.queuedMessages.countOther": "{{count}} queued messages",
+  "session.queuedMessages.deleteAll": "Delete all",
+  "session.queuedMessages.edit": "Edit message",
+  "session.queuedMessages.expand": "Expand queued messages",
+  "session.queuedMessages.needsAttentionSuffix": "{{summary}}, a message needs attention",
+  "session.queuedMessages.pausedState": "Paused",
+  "session.queuedMessages.queuedState": "Queued",
+  "session.queuedMessages.remove": "Remove message",
+  "session.queuedMessages.resume": "Resume",
+  "session.queuedMessages.sendAll": "Send all",
+  "session.queuedMessages.you": "You",
   "session.quickCommandLaunch.defaultLabel": "Quick command",
   "session.quickCommandLaunch.inserted": "{{label}} inserted",
   "session.screen.agentHistory": "Agent history",
@@ -4147,6 +4241,18 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.terminalTabAgent.newBrowser": "New Browser",
   "session.terminalTabAgent.terminal": "Terminal",
   "session.terminalViewportResubscribe.fitFailed": "Couldn't fit the terminal to this screen",
+  "session.usageLimit.autoContinue": "Auto-continue",
+  "session.usageLimit.autoContinueAt": "Auto-continue at {{time}}",
+  "session.usageLimit.metaLimitedAccount": "{{account}} · {{time}}",
+  "session.usageLimit.metaReset": "Reset",
+  "session.usageLimit.metaResets": "Resets {{time}}",
+  "session.usageLimit.resume": "Continue",
+  "session.usageLimit.switchAccount": "Switch account",
+  "session.usageLimit.title": "Usage limit",
+  "session.usageLimit.titleCredits": "Extra usage limit",
+  "session.usageLimit.titleSession": "Session limit",
+  "session.usageLimit.titleWeekly": "Weekly limit",
+  "session.usageLimit.titleWeeklyModel": "Weekly model limit",
   "session.useNativeChatStop.stopNotSent": "Stop not sent",
   "session.useNativeChatStop.stopUnconfirmed": "Stop unconfirmed — check chat before retrying",
   "session.writeNotice.agentRefused": "The agent turned this down.",

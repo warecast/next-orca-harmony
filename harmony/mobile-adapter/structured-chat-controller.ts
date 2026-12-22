@@ -32,6 +32,8 @@ import type { AgentSessionRefusalReference } from '../../src/shared/agent-sessio
 import { subscribeTranscriptAfterHold } from '../../mobile/src/session/native-chat/agent-session/mobile-structured-transcript-subscription'
 import { promptCards, type ApprovalCard, type QuestionCard } from './session-controls'
 
+export * from './session-transition-requests'
+
 const STRUCTURED_COALESCE_MS = 48
 
 function isPermanentReadRefusal(refusal: AgentSessionRefusalReference | undefined): boolean {

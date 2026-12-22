@@ -342,6 +342,16 @@
     }
   },
   "bots": {
+    "agentSwitch": {
+      "action": "Switch to {{agent}}",
+      "changesHeading": "Changes",
+      "homeChatContinuesOn": "Home Chat continues in place on {{agent}}",
+      "keptItems": "Home Chat history, memory, skills and tools",
+      "newChatsUse": "New chats and automations use {{agent}}",
+      "otherChatsKeep": "Other chats keep their agent",
+      "staysSameHeading": "Stays the same",
+      "title": "Switch {{name}} to {{agent}}?"
+    },
     "automations": {
       "enabled": "Enabled",
       "paused": "Paused"
@@ -1860,6 +1870,28 @@
       "waitForStart": "Wait for the agent to finish starting.",
       "writeFailed": "Orca couldn't hand this message to the agent, so it was not sent."
     },
+    "harnessSwitch": {
+      "agentSection": "Agent",
+      "clearStaged": "Clear staged",
+      "confirm": "Confirm",
+      "currentAgent": "Current",
+      "defaultMarker": "Default",
+      "dividerSummary": "Switched from {{from}} to {{to}}",
+      "hostOutdated": "Switching needs a newer version on {{host}}",
+      "hostUnreachable": "Can't reach {{host}}",
+      "hostUnsupported": "{{host}} can't switch agents yet",
+      "loadFailed": "Couldn't load agents",
+      "modelSection": "Model",
+      "nextTurnCaption": "Changes take effect on your next message.",
+      "noModelsMatch": "No models match “{{query}}”",
+      "retry": "Retry",
+      "searchModels": "Search models",
+      "serverUnsupported": "This server can't switch agents yet",
+      "stagedForNextTurn": "Staged for next turn",
+      "thisServer": "this server",
+      "title": "Switch agent",
+      "viaCli": "via CLI"
+    },
     "intents": {
       "openedAgentsTab": "Opened Agents tab",
       "openedTask": "Opened priority Agent task",
@@ -1885,6 +1917,21 @@
       "share": "Share",
       "shareCode": "Share code",
       "shareMessage": "Share message"
+    },
+    "queuedMessages": {
+      "collapse": "Collapse queued messages",
+      "countOne": "{{count}} queued message",
+      "countOther": "{{count}} queued messages",
+      "deleteAll": "Delete all",
+      "edit": "Edit message",
+      "expand": "Expand queued messages",
+      "needsAttentionSuffix": "{{summary}}, a message needs attention",
+      "pausedState": "Paused",
+      "queuedState": "Queued",
+      "remove": "Remove message",
+      "resume": "Resume",
+      "sendAll": "Send all",
+      "you": "You"
     },
     "quickCommandLaunch": {
       "defaultLabel": "Quick command",
@@ -2057,6 +2104,20 @@
     },
     "terminalViewportResubscribe": {
       "fitFailed": "Couldn't fit the terminal to this screen"
+    },
+    "usageLimit": {
+      "autoContinue": "Auto-continue",
+      "autoContinueAt": "Auto-continue at {{time}}",
+      "metaLimitedAccount": "{{account}} · {{time}}",
+      "metaReset": "Reset",
+      "metaResets": "Resets {{time}}",
+      "resume": "Continue",
+      "switchAccount": "Switch account",
+      "title": "Usage limit",
+      "titleCredits": "Extra usage limit",
+      "titleSession": "Session limit",
+      "titleWeekly": "Weekly limit",
+      "titleWeeklyModel": "Weekly model limit"
     },
     "useNativeChatStop": {
       "stopNotSent": "Stop not sent",

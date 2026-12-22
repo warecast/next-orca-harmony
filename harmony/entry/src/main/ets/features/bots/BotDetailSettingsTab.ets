@@ -1,6 +1,7 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { BotNotificationsPatchBase } from '../../application/bot-management-service';
-import { t } from '../../i18n/harmony-i18n';
+import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { ChatAgent } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -12,14 +13,257 @@ import {
   OrcaSecondaryButton,
   OrcaTextField
 } from '../../ui/OrcaPrimitives';
+import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import {
   horizontalInset,
+  OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
   orcaScrollBarState,
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+
+const AGENT_SLOT: string = '\uFFFC';
+
+function splitAgentSlotTemplate(template: string): string[] {
+  const index = template.indexOf(AGENT_SLOT);
+  if (index < 0) {
+    return [template, ''];
+  }
+  return [template.slice(0, index), template.slice(index + AGENT_SLOT.length)];
+}
+
+@ComponentV2
+export struct BotAgentSwitchConfirmSheet {
+  @Param botName: string = '';
+  @Param targetAgentId: string = '';
+  @Param targetAgentLabel: string = '';
+  @Param targetModel: string = '';
+  @Param actionBusy: boolean = false;
+  @Event onCancel: () => void = () => {};
+  @Event onConfirm: () => void = () => {};
+
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+
+  private displayAgentLabel(): string {
+    const label = this.targetAgentLabel.trim();
+    if (label.length > 0) {
+      return label;
+    }
+    return this.targetAgentId;
+  }
+
+  private displayAgentWithModel(): string {
+    const label = this.displayAgentLabel();
+    const model = this.targetModel.trim();
+    if (model.length > 0 && model.toLowerCase() !== label.toLowerCase()) {
+      return `${label} · ${model}`;
+    }
+    return label;
+  }
+
+  private targetAgentIcon(): Resource | undefined {
+    if (!this.targetAgentId) {
+      return undefined;
+    }
+    return resolveAgentIcon(this.targetAgentId);
+  }
+
+  private titleText(): string {
+    const params: I18nParams = {};
+    params['name'] = this.botName;
+    params['agent'] = this.displayAgentLabel();
+    return tDynamic('bots.agentSwitch.title', params, 'Switch {{name}} to {{agent}}?');
+  }
+
+  private actionText(): string {
+    const params: I18nParams = {};
+    params['agent'] = this.displayAgentLabel();
+    return tDynamic('bots.agentSwitch.action', params, 'Switch to {{agent}}');
+  }
+
+  private newChatsUseText(): string {
+    const params: I18nParams = {};
+    params['agent'] = this.displayAgentLabel();
+    return tDynamic(
+      'bots.agentSwitch.newChatsUse',
+      params,
+      'New chats and automations use {{agent}}'
+    );
+  }
+
+  private homeChatTemplate(): string {
+    const params: I18nParams = {};
+    params['agent'] = AGENT_SLOT;
+    return tDynamic(
+      'bots.agentSwitch.homeChatContinuesOn',
+      params,
+      'Home Chat continues in place on {{agent}}'
+    );
+  }
+
+  private homeChatBefore(): string {
+    const parts = splitAgentSlotTemplate(this.homeChatTemplate());
+    return parts[0].trim();
+  }
+
+  private homeChatAfter(): string {
+    const parts = splitAgentSlotTemplate(this.homeChatTemplate());
+    return parts[1].trim();
+  }
+
+  @Builder
+  private sectionHeading(label: string) {
+    Text(label)
+      .width('100%')
+      .fontSize($r('app.float.orca_sectionheader_size'))
+      .lineHeight($r('app.float.orca_sectionheader_line'))
+      .fontWeight(FontWeight.Medium)
+      .fontColor($r('app.color.orca_muted'))
+  }
+
+  @Builder
+  private bulletRow(text: string) {
+    Row({ space: OrcaSpacing.SM }) {
+      Row()
+        .width(5)
+        .height(5)
+        .borderRadius(OrcaRadius.PILL)
+        .backgroundColor($r('app.color.orca_muted'))
+        .margin({ top: 7 })
+      Text(text)
+        .layoutWeight(1)
+        .fontSize($r('app.float.orca_rowsubtitle_size'))
+        .lineHeight($r('app.float.orca_rowsubtitle_line'))
+        .fontColor($r('app.color.orca_foreground'))
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Top)
+  }
+
+  @Builder
+  private homeChatContinuesBullet() {
+    Row({ space: OrcaSpacing.SM }) {
+      Row()
+        .width(5)
+        .height(5)
+        .borderRadius(OrcaRadius.PILL)
+        .backgroundColor($r('app.color.orca_muted'))
+        .margin({ top: 7 })
+      Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+        if (this.homeChatBefore().length > 0) {
+          Text(this.homeChatBefore())
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontColor($r('app.color.orca_foreground'))
+        }
+        Row({ space: OrcaSpacing.XS }) {
+          if (this.targetAgentIcon() !== undefined) {
+            Image(this.targetAgentIcon() as Resource)
+              .width(OrcaIconSize.SM)
+              .height(OrcaIconSize.SM)
+              .borderRadius(OrcaRadius.MARK)
+          }
+          Text(this.displayAgentWithModel())
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+        }
+        .alignItems(VerticalAlign.Center)
+        .margin({
+          left: this.homeChatBefore().length > 0 ? OrcaSpacing.XS : 0,
+          right: this.homeChatAfter().length > 0 ? OrcaSpacing.XS : 0
+        })
+        if (this.homeChatAfter().length > 0) {
+          Text(this.homeChatAfter())
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontColor($r('app.color.orca_foreground'))
+        }
+      }
+      .layoutWeight(1)
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Top)
+  }
+
+  build() {
+    Column() {
+      OrcaSheetHeader({
+        title: this.titleText()
+      })
+
+      Column({ space: OrcaSpacing.LG }) {
+        OrcaGroupedCard({
+          cardRadius: OrcaRadius.CARD,
+          cardColor: $r('app.color.orca_sheet_group'),
+          cardPadding: OrcaSpacing.LG
+        }) {
+          Column({ space: OrcaSpacing.MD }) {
+            Column({ space: OrcaSpacing.XS }) {
+              this.sectionHeading(tDynamic('bots.agentSwitch.changesHeading', undefined, 'Changes'))
+              this.homeChatContinuesBullet()
+              this.bulletRow(this.newChatsUseText())
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+
+            Divider()
+              .color($r('app.color.orca_separator'))
+              .strokeWidth(0.5)
+
+            Column({ space: OrcaSpacing.XS }) {
+              this.sectionHeading(tDynamic('bots.agentSwitch.staysSameHeading', undefined, 'Stays the same'))
+              this.bulletRow(tDynamic(
+                'bots.agentSwitch.keptItems',
+                undefined,
+                'Home Chat history, memory, skills and tools'
+              ))
+              this.bulletRow(tDynamic(
+                'bots.agentSwitch.otherChatsKeep',
+                undefined,
+                'Other chats keep their agent'
+              ))
+            }
+            .width('100%')
+            .alignItems(HorizontalAlign.Start)
+          }
+          .width('100%')
+        }
+
+        Column({ space: OrcaSpacing.SM }) {
+          OrcaPrimaryButton({
+            label: this.actionText(),
+            isEnabled: !this.actionBusy,
+            loading: this.actionBusy,
+            onTap: () => {
+              this.onConfirm();
+            }
+          })
+
+          OrcaSecondaryButton({
+            label: t('common.cancel'),
+            isEnabled: !this.actionBusy,
+            onTap: () => {
+              this.onCancel();
+            }
+          })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LG,
+        right: OrcaSpacing.LG,
+        top: OrcaSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+      })
+    }
+    .width('100%')
+  }
+}
 
 @ComponentV2
 export struct BotDetailSettingsTab {
