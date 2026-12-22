@@ -9,11 +9,15 @@
 
 ### 中文更新说明
 
+- 新增会话代理切换弹窗（`HarnessSwitchSheet`）、排队消息卡片（`QueuedMessagesCard`）与会话过渡状态支持，并同步更新 Bot 详情设置页（#43）。
+- 修复群聊设置、主机页与任务页多个 `.bindSheet` 叠加导致的弹窗被覆盖问题，修正步骤详情/实时动态/快速开始弹窗顶部对齐，并补齐动态页跨主机搜索对 Bot 引擎（`botAgent`）的匹配（#42）。
 - 在“设置 → 关于”页面新增展示工信部 APP 备案号（``）。
 - 移除未使用的后台长时任务权限 `ohos.permission.KEEP_BACKGROUND_RUNNING` 及 `dataTransfer` 后台模式声明，仅保留 6 项常规运行权限，并同步更新隐私政策与合规模板日期。
 
 ### English Release Notes
 
+- Added session harness switching (`HarnessSwitchSheet`), `QueuedMessagesCard`, and session transition request support, and updated the Bot detail settings tab (#43).
+- Fixed stacked `.bindSheet()` modifiers shadowing each other in `BotGroupRoomScreen`, `HostScreen`, and `TasksScreen`, top-aligned short medium sheets (`ChatStepDetailSheet`, `ChatLiveActivitySheet`, `FeedStartSheet`), and matched `botAgent` in Feed cross-host search (#42).
 - Displayed the approved MIIT APP filing number (``) under Settings → About.
 - Removed the unused `ohos.permission.KEEP_BACKGROUND_RUNNING` permission and `dataTransfer` background mode declaration so only the 6 required standard permissions remain, and synced the privacy policy effective date.
 
