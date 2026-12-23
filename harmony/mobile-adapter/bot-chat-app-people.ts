@@ -160,11 +160,15 @@ export function parseBotMembers(rawMembers: unknown): RawBotMemberRecord[] {
   return out
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
 export function chatAppConnectorsFromBot(rawBot: unknown): ChatAppConnectorSummary[] {
-  if (!rawBot || typeof rawBot !== 'object') {
+  if (!isRecord(rawBot)) {
     return []
   }
-  const bot = rawBot as Record<string, unknown>
+  const bot = rawBot
   const allMembers = parseBotMembers(bot.members)
   const result: ChatAppConnectorSummary[] = []
 
@@ -175,12 +179,7 @@ export function chatAppConnectorsFromBot(rawBot: unknown): ChatAppConnectorSumma
         continue
       }
       const server = parsed.data
-      const ownerId =
-        item &&
-        typeof item === 'object' &&
-        typeof (item as Record<string, unknown>).ownerUserId === 'string'
-          ? ((item as Record<string, unknown>).ownerUserId as string)
-          : ''
+      const ownerId = isRecord(item) && typeof item.ownerUserId === 'string' ? item.ownerUserId : ''
       const listed = allMembers
         .filter((m) => botMemberSource(m) === 'discord' && m.workspaceId === server.guildId)
         .map((m) => mapMemberEntry(m, 'discord', server.guildId))
