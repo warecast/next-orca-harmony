@@ -1,6 +1,12 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
+import {
+  formatShortCommitId,
+  isFullGitObjectId,
+  isSafeGitRef,
+  normalizeGitBaseRef
+} from '../features/source-control/source-control-model';
 import { t } from '../i18n/harmony-i18n';
 import { isMarkdownFilePath } from '../mobile/orca-mobile';
 import { readResult, RpcRefusal, RpcResponse } from '../protocol/reply-readers';
@@ -109,6 +115,62 @@ export interface GitStatusSnapshot {
   behind: number;
   changes: GitChangeEntry[];
   readError?: string;
+  hasUpstream?: boolean;
+  upstreamName?: string;
+  didHitLimit?: boolean;
+}
+
+export interface GitHistoryCommitItem {
+  id: string;
+  shortId: string;
+  parentIds: string[];
+  subject: string;
+  message: string;
+  author: string;
+  timestamp: number | null;
+  files: number;
+  insertions: number;
+  deletions: number;
+  pushed: boolean | null;
+}
+
+export interface GitHistoryPage {
+  items: GitHistoryCommitItem[];
+  hasMore: boolean;
+  canPage: boolean;
+  nextSkip: number;
+  baseRefName: string;
+}
+
+export interface GitComparedFileEntry {
+  path: string;
+  status: string;
+  oldPath: string;
+  added: number;
+  removed: number;
+}
+
+export interface GitCommitCompareSnapshot {
+  commitOid: string;
+  parentOid: string;
+  status: string;
+  changedFiles: number;
+  entries: GitComparedFileEntry[];
+  errorMessage: string;
+}
+
+export interface GitBranchCompareSnapshot {
+  baseRef: string;
+  compareRef: string;
+  baseOid: string;
+  headOid: string;
+  mergeBase: string;
+  status: string;
+  changedFiles: number;
+  commitsAhead: number;
+  commitsBehind: number;
+  entries: GitComparedFileEntry[];
+  errorMessage: string;
 }
 
 export interface McpServerItem {
@@ -919,28 +981,27 @@ export async function loadGitStatus(
     ? (res['branch'] as string)
     : (typeof res['head'] === 'string' ? (res['head'] as string) : '');
   const readError = typeof res['readError'] === 'string' ? (res['readError'] as string).trim() : '';
+  const hasUpstream = upstream && typeof upstream['hasUpstream'] === 'boolean'
+    ? (upstream['hasUpstream'] as boolean)
+    : undefined;
+  const upstreamName = upstream && typeof upstream['upstreamName'] === 'string'
+    ? (upstream['upstreamName'] as string).trim()
+    : '';
+  const didHitLimit = res['didHitLimit'] === true;
 
   return {
     branch: normalizeBranchName(rawBranch),
     ahead: ahead,
     behind: behind,
     changes: parsed,
-    readError: readError || undefined
+    readError: readError || undefined,
+    hasUpstream: hasUpstream,
+    upstreamName: upstreamName || undefined,
+    didHitLimit: didHitLimit
   };
 }
 
-export async function loadGitDiff(
-  client: DirectTransport,
-  worktreeId: string,
-  filePath: string,
-  staged: boolean
-): Promise<string> {
-  const params: Record<string, Object> = {
-    'worktree': formatWorktreeSelector(worktreeId),
-    'filePath': filePath,
-    'staged': staged
-  };
-  const rawRes = readResult(await client.request('git.diff', params));
+function parseGitDiffReply(filePath: string, rawRes: Record<string, Object>): string {
   const rawKind = typeof rawRes['kind'] === 'string' ? (rawRes['kind'] as string) : '';
   // Upstream hosts wrap symlink target diffs inside kind:'binary' so older remote clients stay read-only.
   const symlinkDiffVal = rawRes['symlinkDiff'];
@@ -973,6 +1034,56 @@ export async function loadGitDiff(
   return '';
 }
 
+function parseComparedFileEntries(rawEntries: Object | undefined): GitComparedFileEntry[] {
+  if (!Array.isArray(rawEntries)) {
+    return [];
+  }
+  const result: GitComparedFileEntry[] = [];
+  for (let i = 0; i < rawEntries.length; i++) {
+    const item = rawEntries[i] as Object;
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const rec = item as Record<string, Object>;
+    const path = typeof rec['path'] === 'string' ? (rec['path'] as string).trim() : '';
+    if (!path) {
+      continue;
+    }
+    const rawStatus = typeof rec['status'] === 'string' ? (rec['status'] as string) : 'modified';
+    const oldPath = typeof rec['oldPath'] === 'string' ? (rec['oldPath'] as string) : '';
+    const added = typeof rec['added'] === 'number' && Number.isFinite(rec['added'] as number)
+      ? (rec['added'] as number)
+      : 0;
+    const removed = typeof rec['removed'] === 'number' && Number.isFinite(rec['removed'] as number)
+      ? (rec['removed'] as number)
+      : 0;
+    result.push({
+      path: path,
+      status: normalizeGitStatusCode(rawStatus, ''),
+      oldPath: oldPath,
+      added: added,
+      removed: removed
+    });
+  }
+  result.sort((a: GitComparedFileEntry, b: GitComparedFileEntry) => a.path.localeCompare(b.path));
+  return result;
+}
+
+export async function loadGitDiff(
+  client: DirectTransport,
+  worktreeId: string,
+  filePath: string,
+  staged: boolean
+): Promise<string> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'filePath': filePath,
+    'staged': staged
+  };
+  const rawRes = readResult(await client.request('git.diff', params));
+  return parseGitDiffReply(filePath, rawRes);
+}
+
 export async function setGitFileStaged(
   client: DirectTransport,
   worktreeId: string,
@@ -985,6 +1096,411 @@ export async function setGitFileStaged(
     'filePath': filePath
   };
   readResult(await client.request(method, params));
+}
+
+export async function bulkStageGitFiles(
+  client: DirectTransport,
+  worktreeId: string,
+  filePaths: string[],
+  scopeAll: boolean = false
+): Promise<void> {
+  const selector = formatWorktreeSelector(worktreeId);
+  if (scopeAll) {
+    // Send no paths when status is capped so older hosts fail the receipt check instead of staging a partial list.
+    const params: Record<string, Object> = {
+      'worktree': selector,
+      'filePaths': [],
+      'scope': 'all'
+    };
+    const res = readResult(await client.request('git.bulkStage', params));
+    if (res['stagedScope'] !== 'all') {
+      throw new Error('Host does not support scoped stage-all');
+    }
+    return;
+  }
+  if (filePaths.length === 0) {
+    return;
+  }
+  const params: Record<string, Object> = {
+    'worktree': selector,
+    'filePaths': filePaths
+  };
+  try {
+    readResult(await client.request('git.bulkStage', params));
+  } catch (err) {
+    const errorObj = err instanceof Error ? err : new Error(String(err));
+    if (!isMethodUnavailable(errorObj)) {
+      throw errorObj;
+    }
+    for (let i = 0; i < filePaths.length; i++) {
+      await setGitFileStaged(client, worktreeId, filePaths[i], true);
+    }
+  }
+}
+
+export async function bulkUnstageGitFiles(
+  client: DirectTransport,
+  worktreeId: string,
+  filePaths: string[]
+): Promise<void> {
+  if (filePaths.length === 0) {
+    return;
+  }
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'filePaths': filePaths
+  };
+  try {
+    readResult(await client.request('git.bulkUnstage', params));
+  } catch (err) {
+    const errorObj = err instanceof Error ? err : new Error(String(err));
+    if (!isMethodUnavailable(errorObj)) {
+      throw errorObj;
+    }
+    for (let i = 0; i < filePaths.length; i++) {
+      await setGitFileStaged(client, worktreeId, filePaths[i], false);
+    }
+  }
+}
+
+export async function fetchGitRemote(
+  client: DirectTransport,
+  worktreeId: string
+): Promise<void> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId)
+  };
+  readResult(await client.request('git.fetch', params));
+}
+
+export async function pullGitBranch(
+  client: DirectTransport,
+  worktreeId: string
+): Promise<void> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId)
+  };
+  readResult(await client.request('git.pull', params));
+}
+
+export async function fastForwardGitBranch(
+  client: DirectTransport,
+  worktreeId: string
+): Promise<void> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId)
+  };
+  readResult(await client.request('git.fastForward', params));
+}
+
+export async function pushGitBranch(
+  client: DirectTransport,
+  worktreeId: string,
+  publish: boolean = false
+): Promise<void> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId)
+  };
+  if (publish) {
+    params['publish'] = true;
+  }
+  readResult(await client.request('git.push', params));
+}
+
+export async function loadGitHistory(
+  client: DirectTransport,
+  worktreeId: string,
+  limit: number = 50,
+  skip: number = 0,
+  baseRef?: string
+): Promise<GitHistoryPage> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'limit': Math.max(1, Math.min(200, Math.floor(limit)))
+  };
+  if (skip > 0) {
+    params['skip'] = Math.floor(skip);
+  }
+  const cleanBase = normalizeGitBaseRef(baseRef ?? '');
+  if (cleanBase && isSafeGitRef(cleanBase)) {
+    params['baseRef'] = cleanBase;
+    params['branchOnly'] = true;
+  }
+  const res = readResult(await client.request('git.history', params));
+  const items: GitHistoryCommitItem[] = [];
+  const rawItems = res['items'];
+  if (Array.isArray(rawItems)) {
+    for (let i = 0; i < rawItems.length; i++) {
+      const rawItem = rawItems[i] as Object;
+      if (!rawItem || typeof rawItem !== 'object') {
+        continue;
+      }
+      const rec = rawItem as Record<string, Object>;
+      const id = typeof rec['id'] === 'string' ? (rec['id'] as string).trim() : '';
+      if (!id) {
+        continue;
+      }
+      const parentIds: string[] = [];
+      const rawParents = rec['parentIds'];
+      if (Array.isArray(rawParents)) {
+        for (let p = 0; p < rawParents.length; p++) {
+          const parentVal = rawParents[p] as Object;
+          if (typeof parentVal === 'string' && parentVal.trim().length > 0) {
+            parentIds.push((parentVal as string).trim());
+          }
+        }
+      }
+      const displayId = typeof rec['displayId'] === 'string' ? (rec['displayId'] as string) : undefined;
+      const subject = typeof rec['subject'] === 'string' ? (rec['subject'] as string).trim() : '';
+      const message = typeof rec['message'] === 'string' ? (rec['message'] as string).trim() : subject;
+      const author = typeof rec['author'] === 'string' ? (rec['author'] as string).trim() : '';
+      const timestamp = typeof rec['timestamp'] === 'number' && Number.isFinite(rec['timestamp'] as number)
+        ? (rec['timestamp'] as number)
+        : null;
+      let files = 0;
+      let insertions = 0;
+      let deletions = 0;
+      const statsVal = rec['statistics'];
+      if (statsVal && typeof statsVal === 'object' && !Array.isArray(statsVal)) {
+        const statsRec = statsVal as Record<string, Object>;
+        if (typeof statsRec['files'] === 'number' && Number.isFinite(statsRec['files'] as number)) {
+          files = statsRec['files'] as number;
+        }
+        if (typeof statsRec['insertions'] === 'number' && Number.isFinite(statsRec['insertions'] as number)) {
+          insertions = statsRec['insertions'] as number;
+        }
+        if (typeof statsRec['deletions'] === 'number' && Number.isFinite(statsRec['deletions'] as number)) {
+          deletions = statsRec['deletions'] as number;
+        }
+      }
+      const pushed = typeof rec['pushed'] === 'boolean' ? (rec['pushed'] as boolean) : null;
+      items.push({
+        id: id,
+        shortId: formatShortCommitId(id, displayId),
+        parentIds: parentIds,
+        subject: subject,
+        message: message,
+        author: author,
+        timestamp: timestamp,
+        files: files,
+        insertions: insertions,
+        deletions: deletions,
+        pushed: pushed
+      });
+    }
+  }
+  const hasSkipEcho = typeof res['skip'] === 'number' && Number.isFinite(res['skip'] as number);
+  const echoedSkip = hasSkipEcho ? (res['skip'] as number) : 0;
+  let baseRefName = '';
+  const branchVal = res['branch'];
+  if (branchVal && typeof branchVal === 'object' && !Array.isArray(branchVal)) {
+    const branchRec = branchVal as Record<string, Object>;
+    const refVal = branchRec['baseRef'];
+    if (refVal && typeof refVal === 'object' && !Array.isArray(refVal)) {
+      const refRec = refVal as Record<string, Object>;
+      if (typeof refRec['name'] === 'string') {
+        baseRefName = normalizeGitBaseRef(refRec['name'] as string);
+      }
+    }
+  }
+  if (!baseRefName) {
+    const topBaseVal = res['baseRef'];
+    if (topBaseVal && typeof topBaseVal === 'object' && !Array.isArray(topBaseVal)) {
+      const topBaseRec = topBaseVal as Record<string, Object>;
+      if (typeof topBaseRec['name'] === 'string') {
+        baseRefName = normalizeGitBaseRef(topBaseRec['name'] as string);
+      }
+    }
+  }
+  return {
+    items: items,
+    hasMore: hasSkipEcho && res['hasMore'] === true,
+    canPage: hasSkipEcho,
+    nextSkip: echoedSkip + items.length,
+    baseRefName: baseRefName
+  };
+}
+
+export async function loadGitCommitCompare(
+  client: DirectTransport,
+  worktreeId: string,
+  commitId: string
+): Promise<GitCommitCompareSnapshot> {
+  if (!isFullGitObjectId(commitId)) {
+    throw new Error('Expected a full git commit id');
+  }
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'commitId': commitId.trim()
+  };
+  const res = readResult(await client.request('git.commitCompare', params));
+  const summaryVal = res['summary'];
+  const summaryRec = summaryVal && typeof summaryVal === 'object' && !Array.isArray(summaryVal)
+    ? (summaryVal as Record<string, Object>)
+    : null;
+  const parentOid = summaryRec && typeof summaryRec['parentOid'] === 'string'
+    ? (summaryRec['parentOid'] as string)
+    : '';
+  const status = summaryRec && typeof summaryRec['status'] === 'string'
+    ? (summaryRec['status'] as string)
+    : 'ready';
+  const errorMessage = summaryRec && typeof summaryRec['errorMessage'] === 'string'
+    ? (summaryRec['errorMessage'] as string)
+    : '';
+  const entries = parseComparedFileEntries(res['entries']);
+  const changedFiles = summaryRec && typeof summaryRec['changedFiles'] === 'number'
+    ? (summaryRec['changedFiles'] as number)
+    : entries.length;
+  return {
+    commitOid: commitId.trim(),
+    parentOid: parentOid,
+    status: status,
+    changedFiles: changedFiles,
+    entries: entries,
+    errorMessage: errorMessage
+  };
+}
+
+export async function loadGitCommitDiff(
+  client: DirectTransport,
+  worktreeId: string,
+  commitOid: string,
+  parentOid: string,
+  filePath: string,
+  oldPath?: string
+): Promise<string> {
+  if (!isFullGitObjectId(commitOid)) {
+    throw new Error('Expected a full git commit id');
+  }
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'commitOid': commitOid.trim(),
+    'filePath': filePath
+  };
+  if (parentOid && isFullGitObjectId(parentOid)) {
+    params['parentOid'] = parentOid.trim();
+  }
+  if (oldPath && oldPath.trim().length > 0) {
+    params['oldPath'] = oldPath.trim();
+  }
+  const rawRes = readResult(await client.request('git.commitDiff', params));
+  return parseGitDiffReply(filePath, rawRes);
+}
+
+export async function loadGitLocalBranches(
+  client: DirectTransport,
+  worktreeId: string
+): Promise<string[]> {
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId)
+  };
+  try {
+    const res = readResult(await client.request('git.localBranches', params));
+    const rawBranches = res['branches'];
+    if (!Array.isArray(rawBranches)) {
+      return [];
+    }
+    const branches: string[] = [];
+    for (let i = 0; i < rawBranches.length; i++) {
+      const val = rawBranches[i] as Object;
+      if (typeof val === 'string' && val.trim().length > 0) {
+        branches.push((val as string).trim());
+      }
+    }
+    return branches;
+  } catch {
+    return [];
+  }
+}
+
+export async function loadGitBranchCompare(
+  client: DirectTransport,
+  worktreeId: string,
+  baseRef: string
+): Promise<GitBranchCompareSnapshot> {
+  const cleanBase = normalizeGitBaseRef(baseRef);
+  if (!isSafeGitRef(cleanBase)) {
+    throw new Error('Invalid base branch reference');
+  }
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'baseRef': cleanBase,
+    'admissionTier': 'interactive'
+  };
+  const res = readResult(await client.request('git.branchCompare', params));
+  const summaryVal = res['summary'];
+  const summaryRec = summaryVal && typeof summaryVal === 'object' && !Array.isArray(summaryVal)
+    ? (summaryVal as Record<string, Object>)
+    : null;
+  const entries = parseComparedFileEntries(res['entries']);
+  return {
+    baseRef: summaryRec && typeof summaryRec['baseRef'] === 'string'
+      ? (summaryRec['baseRef'] as string)
+      : cleanBase,
+    compareRef: summaryRec && typeof summaryRec['compareRef'] === 'string'
+      ? (summaryRec['compareRef'] as string)
+      : '',
+    baseOid: summaryRec && typeof summaryRec['baseOid'] === 'string'
+      ? (summaryRec['baseOid'] as string)
+      : '',
+    headOid: summaryRec && typeof summaryRec['headOid'] === 'string'
+      ? (summaryRec['headOid'] as string)
+      : '',
+    mergeBase: summaryRec && typeof summaryRec['mergeBase'] === 'string'
+      ? (summaryRec['mergeBase'] as string)
+      : '',
+    status: summaryRec && typeof summaryRec['status'] === 'string'
+      ? (summaryRec['status'] as string)
+      : 'error',
+    changedFiles: summaryRec && typeof summaryRec['changedFiles'] === 'number'
+      ? (summaryRec['changedFiles'] as number)
+      : entries.length,
+    commitsAhead: summaryRec && typeof summaryRec['commitsAhead'] === 'number'
+      ? (summaryRec['commitsAhead'] as number)
+      : 0,
+    commitsBehind: summaryRec && typeof summaryRec['commitsBehind'] === 'number'
+      ? (summaryRec['commitsBehind'] as number)
+      : 0,
+    entries: entries,
+    errorMessage: summaryRec && typeof summaryRec['errorMessage'] === 'string'
+      ? (summaryRec['errorMessage'] as string)
+      : ''
+  };
+}
+
+export async function loadGitBranchDiff(
+  client: DirectTransport,
+  worktreeId: string,
+  mergeBase: string,
+  headOid: string,
+  filePath: string,
+  oldPath?: string,
+  baseRef?: string,
+  baseOid?: string
+): Promise<string> {
+  if (!isFullGitObjectId(mergeBase) || !isFullGitObjectId(headOid)) {
+    throw new Error('Expected full git object ids for branch diff');
+  }
+  const compare: Record<string, Object> = {
+    'mergeBase': mergeBase.trim(),
+    'headOid': headOid.trim()
+  };
+  if (baseRef && baseRef.trim().length > 0) {
+    compare['baseRef'] = baseRef.trim();
+  }
+  if (baseOid && isFullGitObjectId(baseOid)) {
+    compare['baseOid'] = baseOid.trim();
+  }
+  const params: Record<string, Object> = {
+    'worktree': formatWorktreeSelector(worktreeId),
+    'compare': compare,
+    'filePath': filePath
+  };
+  if (oldPath && oldPath.trim().length > 0) {
+    params['oldPath'] = oldPath.trim();
+  }
+  const rawRes = readResult(await client.request('git.branchDiff', params));
+  return parseGitDiffReply(filePath, rawRes);
 }
 
 export async function commitGitChanges(
