@@ -106,12 +106,27 @@ export type TaskRepoIdentity = {
   executionHostId?: string
   isGit?: boolean
 }
+export type RecordedHostedSnapshotAction = 'keep' | 'invalidate' | 'reset'
 export type TaskRepoSelectionDiff = {
   catalogChanged: boolean
   reposChanged: boolean
   droppedRepos: boolean
   widenedFromSelection: boolean
 }
+export function resolveHostedTaskSourceSignature(
+  repos: TaskRepoIdentity[],
+  selectedRepoIds: string[]
+): string
+export function hasDroppedHostedRepo(previousSignature: string, nextSignature: string): boolean
+export function classifyRecordedHostedRepoChange(
+  recordedSignature: string,
+  nextRepos: TaskRepoIdentity[],
+  selectedRepoIds: string[]
+): RecordedHostedSnapshotAction
+export function combineHostedSyncAction(
+  recordedAction: RecordedHostedSnapshotAction,
+  inFlightAction: RecordedHostedSnapshotAction
+): RecordedHostedSnapshotAction
 export function sortTaskItems(
   items: TaskItemEntry[],
   sortBy: 'updated' | 'repository'

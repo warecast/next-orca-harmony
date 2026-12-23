@@ -11,13 +11,17 @@ import {
 import { WorkspaceCreateOutcome } from '../application/workspace-create-service';
 import { t } from '../i18n/harmony-i18n';
 import {
+  classifyRecordedHostedRepoChange,
+  combineHostedSyncAction,
   diffTaskRepoSelection,
   groupLinearTaskItems,
   HomeRow,
   mergeTaskItemsByKey,
+  RecordedHostedSnapshotAction,
   RepoCatalogOption,
   RepoOption,
   repoOptions,
+  resolveHostedTaskSourceSignature,
   TaskHydrationSettings,
   TaskItemEntry,
   taskRows,
@@ -85,6 +89,9 @@ export class TasksStore {
 
   private taskRevision: number = 0;
   private taskDetailRevision: number = 0;
+  private recordedHostedSource: string | null = null;
+  private inFlightHostedSource: string | null = null;
+  private inFlightHostedRevision: number = 0;
   private service: HostConnectionService | null = null;
   private kits: SystemKitsFacade | null = null;
   private readonly settingsState: SettingsState;
@@ -149,6 +156,9 @@ export class TasksStore {
       sortBy: patch.sortBy !== undefined ? patch.sortBy : cur.sortBy
     };
     if (patch.provider !== undefined) {
+      if (!this.isHostedProvider(patch.provider)) {
+        this.clearHostedSources();
+      }
       void this.kits?.settings.patch({ tasksProvider: patch.provider });
     }
     this.bridge.notify();
@@ -157,9 +167,27 @@ export class TasksStore {
     }
   }
 
+  private isHostedProvider(provider: TasksProvider): boolean {
+    return provider === 'github' || provider === 'gitlab';
+  }
+
+  private clearHostedSources(): void {
+    this.recordedHostedSource = null;
+    this.inFlightHostedSource = null;
+    this.inFlightHostedRevision = 0;
+  }
+
+  private settleInFlightHostedSource(revision: number): void {
+    if (this.inFlightHostedRevision === revision) {
+      this.inFlightHostedSource = null;
+      this.inFlightHostedRevision = 0;
+    }
+  }
+
   resetTasksFilters(): void {
     const def = defaultTasksFilterState();
     const provider = this.taskHydration?.defaultProvider ?? def.provider;
+    this.clearHostedSources();
     this.tasksFilterState = {
       provider: provider,
       searchQuery: '',
@@ -238,6 +266,7 @@ export class TasksStore {
       return;
     }
     const revision = ++this.taskRevision;
+    this.clearHostedSources();
     this.taskHost = hostId;
     this.tasksLoading = true;
     this.tasksError = '';
@@ -336,23 +365,35 @@ export class TasksStore {
       return;
     }
     const nextGitRepos = repos.filter((r: RepoCatalogOption) => r.isGit);
+    const selectedRepoIds = this.tasksFilterState.githubRepoIds;
     const diff = diffTaskRepoSelection(
       this.taskRepoCatalog,
       nextGitRepos,
-      this.tasksFilterState.githubRepoIds
+      selectedRepoIds
     );
     // Keep explicit repo selection intact when a transient list drops all selected ids.
     if (diff.widenedFromSelection) {
       return;
     }
-    if (!diff.catalogChanged && !diff.reposChanged) {
+    const provider = this.tasksFilterState.provider;
+    const hosted = this.isHostedProvider(provider);
+    let action: RecordedHostedSnapshotAction = 'keep';
+    if (hosted) {
+      const recordedAction: RecordedHostedSnapshotAction = this.recordedHostedSource !== null
+        ? classifyRecordedHostedRepoChange(this.recordedHostedSource, nextGitRepos, selectedRepoIds)
+        : (!diff.reposChanged ? 'keep' : (diff.droppedRepos ? 'reset' : 'invalidate'));
+      const inFlightAction: RecordedHostedSnapshotAction = this.inFlightHostedSource !== null
+        ? classifyRecordedHostedRepoChange(this.inFlightHostedSource, nextGitRepos, selectedRepoIds)
+        : 'keep';
+      action = combineHostedSyncAction(recordedAction, inFlightAction);
+    }
+    if (!diff.catalogChanged && action === 'keep') {
       return;
     }
     this.taskRepoCatalog = nextGitRepos;
     this.taskRepos = nextGitRepos.map((r: RepoCatalogOption): RepoOption => ({ id: r.id, value: r.value }));
-    const provider = this.tasksFilterState.provider;
-    if (diff.reposChanged && (provider === 'github' || provider === 'gitlab')) {
-      void this.loadTasksForCurrentFilter(true, !diff.droppedRepos);
+    if (hosted && action !== 'keep') {
+      void this.loadTasksForCurrentFilter(true, action !== 'reset');
     } else {
       this.bridge.notify();
     }
@@ -363,13 +404,25 @@ export class TasksStore {
       return;
     }
     const revision = ++this.taskRevision;
+    const provider = this.tasksFilterState.provider;
+    const hosted = this.isHostedProvider(provider);
+    const requestHostedSource = hosted
+      ? resolveHostedTaskSourceSignature(this.taskRepoCatalog, this.tasksFilterState.githubRepoIds)
+      : '';
     if (resetPage) {
       this.tasksPage = 0;
       if (!silent) {
+        this.recordedHostedSource = null;
         this.taskItems = [];
         this.taskSections = [];
         this.tasksHasMore = false;
       }
+    }
+    if (hosted) {
+      this.inFlightHostedSource = requestHostedSource;
+      this.inFlightHostedRevision = revision;
+    } else {
+      this.clearHostedSources();
     }
     this.tasksLoading = resetPage && !silent;
     this.tasksLoadingMore = !resetPage;
@@ -384,6 +437,9 @@ export class TasksStore {
       const res = await loadTasksForHost(client, this.taskRepoCatalog, this.tasksFilterState, pageIdx);
       if (revision !== this.taskRevision) {
         return;
+      }
+      if (hosted && resetPage) {
+        this.recordedHostedSource = requestHostedSource;
       }
       if (resetPage) {
         this.taskItems = res.items;
@@ -407,6 +463,7 @@ export class TasksStore {
         this.bridge.setBanner(this.tasksError, true);
       }
     } finally {
+      this.settleInFlightHostedSource(revision);
       if (revision === this.taskRevision) {
         this.tasksLoading = false;
         this.tasksLoadingMore = false;

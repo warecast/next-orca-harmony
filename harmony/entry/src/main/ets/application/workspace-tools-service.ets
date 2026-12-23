@@ -940,7 +940,18 @@ export async function loadGitDiff(
     'filePath': filePath,
     'staged': staged
   };
-  const res = readResult(await client.request('git.diff', params));
+  const rawRes = readResult(await client.request('git.diff', params));
+  const rawKind = typeof rawRes['kind'] === 'string' ? (rawRes['kind'] as string) : '';
+  // Upstream hosts wrap symlink target diffs inside kind:'binary' so older remote clients stay read-only.
+  const symlinkDiffVal = rawRes['symlinkDiff'];
+  const res =
+    rawKind === 'binary' &&
+    symlinkDiffVal !== null &&
+    symlinkDiffVal !== undefined &&
+    typeof symlinkDiffVal === 'object' &&
+    !Array.isArray(symlinkDiffVal)
+      ? (symlinkDiffVal as Record<string, Object>)
+      : rawRes;
   const kind = typeof res['kind'] === 'string' ? (res['kind'] as string) : '';
   if (kind === 'too-large' || res['tooLarge'] === true || res['tooLargeForConnection'] === true) {
     return t('sourceControl.harmony.noDiff');
