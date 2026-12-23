@@ -40,6 +40,7 @@ export struct SessionHeaderBar {
   @Param hasMultipleTerminalOrSplit: boolean = false;
   @Param canCloseCurrentTab: boolean = false;
   @Param hasOtherClosableTabs: boolean = false;
+  @Param canOpenSourceControl: boolean = false;
   @Param menuEnabled: boolean = true;
   @Param alwaysShowFullMessages: boolean = false;
   @Param canStop: boolean = false;
@@ -64,6 +65,7 @@ export struct SessionHeaderBar {
   @Event onOpenBotAutomations: () => void = () => {};
   @Event onOpenHistory: () => void = () => {};
   @Event onOpenFiles: () => void = () => {};
+  @Event onOpenSourceControl: () => void = () => {};
   @Event onToggleHub: () => void = () => {};
 
   @Event onToggleChatMode: () => void = () => {};
@@ -165,6 +167,13 @@ export struct SessionHeaderBar {
               content: t('session.screen.files')
             })
               .onClick(() => this.onOpenFiles())
+          }
+          if (this.canOpenSourceControl && !this.activeBot) {
+            MenuItem({
+              symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.arrow_triangle_merge')),
+              content: t('sourceControl.harmony.title')
+            })
+              .onClick(() => this.onOpenSourceControl())
           }
           if (this.workspaceMenuAllowed) {
             MenuItem({
@@ -628,6 +637,17 @@ export struct SessionHeaderBar {
             a11yLabel: t('session.screen.files'),
             onTap: () => this.onOpenFiles()
           })
+
+          if (this.canOpenSourceControl && !this.activeBot) {
+            OrcaIconButton({
+              symbol: $r('sys.symbol.arrow_triangle_merge'),
+              iconSize: OrcaIconSize.LG,
+              buttonSize: 40,
+              glass: false,
+              a11yLabel: t('sourceControl.harmony.title'),
+              onTap: () => this.onOpenSourceControl()
+            })
+          }
         }
       }
 
