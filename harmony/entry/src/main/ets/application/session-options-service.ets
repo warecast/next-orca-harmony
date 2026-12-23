@@ -1000,7 +1000,7 @@ export async function closeBulkSessionTabsOnClient(
           continue;
         }
       }
-      throw err;
+      throw err instanceof Error ? err : new Error(String(err));
     }
     if (reply['refused'] === true || reply['closed'] === false) {
       throw new Error(String(reply['reason'] ?? t('application.sessionOptions.closeRefused')));
