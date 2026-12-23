@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 
 import {
   CHANGELOG_PATH,
   findChangelogSection,
+  formatPlainTextReleaseNotes,
   parseChangelogSections
 } from '../scripts/release-notes.mjs'
 import { createElement } from 'react'
@@ -459,8 +460,8 @@ if (existsSync(CHANGELOG_PATH)) {
     parseChangelogSections(changelogRaw).find((s) => s.version.toLowerCase() !== 'unreleased')
   if (matchedSection) {
     releaseNotesVersion = matchedSection.version
-    releaseNotesZh = matchedSection.zhText || matchedSection.rawBody
-    releaseNotesEn = matchedSection.enText || matchedSection.rawBody
+    releaseNotesZh = formatPlainTextReleaseNotes(matchedSection.zhText || matchedSection.rawBody)
+    releaseNotesEn = formatPlainTextReleaseNotes(matchedSection.enText || matchedSection.rawBody)
   }
 }
 write(

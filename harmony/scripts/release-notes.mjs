@@ -152,31 +152,60 @@ export function resolveReleaseNotes({ versionName, notesFile, inlineNotes, allow
   )
 }
 
-export function extractAgcNewFeatures(resolved, maxLen = 500, locale = 'zh') {
-  const raw = (
-    locale === 'en'
-      ? resolved.enText || resolved.rawBody || ''
-      : resolved.zhText || resolved.rawBody || ''
-  ).trim()
-  const lines = raw
+export function stripInlineMarkdown(text) {
+  const codeSpans = []
+  const withoutCode = String(text ?? '').replace(/`([^`\n]+)`/g, (_match, code) => {
+    const idx = codeSpans.push(code) - 1
+    return `\uE000CODE${idx}\uE001`
+  })
+  return withoutCode
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/\*\*([^*\n]+?)\*\*/g, '$1')
+    .replace(/(?<![A-Za-z0-9_])__([^_\n]+?)__(?![A-Za-z0-9_])/g, '$1')
+    .replace(/~~([^~\n]+?)~~/g, '$1')
+    .replace(/(?<!\*)\*(?!\s)([^*\n]+?)(?<!\s)\*(?!\*)/g, '$1')
+    .replace(/(?<![A-Za-z0-9_])_([^_\n]+?)_(?![A-Za-z0-9_])/g, '$1')
+    .replaceAll('`', '')
+    .replace(/\uE000CODE(\d+)\uE001/g, (_match, idx) => codeSpans[Number(idx)] ?? '')
+}
+
+export function formatPlainTextReleaseNotes(text) {
+  return String(text ?? '')
+    .trim()
     .split(/\r?\n/)
     .map((line) => line.trim())
     .map((line) => {
       const h4 = /^####\s+(.+)$/.exec(line)
-      if (!h4) {
-        return line
+      if (h4) {
+        const title = stripInlineMarkdown(h4[1].trim()).trim()
+        if (!title) {
+          return ''
+        }
+        return title.startsWith('【') && title.endsWith('】') ? title : `【${title}】`
       }
-      const title = h4[1].trim()
-      if (!title) {
+      if (line.startsWith('#')) {
         return ''
       }
-      return title.startsWith('【') && title.endsWith('】') ? title : `【${title}】`
+      return stripInlineMarkdown(line).trim()
     })
-    .filter((line) => line.length > 0 && !line.startsWith('#'))
-  const normalized = lines.join('\n')
+    .filter((line) => line.length > 0)
+    .join('\n')
+}
+
+export function extractAgcNewFeatures(resolved, maxLen = 500, locale = 'zh') {
+  const raw =
+    locale === 'en'
+      ? resolved.enText || resolved.rawBody || ''
+      : resolved.zhText || resolved.rawBody || ''
+  const normalized = formatPlainTextReleaseNotes(raw)
+  if (!normalized) {
+    return ''
+  }
   if (normalized.length <= maxLen) {
     return normalized
   }
+  const lines = normalized.split('\n')
   const kept = []
   let usedLen = 0
   for (const line of lines) {
@@ -244,8 +273,7 @@ export function extractAgcTestDesc(resolved, versionName, maxLen = AGC_TEST_DESC
   if (!firstBullet) {
     return fallback
   }
-  const cleanBullet = firstBullet
-    .replace(/^[-*+]\s+/, '')
+  const cleanBullet = stripInlineMarkdown(firstBullet.replace(/^[-*+]\s+/, ''))
     .replace(/\s+/g, ' ')
     .trim()
   if (!cleanBullet) {
