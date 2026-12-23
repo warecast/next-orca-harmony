@@ -43,7 +43,17 @@ assert.equal(formatRelativeCommitTime(now - 5 * 60_000, now), '5m ago')
 assert.equal(formatRelativeCommitTime(now - 3 * 3600_000, now), '3h ago')
 assert.equal(formatRelativeCommitTime(now - 4 * 86400_000, now), '4d ago')
 
-const publishActions = classifyGitActionAvailability('feat/x', 0, 0, true, false, 0, 2, false, false)
+const publishActions = classifyGitActionAvailability(
+  'feat/x',
+  0,
+  0,
+  true,
+  false,
+  0,
+  2,
+  false,
+  false
+)
 assert.equal(publishActions.shouldPublish, true)
 assert.equal(publishActions.canPush, true)
 assert.equal(publishActions.canPull, false)
@@ -81,7 +91,10 @@ const merged = mergeHistoryPageItems(
     { id: 'c3', subject: 'third' }
   ]
 )
-assert.deepEqual(merged.map((item) => item.id), ['c1', 'c2', 'c3'])
+assert.deepEqual(
+  merged.map((item) => item.id),
+  ['c1', 'c2', 'c3']
+)
 assert.equal(merged[1].subject, 'second')
 
 assert.equal(isGitMethodUnsupportedMessage('Method not found: git.history'), true)
@@ -92,7 +105,10 @@ assert.equal(isBranchCompareDiffReady('ready', shaA, shaB), true)
 assert.equal(isBranchCompareDiffReady('unborn-head', shaA, shaB), false)
 assert.equal(isBranchCompareDiffReady('ready', 'short', shaB), false)
 
-assert.equal(pickDefaultCompareBaseRef('feat/a', 'refs/remotes/origin/main', ['main', 'feat/a']), 'origin/main')
+assert.equal(
+  pickDefaultCompareBaseRef('feat/a', 'refs/remotes/origin/main', ['main', 'feat/a']),
+  'origin/main'
+)
 assert.equal(pickDefaultCompareBaseRef('feat/a', '', ['develop', 'main', 'feat/a']), 'main')
 assert.equal(pickDefaultCompareBaseRef('main', '', ['main', 'master']), 'master')
 assert.equal(pickDefaultCompareBaseRef('main', '', ['main']), 'master')
