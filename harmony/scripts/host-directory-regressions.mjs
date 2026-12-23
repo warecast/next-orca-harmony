@@ -158,7 +158,12 @@ assert.equal(isBrowseMethodNotFound(new Error('EACCES: permission denied')), fal
   assert.equal(listing.isDriveList, false)
   assert.equal(listing.usedFallback, false)
   assert.deepEqual(
-    listing.entries.map((e) => ({ name: e.name, path: e.path, isDirectory: e.isDirectory, isGitRepo: e.isGitRepo })),
+    listing.entries.map((e) => ({
+      name: e.name,
+      path: e.path,
+      isDirectory: e.isDirectory,
+      isGitRepo: e.isGitRepo
+    })),
     [
       { name: 'repo-2', path: '/Users/dev/repo-2', isDirectory: true, isGitRepo: true },
       { name: 'repo-10', path: '/Users/dev/repo-10', isDirectory: true, isGitRepo: false },
