@@ -88,16 +88,16 @@ export async function handleUpload(cfg, flags, dryRun) {
   const contentLength = existsSync(filePath) ? statSync(filePath).size : 0
   if (dryRun) {
     console.log(
-      `[dry-run] GET ${AGC_BASE}/api/publish/v2/upload-url/for-obs?appId=${cfg.appId}&fileName=${fileName}&contentLength=${contentLength}`
+      `[dry-run] GET ${AGC_BASE}/api/publish/v2/upload-url/for-obs?appId=${cfg.appId}&fileName=${fileName}&contentLength=${contentLength}&releaseType=6`
     )
     console.log(`[dry-run] PUT <obs uploadUrl> (${fileName})`)
     console.log(
-      `[dry-run] PUT ${AGC_BASE}/api/publish/v2/app-file-info?appId=${cfg.appId} (fileType=5)`
+      `[dry-run] POST ${AGC_BASE}/api/publish/v2/test/version/pkg?appId=${cfg.appId} (distributeMode=1)`
     )
     return { dryRun: true, fileName, contentLength, pkgId: '<DRY_RUN_PKG_ID>' }
   }
   const headers = await fetchAuthHeaders(cfg)
-  const obsUrl = `${AGC_BASE}/api/publish/v2/upload-url/for-obs?appId=${encodeURIComponent(cfg.appId)}&fileName=${encodeURIComponent(fileName)}&contentLength=${contentLength}`
+  const obsUrl = `${AGC_BASE}/api/publish/v2/upload-url/for-obs?appId=${encodeURIComponent(cfg.appId)}&fileName=${encodeURIComponent(fileName)}&contentLength=${contentLength}&releaseType=6`
   const urlInfo = await agcRequest(obsUrl, { method: 'GET', headers })
   const uploadInfo = urlInfo?.urlInfo
   if (!uploadInfo?.url || !uploadInfo?.objectId) {
@@ -113,13 +113,13 @@ export async function handleUpload(cfg, flags, dryRun) {
     throw new Error(`OBS upload failed (${obsRes.status}): ${await obsRes.text()}`)
   }
   const bindRes = await agcRequest(
-    `${AGC_BASE}/api/publish/v2/app-file-info?appId=${encodeURIComponent(cfg.appId)}`,
+    `${AGC_BASE}/api/publish/v2/test/version/pkg?appId=${encodeURIComponent(cfg.appId)}`,
     {
-      method: 'PUT',
+      method: 'POST',
       headers,
       body: JSON.stringify({
-        fileType: 5,
-        files: [{ fileName, fileDestUrl: uploadInfo.objectId }]
+        distributeMode: 1,
+        file: { fileName, objectId: uploadInfo.objectId }
       })
     }
   )
