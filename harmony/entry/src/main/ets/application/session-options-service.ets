@@ -17,7 +17,7 @@ import {
   terminalQuickCommandMatchesRepo,
   terminalTranscriptReadable
 } from '../mobile/orca-mobile';
-import { readResult } from '../protocol/reply-readers';
+import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
 import { loadSessions, SessionTab, Workspace } from './agent-catalog-service';
 import { sendChat } from './chat-transcript';
@@ -956,22 +956,52 @@ export async function closeBulkSessionTabsOnClient(
   anchorTabId: string,
   targets: SessionTab[],
   isCurrent: () => boolean,
-  onTabClosed: (tab: SessionTab) => void
+  onTabClosed: (tab: SessionTab) => void,
+  getCurrentSessions?: () => SessionTab[]
 ): Promise<void> {
-  const candidates = targets.some((item: SessionTab) => item.id === anchorTabId)
-    ? targets
-    : selectBulkCloseTabs(await loadSessions(client, workspaceId), anchorTabId);
+  const isBulkClose = !targets.some((item: SessionTab) => item.id === anchorTabId);
+  const initialSessions = isBulkClose ? await loadSessions(client, workspaceId) : targets;
+  const anchorSnapshot = initialSessions.find((item: SessionTab) => item.id === anchorTabId);
+  const candidates = isBulkClose
+    ? selectBulkCloseTabs(initialSessions, anchorTabId)
+    : targets;
   for (const target of targets.filter((item: SessionTab) =>
     candidates.some((eligible: SessionTab) => eligible.id === item.id && eligible.terminal === item.terminal)
   )) {
     if (!isCurrent()) {
       return;
     }
+    if (isBulkClose && getCurrentSessions) {
+      const liveSessions = getCurrentSessions();
+      const checkSessions = liveSessions.some((item: SessionTab) => item.id === anchorTabId) || !anchorSnapshot
+        ? liveSessions
+        : liveSessions.concat(anchorSnapshot);
+      const stillClosable = selectBulkCloseTabs(checkSessions, anchorTabId).some(
+        (eligible: SessionTab) => eligible.id === target.id && eligible.terminal === target.terminal
+      );
+      if (!stillClosable) {
+        continue;
+      }
+    }
     const params: Record<string, Object> = { 'worktree': 'id:' + workspaceId, 'tabId': target.id, 'reason': 'user' };
     if (target.terminal) {
       params['terminal'] = target.terminal;
     }
-    const reply = readResult(await client.request('session.tabs.close', params));
+    let reply: Record<string, Object>;
+    try {
+      reply = readResult(await client.request('session.tabs.close', params));
+    } catch (err) {
+      if (isBulkClose && err instanceof RpcRefusal && (err.message === 'tab_not_found' || err.code === 'tab_not_found')) {
+        const refreshed = await loadSessions(client, workspaceId);
+        if (!refreshed.some((item: SessionTab) => item.id === target.id)) {
+          if (isCurrent()) {
+            onTabClosed(target);
+          }
+          continue;
+        }
+      }
+      throw err;
+    }
     if (reply['refused'] === true || reply['closed'] === false) {
       throw new Error(String(reply['reason'] ?? t('application.sessionOptions.closeRefused')));
     }
