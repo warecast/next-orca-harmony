@@ -780,6 +780,7 @@
     "remove": "Remove",
     "removeAttachment": "Remove attachment",
     "retry": "Retry",
+    "save": "Save",
     "search": "Search",
     "settings": "Settings",
     "share": "Share",
@@ -1265,6 +1266,15 @@
       "unpinnedToast": "Workspace unpinned",
       "workspaceActions": "Workspace actions"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "Choose a drive",
+    "chooseFolderTitle": "Choose a folder",
+    "computer": "Computer",
+    "enclosingFolder": "Enclosing folder",
+    "loadingFolders": "Loading folders…",
+    "noFolders": "No folders",
+    "onHost": "On {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {

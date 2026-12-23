@@ -622,6 +622,7 @@ export type HarmonyI18nKey =
   | "common.remove"
   | "common.removeAttachment"
   | "common.retry"
+  | "common.save"
   | "common.search"
   | "common.settings"
   | "common.share"
@@ -1029,6 +1030,13 @@ export type HarmonyI18nKey =
   | "home.workspaces.unpin"
   | "home.workspaces.unpinnedToast"
   | "home.workspaces.workspaceActions"
+  | "hostFolders.chooseADrive"
+  | "hostFolders.chooseFolderTitle"
+  | "hostFolders.computer"
+  | "hostFolders.enclosingFolder"
+  | "hostFolders.loadingFolders"
+  | "hostFolders.noFolders"
+  | "hostFolders.onHost"
   | "hostScreen.hostBottomBar.search"
   | "hostScreen.workspaceOptionsSheet.localLinux"
   | "hostScreen.workspaceOptionsSheet.localMac"
@@ -3097,6 +3105,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "common.remove": "Remove",
   "common.removeAttachment": "Remove attachment",
   "common.retry": "Retry",
+  "common.save": "Save",
   "common.search": "Search",
   "common.settings": "Settings",
   "common.share": "Share",
@@ -3504,6 +3513,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.workspaces.unpin": "Unpin",
   "home.workspaces.unpinnedToast": "Workspace unpinned",
   "home.workspaces.workspaceActions": "Workspace actions",
+  "hostFolders.chooseADrive": "Choose a drive",
+  "hostFolders.chooseFolderTitle": "Choose a folder",
+  "hostFolders.computer": "Computer",
+  "hostFolders.enclosingFolder": "Enclosing folder",
+  "hostFolders.loadingFolders": "Loading folders…",
+  "hostFolders.noFolders": "No folders",
+  "hostFolders.onHost": "On {{host}}",
   "hostScreen.hostBottomBar.search": "Search",
   "hostScreen.workspaceOptionsSheet.localLinux": "Local Linux",
   "hostScreen.workspaceOptionsSheet.localMac": "Local Mac",

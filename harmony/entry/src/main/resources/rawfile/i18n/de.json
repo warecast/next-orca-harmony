@@ -386,6 +386,7 @@
     "refresh": "Aktualisieren",
     "remove": "Entfernen",
     "retry": "Erneut versuchen",
+    "save": "Speichern",
     "settings": "Einstellungen",
     "unknown": "Unbekannt"
   },
@@ -499,6 +500,15 @@
       "updatedAgo": "Vor {{time}} aktualisiert",
       "updatedJustNow": "Gerade eben aktualisiert"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "Laufwerk wählen",
+    "chooseFolderTitle": "Ordner auswählen",
+    "computer": "Computer",
+    "enclosingFolder": "Übergeordneter Ordner",
+    "loadingFolders": "Ordner werden geladen…",
+    "noFolders": "Keine Ordner",
+    "onHost": "Auf {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {

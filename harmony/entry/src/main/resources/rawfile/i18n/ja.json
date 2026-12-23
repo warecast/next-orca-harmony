@@ -390,6 +390,7 @@
     "refresh": "更新",
     "remove": "削除",
     "retry": "再試行",
+    "save": "保存",
     "settings": "設定",
     "unknown": "不明"
   },
@@ -499,6 +500,15 @@
       "updatedAgo": "{{time}}前に更新",
       "updatedJustNow": "たった今更新"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "ドライブを選択",
+    "chooseFolderTitle": "フォルダーを選択",
+    "computer": "コンピュータ",
+    "enclosingFolder": "上のフォルダ",
+    "loadingFolders": "フォルダーを読み込み中…",
+    "noFolders": "フォルダーがありません",
+    "onHost": "{{host}} 上"
   },
   "hostScreen": {
     "hostBottomBar": {

@@ -393,6 +393,7 @@
     "refresh": "Yenile",
     "remove": "Kaldır",
     "retry": "Yeniden dene",
+    "save": "Kaydet",
     "settings": "Ayarlar",
     "unknown": "Bilinmiyor"
   },
@@ -506,6 +507,15 @@
       "updatedAgo": "{{time}} önce güncellendi",
       "updatedJustNow": "Az önce güncellendi"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "Bir sürücü seçin",
+    "chooseFolderTitle": "Klasör seçin",
+    "computer": "Bilgisayar",
+    "enclosingFolder": "Üst klasör",
+    "loadingFolders": "Klasörler yükleniyor…",
+    "noFolders": "Klasör yok",
+    "onHost": "{{host}} üzerinde"
   },
   "hostScreen": {
     "hostBottomBar": {
