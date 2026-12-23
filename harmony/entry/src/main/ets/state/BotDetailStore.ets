@@ -17,11 +17,25 @@ import {
   triggerBotAutomationNow,
   updateHostBot
 } from '../application/home-catalog';
+import {
+  addBotChatAppMember,
+  BotChatAppSearchResult,
+  loadBotChatAppSnapshot,
+  removeBotChatAppMember,
+  searchBotChatAppPeople
+} from '../application/bot-chat-app-people-service';
 import { botChatsCacheKey } from '../application/bot-chat-tree';
 import { BotItemResolutionGuard } from '../application/bot-item-resolution-guard';
 import { HostConnectionService } from '../application/host-connection-service';
 import { t } from '../i18n/harmony-i18n';
-import { BotChatEntry, BotItemEntry, HomeRow } from '../mobile/orca-mobile';
+import {
+  BotChatEntry,
+  BotItemEntry,
+  canFindChatAppPeople as hostCanFindChatAppPeople,
+  ChatAppConnectorSummary,
+  ChatAppPersonCandidate,
+  HomeRow
+} from '../mobile/orca-mobile';
 import { PairedHost } from '../persistence/host-store';
 import { SystemKitsFacade } from '../platform/contracts';
 import { RpcRefusal } from '../protocol/reply-readers';
@@ -733,6 +747,90 @@ export class BotDetailStore {
 
   async toggleBotActive(hostId: string, botId: string, active: boolean): Promise<boolean> {
     return await this.updateBotSettings(hostId, botId, { paused: !active });
+  }
+
+  canFindChatAppPeople(hostId: string): boolean {
+    if (!this.service || !hostId) {
+      return false;
+    }
+    const caps = this.service.capabilities.get(hostId) ?? [];
+    return hostCanFindChatAppPeople(caps);
+  }
+
+  async searchChatAppPeople(
+    hostId: string,
+    connector: ChatAppConnectorSummary,
+    query: string
+  ): Promise<BotChatAppSearchResult> {
+    if (!this.service || !hostId) {
+      return {
+        supported: false,
+        candidates: [],
+        complete: true,
+        ownerIds: connector.ownerId ? [connector.ownerId] : []
+      };
+    }
+    const caps = this.service.capabilities.get(hostId) ?? [];
+    return await searchBotChatAppPeople(
+      this.botClient(hostId, this.activeBotId),
+      caps,
+      connector,
+      query
+    );
+  }
+
+  async addChatAppMember(
+    hostId: string,
+    botId: string,
+    connector: ChatAppConnectorSummary,
+    candidate: ChatAppPersonCandidate
+  ): Promise<boolean> {
+    if (!this.service || !hostId || !botId || this.botActionBusy) {
+      return false;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      const client = this.botClient(hostId, botId);
+      const snapshot = await loadBotChatAppSnapshot(client, botId, true);
+      await addBotChatAppMember(client, botId, snapshot.rawMembers, connector, candidate);
+      this.kits?.haptics.notify('success');
+      await this.loadBotDetail(hostId, botId, true);
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
+  }
+
+  async removeChatAppMember(
+    hostId: string,
+    botId: string,
+    connector: ChatAppConnectorSummary,
+    memberId: string
+  ): Promise<boolean> {
+    if (!this.service || !hostId || !botId || !memberId || this.botActionBusy) {
+      return false;
+    }
+    this.botActionBusy = true;
+    this.bridge.notify();
+    try {
+      const client = this.botClient(hostId, botId);
+      const snapshot = await loadBotChatAppSnapshot(client, botId, true);
+      await removeBotChatAppMember(client, botId, snapshot.rawMembers, connector, memberId);
+      this.kits?.haptics.notify('success');
+      await this.loadBotDetail(hostId, botId, true);
+      return true;
+    } catch (error) {
+      this.bridge.setBanner((error as Error).message, true);
+      return false;
+    } finally {
+      this.botActionBusy = false;
+      this.bridge.notify();
+    }
   }
 
   async deleteBot(hostId: string, botId: string): Promise<boolean> {
