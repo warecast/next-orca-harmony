@@ -558,7 +558,7 @@ struct AgentRowItem {
       .width('100%')
       .constraintSize({ minHeight: this.isChild ? 52 : 62 })
       .padding({
-        left: (this.isRowSelected() || this.isFocused) ? (this.isChild ? 13 : 11) : (this.isChild ? 16 : 14),
+        left: this.isChild ? 16 : 14,
         right: 14,
         top: 10,
         bottom: 10
@@ -569,13 +569,6 @@ struct AgentRowItem {
           ? $r('app.color.orca_selected')
           : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
       )
-      .borderWidth({
-        left: (this.isRowSelected() || this.isFocused) ? 3 : 0,
-        right: 0,
-        top: 0,
-        bottom: 0
-      })
-      .borderColor((this.isRowSelected() || this.isFocused) ? $r('app.color.orca_blue') : Color.Transparent)
       .stateStyles({
         normal: {
           .backgroundColor(

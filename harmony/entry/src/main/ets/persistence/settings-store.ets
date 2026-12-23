@@ -23,8 +23,92 @@ const STORE_NAME = 'orca-harmony-settings';
 const SETTINGS_KEY = 'app_settings_v1';
 const CUSTOM_KEYS_KEY = 'terminal_custom_keys_v1';
 const DEFAULT_AGENT_VIEW_KEY = 'default_agent_view_v1';
+const FONT_SCALE_KEY = 'app_font_scale_v1';
 
 export type DefaultAgentViewPreference = 'chat' | 'terminal';
+export type FontScalePreference = 'system' | 'small' | 'standard' | 'large' | 'xlarge';
+
+export const FONT_SCALE_OPTIONS: ReadonlyArray<FontScalePreference> = [
+  'system',
+  'small',
+  'standard',
+  'large',
+  'xlarge'
+];
+
+export const FONT_SCALE_MIN: number = 0.85;
+export const FONT_SCALE_MAX: number = 1.75;
+
+export function sanitizeFontScale(value: number | undefined, fallback: number = 1.0): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+    return fallback;
+  }
+  return Math.max(FONT_SCALE_MIN, Math.min(FONT_SCALE_MAX, value));
+}
+
+export function normalizeFontScalePreference(
+  value: Object | undefined,
+  fallback: FontScalePreference = 'system'
+): FontScalePreference {
+  if (
+    value === 'system' ||
+    value === 'small' ||
+    value === 'standard' ||
+    value === 'large' ||
+    value === 'xlarge'
+  ) {
+    return value as FontScalePreference;
+  }
+  return fallback;
+}
+
+export function resolveFontSizeScaleValue(
+  pref: FontScalePreference,
+  systemScale: number = 1.0
+): number {
+  if (pref === 'small') {
+    return 0.9;
+  }
+  if (pref === 'standard') {
+    return 1.0;
+  }
+  if (pref === 'large') {
+    return 1.15;
+  }
+  if (pref === 'xlarge') {
+    return 1.3;
+  }
+  return sanitizeFontScale(systemScale, 1.0);
+}
+
+export function loadFontScalePreference(context?: common.Context): FontScalePreference {
+  if (!context) {
+    return 'system';
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const raw = store.getSync(FONT_SCALE_KEY, 'system') as Object;
+    return normalizeFontScalePreference(raw, 'system');
+  } catch {
+    return 'system';
+  }
+}
+
+export async function saveFontScalePreference(
+  pref: FontScalePreference,
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    store.putSync(FONT_SCALE_KEY, normalizeFontScalePreference(pref, 'system'));
+    await store.flush();
+  } catch {
+    // Best-effort persistence for global font scale preference
+  }
+}
 
 export function normalizeDefaultAgentView(
   value: Object | undefined,
