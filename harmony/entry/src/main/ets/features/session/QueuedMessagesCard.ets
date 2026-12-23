@@ -10,7 +10,7 @@ import {
   OrcaTypography
 } from '../../ui/OrcaTheme';
 
-export type QueuedMessageState = 'queued' | 'sending' | 'paused' | 'failed' | 'returned';
+export type QueuedMessageState = 'queued' | 'verifying' | 'sending' | 'paused' | 'failed' | 'returned';
 
 export interface QueuedMessageItem {
   id: string;
@@ -22,6 +22,9 @@ export interface QueuedMessageItem {
   needsAttention?: boolean;
   canEdit?: boolean;
   canRemove?: boolean;
+  canRetry?: boolean;
+  isOffline?: boolean;
+  onRetry?: () => void;
 }
 
 @ComponentV2
@@ -41,6 +44,7 @@ export struct QueuedMessagesCard {
   @Event onSendAll: () => void = () => {};
   @Event onEditItem: (item: QueuedMessageItem) => void = () => {};
   @Event onRemoveItem: (item: QueuedMessageItem) => void = () => {};
+  @Event onRetryItem: (item: QueuedMessageItem) => void = () => {};
   @Event onResumeQueue: () => void = () => {};
   @Event onClearAll: () => void = () => {};
 
@@ -87,16 +91,27 @@ export struct QueuedMessagesCard {
       this.sendAllBlockedReason.length === 0;
   }
 
+  private isItemInFlight(item: QueuedMessageItem): boolean {
+    return item.state === 'sending' || item.state === 'verifying';
+  }
+
   private isItemEditEnabled(item: QueuedMessageItem): boolean {
     return item.canEdit !== false &&
-      item.state !== 'sending' &&
+      !this.isItemInFlight(item) &&
       this.busyItemId !== item.id &&
       !this.clearAllBusy;
   }
 
   private isItemRemoveEnabled(item: QueuedMessageItem): boolean {
     return item.canRemove !== false &&
-      item.state !== 'sending' &&
+      !this.isItemInFlight(item) &&
+      this.busyItemId !== item.id &&
+      !this.clearAllBusy;
+  }
+
+  private isItemRetryEnabled(item: QueuedMessageItem): boolean {
+    return item.canRetry === true &&
+      !this.isItemInFlight(item) &&
       this.busyItemId !== item.id &&
       !this.clearAllBusy;
   }
@@ -146,6 +161,22 @@ export struct QueuedMessagesCard {
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (item.isOffline === true) {
+              if (this.isItemInFlight(item)) {
+                LoadingProgress()
+                  .width(12)
+                  .height(12)
+                  .color($r('app.color.orca_muted'))
+              }
+              Text(tDynamic('session.queuedMessages.offlineBadge', undefined, 'Offline'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .lineHeight($r('app.float.orca_badge_line'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.itemNeedsAttention(item) ? $r('app.color.orca_destructive') : $r('app.color.orca_question_text'))
+                .padding({ left: 5, right: 5, top: 1, bottom: 1 })
+                .backgroundColor($r('app.color.orca_question_tint'))
+                .borderRadius(OrcaRadius.PILL)
+            }
             if (item.attachmentCount !== undefined && item.attachmentCount > 0) {
               Row({ space: 2 }) {
                 SymbolGlyph($r('sys.symbol.picture'))
@@ -184,6 +215,45 @@ export struct QueuedMessagesCard {
         .alignItems(HorizontalAlign.Start)
 
         Row({ space: OrcaSpacing.XXS }) {
+          if (item.canRetry === true) {
+            Button({ type: ButtonType.Circle }) {
+              if (
+                this.isItemInFlight(item) ||
+                (this.busyItemId === item.id && (this.busyAction === 'retry' || this.busyAction === 'verifying'))
+              ) {
+                LoadingProgress()
+                  .width(14)
+                  .height(14)
+                  .color($r('app.color.orca_muted'))
+              } else {
+                SymbolGlyph($r('sys.symbol.arrow_clockwise'))
+                  .fontSize(OrcaIconSize.SM)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+            }
+            .width(30)
+            .height(30)
+            .padding(0)
+            .backgroundColor(Color.Transparent)
+            .responseRegion({ x: -7, y: -7, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .enabled(this.isItemRetryEnabled(item))
+            .opacity(this.isItemRetryEnabled(item) ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .stateEffect(false)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+            .accessibilityText(tDynamic('session.queuedMessages.retry', undefined, 'Retry message'))
+            .onClick(() => {
+              if (!this.isItemRetryEnabled(item)) {
+                return;
+              }
+              systemKits.haptics.impact('light');
+              if (item.onRetry) {
+                item.onRetry();
+              } else {
+                this.onRetryItem(item);
+              }
+            })
+          }
+
           if (item.canEdit !== false) {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph($r('sys.symbol.square_and_pencil'))
@@ -466,7 +536,7 @@ export struct QueuedMessagesCard {
             Column() {
               ForEach(this.items, (item: QueuedMessageItem, idx: number) => {
                 this.itemRow(item, idx)
-              }, (item: QueuedMessageItem) => `${item.id}:${item.state}`)
+              }, (item: QueuedMessageItem) => `${item.id}:${item.state}:${item.caption ?? ''}:${item.text}`)
             }
             .width('100%')
           }

@@ -28,6 +28,12 @@ import {
 } from '../application/home-catalog';
 import { HostConnectionService } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
+import {
+  formatClientOperationId,
+  OfflineSendItem,
+  OfflineSendReplayOutcome,
+  SessionOfflineSendQueue
+} from '../application/session-offline-send-queue';
 import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../application/workspace-create-service';
 import { t, tDynamic } from '../i18n/harmony-i18n';
 import {
@@ -55,6 +61,7 @@ import {
   HarmonyVisualRpcResponse,
   HarmonyVisualRpcSource,
   messageOutcome,
+  messageRequest,
   ParsedUsageLimitContinue,
   parseUsageLimitContinueStatus,
   peekCachedVisual,
@@ -218,6 +225,12 @@ export class SessionStore {
   private queueProbeInFlight: boolean = false;
   private explicitUsageLimitStatus: boolean = false;
 
+  private readonly offlineSendQueue: SessionOfflineSendQueue = new SessionOfflineSendQueue();
+  private serverQueuedMessages: QueuedMessageItem[] = [];
+  private serverQueuePaused: boolean = false;
+  private serverQueueSendsNext: boolean = true;
+  private offlineEditingKey: string = '';
+
   private chatRevision: number = 0;
   private chatTimer: number = -1;
   private chatController: MobileChatSubscriptionController | null = null;
@@ -257,6 +270,7 @@ export class SessionStore {
     this.botDetailStore = botDetailStore;
     botDetailStore.onChatsLoaded = (hostId: string) => this.syncBotChatTitle(hostId);
     this.bridge = bridge;
+    this.offlineSendQueue.setOnChange(() => this.syncQueuedMessagesView());
   }
 
   attachRuntime(
@@ -375,6 +389,7 @@ export class SessionStore {
     this.sessions = [offlineTab];
     this.currentSession = offlineTab;
     this.chatMode = true;
+    this.syncQueuedMessagesView();
     this.chatFence = -1;
     this.chatHasOlder = false;
     this.chatLoadingEarlier = false;
@@ -1821,6 +1836,7 @@ export class SessionStore {
   startChat(): void {
     this.stopChat();
     this.chatMode = true;
+    this.syncQueuedMessagesView();
     const host = this.catalogStore.currentHost;
     const session = this.currentSession;
     if (host && session && session.providerId &&
@@ -1918,6 +1934,9 @@ export class SessionStore {
           this.chatHasOlder = snap.hasOlder;
           this.syncUsageLimitFromRows(this.chat);
           void this.refreshQueuedMessages(false);
+          if (this.chatFence >= 0 && this.offlineSendQueue.hasPendingForScope(host.id, session.providerId)) {
+            void this.flushOfflineSends(host.id, session.providerId);
+          }
           this.syncOpenSessionLiveViewState();
           this.bridge.notifyChatStream();
         },
@@ -1936,8 +1955,13 @@ export class SessionStore {
         }
       });
       this.chatConnectionUnsub = transport.addConnectionListener((connected: boolean) => {
-        if (connected && revision === this.chatRevision && this.chatController?.reacquireHold) {
-          this.chatController.reacquireHold();
+        if (connected && revision === this.chatRevision) {
+          if (this.chatController?.reacquireHold) {
+            this.chatController.reacquireHold();
+          }
+          if (this.offlineSendQueue.hasPendingForScope(host.id, session.providerId)) {
+            void this.flushOfflineSends(host.id, session.providerId);
+          }
         }
       });
     } else {
@@ -2062,6 +2086,10 @@ export class SessionStore {
     this.queueBusyAction = '';
     this.queueEditingItemId = '';
     this.queueClearAllBusy = false;
+    this.serverQueuedMessages = [];
+    this.serverQueuePaused = false;
+    this.serverQueueSendsNext = true;
+    this.offlineEditingKey = '';
     this.activeUsageLimit = null;
     this.parsedUsageLimitContinue = null;
     this.usageLimitPending = false;
@@ -2130,6 +2158,9 @@ export class SessionStore {
       this.runningTurnId = page.runningTurnId ?? '';
       this.syncUsageLimitFromRows(this.chat);
       void this.refreshQueuedMessages(false);
+      if (this.chatFence >= 0 && this.offlineSendQueue.hasPendingForScope(this.catalogStore.currentHost.id, this.currentSession.providerId)) {
+        void this.flushOfflineSends(this.catalogStore.currentHost.id, this.currentSession.providerId);
+      }
       this.syncOpenSessionLiveViewState();
       this.bridge.notifyChatStream();
       clearTimeout(this.chatTimer);
@@ -2347,8 +2378,72 @@ export class SessionStore {
       this.bridge.setBanner(t('session.failure.attachmentUnreadable'), true);
       return 'rejected';
     }
+
+    if (this.offlineEditingKey.length > 0 && attachments.length === 0 && text.trim().length > 0) {
+      const editingId = this.offlineEditingKey;
+      const existing = this.offlineSendQueue.get(host.id, session.providerId, editingId);
+      if (existing) {
+        const nextId = existing.needsVerification
+          ? formatClientOperationId(util.generateRandomUUID())
+          : undefined;
+        const edited = this.offlineSendQueue.edit(
+          host.id,
+          session.providerId,
+          editingId,
+          text,
+          Date.now(),
+          nextId
+        );
+        this.offlineEditingKey = '';
+        this.queueEditingItemId = '';
+        if (this.drafts?.get(host.id, key) === text) {
+          this.drafts.set(host.id, key, '');
+        }
+        if (this.draft === text) {
+          this.draft = '';
+        }
+        this.bridge.clearBanner();
+        if (edited && client.isAuthenticated() && this.chatFence >= 0) {
+          void this.flushOfflineSends(host.id, session.providerId);
+        }
+        this.bridge.notifyImmediate('chat');
+        return 'accepted';
+      }
+      this.offlineEditingKey = '';
+      this.queueEditingItemId = '';
+    }
+
+    const canQueueOffline = attachments.length === 0 && this.stagedTargetSelection === null && text.trim().length > 0;
+    const hasOfflineBacklog = this.offlineSendQueue.hasPendingForScope(host.id, session.providerId);
+    if (canQueueOffline && (!client.isAuthenticated() || hasOfflineBacklog)) {
+      const queuedId = formatClientOperationId(util.generateRandomUUID());
+      this.offlineSendQueue.enqueue({
+        hostId: host.id,
+        sessionId: session.providerId,
+        clientMessageId: queuedId,
+        text
+      });
+      if (this.drafts?.get(host.id, key) === text) {
+        this.drafts.set(host.id, key, '');
+      }
+      if (this.draft === text) {
+        this.draft = '';
+      }
+      this.kits?.haptics.impact('light');
+      this.bridge.setBanner(
+        tDynamic('session.queuedMessages.queuedOffline', undefined, 'Queued — will send when reconnected'),
+        false
+      );
+      if (client.isAuthenticated() && this.chatFence >= 0) {
+        void this.flushOfflineSends(host.id, session.providerId);
+      }
+      this.bridge.notifyImmediate('chat');
+      return 'accepted';
+    }
+
+    const clientMessageId = formatClientOperationId(util.generateRandomUUID());
     const previousDraft = this.draft;
-    const pendingId = 'pending:' + util.generateRandomUUID();
+    const pendingId = 'pending:' + clientMessageId;
     const pendingAttachmentsLabel = attachments.map((item: PickedAttachment) => item.name).join(', ');
     const pendingText = text.trim().length > 0 ? text : pendingAttachmentsLabel;
     const pendingRow: ChatRow = {
@@ -2444,13 +2539,31 @@ export class SessionStore {
           }
         }
       } else {
-        outcome = await sendChat(
-          client,
-          session.providerId,
-          this.chatFence,
-          text,
-          uploadedAttachments
-        );
+        const imageRefs: MessageAttachmentRef[] = [];
+        const fileRefs: string[] = [];
+        for (let i = 0; i < uploadedAttachments.length; i++) {
+          const item = uploadedAttachments[i];
+          if (item.isImage) {
+            imageRefs.push({ path: item.path, previewUri: item.previewUri });
+          } else {
+            fileRefs.push(formatSessionFileReference(item.path));
+          }
+        }
+        const effectiveText = fileRefs.length > 0
+          ? (text.trim().length > 0 ? `${text.trimEnd()}\n${fileRefs.join(' ')}` : fileRefs.join(' '))
+          : text;
+        if (this.chatFence < 0 || (!effectiveText.trim() && imageRefs.length === 0)) {
+          outcome = 'rejected';
+        } else {
+          outcome = await this.sendStructuredWithClientMessageId(
+            client,
+            session.providerId,
+            this.chatFence,
+            effectiveText,
+            clientMessageId,
+            imageRefs
+          );
+        }
       }
       if (outcome === 'accepted') {
         if (
@@ -2463,6 +2576,22 @@ export class SessionStore {
         }
         this.feedStore.beginUserLiveView(host, workspace, session);
         void this.refreshQueuedMessages(true);
+      }
+      if (outcome === 'unknown' && canQueueOffline) {
+        this.removePendingUserRow(session.providerId, pendingId);
+        this.offlineSendQueue.enqueue({
+          hostId: host.id,
+          sessionId: session.providerId,
+          clientMessageId,
+          text,
+          needsVerification: true,
+          pausedReason: 'ambiguous',
+          lastError: t('platform.state.sendUnconfirmed')
+        });
+        if (this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id) {
+          this.showSendOutcome(outcome);
+        }
+        return outcome;
       }
       if (outcome !== 'accepted') {
         this.removePendingUserRow(session.providerId, pendingId);
@@ -3228,12 +3357,235 @@ export class SessionStore {
     const nextSendsNext = page['nextQueuedMessageId'] === undefined
       ? true
       : page['nextQueuedMessageId'] !== null;
-    this.queuedMessages = nextItems;
+    this.serverQueuedMessages = nextItems;
     this.queueBatchRevision = nextRevision;
     this.queueBatchBlock = nextBlock;
-    this.queuePaused = nextPaused;
-    this.queueSendsNext = nextSendsNext;
+    this.serverQueuePaused = nextPaused;
+    this.serverQueueSendsNext = nextSendsNext;
+    this.syncQueuedMessagesView();
+  }
+
+  private async sendStructuredWithClientMessageId(
+    client: DirectTransport,
+    sessionId: string,
+    fence: number,
+    text: string,
+    clientMessageId: string,
+    imageRefs: MessageAttachmentRef[] = []
+  ): Promise<SendOutcome> {
+    if (fence < 0 || (!text.trim() && imageRefs.length === 0)) {
+      return 'rejected';
+    }
+    const reqObj = messageRequest(sessionId, fence, text, util.generateRandomUUID(), imageRefs) as Record<string, Object>;
+    const envelope = reqObj['envelope'] as Record<string, Object> | undefined;
+    if (envelope && typeof envelope === 'object' && clientMessageId.length > 0) {
+      envelope['clientOperationId'] = clientMessageId;
+    }
+    try {
+      return messageOutcome(await client.request('agentSession.send', reqObj as Object));
+    } catch {
+      return 'unknown';
+    }
+  }
+
+  private offlineSendCaption(entry: OfflineSendItem): string {
+    if (entry.state === 'verifying') {
+      return tDynamic(
+        'session.queuedMessages.verifyingOffline',
+        undefined,
+        'Checking if desktop received this message…'
+      );
+    }
+    if (entry.state === 'sending') {
+      return tDynamic('session.queuedMessages.sendingOffline', undefined, 'Sending…');
+    }
+    if (entry.state === 'paused') {
+      if (entry.pausedReason === 'ambiguous') {
+        return tDynamic(
+          'session.queuedMessages.ambiguousOffline',
+          undefined,
+          'Delivery unconfirmed · tap retry to verify'
+        );
+      }
+      if (entry.pausedReason === 'closed') {
+        return tDynamic(
+          'session.queuedMessages.restoredOffline',
+          undefined,
+          'Paused after restart · tap retry to verify'
+        );
+      }
+      return entry.lastError || tDynamic(
+        'session.queuedMessages.pausedOffline',
+        undefined,
+        'Paused · tap retry to send'
+      );
+    }
+    if (entry.state === 'failed') {
+      return entry.lastError || tDynamic(
+        'session.queuedMessages.failedOffline',
+        undefined,
+        'Send failed · tap retry'
+      );
+    }
+    return tDynamic('session.queuedMessages.waitingOffline', undefined, 'Waiting to reconnect');
+  }
+
+  private syncQueuedMessagesView(): void {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const sessionId = (this.currentSession && !this.currentSession.terminal)
+      ? this.currentSession.providerId
+      : '';
+    const offlineItems = (hostId && sessionId)
+      ? this.offlineSendQueue.list(hostId, sessionId)
+      : [];
+    const merged: QueuedMessageItem[] = this.serverQueuedMessages.slice();
+    let offlinePaused = false;
+    for (let i = 0; i < offlineItems.length; i++) {
+      const entry = offlineItems[i];
+      const needsAttention = entry.state === 'paused' || entry.state === 'failed';
+      if (needsAttention) {
+        offlinePaused = true;
+      }
+      const inFlight = entry.state === 'sending' || entry.state === 'verifying';
+      const entryId = entry.clientMessageId;
+      const mapped: QueuedMessageItem = {
+        id: entryId,
+        text: entry.text,
+        state: entry.state,
+        caption: this.offlineSendCaption(entry),
+        needsAttention: needsAttention,
+        canEdit: !inFlight,
+        canRemove: !inFlight,
+        canRetry: needsAttention,
+        isOffline: true,
+        onRetry: () => {
+          void this.retryOfflineQueuedMessage(entryId);
+        }
+      };
+      merged.push(mapped);
+    }
+    this.queuedMessages = merged;
+    this.queuePaused = this.serverQueuePaused || offlinePaused;
+    this.queueSendsNext = this.serverQueueSendsNext;
     this.bridge.notifyImmediate('chat');
+  }
+
+  private hasRecentUserMessageInChat(clientMessageId: string, text: string): boolean {
+    const targetText = text.trim();
+    const pendingId = 'pending:' + clientMessageId;
+    const start = Math.max(0, this.chat.length - 20);
+    for (let i = this.chat.length - 1; i >= start; i--) {
+      const row = this.chat[i];
+      if (row.role !== 'user' || row.pending === true) {
+        continue;
+      }
+      if (row.pendingClientId === pendingId || row.pendingClientId === clientMessageId) {
+        return true;
+      }
+      if (targetText.length > 0 && row.text.trim() === targetText) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async flushOfflineSends(
+    hostIdOverride?: string,
+    sessionIdOverride?: string,
+    manualClientMessageId?: string,
+    includePaused: boolean = false
+  ): Promise<void> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    const hostId = hostIdOverride || host?.id || '';
+    const sessionId = sessionIdOverride || (session && !session.terminal ? session.providerId : '');
+    if (!hostId || !sessionId || !this.service) {
+      return;
+    }
+    if (!this.offlineSendQueue.hasPendingForScope(hostId, sessionId)) {
+      return;
+    }
+    const caps = this.hostCapabilities(hostId);
+    if (caps.length > 0) {
+      this.commands.setHostCapabilities(hostId, caps);
+    }
+    const client = this.sessionClient(hostId);
+    if (!client.isAuthenticated() || this.chatFence < 0) {
+      this.syncQueuedMessagesView();
+      return;
+    }
+    const workspace = this.catalogStore.selectedWorkspace;
+    const summary = await this.offlineSendQueue.flushScope(
+      hostId,
+      sessionId,
+      {
+        checkSendRecorded: (targetHostId: string, targetSessionId: string, messageId: string) =>
+          this.commands.checkSendRecorded(client, targetHostId, targetSessionId, messageId),
+        isConnected: (_targetHostId: string): boolean => client.isAuthenticated(),
+        hasMessageInHistory: (_targetHostId: string, _targetSessionId: string, messageId: string, text: string): boolean =>
+          this.hasRecentUserMessageInChat(messageId, text),
+        sendMessage: async (item: OfflineSendItem): Promise<OfflineSendReplayOutcome> => {
+          if (!client.isAuthenticated()) {
+            return 'disconnected';
+          }
+          if (this.chatFence < 0) {
+            return 'disconnected';
+          }
+          const outcome = await this.sendStructuredWithClientMessageId(
+            client,
+            item.sessionId,
+            this.chatFence,
+            item.text,
+            item.clientMessageId,
+            []
+          );
+          if (outcome === 'accepted') {
+            return 'accepted';
+          }
+          if (outcome === 'rejected') {
+            return 'rejected';
+          }
+          return 'unknown';
+        }
+      },
+      {
+        manualClientMessageId,
+        includePaused
+      }
+    );
+    this.syncQueuedMessagesView();
+    if (summary.sent.length > 0 || summary.confirmedRecorded.length > 0) {
+      if (host && session) {
+        this.feedStore.beginUserLiveView(host, workspace, session);
+      }
+      this.bridge.clearBanner();
+      void this.refreshQueuedMessages(true);
+      if (this.chatPollingFallback) {
+        void this.refreshChat(this.chatRevision);
+      }
+    }
+  }
+
+  async retryOfflineQueuedMessage(clientMessageId: string): Promise<void> {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const sessionId = (this.currentSession && !this.currentSession.terminal)
+      ? this.currentSession.providerId
+      : '';
+    if (!hostId || !sessionId || !clientMessageId) {
+      return;
+    }
+    this.queueBusyItemId = clientMessageId;
+    this.queueBusyAction = 'retry';
+    this.bridge.notifyImmediate('chat');
+    try {
+      await this.flushOfflineSends(hostId, sessionId, clientMessageId, false);
+    } finally {
+      if (this.queueBusyItemId === clientMessageId) {
+        this.queueBusyItemId = '';
+        this.queueBusyAction = '';
+        this.bridge.notifyImmediate('chat');
+      }
+    }
   }
 
   async refreshQueuedMessages(force: boolean = false): Promise<void> {
@@ -3283,7 +3635,7 @@ export class SessionStore {
 
   queueBatchEligibility(): QueueBatchEligibility {
     const hostId = this.catalogStore.currentHost?.id ?? '';
-    const ids = this.queuedMessages.map((m: QueuedMessageItem) => m.id);
+    const ids = this.serverQueuedMessages.map((m: QueuedMessageItem) => m.id);
     const working = this.runningTurnId.length > 0 || this.sending;
     const unavailable = !hostId || !this.service || this.chatReadOnlyOffline ||
       !this.catalogStore.connectedIds.includes(hostId) || this.chatFence < 0;
@@ -3310,12 +3662,31 @@ export class SessionStore {
   }
 
   async sendAllQueuedMessages(): Promise<boolean> {
-    if (this.queueSendAllBusy || this.queuedMessages.length < 2) {
+    if (this.queueSendAllBusy) {
       return false;
     }
     const host = this.catalogStore.currentHost;
     const session = this.currentSession;
-    if (!host || !session || session.terminal || !session.providerId || !this.service || this.chatFence < 0) {
+    if (!host || !session || session.terminal || !session.providerId || !this.service) {
+      return false;
+    }
+    const hasOffline = this.offlineSendQueue.hasPendingForScope(host.id, session.providerId);
+    if (this.serverQueuedMessages.length < 2) {
+      if (hasOffline) {
+        this.queueSendAllBusy = true;
+        this.bridge.notifyImmediate('chat');
+        try {
+          this.offlineSendQueue.resumeScope(host.id, session.providerId);
+          await this.flushOfflineSends(host.id, session.providerId, undefined, true);
+          return true;
+        } finally {
+          this.queueSendAllBusy = false;
+          this.bridge.notifyImmediate('chat');
+        }
+      }
+      return false;
+    }
+    if (this.chatFence < 0) {
       return false;
     }
     const eligibility = this.queueBatchEligibility();
@@ -3325,7 +3696,7 @@ export class SessionStore {
       }
       return false;
     }
-    const ids = this.queuedMessages.map((m: QueuedMessageItem) => m.id);
+    const ids = this.serverQueuedMessages.map((m: QueuedMessageItem) => m.id);
     const req = buildQueueBatchSendRequest(
       session.providerId,
       this.chatFence,
@@ -3358,19 +3729,81 @@ export class SessionStore {
     }
   }
 
-  editQueuedMessage(_item: QueuedMessageItem): void {
+  editQueuedMessage(item: QueuedMessageItem): void {
+    if (item.isOffline === true) {
+      const host = this.catalogStore.currentHost;
+      const session = this.currentSession;
+      if (!host || !session || session.terminal || !session.providerId) {
+        return;
+      }
+      const key = session.terminal || session.providerId;
+      this.offlineEditingKey = item.id;
+      this.queueEditingItemId = item.id;
+      this.draft = item.text;
+      this.drafts?.set(host.id, key, item.text);
+      this.bridge.setBanner(
+        tDynamic('session.queuedMessages.editingOffline', undefined, 'Editing queued message — send to update'),
+        false
+      );
+      this.bridge.notifyImmediate('chat');
+      return;
+    }
     this.bridge.setBanner(tDynamic('session.queuedMessages.edit', undefined, 'Edit message'), false);
   }
 
-  removeQueuedMessage(_item: QueuedMessageItem): void {
+  removeQueuedMessage(item: QueuedMessageItem): void {
+    if (item.isOffline === true) {
+      const hostId = this.catalogStore.currentHost?.id ?? '';
+      const sessionId = (this.currentSession && !this.currentSession.terminal)
+        ? this.currentSession.providerId
+        : '';
+      if (!hostId || !sessionId) {
+        return;
+      }
+      this.offlineSendQueue.remove(hostId, sessionId, item.id);
+      if (this.offlineEditingKey === item.id) {
+        this.offlineEditingKey = '';
+        this.queueEditingItemId = '';
+      }
+      this.kits?.haptics.impact('light');
+      this.syncQueuedMessagesView();
+      return;
+    }
     this.bridge.setBanner(tDynamic('session.queuedMessages.remove', undefined, 'Remove message'), false);
   }
 
   resumeQueuedMessages(): void {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const sessionId = (this.currentSession && !this.currentSession.terminal)
+      ? this.currentSession.providerId
+      : '';
+    if (hostId && sessionId && this.offlineSendQueue.hasPendingForScope(hostId, sessionId)) {
+      this.offlineSendQueue.resumeScope(hostId, sessionId);
+      this.syncQueuedMessagesView();
+      void this.flushOfflineSends(hostId, sessionId, undefined, true);
+      if (!this.serverQueuePaused) {
+        return;
+      }
+    }
     this.bridge.setBanner(tDynamic('session.queuedMessages.resume', undefined, 'Resume'), false);
   }
 
   clearAllQueuedMessages(): void {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const sessionId = (this.currentSession && !this.currentSession.terminal)
+      ? this.currentSession.providerId
+      : '';
+    if (hostId && sessionId && this.offlineSendQueue.hasPendingForScope(hostId, sessionId)) {
+      this.offlineSendQueue.clearScope(hostId, sessionId);
+      if (this.offlineEditingKey.length > 0) {
+        this.offlineEditingKey = '';
+        this.queueEditingItemId = '';
+      }
+      this.syncQueuedMessagesView();
+      if (this.serverQueuedMessages.length === 0) {
+        return;
+      }
+    }
     this.bridge.setBanner(tDynamic('session.queuedMessages.deleteAll', undefined, 'Delete all'), false);
   }
 
