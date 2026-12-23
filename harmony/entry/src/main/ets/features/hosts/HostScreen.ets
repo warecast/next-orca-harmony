@@ -2,6 +2,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { unifiedDataChannel } from '@kit.ArkData';
 import { image } from '@kit.ImageKit';
 import { SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
 import { t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { CardAgent, ChatAgent, ComputerCard, ComputerSection, HomeRow } from '../../mobile/orca-mobile';
@@ -561,6 +562,12 @@ export struct HostScreen {
           const ws = this.store.workspaces.find((w: Workspace) => w.id === card.id);
           this.onOpenFiles(card.id, card.title, ws?.path ?? '');
         })
+      if (!card.isFolder && !isFolderWorkspaceId(card.id)) {
+        MenuItem({ content: t('sourceControl.harmony.title') })
+          .onClick(() => {
+            this.onOpenSourceControl(card.id, card.title);
+          })
+      }
     }
   }
 
@@ -704,6 +711,18 @@ export struct HostScreen {
                           }
                         }
                       })
+                      if (!isFolderWorkspaceId(this.activeWorkspace()!.id)) {
+                        OrcaFilterChip({
+                          label: t('sourceControl.harmony.title'),
+                          chipHeight: 36,
+                          onTap: () => {
+                            const ws = this.activeWorkspace();
+                            if (ws) {
+                              this.onOpenSourceControl(ws.id, ws.name);
+                            }
+                          }
+                        })
+                      }
                     }
                     OrcaFilterChip({
                       label: 'MCP',
