@@ -5,6 +5,54 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.35] - 2026-12-23
+
+### 中文更新说明
+
+#### 新增功能
+
+- 全局字号调节：可在设置调整字号缩放。
+- 跨主机提及：群聊支持跨主机提及成员。
+
+#### 功能更新
+
+- 群聊成员管理：支持 Telegram、Discord、飞书成员管理（需桌面端支持）。
+- 工作区与任务：支持项目排序、仓库延迟自动刷新与跨标签同步。
+
+#### 问题修复
+
+- 分屏与标签：修复关闭其他标签影响分屏、进入分屏未定位聚焦窗格。
+- 群聊入口：修复点击群成员会话未进入对应群聊。
+
+#### 体验优化
+
+- 选中样式：优化列表选中高亮，圆角更协调。
+- 自动定位：工作区列表自动滚动至当前项。
+- 隐私保护：增强密钥、命令与搜索词脱敏。
+
+### English Release Notes
+
+#### New Features
+
+- Global text size scaling in Settings.
+- Cross-host @ mentions in group chats.
+
+#### Updates
+
+- Telegram, Discord, Feishu members (supported hosts).
+- Project sort, late repo refresh, and tab sync.
+
+#### Bug Fixes
+
+- Keep split panes on close-others; open focused pane.
+- Group member chats open in their room.
+
+#### Improvements
+
+- Cleaner highlights on rounded cards.
+- Workspaces auto-scroll to active item.
+- Stronger key and command masking.
+
 ## [0.1.34] - 2026-12-22
 
 ### 中文更新说明
