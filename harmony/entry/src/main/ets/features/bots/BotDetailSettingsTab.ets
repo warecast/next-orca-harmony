@@ -238,94 +238,6 @@ export struct BotAgentSwitchConfirmSheet {
           .width('100%')
         }
 
-        if (this.chatAppConnectors.length > 0) {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
-              Text(tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'))
-                .width('100%')
-                .fontSize($r('app.float.orca_sectionheader_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_muted'))
-
-              ForEach(this.chatAppConnectors, (connector: ChatAppConnectorSummary, cIdx: number) => {
-                Column({ space: OrcaSpacing.XS }) {
-                  Row({ space: OrcaSpacing.SM }) {
-                    Column({ space: 2 }) {
-                      Text(`${connector.serviceName} · ${connector.title}`)
-                        .fontSize($r('app.float.orca_rowtitle_size'))
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor($r('app.color.orca_foreground'))
-                      Text(
-                        this.canFindChatAppPeople
-                          ? tDynamic('bots.whoCanAsk.manageHint', undefined, 'Add or remove allowed people.')
-                          : tDynamic('bots.whoCanAsk.updateDesktopHint', undefined, 'Update Orca on the computer to add people.')
-                      )
-                        .fontSize($r('app.float.orca_meta_size'))
-                        .fontColor($r('app.color.orca_muted'))
-                    }
-                    .layoutWeight(1)
-                    .alignItems(HorizontalAlign.Start)
-
-                    if (this.canFindChatAppPeople) {
-                      OrcaSecondaryButton({
-                        label: tDynamic('common.add', undefined, 'Add'),
-                        fullWidth: false,
-                        buttonHeight: 34,
-                        horizontalPadding: OrcaSpacing.MD,
-                        isEnabled: !this.actionBusy,
-                        onTap: () => {
-                          this.onAddChatAppPerson(connector);
-                        }
-                      })
-                    }
-                  }
-                  .width('100%')
-                  .alignItems(VerticalAlign.Center)
-
-                  if (connector.listedMembers.length === 0) {
-                    Text(tDynamic('bots.whoCanAsk.onlyYou', undefined, 'Only you can ask right now.'))
-                      .width('100%')
-                      .fontSize($r('app.float.orca_meta_size'))
-                      .fontColor($r('app.color.orca_muted'))
-                  } else {
-                    ForEach(connector.listedMembers, (member: ChatAppMemberEntry) => {
-                      Row({ space: OrcaSpacing.SM }) {
-                        Text(member.kind ? `${member.name} (${member.kind})` : member.name)
-                          .layoutWeight(1)
-                          .fontSize($r('app.float.orca_rowsubtitle_size'))
-                          .fontColor($r('app.color.orca_foreground'))
-                          .maxLines(1)
-                          .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        OrcaSecondaryButton({
-                          label: tDynamic('common.remove', undefined, 'Remove'),
-                          fullWidth: false,
-                          buttonHeight: 32,
-                          horizontalPadding: OrcaSpacing.MD,
-                          destructive: true,
-                          isEnabled: !this.actionBusy,
-                          onTap: () => {
-                            this.onRemoveChatAppMember(connector, member);
-                          }
-                        })
-                      }
-                      .width('100%')
-                      .alignItems(VerticalAlign.Center)
-                    }, (member: ChatAppMemberEntry) => `${connector.key}:${member.id}`)
-                  }
-                }
-                .width('100%')
-
-                if (cIdx < this.chatAppConnectors.length - 1) {
-                  Divider()
-                    .color($r('app.color.orca_separator'))
-                    .strokeWidth(0.5)
-                }
-              }, (connector: ChatAppConnectorSummary) => connector.key)
-            }
-            .width('100%')
-          }
-        }
-
         Column({ space: OrcaSpacing.SM }) {
           OrcaPrimaryButton({
             label: this.actionText(),
@@ -418,7 +330,7 @@ export struct BotChatAppPeopleSheet {
                 fullWidth: false,
                 buttonHeight: 38,
                 horizontalPadding: OrcaSpacing.MD,
-                isEnabled: !this.searching && !this.actionBusy,
+                isEnabled: !this.actionBusy,
                 onTap: () => {
                   this.onSearch(this.searchQuery);
                 }
@@ -445,60 +357,69 @@ export struct BotChatAppPeopleSheet {
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontColor($r('app.color.orca_muted'))
           } else {
-            OrcaGroupedCard({
-              cardRadius: OrcaRadius.CARD,
-              cardColor: $r('app.color.orca_sheet_group')
-            }) {
-              ForEach(this.candidates, (person: ChatAppPersonCandidate, idx: number) => {
-                Row({ space: OrcaSpacing.SM }) {
-                  Column({ space: 2 }) {
-                    Text(person.name)
-                      .fontSize($r('app.float.orca_rowtitle_size'))
-                      .fontColor($r('app.color.orca_foreground'))
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    if (person.handle.length > 0 || person.kind.length > 0) {
-                      Text(person.handle || person.kind)
-                        .fontSize($r('app.float.orca_meta_size'))
-                        .fontColor($r('app.color.orca_muted'))
+            Scroll() {
+              OrcaGroupedCard({
+                cardRadius: OrcaRadius.CARD,
+                cardColor: $r('app.color.orca_sheet_group')
+              }) {
+                ForEach(this.candidates, (person: ChatAppPersonCandidate, idx: number) => {
+                  Row({ space: OrcaSpacing.SM }) {
+                    Column({ space: 2 }) {
+                      Text(person.name)
+                        .fontSize($r('app.float.orca_rowtitle_size'))
+                        .fontColor($r('app.color.orca_foreground'))
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      if (person.handle.length > 0 || person.kind.length > 0) {
+                        Text(person.handle || person.kind)
+                          .fontSize($r('app.float.orca_meta_size'))
+                          .fontColor($r('app.color.orca_muted'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      }
                     }
+                    .layoutWeight(1)
+                    .alignItems(HorizontalAlign.Start)
+
+                    OrcaSecondaryButton({
+                      label: tDynamic('common.add', undefined, 'Add'),
+                      fullWidth: false,
+                      buttonHeight: 34,
+                      horizontalPadding: OrcaSpacing.MD,
+                      isEnabled: !this.actionBusy,
+                      onTap: () => {
+                        this.onAddCandidate(person);
+                      }
+                    })
                   }
-                  .layoutWeight(1)
-                  .alignItems(HorizontalAlign.Start)
-
-                  OrcaSecondaryButton({
-                    label: tDynamic('common.add', undefined, 'Add'),
-                    fullWidth: false,
-                    buttonHeight: 34,
-                    horizontalPadding: OrcaSpacing.MD,
-                    isEnabled: !this.actionBusy,
-                    onTap: () => {
-                      this.onAddCandidate(person);
-                    }
+                  .width('100%')
+                  .padding({
+                    left: OrcaSpacing.LG,
+                    right: OrcaSpacing.LG,
+                    top: OrcaSpacing.SM,
+                    bottom: OrcaSpacing.SM
                   })
-                }
-                .width('100%')
-                .padding({
-                  left: OrcaSpacing.LG,
-                  right: OrcaSpacing.LG,
-                  top: OrcaSpacing.SM,
-                  bottom: OrcaSpacing.SM
-                })
-                .alignItems(VerticalAlign.Center)
+                  .alignItems(VerticalAlign.Center)
 
-                if (idx < this.candidates.length - 1) {
-                  Divider()
-                    .color($r('app.color.orca_separator'))
-                    .strokeWidth(0.5)
-                    .margin({ left: OrcaSpacing.LG })
-                }
-              }, (person: ChatAppPersonCandidate) => person.id)
+                  if (idx < this.candidates.length - 1) {
+                    Divider()
+                      .color($r('app.color.orca_separator'))
+                      .strokeWidth(0.5)
+                      .margin({ left: OrcaSpacing.LG })
+                  }
+                }, (person: ChatAppPersonCandidate) => person.id)
+              }
             }
+            .align(Alignment.TopStart)
+            .layoutWeight(1)
+            .width('100%')
+            .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+            .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+            .edgeEffect(EdgeEffect.Spring)
           }
         }
       }
+      .layoutWeight(1)
       .width('100%')
       .padding({
         left: OrcaSpacing.LG,
@@ -508,6 +429,7 @@ export struct BotChatAppPeopleSheet {
       })
     }
     .width('100%')
+    .height('100%')
   }
 }
 
