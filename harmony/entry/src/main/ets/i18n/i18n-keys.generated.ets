@@ -1752,6 +1752,8 @@ export type HarmonyI18nKey =
   | "session.smartKeys.skip"
   | "session.smartKeys.stop"
   | "session.smartKeys.yes"
+  | "session.tabRows.allowTool"
+  | "session.tabRows.asks"
   | "session.terminalChatContinuation.busy"
   | "session.terminalChatContinuation.continueInChat"
   | "session.terminalChatContinuation.failed"
@@ -4224,6 +4226,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.smartKeys.skip": "Skip",
   "session.smartKeys.stop": "Stop",
   "session.smartKeys.yes": "Yes",
+  "session.tabRows.allowTool": "Allow {{tool}}?",
+  "session.tabRows.asks": "Asks",
   "session.terminalChatContinuation.busy": "Another chat or terminal is opening. Wait, then try again.",
   "session.terminalChatContinuation.continueInChat": "Continue in chat",
   "session.terminalChatContinuation.failed": "Couldn't continue in chat. {{detail}}",

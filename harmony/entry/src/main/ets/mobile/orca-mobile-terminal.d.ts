@@ -132,7 +132,10 @@ export function terminalPaneDirection(
   windowWidth?: number
 ): string
 
-export function selectBulkCloseTabs<T extends { id: string }>(tabs: T[], anchor: string): T[]
+export function selectBulkCloseTabs<T extends { id: string; type?: string; parentTabId?: string }>(
+  tabs: T[],
+  anchor: string
+): T[]
 
 export const phoneKeyRows: {
   main: string[]

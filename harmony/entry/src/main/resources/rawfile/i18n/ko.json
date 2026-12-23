@@ -702,6 +702,10 @@
       "stop": "중지",
       "yes": "예"
     },
+    "tabRows": {
+      "allowTool": "{{tool}}을(를) 허용할까요?",
+      "asks": "질문"
+    },
     "terminalChatContinuation": {
       "busy": "다른 채팅이나 터미널을 여는 중입니다. 잠시 후 다시 시도하세요.",
       "continueInChat": "채팅에서 계속",

@@ -714,6 +714,10 @@
       "stop": "Durdur",
       "yes": "Evet"
     },
+    "tabRows": {
+      "allowTool": "{{tool}} aracına izin verilsin mi?",
+      "asks": "Sorular"
+    },
     "terminalChatContinuation": {
       "busy": "Başka bir sohbet veya terminal açılıyor. Bekleyin, sonra tekrar deneyin.",
       "continueInChat": "Sohbette devam et",
