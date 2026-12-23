@@ -43,6 +43,173 @@ import {
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
 import { BotItemDetailPane } from './BotItemDetailPane';
 
+function isSameOpenAsk(a: BotItemOpenAsk | undefined, b: BotItemOpenAsk | null): boolean {
+  if (!a && !b) {
+    return true;
+  }
+  if (!a || !b) {
+    return false;
+  }
+  if (a.itemUid !== b.itemUid || a.status !== b.status || a.askId !== b.askId || a.body !== b.body ||
+    a.openIndices.length !== b.openIndices.length || a.decisions.length !== b.decisions.length) {
+    return false;
+  }
+  for (let i = 0; i < a.openIndices.length; i++) {
+    if (a.openIndices[i] !== b.openIndices[i]) {
+      return false;
+    }
+  }
+  for (let i = 0; i < a.decisions.length; i++) {
+    const da = a.decisions[i];
+    const db = b.decisions[i];
+    if (da.question !== db.question || da.multi !== db.multi || da.replies.length !== db.replies.length) {
+      return false;
+    }
+    for (let j = 0; j < da.replies.length; j++) {
+      if (da.replies[j].label !== db.replies[j].label ||
+        da.replies[j].detail !== db.replies[j].detail ||
+        da.replies[j].recommended !== db.replies[j].recommended) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+const EMPTY_BOT_ITEM: BotItemEntry = {
+  uid: '',
+  number: 0,
+  title: '',
+  description: '',
+  status: 'planned',
+  updatedAt: 0,
+  age: '',
+  needsYou: false,
+  chatId: '',
+  othersLastEventId: ''
+};
+
+@ComponentV2
+struct BotItemsSheetRow {
+  @Param sectionKey: string = '';
+  @Param item: BotItemEntry = EMPTY_BOT_ITEM;
+  @Param subtitle: string = '';
+  @Param showDivider: boolean = false;
+  @Event onOpen: (item: BotItemEntry) => void = () => {};
+
+  @Builder
+  private leadingStatusGlyph() {
+    if (this.item.status === 'done') {
+      SymbolGlyph($r('sys.symbol.checkmark_circle'))
+        .fontSize(OrcaIconSize.MD)
+        .fontColor([$r('app.color.orca_merge_green')])
+    } else if (isClosedBotItemStatus(this.item.status)) {
+      SymbolGlyph($r('sys.symbol.nosign'))
+        .fontSize(OrcaIconSize.MD)
+        .fontColor([$r('app.color.orca_muted')])
+    } else if (botItemGroupOf(this.item) === 'snoozed') {
+      SymbolGlyph($r('sys.symbol.moon'))
+        .fontSize(OrcaIconSize.SM)
+        .fontColor([$r('app.color.orca_muted')])
+    } else if (botItemGroupOf(this.item) === 'needs_you') {
+      Row()
+        .width(10)
+        .height(10)
+        .borderRadius(99)
+        .backgroundColor($r('app.color.orca_question'))
+    } else if (botItemGroupOf(this.item) === 'working') {
+      SymbolGlyph($r('sys.symbol.circle_righthalf_inset_filled'))
+        .fontSize(OrcaIconSize.MD)
+        .fontColor([$r('app.color.orca_working')])
+    } else if (botItemGroupOf(this.item) === 'waiting') {
+      SymbolGlyph($r('sys.symbol.minus_circle_fill'))
+        .fontSize(OrcaIconSize.MD)
+        .fontColor([$r('app.color.orca_muted')])
+    } else {
+      SymbolGlyph($r('sys.symbol.circle_dashed'))
+        .fontSize(OrcaIconSize.MD)
+        .fontColor([$r('app.color.orca_muted')])
+    }
+  }
+
+  build() {
+    Column() {
+      if (this.showDivider) {
+        Divider()
+          .color($r('app.color.orca_separator'))
+          .strokeWidth(0.5)
+          .margin({ left: 44 })
+      }
+      Row({ space: 10 }) {
+        Stack({ alignContent: Alignment.Center }) {
+          this.leadingStatusGlyph()
+        }
+        .width(20)
+        .height(20)
+        .margin({ top: this.subtitle.length > 0 ? 2 : 0 })
+
+        Column({ space: OrcaSpacing.XXS }) {
+          Row({ space: OrcaSpacing.XSM }) {
+            if (this.item.number > 0) {
+              Text(`#${this.item.number}`)
+                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            }
+
+            Text(this.item.title || t('bots.harmony.itemsSheet.defaultItemTitle'))
+              .layoutWeight(1)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(this.item.needsYou ? FontWeight.Medium : FontWeight.Normal)
+              .fontColor(isClosedBotItemStatus(this.item.status) ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          if (this.subtitle.length > 0) {
+            Text(this.subtitle)
+              .width('100%')
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .lineHeight($r('app.float.orca_rowsubtitle_line'))
+              .fontColor(this.sectionKey === 'need' ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
+              .maxLines(this.sectionKey === 'need' ? 2 : 1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        if (this.item.age) {
+          Text(this.item.age)
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+        }
+
+        SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
+          .fontSize(OrcaIconSize.SM)
+          .fontColor([$r('app.color.orca_muted')])
+      }
+      .width('100%')
+      .constraintSize({ minHeight: 52 })
+      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+      .alignItems(this.subtitle.length > 0 ? VerticalAlign.Top : VerticalAlign.Center)
+      .stateStyles({
+        normal: { .backgroundColor(Color.Transparent) },
+        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+      .hoverEffect(HoverEffect.Highlight)
+      .accessibilityGroup(true)
+      .accessibilityText(`${this.item.number > 0 ? `#${this.item.number} ` : ''}${this.item.title}${this.subtitle ? `, ${this.subtitle}` : ''}`)
+      .onClick(() => this.onOpen(this.item))
+    }
+    .width('100%')
+  }
+}
+
 @ComponentV2
 export struct BotItemsSheet {
   @Param store: AppStore = new AppStore();
@@ -89,8 +256,8 @@ export struct BotItemsSheet {
   }
 
   private setHydratedAsk(uid: string, ask: BotItemOpenAsk | null): void {
-    const hadExisting = this.hydratedAsks[uid] !== undefined;
-    if (!ask && !hadExisting) {
+    const existing = this.hydratedAsks[uid];
+    if (isSameOpenAsk(existing, ask)) {
       return;
     }
     const nextMap: Record<string, BotItemOpenAsk> = {};
@@ -146,7 +313,8 @@ export struct BotItemsSheet {
     this.pendingRequestId = '';
   }
 
-  @Monitor('trackedBotItems', 'trackedItemsRefreshSeq', 'rev')
+  // Watch only item state changes so unrelated global ticks never refetch open asks.
+  @Monitor('trackedBotItems', 'trackedItemsRefreshSeq')
   private onItemsChanged(): void {
     this.pruneStaleHydratedAsks();
     const seqChanged = this.trackedItemsRefreshSeq !== this.lastItemsRefreshSeq;
@@ -566,41 +734,6 @@ export struct BotItemsSheet {
     .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XXS })
   }
 
-  @Builder
-  private itemLeadingStatusGlyph(item: BotItemEntry) {
-    if (item.status === 'done') {
-      SymbolGlyph($r('sys.symbol.checkmark_circle'))
-        .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_merge_green')])
-    } else if (isClosedBotItemStatus(item.status)) {
-      SymbolGlyph($r('sys.symbol.nosign'))
-        .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_muted')])
-    } else if (botItemGroupOf(item) === 'snoozed') {
-      SymbolGlyph($r('sys.symbol.moon'))
-        .fontSize(OrcaIconSize.SM)
-        .fontColor([$r('app.color.orca_muted')])
-    } else if (botItemGroupOf(item) === 'needs_you') {
-      Row()
-        .width(10)
-        .height(10)
-        .borderRadius(99)
-        .backgroundColor($r('app.color.orca_question'))
-    } else if (botItemGroupOf(item) === 'working') {
-      SymbolGlyph($r('sys.symbol.circle_righthalf_inset_filled'))
-        .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_working')])
-    } else if (botItemGroupOf(item) === 'waiting') {
-      SymbolGlyph($r('sys.symbol.minus_circle_fill'))
-        .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_muted')])
-    } else {
-      SymbolGlyph($r('sys.symbol.circle_dashed'))
-        .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_muted')])
-    }
-  }
-
   private rowSubtitleText(sectionKey: string, item: BotItemEntry): string {
     if (sectionKey === 'need') {
       return botItemQuestionSummary(item, this.itemOpenAsk(item));
@@ -614,79 +747,17 @@ export struct BotItemsSheet {
   @Builder
   private titleOnlySectionCard(sectionKey: string) {
     OrcaGroupedCard() {
-      ForEach(this.sectionItemsForKey(sectionKey), (item: BotItemEntry, idx: number) => {
-        if (idx > 0) {
-          Divider()
-            .color($r('app.color.orca_separator'))
-            .strokeWidth(0.5)
-            .margin({ left: 44 })
-        }
-        Row({ space: 10 }) {
-          Stack({ alignContent: Alignment.Center }) {
-            this.itemLeadingStatusGlyph(item)
-          }
-          .width(20)
-          .height(20)
-          .margin({ top: this.rowSubtitleText(sectionKey, item).length > 0 ? 2 : 0 })
-
-          Column({ space: OrcaSpacing.XXS }) {
-            Row({ space: OrcaSpacing.XSM }) {
-              if (item.number > 0) {
-                Text(`#${item.number}`)
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_meta_size'))
-                  .fontColor($r('app.color.orca_muted'))
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-              }
-
-              Text(item.title || t('bots.harmony.itemsSheet.defaultItemTitle'))
-                .layoutWeight(1)
-                .fontSize($r('app.float.orca_rowtitle_size'))
-                .fontWeight(item.needsYou ? FontWeight.Medium : FontWeight.Normal)
-                .fontColor(isClosedBotItemStatus(item.status) ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            if (this.rowSubtitleText(sectionKey, item).length > 0) {
-              Text(this.rowSubtitleText(sectionKey, item))
-                .width('100%')
-                .fontSize($r('app.float.orca_rowsubtitle_size'))
-                .lineHeight($r('app.float.orca_rowsubtitle_line'))
-                .fontColor(sectionKey === 'need' ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
-                .maxLines(sectionKey === 'need' ? 2 : 1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          if (item.age) {
-            Text(item.age)
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
-          }
-
-          SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-            .fontSize(OrcaIconSize.SM)
-            .fontColor([$r('app.color.orca_muted')])
-        }
-        .width('100%')
-        .constraintSize({ minHeight: 52 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 10, bottom: 10 })
-        .alignItems(this.rowSubtitleText(sectionKey, item).length > 0 ? VerticalAlign.Top : VerticalAlign.Center)
-        .stateStyles({
-          normal: { .backgroundColor(Color.Transparent) },
-          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+      Repeat<BotItemEntry>(this.sectionItemsForKey(sectionKey))
+        .each((itemWrap: RepeatItem<BotItemEntry>) => {
+          BotItemsSheetRow({
+            sectionKey: sectionKey,
+            item: itemWrap.item,
+            subtitle: this.rowSubtitleText(sectionKey, itemWrap.item),
+            showDivider: itemWrap.index > 0,
+            onOpen: (target: BotItemEntry) => this.openItemDetail(target)
+          })
         })
-        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
-        .hoverEffect(HoverEffect.Highlight)
-        .accessibilityGroup(true)
-        .accessibilityText(`${item.number > 0 ? `#${item.number} ` : ''}${item.title}${this.rowSubtitleText(sectionKey, item) ? `, ${this.rowSubtitleText(sectionKey, item)}` : ''}`)
-        .onClick(() => this.openItemDetail(item))
-      }, (item: BotItemEntry) => `${sectionKey}:${item.uid}:${item.updatedAt}:${item.status}:${item.needsYou ? 1 : 0}:${this.hydratedAsks[item.uid]?.askId ?? ''}`)
+        .key((item: BotItemEntry) => `${sectionKey}:${item.uid}`)
     }
   }
 

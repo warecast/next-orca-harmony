@@ -2,11 +2,14 @@ import { util } from '@kit.ArkTS';
 import {
   BOTS_GROUPS_CAPABILITY,
   BOTS_GROUP_ATTACHMENTS_CAPABILITY,
+  BotGroupEarlierCursorBackoffState,
   BotGroupMessageRecord,
   BotGroupRecord,
   BotGroupRoomMatch,
   BotGroupUpdatePatch,
+  canReadBotGroupEarlierCursor,
   createBotGroup,
+  createBotGroupEarlierCursorBackoffState,
   createBotGroupThread,
   deleteBotGroup,
   findBotGroupRoomOfSession,
@@ -14,6 +17,8 @@ import {
   loadHostBotGroups,
   mergeBotGroupEarlierMessages,
   readBotGroupRoom,
+  reconcileBotGroupMessages,
+  recordBotGroupEarlierCursorResult,
   renameBotGroupThread,
   sendBotGroupMessage,
   stopBotGroupRoom,
@@ -64,6 +69,7 @@ export class BotGroupStore {
   private pollTimer: number = -1;
   private pollInFlight: boolean = false;
   private postSendPollUntil: number = 0;
+  private earlierBackoff: BotGroupEarlierCursorBackoffState = createBotGroupEarlierCursorBackoffState();
 
   constructor(settingsState: SettingsState, catalogStore: CatalogStore, bridge: StoreBridge) {
     this.settingsState = settingsState;
@@ -228,6 +234,7 @@ export class BotGroupStore {
 
   async openGroup(hostId: string, groupId: string, executionHostId: string = '', threadId: string = ''): Promise<void> {
     this.stopPollTimer();
+    this.earlierBackoff = createBotGroupEarlierCursorBackoffState();
     const resolvedExecHost = executionHostId || hostId;
     this.activeHostId = hostId;
     this.activeExecutionHostId = resolvedExecHost;
@@ -251,6 +258,7 @@ export class BotGroupStore {
   closeGroup(): void {
     this.stopPollTimer();
     this.postSendPollUntil = 0;
+    this.earlierBackoff = createBotGroupEarlierCursorBackoffState();
     this.activeHostId = '';
     this.activeExecutionHostId = '';
     this.activeGroupId = '';
@@ -308,7 +316,10 @@ export class BotGroupStore {
         this.activeGroup = readRes.group;
         this.upsertCachedGroup(targetHostId, readRes.group);
       }
-      this.messages = readRes.messages;
+      const nextMessages = reconcileBotGroupMessages(this.messages, readRes.messages);
+      if (nextMessages !== this.messages) {
+        this.messages = nextMessages;
+      }
       this.hasEarlier = readRes.hasEarlier;
       this.roomError = '';
     } catch (err) {
@@ -337,6 +348,9 @@ export class BotGroupStore {
     const targetGroupId = this.activeGroupId;
     const targetThreadId = this.activeThreadId;
     const earliestSeq = this.messages[0].sequence;
+    if (!canReadBotGroupEarlierCursor(this.earlierBackoff, earliestSeq, Date.now())) {
+      return;
+    }
     this.loadingEarlier = true;
     try {
       const readRes = await readBotGroupRoom(
@@ -358,7 +372,19 @@ export class BotGroupStore {
       if (readRes.group) {
         this.activeGroup = readRes.group;
       }
-      this.messages = mergeBotGroupEarlierMessages(readRes.messages, this.messages);
+      const merged = mergeBotGroupEarlierMessages(readRes.messages, this.messages);
+      const nextEarliestSeq = merged.length > 0 ? merged[0].sequence : earliestSeq;
+      this.earlierBackoff = recordBotGroupEarlierCursorResult(
+        this.earlierBackoff,
+        earliestSeq,
+        nextEarliestSeq,
+        readRes.hasEarlier,
+        Date.now()
+      );
+      const reconciled = reconcileBotGroupMessages(this.messages, merged);
+      if (reconciled !== this.messages) {
+        this.messages = reconciled;
+      }
       this.hasEarlier = readRes.hasEarlier;
     } catch (err) {
       const msg = err instanceof RpcRefusal ? err.message : t('bots.groups.failedToLoad');
@@ -512,6 +538,7 @@ export class BotGroupStore {
     this.activeThreadId = threadId;
     this.messages = [];
     this.hasEarlier = false;
+    this.earlierBackoff = createBotGroupEarlierCursorBackoffState();
     this.pendingImages = [];
     this.postSendPollUntil = 0;
     await this.refreshActiveRoom(false);
@@ -538,6 +565,7 @@ export class BotGroupStore {
         this.activeThreadId = res.threadId;
         this.messages = [];
         this.hasEarlier = false;
+        this.earlierBackoff = createBotGroupEarlierCursorBackoffState();
         this.pendingImages = [];
         this.postSendPollUntil = 0;
         await this.refreshActiveRoom(false);

@@ -12,6 +12,7 @@ import {
   isTurnActive
 } from '../../application/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
@@ -50,6 +51,552 @@ function hasTrailingAtToken(draft: string): boolean {
   return /(?:^|\s)@[^\s@]*$/.test(draft);
 }
 
+const EMPTY_GROUP_TURN: BotGroupTurnRecord = {
+  operationId: '',
+  botId: '',
+  botName: '',
+  avatar: '',
+  avatarColor: '',
+  agent: '',
+  sessionId: '',
+  error: '',
+  revoked: false,
+  answer: '',
+  liveRunning: false
+};
+
+const EMPTY_GROUP_ASK: BotGroupRemoteAskRecord = {
+  requestId: '',
+  botId: '',
+  name: '',
+  computer: '',
+  state: 'unknown',
+  error: '',
+  stopped: false,
+  answerText: ''
+};
+
+const EMPTY_GROUP_MESSAGE: BotGroupMessageRecord = {
+  id: '',
+  groupId: '',
+  threadId: '',
+  sequence: 0,
+  authorKind: 'owner',
+  authorId: '',
+  authorName: '',
+  text: '',
+  images: [],
+  createdAt: 0,
+  turns: [],
+  remoteAsks: []
+};
+
+function groupImagesAttachedLabel(images: BotGroupMessageImageRecord[]): string {
+  const p: I18nParams = {};
+  p['count'] = images.length;
+  const prefix = t(
+    images.length === 1 ? 'bots.groups.imagesAttached_one' : 'bots.groups.imagesAttached_other',
+    p
+  );
+  const names = images.map((img: BotGroupMessageImageRecord) => img.name).join(', ');
+  return names ? `${prefix}: ${names}` : prefix;
+}
+
+// Isolate each bot turn so streaming replies never rebuild sibling turn cards or markdown views.
+@ComponentV2
+struct BotGroupTurnCard {
+  @Param store: AppStore = new AppStore();
+  @Param hostId: string = '';
+  @Param executionHostId: string = '';
+  @Param isDark: boolean = false;
+  @Param turn: BotGroupTurnRecord = EMPTY_GROUP_TURN;
+
+  private turnDisplayName(): string {
+    if (this.turn.botName) {
+      return this.turn.botName;
+    }
+    const names = this.store.botGroupStore.botNamesByIdForHost(this.hostId);
+    return names.get(this.turn.botId) || this.turn.botId;
+  }
+
+  private turnMarkdownText(): string {
+    if (this.turn.reply && this.turn.reply.length > 0) {
+      return this.turn.reply;
+    }
+    return this.turn.answer;
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.SM }) {
+      Row({ space: OrcaSpacing.SM }) {
+        BotAvatarView({
+          avatarUri: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.avatarUri ?? '',
+          hostId: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.hostId || this.hostId,
+          executionHostId: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.executionHostId ?? '',
+          uploadBotId: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.uploadBotId ?? '',
+          avatarVersion: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.avatarVersion ?? '',
+          mascot: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.mascot ?? this.turn.avatar,
+          avatarColor: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.avatarColor ?? this.turn.avatarColor,
+          avatarText: this.turnDisplayName().slice(0, 1),
+          avatarSize: 24
+        })
+
+        Text(this.turnDisplayName())
+          .fontSize($r('app.float.orca_chatauthor_size'))
+          .lineHeight($r('app.float.orca_chatauthor_line'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+
+        if (this.turn.revoked) {
+          OrcaStatusPill({
+            label: t('bots.groups.revoked'),
+            tone: 'muted'
+          })
+        } else if (this.turn.error) {
+          OrcaStatusPill({
+            label: t('common.errorDetailsTitle'),
+            tone: 'destructive'
+          })
+        } else if (isTurnActive(this.turn)) {
+          OrcaStatusPill({
+            label: t('bots.groups.running'),
+            tone: 'working'
+          })
+        }
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.turn.error) {
+        Text(this.turn.error)
+          .width('100%')
+          .fontSize($r('app.float.orca_body_size'))
+          .lineHeight($r('app.float.orca_body_line'))
+          .fontColor($r('app.color.orca_destructive'))
+      }
+
+      if (this.turnMarkdownText().length > 0 && !this.turn.revoked) {
+        MarkdownMessageView({
+          content: this.turnMarkdownText(),
+          isDark: this.isDark,
+          fontSize: 15,
+          role: 'assistant',
+          isBot: true,
+          showBubble: false,
+          enableVisuals: this.turn.sessionId.length > 0,
+          visualScopeKey: `${this.hostId}::${this.executionHostId}::${this.turn.sessionId}`,
+          loadVisual: this.turn.sessionId.length > 0
+            ? (file: string, forceRefresh?: boolean) => {
+                return this.store.readSessionVisual(
+                  file,
+                  forceRefresh === true,
+                  this.turn.sessionId,
+                  this.hostId,
+                  this.executionHostId
+                );
+              }
+            : null,
+          peekVisual: this.turn.sessionId.length > 0
+            ? (file: string) => {
+                return this.store.peekSessionVisual(
+                  file,
+                  this.turn.sessionId,
+                  this.hostId,
+                  this.executionHostId
+                );
+              }
+            : null
+        })
+      }
+    }
+    .width('100%')
+    .padding(OrcaSpacing.MD)
+    .backgroundColor($r('app.color.orca_card'))
+    .borderRadius(OrcaRadius.CARD)
+    .border({ width: 0.5, color: $r('app.color.orca_border') })
+  }
+}
+
+@ComponentV2
+struct BotGroupRemoteAskCard {
+  @Param ask: BotGroupRemoteAskRecord = EMPTY_GROUP_ASK;
+
+  private statusText(): string {
+    if (this.ask.stopped) {
+      return t('bots.groups.remoteAskStopped');
+    }
+    if (this.ask.state === 'failed') {
+      return this.ask.error || t('bots.groups.remoteAskFailed');
+    }
+    if (this.ask.state === 'sending') {
+      return t('bots.groups.remoteAskSending');
+    }
+    return this.ask.answerText || this.ask.error || '';
+  }
+
+  build() {
+    Row({ space: OrcaSpacing.SM }) {
+      Column({ space: 2 }) {
+        Text(this.ask.computer ? `${this.ask.name} (${this.ask.computer})` : this.ask.name)
+          .fontSize($r('app.float.orca_rowtitle_size'))
+          .lineHeight($r('app.float.orca_rowtitle_line'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+        if (this.statusText().length > 0) {
+          Text(this.statusText())
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor(this.ask.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
+        }
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .backgroundColor($r('app.color.orca_card'))
+    .borderRadius(OrcaRadius.CONTROL)
+    .border({ width: 0.5, color: $r('app.color.orca_border') })
+  }
+}
+
+@ComponentV2
+struct BotGroupMessageBlock {
+  @Param store: AppStore = new AppStore();
+  @Param hostId: string = '';
+  @Param executionHostId: string = '';
+  @Param isDark: boolean = false;
+  @Param windowBreakpoint: BreakpointType = 'sm';
+  @Param message: BotGroupMessageRecord = EMPTY_GROUP_MESSAGE;
+
+  @Builder
+  private ownerBubble() {
+    Row() {
+      Blank()
+      Column({ space: OrcaSpacing.XS }) {
+        if (this.message.images.length > 0) {
+          Text(groupImagesAttachedLabel(this.message.images))
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor($r('app.color.orca_muted'))
+        }
+        if (this.message.text.trim().length > 0) {
+          Text(this.message.text)
+            .fontSize($r('app.float.orca_chatbody_size'))
+            .lineHeight($r('app.float.orca_chatbody_line'))
+            .fontColor($r('app.color.orca_foreground'))
+            .copyOption(CopyOptions.LocalDevice)
+        }
+      }
+      .constraintSize({ maxWidth: '82%' })
+      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .backgroundColor($r('app.color.orca_chat_user_surface'))
+      .borderRadius(OrcaRadius.CARD)
+      .border({ width: 0.5, color: $r('app.color.orca_chat_user_border') })
+    }
+    .width('100%')
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.SM }) {
+      if (this.message.text.trim().length > 0 || this.message.images.length > 0) {
+        if (this.message.authorKind === 'owner') {
+          this.ownerBubble()
+        } else {
+          Column({ space: OrcaSpacing.XS }) {
+            Text(this.message.authorName)
+              .fontSize($r('app.float.orca_chatauthor_size'))
+              .lineHeight($r('app.float.orca_chatauthor_line'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+            MarkdownMessageView({
+              content: this.message.text,
+              isDark: this.isDark,
+              fontSize: 15,
+              role: 'assistant',
+              isBot: true,
+              showBubble: false
+            })
+          }
+          .width('100%')
+          .padding(OrcaSpacing.MD)
+          .backgroundColor($r('app.color.orca_card'))
+          .borderRadius(OrcaRadius.CARD)
+          .border({ width: 0.5, color: $r('app.color.orca_border') })
+        }
+      }
+
+      Repeat<BotGroupTurnRecord>(this.message.turns)
+        .each((itemWrap: RepeatItem<BotGroupTurnRecord>) => {
+          BotGroupTurnCard({
+            store: this.store,
+            hostId: this.hostId,
+            executionHostId: this.executionHostId,
+            isDark: this.isDark,
+            turn: itemWrap.item
+          })
+        })
+        .key((turn: BotGroupTurnRecord) => `${this.message.id}:turn:${turn.operationId}`)
+
+      Repeat<BotGroupRemoteAskRecord>(this.message.remoteAsks)
+        .each((itemWrap: RepeatItem<BotGroupRemoteAskRecord>) => {
+          BotGroupRemoteAskCard({ ask: itemWrap.item })
+        })
+        .key((ask: BotGroupRemoteAskRecord) => `${this.message.id}:ask:${ask.requestId}`)
+    }
+    .width('100%')
+    .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint) })
+  }
+}
+
+// Keep composerDraft reads inside its own component so typing never re-renders message history.
+@ComponentV2
+struct BotGroupComposerBar {
+  @Param store: AppStore = new AppStore();
+  @Param hostId: string = '';
+  @Param group: BotGroupRecord | null = null;
+  @Param windowBreakpoint: BreakpointType = 'sm';
+  @Param navIndicatorHeightVp: number = 0;
+  @Event onSent: () => void = () => {};
+
+  @Local private showAllMembersForMention: boolean = false;
+
+  private mentionCandidates(): string[] {
+    if (!this.group) {
+      return [];
+    }
+    const names = this.store.botGroupStore.botNamesByIdForHost(this.hostId);
+    const draft = this.store.botGroupStore.composerDraft;
+    if (hasTrailingAtToken(draft)) {
+      return extractGroupMentionCandidates(this.group, trailingMentionQuery(draft), names);
+    }
+    if (this.showAllMembersForMention) {
+      const list = collectGroupMemberNames(this.group, names);
+      if (!list.includes('everyone')) {
+        list.push('everyone');
+      }
+      return list;
+    }
+    return [];
+  }
+
+  private pickMention(memberName: string): void {
+    systemKits.haptics.impact('selection');
+    this.store.botGroupStore.composerDraft = insertGroupMention(
+      this.store.botGroupStore.composerDraft,
+      memberName
+    );
+    this.showAllMembersForMention = false;
+  }
+
+  private canSend(): boolean {
+    if (this.store.botGroupStore.sending || this.store.botGroupStore.uploadingImages) {
+      return false;
+    }
+    return this.store.botGroupStore.composerDraft.trim().length > 0 ||
+      this.store.botGroupStore.pendingImages.length > 0;
+  }
+
+  private canAttachImages(): boolean {
+    return this.store.botGroupStore.supportsGroupAttachments(this.hostId) &&
+      (this.group?.members.length ?? 0) > 0;
+  }
+
+  private triggerSend(): void {
+    if (!this.canSend()) {
+      return;
+    }
+    const text = this.store.botGroupStore.composerDraft.trim();
+    systemKits.haptics.impact('light');
+    this.showAllMembersForMention = false;
+    void this.store.botGroupStore.sendMessage(text).then((ok: boolean) => {
+      if (ok) {
+        this.onSent();
+      }
+    });
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.XS }) {
+      if (this.mentionCandidates().length > 0) {
+        Scroll() {
+          Row({ space: OrcaSpacing.XS }) {
+            ForEach(
+              this.mentionCandidates(),
+              (name: string) => {
+                Button({ type: ButtonType.Capsule }) {
+                  Text(`@${name}`)
+                    .fontSize($r('app.float.orca_buttoncompact_size'))
+                    .lineHeight($r('app.float.orca_buttoncompact_line'))
+                    .fontColor($r('app.color.orca_foreground'))
+                    .maxLines(1)
+                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                }
+                .height(28)
+                .backgroundColor($r('app.color.orca_card'))
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .onClick(() => this.pickMention(name))
+              },
+              (name: string) => `mention:${name}`
+            )
+          }
+          .padding({
+            left: horizontalInset(this.windowBreakpoint),
+            right: horizontalInset(this.windowBreakpoint),
+            top: OrcaSpacing.XS
+          })
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+      }
+
+      if (this.store.botGroupStore.pendingImages.length > 0) {
+        Scroll() {
+          Row({ space: OrcaSpacing.XS }) {
+            ForEach(
+              this.store.botGroupStore.pendingImages,
+              (img: PickedAttachment) => {
+                Row({ space: OrcaSpacing.XS }) {
+                  SymbolGlyph($r('sys.symbol.picture'))
+                    .fontSize(OrcaIconSize.XS)
+                    .fontColor([$r('app.color.orca_blue')])
+                  Text(img.name)
+                    .fontSize($r('app.float.orca_buttoncompact_size'))
+                    .lineHeight($r('app.float.orca_buttoncompact_line'))
+                    .fontColor($r('app.color.orca_foreground'))
+                    .constraintSize({ maxWidth: 140 })
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  SymbolGlyph(OrcaIcons.CLOSE)
+                    .fontSize(OrcaIconSize.XS)
+                    .fontColor([$r('app.color.orca_muted')])
+                    .onClick(() => {
+                      this.store.botGroupStore.removePendingImage(img.uri);
+                    })
+                }
+                .height(28)
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                .backgroundColor($r('app.color.orca_card'))
+                .borderRadius(OrcaRadius.PILL)
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .alignItems(VerticalAlign.Center)
+              },
+              (img: PickedAttachment) => `pending-group-img:${img.uri}`
+            )
+          }
+          .padding({
+            left: horizontalInset(this.windowBreakpoint),
+            right: horizontalInset(this.windowBreakpoint),
+            top: OrcaSpacing.XS
+          })
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+      }
+
+      Row({ space: OrcaSpacing.SM }) {
+        Button({ type: ButtonType.Circle }) {
+          Text('@')
+            .fontSize($r('app.float.orca_body_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+        }
+        .width(36)
+        .height(36)
+        .backgroundColor($r('app.color.orca_composer_control'))
+        .onClick(() => {
+          systemKits.haptics.impact('selection');
+          this.showAllMembersForMention = !this.showAllMembersForMention;
+        })
+
+        if (this.canAttachImages()) {
+          Button({ type: ButtonType.Circle }) {
+            SymbolGlyph($r('sys.symbol.picture'))
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_foreground')])
+          }
+          .width(36)
+          .height(36)
+          .enabled(!this.store.botGroupStore.sending && !this.store.botGroupStore.uploadingImages)
+          .backgroundColor($r('app.color.orca_composer_control'))
+          .accessibilityText(t('bots.groups.attachImage'))
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            void this.store.botGroupStore.pickGroupImages();
+          })
+        }
+
+        TextArea({
+          placeholder: t('bots.groups.composerPlaceholder'),
+          text: this.store.botGroupStore.composerDraft
+        })
+          .layoutWeight(1)
+          .constraintSize({ minHeight: 40, maxHeight: 120 })
+          .fontSize($r('app.float.orca_field_size'))
+          .fontColor($r('app.color.orca_foreground'))
+          .placeholderColor($r('app.color.orca_muted'))
+          .backgroundColor($r('app.color.orca_composer_control'))
+          .borderRadius(OrcaRadius.CONTROL)
+          .onChange((val: string) => {
+            this.store.botGroupStore.composerDraft = val;
+          })
+          .onSubmit(() => {
+            this.triggerSend();
+          })
+
+        if (this.store.botGroupStore.isRoomRunning()) {
+          Button({ type: ButtonType.Circle }) {
+            SymbolGlyph(OrcaIcons.VOICE_STOP)
+              .fontSize(OrcaIconSize.SM)
+              .fontColor([$r('app.color.orca_primary_foreground')])
+          }
+          .width(36)
+          .height(36)
+          .enabled(!this.store.botGroupStore.stopping)
+          .backgroundColor($r('app.color.orca_destructive'))
+          .accessibilityText(t('bots.groups.stop'))
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            void this.store.botGroupStore.stopRoom();
+          })
+        }
+
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph($r('sys.symbol.arrow_up'))
+            .fontSize(OrcaIconSize.MD)
+            .fontColor([$r('app.color.orca_primary_foreground')])
+        }
+        .width(36)
+        .height(36)
+        .enabled(this.canSend())
+        .opacity(this.canSend() ? 1 : 0.45)
+        .backgroundColor($r('app.color.orca_primary'))
+        .accessibilityText(t('bots.groups.send'))
+        .onClick(() => {
+          this.triggerSend();
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint), minHeight: OrcaTouch.MIN_TARGET })
+      .alignItems(VerticalAlign.Bottom)
+      .padding({
+        left: horizontalInset(this.windowBreakpoint),
+        right: horizontalInset(this.windowBreakpoint),
+        top: OrcaSpacing.XS,
+        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.SM)
+      })
+    }
+    .width('100%')
+    .backgroundColor($r('app.color.orca_composer_surface'))
+    .border({ width: { top: 0.5 }, color: $r('app.color.orca_composer_border') })
+  }
+}
+
 @ComponentV2
 export struct BotGroupRoomScreen {
   @Param store: AppStore = new AppStore();
@@ -62,7 +609,6 @@ export struct BotGroupRoomScreen {
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
-  @Local private showAllMembersForMention: boolean = false;
   @Local private showGroupSettingsSheet: boolean = false;
   @Local private showRenameThreadSheet: boolean = false;
   @Local private renameThreadDraft: string = '';
@@ -131,62 +677,6 @@ export struct BotGroupRoomScreen {
     return `${countText} · ${modeLabel}`;
   }
 
-  private mentionCandidates(): string[] {
-    const group = this.resolvedGroup();
-    if (!group) {
-      return [];
-    }
-    const names = this.store.botGroupStore.botNamesByIdForHost(this.resolvedHostId());
-    const draft = this.store.botGroupStore.composerDraft;
-    if (hasTrailingAtToken(draft)) {
-      return extractGroupMentionCandidates(group, trailingMentionQuery(draft), names);
-    }
-    if (this.showAllMembersForMention) {
-      const list = collectGroupMemberNames(group, names);
-      if (!list.includes('everyone')) {
-        list.push('everyone');
-      }
-      return list;
-    }
-    return [];
-  }
-
-  private pickMention(memberName: string): void {
-    systemKits.haptics.impact('selection');
-    this.store.botGroupStore.composerDraft = insertGroupMention(
-      this.store.botGroupStore.composerDraft,
-      memberName
-    );
-    this.showAllMembersForMention = false;
-  }
-
-  private canSend(): boolean {
-    if (this.store.botGroupStore.sending || this.store.botGroupStore.uploadingImages) {
-      return false;
-    }
-    return this.store.botGroupStore.composerDraft.trim().length > 0 ||
-      this.store.botGroupStore.pendingImages.length > 0;
-  }
-
-  private canAttachImages(): boolean {
-    return this.store.botGroupStore.supportsGroupAttachments(this.resolvedHostId()) &&
-      (this.resolvedGroup()?.members.length ?? 0) > 0;
-  }
-
-  private triggerSend(): void {
-    if (!this.canSend()) {
-      return;
-    }
-    const text = this.store.botGroupStore.composerDraft.trim();
-    systemKits.haptics.impact('light');
-    this.showAllMembersForMention = false;
-    void this.store.botGroupStore.sendMessage(text).then((ok: boolean) => {
-      if (ok && this.store.botGroupStore.messages.length > 0) {
-        this.listScroller.scrollToIndex(this.store.botGroupStore.messages.length - 1, true, ScrollAlign.END);
-      }
-    });
-  }
-
   private openRenameThreadSheet(): void {
     const activeId = this.store.botGroupStore.activeThreadId;
     if (!activeId) {
@@ -195,17 +685,6 @@ export struct BotGroupRoomScreen {
     const found = (this.resolvedGroup()?.threads ?? []).find((th: BotGroupThreadRecord) => th.id === activeId);
     this.renameThreadDraft = found?.title ?? '';
     this.showRenameThreadSheet = true;
-  }
-
-  private imagesAttachedLabel(images: BotGroupMessageImageRecord[]): string {
-    const p: I18nParams = {};
-    p['count'] = images.length;
-    const prefix = t(
-      images.length === 1 ? 'bots.groups.imagesAttached_one' : 'bots.groups.imagesAttached_other',
-      p
-    );
-    const names = images.map((img: BotGroupMessageImageRecord) => img.name).join(', ');
-    return names ? `${prefix}: ${names}` : prefix;
   }
 
   private async submitRenameThread(): Promise<void> {
@@ -218,34 +697,6 @@ export struct BotGroupRoomScreen {
     if (ok) {
       this.showRenameThreadSheet = false;
     }
-  }
-
-  private turnDisplayName(turn: BotGroupTurnRecord): string {
-    if (turn.botName) {
-      return turn.botName;
-    }
-    const names = this.store.botGroupStore.botNamesByIdForHost(this.resolvedHostId());
-    return names.get(turn.botId) || turn.botId;
-  }
-
-  private turnMarkdownText(turn: BotGroupTurnRecord): string {
-    if (turn.reply && turn.reply.length > 0) {
-      return turn.reply;
-    }
-    return turn.answer;
-  }
-
-  private remoteAskStatusText(ask: BotGroupRemoteAskRecord): string {
-    if (ask.stopped) {
-      return t('bots.groups.remoteAskStopped');
-    }
-    if (ask.state === 'failed') {
-      return ask.error || t('bots.groups.remoteAskFailed');
-    }
-    if (ask.state === 'sending') {
-      return t('bots.groups.remoteAskSending');
-    }
-    return ask.answerText || ask.error || '';
   }
 
   @Builder
@@ -429,210 +880,6 @@ export struct BotGroupRoomScreen {
     .width('100%')
   }
 
-  @Builder
-  private ownerMessageBubble(msg: BotGroupMessageRecord) {
-    Row() {
-      Blank()
-      Column({ space: OrcaSpacing.XS }) {
-        if (msg.images.length > 0) {
-          Text(this.imagesAttachedLabel(msg.images))
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor($r('app.color.orca_muted'))
-        }
-        if (msg.text.trim().length > 0) {
-          Text(msg.text)
-            .fontSize($r('app.float.orca_chatbody_size'))
-            .lineHeight($r('app.float.orca_chatbody_line'))
-            .fontColor($r('app.color.orca_foreground'))
-            .copyOption(CopyOptions.LocalDevice)
-        }
-      }
-      .constraintSize({ maxWidth: '82%' })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-      .backgroundColor($r('app.color.orca_chat_user_surface'))
-      .borderRadius(OrcaRadius.CARD)
-      .border({ width: 0.5, color: $r('app.color.orca_chat_user_border') })
-    }
-    .width('100%')
-  }
-
-  @Builder
-  private botTurnCard(turn: BotGroupTurnRecord) {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.SM }) {
-        BotAvatarView({
-          avatarUri: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.avatarUri ?? '',
-          hostId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.hostId || this.resolvedHostId(),
-          executionHostId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.executionHostId ?? '',
-          uploadBotId: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.uploadBotId ?? '',
-          avatarVersion: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.avatarVersion ?? '',
-          mascot: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.mascot ?? turn.avatar,
-          avatarColor: this.store.botGroupStore.findBotRow(this.resolvedHostId(), turn.botId)?.avatarColor ?? turn.avatarColor,
-          avatarText: this.turnDisplayName(turn).slice(0, 1),
-          avatarSize: 24
-        })
-
-        Text(this.turnDisplayName(turn))
-          .fontSize($r('app.float.orca_chatauthor_size'))
-          .lineHeight($r('app.float.orca_chatauthor_line'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_foreground'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-
-        if (turn.revoked) {
-          OrcaStatusPill({
-            label: t('bots.groups.revoked'),
-            tone: 'muted'
-          })
-        } else if (turn.error) {
-          OrcaStatusPill({
-            label: t('common.errorDetailsTitle'),
-            tone: 'destructive'
-          })
-        } else if (isTurnActive(turn)) {
-          OrcaStatusPill({
-            label: t('bots.groups.running'),
-            tone: 'working'
-          })
-        }
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      if (turn.error) {
-        Text(turn.error)
-          .width('100%')
-          .fontSize($r('app.float.orca_body_size'))
-          .lineHeight($r('app.float.orca_body_line'))
-          .fontColor($r('app.color.orca_destructive'))
-      }
-
-      if (this.turnMarkdownText(turn).length > 0 && !turn.revoked) {
-        MarkdownMessageView({
-          content: this.turnMarkdownText(turn),
-          isDark: this.isDarkTheme(),
-          fontSize: 15,
-          role: 'assistant',
-          isBot: true,
-          showBubble: false,
-          enableVisuals: turn.sessionId.length > 0,
-          visualScopeKey: `${this.resolvedGroup()?.hostId || this.hostId}::${this.resolvedGroup()?.executionHostId ?? this.executionHostId}::${turn.sessionId}`,
-          loadVisual: turn.sessionId.length > 0
-            ? (file: string, forceRefresh?: boolean) => {
-                const group = this.resolvedGroup();
-                const targetHostId = group?.hostId || this.hostId || this.store.botGroupStore.activeHostId;
-                const targetExecHost = group?.executionHostId ?? this.executionHostId;
-                return this.store.readSessionVisual(
-                  file,
-                  forceRefresh === true,
-                  turn.sessionId,
-                  targetHostId,
-                  targetExecHost
-                );
-              }
-            : null,
-          peekVisual: turn.sessionId.length > 0
-            ? (file: string) => {
-                const group = this.resolvedGroup();
-                const targetHostId = group?.hostId || this.hostId || this.store.botGroupStore.activeHostId;
-                const targetExecHost = group?.executionHostId ?? this.executionHostId;
-                return this.store.peekSessionVisual(
-                  file,
-                  turn.sessionId,
-                  targetHostId,
-                  targetExecHost
-                );
-              }
-            : null
-        })
-      }
-    }
-    .width('100%')
-    .padding(OrcaSpacing.MD)
-    .backgroundColor($r('app.color.orca_card'))
-    .borderRadius(OrcaRadius.CARD)
-    .border({ width: 0.5, color: $r('app.color.orca_border') })
-  }
-
-  @Builder
-  private remoteAskCard(ask: BotGroupRemoteAskRecord) {
-    Row({ space: OrcaSpacing.SM }) {
-      Column({ space: 2 }) {
-        Text(ask.computer ? `${ask.name} (${ask.computer})` : ask.name)
-          .fontSize($r('app.float.orca_rowtitle_size'))
-          .lineHeight($r('app.float.orca_rowtitle_line'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_foreground'))
-        if (this.remoteAskStatusText(ask).length > 0) {
-          Text(this.remoteAskStatusText(ask))
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor(ask.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
-        }
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-    }
-    .width('100%')
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-    .backgroundColor($r('app.color.orca_card'))
-    .borderRadius(OrcaRadius.CONTROL)
-    .border({ width: 0.5, color: $r('app.color.orca_border') })
-  }
-
-  @Builder
-  private messageBlock(msg: BotGroupMessageRecord) {
-    Column({ space: OrcaSpacing.SM }) {
-      if (msg.text.trim().length > 0 || msg.images.length > 0) {
-        if (msg.authorKind === 'owner') {
-          this.ownerMessageBubble(msg)
-        } else {
-          Column({ space: OrcaSpacing.XS }) {
-            Text(msg.authorName)
-              .fontSize($r('app.float.orca_chatauthor_size'))
-              .lineHeight($r('app.float.orca_chatauthor_line'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-            MarkdownMessageView({
-              content: msg.text,
-              isDark: this.isDarkTheme(),
-              fontSize: 15,
-              role: 'assistant',
-              isBot: true,
-              showBubble: false
-            })
-          }
-          .width('100%')
-          .padding(OrcaSpacing.MD)
-          .backgroundColor($r('app.color.orca_card'))
-          .borderRadius(OrcaRadius.CARD)
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
-        }
-      }
-
-      ForEach(
-        msg.turns,
-        (turn: BotGroupTurnRecord) => {
-          this.botTurnCard(turn)
-        },
-        (turn: BotGroupTurnRecord, idx: number) => `${msg.id}:turn:${idx}:${turn.operationId}:${turn.reply?.length ?? 0}:${turn.answer.length}:${turn.liveRunning ? 1 : 0}:${turn.error}`
-      )
-
-      ForEach(
-        msg.remoteAsks,
-        (ask: BotGroupRemoteAskRecord) => {
-          this.remoteAskCard(ask)
-        },
-        (ask: BotGroupRemoteAskRecord, idx: number) => `${msg.id}:ask:${idx}:${ask.requestId}:${ask.state}:${ask.stopped ? 1 : 0}:${ask.answerText.length}`
-      )
-    }
-    .width('100%')
-    .constraintSize({ maxWidth: contentMaxWidth(this.metrics.windowBreakpoint) })
-  }
-
   build() {
     Column() {
       PageHeaderBar({
@@ -710,16 +957,21 @@ export struct BotGroupRoomScreen {
               }
             }
 
-            ForEach(
-              this.store.botGroupStore.messages,
-              (msg: BotGroupMessageRecord) => {
+            Repeat<BotGroupMessageRecord>(this.store.botGroupStore.messages)
+              .each((itemWrap: RepeatItem<BotGroupMessageRecord>) => {
                 ListItem() {
-                  this.messageBlock(msg)
+                  BotGroupMessageBlock({
+                    store: this.store,
+                    hostId: this.resolvedGroup()?.hostId || this.hostId || this.store.botGroupStore.activeHostId,
+                    executionHostId: this.resolvedGroup()?.executionHostId ?? this.executionHostId,
+                    isDark: this.isDarkTheme(),
+                    windowBreakpoint: this.metrics.windowBreakpoint,
+                    message: itemWrap.item
+                  })
                 }
                 .width('100%')
-              },
-              (msg: BotGroupMessageRecord) => `${msg.id}:${msg.sequence}:${msg.turns.length}:${msg.remoteAsks.length}`
-            )
+              })
+              .key((msg: BotGroupMessageRecord) => `${msg.id}:${msg.sequence}`)
           }
           .alignListItem(ListItemAlign.Center)
           .width('100%')
@@ -735,180 +987,18 @@ export struct BotGroupRoomScreen {
       .width('100%')
       .layoutWeight(1)
 
-      Column({ space: OrcaSpacing.XS }) {
-        if (this.mentionCandidates().length > 0) {
-          Scroll() {
-            Row({ space: OrcaSpacing.XS }) {
-              ForEach(
-                this.mentionCandidates(),
-                (name: string) => {
-                  Button({ type: ButtonType.Capsule }) {
-                    Text(`@${name}`)
-                      .fontSize($r('app.float.orca_buttoncompact_size'))
-                      .lineHeight($r('app.float.orca_buttoncompact_line'))
-                      .fontColor($r('app.color.orca_foreground'))
-                      .maxLines(1)
-                      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
-                  }
-                  .height(28)
-                  .backgroundColor($r('app.color.orca_card'))
-                  .border({ width: 0.5, color: $r('app.color.orca_border') })
-                  .onClick(() => this.pickMention(name))
-                },
-                (name: string) => `mention:${name}`
-              )
-            }
-            .padding({
-              left: horizontalInset(this.metrics.windowBreakpoint),
-              right: horizontalInset(this.metrics.windowBreakpoint),
-              top: OrcaSpacing.XS
-            })
+      BotGroupComposerBar({
+        store: this.store,
+        hostId: this.resolvedHostId(),
+        group: this.resolvedGroup(),
+        windowBreakpoint: this.metrics.windowBreakpoint,
+        navIndicatorHeightVp: this.metrics.navIndicatorHeightVp,
+        onSent: () => {
+          if (this.store.botGroupStore.messages.length > 0) {
+            this.listScroller.scrollToIndex(this.store.botGroupStore.messages.length - 1, true, ScrollAlign.END);
           }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .width('100%')
         }
-
-        if (this.store.botGroupStore.pendingImages.length > 0) {
-          Scroll() {
-            Row({ space: OrcaSpacing.XS }) {
-              ForEach(
-                this.store.botGroupStore.pendingImages,
-                (img: PickedAttachment) => {
-                  Row({ space: OrcaSpacing.XS }) {
-                    SymbolGlyph($r('sys.symbol.picture'))
-                      .fontSize(OrcaIconSize.XS)
-                      .fontColor([$r('app.color.orca_blue')])
-                    Text(img.name)
-                      .fontSize($r('app.float.orca_buttoncompact_size'))
-                      .lineHeight($r('app.float.orca_buttoncompact_line'))
-                      .fontColor($r('app.color.orca_foreground'))
-                      .constraintSize({ maxWidth: 140 })
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    SymbolGlyph(OrcaIcons.CLOSE)
-                      .fontSize(OrcaIconSize.XS)
-                      .fontColor([$r('app.color.orca_muted')])
-                      .onClick(() => {
-                        this.store.botGroupStore.removePendingImage(img.uri);
-                      })
-                  }
-                  .height(28)
-                  .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
-                  .backgroundColor($r('app.color.orca_card'))
-                  .borderRadius(OrcaRadius.PILL)
-                  .border({ width: 0.5, color: $r('app.color.orca_border') })
-                  .alignItems(VerticalAlign.Center)
-                },
-                (img: PickedAttachment) => `pending-group-img:${img.uri}`
-              )
-            }
-            .padding({
-              left: horizontalInset(this.metrics.windowBreakpoint),
-              right: horizontalInset(this.metrics.windowBreakpoint),
-              top: OrcaSpacing.XS
-            })
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .width('100%')
-        }
-
-        Row({ space: OrcaSpacing.SM }) {
-          Button({ type: ButtonType.Circle }) {
-            Text('@')
-              .fontSize($r('app.float.orca_body_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-          }
-          .width(36)
-          .height(36)
-          .backgroundColor($r('app.color.orca_composer_control'))
-          .onClick(() => {
-            systemKits.haptics.impact('selection');
-            this.showAllMembersForMention = !this.showAllMembersForMention;
-          })
-
-          if (this.canAttachImages()) {
-            Button({ type: ButtonType.Circle }) {
-              SymbolGlyph($r('sys.symbol.picture'))
-                .fontSize(OrcaIconSize.MD)
-                .fontColor([$r('app.color.orca_foreground')])
-            }
-            .width(36)
-            .height(36)
-            .enabled(!this.store.botGroupStore.sending && !this.store.botGroupStore.uploadingImages)
-            .backgroundColor($r('app.color.orca_composer_control'))
-            .accessibilityText(t('bots.groups.attachImage'))
-            .onClick(() => {
-              systemKits.haptics.impact('selection');
-              void this.store.botGroupStore.pickGroupImages();
-            })
-          }
-
-          TextArea({
-            placeholder: t('bots.groups.composerPlaceholder'),
-            text: this.store.botGroupStore.composerDraft
-          })
-            .layoutWeight(1)
-            .constraintSize({ minHeight: 40, maxHeight: 120 })
-            .fontSize($r('app.float.orca_field_size'))
-            .fontColor($r('app.color.orca_foreground'))
-            .placeholderColor($r('app.color.orca_muted'))
-            .backgroundColor($r('app.color.orca_composer_control'))
-            .borderRadius(OrcaRadius.CONTROL)
-            .onChange((val: string) => {
-              this.store.botGroupStore.composerDraft = val;
-            })
-            .onSubmit(() => {
-              this.triggerSend();
-            })
-
-          if (this.store.botGroupStore.isRoomRunning()) {
-            Button({ type: ButtonType.Circle }) {
-              SymbolGlyph(OrcaIcons.VOICE_STOP)
-                .fontSize(OrcaIconSize.SM)
-                .fontColor([$r('app.color.orca_primary_foreground')])
-            }
-            .width(36)
-            .height(36)
-            .enabled(!this.store.botGroupStore.stopping)
-            .backgroundColor($r('app.color.orca_destructive'))
-            .accessibilityText(t('bots.groups.stop'))
-            .onClick(() => {
-              systemKits.haptics.impact('light');
-              void this.store.botGroupStore.stopRoom();
-            })
-          }
-
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_primary_foreground')])
-          }
-          .width(36)
-          .height(36)
-          .enabled(this.canSend())
-          .opacity(this.canSend() ? 1 : 0.45)
-          .backgroundColor($r('app.color.orca_primary'))
-          .accessibilityText(t('bots.groups.send'))
-          .onClick(() => {
-            this.triggerSend();
-          })
-        }
-        .width('100%')
-        .constraintSize({ maxWidth: contentMaxWidth(this.metrics.windowBreakpoint), minHeight: OrcaTouch.MIN_TARGET })
-        .alignItems(VerticalAlign.Bottom)
-        .padding({
-          left: horizontalInset(this.metrics.windowBreakpoint),
-          right: horizontalInset(this.metrics.windowBreakpoint),
-          top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.SM)
-        })
-      }
-      .width('100%')
-      .backgroundColor($r('app.color.orca_composer_surface'))
-      .border({ width: { top: 0.5 }, color: $r('app.color.orca_composer_border') })
+      })
 
       Column().width(0).height(0)
         .bindSheet(
