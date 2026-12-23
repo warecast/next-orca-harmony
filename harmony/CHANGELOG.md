@@ -5,6 +5,34 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.37] - 2026-12-23
+
+### 中文更新说明
+
+#### 新增功能
+
+- 源代码管理：支持同步、历史与分支对比。
+- 主机目录浏览：克隆或添加仓库时可浏览并选择远程目录。
+- 离线发送队列：断网时消息自动排队，重连后依次发送。
+
+#### 功能更新
+
+- 工作区管理：支持重命名、静音通知、置顶与删除前风险确认。
+- 离线主机横幅：暂不可达的中继主机提示支持手动关闭。
+
+### English Release Notes
+
+#### New Features
+
+- Source Control: fetch, pull, push, commit history, and branch compare.
+- Host folder browser: pick remote directories when cloning or adding repos.
+- Offline send queue: queue messages while offline and send after reconnect.
+
+#### Updates
+
+- Workspace actions: rename, mute notifications, pin, and guarded delete.
+- Relay notices: dismiss banners for unavailable relayed hosts.
+
 ## [0.1.36] - 2026-12-23
 
 ### 中文更新说明
