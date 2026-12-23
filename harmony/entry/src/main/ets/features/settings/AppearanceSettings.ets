@@ -7,16 +7,26 @@ import {
   t
 } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import {
+  FONT_SCALE_OPTIONS,
+  FontScalePreference,
+  resolveFontSizeScaleValue
+} from '../../persistence/settings-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { setWindowStorageBoolean, WINDOW_STORAGE_KEYS } from '../../state/WindowStorageKeys';
+import {
+  getWindowStorageNumber,
+  setWindowStorageBoolean,
+  WINDOW_STORAGE_KEYS
+} from '../../state/WindowStorageKeys';
 import { OrcaSelectRow } from '../../ui/OrcaFormRows';
 import {
   OrcaSettingsDivider,
   OrcaSettingsPage,
   OrcaSettingsSection
 } from '../../ui/OrcaSettingsShell';
+import { OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 
 function buildLocaleOptions(): string[] {
   const options: string[] = ['system'];
@@ -26,7 +36,16 @@ function buildLocaleOptions(): string[] {
   return options;
 }
 
+function buildFontScaleOptions(): FontScalePreference[] {
+  const options: FontScalePreference[] = [];
+  for (let i = 0; i < FONT_SCALE_OPTIONS.length; i++) {
+    options.push(FONT_SCALE_OPTIONS[i]);
+  }
+  return options;
+}
+
 const LANGUAGE_PICKER_OPTIONS: string[] = buildLocaleOptions();
+const FONT_SCALE_PICKER_OPTIONS: FontScalePreference[] = buildFontScaleOptions();
 const THEME_INDICES: number[] = [0, 1, 2];
 
 @ComponentV2
@@ -40,6 +59,38 @@ export struct AppearanceSettings {
 
   private selectedThemeIndex(): number {
     return Math.max(0, Math.min(2, this.store.themeIndex));
+  }
+
+  private isZh(): boolean {
+    return this.store.language.toLowerCase().startsWith('zh');
+  }
+
+  private selectedFontScale(): FontScalePreference {
+    return this.store.settingsState.fontScalePreference;
+  }
+
+  private systemScalePercent(): number {
+    const stored = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
+    const scale = stored !== undefined ? stored : this.store.settingsState.systemFontScale;
+    return Math.round(resolveFontSizeScaleValue('system', scale) * 100);
+  }
+
+  private fontScaleOptionTitle(option: FontScalePreference): string {
+    const zh = this.isZh();
+    if (option === 'system') {
+      const pct = this.systemScalePercent();
+      return zh ? `跟随系统（${pct}%）` : `Follow System (${pct}%)`;
+    }
+    if (option === 'small') {
+      return zh ? '紧凑（90%）' : 'Compact (90%)';
+    }
+    if (option === 'standard') {
+      return zh ? '标准（100%）' : 'Standard (100%)';
+    }
+    if (option === 'large') {
+      return zh ? '大（115%）' : 'Large (115%)';
+    }
+    return zh ? '特大（130%）' : 'Extra Large (130%)';
   }
 
   private selectedLanguagePreference(): string {
@@ -109,6 +160,58 @@ export struct AppearanceSettings {
             .width('100%')
           })
           .key((idx: number) => `theme:${idx}`)
+      }
+
+      OrcaSettingsSection({
+        title: this.isZh() ? '字号与缩放' : 'Text Size',
+        footer: this.isZh()
+          ? '调整聊天、列表、卡片与弹窗的全局文字比例。顶部标题与按钮会自动限制最大缩放以避免裁切，终端字号可在「终端」设置中单独调整。'
+          : 'Scales text across chat, lists, cards, and sheets. Navigation chrome is capped to prevent clipping; terminal font size is configured separately in Terminal settings.'
+      }) {
+        Repeat(FONT_SCALE_PICKER_OPTIONS)
+          .each((scaleWrap: RepeatItem<FontScalePreference>) => {
+            Column() {
+              OrcaSelectRow({
+                title: this.fontScaleOptionTitle(scaleWrap.item),
+                selected: this.selectedFontScale() === scaleWrap.item,
+                grouped: true,
+                showDivider: false,
+                onTap: () => {
+                  this.store.settingsState.setFontScalePreference(scaleWrap.item);
+                }
+              })
+              if (scaleWrap.index < FONT_SCALE_PICKER_OPTIONS.length - 1) {
+                OrcaSettingsDivider()
+              }
+            }
+            .width('100%')
+          })
+          .key((option: FontScalePreference) => `fontscale:${option}`)
+
+        OrcaSettingsDivider()
+
+        Column({ space: OrcaSpacing.XS }) {
+          Text(this.isZh() ? '效果预览' : 'Preview')
+            .fontSize(OrcaTypography.META)
+            .lineHeight(OrcaTypography.META_LINE)
+            .fontColor($r('app.color.orca_muted'))
+          Text(this.isZh() ? '已连接到工作区，正在运行测试。' : 'Connected to workspace. Running checks.')
+            .fontSize(OrcaTypography.BODY)
+            .lineHeight(OrcaTypography.BODY_LINE)
+            .fontColor($r('app.color.orca_foreground'))
+          Text(this.isZh() ? '聊天消息、列表标题与弹窗说明将按所选比例显示。' : 'Chat messages, list rows, and sheet copy scale together.')
+            .fontSize(OrcaTypography.SECONDARY)
+            .lineHeight(OrcaTypography.SECONDARY_LINE)
+            .fontColor($r('app.color.orca_muted'))
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .padding({
+          left: OrcaSpacing.LG,
+          right: OrcaSpacing.LG,
+          top: OrcaSpacing.MD,
+          bottom: OrcaSpacing.MD
+        })
       }
 
       OrcaSettingsSection({

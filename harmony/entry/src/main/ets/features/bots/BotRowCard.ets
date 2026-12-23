@@ -352,7 +352,7 @@ export struct BotRowCard {
     .width('100%')
     .constraintSize({ minHeight: this.breakpoint === 'sm' ? 56 : 62 })
     .padding({
-      left: this.isSelected ? (this.breakpoint === 'sm' ? 9 : 13) : (this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG),
+      left: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
       right: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
       top: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10,
       bottom: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10
@@ -362,13 +362,6 @@ export struct BotRowCard {
         ? $r('app.color.orca_selected')
         : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
     )
-    .borderWidth({
-      left: this.isSelected ? 3 : 0,
-      right: 0,
-      top: 0,
-      bottom: 0
-    })
-    .borderColor(this.isSelected ? $r('app.color.orca_blue') : Color.Transparent)
     .borderRadius(this.embedded ? 0 : {
       topLeft: this.first ? OrcaRadius.CARD : 0,
       topRight: this.first ? OrcaRadius.CARD : 0,

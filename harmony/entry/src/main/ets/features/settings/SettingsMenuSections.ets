@@ -58,13 +58,6 @@ struct SettingsDestinationRow {
     }
     .width('100%')
     .backgroundColor(this.selected ? $r('app.color.orca_selected') : Color.Transparent)
-    .borderWidth({
-      left: this.selected ? 3 : 0,
-      right: 0,
-      top: 0,
-      bottom: 0
-    })
-    .borderColor(this.selected ? $r('app.color.orca_blue') : Color.Transparent)
   }
 }
 
@@ -187,6 +180,16 @@ export struct SettingsMenuSections {
     return '';
   }
 
+  private appearanceTrailingText(): string {
+    const themeLabel = this.store.themeName(this.store.themeIndex);
+    const fontPref = this.store.settingsState.fontScalePreference;
+    if (fontPref === 'system') {
+      return themeLabel;
+    }
+    const pct = Math.round(this.store.settingsState.effectiveFontScale() * 100);
+    return `${themeLabel} · ${pct}%`;
+  }
+
   private defaultAgentViewLabel(): string {
     if (this.store.settingsState.defaultAgentView === 'chat') {
       return this.isZh() ? '聊天界面' : 'Chat';
@@ -262,7 +265,7 @@ export struct SettingsMenuSections {
         OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.menuItems.appearance'),
-          trailingValue: this.store.themeName(this.store.themeIndex),
+          trailingValue: this.appearanceTrailingText(),
           leadingSymbol: $r('sys.symbol.paintpalette'),
           leadingSymbolColor: $r('app.color.orca_blue'),
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),

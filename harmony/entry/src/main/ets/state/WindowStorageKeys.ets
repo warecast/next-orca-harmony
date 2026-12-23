@@ -24,6 +24,8 @@ export class WINDOW_STORAGE_KEYS {
   static readonly CONTINUE_WORKTREE_ID: string = 'orca_continue_worktree_id';
   static readonly CONTINUE_PANE_KEY: string = 'orca_continue_pane_key';
   static readonly SYSTEM_LOCALE: string = 'orca_system_locale';
+  static readonly SYSTEM_FONT_SCALE: string = 'orca_system_font_scale';
+  static readonly APP_FONT_SCALE: string = 'orca_app_font_scale';
 }
 
 function syncMetricNumber(key: string, value: number): void {
@@ -101,6 +103,10 @@ export function setWindowStorageNumber(key: string, value: number): void {
     AppStorage.setOrCreate(key, value);
   }
   syncMetricNumber(key, value);
+}
+
+export function getWindowStorageNumber(key: string): number | undefined {
+  return AppStorage.get<number>(key);
 }
 
 export function setWindowStorageBoolean(key: string, value: boolean): void {

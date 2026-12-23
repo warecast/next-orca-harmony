@@ -514,7 +514,7 @@ struct WorkspaceCardItemView {
       .width('100%')
       .alignItems(VerticalAlign.Top)
       .padding({
-        left: (this.isWorkspaceSelected() || this.isFocused) ? 13 : OrcaSpacing.LG,
+        left: OrcaSpacing.LG,
         right: OrcaSpacing.MD,
         top: 14,
         bottom: 14
@@ -526,13 +526,6 @@ struct WorkspaceCardItemView {
         ? $r('app.color.orca_selected')
         : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
     )
-    .borderWidth({
-      left: (this.isWorkspaceSelected() || this.isFocused) ? 3 : 0,
-      right: 0,
-      top: 0,
-      bottom: 0
-    })
-    .borderColor((this.isWorkspaceSelected() || this.isFocused) ? $r('app.color.orca_blue') : Color.Transparent)
     .stateStyles({
       normal: {
         .backgroundColor(

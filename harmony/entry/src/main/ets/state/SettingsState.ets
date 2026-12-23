@@ -18,11 +18,22 @@ import {
 import { AppRouteCommand } from '../navigation/Routes';
 import {
   DefaultAgentViewPreference,
+  FontScalePreference,
   loadDefaultAgentView,
+  loadFontScalePreference,
   normalizeDefaultAgentView,
+  normalizeFontScalePreference,
   normalizeUiLanguagePreference,
-  saveDefaultAgentView
+  resolveFontSizeScaleValue,
+  sanitizeFontScale,
+  saveDefaultAgentView,
+  saveFontScalePreference
 } from '../persistence/settings-store';
+import {
+  getWindowStorageNumber,
+  setWindowStorageNumber,
+  WINDOW_STORAGE_KEYS
+} from './WindowStorageKeys';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
 import {
@@ -88,6 +99,8 @@ export class SettingsState {
   @Trace demoModeEnabled: boolean = false;
   @Trace demoSessionFilter: string = '';
   @Trace defaultAgentView: DefaultAgentViewPreference = 'terminal';
+  @Trace fontScalePreference: FontScalePreference = 'system';
+  @Trace systemFontScale: number = 1.0;
 
   private context: common.UIAbilityContext | null = null;
   private kits: SystemKitsFacade | null = null;
@@ -135,6 +148,9 @@ export class SettingsState {
     this.languagePreference = pref;
     this.language = resolvedLocale;
     this.defaultAgentView = loadDefaultAgentView(context);
+    const storedSystemScale = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
+    this.systemFontScale = sanitizeFontScale(storedSystemScale ?? context.config?.fontSizeScale, 1.0);
+    this.fontScalePreference = loadFontScalePreference(context);
 
     if (saved) {
       this.themeIndex = saved.theme === 'light' ? 1 : saved.theme === 'dark' ? 2 : 0;
@@ -166,6 +182,7 @@ export class SettingsState {
     }
 
     this.applyTheme();
+    this.applyFontScale();
     return saved;
   }
 
@@ -258,6 +275,39 @@ export class SettingsState {
     this.defaultAgentView = normalized;
     void saveDefaultAgentView(normalized, this.context ?? undefined);
     this.bridge.notify();
+  }
+
+  effectiveFontScale(): number {
+    if (this.fontScalePreference === 'system') {
+      const storedSystem = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
+      return resolveFontSizeScaleValue('system', storedSystem ?? this.systemFontScale);
+    }
+    return resolveFontSizeScaleValue(this.fontScalePreference, this.systemFontScale);
+  }
+
+  setFontScalePreference(pref: FontScalePreference): void {
+    const normalized = normalizeFontScalePreference(pref, 'system');
+    this.fontScalePreference = normalized;
+    this.applyFontScale();
+    void saveFontScalePreference(normalized, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  applyFontScale(): void {
+    const storedSystem = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
+    if (this.fontScalePreference === 'system' && storedSystem !== undefined) {
+      this.systemFontScale = sanitizeFontScale(storedSystem, this.systemFontScale);
+    }
+    const target = resolveFontSizeScaleValue(this.fontScalePreference, this.systemFontScale);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.APP_FONT_SCALE, target);
+    if (!this.context) {
+      return;
+    }
+    try {
+      this.context.getApplicationContext().setFontSizeScale(target);
+    } catch {
+      // Ignore font scale updates on unsupported contexts
+    }
   }
 
   setSmartRail(enabled: boolean): void {

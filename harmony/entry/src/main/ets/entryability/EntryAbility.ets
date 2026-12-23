@@ -12,6 +12,11 @@ import { systemKits } from '../platform/system-kits-facade';
 import { cancelAgentTurnFromWidget } from '../state/AppStore';
 import { botAvatarRegistry } from '../state/BotAvatarRegistry';
 import {
+  loadFontScalePreference,
+  resolveFontSizeScaleValue,
+  sanitizeFontScale
+} from '../persistence/settings-store';
+import {
   setWindowBreakpointStorage,
   setWindowStorageBoolean,
   setWindowStorageNumber,
@@ -169,6 +174,18 @@ export default class EntryAbility extends UIAbility {
     }
     this.currentColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     this.currentSystemLanguage = (this.context.config?.language ?? '').trim();
+    const initialSystemFontScale = sanitizeFontScale(this.context.config?.fontSizeScale, 1.0);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE, initialSystemFontScale);
+    const savedFontPref = loadFontScalePreference(this.context);
+    const effectiveFontScale = resolveFontSizeScaleValue(savedFontPref, initialSystemFontScale);
+    setWindowStorageNumber(WINDOW_STORAGE_KEYS.APP_FONT_SCALE, effectiveFontScale);
+    if (savedFontPref !== 'system') {
+      try {
+        this.context.getApplicationContext().setFontSizeScale(effectiveFontScale);
+      } catch {
+        // Ignore font scale updates on unsupported contexts
+      }
+    }
     setWindowStorageBoolean(
       WINDOW_STORAGE_KEYS.IS_DARK_MODE,
       this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
@@ -217,6 +234,14 @@ export default class EntryAbility extends UIAbility {
       if (lang.length > 0 && lang !== this.currentSystemLanguage) {
         this.currentSystemLanguage = lang;
         void systemKits.handleSystemLanguageChange(lang);
+      }
+    }
+    if (typeof newConfig.fontSizeScale === 'number' && Number.isFinite(newConfig.fontSizeScale) && newConfig.fontSizeScale > 0) {
+      // Only update the cached system baseline when following system so app overrides do not clobber it.
+      if (loadFontScalePreference(this.context) === 'system') {
+        const cleanScale = sanitizeFontScale(newConfig.fontSizeScale, 1.0);
+        setWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE, cleanScale);
+        setWindowStorageNumber(WINDOW_STORAGE_KEYS.APP_FONT_SCALE, cleanScale);
       }
     }
   }
