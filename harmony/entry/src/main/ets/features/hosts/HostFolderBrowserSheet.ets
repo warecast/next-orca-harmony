@@ -264,7 +264,7 @@ export struct HostFolderBrowserSheet {
   }
 
   @Builder
-  private parentDirectoryRow(parentPath: string, showDivider: boolean) {
+  private parentDirectoryRow(showDivider: boolean) {
     Column() {
       Row({ space: OrcaSpacing.MD }) {
         Stack({ alignContent: Alignment.Center }) {
@@ -313,7 +313,10 @@ export struct HostFolderBrowserSheet {
       .accessibilityGroup(true)
       .accessibilityText(folderText('hostFolders.enclosingFolder', 'Enclosing folder', '上级文件夹'))
       .onClick(() => {
-        void this.openDirectory(parentPath, '..');
+        const parent = this.currentParentPath();
+        if (parent.length > 0) {
+          void this.openDirectory(parent, '..');
+        }
       })
 
       if (showDivider) {
@@ -546,10 +549,7 @@ export struct HostFolderBrowserSheet {
                   showBorder: false
                 }) {
                   if (this.currentParentPath().length > 0) {
-                    this.parentDirectoryRow(
-                      this.currentParentPath(),
-                      this.visibleFolders.length > 0
-                    )
+                    this.parentDirectoryRow(this.visibleFolders.length > 0)
                   }
 
                   if (this.visibleFolders.length > 0) {
