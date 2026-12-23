@@ -43,10 +43,13 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {
   activeSessionTabOf,
   BotChatEntry,
+  buildCrossHostBotMentionCandidates,
   canForkChatToTerminal,
   ChatAgent,
   chatAgents,
   ChatStreamingRowSummary,
+  CrossHostBotEntry,
+  CrossHostBotMentionCandidate,
   deriveChatStreamingPreview,
   HomeRow,
   insertDictationText,
@@ -63,6 +66,7 @@ import {
   terminalChatAction
 } from '../../mobile/orca-mobile';
 import { BreakpointType, computeBreakpoint, ROUTE_FILES, WorkspaceToolParam } from '../../navigation/Routes';
+import { PairedHost } from '../../persistence/host-store';
 import { PickedAttachment } from '../../platform/contracts';
 import { RichContinuationState } from '../../platform/continuation-state-service';
 import {
@@ -1270,6 +1274,35 @@ export struct SessionScreen {
     if (list.length > 0) {
       this.mentionCandidates = list;
     }
+  }
+
+  private crossHostBotMentions(): CrossHostBotMentionCandidate[] {
+    const currentHostId = this.store.currentHost?.id ?? '';
+    const entries: CrossHostBotEntry[] = [];
+    this.store.hostBotsByHost.forEach((rows: HomeRow[], hostId: string) => {
+      const host = this.store.hosts.find((item: PairedHost) => item.id === hostId);
+      const rawHostName = host?.name ?? '';
+      const hostName = this.store.displayHostName(hostId, rawHostName);
+      const installationId = this.store.hostInstallations.get(hostId) ?? '';
+      const connected = this.store.connectedIds.includes(hostId);
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row.botId || !row.title) {
+          continue;
+        }
+        entries.push({
+          botId: row.botId,
+          botName: row.title,
+          hostId: hostId,
+          hostName: hostName || row.desktopName || '',
+          installationId: installationId,
+          paused: row.paused === true,
+          offline: row.offline === true || (hostId !== currentHostId && !connected)
+        });
+      }
+    });
+    const selfBotId = this.resolvedActiveBot()?.botId ?? '';
+    return buildCrossHostBotMentionCandidates(currentHostId, entries, selfBotId);
   }
 
   private async handleCloseSessionTab(tab: SessionTab): Promise<void> {
@@ -3725,6 +3758,7 @@ export struct SessionScreen {
                   sessionOptions: this.sessionOptions,
                   optionsLoading: this.optionsLoading,
                   mentionCandidates: this.mentionCandidates,
+                  crossHostBotMentions: this.crossHostBotMentions(),
                   planFirst: this.planFirst,
                   supportsInteractionMode: this.supportsInteractionMode,
                   resolvedThumbnails: this.resolvedThumbnails,

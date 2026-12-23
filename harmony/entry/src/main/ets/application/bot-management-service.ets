@@ -14,6 +14,8 @@ import {
   botItemOpenAskFromShow,
   botItemsFromReply,
   botsListRead,
+  ChatAppConnectorSummary,
+  chatAppConnectorsFromBot,
   HomeRow,
   phoneBotSchema
 } from '../mobile/orca-mobile';
@@ -51,6 +53,8 @@ export interface BotSettingsData {
   notifyCouldNotFinish: boolean;
   permissionMode: string;
   model: string;
+  chatAppConnectors?: ChatAppConnectorSummary[];
+  rawMembers?: Object[];
 }
 
 export interface BotNotificationsPatchBase {
@@ -258,7 +262,9 @@ export async function loadBotDetailSnapshot(
           notifyTaskComplete: notifyTaskComplete,
           notifyCouldNotFinish: notifyCouldNotFinish,
           permissionMode: typeof bot['permissionMode'] === 'string' ? bot['permissionMode'] as string : '',
-          model: typeof launch?.['model'] === 'string' ? launch['model'] as string : ''
+          model: typeof launch?.['model'] === 'string' ? launch['model'] as string : '',
+          chatAppConnectors: chatAppConnectorsFromBot(entry),
+          rawMembers: Array.isArray(entry['members']) ? (entry['members'] as Object[]) : []
         };
         break;
       }

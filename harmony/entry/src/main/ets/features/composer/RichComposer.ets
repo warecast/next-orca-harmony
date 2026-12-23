@@ -6,6 +6,7 @@ import {
   createCollaborationServiceMenuItems
 } from '@kit.ServiceCollaborationKit';
 import { getHarmonyLocale, I18nParams, t } from '../../i18n/harmony-i18n';
+import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
 import { PickedAttachment } from '../../platform/contracts';
 import {
   defaultCollaborationReceiveLimit,
@@ -104,6 +105,7 @@ export struct RichComposer {
   @Param sessionOptions: SessionOptionsState | null = null;
   @Param optionsLoading: boolean = false;
   @Param mentionCandidates: string[] = [];
+  @Param crossHostBotMentions: CrossHostBotMentionCandidate[] = [];
   @Param planFirst: boolean = false;
   @Param supportsInteractionMode: boolean = false;
   @Param resolvedThumbnails: Record<string, string> = {};
@@ -282,6 +284,21 @@ export struct RichComposer {
       return list.slice(0, 24);
     }
     return list.filter((item: string) => item.toLowerCase().includes(q)).slice(0, 24);
+  }
+
+  private filteredCrossHostBotMentions(): CrossHostBotMentionCandidate[] {
+    const q = this.mentionFilter.trim().toLowerCase();
+    const list = this.crossHostBotMentions;
+    if (!q) {
+      return list.slice(0, 12);
+    }
+    return list
+      .filter((item: CrossHostBotMentionCandidate) =>
+        item.label.toLowerCase().includes(q) ||
+        item.botName.toLowerCase().includes(q) ||
+        item.hostName.toLowerCase().includes(q)
+      )
+      .slice(0, 12);
   }
 
   private insertMention(token: string): void {
@@ -582,6 +599,22 @@ export struct RichComposer {
 
           Scroll() {
             Row({ space: OrcaSpacing.SM }) {
+              ForEach(this.filteredCrossHostBotMentions(), (bot: CrossHostBotMentionCandidate) => {
+                Button(bot.label, { type: ButtonType.Capsule })
+                  .height(32)
+                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_blue'))
+                  .backgroundColor($r('app.color.orca_composer_control'))
+                  .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+                  .responseRegion({ x: 0, y: -6, width: '100%', height: OrcaTouch.ICON_BUTTON })
+                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .stateEffect(false)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                  .hoverEffect(HoverEffect.Highlight)
+                  .onClick(() => this.insertMention(bot.token))
+              }, (bot: CrossHostBotMentionCandidate) => `${bot.hostId}:${bot.botId}`)
               ForEach(this.filteredMentions(), (token: string) => {
                 Button(token, { type: ButtonType.Capsule })
                   .height(32)

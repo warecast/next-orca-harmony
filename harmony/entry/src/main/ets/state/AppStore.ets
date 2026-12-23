@@ -2,6 +2,7 @@ import { AgentHostCounts } from '../application/feed-activity';
 import { WorkspaceCardItem, WorkspaceHostGroup } from '../application/workspace-projection';
 import { common } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
+import { BotChatAppSearchResult } from '../application/bot-chat-app-people-service';
 import { isBotGroupMemberSession } from '../application/bot-group-service';
 import { FeedItemModel } from '../application/feed-action-service';
 import {
@@ -30,6 +31,8 @@ import {
   BotChatEntry,
   BotItemEntry,
   ChatAgent,
+  ChatAppConnectorSummary,
+  ChatAppPersonCandidate,
   ComputerSection,
   FeedCatalog,
   HarmonyVisualReadResult,
@@ -631,6 +634,9 @@ export class AppStore {
   }
   get hostBotsByHost(): Map<string, HomeRow[]> {
     return this.catalogStore.hostBotsByHost;
+  }
+  get hostInstallations(): Map<string, string> {
+    return this.catalogStore.hostInstallations;
   }
   get hostUiMap(): Map<string, Record<string, Object>> {
     return this.catalogStore.hostUiMap;
@@ -2767,6 +2773,36 @@ export class AppStore {
     patch: BotSettingsPatch
   ): Promise<boolean> {
     return await this.botDetailStore.updateBotSettings(hostId, botId, patch);
+  }
+
+  canFindChatAppPeople(hostId: string): boolean {
+    return this.botDetailStore.canFindChatAppPeople(hostId);
+  }
+
+  async searchChatAppPeople(
+    hostId: string,
+    connector: ChatAppConnectorSummary,
+    query: string
+  ): Promise<BotChatAppSearchResult> {
+    return await this.botDetailStore.searchChatAppPeople(hostId, connector, query);
+  }
+
+  async addChatAppMember(
+    hostId: string,
+    botId: string,
+    connector: ChatAppConnectorSummary,
+    candidate: ChatAppPersonCandidate
+  ): Promise<boolean> {
+    return await this.botDetailStore.addChatAppMember(hostId, botId, connector, candidate);
+  }
+
+  async removeChatAppMember(
+    hostId: string,
+    botId: string,
+    connector: ChatAppConnectorSummary,
+    memberId: string
+  ): Promise<boolean> {
+    return await this.botDetailStore.removeChatAppMember(hostId, botId, connector, memberId);
   }
 
   async toggleBotActive(hostId: string, botId: string, active: boolean): Promise<boolean> {

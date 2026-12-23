@@ -2,7 +2,12 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { BotNotificationsPatchBase } from '../../application/bot-management-service';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
-import { ChatAgent } from '../../mobile/orca-mobile';
+import {
+  ChatAgent,
+  ChatAppConnectorSummary,
+  ChatAppMemberEntry,
+  ChatAppPersonCandidate
+} from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
@@ -233,6 +238,94 @@ export struct BotAgentSwitchConfirmSheet {
           .width('100%')
         }
 
+        if (this.chatAppConnectors.length > 0) {
+          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+            Column({ space: OrcaSpacing.MD }) {
+              Text(tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'))
+                .width('100%')
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+
+              ForEach(this.chatAppConnectors, (connector: ChatAppConnectorSummary, cIdx: number) => {
+                Column({ space: OrcaSpacing.XS }) {
+                  Row({ space: OrcaSpacing.SM }) {
+                    Column({ space: 2 }) {
+                      Text(`${connector.serviceName} · ${connector.title}`)
+                        .fontSize($r('app.float.orca_rowtitle_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_foreground'))
+                      Text(
+                        this.canFindChatAppPeople
+                          ? tDynamic('bots.whoCanAsk.manageHint', undefined, 'Add or remove allowed people.')
+                          : tDynamic('bots.whoCanAsk.updateDesktopHint', undefined, 'Update Orca on the computer to add people.')
+                      )
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                    }
+                    .layoutWeight(1)
+                    .alignItems(HorizontalAlign.Start)
+
+                    if (this.canFindChatAppPeople) {
+                      OrcaSecondaryButton({
+                        label: tDynamic('common.add', undefined, 'Add'),
+                        fullWidth: false,
+                        buttonHeight: 34,
+                        horizontalPadding: OrcaSpacing.MD,
+                        isEnabled: !this.actionBusy,
+                        onTap: () => {
+                          this.onAddChatAppPerson(connector);
+                        }
+                      })
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
+
+                  if (connector.listedMembers.length === 0) {
+                    Text(tDynamic('bots.whoCanAsk.onlyYou', undefined, 'Only you can ask right now.'))
+                      .width('100%')
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  } else {
+                    ForEach(connector.listedMembers, (member: ChatAppMemberEntry) => {
+                      Row({ space: OrcaSpacing.SM }) {
+                        Text(member.kind ? `${member.name} (${member.kind})` : member.name)
+                          .layoutWeight(1)
+                          .fontSize($r('app.float.orca_rowsubtitle_size'))
+                          .fontColor($r('app.color.orca_foreground'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        OrcaSecondaryButton({
+                          label: tDynamic('common.remove', undefined, 'Remove'),
+                          fullWidth: false,
+                          buttonHeight: 32,
+                          horizontalPadding: OrcaSpacing.MD,
+                          destructive: true,
+                          isEnabled: !this.actionBusy,
+                          onTap: () => {
+                            this.onRemoveChatAppMember(connector, member);
+                          }
+                        })
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Center)
+                    }, (member: ChatAppMemberEntry) => `${connector.key}:${member.id}`)
+                  }
+                }
+                .width('100%')
+
+                if (cIdx < this.chatAppConnectors.length - 1) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                }
+              }, (connector: ChatAppConnectorSummary) => connector.key)
+            }
+            .width('100%')
+          }
+        }
+
         Column({ space: OrcaSpacing.SM }) {
           OrcaPrimaryButton({
             label: this.actionText(),
@@ -266,6 +359,159 @@ export struct BotAgentSwitchConfirmSheet {
 }
 
 @ComponentV2
+export struct BotChatAppPeopleSheet {
+  @Param connector: ChatAppConnectorSummary | null = null;
+  @Param canFind: boolean = false;
+  @Param searching: boolean = false;
+  @Param actionBusy: boolean = false;
+  @Param searchQuery: string = '';
+  @Param candidates: ChatAppPersonCandidate[] = [];
+  @Param errorMessage: string = '';
+  @Event onQueryChange: (value: string) => void = () => {};
+  @Event onSearch: (query: string) => void = () => {};
+  @Event onAddCandidate: (candidate: ChatAppPersonCandidate) => void = () => {};
+  @Event onClose: () => void = () => {};
+
+  private readonly metrics: WindowMetricsState = getWindowMetrics();
+
+  build() {
+    Column() {
+      OrcaSheetHeader({
+        title: this.connector
+          ? `${this.connector.serviceName} · ${this.connector.title}`
+          : tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'),
+        actionLabel: t('common.done'),
+        onAction: () => {
+          this.onClose();
+        }
+      })
+
+      Column({ space: OrcaSpacing.MD }) {
+        if (!this.canFind) {
+          Text(tDynamic(
+            'bots.whoCanAsk.updateDesktopHint',
+            undefined,
+            'Update Orca on the computer to search and add people from this device.'
+          ))
+            .width('100%')
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .fontColor($r('app.color.orca_muted'))
+        } else {
+            Row({ space: OrcaSpacing.SM }) {
+              Column() {
+                OrcaTextField({
+                  value: this.searchQuery,
+                  placeholder: tDynamic('bots.whoCanAsk.searchPeople', undefined, 'Search people'),
+                  maxLength: 80,
+                  fieldRadius: OrcaRadius.SURFACE,
+                  fieldBg: $r('app.color.orca_accent'),
+                  showClearButton: true,
+                  onChange: (val: string) => {
+                    this.onQueryChange(val);
+                  }
+                })
+              }
+              .layoutWeight(1)
+
+              OrcaSecondaryButton({
+                label: tDynamic('common.search', undefined, 'Search'),
+                fullWidth: false,
+                buttonHeight: 38,
+                horizontalPadding: OrcaSpacing.MD,
+                isEnabled: !this.searching && !this.actionBusy,
+                onTap: () => {
+                  this.onSearch(this.searchQuery);
+                }
+              })
+            }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          if (this.errorMessage.length > 0) {
+            Text(this.errorMessage)
+              .width('100%')
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_destructive'))
+          }
+
+          if (this.searching) {
+            Text(tDynamic('common.loading', undefined, 'Loading…'))
+              .width('100%')
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .fontColor($r('app.color.orca_muted'))
+          } else if (this.candidates.length === 0) {
+            Text(tDynamic('bots.whoCanAsk.noneYet', undefined, 'No one else to add yet'))
+              .width('100%')
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .fontColor($r('app.color.orca_muted'))
+          } else {
+            OrcaGroupedCard({
+              cardRadius: OrcaRadius.CARD,
+              cardColor: $r('app.color.orca_sheet_group')
+            }) {
+              ForEach(this.candidates, (person: ChatAppPersonCandidate, idx: number) => {
+                Row({ space: OrcaSpacing.SM }) {
+                  Column({ space: 2 }) {
+                    Text(person.name)
+                      .fontSize($r('app.float.orca_rowtitle_size'))
+                      .fontColor($r('app.color.orca_foreground'))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    if (person.handle.length > 0 || person.kind.length > 0) {
+                      Text(person.handle || person.kind)
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                        .maxLines(1)
+                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    }
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+
+                  OrcaSecondaryButton({
+                    label: tDynamic('common.add', undefined, 'Add'),
+                    fullWidth: false,
+                    buttonHeight: 34,
+                    horizontalPadding: OrcaSpacing.MD,
+                    isEnabled: !this.actionBusy,
+                    onTap: () => {
+                      this.onAddCandidate(person);
+                    }
+                  })
+                }
+                .width('100%')
+                .padding({
+                  left: OrcaSpacing.LG,
+                  right: OrcaSpacing.LG,
+                  top: OrcaSpacing.SM,
+                  bottom: OrcaSpacing.SM
+                })
+                .alignItems(VerticalAlign.Center)
+
+                if (idx < this.candidates.length - 1) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: OrcaSpacing.LG })
+                }
+              }, (person: ChatAppPersonCandidate) => person.id)
+            }
+          }
+        }
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LG,
+        right: OrcaSpacing.LG,
+        top: OrcaSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+      })
+    }
+    .width('100%')
+  }
+}
+
+@ComponentV2
 export struct BotDetailSettingsTab {
   @Param isPaused: boolean = false;
   @Param actionBusy: boolean = false;
@@ -276,6 +522,8 @@ export struct BotDetailSettingsTab {
   @Param editAgent: string = '';
   @Param editModel: string = '';
   @Param agents: ChatAgent[] = [];
+  @Param chatAppConnectors: ChatAppConnectorSummary[] = [];
+  @Param canFindChatAppPeople: boolean = false;
   @Param windowBreakpoint: BreakpointType = 'sm';
 
   @Event onToggleActive: (active: boolean) => void = () => {};
@@ -289,6 +537,8 @@ export struct BotDetailSettingsTab {
   @Event onEditAgentChange: (agentId: string) => void = () => {};
   @Event onEditModelChange: (value: string) => void = () => {};
   @Event onSaveProfile: () => void = () => {};
+  @Event onAddChatAppPerson: (connector: ChatAppConnectorSummary) => void = () => {};
+  @Event onRemoveChatAppMember: (connector: ChatAppConnectorSummary, member: ChatAppMemberEntry) => void = () => {};
   @Event onDeleteBot: () => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
@@ -442,6 +692,94 @@ export struct BotDetailSettingsTab {
             })
           }
           .width('100%')
+        }
+
+        if (this.chatAppConnectors.length > 0) {
+          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+            Column({ space: OrcaSpacing.MD }) {
+              Text(tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'))
+                .width('100%')
+                .fontSize($r('app.float.orca_sectionheader_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+
+              ForEach(this.chatAppConnectors, (connector: ChatAppConnectorSummary, cIdx: number) => {
+                Column({ space: OrcaSpacing.XS }) {
+                  Row({ space: OrcaSpacing.SM }) {
+                    Column({ space: 2 }) {
+                      Text(`${connector.serviceName} · ${connector.title}`)
+                        .fontSize($r('app.float.orca_rowtitle_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_foreground'))
+                      Text(
+                        this.canFindChatAppPeople
+                          ? tDynamic('bots.whoCanAsk.manageHint', undefined, 'Add or remove allowed people.')
+                          : tDynamic('bots.whoCanAsk.updateDesktopHint', undefined, 'Update Orca on the computer to add people.')
+                      )
+                        .fontSize($r('app.float.orca_meta_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                    }
+                    .layoutWeight(1)
+                    .alignItems(HorizontalAlign.Start)
+
+                    if (this.canFindChatAppPeople) {
+                      OrcaSecondaryButton({
+                        label: tDynamic('common.add', undefined, 'Add'),
+                        fullWidth: false,
+                        buttonHeight: 34,
+                        horizontalPadding: OrcaSpacing.MD,
+                        isEnabled: !this.actionBusy,
+                        onTap: () => {
+                          this.onAddChatAppPerson(connector);
+                        }
+                      })
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
+
+                  if (connector.listedMembers.length === 0) {
+                    Text(tDynamic('bots.whoCanAsk.onlyYou', undefined, 'Only you can ask right now.'))
+                      .width('100%')
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  } else {
+                    ForEach(connector.listedMembers, (member: ChatAppMemberEntry) => {
+                      Row({ space: OrcaSpacing.SM }) {
+                        Text(member.kind ? `${member.name} (${member.kind})` : member.name)
+                          .layoutWeight(1)
+                          .fontSize($r('app.float.orca_rowsubtitle_size'))
+                          .fontColor($r('app.color.orca_foreground'))
+                          .maxLines(1)
+                          .textOverflow({ overflow: TextOverflow.Ellipsis })
+                        OrcaSecondaryButton({
+                          label: tDynamic('common.remove', undefined, 'Remove'),
+                          fullWidth: false,
+                          buttonHeight: 32,
+                          horizontalPadding: OrcaSpacing.MD,
+                          destructive: true,
+                          isEnabled: !this.actionBusy,
+                          onTap: () => {
+                            this.onRemoveChatAppMember(connector, member);
+                          }
+                        })
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Center)
+                    }, (member: ChatAppMemberEntry) => `${connector.key}:${member.id}`)
+                  }
+                }
+                .width('100%')
+
+                if (cIdx < this.chatAppConnectors.length - 1) {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                }
+              }, (connector: ChatAppConnectorSummary) => connector.key)
+            }
+            .width('100%')
+          }
         }
 
         Column({ space: OrcaSpacing.SM }) {

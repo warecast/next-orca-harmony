@@ -11,7 +11,16 @@ import {
   startBotSession
 } from '../../application/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { BotChatEntry, BotItemEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
+import {
+  BotChatEntry,
+  BotItemEntry,
+  ChatAgent,
+  chatAgents,
+  ChatAppConnectorSummary,
+  ChatAppMemberEntry,
+  ChatAppPersonCandidate,
+  HomeRow
+} from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
 import { PdfExportSection } from '../../platform/contracts';
 import {
@@ -42,7 +51,11 @@ import {
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { BotDetailChatsTab } from './BotDetailChatsTab';
 import { BotDetailItemsTab } from './BotDetailItemsTab';
-import { BotAgentSwitchConfirmSheet, BotDetailSettingsTab } from './BotDetailSettingsTab';
+import {
+  BotAgentSwitchConfirmSheet,
+  BotChatAppPeopleSheet,
+  BotDetailSettingsTab
+} from './BotDetailSettingsTab';
 
 @ComponentV2
 struct BotDetailSegmentedTabs {
@@ -111,6 +124,12 @@ export struct BotDetailScreen {
   @Local private showAgentSwitchConfirm: boolean = false;
   @Local private pendingSwitchAgent: string = '';
   @Local private pendingSwitchModel: string = '';
+  @Local private showPeopleSheet: boolean = false;
+  @Local private activePeopleConnector: ChatAppConnectorSummary | null = null;
+  @Local private peopleSearchQuery: string = '';
+  @Local private peopleSearching: boolean = false;
+  @Local private peopleCandidates: ChatAppPersonCandidate[] = [];
+  @Local private peopleError: string = '';
   private pendingProfilePatch: BotSettingsPatch | null = null;
 
   @Computed
@@ -718,6 +737,79 @@ export struct BotDetailScreen {
     })
   }
 
+  private openPeopleSheet(connector: ChatAppConnectorSummary): void {
+    this.activePeopleConnector = connector;
+    this.peopleSearchQuery = '';
+    this.peopleCandidates = [];
+    this.peopleError = '';
+    this.showPeopleSheet = true;
+    if (this.store.canFindChatAppPeople(this.effectiveHostId())) {
+      void this.runPeopleSearch('');
+    }
+  }
+
+  private async runPeopleSearch(query: string): Promise<void> {
+    const connector = this.activePeopleConnector;
+    if (!connector || this.peopleSearching) {
+      return;
+    }
+    this.peopleSearching = true;
+    this.peopleError = '';
+    try {
+      const res = await this.store.searchChatAppPeople(this.effectiveHostId(), connector, query);
+      if (res.supported) {
+        this.peopleCandidates = res.candidates;
+      } else {
+        this.peopleCandidates = [];
+      }
+    } catch (error) {
+      this.peopleError = (error as Error).message;
+      this.peopleCandidates = [];
+    } finally {
+      this.peopleSearching = false;
+    }
+  }
+
+  @Builder
+  private chatAppPeopleSheetBuilder() {
+    BotChatAppPeopleSheet({
+      connector: this.activePeopleConnector,
+      canFind: this.store.canFindChatAppPeople(this.effectiveHostId()),
+      searching: this.peopleSearching,
+      actionBusy: this.store.botActionBusy,
+      searchQuery: this.peopleSearchQuery,
+      candidates: this.peopleCandidates,
+      errorMessage: this.peopleError,
+      onQueryChange: (val: string) => {
+        this.peopleSearchQuery = val;
+      },
+      onSearch: (query: string) => {
+        void this.runPeopleSearch(query);
+      },
+      onAddCandidate: (candidate: ChatAppPersonCandidate) => {
+        const connector = this.activePeopleConnector;
+        if (!connector) {
+          return;
+        }
+        void this.store.addChatAppMember(
+          this.effectiveHostId(),
+          this.effectiveBotId(),
+          connector,
+          candidate
+        ).then((ok: boolean) => {
+          if (ok) {
+            this.peopleCandidates = this.peopleCandidates.filter(
+              (item: ChatAppPersonCandidate) => item.id !== candidate.id
+            );
+          }
+        });
+      },
+      onClose: () => {
+        this.showPeopleSheet = false;
+      }
+    })
+  }
+
   @Builder
   private exportSheetBuilder() {
     Column() {
@@ -920,6 +1012,8 @@ export struct BotDetailScreen {
           editAgent: this.editAgent,
           editModel: this.editModel,
           agents: this.editableAgents(),
+          chatAppConnectors: this.store.botDetailSettings?.chatAppConnectors ?? [],
+          canFindChatAppPeople: this.store.canFindChatAppPeople(this.effectiveHostId()),
           windowBreakpoint: this.metrics.windowBreakpoint,
           onToggleActive: (active: boolean) => {
             void this.store.toggleBotActive(this.effectiveHostId(), this.effectiveBotId(), active);
@@ -944,6 +1038,17 @@ export struct BotDetailScreen {
           onSaveProfile: () => {
             void this.saveProfileSettings();
           },
+          onAddChatAppPerson: (connector: ChatAppConnectorSummary) => {
+            this.openPeopleSheet(connector);
+          },
+          onRemoveChatAppMember: (connector: ChatAppConnectorSummary, member: ChatAppMemberEntry) => {
+            void this.store.removeChatAppMember(
+              this.effectiveHostId(),
+              this.effectiveBotId(),
+              connector,
+              member.id
+            );
+          },
           onDeleteBot: () => {
             void this.triggerDeleteBot();
           }
@@ -963,6 +1068,13 @@ export struct BotDetailScreen {
       this.agentSwitchConfirmSheetBuilder(),
       orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
         this.clearPendingAgentSwitch();
+      })
+    )
+    .bindSheet(
+      this.showPeopleSheet!!,
+      this.chatAppPeopleSheetBuilder(),
+      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM, () => {
+        this.activePeopleConnector = null;
       })
     )
   }

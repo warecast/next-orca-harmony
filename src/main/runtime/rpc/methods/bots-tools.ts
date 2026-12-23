@@ -54,7 +54,7 @@ import { structuredAgentRuntimeMetadata } from '../../agent-session/installation
 import type { OrcaRuntimeService } from '../../orca-runtime'
 import { appendOrcaChatCard } from '../../orca-chat-card'
 import { defineMethod, sharedByBot, InvalidArgumentError } from '../core'
-import { refuseFromLook, targetBot } from './bots-tools-target'
+import { notifyAfterToolWrite, refuseFromLook, targetBot } from './bots-tools-target'
 
 const botToolSignInFolder = (botId: string): string =>
   join(getProfileUserDataPath(), 'bot-tool-sign-in', botId)
@@ -209,7 +209,9 @@ export const BOT_TOOLS_METHODS = [
           ? resolveBotToolInput(params.config)
           : botToolServerOf(params.source, params.name)
       const cli = await botToolsHome(context.runtime, bot)
-      const tool = await addSortedBotTool(cli, given, context.signal)
+      const tool = await notifyAfterToolWrite(context, bot, () =>
+        addSortedBotTool(cli, given, context.signal)
+      )
       // Added from the bot's chat: the chat shows it, with its sign-in and a way to remove it.
       const caller = context.pairedDeviceId === undefined ? params.callerSessionId : undefined
       if (caller) {
@@ -252,7 +254,9 @@ export const BOT_TOOLS_METHODS = [
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
       const cli = await botToolsHome(context.runtime, bot)
-      const server = await updateBotTool(cli, params.name, params.version, params.config)
+      const server = await notifyAfterToolWrite(context, bot, () =>
+        updateBotTool(cli, params.name, params.version, params.config)
+      )
       forgetBotToolSignIns(bot.id, params.name)
       return { tool: botOwnTool(server, cli.folder) }
     }
@@ -264,7 +268,8 @@ export const BOT_TOOLS_METHODS = [
     handler: async (params, context) => {
       refuseFromLook(params, context)
       const bot = targetBot(params, context)
-      await removeBotTool(await botToolsHome(context.runtime, bot), params.name)
+      const cli = await botToolsHome(context.runtime, bot)
+      await notifyAfterToolWrite(context, bot, () => removeBotTool(cli, params.name))
       forgetBotToolSignIns(bot.id, params.name)
       return { removed: params.name }
     }

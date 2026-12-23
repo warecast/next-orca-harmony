@@ -198,3 +198,102 @@ export function workerParty(id: string): string
 export type WorkerFrame = { type: string; card?: ApprovalCard }
 export function workerFrame(raw: object): WorkerFrame
 export const BOTS_ITEM_COMMENT_SKIPPED_RUNTIME_CAPABILITY: string
+export const BOTS_CHAT_APP_PEOPLE_RUNTIME_CAPABILITY: string
+
+export type ChatAppKind = 'discord' | 'telegram' | 'lark'
+
+export type ChatAppMemberEntry = {
+  id: string
+  name: string
+  source: ChatAppKind
+  workspaceId: string
+  avatarUrl: string
+  kind: '' | 'app' | 'role' | 'group'
+}
+
+export type ChatAppPersonCandidate = {
+  id: string
+  name: string
+  handle: string
+  avatarUrl: string
+  kind: '' | 'app' | 'role' | 'group'
+  color: number
+}
+
+export type ChatAppPeoplePage = {
+  members: ChatAppPersonCandidate[]
+  complete: boolean
+}
+
+export type ChatAppConnectorSummary = {
+  key: string
+  kind: ChatAppKind
+  workspaceId: string
+  serviceName: string
+  title: string
+  ownerId: string
+  listedMembers: ChatAppMemberEntry[]
+}
+
+export type RawBotMemberRecord = {
+  id: string
+  name: string
+  source?: string
+  workspaceId?: string
+  avatarUrl?: string
+  kind?: 'app' | 'role' | 'group'
+}
+
+export function parseBotMembers(rawMembers: object | undefined): RawBotMemberRecord[]
+export function chatAppConnectorsFromBot(rawBot: object | undefined): ChatAppConnectorSummary[]
+export function canFindChatAppPeople(capabilities: string[]): boolean
+export function parseTelegramPeopleReply(raw: object | undefined): ChatAppPeoplePage | null
+export function parseDiscordPeopleReply(
+  guildId: string,
+  raw: object | undefined
+): ChatAppPeoplePage | null
+export function parseDiscordOwnerIdsFromState(raw: object | undefined): string[]
+export function parseLarkPeopleReply(raw: object | undefined): ChatAppPeoplePage | null
+export function filterSelectableChatAppCandidates(
+  candidates: ChatAppPersonCandidate[],
+  listedMembers: ChatAppMemberEntry[],
+  ownerIds: string[]
+): ChatAppPersonCandidate[]
+export function addChatAppMemberPatch(
+  rawMembers: object | undefined,
+  candidate: ChatAppPersonCandidate,
+  source: ChatAppKind,
+  workspaceId: string
+): RawBotMemberRecord[]
+export function removeChatAppMemberPatch(
+  rawMembers: object | undefined,
+  memberId: string,
+  source: ChatAppKind,
+  workspaceId: string
+): RawBotMemberRecord[]
+
+export type CrossHostBotEntry = {
+  botId: string
+  botName: string
+  hostId: string
+  hostName: string
+  installationId?: string
+  paused?: boolean
+  offline?: boolean
+}
+
+export type CrossHostBotMentionCandidate = {
+  botId: string
+  botName: string
+  hostId: string
+  hostName: string
+  isRemote: boolean
+  token: string
+  label: string
+}
+
+export function buildCrossHostBotMentionCandidates(
+  currentHostId: string,
+  entries: CrossHostBotEntry[],
+  selfBotId?: string
+): CrossHostBotMentionCandidate[]
