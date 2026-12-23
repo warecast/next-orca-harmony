@@ -14,6 +14,10 @@ import {
   splitMarkdownVisualSegments,
   splitTableRow
 } from '../entry/src/main/ets/features/markdown/markdown-parser.ts'
+import {
+  findProseUrlEnd,
+  splitAtProseUrlTerminators
+} from '../../src/shared/text/prose-url-boundary.ts'
 import { isVisualCdnOriginAllowed } from '../mobile-adapter/visuals-theme.ts'
 
 // 1. Inline <br> handling: converts <br>, <br/>, <br /> to newlines while preserving inline code `<br>`
@@ -288,5 +292,22 @@ assert.equal(isVisualCdnOriginAllowed('http://cdn.jsdelivr.net/npm/chart.js'), f
 assert.equal(isVisualCdnOriginAllowed('https://cdn.jsdelivr.net.evil.com/x.js'), false)
 assert.equal(isVisualCdnOriginAllowed('https://user@cdn.jsdelivr.net/x.js'), false)
 assert.equal(isVisualCdnOriginAllowed('https://example.com/track.png'), false)
+
+// 14. Bare URL CJK prose boundaries (#78341 localhost port, #78343 bold URL)
+assert.deepEqual(splitAtProseUrlTerminators('http://localhost:3000查看/v1.0'), [
+  'http://localhost:3000',
+  '',
+  '查看/v1.0'
+])
+assert.equal(findProseUrlEnd('http://localhost:3000查看/v1.0'), 21)
+assert.equal(findProseUrlEnd('http://user:123中文@host.com'), -1)
+assert.deepEqual(splitAtProseUrlTerminators('https://a.com**和**https://b.com**'), [
+  'https://a.com**',
+  '',
+  '和',
+  '',
+  '**https://b.com**'
+])
+assert.equal(findProseUrlEnd('https://a.com**和**https://b.com**'), 15)
 
 console.log('Markdown parser, alignment, <br>, and visual directive regression checks passed')
