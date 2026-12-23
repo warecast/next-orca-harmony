@@ -1,7 +1,7 @@
 # PodPilot (HarmonyOS) 更新日志 / Changelog
 
 每次发布测试版或正式版前，请在对应版本号标题（如 `## [0.1.4] - YYYY-MM-DD`）下填写中英文更新说明。
-发版脚本（`harmony:release` / `harmony:ship` / `agc:submit`）与应用内“关于”页会自动读取本文件。
+发版脚本（`harmony:beta` / `harmony:release` / `harmony:ship` / `harmony:agc submit` / `.github/workflows/harmony-release.yml`）与应用内“关于”页会自动读取本文件。
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
