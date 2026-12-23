@@ -39,6 +39,7 @@ export interface BotGroupThreadRecord {
   createdAt: number;
   title: string;
   members: BotGroupMemberRecord[];
+  formerSessionIds?: string[];
 }
 
 export interface BotGroupLatestRecord {
@@ -59,10 +60,62 @@ export interface BotGroupRecord {
   replyModeKind: 'all' | 'mentions' | 'bot';
   replyModeBotId: string;
   members: BotGroupMemberRecord[];
+  formerSessionIds?: string[];
   remoteMembers: BotGroupRemoteMemberRecord[];
   threads: BotGroupThreadRecord[];
   sidebarOrder: number;
   latest?: BotGroupLatestRecord;
+}
+
+export interface BotGroupRoomMatch {
+  group: BotGroupRecord;
+  threadId: string;
+}
+
+export function isBotGroupMemberSession(sessionId: string | null | undefined): boolean {
+  return typeof sessionId === 'string' && sessionId.startsWith('bot-group-member-');
+}
+
+function roomHoldsSession(
+  members: BotGroupMemberRecord[],
+  formerSessionIds: string[] | undefined,
+  sessionId: string
+): boolean {
+  for (let i = 0; i < members.length; i++) {
+    if (members[i].sessionId === sessionId) {
+      return true;
+    }
+  }
+  if (formerSessionIds) {
+    for (let i = 0; i < formerSessionIds.length; i++) {
+      if (formerSessionIds[i] === sessionId) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function findBotGroupRoomOfSession(
+  groups: BotGroupRecord[],
+  sessionId: string
+): BotGroupRoomMatch | null {
+  if (!sessionId) {
+    return null;
+  }
+  for (let i = 0; i < groups.length; i++) {
+    const group = groups[i];
+    if (roomHoldsSession(group.members, group.formerSessionIds, sessionId)) {
+      return { group, threadId: '' };
+    }
+    for (let j = 0; j < group.threads.length; j++) {
+      const thread = group.threads[j];
+      if (roomHoldsSession(thread.members, thread.formerSessionIds, sessionId)) {
+        return { group, threadId: thread.id };
+      }
+    }
+  }
+  return null;
 }
 
 export interface BotGroupTurnRecord {
@@ -211,6 +264,20 @@ function parseRemoteMembers(rawList: Object | undefined): BotGroupRemoteMemberRe
   return out;
 }
 
+function parseStringArray(rawList: Object | undefined): string[] {
+  const out: string[] = [];
+  if (!Array.isArray(rawList)) {
+    return out;
+  }
+  const items = rawList as Object[];
+  for (let i = 0; i < items.length; i++) {
+    if (typeof items[i] === 'string' && (items[i] as string).length > 0) {
+      out.push(items[i] as string);
+    }
+  }
+  return out;
+}
+
 function parseThreads(rawList: Object | undefined): BotGroupThreadRecord[] {
   const out: BotGroupThreadRecord[] = [];
   if (!Array.isArray(rawList)) {
@@ -226,11 +293,13 @@ function parseThreads(rawList: Object | undefined): BotGroupThreadRecord[] {
     if (!id) {
       continue;
     }
+    const former = parseStringArray(rec['formerSessionIds']);
     out.push({
       id,
       createdAt: readNumber(rec, 'createdAt'),
       title: readString(rec, 'title'),
-      members: parseMembers(rec['members'])
+      members: parseMembers(rec['members']),
+      formerSessionIds: former.length > 0 ? former : undefined
     });
   }
   return out;
@@ -278,6 +347,7 @@ export function parseBotGroupRecord(
     replyModeKind,
     replyModeBotId,
     members: parseMembers(raw['members']),
+    formerSessionIds: parseStringArray(raw['formerSessionIds']),
     remoteMembers: parseRemoteMembers(raw['remoteMembers']),
     threads: parseThreads(raw['threads']),
     sidebarOrder: readNumber(raw, 'sidebarOrder', -1),

@@ -9,7 +9,8 @@ import {
 import { selectInlineBotChats } from '../../application/bot-chat-tree';
 import {
   BotGroupRecord,
-  formatGroupLatestPreview
+  formatGroupLatestPreview,
+  isBotGroupMemberSession
 } from '../../application/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
@@ -762,6 +763,10 @@ export struct BotsTabView {
     const hostId = row.hostId || this.store.catalogStore.catalogHost || this.store.catalogStore.connectedIds[0] || this.store.catalogStore.hosts[0]?.id || '';
     const botId = row.botId ?? '';
     this.store.kits?.haptics.impact('selection');
+    if (isBotGroupMemberSession(chat.id)) {
+      void this.store.openGroupMemberRoom(hostId, chat.id);
+      return;
+    }
     if (hostId && botId) {
       this.store.activeBotHostId = hostId;
       this.store.activeBotId = botId;

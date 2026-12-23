@@ -3,6 +3,7 @@ import { extractSessionIdFromPaneKey } from '../application/relayed-route-extrac
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
+import { BotGroupRoomMatch, isBotGroupMemberSession } from '../application/bot-group-service';
 import { readSessionPromptSnapshot } from '../application/feed-action-service';
 import {
   cancelChatTurn,
@@ -274,6 +275,33 @@ export class SessionStore {
     this.transcriptCache = cache;
   }
 
+  private resolveBotGroupRoomFn: ((hostId: string, sessionId: string) => Promise<BotGroupRoomMatch | null>) | null = null;
+
+  attachBotGroupRoomResolver(
+    resolver: (hostId: string, sessionId: string) => Promise<BotGroupRoomMatch | null>
+  ): void {
+    this.resolveBotGroupRoomFn = resolver;
+  }
+
+  async openGroupMemberRoom(hostId: string, sessionId: string): Promise<boolean> {
+    if (!hostId || !sessionId || !this.resolveBotGroupRoomFn) {
+      return false;
+    }
+    const room = await this.resolveBotGroupRoomFn(hostId, sessionId);
+    if (room) {
+      this.bridge.openRoute({
+        kind: 'bot-group',
+        hostId: room.group.hostId || hostId,
+        groupId: room.group.id,
+        executionHostId: room.group.executionHostId || undefined,
+        threadId: room.threadId || undefined
+      });
+      return true;
+    }
+    this.bridge.setBanner(t('platform.state.sessionMissing'), true);
+    return false;
+  }
+
   private saveLiveTranscriptSnapshot(session: SessionTab | null, rows: ChatRow[]): void {
     if (!this.transcriptCache || !session || !session.providerId || this.chatReadOnlyOffline || rows.length === 0) {
       return;
@@ -483,6 +511,10 @@ export class SessionStore {
     const workspace = this.catalogStore.workspaces.find((item: Workspace) => item.id === workspaceId);
     const botMatch = this.findBotMatchForSession(hostId, workspaceId, pane);
     const extractedId = this.extractSessionIdFromPane(pane);
+    if (hostId && isBotGroupMemberSession(extractedId)) {
+      await this.openGroupMemberRoom(hostId, extractedId);
+      return false;
+    }
     if (!workspace && !botMatch && !extractedId) {
       return false;
     }
@@ -598,6 +630,10 @@ export class SessionStore {
     this.lastOpenedCatalogRow = row;
     this.lastOpenedCardPane = null;
     let resolvedBotSession = row.botSession || this.extractSessionIdFromPane(row.pane);
+    if (isBotGroupMemberSession(resolvedBotSession)) {
+      await this.openGroupMemberRoom(host.id, resolvedBotSession);
+      return false;
+    }
     if (!row.workspace && !resolvedBotSession && !row.botId) {
       return false;
     }

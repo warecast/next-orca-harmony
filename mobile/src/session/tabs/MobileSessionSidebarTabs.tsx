@@ -18,6 +18,7 @@ import {
   buildMobileSessionTabRow,
   groupMobileSessionSplitTabs,
   isForkedChatTab,
+  mobileSessionSplitDefaultPane,
   type MobileSessionTabEntry,
   type MobileSessionTabGroup,
   type MobileSessionTabRow,
@@ -195,8 +196,7 @@ export const MobileSessionSidebarTabs = memo(function MobileSessionSidebarTabs({
     const badgeState = entry.dotState !== 'idle' ? entry.dotState : undefined
     const target =
       panes.find((pane) => pane.tab.id === activeSessionTabId) ??
-      panes.find((pane) => pane.tab.isActive) ??
-      panes[0]
+      mobileSessionSplitDefaultPane(panes)
     const splitKey = `split:${entry.key}`
     return [
       ...present(

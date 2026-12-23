@@ -2082,6 +2082,10 @@
       "stop": "Stop",
       "yes": "Yes"
     },
+    "tabRows": {
+      "allowTool": "Allow {{tool}}?",
+      "asks": "Asks"
+    },
     "terminalChatContinuation": {
       "busy": "Another chat or terminal is opening. Wait, then try again.",
       "continueInChat": "Continue in chat",

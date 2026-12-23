@@ -4,10 +4,12 @@ import {
   BOTS_GROUP_ATTACHMENTS_CAPABILITY,
   BotGroupMessageRecord,
   BotGroupRecord,
+  BotGroupRoomMatch,
   BotGroupUpdatePatch,
   createBotGroup,
   createBotGroupThread,
   deleteBotGroup,
+  findBotGroupRoomOfSession,
   hasRunningGroupTurn,
   loadHostBotGroups,
   mergeBotGroupEarlierMessages,
@@ -92,6 +94,25 @@ export class BotGroupStore {
 
   groupsForHost(hostId: string): BotGroupRecord[] {
     return (this.groupsByHost.get(hostId) ?? []).slice();
+  }
+
+  findGroupRoomForSession(hostId: string, sessionId: string): BotGroupRoomMatch | null {
+    if (!hostId || !sessionId) {
+      return null;
+    }
+    return findBotGroupRoomOfSession(this.groupsByHost.get(hostId) ?? [], sessionId);
+  }
+
+  async resolveGroupRoomForSession(hostId: string, sessionId: string): Promise<BotGroupRoomMatch | null> {
+    const cached = this.findGroupRoomForSession(hostId, sessionId);
+    if (cached) {
+      return cached;
+    }
+    if (!hostId || !sessionId || !this.supportsGroups(hostId)) {
+      return null;
+    }
+    await this.loadGroupsForHost(hostId);
+    return this.findGroupRoomForSession(hostId, sessionId);
   }
 
   botNamesByIdForHost(hostId: string): Map<string, string> {

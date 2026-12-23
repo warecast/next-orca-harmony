@@ -2053,6 +2053,10 @@
       "stop": "停止",
       "yes": "是"
     },
+    "tabRows": {
+      "allowTool": "允许 {{tool}}？",
+      "asks": "提问"
+    },
     "terminalChatContinuation": {
       "busy": "另一个聊天或终端正在打开。请稍候再试。",
       "continueInChat": "在对话中继续",

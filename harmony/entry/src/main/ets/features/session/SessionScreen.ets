@@ -1,6 +1,7 @@
 import { util } from '@kit.ArkTS';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { isBotGroupMemberSession } from '../../application/bot-group-service';
 import { DesktopSpeechService } from '../../application/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
 import {
@@ -245,6 +246,7 @@ export struct SessionScreen {
   @Local private filePreviewFromAttachment: boolean = false;
   @Local private reconnectingHost: boolean = false;
   private lastEscHandledAt: number = 0;
+  private lastSplitPaneByKey: Map<string, string> = new Map();
 
   @Computed
   private get paneCompact(): boolean {
@@ -1443,6 +1445,10 @@ export struct SessionScreen {
     if (!chatId || chatId === this.store.currentSession?.providerId) {
       return;
     }
+    if (isBotGroupMemberSession(chatId)) {
+      void this.store.openGroupMemberRoom(hostId, chatId);
+      return;
+    }
     this.splitHandle = '';
     const matchedChat = this.store.botDetailChats.find((c: BotChatEntry) => c.id === chatId);
     const nextTab = new SessionTab(
@@ -1699,15 +1705,60 @@ export struct SessionScreen {
     if (tabs.length <= 1) {
       return;
     }
-    const currentIdx = tabs.findIndex((tab: SessionTab) => tab.id === this.store.currentSession?.id);
+    const groups: SessionTab[][] = [];
+    const groupKeys: string[] = [];
+    for (let i = 0; i < tabs.length; i++) {
+      const tab = tabs[i];
+      const key = tab.type === 'terminal' && tab.parentTabId ? tab.parentTabId : tab.id;
+      const existingIdx = groupKeys.indexOf(key);
+      if (existingIdx >= 0) {
+        groups[existingIdx].push(tab);
+      } else {
+        groupKeys.push(key);
+        groups.push([tab]);
+      }
+    }
+    const liveSplitKeys: string[] = [];
+    for (let i = 0; i < groups.length; i++) {
+      if (groups[i].length > 1) {
+        liveSplitKeys.push(groupKeys[i]);
+      }
+    }
+    const staleKeys: string[] = [];
+    this.lastSplitPaneByKey.forEach((_value: string, key: string) => {
+      if (!liveSplitKeys.includes(key)) {
+        staleKeys.push(key);
+      }
+    });
+    for (let i = 0; i < staleKeys.length; i++) {
+      this.lastSplitPaneByKey.delete(staleKeys[i]);
+    }
+    const currentId = this.store.currentSession?.id ?? '';
+    const currentIdx = groups.findIndex((panes: SessionTab[]) =>
+      panes.some((pane: SessionTab) => pane.id === currentId)
+    );
     if (currentIdx < 0) {
       return;
     }
-    const targetIdx = currentIdx + delta;
-    if (targetIdx < 0 || targetIdx >= tabs.length) {
+    if (currentId && groups[currentIdx].length > 1) {
+      this.lastSplitPaneByKey.set(groupKeys[currentIdx], currentId);
+    }
+    if (groups.length <= 1) {
       return;
     }
-    const target = tabs[targetIdx];
+    const targetIdx = currentIdx + delta;
+    if (targetIdx < 0 || targetIdx >= groups.length) {
+      return;
+    }
+    const targetPanes = groups[targetIdx];
+    const lastPaneId = this.lastSplitPaneByKey.get(groupKeys[targetIdx]) ?? '';
+    const target =
+      (lastPaneId ? targetPanes.find((pane: SessionTab) => pane.id === lastPaneId) : undefined) ??
+      targetPanes.find((pane: SessionTab) => pane.isActive) ??
+      targetPanes.find((pane: SessionTab) =>
+        pane.type === 'terminal' && pane.leafId.length > 0 && pane.leafId === pane.parentActiveLeafId
+      ) ??
+      targetPanes[0];
     systemKits.haptics.impact('selection');
     this.splitHandle = '';
     this.store.prepareSession(target);

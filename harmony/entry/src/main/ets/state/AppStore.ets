@@ -2,6 +2,7 @@ import { AgentHostCounts } from '../application/feed-activity';
 import { WorkspaceCardItem, WorkspaceHostGroup } from '../application/workspace-projection';
 import { common } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
+import { isBotGroupMemberSession } from '../application/bot-group-service';
 import { FeedItemModel } from '../application/feed-action-service';
 import {
   BotAutomationEntry,
@@ -13,6 +14,7 @@ import {
   CreateBotInput
 } from '../application/home-catalog';
 import { BotChangeNotice } from '../application/host-client-events-sync';
+import { extractSessionIdFromPaneKey } from '../application/relayed-route-extract';
 import { HostConnectionService } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
 import {
@@ -1546,6 +1548,9 @@ export class AppStore {
     this.tasksStore.attachRuntime(this.service, kits);
     this.usageStore.attachRuntime(this.service);
     this.sessionStore.attachRuntime(this.service, this.drafts, kits, (host: PairedHost) => this.openHost(host));
+    this.sessionStore.attachBotGroupRoomResolver(
+      (hostId: string, sessionId: string) => this.botGroupStore.resolveGroupRoomForSession(hostId, sessionId)
+    );
     this.sessionStore.attachTranscriptCache(transcriptCache);
 
     this.hosts = this.service.listHosts();
@@ -3184,6 +3189,10 @@ export class AppStore {
     this.setBanner(ok ? t('home.feed.replySent') : t('home.feed.replyFailed'), !ok);
   }
 
+  async openGroupMemberRoom(hostId: string, sessionId: string): Promise<boolean> {
+    return await this.sessionStore.openGroupMemberRoom(hostId, sessionId);
+  }
+
   async openNotificationRoute(route: NotificationRoute): Promise<void> {
     const host = this.hosts.find((item: PairedHost) => item.id === route.hostId);
     if (!host) {
@@ -3191,6 +3200,11 @@ export class AppStore {
       return;
     }
     await this.openHost(host);
+    const memberSessionId = extractSessionIdFromPaneKey(route.paneKey ?? '');
+    if (isBotGroupMemberSession(memberSessionId)) {
+      await this.openGroupMemberRoom(host.id, memberSessionId);
+      return;
+    }
     if (route.botId) {
       await this.openBotDetail(host.id, route.botId);
       if (route.replyText) {

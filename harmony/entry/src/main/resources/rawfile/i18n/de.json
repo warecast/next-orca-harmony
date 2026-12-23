@@ -707,6 +707,10 @@
       "stop": "Stoppen",
       "yes": "Ja"
     },
+    "tabRows": {
+      "allowTool": "{{tool}} zulassen?",
+      "asks": "Fragt"
+    },
     "terminalChatContinuation": {
       "busy": "Ein anderer Chat oder ein anderes Terminal wird geöffnet. Warte kurz und versuche es dann erneut.",
       "continueInChat": "Im Chat fortsetzen",
