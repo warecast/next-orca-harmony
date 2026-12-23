@@ -2,7 +2,6 @@ import {
   GitBranchCompareSnapshot,
   GitComparedFileEntry
 } from '../../application/workspace-tools-service';
-import { tDynamic } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -28,6 +27,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 import { buildGitFileStatsLabel, isBranchCompareDiffReady } from './source-control-model';
+import { scText } from './source-control-labels';
 
 @ComponentV2
 export struct SourceControlCompareView {
@@ -104,7 +104,7 @@ export struct SourceControlCompareView {
           Column() {
             OrcaTextField({
               value: this.baseRef,
-              placeholder: tDynamic('sourceControl.harmony.compareBasePlaceholder', undefined, 'Base branch (e.g. main)'),
+              placeholder: scText('sourceControl.harmony.compareBasePlaceholder', 'Base branch (e.g. main)', '基准分支（如 main）'),
               fieldHeight: OrcaTouch.COMPACT_CHIP,
               fieldRadius: OrcaRadius.SURFACE,
               monospace: true,
@@ -120,7 +120,7 @@ export struct SourceControlCompareView {
           .layoutWeight(1)
 
           OrcaSecondaryButton({
-            label: tDynamic('sourceControl.harmony.compareAction', undefined, 'Compare'),
+            label: scText('sourceControl.harmony.compareAction', 'Compare', '对比'),
             fullWidth: false,
             buttonHeight: OrcaTouch.COMPACT_CHIP,
             horizontalPadding: OrcaSpacing.MD,
@@ -247,11 +247,11 @@ export struct SourceControlCompareView {
               EmptyStateView({
                 symbolIcon: $r('sys.symbol.arrow_triangle_merge'),
                 title: this.unsupported
-                  ? tDynamic('sourceControl.harmony.compareUnsupportedTitle', undefined, 'Branch compare unavailable')
-                  : tDynamic('sourceControl.harmony.compareEmptyTitle', undefined, 'No committed branch differences'),
+                  ? scText('sourceControl.harmony.compareUnsupportedTitle', 'Branch compare unavailable', '暂不支持分支对比')
+                  : scText('sourceControl.harmony.compareEmptyTitle', 'No committed branch differences', '无已提交分支差异'),
                 subtitle: this.unsupported
-                  ? tDynamic('sourceControl.harmony.compareUnsupportedSubtitle', undefined, 'Update the desktop host to compare branches.')
-                  : tDynamic('sourceControl.harmony.compareEmptySubtitle', undefined, 'Choose another base branch or pull down to refresh.')
+                  ? scText('sourceControl.harmony.compareUnsupportedSubtitle', 'Update the desktop host to compare branches.', '请升级桌面端以对比分支差异。')
+                  : scText('sourceControl.harmony.compareEmptySubtitle', 'Choose another base branch or pull down to refresh.', '选择其他基准分支或下拉刷新。')
               })
             }
           }
