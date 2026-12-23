@@ -130,6 +130,7 @@ export struct BotDetailScreen {
   @Local private peopleSearching: boolean = false;
   @Local private peopleCandidates: ChatAppPersonCandidate[] = [];
   @Local private peopleError: string = '';
+  private peopleSearchSeq: number = 0;
   private pendingProfilePatch: BotSettingsPatch | null = null;
 
   @Computed
@@ -750,23 +751,28 @@ export struct BotDetailScreen {
 
   private async runPeopleSearch(query: string): Promise<void> {
     const connector = this.activePeopleConnector;
-    if (!connector || this.peopleSearching) {
+    if (!connector) {
       return;
     }
+    const seq = ++this.peopleSearchSeq;
     this.peopleSearching = true;
     this.peopleError = '';
     try {
       const res = await this.store.searchChatAppPeople(this.effectiveHostId(), connector, query);
-      if (res.supported) {
-        this.peopleCandidates = res.candidates;
-      } else {
-        this.peopleCandidates = [];
+      if (seq !== this.peopleSearchSeq) {
+        return;
       }
+      this.peopleCandidates = res.supported ? res.candidates : [];
     } catch (error) {
+      if (seq !== this.peopleSearchSeq) {
+        return;
+      }
       this.peopleError = (error as Error).message;
       this.peopleCandidates = [];
     } finally {
-      this.peopleSearching = false;
+      if (seq === this.peopleSearchSeq) {
+        this.peopleSearching = false;
+      }
     }
   }
 
@@ -1054,28 +1060,33 @@ export struct BotDetailScreen {
           }
         })
       }
+      Column().width(0).height(0)
+        .bindSheet(
+          this.showExportSheet!!,
+          this.exportSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.showAgentSwitchConfirm!!,
+          this.agentSwitchConfirmSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
+            this.clearPendingAgentSwitch();
+          })
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.showPeopleSheet!!,
+          this.chatAppPeopleSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM, () => {
+            this.peopleSearchSeq++;
+            this.peopleSearching = false;
+            this.activePeopleConnector = null;
+          })
+        )
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
-    .bindSheet(
-      this.showExportSheet!!,
-      this.exportSheetBuilder(),
-      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
-    )
-    .bindSheet(
-      this.showAgentSwitchConfirm!!,
-      this.agentSwitchConfirmSheetBuilder(),
-      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
-        this.clearPendingAgentSwitch();
-      })
-    )
-    .bindSheet(
-      this.showPeopleSheet!!,
-      this.chatAppPeopleSheetBuilder(),
-      orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM, () => {
-        this.activePeopleConnector = null;
-      })
-    )
   }
 }
