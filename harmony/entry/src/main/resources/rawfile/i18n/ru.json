@@ -397,6 +397,7 @@
     "refresh": "Обновить",
     "remove": "Удалить",
     "retry": "Повторить",
+    "save": "Сохранить",
     "settings": "Настройки",
     "unknown": "Неизвестно"
   },
@@ -520,6 +521,15 @@
       "updatedAgo": "Обновлено {{time}} назад",
       "updatedJustNow": "Обновлено только что"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "Выберите диск",
+    "chooseFolderTitle": "Выбрать папку",
+    "computer": "Компьютер",
+    "enclosingFolder": "Папка выше",
+    "loadingFolders": "Загрузка папок…",
+    "noFolders": "Нет папок",
+    "onHost": "На {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {

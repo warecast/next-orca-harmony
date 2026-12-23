@@ -10,6 +10,7 @@ import {
 import { getHarmonyLocale, I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import {
@@ -405,7 +406,7 @@ export struct HostFolderBrowserSheet {
       Row({ space: OrcaSpacing.SM }) {
         Column({ space: OrcaSpacing.XXS }) {
           if (this.hostLabel.length > 0) {
-            Text(folderText('hostFolders.onHost', 'On {{host}}', '位于 {{host}}', { host: this.hostLabel }))
+            Text(folderText('hostFolders.onHost', 'On {{host}}', '位于 {{host}}', buildI18nParams('host', this.hostLabel)))
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
               .fontWeight(FontWeight.Medium)
