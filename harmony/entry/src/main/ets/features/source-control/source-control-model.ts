@@ -189,7 +189,7 @@ export function resolveUnifiedDiffLineKind(line: string): UnifiedDiffLineKind {
   return 'context'
 }
 
-export function formatErrorText(err: Object | string | null | undefined): string {
+export function formatErrorText(err: object | string | null | undefined): string {
   if (err instanceof Error) {
     return err.message || String(err)
   }
