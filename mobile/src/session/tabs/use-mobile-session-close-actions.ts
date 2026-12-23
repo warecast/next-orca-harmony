@@ -55,6 +55,16 @@ const chatRename = defineHostMutation({
   confirm: sendChatRename
 })
 
+function withoutTabKey<T>(prev: Map<string, T>, id: string, keep?: (v: T) => boolean) {
+  const value = prev.get(id)
+  if (value === undefined || keep?.(value)) {
+    return prev
+  }
+  const next = new Map(prev)
+  next.delete(id)
+  return next
+}
+
 /** The tab to open when `closing` goes: the first one to its right outside `closingTogether`, else to its left. */
 export function mobileSessionCloseLanding(
   tabs: readonly MobileSessionTab[],
@@ -196,7 +206,7 @@ export function useMobileSessionCloseActions(scope: MobileSessionContentCreateAc
   async function handleCloseSessionTab(
     tab: MobileSessionTab,
     closingTogether: readonly string[] = [tab.id],
-    options: { expectedTerminal?: string } = {}
+    options: { expectedTerminal?: string; ignoreMissing?: boolean } = {}
   ): Promise<boolean> {
     if (!client) {
       return false
@@ -232,6 +242,12 @@ export function useMobileSessionCloseActions(scope: MobileSessionContentCreateAc
         reason: 'user',
         ...(options.expectedTerminal ? { terminal: options.expectedTerminal } : {})
       })
+      if (options.ignoreMissing && !reply.ok && reply.error.message === 'tab_not_found') {
+        await fetchSessionTabs()
+        if (!sessionTabsRef.current.some((candidate) => candidate.id === tab.id)) {
+          return false
+        }
+      }
       const response = sessionTabClose.interpret(reply)
       if (!response.accepted || response.value.refused) {
         keepTab(reply.ok ? undefined : reply.error.code)
@@ -241,25 +257,11 @@ export function useMobileSessionCloseActions(scope: MobileSessionContentCreateAc
           closeMobileNativeChatTabDraft(chatScope)
         }
         if (tab.type === 'markdown') {
-          setMarkdownDocs((prev) => {
-            const doc = prev.get(tab.id)
-            if (!doc || (doc.status === 'ready' && doc.isDirty)) {
-              return prev
-            }
-            const next = new Map(prev)
-            next.delete(tab.id)
-            return next
-          })
-        }
-        if (tab.type === 'file') {
-          setFileDocs((prev) => {
-            if (!prev.has(tab.id)) {
-              return prev
-            }
-            const next = new Map(prev)
-            next.delete(tab.id)
-            return next
-          })
+          setMarkdownDocs((prev) =>
+            withoutTabKey(prev, tab.id, (doc) => doc.status === 'ready' && doc.isDirty)
+          )
+        } else if (tab.type === 'file') {
+          setFileDocs((prev) => withoutTabKey(prev, tab.id))
         }
         const remainingTabs = sessionTabsRef.current.filter((candidate) => candidate.id !== tab.id)
         if (tab.type === 'browser' && tab.browserPageId === pendingBrowserFocusPageIdRef.current) {
