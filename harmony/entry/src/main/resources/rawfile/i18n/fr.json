@@ -388,6 +388,7 @@
     "refresh": "Actualiser",
     "remove": "Supprimer",
     "retry": "Réessayer",
+    "save": "Enregistrer",
     "settings": "Paramètres",
     "unknown": "Inconnu"
   },
@@ -506,6 +507,15 @@
       "updatedAgo": "Mis à jour il y a {{time}}",
       "updatedJustNow": "Mis à jour à l'instant"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "Choisissez un lecteur",
+    "chooseFolderTitle": "Choisir un dossier",
+    "computer": "Ordinateur",
+    "enclosingFolder": "Dossier parent",
+    "loadingFolders": "Chargement des dossiers…",
+    "noFolders": "Aucun dossier",
+    "onHost": "Sur {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {

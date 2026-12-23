@@ -384,6 +384,7 @@
     "refresh": "重新整理",
     "remove": "移除",
     "retry": "重試",
+    "save": "儲存",
     "settings": "設定",
     "unknown": "未知"
   },
@@ -493,6 +494,15 @@
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "剛剛更新"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "選擇磁碟機",
+    "chooseFolderTitle": "選擇資料夾",
+    "computer": "電腦",
+    "enclosingFolder": "上層資料夾",
+    "loadingFolders": "正在載入資料夾…",
+    "noFolders": "沒有資料夾",
+    "onHost": "位於 {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {

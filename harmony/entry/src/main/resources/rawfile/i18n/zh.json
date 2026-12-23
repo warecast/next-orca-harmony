@@ -769,6 +769,7 @@
     "remove": "移除",
     "removeAttachment": "移除附件",
     "retry": "重试",
+    "save": "保存",
     "search": "搜索",
     "settings": "设置",
     "share": "分享",
@@ -1251,6 +1252,15 @@
       "unpinnedToast": "已取消置顶",
       "workspaceActions": "工作区操作菜单"
     }
+  },
+  "hostFolders": {
+    "chooseADrive": "选择驱动器",
+    "chooseFolderTitle": "选择文件夹",
+    "computer": "电脑",
+    "enclosingFolder": "上级文件夹",
+    "loadingFolders": "正在加载文件夹…",
+    "noFolders": "没有文件夹",
+    "onHost": "位于 {{host}}"
   },
   "hostScreen": {
     "hostBottomBar": {
