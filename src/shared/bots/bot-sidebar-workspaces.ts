@@ -25,9 +25,10 @@ export function botWorkerWorkspaceStatus(
   return status === 'permission' && !agentAsks ? 'active' : status
 }
 
+// Kept for compatibility with existing renderer fixtures; folded bot rows never count or mark failures.
 export type BotWorkspaceLiveCounts = { permission: number; working: number; failed: number }
 
-/** What a folded bot row shows: how many of its workspaces need you, are working, or failed. */
+/** What a folded bot row shows: how many of its workspaces need you or are working. */
 export function countLiveBotWorkspaces(
   statuses: readonly WorktreeStatus[]
 ): BotWorkspaceLiveCounts {
@@ -37,18 +38,18 @@ export function countLiveBotWorkspaces(
       counts.permission += 1
     } else if (status === 'working' || status === 'monitoring') {
       counts.working += 1
-    } else if (status === 'failed') {
-      counts.failed += 1
     }
   }
   return counts
 }
 
-/** A folded bot's glyph: its most urgent live workspace's status, or none. */
-export function botFoldLiveStatus(
-  counts: BotWorkspaceLiveCounts
-): 'permission' | 'working' | 'failed' | null {
-  return (['permission', 'working', 'failed'] as const).find((status) => counts[status] > 0) ?? null
+/** A folded bot's glyph: its most urgent live workspace's status, or none. A failure is news for the
+ *  bot that started the worker, so only the worker's own line marks it. */
+export function botFoldLiveStatus(counts: BotWorkspaceLiveCounts): 'permission' | 'working' | null {
+  if (counts.permission > 0) {
+    return 'permission'
+  }
+  return counts.working > 0 ? 'working' : null
 }
 
 /** The bot's dot: the busiest of the bot and its workspaces, needs you over working. */
