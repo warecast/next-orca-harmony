@@ -32,6 +32,17 @@ import {
   suggestWorkspaceNameForHost,
   WorkspaceCreateOutcome
 } from '../application/workspace-create-service';
+import {
+  AtRiskLocalFilesResult,
+  checkAtRiskLocalFilesOnClient,
+  DeleteWorkspaceOptions,
+  deleteWorkspaceOnClient,
+  emptyAtRiskLocalFiles,
+  isFolderWorkspaceId,
+  readNotificationMutesFromUi,
+  renameWorkspaceOnClient,
+  setWorkspaceNotificationMutedOnClient
+} from '../application/workspace-actions-service';
 import { t } from '../i18n/harmony-i18n';
 import {
   agentSections,
@@ -166,6 +177,7 @@ export class CatalogStore {
   @Trace hostUiMap: Map<string, Record<string, Object>> = new Map();
   @Trace hostSettingsMap: Map<string, Record<string, Object>> = new Map();
   @Trace hostPlatformMap: Map<string, Record<string, Object>> = new Map();
+  @Trace workspaceNotificationMutesByHost: Map<string, Map<string, boolean>> = new Map();
   @Trace hostReposMap: Map<string, RepoCatalogOption[]> = new Map();
   @Trace hostDetectedAgentsMap: Map<string, string[]> = new Map();
   @Trace hostDisabledAgentsMap: Map<string, string[]> = new Map();
@@ -2185,6 +2197,285 @@ export class CatalogStore {
     }
   }
 
+  private setHostNotificationMutes(hostId: string, mutes: Map<string, boolean>): void {
+    const next: Map<string, Map<string, boolean>> = new Map();
+    this.workspaceNotificationMutesByHost.forEach((value: Map<string, boolean>, key: string) => {
+      if (key !== hostId) {
+        next.set(key, value);
+      }
+    });
+    next.set(hostId, mutes);
+    this.workspaceNotificationMutesByHost = next;
+  }
+
+  private applyWorkspaceNotificationMutesFromUi(hostId: string, uiEnvelope: Record<string, Object>): void {
+    this.setHostNotificationMutes(hostId, readNotificationMutesFromUi(uiEnvelope));
+  }
+
+  private cloneHostMutesWithToggle(
+    hostId: string,
+    worktreeId: string,
+    muted: boolean
+  ): Map<string, boolean> {
+    const existing = this.workspaceNotificationMutesByHost.get(hostId);
+    const next: Map<string, boolean> = new Map();
+    if (existing) {
+      existing.forEach((value: boolean, key: string) => {
+        if (value && key !== worktreeId) {
+          next.set(key, true);
+        }
+      });
+    }
+    if (muted) {
+      next.set(worktreeId, true);
+    }
+    return next;
+  }
+
+  isWorkspaceNotificationMuted(hostId: string, worktreeId: string): boolean {
+    if (!hostId || !worktreeId) {
+      return false;
+    }
+    const hostMutes = this.workspaceNotificationMutesByHost.get(hostId);
+    return hostMutes ? hostMutes.get(worktreeId) === true : false;
+  }
+
+  async setWorkspaceNotificationMuted(
+    hostId: string,
+    worktreeId: string,
+    muted: boolean
+  ): Promise<boolean> {
+    if (!hostId || !worktreeId) {
+      return false;
+    }
+    const prevMutes = this.workspaceNotificationMutesByHost.get(hostId) ?? new Map<string, boolean>();
+    const optimisticMutes = this.cloneHostMutesWithToggle(hostId, worktreeId, muted);
+    this.setHostNotificationMutes(hostId, optimisticMutes);
+    this.bridge.notify();
+
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(hostId)) {
+      this.kits?.haptics.impact('light');
+      return true;
+    }
+    if (!this.service) {
+      this.setHostNotificationMutes(hostId, prevMutes);
+      this.bridge.notify();
+      return false;
+    }
+    try {
+      const client = this.service.clientForWorkspace(hostId, worktreeId);
+      const updated = await setWorkspaceNotificationMutedOnClient(client, worktreeId, muted, prevMutes);
+      this.setHostNotificationMutes(hostId, updated);
+      this.kits?.haptics.impact('light');
+      this.bridge.notify();
+      return true;
+    } catch (error) {
+      this.setHostNotificationMutes(hostId, prevMutes);
+      const msg = error instanceof Error ? error.message : String(error);
+      this.bridge.setBanner(msg, true);
+      this.bridge.notify();
+      return false;
+    }
+  }
+
+  private restoreWorkspaceRawRename(
+    hostId: string,
+    target: Workspace,
+    hadDisplayName: boolean,
+    prevDisplayName: Object | undefined,
+    isFolder: boolean,
+    hadName: boolean,
+    prevName: Object | undefined
+  ): void {
+    const restored: Record<string, Object> = {};
+    const keys = Object.keys(target.raw);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (k === 'displayName') {
+        if (hadDisplayName && prevDisplayName !== undefined) {
+          restored[k] = prevDisplayName;
+        }
+        continue;
+      }
+      if (isFolder && k === 'name') {
+        if (hadName && prevName !== undefined) {
+          restored[k] = prevName;
+        }
+        continue;
+      }
+      restored[k] = target.raw[k];
+    }
+    const list = this.hostCatalogs.get(hostId);
+    if (!list) {
+      return;
+    }
+    const updated = list.map((ws: Workspace): Workspace => {
+      if (ws.id !== target.id) {
+        return ws;
+      }
+      return new Workspace(ws.id, ws.name, ws.repo, ws.path, ws.status, ws.agents, restored);
+    });
+    this.hostCatalogs.set(hostId, updated);
+    this.refreshCurrentCatalog();
+    this.refreshWorkspacesTab();
+  }
+
+  async renameWorkspace(hostId: string, worktreeId: string, displayName: string): Promise<boolean> {
+    if (!hostId || !worktreeId) {
+      return false;
+    }
+    const trimmed = displayName.trim();
+    const isFolder = isFolderWorkspaceId(worktreeId);
+    const localList = this.hostCatalogs.get(hostId);
+    const target = localList ? localList.find((ws: Workspace) => ws.id === worktreeId) : undefined;
+    const hadDisplayName = target ? Object.keys(target.raw).includes('displayName') : false;
+    const prevDisplayName = target ? target.raw['displayName'] : undefined;
+    const hadName = target ? Object.keys(target.raw).includes('name') : false;
+    const prevName = target ? target.raw['name'] : undefined;
+
+    if (target) {
+      target.raw['displayName'] = trimmed;
+      if (isFolder) {
+        target.raw['name'] = trimmed;
+      }
+      this.refreshCurrentCatalog();
+      this.refreshWorkspacesTab();
+      this.bridge.notify();
+    }
+
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(hostId)) {
+      this.kits?.haptics.notify('success');
+      return true;
+    }
+    if (!this.service) {
+      if (target) {
+        this.restoreWorkspaceRawRename(hostId, target, hadDisplayName, prevDisplayName, isFolder, hadName, prevName);
+        this.bridge.notify();
+      }
+      return false;
+    }
+    try {
+      const client = this.service.clientForWorkspace(hostId, worktreeId);
+      await renameWorkspaceOnClient(client, worktreeId, trimmed);
+      try {
+        await this.service.refresh(hostId);
+      } catch {
+        // Rename was accepted; keep optimistic label until next poll.
+      }
+      this.refreshCurrentCatalog();
+      this.refreshWorkspacesTab();
+      this.kits?.haptics.notify('success');
+      this.bridge.notify();
+      return true;
+    } catch (error) {
+      if (target) {
+        this.restoreWorkspaceRawRename(hostId, target, hadDisplayName, prevDisplayName, isFolder, hadName, prevName);
+      }
+      const msg = error instanceof Error ? error.message : String(error);
+      this.bridge.setBanner(msg, true);
+      this.bridge.notify();
+      return false;
+    }
+  }
+
+  async checkWorkspaceAtRiskFiles(
+    hostId: string,
+    worktreeId: string
+  ): Promise<AtRiskLocalFilesResult> {
+    if (!hostId || !worktreeId || isFolderWorkspaceId(worktreeId)) {
+      return emptyAtRiskLocalFiles(false, false, true);
+    }
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(hostId)) {
+      return emptyAtRiskLocalFiles(false, false, true);
+    }
+    if (!this.service || !this.connectedIds.includes(hostId)) {
+      return emptyAtRiskLocalFiles(false, true, false);
+    }
+    const client = this.service.clientForWorkspace(hostId, worktreeId);
+    return await checkAtRiskLocalFilesOnClient(client, worktreeId);
+  }
+
+  async deleteWorkspace(
+    hostId: string,
+    worktreeId: string,
+    options?: DeleteWorkspaceOptions
+  ): Promise<boolean> {
+    if (!hostId || !worktreeId) {
+      return false;
+    }
+    const prevLocal = this.hostCatalogs.get(hostId);
+    const prevRelayed = this.relayedWorkspacesByHost.get(hostId);
+    const nextLocal = prevLocal ? prevLocal.filter((ws: Workspace) => ws.id !== worktreeId) : undefined;
+    const nextRelayed = prevRelayed ? prevRelayed.filter((ws: Workspace) => ws.id !== worktreeId) : undefined;
+    if (nextLocal) {
+      this.hostCatalogs.set(hostId, nextLocal);
+    }
+    if (nextRelayed) {
+      if (nextRelayed.length > 0) {
+        this.relayedWorkspacesByHost.set(hostId, nextRelayed);
+      } else {
+        this.relayedWorkspacesByHost.delete(hostId);
+      }
+    }
+    this.refreshCurrentCatalog();
+    this.refreshWorkspacesTab();
+    this.bridge.notify();
+
+    if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(hostId)) {
+      if (this.currentHost?.id === hostId && this.selectedWorkspace === worktreeId) {
+        this.selectedWorkspace = '';
+        this.selectedExecutionHost = '';
+      }
+      this.kits?.haptics.notify('success');
+      this.bridge.notify();
+      return true;
+    }
+    if (!this.service) {
+      if (prevLocal) {
+        this.hostCatalogs.set(hostId, prevLocal);
+      }
+      if (prevRelayed) {
+        this.relayedWorkspacesByHost.set(hostId, prevRelayed);
+      }
+      this.refreshCurrentCatalog();
+      this.refreshWorkspacesTab();
+      this.bridge.notify();
+      return false;
+    }
+    try {
+      const client = this.service.clientForWorkspace(hostId, worktreeId);
+      await deleteWorkspaceOnClient(client, worktreeId, options);
+      if (this.currentHost?.id === hostId && this.selectedWorkspace === worktreeId) {
+        this.selectedWorkspace = '';
+        this.selectedExecutionHost = '';
+      }
+      try {
+        await this.service.refresh(hostId);
+      } catch {
+        // Delete was accepted; keep optimistic removal until next poll.
+      }
+      this.refreshCurrentCatalog();
+      this.refreshWorkspacesTab();
+      this.kits?.haptics.notify('success');
+      this.bridge.notify();
+      return true;
+    } catch (error) {
+      if (prevLocal) {
+        this.hostCatalogs.set(hostId, prevLocal);
+      }
+      if (prevRelayed) {
+        this.relayedWorkspacesByHost.set(hostId, prevRelayed);
+      }
+      this.refreshCurrentCatalog();
+      this.refreshWorkspacesTab();
+      const msg = error instanceof Error ? error.message : String(error);
+      this.kits?.haptics.notify('error');
+      this.bridge.setBanner(msg, true);
+      this.bridge.notify();
+      return false;
+    }
+  }
+
   async loadCardSettings(hostId: string): Promise<void> {
     if (!this.service) {
       return;
@@ -2209,6 +2500,7 @@ export class CatalogStore {
     this.hostUiMap.set(hostId, replies[0]);
     this.hostSettingsMap.set(hostId, settingsEnvelope);
     this.hostPlatformMap.set(hostId, replies[2]);
+    this.applyWorkspaceNotificationMutesFromUi(hostId, replies[0]);
     this.refreshWorkspacesTab();
 
     if (this.currentHost?.id !== hostId) {
@@ -2362,6 +2654,13 @@ export class CatalogStore {
     this.hostUiMap.delete(host.id);
     this.hostSettingsMap.delete(host.id);
     this.hostPlatformMap.delete(host.id);
+    const nextMutes: Map<string, Map<string, boolean>> = new Map();
+    this.workspaceNotificationMutesByHost.forEach((value: Map<string, boolean>, key: string) => {
+      if (key !== host.id) {
+        nextMutes.set(key, value);
+      }
+    });
+    this.workspaceNotificationMutesByHost = nextMutes;
     this.hostReposMap.delete(host.id);
     this.hostDetectedAgentsMap.delete(host.id);
     this.hostDisabledAgentsMap.delete(host.id);
