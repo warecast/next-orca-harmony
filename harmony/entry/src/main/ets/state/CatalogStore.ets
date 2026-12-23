@@ -144,6 +144,7 @@ export interface CatalogProjectionHooks {
   onAgentsChanged(): void;
   onCatalogHostLoaded(hostId: string): Promise<void>;
   onPairLoadCardSettings(hostId: string): void;
+  onHostReposChanged(hostId: string, repos: RepoCatalogOption[]): void;
 }
 
 @ObservedV2
@@ -1816,6 +1817,7 @@ export class CatalogStore {
       this.hostPlatformMap.set(hostId, meta.platform);
       if (meta.repos.length > 0) {
         this.hostReposMap.set(hostId, meta.repos);
+        this.hooks?.onHostReposChanged(hostId, meta.repos);
       }
       if (meta.detectedAgents !== null) {
         this.hostDetectedAgentsMap.set(hostId, meta.detectedAgents);
@@ -1955,6 +1957,7 @@ export class CatalogStore {
       }
       const repos = await loadReposForHost(this.service.client(hostId));
       this.hostReposMap.set(hostId, repos);
+      this.hooks?.onHostReposChanged(hostId, repos);
       this.bridge.notify();
       return repos;
     } catch (error) {

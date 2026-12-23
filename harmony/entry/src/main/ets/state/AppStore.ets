@@ -212,6 +212,10 @@ class AppCatalogHooks implements CatalogProjectionHooks {
   onPairLoadCardSettings(hostId: string): void {
     void this.owner.catalogStore.loadCardSettings(hostId);
   }
+
+  onHostReposChanged(hostId: string, repos: RepoCatalogOption[]): void {
+    this.owner.tasksStore.syncHostRepos(hostId, repos);
+  }
 }
 
 class AppFeedHooks implements FeedActionHooks {
