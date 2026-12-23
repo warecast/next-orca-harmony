@@ -1,19 +1,25 @@
 import {
+  isMethodNotFoundError,
   PROGRAM_STATUS_RUNTIME_CAPABILITY,
   sendMobileTerminalQueryReply,
   TERMINAL_ORDERED_INPUT_CAPABILITY,
   TERMINAL_QUERY_REPLY_INPUT_RUNTIME_CAPABILITY,
   TerminalSubscriptionSet
 } from '../mobile/orca-mobile';
+import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
 import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
+import {
+  AGENT_SESSION_SEND_RECORDED_CAPABILITY,
+  SendRecordedCheckResult
+} from './session-offline-send-queue';
 import {
   SendOutcome,
   TerminalInputOptions,
   TerminalInputSender
 } from './terminal-input-sender';
 
-export { SendOutcome };
+export { AGENT_SESSION_SEND_RECORDED_CAPABILITY, SendOutcome, SendRecordedCheckResult };
 
 class SingleTerminalSubscriptionSet implements TerminalSubscriptionSet {
   private readonly activeHandle: string;
@@ -150,6 +156,70 @@ export class SessionCommandService {
       hostSupportsProgramStatus: this.hasHostCapability(hostId, PROGRAM_STATUS_RUNTIME_CAPABILITY),
       subscribedTerminals: new SingleTerminalSubscriptionSet(terminal, isSubscribed)
     });
+  }
+
+  supportsSendRecorded(hostId: string): boolean {
+    return this.hasHostCapability(hostId, AGENT_SESSION_SEND_RECORDED_CAPABILITY);
+  }
+
+  async checkSendRecorded(
+    client: DirectTransport,
+    hostId: string,
+    sessionId: string,
+    clientMessageId: string,
+    timeoutMs: number = 10000
+  ): Promise<SendRecordedCheckResult> {
+    if (!sessionId || !clientMessageId) {
+      return 'error';
+    }
+    if (hostId && !this.supportsSendRecorded(hostId)) {
+      return 'unsupported';
+    }
+    if (!client.isAuthenticated()) {
+      return 'error';
+    }
+    const params: Record<string, Object> = {
+      'sessionId': sessionId,
+      'clientMessageId': clientMessageId
+    };
+    try {
+      const resp = await client.request('agentSession.sendRecorded', params, undefined, timeoutMs);
+      if (!resp.ok) {
+        const code = resp.error?.code ?? '';
+        const msg = resp.error?.message ?? '';
+        if (
+          code === 'method_not_found' ||
+          code === 'method_not_supported' ||
+          isMethodNotFoundError(code) ||
+          isMethodNotFoundError(msg)
+        ) {
+          return 'unsupported';
+        }
+        return 'error';
+      }
+      const result = readResult(resp);
+      if (result['recorded'] === true) {
+        return 'recorded';
+      }
+      if (result['recorded'] === false) {
+        return 'not-recorded';
+      }
+      return 'error';
+    } catch (error) {
+      if (error instanceof RpcRefusal && (
+        error.code === 'method_not_found' ||
+        error.code === 'method_not_supported' ||
+        isMethodNotFoundError(error.code) ||
+        isMethodNotFoundError(error.message)
+      )) {
+        return 'unsupported';
+      }
+      const msg = error instanceof Error ? error.message : String(error);
+      if (isMethodNotFoundError(msg)) {
+        return 'unsupported';
+      }
+      return 'error';
+    }
   }
 
   cancelTerminal(terminal: string): void {
