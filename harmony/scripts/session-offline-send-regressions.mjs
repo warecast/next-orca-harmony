@@ -22,7 +22,7 @@ assert.notEqual(
 // 3. Enqueue is idempotent by (hostId, sessionId, clientMessageId) and preserves FIFO order
 const savedSnapshots = []
 const storage = {
-  load: () => (savedSnapshots.length > 0 ? savedSnapshots[savedSnapshots.length - 1] : []),
+  load: () => (savedSnapshots.length > 0 ? savedSnapshots.at(-1) : []),
   save: (items) => {
     savedSnapshots.push(items.map((item) => ({ ...item })))
   }
