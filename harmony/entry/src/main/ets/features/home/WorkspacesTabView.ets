@@ -1,14 +1,21 @@
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import { Workspace } from '../../application/agent-catalog-service';
+import {
+  AtRiskLocalFilesResult,
+  buildAtRiskDetailText,
+  buildAtRiskSummaryText,
+  emptyAtRiskLocalFiles,
+  isFolderWorkspaceId
+} from '../../application/workspace-actions-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { KeyCode } from '@kit.InputKit';
 import {
   WorkspaceCardItem,
   WorkspaceHostGroup
 } from '../../application/workspace-projection';
-import { t } from '../../i18n/harmony-i18n';
+import { t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -20,7 +27,13 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import {
+  OrcaGroupedCard,
+  OrcaPrimaryButton,
+  OrcaSecondaryButton,
+  OrcaStatusPill,
+  OrcaTextField
+} from '../../ui/OrcaPrimitives';
 import { normalizeOrcaLiveState, OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
 import {
   OrcaIconSize,
@@ -152,10 +165,14 @@ struct WorkspaceCardItemView {
   @Param card: ComputerCard = EMPTY_COMPUTER_CARD;
   @Param showDeviceBadge: boolean = false;
   @Param isFocused: boolean = false;
+  @Param isMuted: boolean = false;
   @Event onOpenWorkspace: (hostId: string, workspaceId: string, pane: string) => void = () => {};
   @Event onOpenFiles: (hostId: string, workspaceId: string, title: string) => void = () => {};
   @Event onArchive: (hostId: string, card: ComputerCard) => void = () => {};
   @Event onTogglePin: (hostId: string, card: ComputerCard) => void = () => {};
+  @Event onRename: (hostId: string, card: ComputerCard) => void = () => {};
+  @Event onToggleMute: (hostId: string, card: ComputerCard) => void = () => {};
+  @Event onDelete: (hostId: string, card: ComputerCard) => void = () => {};
 
   @Local private hovered: boolean = false;
 
@@ -253,6 +270,24 @@ struct WorkspaceCardItemView {
         .onClick(() => this.onTogglePin(this.hostId, this.card))
 
       MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.square_and_pencil'))
+          .fontSize(OrcaIconSize.LG)
+          .fontColor([$r('app.color.orca_foreground')]),
+        content: t('session.screen.rename')
+      })
+        .onClick(() => this.onRename(this.hostId, this.card))
+
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier(
+          this.isMuted ? $r('sys.symbol.bell_fill') : $r('sys.symbol.bell_slash')
+        ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
+        content: this.isMuted
+          ? tDynamic('home.workspaces.unmuteNotifications', undefined, 'Unmute notifications')
+          : tDynamic('home.workspaces.muteNotifications', undefined, 'Mute notifications')
+      })
+        .onClick(() => this.onToggleMute(this.hostId, this.card))
+
+      MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.folder'))
           .fontSize(OrcaIconSize.LG)
           .fontColor([$r('app.color.orca_foreground')]),
@@ -265,12 +300,22 @@ struct WorkspaceCardItemView {
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.archivebox'))
           .fontSize(OrcaIconSize.LG)
-          .fontColor([$r('app.color.orca_destructive')]),
+          .fontColor([$r('app.color.orca_foreground')]),
         content: t('home.workspaces.archive')
+      })
+        .onClick(() => {
+          this.onArchive(this.hostId, this.card);
+        })
+
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.trash'))
+          .fontSize(OrcaIconSize.LG)
+          .fontColor([$r('app.color.orca_destructive')]),
+        content: isFolderWorkspaceId(this.card.id) ? t('common.remove') : t('common.delete')
       })
         .contentFontColor($r('app.color.orca_destructive'))
         .onClick(() => {
-          this.onArchive(this.hostId, this.card);
+          this.onDelete(this.hostId, this.card);
         })
     }
   }
@@ -397,6 +442,14 @@ struct WorkspaceCardItemView {
               .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
               .borderRadius(OrcaRadius.PILL)
               .backgroundColor($r('app.color.orca_accent'))
+            }
+
+            if (this.isMuted) {
+              OrcaStatusPill({
+                label: tDynamic('home.workspaces.muted', undefined, 'Muted'),
+                tone: 'muted',
+                leadingSymbol: $r('sys.symbol.bell_slash')
+              })
             }
 
             if (this.showDeviceBadge && this.store.catalogStore.hosts.length > 1) {
@@ -573,6 +626,21 @@ export struct WorkspacesTabView {
   @Local private emptySheetOpen: boolean = false;
   @Local private emptyWorkspace: Workspace | null = null;
   @Local private emptyHostId: string = '';
+  @Local private renameSheetOpen: boolean = false;
+  @Local private renameHostId: string = '';
+  @Local private renameCard: ComputerCard = EMPTY_COMPUTER_CARD;
+  @Local private renameInitialName: string = '';
+  @Local private renameDraft: string = '';
+  @Local private renameSubmitting: boolean = false;
+  @Local private renameError: string = '';
+  @Local private deleteSheetOpen: boolean = false;
+  @Local private deleteHostId: string = '';
+  @Local private deleteCard: ComputerCard = EMPTY_COMPUTER_CARD;
+  @Local private deleteLossChecking: boolean = false;
+  @Local private deleteLoss: AtRiskLocalFilesResult = emptyAtRiskLocalFiles(false, false, true);
+  @Local private deleteSubmitting: boolean = false;
+  @Local private deleteError: string = '';
+  private deleteCheckToken: number = 0;
   private openingWorkspace: boolean = false;
   @Local private focusedIndex: number = -1;
 
@@ -927,6 +995,133 @@ export struct WorkspacesTabView {
     });
   }
 
+  private toggleWorkspaceMute(hostId: string, card: ComputerCard): void {
+    systemKits.haptics.impact('light');
+    const uiContext = this.getUIContext();
+    const nextMuted = !this.store.catalogStore.isWorkspaceNotificationMuted(hostId, card.id);
+    void this.store.catalogStore.setWorkspaceNotificationMuted(hostId, card.id, nextMuted).then((ok: boolean) => {
+      if (ok) {
+        showToastMessage(
+          nextMuted
+            ? tDynamic('home.workspaces.mutedToast', undefined, 'Workspace notifications muted')
+            : tDynamic('home.workspaces.unmutedToast', undefined, 'Workspace notifications unmuted'),
+          1800,
+          uiContext
+        );
+      } else if (this.store.bannerMessage) {
+        showHarmonySnackBar(uiContext, this.store.bannerMessage, true);
+      }
+    });
+  }
+
+  private openRenameSheet(hostId: string, card: ComputerCard): void {
+    systemKits.haptics.impact('selection');
+    this.renameHostId = hostId;
+    this.renameCard = card;
+    this.renameInitialName = card.title;
+    this.renameDraft = card.title;
+    this.renameSubmitting = false;
+    this.renameError = '';
+    this.renameSheetOpen = true;
+  }
+
+  private resetRenameSheetState(): void {
+    this.renameSheetOpen = false;
+    this.renameSubmitting = false;
+    this.renameError = '';
+    this.renameHostId = '';
+    this.renameCard = EMPTY_COMPUTER_CARD;
+    this.renameInitialName = '';
+    this.renameDraft = '';
+  }
+
+  private async submitRenameWorkspace(): Promise<void> {
+    if (this.renameSubmitting || !this.renameHostId || !this.renameCard.id) {
+      return;
+    }
+    const nextName = this.renameDraft.trim();
+    if (nextName === this.renameInitialName.trim()) {
+      this.resetRenameSheetState();
+      return;
+    }
+    this.renameSubmitting = true;
+    this.renameError = '';
+    const uiContext = this.getUIContext();
+    const ok = await this.store.catalogStore.renameWorkspace(this.renameHostId, this.renameCard.id, nextName);
+    this.renameSubmitting = false;
+    if (ok) {
+      this.resetRenameSheetState();
+      showToastMessage(tDynamic('home.workspaces.renamedToast', undefined, 'Workspace renamed'), 1800, uiContext);
+    } else {
+      this.renameError = this.store.bannerMessage ||
+        tDynamic('home.workspaces.renameFailed', undefined, 'Could not rename the workspace.');
+    }
+  }
+
+  private openDeleteSheet(hostId: string, card: ComputerCard): void {
+    systemKits.haptics.impact('medium');
+    const token = ++this.deleteCheckToken;
+    this.deleteHostId = hostId;
+    this.deleteCard = card;
+    this.deleteLoss = emptyAtRiskLocalFiles(false, false, true);
+    this.deleteSubmitting = false;
+    this.deleteError = '';
+    this.deleteLossChecking = !isFolderWorkspaceId(card.id);
+    this.deleteSheetOpen = true;
+    if (isFolderWorkspaceId(card.id)) {
+      return;
+    }
+    void this.store.catalogStore.checkWorkspaceAtRiskFiles(hostId, card.id).then((result: AtRiskLocalFilesResult) => {
+      if (token !== this.deleteCheckToken || !this.deleteSheetOpen) {
+        return;
+      }
+      this.deleteLoss = result;
+      this.deleteLossChecking = false;
+    }).catch(() => {
+      if (token !== this.deleteCheckToken || !this.deleteSheetOpen) {
+        return;
+      }
+      this.deleteLoss = emptyAtRiskLocalFiles(false, true, false);
+      this.deleteLossChecking = false;
+    });
+  }
+
+  private resetDeleteSheetState(): void {
+    this.deleteCheckToken++;
+    this.deleteSheetOpen = false;
+    this.deleteLossChecking = false;
+    this.deleteSubmitting = false;
+    this.deleteError = '';
+    this.deleteHostId = '';
+    this.deleteCard = EMPTY_COMPUTER_CARD;
+    this.deleteLoss = emptyAtRiskLocalFiles(false, false, true);
+  }
+
+  private async confirmDeleteWorkspace(): Promise<void> {
+    if (this.deleteSubmitting || !this.deleteHostId || !this.deleteCard.id) {
+      return;
+    }
+    const isFolder = isFolderWorkspaceId(this.deleteCard.id);
+    this.deleteSubmitting = true;
+    this.deleteError = '';
+    const uiContext = this.getUIContext();
+    const ok = await this.store.catalogStore.deleteWorkspace(this.deleteHostId, this.deleteCard.id);
+    this.deleteSubmitting = false;
+    if (ok) {
+      this.resetDeleteSheetState();
+      showToastMessage(
+        isFolder
+          ? tDynamic('home.workspaces.removedToast', undefined, 'Workspace removed')
+          : tDynamic('home.workspaces.deletedToast', undefined, 'Workspace deleted'),
+        1800,
+        uiContext
+      );
+    } else {
+      this.deleteError = this.store.bannerMessage ||
+        tDynamic('home.workspaces.deleteFailed', undefined, 'Could not delete the workspace.');
+    }
+  }
+
   private unavailableRelayedNotices(): UnavailableRelayedHostNotice[] {
     if (this.store.demoModeEnabled) {
       return [];
@@ -1047,6 +1242,10 @@ export struct WorkspacesTabView {
                             card: entryItem.item.card,
                             showDeviceBadge: true,
                             isFocused: this.isCardFocused(entryItem.item.hostId, entryItem.item.card.id),
+                            isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
+                              entryItem.item.hostId,
+                              entryItem.item.card.id
+                            ),
                             onOpenWorkspace: (hId: string, wId: string, pane: string) => {
                               void this.openWorkspace(hId, wId, pane);
                             },
@@ -1058,6 +1257,15 @@ export struct WorkspacesTabView {
                             },
                             onTogglePin: (hId: string, c: ComputerCard) => {
                               this.toggleWorkspacePin(hId, c);
+                            },
+                            onRename: (hId: string, c: ComputerCard) => {
+                              this.openRenameSheet(hId, c);
+                            },
+                            onToggleMute: (hId: string, c: ComputerCard) => {
+                              this.toggleWorkspaceMute(hId, c);
+                            },
+                            onDelete: (hId: string, c: ComputerCard) => {
+                              this.openDeleteSheet(hId, c);
                             }
                           })
                         }
@@ -1127,6 +1335,10 @@ export struct WorkspacesTabView {
                                   card: cardItem.item,
                                   showDeviceBadge: false,
                                   isFocused: this.isCardFocused(groupItem.item.hostId, cardItem.item.id),
+                                  isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
+                                    groupItem.item.hostId,
+                                    cardItem.item.id
+                                  ),
                                   onOpenWorkspace: (hId: string, wId: string, pane: string) => {
                                     void this.openWorkspace(hId, wId, pane);
                                   },
@@ -1138,6 +1350,15 @@ export struct WorkspacesTabView {
                                   },
                                   onTogglePin: (hId: string, c: ComputerCard) => {
                                     this.toggleWorkspacePin(hId, c);
+                                  },
+                                  onRename: (hId: string, c: ComputerCard) => {
+                                    this.openRenameSheet(hId, c);
+                                  },
+                                  onToggleMute: (hId: string, c: ComputerCard) => {
+                                    this.toggleWorkspaceMute(hId, c);
+                                  },
+                                  onDelete: (hId: string, c: ComputerCard) => {
+                                    this.openDeleteSheet(hId, c);
                                   }
                                 })
                               }
@@ -1199,11 +1420,224 @@ export struct WorkspacesTabView {
         .width('100%')
         .onRefreshing(() => void this.handleRefresh())
       }
+
+      Column()
+        .width(0)
+        .height(0)
+        .bindSheet(
+          this.renameSheetOpen!!,
+          this.renameWorkspaceSheet(),
+          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
+            this.resetRenameSheetState();
+          })
+        )
+
+      Column()
+        .width(0)
+        .height(0)
+        .bindSheet(
+          this.deleteSheetOpen!!,
+          this.deleteWorkspaceSheet(),
+          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
+            this.resetDeleteSheetState();
+          })
+        )
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
     .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), orcaSheetOptions(this.effectiveBreakpoint()))
+  }
+
+  @Builder
+  private renameWorkspaceSheet() {
+    Column() {
+      OrcaSheetHeader({
+        title: tDynamic('home.workspaces.renameTitle', undefined, 'Rename Workspace'),
+        cancelLabel: t('common.cancel'),
+        actionLabel: tDynamic('common.save', undefined, 'Save'),
+        actionEnabled: !this.renameSubmitting && this.renameDraft.trim() !== this.renameInitialName.trim(),
+        onCancel: () => {
+          this.resetRenameSheetState();
+        },
+        onAction: () => {
+          void this.submitRenameWorkspace();
+        }
+      })
+
+      Column({ space: OrcaSpacing.MD }) {
+        OrcaTextField({
+          value: this.renameDraft,
+          placeholder: this.renameCard.branch || this.renameInitialName,
+          showClearButton: true,
+          isEnabled: !this.renameSubmitting,
+          onChange: (next: string) => {
+            this.renameDraft = next;
+          },
+          onSubmit: () => {
+            void this.submitRenameWorkspace();
+          }
+        })
+
+        Text(
+          isFolderWorkspaceId(this.renameCard.id)
+            ? tDynamic('home.workspaces.renameFolderHint', undefined, 'Leave empty to use the folder name.')
+            : (this.renameCard.branch
+              ? tDynamic('home.workspaces.renameBranchHint', undefined, 'Leave empty to use the branch name.')
+              : tDynamic('home.workspaces.renameDefaultHint', undefined, 'Leave empty to use the default name.'))
+        )
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
+          .fontColor($r('app.color.orca_muted'))
+          .width('100%')
+
+        if (this.renameError) {
+          OrcaInlineBanner({
+            message: this.renameError,
+            tone: 'error'
+          })
+        }
+
+        OrcaPrimaryButton({
+          label: tDynamic('common.save', undefined, 'Save'),
+          loading: this.renameSubmitting,
+          isEnabled: !this.renameSubmitting && this.renameDraft.trim() !== this.renameInitialName.trim(),
+          onTap: () => {
+            void this.submitRenameWorkspace();
+          }
+        })
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LGX,
+        right: OrcaSpacing.LGX,
+        top: OrcaSpacing.LG,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LGX)
+      })
+    }
+    .width('100%')
+  }
+
+  @Builder
+  private deleteWorkspaceSheet() {
+    Column() {
+      OrcaSheetHeader({
+        title: isFolderWorkspaceId(this.deleteCard.id)
+          ? tDynamic('home.workspaces.removeTitle', undefined, 'Remove Workspace')
+          : tDynamic('home.workspaces.deleteTitle', undefined, 'Delete Workspace'),
+        cancelLabel: t('common.cancel'),
+        onCancel: () => {
+          this.resetDeleteSheetState();
+        }
+      })
+
+      Column({ space: OrcaSpacing.MD }) {
+        Text(
+          isFolderWorkspaceId(this.deleteCard.id)
+            ? tDynamic(
+              'home.workspaces.removeFolderMessage',
+              buildI18nParams('name', this.deleteCard.title),
+              `Remove "${this.deleteCard.title}" from Orca? The folder on disk is kept.`
+            )
+            : (this.deleteCard.branch
+              ? tDynamic(
+                'home.workspaces.deleteMessageWithBranch',
+                buildI18nParams('name', this.deleteCard.title, 'branch', this.deleteCard.branch),
+                `Delete "${this.deleteCard.title}" (${this.deleteCard.branch})?`
+              )
+              : tDynamic(
+                'home.workspaces.deleteMessage',
+                buildI18nParams('name', this.deleteCard.title),
+                `Delete "${this.deleteCard.title}"?`
+              ))
+        )
+          .fontSize($r('app.float.orca_rowtitle_size'))
+          .lineHeight($r('app.float.orca_rowtitle_line'))
+          .fontColor($r('app.color.orca_foreground'))
+          .width('100%')
+
+        if (!isFolderWorkspaceId(this.deleteCard.id)) {
+          if (this.deleteLossChecking) {
+            Row({ space: OrcaSpacing.SM }) {
+              LoadingProgress()
+                .width(16)
+                .height(16)
+                .color($r('app.color.orca_muted'))
+              Text(tDynamic('home.workspaces.checkingAtRisk', undefined, 'Checking for uncommitted and ignored files…'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .layoutWeight(1)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          } else if (buildAtRiskSummaryText(this.deleteLoss)) {
+            OrcaInlineBanner({
+              title: buildAtRiskSummaryText(this.deleteLoss),
+              message: buildAtRiskDetailText(this.deleteLoss),
+              tone: this.deleteLoss.uncommittedCount > 0 ? 'error' : 'warning'
+            })
+          } else if (this.deleteLoss.failed) {
+            OrcaInlineBanner({
+              message: tDynamic(
+                'home.workspaces.atRiskCheckFailed',
+                undefined,
+                'Changes could not be fully checked before deleting.'
+              ),
+              tone: 'warning'
+            })
+          } else if (this.deleteLoss.unsupported) {
+            Text(tDynamic(
+              'home.workspaces.atRiskUnsupported',
+              undefined,
+              'Ignored file scan is unavailable on this desktop version.'
+            ))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .width('100%')
+          } else if (buildAtRiskDetailText(this.deleteLoss)) {
+            Text(buildAtRiskDetailText(this.deleteLoss))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .width('100%')
+          }
+        }
+
+        if (this.deleteError) {
+          OrcaInlineBanner({
+            message: this.deleteError,
+            tone: 'error'
+          })
+        }
+
+        Column({ space: OrcaSpacing.SM }) {
+          OrcaPrimaryButton({
+            label: isFolderWorkspaceId(this.deleteCard.id) ? t('common.remove') : t('common.delete'),
+            destructive: true,
+            loading: this.deleteSubmitting,
+            isEnabled: !this.deleteSubmitting,
+            onTap: () => {
+              void this.confirmDeleteWorkspace();
+            }
+          })
+          OrcaSecondaryButton({
+            label: t('common.cancel'),
+            isEnabled: !this.deleteSubmitting,
+            onTap: () => {
+              this.resetDeleteSheetState();
+            }
+          })
+        }
+        .width('100%')
+      }
+      .width('100%')
+      .padding({
+        left: OrcaSpacing.LGX,
+        right: OrcaSpacing.LGX,
+        top: OrcaSpacing.LG,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LGX)
+      })
+    }
+    .width('100%')
   }
 
   @Builder
