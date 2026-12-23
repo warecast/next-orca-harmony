@@ -3,6 +3,53 @@ import { DirectTransport } from '../transport/direct-transport';
 
 export const BOTS_GROUPS_CAPABILITY = 'bots.groups.v1';
 export const BOTS_GROUP_ATTACHMENTS_CAPABILITY = 'bots.group-attachments.v1';
+export const BOT_GROUP_HISTORY_RETRY_INITIAL_MS = 500;
+export const BOT_GROUP_HISTORY_RETRY_MAX_MS = 4000;
+
+export interface BotGroupEarlierCursorBackoffState {
+  stalledCursor: number;
+  delayMs: number;
+  nextRetryAtMs: number;
+}
+
+export function createBotGroupEarlierCursorBackoffState(): BotGroupEarlierCursorBackoffState {
+  return {
+    stalledCursor: -1,
+    delayMs: 0,
+    nextRetryAtMs: 0
+  };
+}
+
+export function canReadBotGroupEarlierCursor(
+  state: BotGroupEarlierCursorBackoffState,
+  earliestSequence: number,
+  nowMs: number
+): boolean {
+  if (state.stalledCursor !== earliestSequence) {
+    return true;
+  }
+  return nowMs >= state.nextRetryAtMs;
+}
+
+export function recordBotGroupEarlierCursorResult(
+  state: BotGroupEarlierCursorBackoffState,
+  previousEarliestSequence: number,
+  nextEarliestSequence: number,
+  hasEarlier: boolean,
+  nowMs: number
+): BotGroupEarlierCursorBackoffState {
+  if (!hasEarlier || nextEarliestSequence < previousEarliestSequence) {
+    return createBotGroupEarlierCursorBackoffState();
+  }
+  const delayMs = state.stalledCursor === previousEarliestSequence && state.delayMs > 0
+    ? Math.min(state.delayMs * 2, BOT_GROUP_HISTORY_RETRY_MAX_MS)
+    : BOT_GROUP_HISTORY_RETRY_INITIAL_MS;
+  return {
+    stalledCursor: previousEarliestSequence,
+    delayMs,
+    nextRetryAtMs: nowMs + delayMs
+  };
+}
 
 export interface BotGroupMessageImageRecord {
   path: string;
@@ -879,6 +926,141 @@ export function formatGroupLatestPreview(group: BotGroupRecord, youLabel: string
   }
   const author = group.latest.authorName ? group.latest.authorName : youLabel;
   return author ? `${author}: ${text}` : text;
+}
+
+function botGroupTurnEquals(a: BotGroupTurnRecord, b: BotGroupTurnRecord): boolean {
+  if (a === b) {
+    return true;
+  }
+  return a.operationId === b.operationId &&
+    a.botId === b.botId &&
+    a.botName === b.botName &&
+    a.avatar === b.avatar &&
+    a.avatarColor === b.avatarColor &&
+    a.agent === b.agent &&
+    a.sessionId === b.sessionId &&
+    a.error === b.error &&
+    a.revoked === b.revoked &&
+    a.reply === b.reply &&
+    a.answer === b.answer &&
+    a.liveRunning === b.liveRunning;
+}
+
+function botGroupRemoteAskEquals(a: BotGroupRemoteAskRecord, b: BotGroupRemoteAskRecord): boolean {
+  if (a === b) {
+    return true;
+  }
+  return a.requestId === b.requestId &&
+    a.botId === b.botId &&
+    a.name === b.name &&
+    a.computer === b.computer &&
+    a.state === b.state &&
+    a.error === b.error &&
+    a.stopped === b.stopped &&
+    a.answerText === b.answerText;
+}
+
+function botGroupImagesEqual(a: BotGroupMessageImageRecord[], b: BotGroupMessageImageRecord[]): boolean {
+  if (a === b) {
+    return true;
+  }
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].path !== b[i].path || a[i].name !== b[i].name || a[i].bytes !== b[i].bytes) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Preserve unchanged message, turn, and remote-ask references across polls so live replies stay local.
+export function reconcileBotGroupMessages(
+  previous: BotGroupMessageRecord[],
+  next: BotGroupMessageRecord[]
+): BotGroupMessageRecord[] {
+  if (previous.length === 0) {
+    return next;
+  }
+  const prevById: Map<string, BotGroupMessageRecord> = new Map();
+  for (let i = 0; i < previous.length; i++) {
+    prevById.set(previous[i].id, previous[i]);
+  }
+  let sameArray = previous.length === next.length;
+  const out: BotGroupMessageRecord[] = [];
+  for (let i = 0; i < next.length; i++) {
+    const candidate = next[i];
+    const prev = prevById.get(candidate.id);
+    if (!prev) {
+      out.push(candidate);
+      sameArray = false;
+      continue;
+    }
+    const prevTurnsByKey: Map<string, BotGroupTurnRecord> = new Map();
+    for (let t = 0; t < prev.turns.length; t++) {
+      prevTurnsByKey.set(prev.turns[t].operationId, prev.turns[t]);
+    }
+    let sameTurns = prev.turns.length === candidate.turns.length;
+    const mergedTurns: BotGroupTurnRecord[] = [];
+    for (let t = 0; t < candidate.turns.length; t++) {
+      const nextTurn = candidate.turns[t];
+      const prevTurn = prevTurnsByKey.get(nextTurn.operationId);
+      const chosenTurn = prevTurn && botGroupTurnEquals(prevTurn, nextTurn) ? prevTurn : nextTurn;
+      mergedTurns.push(chosenTurn);
+      if (sameTurns && chosenTurn !== prev.turns[t]) {
+        sameTurns = false;
+      }
+    }
+
+    const prevAsksByKey: Map<string, BotGroupRemoteAskRecord> = new Map();
+    for (let a = 0; a < prev.remoteAsks.length; a++) {
+      prevAsksByKey.set(prev.remoteAsks[a].requestId, prev.remoteAsks[a]);
+    }
+    let sameAsks = prev.remoteAsks.length === candidate.remoteAsks.length;
+    const mergedAsks: BotGroupRemoteAskRecord[] = [];
+    for (let a = 0; a < candidate.remoteAsks.length; a++) {
+      const nextAsk = candidate.remoteAsks[a];
+      const prevAsk = prevAsksByKey.get(nextAsk.requestId);
+      const chosenAsk = prevAsk && botGroupRemoteAskEquals(prevAsk, nextAsk) ? prevAsk : nextAsk;
+      mergedAsks.push(chosenAsk);
+      if (sameAsks && chosenAsk !== prev.remoteAsks[a]) {
+        sameAsks = false;
+      }
+    }
+
+    const sameFields = prev.groupId === candidate.groupId &&
+      prev.threadId === candidate.threadId &&
+      prev.sequence === candidate.sequence &&
+      prev.authorKind === candidate.authorKind &&
+      prev.authorId === candidate.authorId &&
+      prev.authorName === candidate.authorName &&
+      prev.text === candidate.text &&
+      prev.createdAt === candidate.createdAt &&
+      botGroupImagesEqual(prev.images, candidate.images);
+
+    const chosenMsg: BotGroupMessageRecord = sameFields && sameTurns && sameAsks
+      ? prev
+      : {
+          id: candidate.id,
+          groupId: candidate.groupId,
+          threadId: candidate.threadId,
+          sequence: candidate.sequence,
+          authorKind: candidate.authorKind,
+          authorId: candidate.authorId,
+          authorName: candidate.authorName,
+          text: candidate.text,
+          images: botGroupImagesEqual(prev.images, candidate.images) ? prev.images : candidate.images,
+          createdAt: candidate.createdAt,
+          turns: sameTurns ? prev.turns : mergedTurns,
+          remoteAsks: sameAsks ? prev.remoteAsks : mergedAsks
+        };
+    out.push(chosenMsg);
+    if (sameArray && chosenMsg !== previous[i]) {
+      sameArray = false;
+    }
+  }
+  return sameArray ? previous : out;
 }
 
 export function mergeBotGroupEarlierMessages(
