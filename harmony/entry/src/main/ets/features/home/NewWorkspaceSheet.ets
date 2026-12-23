@@ -7,7 +7,7 @@ import {
   cloneRepoOnHost,
   loadDefaultCreateParent
 } from '../../application/workspace-create-service';
-import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
+import { getHarmonyLocale, HarmonyI18nKey, t, tDynamic } from '../../i18n/harmony-i18n';
 import { ChatAgent, chatAgents, RepoCatalogOption } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
 import { SetupDecisionMode } from '../../platform/contracts';
@@ -25,7 +25,8 @@ import {
   OrcaTextArea,
   OrcaTextField
 } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { orcaSheetOptions, OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { HostFolderBrowserSheet } from '../hosts/HostFolderBrowserSheet';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -85,6 +86,11 @@ export struct NewWorkspaceSheet {
   @Local private admittingRepo: boolean = false;
   @Local private admissionError: string = '';
   @Local private activeCloneOpId: string = '';
+  @Local private folderBrowserOpen: boolean = false;
+  @Local private folderBrowserTarget: 'addRepoPath' | 'cloneDestination' = 'cloneDestination';
+  @Local private folderBrowserStartPath: string = '';
+  @Local private folderBrowserFallbackWorktree: string = '';
+  @Local private folderBrowserFallbackRootPath: string = '';
 
   private hooksRevision: number = 0;
   private repoRevision: number = 0;
@@ -234,6 +240,89 @@ export struct NewWorkspaceSheet {
     if (this.selectedHostId === hostId && !this.cloneDestination.trim()) {
       this.cloneDestination = parentPath || '~/orca/projects';
     }
+  }
+
+  private browseButtonLabel(): string {
+    const zh = getHarmonyLocale().toLowerCase().startsWith('zh');
+    return tDynamic('hostFolders.browse', undefined, zh ? '浏览' : 'Browse');
+  }
+
+  private openFolderBrowser(target: 'addRepoPath' | 'cloneDestination'): void {
+    const hostId = this.selectedHostId;
+    if (!hostId || !this.store.service || !this.store.connectedIds.includes(hostId)) {
+      this.admissionError = t('home.createWorkspace.repoAdmissionOffline');
+      showHarmonySnackBar(this.getUIContext(), this.admissionError, true);
+      return;
+    }
+    const hostWorkspaces = this.store.hostCatalogs.get(hostId) ?? [];
+    const fallbackWs = hostWorkspaces.length > 0 ? hostWorkspaces[0] : null;
+    this.folderBrowserTarget = target;
+    this.folderBrowserStartPath = (target === 'addRepoPath' ? this.addRepoPath : this.cloneDestination).trim();
+    this.folderBrowserFallbackWorktree = fallbackWs ? fallbackWs.id : '';
+    this.folderBrowserFallbackRootPath = fallbackWs ? fallbackWs.path : '';
+    systemKits.haptics.impact('selection');
+    this.folderBrowserOpen = true;
+  }
+
+  private selectedHostLabel(): string {
+    const host = this.store.hosts.find((h: PairedHost) => h.id === this.selectedHostId);
+    if (!host) {
+      return '';
+    }
+    return this.store.displayHostName(host.id, host.name);
+  }
+
+  @Builder
+  private browseFolderButton(target: 'addRepoPath' | 'cloneDestination') {
+    Button({ type: ButtonType.Capsule }) {
+      Row({ space: OrcaSpacing.XS }) {
+        SymbolGlyph($r('sys.symbol.folder'))
+          .fontSize(OrcaIconSize.MD)
+          .fontColor([$r('app.color.orca_blue')])
+        Text(this.browseButtonLabel())
+          .fontSize($r('app.float.orca_buttoncompact_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_blue'))
+          .maxLines(1)
+          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+      }
+      .alignItems(VerticalAlign.Center)
+    }
+    .height(46)
+    .padding({ left: 14, right: 14 })
+    .flexShrink(0)
+    .backgroundColor($r('app.color.orca_accent'))
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .hoverEffect(HoverEffect.Highlight)
+    .accessibilityText(this.browseButtonLabel())
+    .onClick(() => {
+      this.openFolderBrowser(target);
+    })
+  }
+
+  @Builder
+  private folderBrowserSheetBuilder() {
+    HostFolderBrowserSheet({
+      store: this.store,
+      hostId: this.selectedHostId,
+      hostLabel: this.selectedHostLabel(),
+      startPath: this.folderBrowserStartPath,
+      markGitRepos: this.folderBrowserTarget === 'addRepoPath',
+      fallbackWorktree: this.folderBrowserFallbackWorktree,
+      fallbackRootPath: this.folderBrowserFallbackRootPath,
+      onClose: () => {
+        this.folderBrowserOpen = false;
+      },
+      onSelectFolder: (selectedPath: string) => {
+        if (this.folderBrowserTarget === 'addRepoPath') {
+          this.addRepoPath = selectedPath;
+        } else {
+          this.cloneDestination = selectedPath;
+        }
+        this.admissionError = '';
+        this.folderBrowserOpen = false;
+      }
+    })
   }
 
   private toggleAdmissionPanel(): void {
@@ -580,17 +669,26 @@ export struct NewWorkspaceSheet {
                         }
                       })
 
-                      OrcaTextField({
-                        label: t('home.createWorkspace.cloneDestinationLabel'),
-                        value: this.cloneDestination,
-                        placeholder: t('home.createWorkspace.cloneDestinationPlaceholder'),
-                        fieldRadius: OrcaRadius.CONTROL,
-                        fieldBg: $r('app.color.orca_card'),
-                        showClearButton: true,
-                        onChange: (value: string) => {
-                          this.cloneDestination = value;
+                      Row({ space: OrcaSpacing.SM }) {
+                        Column() {
+                          OrcaTextField({
+                            label: t('home.createWorkspace.cloneDestinationLabel'),
+                            value: this.cloneDestination,
+                            placeholder: t('home.createWorkspace.cloneDestinationPlaceholder'),
+                            fieldRadius: OrcaRadius.CONTROL,
+                            fieldBg: $r('app.color.orca_card'),
+                            showClearButton: true,
+                            onChange: (value: string) => {
+                              this.cloneDestination = value;
+                            }
+                          })
                         }
-                      })
+                        .layoutWeight(1)
+
+                        this.browseFolderButton('cloneDestination')
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Bottom)
 
                       OrcaTextField({
                         label: t('home.createWorkspace.cloneFolderNameLabel'),
@@ -604,17 +702,26 @@ export struct NewWorkspaceSheet {
                         }
                       })
                     } else {
-                      OrcaTextField({
-                        label: t('home.createWorkspace.addRepoPathLabel'),
-                        value: this.addRepoPath,
-                        placeholder: t('home.createWorkspace.addRepoPathPlaceholder'),
-                        fieldRadius: OrcaRadius.CONTROL,
-                        fieldBg: $r('app.color.orca_card'),
-                        showClearButton: true,
-                        onChange: (value: string) => {
-                          this.addRepoPath = value;
+                      Row({ space: OrcaSpacing.SM }) {
+                        Column() {
+                          OrcaTextField({
+                            label: t('home.createWorkspace.addRepoPathLabel'),
+                            value: this.addRepoPath,
+                            placeholder: t('home.createWorkspace.addRepoPathPlaceholder'),
+                            fieldRadius: OrcaRadius.CONTROL,
+                            fieldBg: $r('app.color.orca_card'),
+                            showClearButton: true,
+                            onChange: (value: string) => {
+                              this.addRepoPath = value;
+                            }
+                          })
                         }
-                      })
+                        .layoutWeight(1)
+
+                        this.browseFolderButton('addRepoPath')
+                      }
+                      .width('100%')
+                      .alignItems(VerticalAlign.Bottom)
                     }
 
                     Row({ space: OrcaSpacing.SM }) {
@@ -945,6 +1052,15 @@ export struct NewWorkspaceSheet {
         bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
+
+      Column().width(0).height(0)
+        .bindSheet(
+          this.folderBrowserOpen!!,
+          this.folderBrowserSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE, () => {
+            this.folderBrowserOpen = false;
+          })
+        )
     }
     .width('100%')
     .height('100%')
