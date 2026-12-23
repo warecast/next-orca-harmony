@@ -17,6 +17,7 @@ import {
   RelayDialAbortedError
 } from '../relay/client/relay-director-fallback'
 import { PairedE2EEAuthenticationError } from '../relay/client/paired-e2ee-v2-physical-channel'
+import { RelayHostFullBackoff, relayRefusedForRoom } from './relay-host-full-backoff'
 import { parseRuntimeRelayEndpoint } from '../pairing/runtime-relay-endpoint'
 import { relayRefusedCredential } from '../relay/client/shared-host-relay-link'
 
@@ -29,6 +30,8 @@ export class RelayRuntimeDialMemory {
   lastConnectedAt: number | null = null
   assignmentEpoch: number | null = null
   readonly hostOfflineStreak = new RelayHostOfflineStreak(() => this.lastConnectedAt)
+  /** Its own wait: a host that is full is no emptier for being online. */
+  readonly hostFull: RelayHostFullBackoff
   private hostOfflineDials = 0
   private heldUntil = 0
   private readonly holdWaiters = new Set<() => void>()
@@ -36,7 +39,9 @@ export class RelayRuntimeDialMemory {
   constructor(
     private readonly now: () => number = Date.now,
     private readonly random: () => number = Math.random
-  ) {}
+  ) {
+    this.hostFull = new RelayHostFullBackoff(now, random)
+  }
 
   /**
    * A host offline (4404) holds the next dial: 1.5 s, doubling to a 15 s cap, jittered down to
@@ -44,7 +49,14 @@ export class RelayRuntimeDialMemory {
    * (mobile-relay-retry-delays.ts:6-7, 25-30) and superset's active pane caps at 10 s
    * (terminal-ws-transport.ts:232-233). An attach timeout means the host was seated: no hold.
    */
-  noteDialFailed(error: Error): void {
+  noteDialFailed(error: Error, dialed: 'invite' | 'resume' = 'resume'): void {
+    if (relayRefusedForRoom(error)) {
+      this.hostFull.refused(dialed)
+      // It is there, so no offline episode goes on redialing inside one channel.
+      this.hostOfflineDials = 0
+      return
+    }
+    this.hostFull.clear()
     if (
       !(error instanceof RelayOuterError) ||
       error.code !== MOBILE_RELAY_CLOSE_CODE.HOST_OFFLINE ||
@@ -88,6 +100,7 @@ export class RelayRuntimeDialMemory {
     this.lastConnectedAt = this.now()
     this.hostOfflineDials = 0
     this.heldUntil = 0
+    this.hostFull.clear()
   }
 
   /**

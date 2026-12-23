@@ -1,4 +1,7 @@
-import type { PairedRuntimeConnection } from '../pairing/paired-runtime-connection'
+import {
+  pairedRuntimeConnectionToken,
+  type PairedRuntimeConnection
+} from '../pairing/paired-runtime-connection'
 import { parseRuntimeRelayEndpoint } from '../pairing/runtime-relay-endpoint'
 import { RemoteRuntimeClientError } from '../remote-runtime-client-error'
 import { errorMessage } from '../../errors/error-message'
@@ -7,7 +10,6 @@ import { PairedE2EEAuthenticationError } from '../relay/client/paired-e2ee-v2-ph
 import { RelayE2eeLink, RelayOuterError } from '../relay/client/relay-e2ee-link'
 import {
   keepRelayResumeCredential,
-  withoutRefusedCredential,
   type SharedHostLinkEntry
 } from '../relay/client/shared-host-relay-link'
 import { RelayDialAbortedError } from '../relay/client/relay-director-fallback'
@@ -17,19 +19,18 @@ import {
   RelayRuntimeDialMemory,
   relayCredentialRefused
 } from './remote-runtime-relay-dial-memory'
-import type { SharedHostRelayCredential } from '../relay/client/shared-host-relay-connection'
 import type {
   AuthenticatedRuntimeChannelEvents,
   AuthenticatedRuntimeChannelOpener
 } from './remote-runtime-authenticated-channel'
+import {
+  relayCredentialToDial,
+  relayCredentialUnavailableError,
+  withoutRefusedRelayDial,
+  type RelayRuntimeDial
+} from './remote-runtime-relay-channel-credentials'
+import { relayRefusedForRoom } from './relay-host-full-backoff'
 import { createRelayCredentialCalls } from './remote-runtime-relay-credential-calls'
-import { pairedRuntimeConnectionToken } from '../pairing/paired-runtime-connection'
-
-/**
- * What a dial presents: the host's invite, the installed resume credential, or a resume credential
- * whose install may have committed before the link dropped (its version unknown until it answers).
- */
-type RelayRuntimeDial = SharedHostRelayCredential | { kind: 'pending-resume'; token: string }
 
 export type RuntimeRelayCredentialStore = {
   entry: () => SharedHostLinkEntry | undefined
@@ -57,28 +58,19 @@ export function relayRuntimeChannelOpener(
 ): AuthenticatedRuntimeChannelOpener {
   return (events) => {
     const entry = config.store.entry()
-    const dial = entry ? credentialToDial(entry, Date.now()) : null
+    const dial = entry ? relayCredentialToDial(entry, Date.now()) : null
     if (!entry || !dial) {
-      return { ok: false, error: credentialUnavailableError() }
+      return { ok: false, error: relayCredentialUnavailableError() }
+    }
+    const hostFull = config.memory?.hostFull
+    if (hostFull && hostFull.remainingMs() > 0) {
+      return { ok: false, error: hostFull.error() }
     }
     return {
       ok: true,
       channel: openRelayRuntimeChannel(connection, config, entry, dial, events)
     }
   }
-}
-
-function credentialToDial(entry: SharedHostLinkEntry, now: number): RelayRuntimeDial | null {
-  if (entry.resume) {
-    return { kind: 'resume', token: entry.resume.token, version: entry.resume.version }
-  }
-  if (entry.pendingResume) {
-    return { kind: 'pending-resume', token: entry.pendingResume.token }
-  }
-  const invite = entry.offer?.relay
-  return invite && invite.inviteExpiresAt > now && invite.inviteToken !== entry.refusedInvite
-    ? { kind: 'invite', inviteToken: invite.inviteToken }
-    : null
 }
 
 function openRelayRuntimeChannel(
@@ -94,6 +86,7 @@ function openRelayRuntimeChannel(
   let cancelHold = (): void => {}
   // Settles the dial in flight: the cell admitted it (hello), or refused or dropped it first.
   let settleDial: ((result: { ok: true } | { ok: false; error: Error }) => void) | null = null
+  const dialedKind = dial.kind === 'invite' ? 'invite' : 'resume'
   const memory = config.memory ?? new RelayRuntimeDialMemory()
   const calls = createRelayCredentialCalls(
     pairedRuntimeConnectionToken(connection),
@@ -139,13 +132,13 @@ function openRelayRuntimeChannel(
     }
     if (relayCredentialRefused(error)) {
       const current = config.store.entry()
-      const next = current ? withoutRefusedDial(current, dial) : undefined
+      const next = current ? withoutRefusedRelayDial(current, dial) : undefined
       if (next) {
         config.store.save(next)
       }
-      if (!next || !credentialToDial(next, Date.now())) {
+      if (!next || !relayCredentialToDial(next, Date.now())) {
         // Nothing left to present: say so now, so the connection stops instead of redialing.
-        end(credentialUnavailableError())
+        end(relayCredentialUnavailableError())
         return
       }
     }
@@ -156,9 +149,11 @@ function openRelayRuntimeChannel(
     }
     const code = error instanceof RelayOuterError ? error.code : 1006
     end(
-      new RemoteRuntimeClientError('remote_runtime_unavailable', error.message, {
-        closeCode: code
-      }),
+      relayRefusedForRoom(error)
+        ? memory.hostFull.error()
+        : new RemoteRuntimeClientError('remote_runtime_unavailable', error.message, {
+            closeCode: code
+          }),
       { code, reason: error.message }
     )
   }
@@ -179,6 +174,8 @@ function openRelayRuntimeChannel(
         events.onTransportOpen()
       },
       onHello: (hello) => {
+        // It let this dial in, whichever credential it took.
+        memory.hostFull.clear()
         if (
           dial.kind === 'resume' &&
           (hello.credentialKind !== 'resume' || hello.acceptedCredentialVersion !== dial.version)
@@ -186,7 +183,7 @@ function openRelayRuntimeChannel(
           // Never dialed again: Relay holds another credential for this computer.
           const current = config.store.entry()
           if (current) {
-            config.store.save(withoutRefusedDial(current, dial))
+            config.store.save(withoutRefusedRelayDial(current, dial))
           }
           end(
             new RemoteRuntimeClientError(
@@ -226,7 +223,7 @@ function openRelayRuntimeChannel(
           // Admitted, yet the host can't confirm the install: drop it rather than redial it forever.
           const current = dial.kind === 'pending-resume' ? config.store.entry() : undefined
           if (current && state !== 'closed') {
-            config.store.save(withoutRefusedDial(current, dial))
+            config.store.save(withoutRefusedRelayDial(current, dial))
           }
           end(
             new RemoteRuntimeClientError(
@@ -252,7 +249,7 @@ function openRelayRuntimeChannel(
       },
       onError: (error) => {
         // Each dial's own outcome: a director lookup failing after a 4404 keeps the 4404's hold.
-        memory.noteDialFailed(error)
+        memory.noteDialFailed(error, dialedKind)
         const settle = takeDial()
         if (settle) {
           settle({ ok: false, error })
@@ -297,20 +294,6 @@ function openRelayRuntimeChannel(
       ready && (link?.sendBinary(plaintext) ?? false),
     close: shut
   }
-}
-
-/** A refused pending resume never committed: drop it, so the next dial installs on the invite. */
-function withoutRefusedDial(entry: SharedHostLinkEntry, dial: RelayRuntimeDial) {
-  return dial.kind === 'pending-resume'
-    ? { ...entry, pendingResume: undefined }
-    : withoutRefusedCredential(entry, dial)
-}
-
-function credentialUnavailableError(): RemoteRuntimeClientError {
-  return new RemoteRuntimeClientError(
-    'relay_credential_unavailable',
-    'This server can be reached only over Relay, and its pairing has expired. Pair it again.'
-  )
 }
 
 /** The Relay reach a test-paired runtime's endpoint names, as a link entry with its first invite. */
