@@ -5,6 +5,38 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.36] - 2026-12-23
+
+### 中文更新说明
+
+#### 问题修复
+
+- 链接渲染修复：修复中日文后接网址显示异常。
+- 关闭标签复核：关闭其他标签时逐项核查，避免误关活跃标签。
+- 符号链接差异：源码差异支持查看未暂存符号链接目标路径。
+- 预览与状态：修复折叠行误标失败及文件消失后图片预览异常。
+
+#### 体验优化
+
+- 群聊流畅度：输入与实时回复保持列表稳定，历史停滞自动退避。
+- 审批与待办：审批或撤销时复用未受影响行，减少无关刷新。
+- 任务仓库同步：优化托管任务仓库状态跟踪，减少重复刷新。
+
+### English Release Notes
+
+#### Bug Fixes
+
+- CJK links: fix bold URLs and localhost ports before CJK text.
+- Close other tabs: recheck each tab to avoid closing active ones.
+- Symlink diffs: show target paths for unstaged symlinks.
+- Previews & status: stop marking folded rows failed; keep tool images.
+
+#### Improvements
+
+- Group chat: keep history stable while typing; back off stalled reads.
+- Approval lists: reuse unaffected rows during answers and undo.
+- Task sync: reduce redundant hosted-task repo refreshes.
+
 ## [0.1.35] - 2026-12-23
 
 ### 中文更新说明
