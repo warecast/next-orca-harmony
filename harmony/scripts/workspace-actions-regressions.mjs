@@ -25,7 +25,10 @@ function readResult(response) {
 }
 `
   )
-  .replace(/import\s+\{[^}]+\}\s+from\s+'\.\.\/transport\/direct-transport';?/, 'type DirectTransport = { request(method: string, params?: Object): Promise<any> };')
+  .replace(
+    /import\s+\{[^}]+\}\s+from\s+'\.\.\/transport\/direct-transport';?/,
+    'type DirectTransport = { request(method: string, params?: Object): Promise<any> };'
+  )
 
 const { code } = await transform(stubbedSource, { loader: 'ts', format: 'esm' })
 const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
@@ -58,7 +61,10 @@ function createMockClient(handler) {
   await renameWorkspaceOnClient(client, 'folder:f-9', '  Notes  ')
   assert.deepEqual(client.calls, [
     { method: 'worktree.set', params: { worktree: 'id:wt-1', displayName: 'Feature A' } },
-    { method: 'folderWorkspace.update', params: { folderWorkspaceId: 'f-9', updates: { name: 'Notes' } } }
+    {
+      method: 'folderWorkspace.update',
+      params: { folderWorkspaceId: 'f-9', updates: { name: 'Notes' } }
+    }
   ])
 }
 
@@ -102,7 +108,10 @@ function createMockClient(handler) {
   assert.equal(res.complete, true)
   assert.equal(res.uncommittedCount, 2)
   assert.equal(res.uncommittedChecked, true)
-  assert.equal(buildAtRiskSummaryText(res), '2 uncommitted changes and 7 ignored local files will be lost')
+  assert.equal(
+    buildAtRiskSummaryText(res),
+    '2 uncommitted changes and 7 ignored local files will be lost'
+  )
   assert.equal(buildAtRiskDetailText(res), '.env, .env.local, a, b, c +2')
 }
 
@@ -164,7 +173,10 @@ function createMockClient(handler) {
       return { ok: false, error: { code: 'method_not_found', message: 'Method not found' } }
     }
     if (method === 'ui.get') {
-      return { ok: true, result: { ui: { notificationsMutedByWorktree: { 'wt-a': true, 'wt-b': true } } } }
+      return {
+        ok: true,
+        result: { ui: { notificationsMutedByWorktree: { 'wt-a': true, 'wt-b': true } } }
+      }
     }
     if (method === 'ui.set') {
       return { ok: true, result: { ui: { notificationsMutedByWorktree: { 'wt-b': true } } } }
@@ -182,7 +194,8 @@ function createMockClient(handler) {
     notificationsMutedByWorktree: { 'wt-b': true }
   })
   assert.equal(
-    readNotificationMutesFromUi({ ui: { notificationsMutedByWorktree: { 'x': true, 'y': false } } }).size,
+    readNotificationMutesFromUi({ ui: { notificationsMutedByWorktree: { x: true, y: false } } })
+      .size,
     1
   )
 
@@ -190,7 +203,10 @@ function createMockClient(handler) {
     ok: false,
     error: { code: 'permission_denied', message: 'denied' }
   }))
-  await assert.rejects(() => setWorkspaceNotificationMutedOnClient(hardErrorClient, 'wt-x', true), /denied/)
+  await assert.rejects(
+    () => setWorkspaceNotificationMutedOnClient(hardErrorClient, 'wt-x', true),
+    /denied/
+  )
 }
 
 // 7. Incomplete scan detail message
