@@ -1,5 +1,4 @@
 import { GitHistoryCommitItem } from '../../application/workspace-tools-service';
-import { tDynamic } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -21,6 +20,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 import { buildGitFileStatsLabel, formatRelativeCommitTime } from './source-control-model';
+import { scText } from './source-control-labels';
 
 @ComponentV2
 export struct SourceControlHistoryView {
@@ -99,11 +99,11 @@ export struct SourceControlHistoryView {
               EmptyStateView({
                 symbolIcon: $r('sys.symbol.clock'),
                 title: this.unsupported
-                  ? tDynamic('sourceControl.harmony.historyUnsupportedTitle', undefined, 'History unavailable')
-                  : tDynamic('sourceControl.harmony.historyEmptyTitle', undefined, 'No commits yet'),
+                  ? scText('sourceControl.harmony.historyUnsupportedTitle', 'History unavailable', '暂不支持提交历史')
+                  : scText('sourceControl.harmony.historyEmptyTitle', 'No commits yet', '暂无提交记录'),
                 subtitle: this.unsupported
-                  ? tDynamic('sourceControl.harmony.historyUnsupportedSubtitle', undefined, 'Update the desktop host to browse commit history.')
-                  : tDynamic('sourceControl.harmony.historyEmptySubtitle', undefined, 'Pull down to refresh commit history.')
+                  ? scText('sourceControl.harmony.historyUnsupportedSubtitle', 'Update the desktop host to browse commit history.', '请升级桌面端以浏览提交历史。')
+                  : scText('sourceControl.harmony.historyEmptySubtitle', 'Pull down to refresh commit history.', '下拉刷新以加载提交历史。')
               })
             }
           }
@@ -119,7 +119,7 @@ export struct SourceControlHistoryView {
                       Column({ space: OrcaSpacing.XS }) {
                         Text(
                           commitWrap.item.subject ||
-                            tDynamic('sourceControl.harmony.noCommitMessage', undefined, '(no commit message)')
+                            scText('sourceControl.harmony.noCommitMessage', '(no commit message)', '（无提交说明）')
                         )
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -140,7 +140,7 @@ export struct SourceControlHistoryView {
 
                           if (commitWrap.item.pushed === false) {
                             OrcaStatusPill({
-                              label: tDynamic('sourceControl.harmony.unpushed', undefined, 'Unpushed'),
+                              label: scText('sourceControl.harmony.unpushed', 'Unpushed', '未推送'),
                               tone: 'accent'
                             })
                           }
@@ -187,8 +187,8 @@ export struct SourceControlHistoryView {
                 Row() {
                   OrcaSecondaryButton({
                     label: this.loadingMore
-                      ? tDynamic('sourceControl.harmony.loadingMore', undefined, 'Loading…')
-                      : tDynamic('sourceControl.harmony.loadMoreCommits', undefined, 'Load more commits'),
+                      ? scText('sourceControl.harmony.loadingMore', 'Loading…', '加载中…')
+                      : scText('sourceControl.harmony.loadMoreCommits', 'Load more commits', '加载更多提交'),
                     fullWidth: true,
                     isEnabled: !this.loadingMore,
                     onTap: () => this.onLoadMore()
