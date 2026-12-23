@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import {
+  classifyRecordedHostedRepoChange,
+  combineHostedSyncAction,
   diffTaskRepoSelection,
+  hasDroppedHostedRepo,
   mergeTaskItemsByKey,
+  resolveHostedTaskSourceSignature,
   sortTaskItems
 } from '../mobile-adapter/task-grouping.ts'
 
@@ -137,5 +141,65 @@ assert.deepEqual(
     ['c', 'Added C', 'Open', '']
   ]
 )
+
+// 4. #78464: recorded & in-flight hosted repo source signatures and classification
+const sigLocal = resolveHostedTaskSourceSignature(
+  [
+    { id: 'local-1', executionHostId: 'local', isGit: true },
+    { id: 'folder-1', executionHostId: 'local', isGit: false },
+    { id: 'local-1', executionHostId: 'local', isGit: true }
+  ],
+  []
+)
+assert.equal(sigLocal, 'local\0local-1')
+assert.equal(hasDroppedHostedRepo('local\0local-1\nssh:srv\0srv-1', 'local\0local-1'), true)
+assert.equal(hasDroppedHostedRepo('local\0local-1', 'local\0local-1\nssh:srv\0srv-1'), false)
+assert.equal(
+  classifyRecordedHostedRepoChange(
+    'local\0local-1',
+    [{ id: 'local-1', executionHostId: 'local', isGit: true }],
+    []
+  ),
+  'keep'
+)
+assert.equal(
+  classifyRecordedHostedRepoChange(
+    'local\0local-1',
+    [
+      { id: 'local-1', executionHostId: 'local', isGit: true },
+      { id: 'srv-1', executionHostId: 'ssh:srv', isGit: true }
+    ],
+    []
+  ),
+  'invalidate'
+)
+assert.equal(
+  classifyRecordedHostedRepoChange(
+    'local\0local-1\nssh:srv\0srv-1',
+    [{ id: 'local-1', executionHostId: 'local', isGit: true }],
+    []
+  ),
+  'reset'
+)
+assert.equal(
+  classifyRecordedHostedRepoChange(
+    'ssh:srv\0srv-1',
+    [{ id: 'local-1', executionHostId: 'local', isGit: true }],
+    ['srv-1']
+  ),
+  'keep'
+)
+assert.equal(
+  classifyRecordedHostedRepoChange(
+    'local\0local-1',
+    [{ id: 'local-2', executionHostId: 'local', isGit: true }],
+    ['srv-missing']
+  ),
+  'reset'
+)
+assert.equal(combineHostedSyncAction('reset', 'keep'), 'reset')
+assert.equal(combineHostedSyncAction('keep', 'reset'), 'invalidate')
+assert.equal(combineHostedSyncAction('keep', 'invalidate'), 'invalidate')
+assert.equal(combineHostedSyncAction('keep', 'keep'), 'keep')
 
 console.log('workspace-tasks-sync-regressions passed')

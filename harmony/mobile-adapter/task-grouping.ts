@@ -62,33 +62,105 @@ export const sortTaskItems = (items: TaskItemEntry[], sortBy: 'updated' | 'repos
     .flatMap((bucket) => bucket.rows)
 }
 
+export type RecordedHostedSnapshotAction = 'keep' | 'invalidate' | 'reset'
+
 const repoIdentity = (repo: TaskRepoIdentity): string => `${repo.executionHostId ?? ''}\0${repo.id}`
+
+function isHostedRepo(repo: TaskRepoIdentity): boolean {
+  return repo.isGit !== false
+}
+
+function signatureFromMatchedRepos(repos: TaskRepoIdentity[]): string {
+  const keys = new Set<string>()
+  for (const repo of repos) {
+    keys.add(repoIdentity(repo))
+  }
+  return [...keys].sort().join('\n')
+}
+
+export function resolveHostedTaskSourceSignature(
+  repos: TaskRepoIdentity[],
+  selectedRepoIds: string[]
+): string {
+  const gitRepos = repos.filter(isHostedRepo)
+  if (selectedRepoIds.length === 0) {
+    return signatureFromMatchedRepos(gitRepos)
+  }
+  const selected = new Set(selectedRepoIds)
+  return signatureFromMatchedRepos(gitRepos.filter((repo) => selected.has(repo.id)))
+}
+
+export function hasDroppedHostedRepo(previousSignature: string, nextSignature: string): boolean {
+  if (!previousSignature || previousSignature === nextSignature) {
+    return false
+  }
+  const nextSet = new Set(nextSignature ? nextSignature.split('\n') : [])
+  return previousSignature.split('\n').some((key) => !nextSet.has(key))
+}
+
+function recordedContainsSelectedRepo(
+  recordedSignature: string,
+  selected: ReadonlySet<string>
+): boolean {
+  return recordedSignature.split('\n').some((entry) => {
+    const sep = entry.indexOf('\0')
+    return selected.has(sep === -1 ? entry : entry.slice(sep + 1))
+  })
+}
+
+export function classifyRecordedHostedRepoChange(
+  recordedSignature: string,
+  nextRepos: TaskRepoIdentity[],
+  selectedRepoIds: string[]
+): RecordedHostedSnapshotAction {
+  const gitRepos = nextRepos.filter(isHostedRepo)
+  const selected = new Set(selectedRepoIds)
+  const nextMatched =
+    selected.size > 0 ? gitRepos.filter((repo) => selected.has(repo.id)) : gitRepos
+  const nextSignature = signatureFromMatchedRepos(nextMatched)
+  if (recordedSignature === nextSignature) {
+    return 'keep'
+  }
+  const currentlyWidened = selected.size > 0 && nextMatched.length === 0
+  if (currentlyWidened) {
+    if (recordedSignature && recordedContainsSelectedRepo(recordedSignature, selected)) {
+      return 'keep'
+    }
+    return hasDroppedHostedRepo(recordedSignature, nextSignature) ? 'reset' : 'keep'
+  }
+  return hasDroppedHostedRepo(recordedSignature, nextSignature) ? 'reset' : 'invalidate'
+}
+
+export function combineHostedSyncAction(
+  recordedAction: RecordedHostedSnapshotAction,
+  inFlightAction: RecordedHostedSnapshotAction
+): RecordedHostedSnapshotAction {
+  if (recordedAction === 'reset') {
+    return 'reset'
+  }
+  if (recordedAction === 'invalidate' || inFlightAction !== 'keep') {
+    return 'invalidate'
+  }
+  return 'keep'
+}
 
 export function diffTaskRepoSelection(
   previousRepos: TaskRepoIdentity[],
   nextRepos: TaskRepoIdentity[],
   selectedRepoIds: string[]
 ): TaskRepoSelectionDiff {
-  const prevGit = previousRepos.filter((repo) => repo.isGit !== false)
-  const nextGit = nextRepos.filter((repo) => repo.isGit !== false)
-  const prevCatalogSig = prevGit.map(repoIdentity).sort().join('\n')
-  const nextCatalogSig = nextGit.map(repoIdentity).sort().join('\n')
-  const catalogChanged = prevCatalogSig !== nextCatalogSig
+  const prevGit = previousRepos.filter(isHostedRepo)
+  const nextGit = nextRepos.filter(isHostedRepo)
+  const catalogChanged = signatureFromMatchedRepos(prevGit) !== signatureFromMatchedRepos(nextGit)
   const selected = new Set(selectedRepoIds)
   const prevMatched = selected.size > 0 ? prevGit.filter((repo) => selected.has(repo.id)) : prevGit
   const nextMatched = selected.size > 0 ? nextGit.filter((repo) => selected.has(repo.id)) : nextGit
   const widenedFromSelection =
     selected.size > 0 && prevMatched.length > 0 && nextMatched.length === 0
-  const prevEffective = new Set(prevMatched.map(repoIdentity))
-  const nextEffective = new Set(nextMatched.map(repoIdentity))
-  let droppedRepos = false
-  for (const key of prevEffective) {
-    if (!nextEffective.has(key)) {
-      droppedRepos = true
-      break
-    }
-  }
-  const reposChanged = droppedRepos || nextEffective.size !== prevEffective.size
+  const prevSig = signatureFromMatchedRepos(prevMatched)
+  const nextSig = signatureFromMatchedRepos(nextMatched)
+  const droppedRepos = hasDroppedHostedRepo(prevSig, nextSig)
+  const reposChanged = droppedRepos || prevSig !== nextSig
   return {
     catalogChanged,
     reposChanged,
