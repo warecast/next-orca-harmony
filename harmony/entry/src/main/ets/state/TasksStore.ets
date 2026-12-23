@@ -11,7 +11,10 @@ import {
 import { WorkspaceCreateOutcome } from '../application/workspace-create-service';
 import { t } from '../i18n/harmony-i18n';
 import {
+  diffTaskRepoSelection,
+  groupLinearTaskItems,
   HomeRow,
+  mergeTaskItemsByKey,
   RepoCatalogOption,
   RepoOption,
   repoOptions,
@@ -302,21 +305,78 @@ export class TasksStore {
     }
   }
 
-  async loadTasksForCurrentFilter(resetPage: boolean = true): Promise<void> {
+  private cloneTaskItemWithWorkspaceId(item: TaskItemEntry, workspaceId: string): TaskItemEntry {
+    return {
+      key: item.key,
+      provider: item.provider,
+      itemId: item.itemId,
+      itemType: item.itemType,
+      number: item.number,
+      identifier: item.identifier,
+      title: item.title,
+      subtitle: item.subtitle,
+      status: item.status,
+      statusColor: item.statusColor,
+      state: item.state,
+      repoId: item.repoId,
+      repoName: item.repoName,
+      url: item.url,
+      labels: item.labels,
+      priority: item.priority,
+      assigneeName: item.assigneeName,
+      branchName: item.branchName,
+      workspaceId: workspaceId,
+      updatedAt: item.updatedAt,
+      age: item.age
+    };
+  }
+
+  syncHostRepos(hostId: string, repos: RepoCatalogOption[]): void {
+    if (!this.service || !hostId || hostId !== this.taskHost || !this.taskHydration || !this.tasksSupported) {
+      return;
+    }
+    const nextGitRepos = repos.filter((r: RepoCatalogOption) => r.isGit);
+    const diff = diffTaskRepoSelection(
+      this.taskRepoCatalog,
+      nextGitRepos,
+      this.tasksFilterState.githubRepoIds
+    );
+    // Keep explicit repo selection intact when a transient list drops all selected ids.
+    if (diff.widenedFromSelection) {
+      return;
+    }
+    if (!diff.catalogChanged && !diff.reposChanged) {
+      return;
+    }
+    this.taskRepoCatalog = nextGitRepos;
+    this.taskRepos = nextGitRepos.map((r: RepoCatalogOption): RepoOption => ({ id: r.id, value: r.value }));
+    const provider = this.tasksFilterState.provider;
+    if (diff.reposChanged && (provider === 'github' || provider === 'gitlab')) {
+      void this.loadTasksForCurrentFilter(true, !diff.droppedRepos);
+    } else {
+      this.bridge.notify();
+    }
+  }
+
+  async loadTasksForCurrentFilter(resetPage: boolean = true, silent: boolean = false): Promise<void> {
     if (!this.service || !this.taskHost) {
       return;
     }
     const revision = ++this.taskRevision;
     if (resetPage) {
       this.tasksPage = 0;
-      this.taskItems = [];
-      this.taskSections = [];
-      this.tasksHasMore = false;
+      if (!silent) {
+        this.taskItems = [];
+        this.taskSections = [];
+        this.tasksHasMore = false;
+      }
     }
-    this.tasksLoading = resetPage;
+    this.tasksLoading = resetPage && !silent;
     this.tasksLoadingMore = !resetPage;
     this.tasksError = '';
-    this.tasksNotice = '';
+    if (!silent) {
+      this.tasksNotice = '';
+    }
     this.bridge.notify();
     try {
       const client = this.service.client(this.taskHost);
@@ -329,20 +389,14 @@ export class TasksStore {
         this.taskItems = res.items;
         this.taskSections = res.sections;
       } else {
-        const seenKeys: Set<string> = new Set();
-        const merged: TaskItemEntry[] = [];
-        for (const existing of this.taskItems) {
-          seenKeys.add(existing.key);
-          merged.push(existing);
-        }
-        for (const next of res.items) {
-          if (!seenKeys.has(next.key)) {
-            seenKeys.add(next.key);
-            merged.push(next);
-          }
-        }
+        const merged = mergeTaskItemsByKey(this.taskItems, res.items);
         this.taskItems = merged;
-        this.taskSections = res.sections;
+        if (this.tasksFilterState.provider === 'linear') {
+          const f = this.tasksFilterState;
+          this.taskSections = groupLinearTaskItems(merged, f.linearGroupBy, f.linearOrderBy);
+        } else {
+          this.taskSections = res.sections;
+        }
       }
       this.tasksHasMore = res.hasMore;
       this.tasksNotice = res.notice;
@@ -452,6 +506,14 @@ export class TasksStore {
       if (outcome.warning) {
         this.bridge.setBanner(outcome.warning, false);
       }
+      const patched = this.cloneTaskItemWithWorkspaceId(item, outcome.worktreeId);
+      const mergedItems = mergeTaskItemsByKey(this.taskItems, [patched]);
+      this.taskItems = mergedItems;
+      if (this.tasksFilterState.provider === 'linear') {
+        const f = this.tasksFilterState;
+        this.taskSections = groupLinearTaskItems(mergedItems, f.linearGroupBy, f.linearOrderBy);
+      }
+      this.tasks = this.mapTasksToHomeRows(mergedItems);
       await this.service.refresh(hostId);
       const host = this.catalogStore.hosts.find((h: PairedHost) => h.id === hostId);
       if (host) {

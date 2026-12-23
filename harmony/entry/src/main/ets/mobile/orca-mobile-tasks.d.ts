@@ -101,9 +101,29 @@ export function gitlabTaskItemsFromReply(
 export function gitlabTodoItemsFromReply(raw: object): TaskItemEntry[]
 export function linearTaskItemsFromReply(raw: object): TaskItemEntry[]
 export function jiraTaskItemsFromReply(raw: object): TaskItemEntry[]
+export type TaskRepoIdentity = {
+  id: string
+  executionHostId?: string
+  isGit?: boolean
+}
+export type TaskRepoSelectionDiff = {
+  catalogChanged: boolean
+  reposChanged: boolean
+  droppedRepos: boolean
+  widenedFromSelection: boolean
+}
 export function sortTaskItems(
   items: TaskItemEntry[],
   sortBy: 'updated' | 'repository'
+): TaskItemEntry[]
+export function diffTaskRepoSelection(
+  previousRepos: TaskRepoIdentity[],
+  nextRepos: TaskRepoIdentity[],
+  selectedRepoIds: string[]
+): TaskRepoSelectionDiff
+export function mergeTaskItemsByKey(
+  existing: TaskItemEntry[],
+  incoming: TaskItemEntry[]
 ): TaskItemEntry[]
 export function groupLinearTaskItems(
   items: TaskItemEntry[],
