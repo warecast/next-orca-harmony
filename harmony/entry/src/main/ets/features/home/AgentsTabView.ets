@@ -834,8 +834,12 @@ export struct AgentsTabView {
                         message: this.unavailableNoticeMessage(entry),
                         tone: entry.reason === 'update-needed' ? 'error' : 'warning',
                         actionLabel: t('common.retry'),
+                        dismissible: true,
                         onAction: () => {
                           void this.handleRefresh();
+                        },
+                        onDismiss: () => {
+                          this.store.catalogStore.dismissUnavailableRelayedHost(entry.desktopHostId, entry.hostId);
                         }
                       })
                     },

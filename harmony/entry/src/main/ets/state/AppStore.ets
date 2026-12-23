@@ -54,6 +54,10 @@ import { NotificationRoute, notificationRoutes } from '../notifications/notifica
 import { CatalogCacheStore } from '../persistence/catalog-cache-store';
 import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
+import {
+  loadDismissedRelayedHostNoticeKeys,
+  saveDismissedRelayedHostNoticeKeys
+} from '../persistence/settings-store';
 import { SessionTranscriptCache } from '../persistence/session-transcript-cache';
 import {
   AgentGroupByPreference,
@@ -1487,6 +1491,12 @@ export class AppStore {
       this.feedStore.applySavedFilter(saved.feedFilter);
       this.tasksStore.applySavedProvider(saved.tasksProvider);
     }
+    this.catalogStore.hydrateDismissedRelayedNotices(
+      loadDismissedRelayedHostNoticeKeys(context),
+      (keys: string[]) => {
+        void saveDismissedRelayedHostNoticeKeys(keys, context);
+      }
+    );
     this.catalogStore.recomputeConnectionLabel(this.settingsState.language);
 
     this.service = new HostConnectionService(context);

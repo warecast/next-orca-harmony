@@ -17,6 +17,7 @@ import { RelayedServerInfo, RelayedServerTooLargeEntry } from '../application/ho
 import {
   classifyRelayedHostUnavailableReason,
   collectUnavailableRelayedHosts,
+  relayedHostNoticeKey,
   RelayedHostNoticeInput,
   RelayedHostUnavailableReason,
   UnavailableRelayedHostNotice
@@ -226,7 +227,9 @@ export class CatalogStore {
   // Pairing state
   @Trace pairingCode: string = '';
   @Trace pendingOffer: PairingOffer | null = null;
+  @Trace dismissedRelayedNoticeKeys: string[] = [];
 
+  private persistDismissedRelayedNotices: ((keys: string[]) => void) | null = null;
   private catalogRevision: number = 0;
   private hostLatencyMs: Map<string, number> = new Map();
   private realCatalogBackup: RealCatalogBackup | null = null;
@@ -267,9 +270,56 @@ export class CatalogStore {
     }
   }
 
+  hydrateDismissedRelayedNotices(
+    keys: string[],
+    onPersist: ((nextKeys: string[]) => void) | null = null
+  ): void {
+    this.dismissedRelayedNoticeKeys = keys.filter((k: string) => k.length > 0);
+    this.persistDismissedRelayedNotices = onPersist;
+  }
+
+  dismissUnavailableRelayedHost(desktopHostId: string, hostId: string): void {
+    if (!desktopHostId || !hostId) {
+      return;
+    }
+    const key = relayedHostNoticeKey(desktopHostId, hostId);
+    if (this.dismissedRelayedNoticeKeys.includes(key)) {
+      return;
+    }
+    const next = this.dismissedRelayedNoticeKeys.concat([key]);
+    this.dismissedRelayedNoticeKeys = next;
+    this.persistDismissedRelayedNotices?.(next);
+    this.bridge.notify();
+  }
+
   applyRelayedHosts(hostId: string, hosts: RelayedServerInfo[]): void {
     if (hosts.length > 0) {
       this.relayedHostsByHost.set(hostId, hosts);
+      if (this.dismissedRelayedNoticeKeys.length > 0) {
+        const recovered = new Set<string>();
+        for (let i = 0; i < hosts.length; i++) {
+          const s = hosts[i];
+          const reason = classifyRelayedHostUnavailableReason({
+            hostId: s.hostId,
+            label: s.label,
+            relay: s.relay,
+            isWsl: s.isWsl,
+            wslDistro: s.wslDistro,
+            stoppedOnDesktop: s.stoppedOnDesktop,
+            unavailableOnDesktop: s.unavailableOnDesktop
+          });
+          if (reason === null) {
+            recovered.add(relayedHostNoticeKey(hostId, s.hostId));
+          }
+        }
+        if (recovered.size > 0) {
+          const next = this.dismissedRelayedNoticeKeys.filter((k: string) => !recovered.has(k));
+          if (next.length !== this.dismissedRelayedNoticeKeys.length) {
+            this.dismissedRelayedNoticeKeys = next;
+            this.persistDismissedRelayedNotices?.(next);
+          }
+        }
+      }
     } else {
       this.relayedHostsByHost.delete(hostId);
     }
@@ -323,7 +373,8 @@ export class CatalogStore {
       this.connectedIds,
       relayedInput,
       cachedByDesktop,
-      hostFilter
+      hostFilter,
+      this.dismissedRelayedNoticeKeys.length > 0 ? new Set<string>(this.dismissedRelayedNoticeKeys) : undefined
     );
   }
 

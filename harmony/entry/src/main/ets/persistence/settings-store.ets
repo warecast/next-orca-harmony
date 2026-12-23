@@ -24,6 +24,39 @@ const SETTINGS_KEY = 'app_settings_v1';
 const CUSTOM_KEYS_KEY = 'terminal_custom_keys_v1';
 const DEFAULT_AGENT_VIEW_KEY = 'default_agent_view_v1';
 const FONT_SCALE_KEY = 'app_font_scale_v1';
+const DISMISSED_RELAY_NOTICES_KEY = 'dismissed_relay_notices_v1';
+
+export function loadDismissedRelayedHostNoticeKeys(context?: common.Context): string[] {
+  if (!context) {
+    return [];
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const raw = store.getSync(DISMISSED_RELAY_NOTICES_KEY, '[]') as Object;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return [];
+    }
+    return readStringArray(JSON.parse(raw) as Object, []);
+  } catch {
+    return [];
+  }
+}
+
+export async function saveDismissedRelayedHostNoticeKeys(
+  keys: string[],
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    store.putSync(DISMISSED_RELAY_NOTICES_KEY, JSON.stringify(keys));
+    await store.flush();
+  } catch {
+    // Best-effort persistence for dismissed relayed-host notices
+  }
+}
 
 export type DefaultAgentViewPreference = 'chat' | 'terminal';
 export type FontScalePreference = 'system' | 'small' | 'standard' | 'large' | 'xlarge';
