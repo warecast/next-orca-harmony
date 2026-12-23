@@ -577,7 +577,7 @@ export struct WorkspacesTabView {
   @Local private focusedIndex: number = -1;
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
-  private readonly listScroller: Scroller = new Scroller();
+  private readonly listScroller: ListScroller = new ListScroller();
   private lastScrolledActiveKey: string = '';
   private scrollRetryTimer: number = -1;
   private scrollRetryCount: number = 0;
