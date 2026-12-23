@@ -21,10 +21,11 @@ import {
   pushGitBranch,
   setGitFileStaged
 } from '../../application/workspace-tools-service';
-import { t, tDynamic } from '../../i18n/harmony-i18n';
+import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
@@ -67,6 +68,7 @@ import {
 } from './source-control-model';
 import { SourceControlCompareView } from './SourceControlCompareView';
 import { SourceControlHistoryView } from './SourceControlHistoryView';
+import { scText } from './source-control-labels';
 
 type SourceControlTab = 'changes' | 'history' | 'compare';
 
@@ -198,22 +200,22 @@ export struct SourceControlScreen {
 
   private busyActionLabel(): string {
     if (this.busyAction === 'fetch') {
-      return tDynamic('sourceControl.harmony.fetching', undefined, 'Fetching from remote…');
+      return scText('sourceControl.harmony.fetching', 'Fetching from remote…', '正在从远端获取…');
     }
     if (this.busyAction === 'pull') {
-      return tDynamic('sourceControl.harmony.pulling', undefined, 'Pulling remote changes…');
+      return scText('sourceControl.harmony.pulling', 'Pulling remote changes…', '正在拉取远端变更…');
     }
     if (this.busyAction === 'fast-forward') {
-      return tDynamic('sourceControl.harmony.fastForwarding', undefined, 'Fast-forwarding branch…');
+      return scText('sourceControl.harmony.fastForwarding', 'Fast-forwarding branch…', '正在快进分支…');
     }
     if (this.busyAction === 'push') {
-      return tDynamic('sourceControl.harmony.pushing', undefined, 'Pushing commits…');
+      return scText('sourceControl.harmony.pushing', 'Pushing commits…', '正在推送提交…');
     }
     if (this.busyAction === 'stage-all') {
-      return tDynamic('sourceControl.harmony.stagingAll', undefined, 'Staging all changes…');
+      return scText('sourceControl.harmony.stagingAll', 'Staging all changes…', '正在暂存全部变更…');
     }
     if (this.busyAction === 'unstage-all') {
-      return tDynamic('sourceControl.harmony.unstagingAll', undefined, 'Unstaging all changes…');
+      return scText('sourceControl.harmony.unstagingAll', 'Unstaging all changes…', '正在取消暂存全部变更…');
     }
     return '';
   }
@@ -288,7 +290,7 @@ export struct SourceControlScreen {
   private runFetch(): void {
     void this.runRemoteAction(
       'fetch',
-      tDynamic('sourceControl.harmony.fetched', undefined, 'Fetched remote updates'),
+      scText('sourceControl.harmony.fetched', 'Fetched remote updates', '已获取远端更新'),
       async (client: DirectTransport, wId: string) => {
         await fetchGitRemote(client, wId);
       }
@@ -298,7 +300,7 @@ export struct SourceControlScreen {
   private runPull(): void {
     void this.runRemoteAction(
       'pull',
-      tDynamic('sourceControl.harmony.pulled', undefined, 'Pulled remote changes'),
+      scText('sourceControl.harmony.pulled', 'Pulled remote changes', '已拉取远端变更'),
       async (client: DirectTransport, wId: string) => {
         await pullGitBranch(client, wId);
       },
@@ -309,7 +311,7 @@ export struct SourceControlScreen {
   private runFastForward(): void {
     void this.runRemoteAction(
       'fast-forward',
-      tDynamic('sourceControl.harmony.fastForwarded', undefined, 'Branch fast-forwarded'),
+      scText('sourceControl.harmony.fastForwarded', 'Branch fast-forwarded', '分支已快进'),
       async (client: DirectTransport, wId: string) => {
         await fastForwardGitBranch(client, wId);
       },
@@ -319,8 +321,8 @@ export struct SourceControlScreen {
 
   private runPush(publish: boolean): void {
     const label = publish
-      ? tDynamic('sourceControl.harmony.published', undefined, 'Branch published')
-      : tDynamic('sourceControl.harmony.pushed', undefined, 'Commits pushed');
+      ? scText('sourceControl.harmony.published', 'Branch published', '分支已发布')
+      : scText('sourceControl.harmony.pushed', 'Commits pushed', '提交已推送');
     void this.runRemoteAction(
       'push',
       label,
@@ -339,7 +341,7 @@ export struct SourceControlScreen {
     }
     void this.runRemoteAction(
       'stage-all',
-      tDynamic('sourceControl.harmony.stagedAll', undefined, 'All changes staged'),
+      scText('sourceControl.harmony.stagedAll', 'All changes staged', '已暂存全部变更'),
       async (client: DirectTransport, wId: string) => {
         await bulkStageGitFiles(client, wId, paths, useScopeAll);
       }
@@ -353,7 +355,7 @@ export struct SourceControlScreen {
     }
     void this.runRemoteAction(
       'unstage-all',
-      tDynamic('sourceControl.harmony.unstagedAll', undefined, 'All changes unstaged'),
+      scText('sourceControl.harmony.unstagedAll', 'All changes unstaged', '已取消暂存全部变更'),
       async (client: DirectTransport, wId: string) => {
         await bulkUnstageGitFiles(client, wId, paths);
       }
@@ -732,7 +734,7 @@ export struct SourceControlScreen {
         }
       } else {
         OrcaSheetHeader({
-          title: this.selectedCommit?.shortId || tDynamic('sourceControl.harmony.commitDetailTitle', undefined, 'Commit'),
+          title: this.selectedCommit?.shortId || scText('sourceControl.harmony.commitDetailTitle', 'Commit', '提交详情'),
           cancelLabel: t('common.close'),
           onCancel: () => {
             this.commitDetailSheetOpen = false;
@@ -749,7 +751,7 @@ export struct SourceControlScreen {
                 Column({ space: OrcaSpacing.XS }) {
                   Text(
                     this.selectedCommit?.subject ||
-                      tDynamic('sourceControl.harmony.noCommitMessage', undefined, '(no commit message)')
+                      scText('sourceControl.harmony.noCommitMessage', '(no commit message)', '（无提交说明）')
                   )
                     .fontSize($r('app.float.orca_navtitle_size'))
                     .lineHeight($r('app.float.orca_navtitle_line'))
@@ -803,10 +805,11 @@ export struct SourceControlScreen {
               OrcaSkeletonCard({ rowCount: 4, showAvatar: true })
             } else if (this.commitCompareEntries().length > 0) {
               Text(
-                tDynamic(
+                scText(
                   'sourceControl.harmony.changedFilesCount',
-                  { 'count': this.commitCompareEntries().length },
-                  `${this.commitCompareEntries().length} files changed`
+                  `${this.commitCompareEntries().length} files changed`,
+                  `${this.commitCompareEntries().length} 个文件变更`,
+                  buildI18nParams('count', this.commitCompareEntries().length)
                 )
               )
                 .fontSize($r('app.float.orca_sectionheader_size'))
@@ -877,8 +880,8 @@ export struct SourceControlScreen {
             } else if (!this.commitCompareError) {
               EmptyStateView({
                 symbolIcon: $r('sys.symbol.doc_text'),
-                title: tDynamic('sourceControl.harmony.commitNoFilesTitle', undefined, 'No file changes'),
-                subtitle: tDynamic('sourceControl.harmony.commitNoFilesSubtitle', undefined, 'This commit has no diffable file entries.')
+                title: scText('sourceControl.harmony.commitNoFilesTitle', 'No file changes', '无文件变更'),
+                subtitle: scText('sourceControl.harmony.commitNoFilesSubtitle', 'This commit has no diffable file entries.', '该提交没有可对比的文件项。')
               })
             }
           }
@@ -925,7 +928,7 @@ export struct SourceControlScreen {
       Row({ space: OrcaSpacing.XS }) {
         Column() {
           OrcaFilterChip({
-            label: tDynamic('sourceControl.harmony.fetch', undefined, 'Fetch'),
+            label: scText('sourceControl.harmony.fetch', 'Fetch', '获取'),
             leadingSymbol: $r('sys.symbol.arrow_clockwise'),
             chipHeight: 34,
             selected: this.busyAction === 'fetch',
@@ -940,7 +943,7 @@ export struct SourceControlScreen {
 
         Column() {
           OrcaFilterChip({
-            label: tDynamic('sourceControl.harmony.pull', undefined, 'Pull'),
+            label: scText('sourceControl.harmony.pull', 'Pull', '拉取'),
             leadingSymbol: $r('sys.symbol.arrow_down'),
             badgeText: this.behind > 0 ? String(this.behind) : '',
             chipHeight: 34,
@@ -957,7 +960,7 @@ export struct SourceControlScreen {
         if (this.behind > 0) {
           Column() {
             OrcaFilterChip({
-              label: tDynamic('sourceControl.harmony.fastForward', undefined, 'Fast-forward'),
+              label: scText('sourceControl.harmony.fastForward', 'Fast-forward', '快进'),
               leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
               chipHeight: 34,
               selected: this.busyAction === 'fast-forward',
@@ -974,8 +977,8 @@ export struct SourceControlScreen {
         Column() {
           OrcaFilterChip({
             label: this.actionState().shouldPublish
-              ? tDynamic('sourceControl.harmony.publish', undefined, 'Publish')
-              : tDynamic('sourceControl.harmony.push', undefined, 'Push'),
+              ? scText('sourceControl.harmony.publish', 'Publish', '发布')
+              : scText('sourceControl.harmony.push', 'Push', '推送'),
             leadingSymbol: $r('sys.symbol.arrow_up'),
             badgeText: this.ahead > 0 ? String(this.ahead) : '',
             chipHeight: 34,
@@ -1006,7 +1009,7 @@ export struct SourceControlScreen {
       Column({ space: OrcaSpacing.SM }) {
         Row({ space: OrcaSpacing.XS }) {
           OrcaFilterChip({
-            label: tDynamic('sourceControl.harmony.tabChanges', undefined, 'Changes'),
+            label: scText('sourceControl.harmony.tabChanges', 'Changes', '变更'),
             badgeText: this.changes.length > 0 ? String(this.changes.length) : '',
             selected: this.activeTab === 'changes',
             fullWidth: false,
@@ -1014,7 +1017,7 @@ export struct SourceControlScreen {
             onTap: () => this.selectTab('changes')
           })
           OrcaFilterChip({
-            label: tDynamic('sourceControl.harmony.tabHistory', undefined, 'History'),
+            label: scText('sourceControl.harmony.tabHistory', 'History', '历史'),
             leadingSymbol: $r('sys.symbol.clock'),
             selected: this.activeTab === 'history',
             fullWidth: false,
@@ -1022,7 +1025,7 @@ export struct SourceControlScreen {
             onTap: () => this.selectTab('history')
           })
           OrcaFilterChip({
-            label: tDynamic('sourceControl.harmony.tabCompare', undefined, 'Compare'),
+            label: scText('sourceControl.harmony.tabCompare', 'Compare', '对比'),
             leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
             selected: this.activeTab === 'compare',
             fullWidth: false,
@@ -1148,7 +1151,7 @@ export struct SourceControlScreen {
 
               if (this.unstagedPaths().length > 0 || this.didHitLimit) {
                 OrcaSecondaryButton({
-                  label: tDynamic('sourceControl.harmony.stageAll', undefined, 'Stage all'),
+                  label: scText('sourceControl.harmony.stageAll', 'Stage all', '全部暂存'),
                   fullWidth: false,
                   buttonHeight: 32,
                   horizontalPadding: OrcaSpacing.MD,
@@ -1158,7 +1161,7 @@ export struct SourceControlScreen {
               }
               if (this.stagedPaths().length > 0) {
                 OrcaSecondaryButton({
-                  label: tDynamic('sourceControl.harmony.unstageAll', undefined, 'Unstage all'),
+                  label: scText('sourceControl.harmony.unstageAll', 'Unstage all', '全部取消暂存'),
                   fullWidth: false,
                   buttonHeight: 32,
                   horizontalPadding: OrcaSpacing.MD,
