@@ -2023,7 +2023,8 @@ export struct SessionScreen {
           isCurrent,
           (closedTab: SessionTab) => {
             this.store.sessions = this.store.sessions.filter((item: SessionTab) => item.id !== closedTab.id);
-          }
+          },
+          () => this.store.sessions
         );
       } else if (action === 'launch' && row) {
         nextId = await launchQuickCommandInWorkspace(
