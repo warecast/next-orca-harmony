@@ -8,9 +8,11 @@ async function loadTs(path) {
   return import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 }
 
-const { classifyRelayedHostUnavailableReason, collectUnavailableRelayedHosts } = await loadTs(
-  'application/relayed-host-notice'
-)
+const {
+  classifyRelayedHostUnavailableReason,
+  collectUnavailableRelayedHosts,
+  relayedHostNoticeKey
+} = await loadTs('application/relayed-host-notice')
 const { buildTranscriptCacheKey, compactTranscriptRowsForCache, pruneTranscriptSnapshots } =
   await loadTs('persistence/session-transcript-snapshot')
 
@@ -172,6 +174,24 @@ assert.deepEqual(
   [
     ['wsl:u22', 'stopped', true],
     ['srv:b', 'unavailable', false]
+  ]
+)
+
+assert.equal(relayedHostNoticeKey('desk-1', 'srv:b'), 'desk-1::srv:b')
+const afterDismiss = collectUnavailableRelayedHosts(
+  desktopHosts,
+  connectedIds,
+  relayedByHost,
+  cachedByDesktop,
+  '',
+  new Set([relayedHostNoticeKey('desk-1', 'srv:b')])
+)
+assert.deepEqual(
+  afterDismiss.map((n) => [n.desktopHostId, n.hostId]),
+  [
+    ['desk-2', 'wsl:arch'],
+    ['desk-1', 'wsl:u22'],
+    ['desk-2', 'srv:old']
   ]
 )
 

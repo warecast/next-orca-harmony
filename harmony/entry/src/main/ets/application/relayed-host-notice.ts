@@ -46,12 +46,17 @@ function reasonPriority(reason: RelayedHostUnavailableReason): number {
   return 2
 }
 
+export function relayedHostNoticeKey(desktopHostId: string, hostId: string): string {
+  return `${desktopHostId}::${hostId}`
+}
+
 export function collectUnavailableRelayedHosts(
   desktopHosts: { id: string; name: string }[],
   connectedIds: string[],
   relayedHostsByHost: Map<string, RelayedHostNoticeInput[]>,
   cachedServerIdsByDesktop: Map<string, Set<string>>,
-  hostFilter: string = ''
+  hostFilter: string = '',
+  dismissedKeys?: Set<string>
 ): UnavailableRelayedHostNotice[] {
   const notices: UnavailableRelayedHostNotice[] = []
   for (let i = 0; i < desktopHosts.length; i++) {
@@ -71,6 +76,9 @@ export function collectUnavailableRelayedHosts(
       const server = servers[j]
       const reason = classifyRelayedHostUnavailableReason(server)
       if (reason === null) {
+        continue
+      }
+      if (dismissedKeys && dismissedKeys.has(relayedHostNoticeKey(desktop.id, server.hostId))) {
         continue
       }
       notices.push({

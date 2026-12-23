@@ -1,3 +1,4 @@
+import { t } from '../i18n/harmony-i18n';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import { systemKits } from '../platform/system-kits-facade';
 import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
@@ -222,7 +223,9 @@ export struct OrcaInlineBanner {
   @Param actionLabel: string = '';
   @Param symbol: Resource | null = null;
   @Param cardRadius: number = OrcaRadius.SURFACE;
+  @Param dismissible: boolean = false;
   @Event onAction: () => void = () => {};
+  @Event onDismiss: () => void = () => {};
 
   private mappedPillTone(): OrcaPillTone {
     if (this.tone === 'error') {
@@ -325,6 +328,31 @@ export struct OrcaInlineBanner {
             .onClick(() => {
               systemKits.haptics.impact('light');
               this.onAction();
+            })
+        }
+
+        if (this.dismissible) {
+          Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
+            SymbolGlyph($r('sys.symbol.xmark'))
+              .fontSize(OrcaIconSize.SM)
+              .fontColor([$r('app.color.orca_muted')])
+          }
+            .width(28)
+            .height(28)
+            .flexShrink(0)
+            .backgroundColor(Color.Transparent)
+            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor(Color.Transparent) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+            .hoverEffect(HoverEffect.Highlight)
+            .accessibilityText(t('common.close'))
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onDismiss();
             })
         }
       }
