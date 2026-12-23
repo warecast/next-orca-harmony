@@ -15,7 +15,7 @@ import {
   WorkspaceCardItem,
   WorkspaceHostGroup
 } from '../../application/workspace-projection';
-import { t, tDynamic } from '../../i18n/harmony-i18n';
+import { getHarmonyLocale, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -168,6 +168,7 @@ struct WorkspaceCardItemView {
   @Param isMuted: boolean = false;
   @Event onOpenWorkspace: (hostId: string, workspaceId: string, pane: string) => void = () => {};
   @Event onOpenFiles: (hostId: string, workspaceId: string, title: string) => void = () => {};
+  @Event onOpenSourceControl: (hostId: string, workspaceId: string, title: string) => void = () => {};
   @Event onArchive: (hostId: string, card: ComputerCard) => void = () => {};
   @Event onTogglePin: (hostId: string, card: ComputerCard) => void = () => {};
   @Event onRename: (hostId: string, card: ComputerCard) => void = () => {};
@@ -282,8 +283,16 @@ struct WorkspaceCardItemView {
           this.isMuted ? $r('sys.symbol.bell_fill') : $r('sys.symbol.bell_slash')
         ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
         content: this.isMuted
-          ? tDynamic('home.workspaces.unmuteNotifications', undefined, 'Unmute notifications')
-          : tDynamic('home.workspaces.muteNotifications', undefined, 'Mute notifications')
+          ? tDynamic(
+            'home.workspaces.unmuteNotifications',
+            undefined,
+            getHarmonyLocale().toLowerCase().startsWith('zh') ? '取消静音通知' : 'Unmute notifications'
+          )
+          : tDynamic(
+            'home.workspaces.muteNotifications',
+            undefined,
+            getHarmonyLocale().toLowerCase().startsWith('zh') ? '静音通知' : 'Mute notifications'
+          )
       })
         .onClick(() => this.onToggleMute(this.hostId, this.card))
 
@@ -296,6 +305,18 @@ struct WorkspaceCardItemView {
         .onClick(() => {
           this.onOpenFiles(this.hostId, this.card.id, this.card.title);
         })
+
+      if (!this.card.isFolder && !isFolderWorkspaceId(this.card.id)) {
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.arrow_triangle_merge'))
+            .fontSize(OrcaIconSize.LG)
+            .fontColor([$r('app.color.orca_foreground')]),
+          content: t('sourceControl.harmony.title')
+        })
+          .onClick(() => {
+            this.onOpenSourceControl(this.hostId, this.card.id, this.card.title);
+          })
+      }
 
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.archivebox'))
@@ -956,6 +977,19 @@ export struct WorkspacesTabView {
     }
   }
 
+  private openWorkspaceSourceControl(hostId: string, workspaceId: string, title: string): void {
+    systemKits.haptics.impact('selection');
+    if (this.prepareWorkspaceContext(hostId, workspaceId)) {
+      this.store.openRoute({
+        kind: 'source-control',
+        hostId: hostId,
+        workspaceId: workspaceId,
+        workspaceName: title,
+        workspacePath: ''
+      });
+    }
+  }
+
   private confirmArchiveWorkspace(hostId: string, card: ComputerCard): void {
     const uiContext = this.getUIContext();
     showConfirmDialog({
@@ -1252,6 +1286,9 @@ export struct WorkspacesTabView {
                             onOpenFiles: (hId: string, wId: string, title: string) => {
                               this.openWorkspaceFiles(hId, wId, title);
                             },
+                            onOpenSourceControl: (hId: string, wId: string, title: string) => {
+                              this.openWorkspaceSourceControl(hId, wId, title);
+                            },
                             onArchive: (hId: string, c: ComputerCard) => {
                               this.confirmArchiveWorkspace(hId, c);
                             },
@@ -1344,6 +1381,9 @@ export struct WorkspacesTabView {
                                   },
                                   onOpenFiles: (hId: string, wId: string, title: string) => {
                                     this.openWorkspaceFiles(hId, wId, title);
+                                  },
+                                  onOpenSourceControl: (hId: string, wId: string, title: string) => {
+                                    this.openWorkspaceSourceControl(hId, wId, title);
                                   },
                                   onArchive: (hId: string, c: ComputerCard) => {
                                     this.confirmArchiveWorkspace(hId, c);

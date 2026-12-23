@@ -20,6 +20,7 @@ import {
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_TASKS,
   ROUTE_FILES,
+  ROUTE_SOURCE_CONTROL,
   SessionRouteParam,
   TasksRouteParam,
   WorkspaceToolParam
@@ -69,8 +70,10 @@ export class AppNavigator implements AppRouteDispatcher {
         new WorkspaceToolParam(command.hostId, command.workspaceId, command.workspaceName, command.workspacePath)
       );
     } else if (command.kind === 'source-control') {
-      // Source Control is disabled for this release.
-      return;
+      this.push(
+        ROUTE_SOURCE_CONTROL,
+        new WorkspaceToolParam(command.hostId, command.workspaceId, command.workspaceName, command.workspacePath)
+      );
     } else if (command.kind === 'browser') {
       this.push(ROUTE_BROWSER, new BrowserRouteParam(command.initialUrl, command.title ?? ''));
     } else if (command.kind === 'settings') {

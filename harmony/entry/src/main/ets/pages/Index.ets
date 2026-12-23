@@ -275,7 +275,13 @@ struct Index {
       ) {
         this.dispatchRouteCommand({ kind: 'settings', route: route });
       } else if (route === 'source-control' || route === ROUTE_SOURCE_CONTROL) {
-        return;
+        this.dispatchRouteCommand({
+          kind: 'source-control',
+          hostId: this.store.currentHost?.id ?? '',
+          workspaceId: this.store.selectedWorkspace,
+          workspaceName: '',
+          workspacePath: ''
+        });
       } else if (route === 'files' || route === ROUTE_FILES) {
         this.dispatchRouteCommand({
           kind: 'files',
@@ -962,8 +968,11 @@ struct Index {
               this.store.currentSession?.id ?? ''
             );
           },
-          onOpenSourceControl: (_workspaceId: string, _workspaceName: string) => {
-            // Source Control is disabled for this release.
+          onOpenSourceControl: (workspaceId: string, workspaceName: string) => {
+            this.nav.push(
+              ROUTE_SOURCE_CONTROL,
+              new WorkspaceToolParam(this.store.currentHost?.id ?? '', workspaceId, workspaceName, '')
+            );
           },
           onOpenFiles: (workspaceId: string, workspaceName: string, rootPath: string) => {
             let safeRootPath = '';

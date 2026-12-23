@@ -1,6 +1,7 @@
 import { util } from '@kit.ArkTS';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
 import { isBotGroupMemberSession } from '../../application/bot-group-service';
 import { DesktopSpeechService } from '../../application/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
@@ -65,7 +66,7 @@ import {
   smartKeyDelay,
   terminalChatAction
 } from '../../mobile/orca-mobile';
-import { BreakpointType, computeBreakpoint, ROUTE_FILES, WorkspaceToolParam } from '../../navigation/Routes';
+import { BreakpointType, computeBreakpoint, ROUTE_FILES, ROUTE_SOURCE_CONTROL, WorkspaceToolParam } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { PickedAttachment } from '../../platform/contracts';
 import { RichContinuationState } from '../../platform/continuation-state-service';
@@ -3153,6 +3154,8 @@ export struct SessionScreen {
             this.showPanel('history');
           },
           onOpenFiles: () => this.openCurrentWorkspaceTool(ROUTE_FILES),
+          canOpenSourceControl: !!this.store.selectedWorkspace && !isFolderWorkspaceId(this.store.selectedWorkspace),
+          onOpenSourceControl: () => this.openCurrentWorkspaceTool(ROUTE_SOURCE_CONTROL),
           onToggleHub: () => this.openPanelSheet(this.resolvedActiveBot() ? 3 : 1),
           onToggleChatMode: () => {
             if (this.store.chatMode) {
