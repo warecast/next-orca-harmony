@@ -613,6 +613,7 @@ export type HarmonyI18nKey =
   | "common.done"
   | "common.errorDetailsTitle"
   | "common.filter"
+  | "common.loading"
   | "common.member"
   | "common.more"
   | "common.newBadge"
@@ -3087,6 +3088,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "common.done": "Done",
   "common.errorDetailsTitle": "Error Details",
   "common.filter": "Filter",
+  "common.loading": "Loading…",
   "common.member": "Member",
   "common.more": "More",
   "common.newBadge": "NEW",

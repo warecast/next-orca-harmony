@@ -56,6 +56,11 @@ const EXACT_IDEMPOTENT_METHODS: Set<string> = new Set([
   'agentSession.readVisualImage',
   'runtime.clientCapabilities.update',
   'bots.items.owner.show',
+  'bots.telegram.people',
+  'bots.discord.people',
+  'bots.discord.state',
+  'bots.lark.people',
+  'bots.imessage.setup',
   'mobileRelay.hosts.list',
   'mobileRelay.hosts.worktrees'
 ]);
