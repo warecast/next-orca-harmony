@@ -18,3 +18,9 @@ export const ORCA_CLOUD_RELAY_ONE_LINK_FLAG = 'relay.oneLink'
 
 /** Sharing agents with teammates, resolved per account by Orca Cloud; absent means off. */
 export const ORCA_CLOUD_TEAM_SHARING_FLAG = 'bots.teamSharing'
+
+/**
+ * One Relay link per computer for the agents it shares, resolved per account; absent means off. The
+ * owner's account and the teammate's must both have it, else each shared agent keeps its own link.
+ */
+export const ORCA_CLOUD_SHARED_HOST_ONE_LINK_FLAG = 'bots.sharedHostOneLink'
