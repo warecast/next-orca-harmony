@@ -714,6 +714,10 @@
       "stop": "Parar",
       "yes": "Sim"
     },
+    "tabRows": {
+      "allowTool": "Permitir {{tool}}?",
+      "asks": "Pergunta"
+    },
     "terminalChatContinuation": {
       "busy": "Outro chat ou terminal está sendo aberto. Aguarde e tente novamente.",
       "continueInChat": "Continuar no chat",

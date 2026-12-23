@@ -61,6 +61,10 @@ export class SessionTab {
   readonly raw: Record<string,Object>;
   readonly isPinned:boolean;
   readonly isDirty:boolean;
+  readonly type: string;
+  readonly parentTabId: string;
+  readonly leafId: string;
+  readonly parentActiveLeafId: string;
   readonly terminalTheme?: Record<string,Object>;
   readonly paneKey: string;
   readonly agent: string;
@@ -70,6 +74,13 @@ export class SessionTab {
   constructor(id: string, title: string, terminal: string, status: string, agent: string, providerId: string, transcriptPath: string, paneKey: string, keys: SmartKey[] = [], isActive: boolean = false, terminalTheme?: Record<string,Object>,raw:Record<string,Object>={}, keyProfile: string = '') {
     this.keyProfile = keyProfile;
     this.raw=raw;this.isPinned=raw['isPinned']===true;this.isDirty=raw['isDirty']===true;
+    this.type = stringField(raw, 'type');
+    this.parentTabId = stringField(raw, 'parentTabId');
+    this.leafId = stringField(raw, 'leafId');
+    const parentLayout = raw['parentLayout'];
+    this.parentActiveLeafId = parentLayout && typeof parentLayout === 'object' && !Array.isArray(parentLayout)
+      ? stringField(parentLayout as Record<string, Object>, 'activeLeafId')
+      : '';
     this.terminalTheme = terminalTheme;
     this.isActive = isActive;
     this.keys = keys;

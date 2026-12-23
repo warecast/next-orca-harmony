@@ -1,4 +1,5 @@
 import { SessionTab } from '../../application/agent-catalog-service';
+import { isBotGroupMemberSession } from '../../application/bot-group-service';
 import {
   BotItemRespondExtra,
   BotNotificationsPatchBase,
@@ -315,6 +316,10 @@ export struct BotDetailScreen {
       avatarText: row.avatarText ?? ''
     };
 
+    if (isBotGroupMemberSession(sessionId)) {
+      void this.store.openGroupMemberRoom(hId, sessionId);
+      return;
+    }
     if (sessionId) {
       void this.store.openCatalogRow(targetRow);
       this.onOpenSession();

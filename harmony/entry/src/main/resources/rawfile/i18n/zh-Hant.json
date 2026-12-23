@@ -701,6 +701,10 @@
       "stop": "停止",
       "yes": "是"
     },
+    "tabRows": {
+      "allowTool": "要允許 {{tool}} 嗎？",
+      "asks": "提問"
+    },
     "terminalChatContinuation": {
       "busy": "另一個聊天或終端機正在開啟。請稍候再試。",
       "continueInChat": "在聊天中繼續",
