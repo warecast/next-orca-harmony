@@ -198,7 +198,11 @@ export class BotDetailStore {
       if (latestBotRow) {
         this.activeBotRow = latestBotRow;
       }
-      this.botDetailItems = this.filterGuardedBotItems(hostId, botId, snapshot.items);
+      const guarded = this.filterGuardedBotItems(hostId, botId, snapshot.items);
+      const nextItems = this.reconcileBotItems(this.botDetailItems, guarded);
+      if (nextItems !== this.botDetailItems) {
+        this.botDetailItems = nextItems;
+      }
       this.botDetailChats = snapshot.chats;
       const cacheKey = botChatsCacheKey(hostId, botId);
       this.botChatsByKey.set(cacheKey, snapshot.chats);
@@ -576,6 +580,84 @@ export class BotDetailStore {
       closeNote: item.closeNote,
       question: undefined
     };
+  }
+
+  private isSameBotItemQuestion(a: BotItemEntry, b: BotItemEntry): boolean {
+    const qa = a.question;
+    const qb = b.question;
+    if (!qa && !qb) {
+      return true;
+    }
+    if (!qa || !qb) {
+      return false;
+    }
+    if (qa.eventId !== qb.eventId || qa.text !== qb.text || qa.gist !== qb.gist ||
+      qa.decisions.length !== qb.decisions.length) {
+      return false;
+    }
+    for (let i = 0; i < qa.decisions.length; i++) {
+      const da = qa.decisions[i];
+      const db = qb.decisions[i];
+      if (da.question !== db.question || da.multi !== db.multi || da.replies.length !== db.replies.length) {
+        return false;
+      }
+      for (let j = 0; j < da.replies.length; j++) {
+        if (da.replies[j].label !== db.replies[j].label ||
+          da.replies[j].detail !== db.replies[j].detail ||
+          da.replies[j].recommended !== db.replies[j].recommended) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  private isSameBotItemEntry(a: BotItemEntry, b: BotItemEntry): boolean {
+    if (a === b) {
+      return true;
+    }
+    return a.uid === b.uid &&
+      a.number === b.number &&
+      a.title === b.title &&
+      a.description === b.description &&
+      a.status === b.status &&
+      a.updatedAt === b.updatedAt &&
+      a.createdAt === b.createdAt &&
+      a.age === b.age &&
+      a.needsYou === b.needsYou &&
+      a.chatId === b.chatId &&
+      a.chatTitle === b.chatTitle &&
+      a.chatKind === b.chatKind &&
+      a.assigneeName === b.assigneeName &&
+      a.othersLastEventId === b.othersLastEventId &&
+      a.wait === b.wait &&
+      a.snoozedUntil === b.snoozedUntil &&
+      a.doneMeans === b.doneMeans &&
+      a.closeNote === b.closeNote &&
+      this.isSameBotItemQuestion(a, b);
+  }
+
+  // Keep unaffected row references stable so ArkUI skips rebuilding idle Needs you rows.
+  private reconcileBotItems(previous: BotItemEntry[], next: BotItemEntry[]): BotItemEntry[] {
+    if (previous.length === 0) {
+      return next;
+    }
+    const prevByUid: Map<string, BotItemEntry> = new Map();
+    for (let i = 0; i < previous.length; i++) {
+      prevByUid.set(previous[i].uid, previous[i]);
+    }
+    let sameAll = previous.length === next.length;
+    const out: BotItemEntry[] = [];
+    for (let i = 0; i < next.length; i++) {
+      const candidate = next[i];
+      const existing = prevByUid.get(candidate.uid);
+      const chosen = existing && this.isSameBotItemEntry(existing, candidate) ? existing : candidate;
+      out.push(chosen);
+      if (sameAll && chosen !== previous[i]) {
+        sameAll = false;
+      }
+    }
+    return sameAll ? previous : out;
   }
 
   private filterGuardedBotItems(hostId: string, botId: string, items: BotItemEntry[]): BotItemEntry[] {
