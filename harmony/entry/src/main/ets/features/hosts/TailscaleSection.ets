@@ -26,8 +26,8 @@ import { TailscalePeerRow } from './TailscalePeerRow';
 const DEMO_PEERS: TailscalePeer[] = [
   {
     id: 'demo-peer-1',
-    hostName: 'Demo MacBook',
-    dnsName: 'demo-macbook.demo-tailnet.ts.net.',
+    hostName: 'Demo Workstation',
+    dnsName: 'demo-workstation.demo-tailnet.ts.net.',
     tailscaleIps: ['100.64.12.14'],
     online: true,
     os: 'macOS'

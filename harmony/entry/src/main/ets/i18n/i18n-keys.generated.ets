@@ -4396,7 +4396,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.demoMode.filterLabel": "Only show matching sessions",
   "settings.harmony.demoMode.filterPlaceholder": "e.g. demo (separate multiple with commas)",
   "settings.harmony.demoMode.filterSection": "Session & Workspace Filter",
-  "settings.harmony.demoMode.maskingBody": "• Paired devices display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+  "settings.harmony.demoMode.maskingBody": "• Paired devices display as Demo Workstation, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
   "settings.harmony.demoMode.maskingHeadline": "Device names & network addresses",
   "settings.harmony.demoMode.sectionTitle": "Privacy Mode",
   "settings.harmony.demoMode.subtitle": "Privacy masking for screenshots & demos",

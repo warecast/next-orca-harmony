@@ -64,11 +64,11 @@ function buildDemoHosts(): PairedHost[] {
   return [
     {
       id: DEMO_HOST_MAC_ID,
-      name: 'Demo MacBook Pro',
+      name: 'Demo Workstation',
       endpoint: 'ws://192.168.1.24:6768',
       vpnEndpoint: 'ws://100.64.12.8:6768',
       publicKeyB64: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
-      fingerprint: 'demo-fp-macbook-pro',
+      fingerprint: 'demo-fp-workstation',
       connectionPreference: 'auto',
       relay: {
         v: 1,
@@ -524,7 +524,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     key: `bot:${DEMO_HOST_MAC_ID}:${DEMO_BOT_RELEASE_ID}`,
     botId: DEMO_BOT_RELEASE_ID,
     hostId: DEMO_HOST_MAC_ID,
-    desktopName: 'Demo MacBook Pro',
+    desktopName: 'Demo Workstation',
     title: 'Release Shepherd',
     detail: zh
       ? '正在监控 Nightly 构建 #218 并汇总变更日志'
