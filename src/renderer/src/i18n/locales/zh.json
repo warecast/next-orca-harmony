@@ -1156,7 +1156,8 @@
         "secret": "{{author}} · 无法撤销：其中包含机密信息",
         "undoAction": "撤销",
         "nothingToUndo": "没有可撤销的内容：这些行之后已被更改",
-        "empty": "还没有更改"
+        "empty": "还没有更改",
+        "cli": "来自 Orca CLI"
       },
       "notifyNeedsPermission": "需要权限",
       "notifyNeedsPermissionDescription": "当 bot 或工作者需要你批准时",

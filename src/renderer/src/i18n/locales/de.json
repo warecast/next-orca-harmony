@@ -1819,7 +1819,8 @@
         "secret": "{{author}} · Kann nicht rückgängig gemacht werden: Die Änderung enthielt vertrauliche Daten",
         "undoAction": "Rückgängig",
         "nothingToUndo": "Nichts mehr rückgängig zu machen: Diese Zeilen wurden inzwischen geändert.",
-        "empty": "Noch keine Änderungen."
+        "empty": "Noch keine Änderungen.",
+        "cli": "Über die Orca-CLI"
       },
       "muteNotifications": "Benachrichtigungen stummschalten",
       "muteNotificationsDescription": "Keine Systembenachrichtigungen mehr senden. Ungelesen-Hinweise werden weiterhin angezeigt.",

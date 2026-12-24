@@ -1352,7 +1352,8 @@
         "secret": "{{author}} · Annulation impossible : une ligne contenait un secret",
         "undoAction": "Annuler",
         "nothingToUndo": "Plus rien à annuler : ces lignes ont changé depuis.",
-        "empty": "Aucune modification pour l’instant."
+        "empty": "Aucune modification pour l’instant.",
+        "cli": "Depuis la CLI d’Orca"
       },
       "tidyUp": {
         "readChats_one": "{{count}} chat lu",

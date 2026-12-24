@@ -930,7 +930,8 @@
         "secret": "{{author}} · 실행 취소할 수 없음: 비밀 정보 포함",
         "undoAction": "실행 취소",
         "nothingToUndo": "실행 취소할 내용이 없습니다. 그 뒤로 해당 줄이 변경되었습니다.",
-        "empty": "아직 변경 사항이 없습니다."
+        "empty": "아직 변경 사항이 없습니다.",
+        "cli": "Orca CLI에서"
       },
       "muteNotifications": "알림 음소거",
       "muteNotificationsDescription": "시스템 알림을 보내지 않습니다. 읽지 않음 표시는 계속 나타납니다.",

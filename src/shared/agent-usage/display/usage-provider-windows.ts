@@ -1,4 +1,5 @@
 import type {
+  ExtraUsageBalance,
   PrepaidAccountBalance,
   ProviderRateLimits,
   RateLimitWindow
@@ -15,6 +16,7 @@ type ProviderUsageWindows = {
   monthly?: RateLimitWindow | null
   buckets?: readonly (RateLimitWindow & { name: string })[]
   prepaidBalance?: PrepaidAccountBalance | null
+  extraUsage?: ExtraUsageBalance | null
 }
 
 export type UsageWindowSection =
@@ -48,7 +50,27 @@ export function getProviderDisplayName(provider: string): string {
     : provider
 }
 
+type SpendWithoutLimit = Extract<ExtraUsageBalance, { unit: 'currency' }> & { spent: number }
+
+/** Spend reported with no limit or balance beside it, which does not prove the account is unlimited. */
+export function isSpendWithoutLimit(
+  extra: ExtraUsageBalance | null | undefined
+): extra is SpendWithoutLimit {
+  return (
+    extra?.unit === 'currency' &&
+    extra.enabled &&
+    extra.spent !== null &&
+    extra.spendLimit === null &&
+    extra.balance === null
+  )
+}
+
+/** Everything shown including spend-only Enterprise seats (#77593). */
 export function hasUsageData(provider: ProviderUsageWindows): boolean {
+  return hasWindowsOrPrepaidBalance(provider) || isSpendWithoutLimit(provider.extraUsage)
+}
+
+export function hasWindowsOrPrepaidBalance(provider: ProviderUsageWindows): boolean {
   return Boolean(
     provider.session ||
     provider.weekly ||
