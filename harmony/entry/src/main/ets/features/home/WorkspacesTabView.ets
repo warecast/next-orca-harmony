@@ -1583,12 +1583,12 @@ export struct WorkspacesTabView {
               ? tDynamic(
                 'home.workspaces.deleteMessageWithBranch',
                 buildI18nParams('name', this.deleteCard.title, 'branch', this.deleteCard.branch),
-                `Delete "${this.deleteCard.title}" (${this.deleteCard.branch})?`
+                `Delete "${this.deleteCard.title}" (${this.deleteCard.branch})? Its chats will also be deleted.`
               )
               : tDynamic(
                 'home.workspaces.deleteMessage',
                 buildI18nParams('name', this.deleteCard.title),
-                `Delete "${this.deleteCard.title}"?`
+                `Delete "${this.deleteCard.title}"? Its chats will also be deleted.`
               ))
         )
           .fontSize($r('app.float.orca_rowtitle_size'))
