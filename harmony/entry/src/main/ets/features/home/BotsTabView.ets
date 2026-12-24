@@ -787,7 +787,7 @@ export struct BotsTabView {
       avatarColor: row.avatarColor ?? '',
       avatarText: row.avatarText ?? ''
     };
-    void this.store.openCatalogRow(threadRow);
+    void this.store.openCatalogRow(threadRow, Boolean(chat.id));
     this.onOpenSession();
   }
 

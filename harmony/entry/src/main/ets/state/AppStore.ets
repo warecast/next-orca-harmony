@@ -2956,8 +2956,8 @@ export class AppStore {
     return await this.sessionStore.openCardPane(workspaceId, pane, onEmpty);
   }
 
-  async openCatalogRow(row: HomeRow): Promise<boolean> {
-    return await this.sessionStore.openCatalogRow(row);
+  async openCatalogRow(row: HomeRow, preserveBotSession: boolean = false): Promise<boolean> {
+    return await this.sessionStore.openCatalogRow(row, preserveBotSession);
   }
 
   async createChat(workspaceId: string, agentIndex: number): Promise<boolean> {
