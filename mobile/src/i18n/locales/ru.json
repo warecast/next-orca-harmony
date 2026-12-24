@@ -2009,13 +2009,14 @@
         "permissionAcceptEditsDescription": "Разрешает правки и команды для работы с файлами; для остального спрашивает",
         "permissionAutoDescription": "Проверяет запросы разрешений за вас",
         "permissionFullAccessCodexDescription": "Не спрашивает разрешение; может менять любые файлы и использовать сеть",
-        "permissionFullAccessDescription": "Не спрашивает перед правками и командами",
+        "permissionFullAccessDescription": "Не спрашивает; в чатах — даже если этого требуют ваши правила ask или хуки",
         "backToBots": "Назад к ботам",
         "loadingBotChats": "Загрузка чатов {{name}}…",
         "noOtherChats": "Других чатов нет",
         "noMatchingChats": "Подходящих чатов нет",
         "permissionAgentSettings": "Настройки {{agent}}",
-        "permissionFromAgentSettings": "{{mode}}, из настроек {{agent}}"
+        "permissionFromAgentSettings": "{{mode}}, из настроек {{agent}}",
+        "permissionFullAccessSharedDescription": "Не спрашивает перед правками и командами"
       },
       "goal": {
         "sentAsGoal": "Отправлено как цель"

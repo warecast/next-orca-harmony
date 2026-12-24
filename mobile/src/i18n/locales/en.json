@@ -1847,10 +1847,11 @@
         "permissionAcceptEditsDescription": "Approves file edits and file commands; asks for the rest",
         "permissionAutoDescription": "Reviews approval requests for you",
         "permissionFullAccessCodexDescription": "Never asks; can edit any file and use the network",
-        "permissionFullAccessDescription": "Never asks before edits or commands",
+        "permissionFullAccessDescription": "Never asks; in chats, not even for your ask rules and hooks",
         "permissionAgentSettings": "{{agent}} settings",
         "permissionFromAgentSettings": "{{mode}}, from {{agent}} settings",
-        "clearDescription": "Clear conversation context"
+        "clearDescription": "Clear conversation context",
+        "permissionFullAccessSharedDescription": "Never asks before edits or commands"
       },
       "goal": {
         "sentAsGoal": "Sent as goal"

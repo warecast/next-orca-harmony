@@ -1995,9 +1995,10 @@
         "permissionAcceptEditsDescription": "Approuve les modifications et commandes de fichiers ; demande pour le reste",
         "permissionAutoDescription": "Examine les demandes d’approbation pour vous",
         "permissionFullAccessCodexDescription": "Ne demande jamais ; peut modifier n’importe quel fichier et utiliser le réseau",
-        "permissionFullAccessDescription": "Ne demande jamais avant les modifications ou les commandes",
+        "permissionFullAccessDescription": "Ne demande jamais ; dans les chats, pas même pour vos règles ask et vos hooks",
         "permissionAgentSettings": "Paramètres de {{agent}}",
-        "permissionFromAgentSettings": "{{mode}}, d’après les paramètres de {{agent}}"
+        "permissionFromAgentSettings": "{{mode}}, d’après les paramètres de {{agent}}",
+        "permissionFullAccessSharedDescription": "Ne demande jamais avant les modifications ou les commandes"
       },
       "goal": {
         "sentAsGoal": "Envoyé comme objectif"
