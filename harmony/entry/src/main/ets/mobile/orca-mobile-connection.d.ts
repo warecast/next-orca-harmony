@@ -211,6 +211,41 @@ export const RELAY_BACKGROUND_GRACE_MS: number
 
 export const RELAY_FOREGROUND_HEDGE_MS: number
 
+export const RELAY_NETWORK_HEDGE_QUIET_MS: number
+
+export type RelayHedge = {
+  inboundBefore: number
+  resumeGeneration: number
+  endsWithSession: boolean
+}
+
+export const RELAY_REQUEST_NOT_FORWARDED: string
+
+export const MOBILE_RELAY_REDEEM_REFUSAL_CAPABILITY: string
+
+export function isRelayRedeemRefusal(
+  data: object | string | number | boolean | null | undefined,
+  target: string,
+  capabilities?: readonly string[]
+): boolean
+
+export function describeRecentDrops(
+  entries: readonly {
+    id: string
+    ts: number
+    level: 'info' | 'success' | 'warn' | 'error'
+    message: string
+    detail?: string
+    code?: string
+    path?: 'lan' | 'tailscale' | 'relay'
+    relayCloseCode?: number
+    relayCredentialRejected?: boolean
+    repeatCount?: number
+    firstTs?: number
+  }[],
+  now: number
+): { lines: string[]; unstableCount: number | null }
+
 export class MobileRelayBackgroundGraceTimer {
   constructor(
     dependencies: {

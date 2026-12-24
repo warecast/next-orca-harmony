@@ -18,6 +18,7 @@ export type ConnectionDiagnosticCode =
   | 'relay-session-failed'
   | 'relay-connected'
   | 'direct-connected'
+  | 'direct-adopted'
   | 'relay-credential-unavailable'
   | 'host-open-failed'
   // OTA web shell lifecycle; diagnostics only, never read as connection failures.
