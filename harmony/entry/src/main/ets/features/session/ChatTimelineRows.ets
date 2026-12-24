@@ -1544,6 +1544,20 @@ export struct ChatTimelineRowView {
     .alignItems(HorizontalAlign.Start)
   }
 
+  private subagentRowAccessibilityText(agent: ChatSubagentEntry): string {
+    const parts: string[] = [t('session.screen.subagentBadge')];
+    if (agent.label) {
+      parts.push(agent.label);
+    }
+    if (agent.state) {
+      parts.push(agent.state);
+    }
+    if (agent.operation) {
+      parts.push(agent.operation);
+    }
+    return parts.join(', ');
+  }
+
   @Builder
   private subagentGroupView(subagents: ChatSubagentEntry[], rowId: string) {
     Column({ space: OrcaSpacing.XSM }) {
@@ -1561,9 +1575,14 @@ export struct ChatTimelineRowView {
                 .fontSize(OrcaIconSize.SM)
                 .fontColor([$r('app.color.orca_green')])
             } else {
-              SymbolGlyph(OrcaIcons.BOT)
-                .fontSize(OrcaIconSize.SM)
-                .fontColor([$r('app.color.orca_blue')])
+              // Show "Subagent" text badge instead of a robot icon (#79818).
+              Text(t('session.screen.subagentBadge'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontColor($r('app.color.orca_blue'))
+                .backgroundColor($r('app.color.orca_accent'))
+                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 1, bottom: 1 })
+                .flexShrink(0)
             }
 
             Text(agent.label)
@@ -1643,6 +1662,7 @@ export struct ChatTimelineRowView {
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+        .accessibilityText(this.subagentRowAccessibilityText(agent))
         .onClick(() => {
           if (agent.lastMessage) {
             this.toggleSubagentExpanded(`${rowId}:sub:${agent.id || idx}`);
