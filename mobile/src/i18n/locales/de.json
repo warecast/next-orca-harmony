@@ -1941,9 +1941,10 @@
         "permissionAcceptEditsDescription": "Genehmigt Dateiänderungen und Dateibefehle; fragt bei allem anderen nach",
         "permissionAutoDescription": "Prüft Genehmigungsanfragen stellvertretend",
         "permissionFullAccessCodexDescription": "Fragt nie nach; kann jede Datei bearbeiten und das Netzwerk nutzen",
-        "permissionFullAccessDescription": "Fragt nie vor Änderungen oder Befehlen",
+        "permissionFullAccessDescription": "Fragt nie nach; in Chats auch nicht bei deinen Ask-Regeln und Hooks",
         "permissionAgentSettings": "{{agent}}-Einstellungen",
-        "permissionFromAgentSettings": "{{mode}}, aus den {{agent}}-Einstellungen"
+        "permissionFromAgentSettings": "{{mode}}, aus den {{agent}}-Einstellungen",
+        "permissionFullAccessSharedDescription": "Fragt nie vor Änderungen oder Befehlen"
       },
       "goal": {
         "sentAsGoal": "Als Ziel gesendet"

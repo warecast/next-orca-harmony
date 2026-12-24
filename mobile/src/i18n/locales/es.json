@@ -1995,9 +1995,10 @@
         "permissionAcceptEditsDescription": "Aprueba ediciones y comandos de archivos; pregunta por lo demás",
         "permissionAutoDescription": "Revisa las solicitudes de aprobación por ti",
         "permissionFullAccessCodexDescription": "Nunca pregunta; puede editar cualquier archivo y usar la red",
-        "permissionFullAccessDescription": "Nunca pregunta antes de ediciones o comandos",
+        "permissionFullAccessDescription": "Nunca pregunta; en los chats, ni siquiera por tus reglas ask y hooks",
         "permissionAgentSettings": "Configuración de {{agent}}",
-        "permissionFromAgentSettings": "{{mode}}, según la configuración de {{agent}}"
+        "permissionFromAgentSettings": "{{mode}}, según la configuración de {{agent}}",
+        "permissionFullAccessSharedDescription": "Nunca pregunta antes de ediciones o comandos"
       },
       "goal": {
         "sentAsGoal": "Enviado como objetivo"
