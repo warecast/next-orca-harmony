@@ -1101,7 +1101,8 @@
         "secret": "{{author}} · 元に戻せません: シークレットが含まれていました",
         "undoAction": "元に戻す",
         "nothingToUndo": "元に戻せるものはありません: それらの行はその後変更されています。",
-        "empty": "まだ変更はありません。"
+        "empty": "まだ変更はありません。",
+        "cli": "Orca CLI から"
       },
       "muteNotifications": "通知をミュート",
       "muteNotificationsDescription": "システム通知を送信しなくなります。未読の表示は引き続き表示されます。",
