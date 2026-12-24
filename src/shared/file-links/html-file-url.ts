@@ -1,13 +1,13 @@
 import { fileUriToFilesystemPath } from './file-uri-path'
 
-/** File authorities name this machine, never an Orca SSH target. */
+/** File authorities name this machine (`localhost` or none), never an Orca SSH target. */
 export function htmlFilePathFromUrl(input: string): string | null {
   if (!/^file:\/\//i.test(input) || /[?#\p{Cc}]|%2f|%5c/iu.test(input)) {
     return null
   }
   try {
     const url = new URL(input)
-    if (url.hostname || url.pathname.startsWith('//')) {
+    if ((url.hostname && url.hostname !== 'localhost') || url.pathname.startsWith('//')) {
       return null
     }
     const filePath = fileUriToFilesystemPath(url)
