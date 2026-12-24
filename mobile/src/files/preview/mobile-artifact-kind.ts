@@ -1,7 +1,7 @@
 export type MobileArtifactKind = 'image' | 'vector' | 'html' | 'other'
 
 // SVG is read as text so the same reply feeds both the drawing and its source view.
-const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico'])
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'jfif', 'gif', 'webp', 'bmp', 'ico'])
 
 const HTML_EXTENSIONS = new Set(['html', 'htm'])
 

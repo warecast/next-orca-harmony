@@ -93,6 +93,7 @@ const BINARY_EXTENSIONS = new Set([
   '.heic',
   '.ico',
   '.jpeg',
+  '.jfif',
   '.jpg',
   '.mov',
   '.mp3',
