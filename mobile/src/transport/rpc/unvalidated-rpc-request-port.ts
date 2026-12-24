@@ -9,6 +9,8 @@ export type SendRequestOptions = {
   signal?: AbortSignal
   /** Local assertion, after the connect wait and immediately before frame admission. */
   beforeSend?: () => void
+  /** Direct and Relay only. The local transport refused the frame after beforeSend. */
+  onFrameRefused?: () => void
   timeoutMs?: number
   /** Include the connect wait in the caller's timeout budget. */
   budgetSpansConnect?: boolean

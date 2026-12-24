@@ -10,10 +10,23 @@ export { RelayLeaseRotationTimer } from '../../mobile/src/transport/relay/mobile
 import {
   MobileRelayBackgroundGraceTimer as BaseMobileRelayBackgroundGraceTimer,
   RELAY_BACKGROUND_GRACE_MS,
-  RELAY_FOREGROUND_HEDGE_MS
+  RELAY_FOREGROUND_HEDGE_MS,
+  RELAY_NETWORK_HEDGE_QUIET_MS,
+  type RelayHedge
 } from '../../mobile/src/transport/relay/mobile-relay-background-grace'
 
-export { RELAY_BACKGROUND_GRACE_MS, RELAY_FOREGROUND_HEDGE_MS }
+export {
+  RELAY_BACKGROUND_GRACE_MS,
+  RELAY_FOREGROUND_HEDGE_MS,
+  RELAY_NETWORK_HEDGE_QUIET_MS,
+  type RelayHedge
+}
+export {
+  RELAY_REQUEST_NOT_FORWARDED,
+  MOBILE_RELAY_REDEEM_REFUSAL_CAPABILITY,
+  isRelayRedeemRefusal
+} from '../../src/shared/remote-runtime/relay/mobile-desktop-relay-contract'
+export { describeRecentDrops } from '../../mobile/src/diagnostics/connection-recent-drops'
 
 export class MobileRelayBackgroundGraceTimer extends BaseMobileRelayBackgroundGraceTimer {
   /** @deprecated Use consumeExpired() */

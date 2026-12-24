@@ -57,6 +57,8 @@ export type WsOutboundBackpressureQueue<TFrame> = {
 
 export type WsOutboundEnqueueResult = {
   accepted: boolean
+  /** A synchronous send can throw after dispatch. */
+  attempted?: true
   queued: boolean
   cancel: () => boolean
 }
@@ -256,6 +258,7 @@ export function createWsOutboundBackpressureQueue<TFrame>(
     if (isIdle(bytes)) {
       return {
         accepted: sendFrame(frame),
+        attempted: true,
         queued: false,
         cancel: () => false
       }

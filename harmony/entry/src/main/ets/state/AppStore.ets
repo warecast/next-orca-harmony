@@ -1739,6 +1739,7 @@ export class AppStore {
       if (!fg) {
         this.stopLiveSyncTimer();
         this.catalogStore.flushCatalogCache();
+        this.drafts?.flushNow();
         void this.feedStore.syncFormWidgetStatus(true);
       } else {
         void this.settingsState.refreshLiveViewSupport().then(() => {

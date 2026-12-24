@@ -53,9 +53,14 @@ export class RpcClientPortAdapter implements AdapterRpcClient {
   }
 
   async sendRequest(method: string, params?: object, options?: object): Promise<object> {
+    let onFrameRefused: (() => void) | null = null;
     if (options && typeof options === 'object') {
       const optRec = options as Record<string, Object>;
+      if (typeof optRec['onFrameRefused'] === 'function') {
+        onFrameRefused = optRec['onFrameRefused'] as () => void;
+      }
       if (optRec['failWhenDisconnected'] === true && !this.transport.isAuthenticated()) {
+        onFrameRefused?.();
         throw markRpcDeliveryUnknown(new RpcRefusal(t('transport.rpc.hostDisconnected'), 'disconnected', true));
       }
       const beforeSend = optRec['beforeSend'];
@@ -88,8 +93,12 @@ export class RpcClientPortAdapter implements AdapterRpcClient {
       };
       return failOut;
     } catch (error) {
-      if (error instanceof RpcRefusal && error.deliveryUnknown) {
-        markRpcDeliveryUnknown(error);
+      if (error instanceof RpcRefusal) {
+        if (error.deliveryUnknown) {
+          markRpcDeliveryUnknown(error);
+        } else if (error.code === 'disconnected' || error.code === 'send_failed') {
+          onFrameRefused?.();
+        }
       }
       throw error as Error;
     }

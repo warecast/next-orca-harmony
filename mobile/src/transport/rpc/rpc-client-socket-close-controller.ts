@@ -90,12 +90,12 @@ export class RpcClientSocketCloseController {
       attempt: this.options.reconnect.getAttempt()
     })
     const scheduleReconnect = options?.scheduleReconnect !== false
+    this.options.requests.rejectAll('Connection interrupted', { deliveryUnknown: true })
     this.options.emitWarning(
       'WebSocket closed',
       `${closeCode == null ? 'Close code unavailable' : `Close code ${closeCode}`}; ${scheduleReconnect ? 'reconnect scheduled' : 're-dialing immediately'}`,
       { code: 'socket-closed' }
     )
-    this.options.requests.rejectAll('Connection interrupted', { deliveryUnknown: true })
     this.options.connectionState.publish('reconnecting')
     if (scheduleReconnect) {
       this.options.reconnect.schedule()
