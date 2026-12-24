@@ -206,7 +206,7 @@
         "filterDesc": "在演示模式开启且设置了关键词时，仅展示名称、分支或标题匹配的工作区、Agent 会话、动态与 Bot，严格隐藏其余私人会话。",
         "effectsSection": "脱敏范围",
         "maskingHeadline": "设备名称与网络地址",
-        "maskingBody": "• 已配对设备将显示为 Demo MacBook、Dev Host #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
+        "maskingBody": "• 已配对设备将显示为 演示工作站、Dev Host #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
         "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。"
       },
       "about": {
