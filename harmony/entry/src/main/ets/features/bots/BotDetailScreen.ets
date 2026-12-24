@@ -283,7 +283,7 @@ export struct BotDetailScreen {
     }
   }
 
-  private async openResolvedBotSession(row: HomeRow): Promise<void> {
+  private async openResolvedBotSession(row: HomeRow, preserveExplicitSession: boolean = false): Promise<void> {
     const hId = row.hostId || this.effectiveHostId();
     const bId = row.botId || this.effectiveBotId();
     if (hId) {
@@ -341,12 +341,12 @@ export struct BotDetailScreen {
       return;
     }
     if (sessionId) {
-      void this.store.openCatalogRow(targetRow);
+      void this.store.openCatalogRow(targetRow, preserveExplicitSession && Boolean(sessionId));
       this.onOpenSession();
       return;
     }
 
-    const opened = await this.store.openCatalogRow(targetRow);
+    const opened = await this.store.openCatalogRow(targetRow, preserveExplicitSession && Boolean(sessionId));
     if (opened) {
       this.onOpenSession();
       return;
@@ -432,7 +432,7 @@ export struct BotDetailScreen {
       avatarColor: (this.store.botDetailSettings?.avatarColor || base?.avatarColor) ?? ''
     };
     systemKits.haptics.impact('selection');
-    await this.openResolvedBotSession(threadRow);
+    await this.openResolvedBotSession(threadRow, Boolean(chat.id));
   }
 
   private async openItemChat(chatId: string): Promise<void> {

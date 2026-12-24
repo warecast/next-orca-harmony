@@ -248,6 +248,7 @@ export class SessionStore {
   private drafts: DraftStore | null = null;
   private transcriptCache: SessionTranscriptCache | null = null;
   private lastOpenedCatalogRow: HomeRow | null = null;
+  private lastOpenedCatalogRowPreserveBotSession: boolean = false;
   private lastOpenedCardPane: OpenedCardPaneTarget | null = null;
   private kits: SystemKitsFacade | null = null;
   private readonly settingsState: SettingsState;
@@ -432,7 +433,10 @@ export class SessionStore {
       // Fall through to open attempt, which will keep or update read-only state.
     }
     if (this.lastOpenedCatalogRow) {
-      return await this.openCatalogRow(this.lastOpenedCatalogRow);
+      return await this.openCatalogRow(
+        this.lastOpenedCatalogRow,
+        this.lastOpenedCatalogRowPreserveBotSession
+      );
     }
     if (this.lastOpenedCardPane) {
       return await this.openCardPane(this.lastOpenedCardPane.workspaceId, this.lastOpenedCardPane.pane);
@@ -636,13 +640,14 @@ export class SessionStore {
     }
   }
 
-  async openCatalogRow(row: HomeRow): Promise<boolean> {
+  async openCatalogRow(row: HomeRow, preserveBotSession: boolean = false): Promise<boolean> {
     const hostId = row.hostId || this.catalogStore.catalogHost || this.catalogStore.currentHost?.id || '';
     const host = this.catalogStore.hosts.find((item: PairedHost) => item.id === hostId);
     if (!host) {
       return false;
     }
     this.lastOpenedCatalogRow = row;
+    this.lastOpenedCatalogRowPreserveBotSession = preserveBotSession;
     this.lastOpenedCardPane = null;
     let resolvedBotSession = row.botSession || this.extractSessionIdFromPane(row.pane);
     if (isBotGroupMemberSession(resolvedBotSession)) {
@@ -721,7 +726,10 @@ export class SessionStore {
       return await this.openCardPane(row.workspace, row.pane);
     }
 
-    if (isDirectChatTarget && hostAlreadyReady && !row.botId) {
+    if (isDirectChatTarget && hostAlreadyReady && (!row.botId || preserveBotSession)) {
+      if (row.botId) {
+        this.bindBotRow(host.id, row);
+      }
       this.sessionOpening = false;
       this.sessions = [optimisticTab];
       this.prepareSession(optimisticTab);
@@ -750,27 +758,29 @@ export class SessionStore {
         this.catalogStore.resolveExecutionHostForWorkspace(host.id, row.workspace || '');
       if (row.botId && this.service && this.catalogStore.currentHost?.id === host.id) {
         this.bindBotRow(host.id, row);
-        const client = this.sessionClient(host.id, effectiveExecutionHost);
-        const opened = await openBotHomeChat(client, row.botId);
-        if (token !== this.sessionOpenToken) {
-          return false;
-        }
-        if (opened.sessionId) {
-          resolvedBotSession = opened.sessionId;
-        }
-        if (!resolvedBotSession) {
-          const chats = await loadBotChats(client, row.botId);
+        if (!preserveBotSession || !resolvedBotSession) {
+          const client = this.sessionClient(host.id, effectiveExecutionHost);
+          const opened = await openBotHomeChat(client, row.botId);
           if (token !== this.sessionOpenToken) {
             return false;
           }
-          const openChats = filterOpenBotChats(chats);
-          const homeChat = openChats.find((c: BotChatEntry) => c.home) ?? openChats[0] ?? chats[0];
-          if (homeChat && homeChat.id) {
-            resolvedBotSession = homeChat.id;
-          } else {
-            resolvedBotSession = await startBotHomeChat(client, row.botId);
+          if (opened.sessionId) {
+            resolvedBotSession = opened.sessionId;
+          }
+          if (!resolvedBotSession) {
+            const chats = await loadBotChats(client, row.botId);
             if (token !== this.sessionOpenToken) {
               return false;
+            }
+            const openChats = filterOpenBotChats(chats);
+            const homeChat = openChats.find((c: BotChatEntry) => c.home) ?? openChats[0] ?? chats[0];
+            if (homeChat && homeChat.id) {
+              resolvedBotSession = homeChat.id;
+            } else {
+              resolvedBotSession = await startBotHomeChat(client, row.botId);
+              if (token !== this.sessionOpenToken) {
+                return false;
+              }
             }
           }
         }
