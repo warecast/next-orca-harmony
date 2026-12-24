@@ -243,7 +243,7 @@ export class DraftStore {
     }, delayMs);
   }
 
-  private flushNow(): void {
+  flushNow(): void {
     if (this.flushTimer >= 0) {
       clearTimeout(this.flushTimer);
       this.flushTimer = -1;

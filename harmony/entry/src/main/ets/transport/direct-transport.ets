@@ -93,6 +93,7 @@ interface OutboundSendItem {
   generation: number;
   seal: boolean;
   payload: string;
+  onAttempted?: () => void;
   resolve: () => void;
   reject: (error: Error) => void;
 }
@@ -363,7 +364,7 @@ export class DirectTransport implements PhysicalTransport {
     });
   }
 
-  protected enqueueSend(payload: string, seal: boolean): Promise<void> {
+  protected enqueueSend(payload: string, seal: boolean, onAttempted?: () => void): Promise<void> {
     if (!this.socket || this.closed || (seal && !this.codec)) {
       return Promise.reject(new Error(t('transport.connection.unavailable')));
     }
@@ -373,6 +374,7 @@ export class DirectTransport implements PhysicalTransport {
         generation: gen,
         seal,
         payload,
+        onAttempted,
         resolve,
         reject
       });
@@ -406,6 +408,8 @@ export class DirectTransport implements PhysicalTransport {
         }
         const sock = this.socket;
         try {
+          // Once socket.send begins, even a synchronous throw is ambiguous (#79338).
+          item.onAttempted?.();
           const sent = await sock.send(wireText);
           if (!sent) {
             throw new Error(t('transport.connection.writeFailed'));
@@ -428,8 +432,8 @@ export class DirectTransport implements PhysicalTransport {
     return this.enqueueSend(text, false);
   }
 
-  protected sendSealedText(plaintext: string): Promise<void> {
-    return this.enqueueSend(plaintext, true);
+  protected sendSealedText(plaintext: string, onAttempted?: () => void): Promise<void> {
+    return this.enqueueSend(plaintext, true, onAttempted);
   }
 
   async connect(offer: PairingOffer, timeoutMs: number = 12000): Promise<void> {
@@ -748,7 +752,12 @@ export class DirectTransport implements PhysicalTransport {
       if (!isProbe) {
         this.watchdog.noteRpcStarted(id, sentAt);
       }
-      this.sendSealedText(JSON.stringify(request)).then(() => {
+      this.sendSealedText(JSON.stringify(request), () => {
+        const entry = this.pending.get(id);
+        if (entry) {
+          entry.sentToWire = true;
+        }
+      }).then(() => {
         const entry = this.pending.get(id);
         if (entry) {
           entry.sentToWire = true;
@@ -763,7 +772,8 @@ export class DirectTransport implements PhysicalTransport {
         if (!isProbe) {
           this.watchdog.noteRpcFinished(id);
         }
-        reject(new RpcRefusal(error.message, 'send_failed', false));
+        // Preserve deliveryUnknown when send was already attempted; only definite pre-send refusals stay false.
+        reject(new RpcRefusal(error.message, 'send_failed', entry.sentToWire));
       });
     });
   }

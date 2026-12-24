@@ -73,7 +73,7 @@ export class DirectRpcClient implements RpcClient {
     this.streams = new RpcClientStreamRegistry({
       nextId: () => this.nextId(),
       getState: () => this.connectionState.get(),
-      sendFrame: (frame) => this.sendFrame(frame)
+      sendFrame: (frame) => this.sendFrame(frame, true)
     })
     this.requests = new RpcClientRequestTracker({
       nextId: () => this.nextId(),
@@ -85,7 +85,10 @@ export class DirectRpcClient implements RpcClient {
       transport: 'direct',
       isLinkBusy: (framesArrived) => framesArrived,
       voluntaryProbeMinIntervalMs: DIRECT_FOREGROUND_PROBE_MIN_INTERVAL_MS,
-      sendProbe: (identity, id) => identity === this.livenessSession && this.sendLivenessProbe(id),
+      sendProbe: (identity, id) =>
+        identity === this.livenessSession &&
+        this.getState() === 'connected' &&
+        this.sendFrame(livenessProbeFrame(id)),
       terminate: (identity) => {
         if (identity === this.livenessSession && this.socketSession === this.livenessSession) {
           this.socketClose.forceClose(this.livenessSession)
@@ -310,13 +313,11 @@ export class DirectRpcClient implements RpcClient {
   }
 
   // The one place a direct request gains its credential and its caller's envelope.
-  private sendFrame(frame: RpcRequestFrame): boolean {
-    const wireToken = this.socketSession?.isDeviceKeyAuthenticated() ? undefined : this.deviceToken
-    return this.socketSession?.sendEncrypted(buildDirectRpcWireRequest(frame, wireToken)) ?? false
-  }
-
-  private sendLivenessProbe(id: string): boolean {
-    return this.getState() === 'connected' && this.sendFrame(livenessProbeFrame(id))
+  private sendFrame(frame: RpcRequestFrame, same = false): boolean {
+    const s = this.socketSession
+    const tok = s?.isDeviceKeyAuthenticated() ? undefined : this.deviceToken
+    const ok = s?.sendEncrypted(buildDirectRpcWireRequest(frame, tok)) ?? false
+    return ok && (!same || this.socketSession === s)
   }
 
   private waitForConnected(timeoutMs?: number): Promise<void> {

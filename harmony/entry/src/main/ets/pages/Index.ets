@@ -12,6 +12,12 @@ import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointTyp
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
+import {
+  createEmptyLaunchPlace,
+  LaunchPlaceRecord,
+  loadLaunchPlace,
+  saveLaunchPlace
+} from '../persistence/launch-place-store';
 import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
 import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
@@ -88,6 +94,8 @@ struct Index {
 
   private storeInitialized: boolean = false;
   private syncingSplitDetailRoot: boolean = false;
+  private restoringLaunchPlace: boolean = false;
+  private abilityContext: common.UIAbilityContext | null = null;
 
   @Computed
   private get breakpoint(): BreakpointType {
@@ -191,6 +199,7 @@ struct Index {
 
   aboutToAppear(): void {
     const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    this.abilityContext = context;
     try {
       this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
     } catch {
@@ -209,6 +218,9 @@ struct Index {
       }
       if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showOnboarding && this.navDepth === 0) {
         this.ensureSplitDetailRoot();
+      }
+      if (this.storeInitialized && !this.syncingSplitDetailRoot && !this.restoringLaunchPlace) {
+        this.persistCurrentLaunchPlace();
       }
     });
 
@@ -289,6 +301,7 @@ struct Index {
       this.storeInitialized = true;
       this.lastActiveTab = this.store.activeTab;
       this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0;
+      this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
     }).catch((err: Error) => {
@@ -305,8 +318,13 @@ struct Index {
 
   @Monitor('isAppForeground')
   private onForegroundChanged(): void {
-    if (this.isAppForeground && this.storeInitialized) {
+    if (!this.storeInitialized) {
+      return;
+    }
+    if (this.isAppForeground) {
       this.consumePendingTab();
+    } else {
+      this.persistCurrentLaunchPlace();
     }
   }
 
@@ -343,6 +361,9 @@ struct Index {
         } catch {
           // Ignore if UI context is not attached yet
         }
+      }
+      if (this.storeInitialized && !this.restoringLaunchPlace) {
+        this.persistCurrentLaunchPlace();
       }
     }
   }
@@ -394,6 +415,82 @@ struct Index {
       } catch {
         // Ignore if UI context is not attached yet
       }
+    }
+  }
+
+  private persistCurrentLaunchPlace(): void {
+    if (!this.abilityContext || this.showOnboarding) {
+      return;
+    }
+    const record: LaunchPlaceRecord = createEmptyLaunchPlace(this.store.activeTab);
+    const names = this.nav.pathStack.getAllPathName();
+    if (names.length > 0) {
+      const top = names[names.length - 1];
+      const param = this.nav.pathStack.getParamByIndex(names.length - 1) as Object | undefined;
+      if (top === ROUTE_HOST && param instanceof HostRouteParam && param.hostId) {
+        record.routeKind = 'host';
+        record.hostId = param.hostId;
+      } else if (top === ROUTE_SESSION && param instanceof SessionRouteParam && param.hostId) {
+        record.routeKind = 'session';
+        record.hostId = param.hostId;
+        record.worktreeId = param.worktreeId;
+        record.sessionKey = param.sessionKey;
+      } else if (top === ROUTE_TASKS && param instanceof TasksRouteParam) {
+        record.routeKind = 'tasks';
+        record.hostId = param.hostId;
+      } else if (top === ROUTE_BOT_DETAIL && param instanceof BotDetailRouteParam && param.hostId && param.botId) {
+        record.routeKind = 'bot-detail';
+        record.hostId = param.hostId;
+        record.botId = param.botId;
+      } else if (top === ROUTE_BOT_GROUP && param instanceof BotGroupRouteParam && param.hostId && param.groupId) {
+        record.routeKind = 'bot-group';
+        record.hostId = param.hostId;
+        record.groupId = param.groupId;
+        record.executionHostId = param.executionHostId;
+        record.threadId = param.threadId;
+      } else if (top !== ROUTE_DETAIL_HOME) {
+        // Ignore transient/modal routes (settings, pair, confirm, files, browser, etc.).
+        return;
+      }
+    }
+    saveLaunchPlace(record, this.abilityContext);
+  }
+
+  private restoreLaunchPlaceIfNeeded(): void {
+    if (!this.abilityContext || this.showOnboarding || this.store.hosts.length === 0 || this.nav.depth() > 0) {
+      return;
+    }
+    if ((getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB) || '').trim().length > 0) {
+      return;
+    }
+    const saved = loadLaunchPlace(this.abilityContext);
+    if (!saved) {
+      return;
+    }
+    this.restoringLaunchPlace = true;
+    try {
+      if (saved.activeTab >= 0 && saved.activeTab <= 2 && saved.activeTab !== this.store.activeTab) {
+        this.store.setActiveTab(saved.activeTab);
+        this.lastActiveTab = this.store.activeTab;
+      }
+      if (!saved.routeKind) {
+        return;
+      }
+      const hasHost = (hostId: string): boolean =>
+        this.store.hosts.some((h: PairedHost) => h.id === hostId);
+      if (saved.routeKind === 'host' && saved.hostId && hasHost(saved.hostId)) {
+        this.nav.openHost(saved.hostId);
+      } else if (saved.routeKind === 'session' && saved.hostId && hasHost(saved.hostId)) {
+        this.nav.openSession(saved.hostId, saved.worktreeId, saved.sessionKey);
+      } else if (saved.routeKind === 'tasks' && (!saved.hostId || hasHost(saved.hostId))) {
+        this.nav.openTasks(saved.hostId);
+      } else if (saved.routeKind === 'bot-detail' && saved.hostId && saved.botId && hasHost(saved.hostId)) {
+        this.nav.openBotDetail(saved.hostId, saved.botId);
+      } else if (saved.routeKind === 'bot-group' && saved.hostId && saved.groupId && hasHost(saved.hostId)) {
+        this.nav.openBotGroup(saved.hostId, saved.groupId, saved.executionHostId, saved.threadId);
+      }
+    } finally {
+      this.restoringLaunchPlace = false;
     }
   }
 
