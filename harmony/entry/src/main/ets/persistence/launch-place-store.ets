@@ -3,6 +3,7 @@ import { common } from '@kit.AbilityKit';
 
 const STORE_NAME = 'orca-harmony-settings';
 const LAUNCH_PLACE_KEY = 'launch_place_v1';
+const MAX_HOME_TAB_INDEX = 4;
 const RESTORABLE_ROUTE_KINDS: ReadonlyArray<string> = [
   'host',
   'session',
@@ -35,7 +36,7 @@ function isRestorableRouteKind(kind: string): boolean {
 
 export function createEmptyLaunchPlace(activeTab: number = 0): LaunchPlaceRecord {
   return {
-    activeTab: activeTab >= 0 && activeTab <= 2 ? activeTab : 0,
+    activeTab: activeTab >= 0 && activeTab <= MAX_HOME_TAB_INDEX ? activeTab : 0,
     routeKind: '',
     hostId: '',
     worktreeId: '',
@@ -64,7 +65,8 @@ export function loadLaunchPlace(context?: common.Context): LaunchPlaceRecord | n
     }
     const rec = parsed as Record<string, Object>;
     const rawTab = rec['activeTab'];
-    const activeTab = typeof rawTab === 'number' && rawTab >= 0 && rawTab <= 2 ? Math.floor(rawTab) : 0;
+    const activeTab =
+      typeof rawTab === 'number' && rawTab >= 0 && rawTab <= MAX_HOME_TAB_INDEX ? Math.floor(rawTab) : 0;
     const rawKind = readString(rec, 'routeKind');
     const routeKind = isRestorableRouteKind(rawKind) ? rawKind : '';
     const rawSavedAt = rec['savedAt'];
@@ -92,7 +94,8 @@ export function saveLaunchPlace(record: LaunchPlaceRecord, context?: common.Cont
   try {
     const safeKind = isRestorableRouteKind(record.routeKind) ? record.routeKind : '';
     const payload: LaunchPlaceRecord = {
-      activeTab: record.activeTab >= 0 && record.activeTab <= 2 ? Math.floor(record.activeTab) : 0,
+      activeTab:
+        record.activeTab >= 0 && record.activeTab <= MAX_HOME_TAB_INDEX ? Math.floor(record.activeTab) : 0,
       routeKind: safeKind,
       hostId: safeKind ? record.hostId : '',
       worktreeId: safeKind === 'session' ? record.worktreeId : '',

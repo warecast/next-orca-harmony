@@ -418,6 +418,11 @@ struct Index {
     }
   }
 
+  private isAtRestorableRoot(): boolean {
+    const depth = this.nav.depth();
+    return depth === 0 || (depth === 1 && this.nav.currentRoute() === ROUTE_DETAIL_HOME);
+  }
+
   private persistCurrentLaunchPlace(): void {
     if (!this.abilityContext || this.showOnboarding) {
       return;
@@ -434,7 +439,7 @@ struct Index {
         record.routeKind = 'session';
         record.hostId = param.hostId;
         record.worktreeId = param.worktreeId;
-        record.sessionKey = param.sessionKey;
+        record.sessionKey = this.store.currentSession?.paneKey || param.sessionKey;
       } else if (top === ROUTE_TASKS && param instanceof TasksRouteParam) {
         record.routeKind = 'tasks';
         record.hostId = param.hostId;
@@ -456,6 +461,75 @@ struct Index {
     saveLaunchPlace(record, this.abilityContext);
   }
 
+  private async restoreSessionLaunchPlace(
+    host: PairedHost,
+    worktreeId: string,
+    sessionKey: string
+  ): Promise<void> {
+    try {
+      await this.store.openHost(host);
+      if (
+        this.showOnboarding ||
+        !this.isAtRestorableRoot() ||
+        (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB) || '').trim().length > 0
+      ) {
+        return;
+      }
+      const opened = await this.store.openCardPane(worktreeId, sessionKey);
+      if (!opened || this.showOnboarding || !this.isAtRestorableRoot()) {
+        return;
+      }
+      this.restoringLaunchPlace = true;
+      try {
+        this.nav.openSession(host.id, worktreeId, this.store.currentSession?.id || sessionKey);
+      } finally {
+        this.restoringLaunchPlace = false;
+      }
+    } catch {
+      // Leave user cleanly on home/detail-home if host or session cannot be hydrated.
+    }
+  }
+
+  private async restoreBotDetailLaunchPlace(host: PairedHost, botId: string): Promise<void> {
+    try {
+      await this.store.openHost(host);
+      await this.store.openBotDetail(host.id, botId);
+      if (this.showOnboarding || !this.isAtRestorableRoot()) {
+        return;
+      }
+      this.restoringLaunchPlace = true;
+      try {
+        this.nav.openBotDetail(host.id, botId);
+      } finally {
+        this.restoringLaunchPlace = false;
+      }
+    } catch {
+      // Leave user cleanly on home/detail-home if host or bot cannot be hydrated.
+    }
+  }
+
+  private async restoreBotGroupLaunchPlace(
+    host: PairedHost,
+    groupId: string,
+    executionHostId: string,
+    threadId: string
+  ): Promise<void> {
+    try {
+      await this.store.openHost(host);
+      if (this.showOnboarding || !this.isAtRestorableRoot()) {
+        return;
+      }
+      this.restoringLaunchPlace = true;
+      try {
+        this.nav.openBotGroup(host.id, groupId, executionHostId, threadId);
+      } finally {
+        this.restoringLaunchPlace = false;
+      }
+    } catch {
+      // Leave user cleanly on home/detail-home if host cannot be hydrated.
+    }
+  }
+
   private restoreLaunchPlaceIfNeeded(): void {
     if (!this.abilityContext || this.showOnboarding || this.store.hosts.length === 0 || this.nav.depth() > 0) {
       return;
@@ -469,25 +543,28 @@ struct Index {
     }
     this.restoringLaunchPlace = true;
     try {
-      if (saved.activeTab >= 0 && saved.activeTab <= 2 && saved.activeTab !== this.store.activeTab) {
+      if (saved.activeTab >= 0 && saved.activeTab <= 4 && saved.activeTab !== this.store.activeTab) {
         this.store.setActiveTab(saved.activeTab);
         this.lastActiveTab = this.store.activeTab;
       }
       if (!saved.routeKind) {
         return;
       }
-      const hasHost = (hostId: string): boolean =>
-        this.store.hosts.some((h: PairedHost) => h.id === hostId);
-      if (saved.routeKind === 'host' && saved.hostId && hasHost(saved.hostId)) {
-        this.nav.openHost(saved.hostId);
-      } else if (saved.routeKind === 'session' && saved.hostId && hasHost(saved.hostId)) {
-        this.nav.openSession(saved.hostId, saved.worktreeId, saved.sessionKey);
-      } else if (saved.routeKind === 'tasks' && (!saved.hostId || hasHost(saved.hostId))) {
+      const host = this.store.hosts.find((h: PairedHost) => h.id === saved.hostId);
+      if (saved.routeKind === 'host' && host) {
+        void this.store.openHost(host);
+        this.nav.openHost(host.id);
+      } else if (saved.routeKind === 'session' && host && saved.worktreeId) {
+        void this.restoreSessionLaunchPlace(host, saved.worktreeId, saved.sessionKey);
+      } else if (saved.routeKind === 'tasks' && (!saved.hostId || host)) {
+        if (host) {
+          void this.store.openHost(host);
+        }
         this.nav.openTasks(saved.hostId);
-      } else if (saved.routeKind === 'bot-detail' && saved.hostId && saved.botId && hasHost(saved.hostId)) {
-        this.nav.openBotDetail(saved.hostId, saved.botId);
-      } else if (saved.routeKind === 'bot-group' && saved.hostId && saved.groupId && hasHost(saved.hostId)) {
-        this.nav.openBotGroup(saved.hostId, saved.groupId, saved.executionHostId, saved.threadId);
+      } else if (saved.routeKind === 'bot-detail' && host && saved.botId) {
+        void this.restoreBotDetailLaunchPlace(host, saved.botId);
+      } else if (saved.routeKind === 'bot-group' && host && saved.groupId) {
+        void this.restoreBotGroupLaunchPlace(host, saved.groupId, saved.executionHostId, saved.threadId);
       }
     } finally {
       this.restoringLaunchPlace = false;
