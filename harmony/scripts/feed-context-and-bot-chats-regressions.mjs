@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
 import {
   isFeedContextLong,
   resolveFeedStripContextText
@@ -123,5 +124,24 @@ assert.deepEqual(
 )
 assert.equal(selectedClosed.hiddenCount, 0)
 assert.equal(selectedClosed.hasClosedOnly, true)
+
+// Issue #73: explicit bot side chats must not be overwritten by openBotHomeChat
+const sessionStoreSrc = readFileSync(
+  new URL('../entry/src/main/ets/state/SessionStore.ets', import.meta.url),
+  'utf8'
+)
+assert.match(
+  sessionStoreSrc,
+  /if\s*\(\s*isDirectChatTarget\s*&&\s*hostAlreadyReady\s*&&\s*\(!row\.botId\s*\|\|\s*preserveBotSession\)\s*\)/
+)
+assert.match(
+  sessionStoreSrc,
+  /if\s*\(\s*!preserveBotSession\s*\|\|\s*!resolvedBotSession\s*\)\s*\{[\s\S]{0,300}openBotHomeChat\(/
+)
+const botsTabSrc = readFileSync(
+  new URL('../entry/src/main/ets/features/home/BotsTabView.ets', import.meta.url),
+  'utf8'
+)
+assert.match(botsTabSrc, /openCatalogRow\(threadRow,\s*Boolean\(chat\.id\)\)/)
 
 console.log('Feed context and inline bot chats regressions passed')
