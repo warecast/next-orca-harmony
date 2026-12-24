@@ -2273,7 +2273,7 @@
         "filterLabel": "Only show matching sessions",
         "filterPlaceholder": "e.g. demo (separate multiple with commas)",
         "filterSection": "Session & Workspace Filter",
-        "maskingBody": "• Paired devices display as Demo MacBook, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "maskingBody": "• Paired devices display as Demo Workstation, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
         "maskingHeadline": "Device names & network addresses",
         "sectionTitle": "Privacy Mode",
         "subtitle": "Privacy masking for screenshots & demos",

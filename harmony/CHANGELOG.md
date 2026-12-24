@@ -5,6 +5,18 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.38] - 2026-12-24
+
+### 中文更新说明
+
+- 移除首次启动时的应用内重复隐私弹窗，统一使用华为应用市场托管隐私声明弹窗（隐私政策与用户协议仍可在“设置 → 关于”中随时查看，诊断日志保持默认关闭）。
+- 将演示模式与展示数据中的示例设备名统一替换为 `Demo Workstation`（中文说明为“演示工作站”），移除非华为设备字样。
+
+### English Release Notes
+
+- Removed the duplicate first-launch in-app privacy consent modal in favor of Huawei AppGallery's hosted privacy consent dialog (policies remain readable under Settings → About, and diagnostic logging stays off by default).
+- Renamed demo showcase and masking device labels to `Demo Workstation` (`演示工作站` in Chinese copy) to remove non-Huawei device branding.
+
 ## [0.1.37] - 2026-12-23
 
 ### 中文更新说明

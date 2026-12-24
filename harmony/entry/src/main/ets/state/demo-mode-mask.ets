@@ -48,7 +48,7 @@ export function maskDemoHostName(
   }
   const idx = findHostIndex(hostId, hosts);
   if (idx <= 0) {
-    return 'Demo MacBook';
+    return 'Demo Workstation';
   }
   return `Dev Host #${idx + 1}`;
 }

@@ -93,7 +93,7 @@ export class SettingsState {
   @Trace liveViewEnabled: boolean = true;
   @Trace liveViewSupported: boolean = false;
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
-  @Trace privacyPolicyAccepted: boolean = false;
+  @Trace privacyPolicyAccepted: boolean = true;
   @Trace diagnosticLogsEnabled: boolean = false;
   @Trace onboardingCompleted: boolean = false;
   @Trace demoModeEnabled: boolean = false;
@@ -160,7 +160,7 @@ export class SettingsState {
       this.smartRail = saved.smartRail;
       this.hiddenKeys = saved.hiddenTerminalKeys.slice();
       this.liveViewEnabled = saved.liveViewEnabled;
-      this.privacyPolicyAccepted = saved.privacyPolicyAccepted === true;
+      this.privacyPolicyAccepted = true;
       this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled === true;
       this.keepScreenOn = saved.keepScreenOn;
       this.hapticsEnabled = saved.hapticsEnabled;

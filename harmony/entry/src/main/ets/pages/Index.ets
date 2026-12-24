@@ -15,7 +15,6 @@ import { PairedHost } from '../persistence/host-store';
 import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
 import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../ui/OrcaSheet';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -57,9 +56,6 @@ import { DiagnosticsSettings } from '../features/settings/DiagnosticsSettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
-import { LegalDocumentKind } from '../features/legal/legal-content';
-import { LegalDocumentSheet } from '../features/legal/LegalDocumentSheet';
-import { PrivacyConsentDialog } from '../features/legal/PrivacyConsentDialog';
 
 interface QuickResumeEntry {
   key: string;
@@ -85,10 +81,6 @@ struct Index {
   private lastToastSequence: number = 0;
   private lastActiveTab: number = 0;
 
-  @Local private showPrivacyConsent: boolean = false;
-  @Local private privacyAccepting: boolean = false;
-  @Local private legalSheetOpen: boolean = false;
-  @Local private legalDocKind: LegalDocumentKind = 'privacy';
   @Local private showOnboarding: boolean = false;
   @Local private navDepth: number = 0;
   @Local private sidebarBounce: number = 0;
@@ -215,7 +207,7 @@ struct Index {
       if (this.navDepth > prevDepth && !this.isSplitEligible() && this.store.deviceSidebarOpen) {
         this.store.setDeviceSidebarOpen(false);
       }
-      if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showPrivacyConsent && !this.showOnboarding && this.navDepth === 0) {
+      if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showOnboarding && this.navDepth === 0) {
         this.ensureSplitDetailRoot();
       }
     });
@@ -296,33 +288,24 @@ struct Index {
     void this.store.init(context, systemKits).then(() => {
       this.storeInitialized = true;
       this.lastActiveTab = this.store.activeTab;
-      if (!this.store.settingsState.privacyPolicyAccepted) {
-        this.showPrivacyConsent = true;
-        this.showOnboarding = false;
-        return;
-      }
       this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0;
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
     }).catch((err: Error) => {
       this.storeInitialized = true;
-      if (!this.store.settingsState.privacyPolicyAccepted) {
-        this.showPrivacyConsent = true;
-        this.showOnboarding = false;
-      }
       this.store.setBanner(err?.message || 'Initialization failed', true);
     });
   }
 
   onPageShow(): void {
-    if (this.storeInitialized && !this.showPrivacyConsent) {
+    if (this.storeInitialized) {
       this.consumePendingTab();
     }
   }
 
   @Monitor('isAppForeground')
   private onForegroundChanged(): void {
-    if (this.isAppForeground && this.storeInitialized && !this.showPrivacyConsent) {
+    if (this.isAppForeground && this.storeInitialized) {
       this.consumePendingTab();
     }
   }
@@ -459,7 +442,7 @@ struct Index {
   }
 
   private ensureSplitDetailRoot(): void {
-    if (this.showPrivacyConsent || this.showOnboarding || this.syncingSplitDetailRoot) {
+    if (this.showOnboarding || this.syncingSplitDetailRoot) {
       return;
     }
     if (this.isXlSplit()) {
@@ -501,53 +484,7 @@ struct Index {
     this.store.dispose();
   }
 
-  private async acceptPrivacyConsent(): Promise<void> {
-    if (this.privacyAccepting) {
-      return;
-    }
-    this.privacyAccepting = true;
-    try {
-      await this.store.settingsState.acceptPrivacyPolicy();
-      this.legalSheetOpen = false;
-      this.showPrivacyConsent = false;
-      this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0;
-      this.ensureSplitDetailRoot();
-      this.consumePendingTab();
-    } finally {
-      this.privacyAccepting = false;
-    }
-  }
-
-  private declinePrivacyConsent(): void {
-    this.legalSheetOpen = false;
-    try {
-      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-      void ctx.terminateSelf().catch(() => {});
-    } catch {
-      // Ignore terminateSelf failure in unsupported contexts
-    }
-  }
-
-  @Builder
-  private legalDocumentSheetBuilder() {
-    LegalDocumentSheet({
-      kind: this.legalDocKind,
-      language: this.store.language,
-      breakpoint: this.breakpoint,
-      onClose: () => {
-        this.legalSheetOpen = false;
-      }
-    })
-  }
-
   onBackPress(): boolean {
-    if (this.legalSheetOpen) {
-      this.legalSheetOpen = false;
-      return true;
-    }
-    if (this.showPrivacyConsent) {
-      return true;
-    }
     if (this.showOnboarding) {
       this.store.completeOnboarding();
       this.showOnboarding = false;
@@ -1245,7 +1182,7 @@ struct Index {
       if (this.navDepth === 0 || this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
         this.splitSidebarCollapsed = false;
       }
-      if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showPrivacyConsent && !this.showOnboarding && this.navDepth === 0) {
+      if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showOnboarding && this.navDepth === 0) {
         this.ensureSplitDetailRoot();
       }
     })
@@ -1414,45 +1351,18 @@ struct Index {
         .height('100%')
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
       }
-
-      if (this.showPrivacyConsent) {
-        PrivacyConsentDialog({
-          language: this.store.language,
-          breakpoint: this.breakpoint,
-          accepting: this.privacyAccepting,
-          onAccept: () => {
-            void this.acceptPrivacyConsent();
-          },
-          onDecline: () => {
-            this.declinePrivacyConsent();
-          },
-          onOpenDocument: (kind: LegalDocumentKind) => {
-            this.legalDocKind = kind;
-            this.legalSheetOpen = true;
-          }
-        })
-      }
     }
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-    .bindSheet(
-      this.legalSheetOpen!!,
-      this.legalDocumentSheetBuilder(),
-      orcaSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
-        this.legalSheetOpen = false;
-      })
-    )
     .keyboardShortcut(',', [ModifierKey.CTRL], () => {
-      if (!this.showPrivacyConsent && !this.showOnboarding && this.nav.currentRoute() !== ROUTE_SETTINGS) {
+      if (!this.showOnboarding && this.nav.currentRoute() !== ROUTE_SETTINGS) {
         this.nav.push(ROUTE_SETTINGS);
       }
     })
     .keyboardShortcut(FunctionKey.ESC, [], () => {
       if (
-        !this.legalSheetOpen &&
-        !this.showPrivacyConsent &&
         !this.showOnboarding &&
         !(
           !this.isXlSplit() &&
@@ -1469,13 +1379,13 @@ struct Index {
       this.onBackPress();
     })
     .keyboardShortcut('b', [ModifierKey.CTRL], () => {
-      if (!this.showPrivacyConsent && !this.showOnboarding && !this.isXlSplit() && this.store.isSidebarVisibleTab(this.activeTab)) {
+      if (!this.showOnboarding && !this.isXlSplit() && this.store.isSidebarVisibleTab(this.activeTab)) {
         this.store.kits?.haptics.impact('light');
         this.store.toggleDeviceSidebar();
       }
     })
     .keyboardShortcut('r', [ModifierKey.CTRL], () => {
-      if (this.showPrivacyConsent || this.showOnboarding) {
+      if (this.showOnboarding) {
         return;
       }
       this.store.kits?.haptics.impact('light');
