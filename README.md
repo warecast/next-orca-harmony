@@ -4,17 +4,17 @@
 
 # PodPilot
 
-**本地优先的鸿蒙远程工作区与终端伴侣**  
-_HarmonyOS companion for Orca — remote AI agents & terminals_
+**本地优先的鸿蒙远程工作区与终端客户端**  
+_HarmonyOS client for Orca — remote AI agents & terminals_
 
 > **非官方社区声明 / Unofficial Notice**  
 > **PodPilot** 是适配 Orca 桌面端的非官方社区鸿蒙（HarmonyOS NEXT）客户端，基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca) 构建，与 Lovecast Inc. / Stably AI 无隶属或官方合作关系。  
-> **PodPilot** is an unofficial community HarmonyOS companion client for Orca built on top of [`stablyai/orca`](https://github.com/stablyai/orca) (MIT License) and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
+> **PodPilot** is an unofficial community HarmonyOS client for Orca built on top of [`stablyai/orca`](https://github.com/stablyai/orca) (MIT License) and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
   <a href="https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca"><img src="https://img.shields.io/badge/AppGallery-%E6%AD%A3%E5%BC%8F%E7%89%88%20v0.1.38-0A59F7?style=flat" alt="AppGallery 正式版 v0.1.38" /></a>
-  <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.39%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.39 已开放" /></a>
+  <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.40%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.40 已开放" /></a>
   <a href="https://github.com/warecast/next-orca-harmony/releases"><img src="https://img.shields.io/github/v/release/warecast/next-orca-harmony?label=GitHub%20Release" alt="GitHub Release" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
@@ -25,8 +25,8 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 | 渠道                                  | 当前版本                             | 适用人群          | 更新方式 | 入口                                                                                    |
 | :------------------------------------ | :----------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
 | **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）              | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
-| **应用尝鲜（AppTest 邀测）**          | `v0.1.39` 已开放（`v0.1.40` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
-| **GitHub Releases（未签名 `.hap`）**  | `v0.1.40`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **应用尝鲜（AppTest 邀测）**          | `v0.1.40` 已开放（`v0.1.41` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
+| **GitHub Releases（未签名 `.hap`）**  | `v0.1.41`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
 | **源码构建（DevEco Studio）**         | `main`                               | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
@@ -120,7 +120,7 @@ Release 附件 `entry-default-unsigned.hap` 已内置原生库与前端资源，
 
 ## 使用说明与已知限制
 
-1. **伴侣架构**：所有代码执行、终端命令与智能体任务均运行在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或公网大模型推理服务。
+1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或公网大模型推理服务。
 2. **权限与隐私**：仅申请 `INTERNET`、`GET_NETWORK_INFO`、`VIBRATE`、`ACCESS_BIOMETRIC`、`DETECT_GESTURE`、`MICROPHONE` 6 项常规权限；诊断日志默认关闭，剪贴板读取使用系统 `PasteButton` 临时授权。
 3. **实况窗与后台**：实况窗正式权益尚未开通前，非白名单设备自动回退至本地通知与应用内状态提示；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
 4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。

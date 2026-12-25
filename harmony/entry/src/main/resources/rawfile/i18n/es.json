@@ -19,6 +19,11 @@
       "weeklyWindow": "7d"
     },
     "usage": {
+      "balance": "Saldo",
+      "balanceBreakdown": "Recargado: {{toppedUp}} · Concedido: {{granted}}",
+      "currencyBalance": "Saldo ({{currency}})",
+      "insufficientBalance": "Saldo insuficiente para llamadas a la API",
+      "noBalanceReported": "No se ha informado del saldo",
       "percentLeft": "{{value}} % restante"
     }
   },
@@ -90,6 +95,11 @@
               }
             },
             "d1b7f509ac": "Ejecute grok en una terminal en la computadora que ejecuta Orca y espere a que se inicie. Si se le solicita, complete el inicio de sesión y luego vuelva a intentar el uso. No es necesario enviar un mensaje de chat.",
+            "deepseek": {
+              "expired": {
+                "apiKey": "La clave de API de DeepSeek fue rechazada. Reemplázala en Ajustes."
+              }
+            },
             "e2c6a4f917": "Ejecute Grok para actualizar",
             "e740f92596": "Error al actualizar",
             "f8b8dbed85": "Uso no disponible",
@@ -140,6 +150,11 @@
           "failedToLoadUsage": "No se pudieron cargar los datos de uso",
           "failedToParseCliOutput": "No se pudo analizar la salida de la CLI",
           "fetchAborted": "Se canceló la consulta de límites de uso",
+          "geminiCredentialsNotFound": "No se encontraron las credenciales de Gemini CLI",
+          "geminiOauthDisabled": "OAuth de Gemini CLI está desactivado en la configuración",
+          "geminiProjectIdLoadFailed": "No se pudo cargar el ID de proyecto de Gemini (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "No se encontró el ID de proyecto de Gemini en la respuesta de la API",
+          "geminiProjectIdNotFound": "No se encontró el ID de proyecto de Gemini",
           "grokAuthInvalid": "El archivo de autenticación de Grok no es válido",
           "grokAuthUnreadable": "No se pudo leer el archivo de autenticación de Grok",
           "grokBillingConfigMissing": "La respuesta de facturación de Grok no incluyó la configuración",
@@ -178,11 +193,13 @@
           "opencodeNoWorkspaceIdShort": "No se encontró ningún ID de espacio de trabajo",
           "ptyTimeout": "Tiempo de espera de PTY agotado",
           "ptyUsageTimeout": "Tiempo de espera de PTY agotado — el panel /usage no se mostró",
+          "quotaFetchFailed": "No se pudo obtener la cuota ({{status}})",
           "rpcFailed": "Error de RPC",
           "rpcProcessExited": "El proceso RPC se cerró inesperadamente",
           "rpcTimeout": "Tiempo de espera de RPC agotado",
           "sessionCookieNotConfigured": "Cookie de sesión no configurada",
           "signInWithChatgpt": "Inicia sesión con ChatGPT",
+          "tokenRefreshFailed": "No se pudo renovar el token",
           "unknown": "Error desconocido",
           "usagePageFetchFailed": "No se pudo obtener la página de uso ({{status}})",
           "waitingForClaudeSession": "Esperando sesión de Claude",
@@ -246,7 +263,7 @@
       "groupRemoteUnreachable": "No se pudo contactar con {{host}}. {{detail}}",
       "groupRemoteUnreachableRetry": "No se pudo contactar con {{host}}. {{detail}} Publica de nuevo para reintentarlo.",
       "groupReplierGone": "Elige un miembro actual en Respuestas de la sala.",
-      "groupReplierNotMember": "Elige un miembro actual de la sala en Respuestas de la sala.",
+      "groupReplierNotMember": "Primero elige un miembro de la sala en «Respuestas:».",
       "groupRequestUnverifiable": "No se puede verificar la solicitud de grupo original en cola.",
       "groupTurnInactive": "Esta solicitud de grupo o este miembro ya no está activo.",
       "itemsReadOnly": "Esta versión de Orca es anterior a la que modificó tus elementos por última vez. Actualiza Orca para editarlos.",
@@ -286,7 +303,7 @@
       "toolGone": "Este bot ya no tiene esa herramienta.",
       "toolNameTaken": "Este bot ya tiene una herramienta llamada {{name}}.",
       "toolNameTakenByAgent": "Tu {{agent}} ya tiene una herramienta llamada {{name}}, que este bot también recibe. Elige otro nombre con --name.",
-      "toolNameTakenByCodexStdio": "Tu Codex ya tiene una herramienta local llamada {{name}}, así que {{name}} de este bot no puede ejecutarse. Cambia el nombre de la herramienta de este bot.",
+      "toolNameTakenByCodexStdio": "Codex ya tiene una herramienta llamada {{name}}. Cambia el nombre de la herramienta {{name}} de este bot.",
       "toolNeedsNoSignIn": "{{name}} usa sus valores guardados y no necesita iniciar sesión.",
       "toolNotFound": "Este bot no tiene ninguna herramienta llamada {{name}}.",
       "toolNotUpdated": "La herramienta no se actualizó.",
@@ -384,6 +401,7 @@
     "delete": "Eliminar",
     "details": "Detalles",
     "done": "Listo",
+    "loading": "Cargando…",
     "ok": "Aceptar",
     "refresh": "Actualizar",
     "remove": "Eliminar",
@@ -494,7 +512,7 @@
     "tabs": {
       "agents": "Agentes",
       "bots": "Bots",
-      "feed": "Actividad",
+      "feed": "Feed",
       "usage": "Uso"
     },
     "usage": {
@@ -540,6 +558,20 @@
       "methodRebase": "Rebase y merge",
       "methodSquash": "Squash y merge"
     }
+  },
+  "queueBatch": {
+    "changed": "La cola cambió. Revisa los mensajes más recientes y vuelve a intentarlo.",
+    "command": "Los comandos de barra en cola deben enviarse por separado.",
+    "editing": "Termina de editar el mensaje en cola antes de enviar los mensajes en cola.",
+    "held": "Hay un mensaje retenido en la cola. Envíalo por separado.",
+    "incomplete": "Carga toda la cola para poder enviar todos los mensajes.",
+    "limits": "Los mensajes en cola superan los límites de un solo mensaje.",
+    "prompt": "Responde a la solicitud pendiente antes de enviar los mensajes en cola.",
+    "separate": "Hay un mensaje en cola que debe entregarse por separado.",
+    "settings": "Los mensajes en cola tienen configuraciones diferentes.",
+    "stopping": "Espera a que el agente se detenga antes de enviar los mensajes en cola.",
+    "unavailable": "Espera a que la conversación esté lista antes de enviar los mensajes en cola.",
+    "working": "Espera a que el agente termine antes de enviar los mensajes en cola."
   },
   "session": {
     "accessoryKeys": {
@@ -606,6 +638,7 @@
       "cliMissingInWslDistro": "{{agent}} no está instalado en la distribución WSL {{distro}}. Instálelo dentro de {{distro}} o revise su Comando en Ajustes → Agentes.",
       "cliTooOld": "{{agent}} {{installedVersion}} es demasiado antiguo para los chats. Actualiza a {{minimumVersion}} o una versión posterior.",
       "codexManagedNotSignedIn": "Esta cuenta de Codex no ha iniciado sesión. Vuelve a iniciar sesión en la configuración de Cuentas de Codex.",
+      "codexSystemHomeMissing": "Faltaba la carpeta predeterminada del sistema de Codex cuando este chat intentó iniciarse. En el equipo donde se ejecuta este chat, usa una terminal con el mismo HOME que este chat y ejecuta `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` con la misma instalación compatible de Codex. Cuando Codex haya creado ~/.codex, detén ese comando y reintenta el chat.",
       "codexSystemNotSignedIn": "Codex no ha iniciado sesión. Ejecuta `{{loginCommand}}`.",
       "commandAfterAnswer": "Responda a la pregunta o solicitud de aprobación del agente y luego ejecute /{{command}}.",
       "commandRefused": "Este comando no se ejecutó.",
@@ -614,7 +647,7 @@
       "compactionFailed": "La compactación falló.",
       "compactionFailedQuoted": "La compactación falló: {{detail}}.",
       "compactionUnconfirmed": "No se confirmó que la compactación haya terminado.",
-      "conversationOpenElsewhere": "Codex sigue manteniendo abierta esta conversación. Inténtalo de nuevo en un momento o cierra otras terminales de Codex.",
+      "conversationOpenElsewhere": "Otra ventana, terminal o chat de Codex tiene abierta esta conversación. Ciérrala allí e inténtalo de nuevo.",
       "conversationOpenInTerminal": "{{agent}} ya está ejecutando esta conversación en otra terminal. Sal de {{agent}} allí o cierra esa terminal para continuar aquí.",
       "couldNotRestart": "{{agent}} no pudo reiniciarse.",
       "couldNotStart": "{{agent}} no pudo iniciarse.",
@@ -730,7 +763,7 @@
     },
     "terminalChatContinuation": {
       "busy": "Se está abriendo otro chat o terminal. Espera y vuelve a intentarlo.",
-      "continueInChat": "Continuar en el chat",
+      "continueInChat": "Reanudar en un nuevo chat",
       "failed": "No se pudo continuar en el chat. {{detail}}",
       "failedAfterClose": "No se pudo continuar en el chat. {{detail}} La conversación está en el historial de agentes.",
       "otherJob": "{{process}} se está ejecutando en esta terminal. Ciérralo y luego continúa en el chat.",
@@ -805,6 +838,7 @@
       "outcomeUnknown": "Orca no pudo confirmar qué pasó. Revise el chat.",
       "ownerUnproven": "Es posible que el agente anterior de este chat siga en ejecución.",
       "pendingWork": "Espera a que terminen el trabajo y los mensajes pendientes antes de usar este comando.",
+      "pickDropsApprovals": "Ese agente no puede pedir aprobación antes de actuar, y este chat pide aprobación, así que el chat sigue con su agente actual.",
       "promptPending": "El agente está esperando una respuesta a una pregunta o solicitud de aprobación.",
       "questionChanged": "Esta pregunta ya se respondió o ha cambiado.",
       "queueTooLarge": "Hay demasiado texto esperando en la cola.",
