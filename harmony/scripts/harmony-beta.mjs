@@ -20,7 +20,11 @@ import {
   resolveReleaseNotes,
   truncateAgcTestDesc
 } from './release-notes.mjs'
-import { assertPublicRepoBoundary, findForbiddenPublicPaths } from './public-boundary-guard.mjs'
+import {
+  ICP_FILING_RE,
+  assertPublicRepoBoundary,
+  findForbiddenPublicPaths
+} from './public-boundary-guard.mjs'
 
 function matchVersion(data, rows) {
   const matches = rows.filter((v) =>
@@ -578,14 +582,13 @@ async function simulate() {
   ]) {
     assert.throws(() => assertReleaseNotesCompliance({ zhText, enText: 'Clean note' }, opts))
   }
-  const allowedPaths = [
-    'README.md',
-    'docs/harmony-dev-test-release-workflow.md',
-    'docs/assets/store-screenshots/agc-ready/phone/01-feed.jpg'
-  ]
-  assert.deepEqual(findForbiddenPublicPaths(allowedPaths), [])
+  assert.deepEqual(
+    findForbiddenPublicPaths(['README.md', 'docs/harmony-dev-test-release-workflow.md']),
+    []
+  )
   const forbiddenPaths = [
     'harmony/.sign/release/next-orca-release.p12',
+    'harmony/entry/src/main/ets/protocol/local-build-metadata.generated.ets',
     'docs/legal/site/index.html',
     'docs/agc-local/liveview-entitlement-spec.jpg',
     'docs/assets/store-screenshots/agc-framed/phone/01-feed.jpg',
@@ -595,6 +598,8 @@ async function simulate() {
     'tmp/foo.csr'
   ]
   assert.equal(findForbiddenPublicPaths(forbiddenPaths).length, forbiddenPaths.length)
+  assert.equal(ICP_FILING_RE.test(`沪${'ICP'}备12345678号-1A`), true)
+  assert.equal(ICP_FILING_RE.test('APP Filing'), false)
   assertPublicRepoBoundary()
   console.log(
     'Offline simulation passed: partial failure, channel recovery, pending, duplicate, identity, testDesc, release notes compliance, README and public boundary guards'

@@ -142,9 +142,8 @@ PodPilot 是一项由个人在业余时间维护的开源社区项目。如果�
 
 ---
 
-## 开源协议、反馈与备案
+## 开源协议与反馈
 
 - **上游与许可**：核心桌面与移动端代码来自 [stablyai/orca](https://github.com/stablyai/orca)，遵循 [MIT License](./LICENSE)（`Copyright (c) 2026 Lovecast Inc.`）；第三方原生组件声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 - **开源协作**：[开发、测试与发布流程](./docs/harmony-dev-test-release-workflow.md) · [更新说明模板](./harmony/RELEASE_NOTES_TEMPLATE.md)
 - **链接与反馈**：[官方网站](https://podpilot.cn) · [隐私政策](https://podpilot.cn/privacy.html) · [用户协议](https://podpilot.cn/terms.html) · [问题反馈 (Issues)](https://github.com/warecast/next-orca-harmony/issues) · [更新日志](./harmony/CHANGELOG.md)
-- **备案信息**：网站备案 [``](https://beian.miit.gov.cn/) · APP 备案 [``](https://beian.miit.gov.cn/)
