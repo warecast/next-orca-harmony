@@ -37,7 +37,12 @@
       "usageSignInLabel": "已登出"
     },
     "usage": {
-      "percentLeft": "剩餘 {{value}}%"
+      "percentLeft": "剩餘 {{value}}%",
+      "balance": "餘額",
+      "balanceBreakdown": "儲值 {{toppedUp}} · 贈送 {{granted}}",
+      "currencyBalance": "餘額（{{currency}}）",
+      "insufficientBalance": "餘額不足，無法呼叫 API",
+      "noBalanceReported": "未回報餘額"
     },
     "hostSignIn": {
       "errors": {
@@ -1414,7 +1419,8 @@
     "noMatch": {
       "title": "沒有符合項目",
       "clearSearch": "清除搜尋"
-    }
+    },
+    "loading": "載入中…"
   },
   "components": {
     "accountsSnapshot": {
@@ -2509,7 +2515,7 @@
       "pairingCheckFailed": "無法檢查配對狀態",
       "tryAgain": "請再試一次。",
       "removeComputerFailed": "無法移除主機",
-      "removeComputerTitle": "移除主機",
+      "removeComputerTitle": "移除電腦",
       "removeComputerMessage": "要移除「{{name}}」嗎？之後可重新配對。",
       "sameNetworkOnly": "僅能在同一 Wi-Fi 或 Tailscale 下連線。若要隨時隨地連線，請在電腦上登入並重新配對"
     },
@@ -2533,7 +2539,7 @@
       "feed": "動態",
       "usage": "用量",
       "agents": "代理程式",
-      "bots": "機器人",
+      "bots": "Bots",
       "chooseComputer": "{{desktop}}，選擇其他電腦"
     },
     "usage": {
@@ -2545,7 +2551,7 @@
       "updatedAgo": "{{time}}前更新",
       "updatedJustNow": "剛剛更新",
       "pairComputer": "請先配對電腦，才能查看代理程式帳戶用量。",
-      "addAccountsOnComputer": "請至桌面版的「設定」→「帳戶」新增帳戶。",
+      "addAccountsOnComputer": "請在電腦上的 Orca 中，前往「設定」→「帳戶」新增帳戶。",
       "openComputerAccountsHint": "開啟這台電腦的帳戶"
     },
     "activeAgents": {
@@ -2563,17 +2569,21 @@
         "questions_other": "{{count}} 個問題",
         "access_other": "{{count}} 個存取要求",
         "workers_other": "{{count}} 個工作者",
-        "items_other": "{{count}} 個項目"
+        "items_other": "{{count}} 個項目",
+        "access_one": "{{count}} 個存取要求",
+        "items_one": "{{count}} 個項目",
+        "questions_one": "{{count}} 個問題",
+        "workers_one": "{{count}} 個工作者"
       },
       "pairComputer": "請先配對電腦，才能在這裡查看其機器人。",
       "needsNewerOrca": "機器人需要較新版本的 Orca。",
-      "search": "搜尋機器人",
+      "search": "搜尋 bots",
       "filterNeedsYou": "只看需要你的機器人",
       "filterPaused": "已暫停",
       "filterPausedLabel": "顯示已暫停的機器人",
       "clearSearchAndFilters": "清除搜尋和篩選",
       "newGroupOn": "在哪台電腦建立新群組",
-      "new": "新機器人或群組"
+      "new": "新 bot 或群組"
     },
     "computers": {
       "pairComputer": "配對電腦"
@@ -3004,8 +3014,8 @@
       "mergedHint": "此 PR 已合併",
       "mergedLabel": "已合併",
       "methodMerge": "建立合併提交",
-      "methodRebase": "變基並合併",
-      "methodSquash": "壓縮並合併",
+      "methodRebase": "Rebase 合併",
+      "methodSquash": "Squash 合併",
       "queueStackMessage": "GitHub 會將此 PR 及其下方的每個 PR 新增至合併佇列。",
       "queueThrough_one": "排入佇列到 #{{number}} 為止 · {{count}} 個 PR",
       "queueThrough_other": "排入佇列到 #{{number}} 為止 · {{count}} 個 PR",
@@ -3459,7 +3469,7 @@
       "compactionFailed": "壓縮失敗。",
       "compactionFailedQuoted": "壓縮失敗：{{detail}}。",
       "compactionUnconfirmed": "未確認壓縮是否完成。",
-      "conversationOpenElsewhere": "Codex 尚未關閉此對話。請稍後重試，或關閉其他 Codex 終端機。",
+      "conversationOpenElsewhere": "另一個 Codex 視窗、終端機或聊天已開啟此對話。請先在該處關閉，然後再試一次。",
       "conversationOpenInTerminal": "{{agent}} 已在另一個終端機中執行此對話。請在該處結束 {{agent}} 或關閉該終端機，以便在此繼續。",
       "couldNotRestart": "{{agent}} 無法重新啟動。",
       "couldNotStart": "{{agent}} 無法啟動。",
@@ -3468,8 +3478,8 @@
       "editSavedArguments": "請在設定 > 代理程式 > 引數中編輯。",
       "emptyMessage": "此訊息為空，因此未傳送。",
       "fullAccessAsRoot": "{{agent}} 以 root 身分執行時不會使用「完整存取權」。請在執行此聊天的電腦上，前往「設定 → 代理程式」為 {{agent}} 選擇其他權限，然後開始新的聊天。",
-      "botToolsNeedStatusHooks": "{{agent}} 機器人需要代理程式狀態鉤子：機器人的工具正是透過它們以機器人身分運作。請在「設定 → 代理程式」中為 {{agent}} 開啟，然後開始新的聊天。",
-      "botToolsGatewayOutdated": "{{agent}} 的閘道仍在執行舊版 Orca 外掛，因此此機器人的工具無法以機器人身分運作。請執行 `hermes gateway stop`，然後開始新的聊天。",
+      "botToolsNeedStatusHooks": "{{agent}} bots 需要代理程式狀態鉤子：bot 的工具正是透過它們以 bot 身分運作。請在「設定 → 代理程式」中為 {{agent}} 開啟，然後開始新的聊天。",
+      "botToolsGatewayOutdated": "{{agent}} 的閘道仍在執行舊版 Orca 外掛，因此此 bot 的工具無法以 bot 身分運作。請執行 `hermes gateway stop`，然後開始新的聊天。",
       "historyInOtherAccount": "此聊天的歷史記錄位於另一個 Claude 帳戶中。請切換回該帳戶以繼續此聊天。",
       "historyTooLarge": "此對話的歷史記錄過大，無法在此恢復。",
       "hostFault": "Orca 遇到問題，因此此操作未完成。",
@@ -3480,7 +3490,7 @@
       "launchFolderMissing": "此聊天執行所在的資料夾已不存在。請恢復該資料夾以繼續此聊天。",
       "launchPreparationFailed": "Orca 無法在執行此聊天的電腦上準備啟動 {{agent}}。",
       "managedAccountEnvOverride": "此次 Claude 啟動設定了自己的 Anthropic 登入變數。請移除這些變數以使用受管理的 Claude 帳戶。",
-      "managedAccountUnsupported": "雖然已在 WSL 中新增 Claude 帳戶，Claude 聊天仍需要 Windows Claude 帳戶。",
+      "managedAccountUnsupported": "只要 WSL 中有新增 Claude 帳戶，Claude 聊天就需要使用 Windows Claude 帳戶。",
       "modelUnavailable": "{{agent}} 無法使用 {{detail}}。請選擇其他模型並重新傳送。",
       "modelUnavailableUpdate": "{{agent}} 無法使用 {{detail}}。請將 {{agent}} 更新到 {{minimumVersion}} 或更新版本，以便重新啟動後繼續使用；或選擇其他模型並重新傳送。",
       "modelNotSelected": "{{agent}} 沒有選擇模型。請檢查模型選擇和 {{agent}} 登入狀態，然後重新傳送。",
@@ -3515,7 +3525,7 @@
       "runCommandAgain": "請重新執行 /{{command}}。",
       "runCommandWhenDone": "完成後再執行 /{{command}}。",
       "runtimeNotInstalled": "執行此聊天的電腦上未安裝 {{agent}}。請在新版 Orca 中從聊天裡安裝。",
-      "autoPermissionUnavailable": "{{agent}} 在此電腦或帳號上不提供「替我核准」。請選擇其他權限，然後重新傳送你的訊息。",
+      "autoPermissionUnavailable": "{{agent}} 在此電腦或帳戶上不提供「替我核准」。請選擇其他權限，然後重新傳送你的訊息。",
       "sendAgainToTryOnceMore": "請重新傳送你的訊息，再試一次。",
       "sendToTryAgain": "請傳送你的訊息以重試。",
       "sessionNotRestored": "{{agent}} 無法重新開啟之前的工作階段，因此此聊天將在新工作階段中繼續。{{agent}} 不記得之前的訊息。",
@@ -3541,7 +3551,8 @@
       "waitForBackgroundTasks": "請等待背景任務完成。",
       "waitForStart": "請等待代理程式完成啟動。",
       "writeFailed": "Orca 無法將此訊息交給代理程式，因此訊息未傳送。",
-      "pluginInputRequired": "{{agent}} 已停止，因為「{{plugin}}」外掛正在終端機窗格中等待輸入。請在聊天工作階段中停用此外掛，或在 {{agent}} 終端機中執行任務。"
+      "pluginInputRequired": "{{agent}} 已停止，因為「{{plugin}}」外掛正在終端機窗格中等待輸入。請在聊天工作階段中停用此外掛，或在 {{agent}} 終端機中執行任務。",
+      "codexSystemHomeMissing": "此聊天嘗試啟動時，找不到 Codex 的「系統預設」資料夾。請在執行此聊天的電腦上，開啟與此聊天使用相同 HOME 的終端機，並使用此聊天所用且受支援的 Codex 執行 `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server`。待 Codex 建立 ~/.codex 後，停止該指令，再重試此聊天。"
     },
     "fileReader": {
       "copyReviewNotes": "複製審查備註",
@@ -4034,7 +4045,8 @@
       "waitForCommand": "請等待 /compact 或 /clear 完成。",
       "waitForStart": "請等待代理程式完成啟動。",
       "waitForTurn": "請等待代理程式完成回覆，或將其停止。",
-      "waitMoment": "請稍候。"
+      "waitMoment": "請稍候。",
+      "pickDropsApprovals": "該代理程式無法在執行前詢問，而此聊天會請求核准，因此聊天會維持使用原本的代理程式。"
     },
     "workerAutoClose": {
       "keepOpen": "保持開啟",
@@ -4191,9 +4203,9 @@
     },
     "terminalChatContinuation": {
       "busy": "另一個聊天或終端機正在開啟。請稍候再試。",
-      "continueInChat": "在聊天中繼續",
+      "continueInChat": "在新聊天中恢復",
       "failed": "無法在聊天中繼續。{{detail}}",
-      "failedAfterClose": "無法在聊天中繼續。{{detail}} 對話在代理程式歷史紀錄中。",
+      "failedAfterClose": "無法在聊天中繼續。{{detail}} 對話在「代理程式歷史記錄」中。",
       "otherJob": "此終端機中正在執行 {{process}}。請先結束它，然後在聊天中繼續。",
       "terminalChanged": "Orca 檢查時此終端機已變更。請再試一次。",
       "tryAgain": "請再試一次。",
@@ -4988,11 +5000,11 @@
   "tasks": {
     "hostedMerge": {
       "confirmGitHubMerge": "要合併 PR #{{number}} 嗎？",
-      "confirmGitHubSquash": "要將 PR #{{number}} 的提交壓縮後合併嗎？",
-      "confirmGitHubRebase": "要將 PR #{{number}} 變基後合併嗎？",
+      "confirmGitHubSquash": "要 Squash 合併 PR #{{number}} 嗎？",
+      "confirmGitHubRebase": "要 Rebase 合併 PR #{{number}} 嗎？",
       "confirmGitLabMerge": "要合併合併請求 #{{number}} 嗎？",
-      "confirmGitLabSquash": "要將合併請求 #{{number}} 的提交壓縮後合併嗎？",
-      "confirmGitLabRebase": "要將合併請求 #{{number}} 變基後合併嗎？"
+      "confirmGitLabSquash": "要對合併請求 #{{number}} 執行 Squash 合併嗎？",
+      "confirmGitLabRebase": "要對合併請求 #{{number}} 執行 Rebase 合併嗎？"
     },
     "pagination": {
       "pageUnreachable": "第 {{page}} 頁超出 GitHub 搜尋可傳回的範圍。",
@@ -5680,7 +5692,7 @@
     "workspaceStatus": {
       "todo": "待處理",
       "inProgress": "進行中",
-      "inReview": "審核中",
+      "inReview": "審查中",
       "done": "已完成"
     }
   },
@@ -6045,8 +6057,8 @@
             "minimax": {
               "expired": {
                 "label": "登入已過期",
-                "apiKey": "MiniMax API 金鑰已過期。在設定中替換它。",
-                "cookie": "MiniMax 工作階段 cookie 已過期。在設定中替換它。"
+                "apiKey": "MiniMax API 金鑰已過期。請在「設定」中替換。",
+                "cookie": "MiniMax 工作階段 Cookie 已過期。請在「設定」中替換。"
               }
             },
             "cursor": {
@@ -6070,7 +6082,12 @@
             "c06c1d215d": "由於網路請求失敗，無法重新整理 Claude 用量。",
             "cabdc2a9e0": "無法讀取 Claude 登入憑證。",
             "a7517cccb6": "Claude 用量目前不可用。",
-            "8418ec448d": "{{value0}} 用量無法重新整理。代理程式工作階段可能仍處於登入狀態。"
+            "8418ec448d": "{{value0}} 用量無法重新整理。代理程式工作階段可能仍處於登入狀態。",
+            "deepseek": {
+              "expired": {
+                "apiKey": "DeepSeek API 金鑰遭拒絕。請在「設定」中替換。"
+              }
+            }
           },
           "StatusBar": {
             "c676918adc": "系統預設"
@@ -6154,7 +6171,14 @@
           "codexResetIdempotencyRequired": "Codex 重設請求缺少防止重複兌換的識別碼",
           "noSubscriptionApiKeyBilling": "沒有訂閱方案：使用 API 金鑰計費",
           "claudeWaitingCredentialRotate": "正在等待執行中的 Claude 終端機輪替憑證，之後才會重新整理 Claude 用量。",
-          "unknown": "不明錯誤"
+          "unknown": "不明錯誤",
+          "geminiCredentialsNotFound": "找不到 Gemini CLI 憑證",
+          "geminiOauthDisabled": "已在設定中停用 Gemini CLI OAuth",
+          "geminiProjectIdLoadFailed": "無法載入 Gemini 專案 ID（HTTP {{status}}）",
+          "geminiProjectIdMissingInResponse": "在 API 回應中找不到 Gemini 專案 ID",
+          "geminiProjectIdNotFound": "找不到 Gemini 專案 ID",
+          "quotaFetchFailed": "無法取得配額（{{status}}）",
+          "tokenRefreshFailed": "權杖更新失敗"
         }
       },
       "codex": {
@@ -6428,14 +6452,14 @@
       "needsYou": "· 需要你",
       "valuePending": " · {{value0}} 項待處理",
       "manageMembersMenu": "管理成員…",
-      "allBots": "所有機器人",
+      "allBots": "所有 bots",
       "onlyWhenMentioned": "僅在被提及時",
       "replyToValue": "回覆 {{value0}}",
       "create": "建立",
       "removingDefault": "移除 {{name}} 會將「回覆」改為「僅在被提及時」。",
       "loadEarlierMessages": "載入更早的訊息",
       "memberRemoved": "已移除成員",
-      "composerPlaceholder": "傳訊息給群組，輸入 @ 可提及機器人",
+      "composerPlaceholder": "傳訊息給群組，輸入 @ 可提及 bot",
       "repliesValue": "回覆：{{value0}}",
       "whoAnswers": "誰來回應你的訊息",
       "peerAsked": "{{from}} 向 {{to}} 提問",
@@ -6499,7 +6523,8 @@
       "starting": "正在啟動…",
       "peerReadReplyFrom": "{{reader}} 已讀取 {{peer}} 的回覆",
       "stopValue": "停止 {{value0}}",
-      "peerNeedsNewerOrca": "將其機器人加入群組需要更新的版本。"
+      "peerNeedsNewerOrca": "將其機器人加入群組需要更新的版本。",
+      "memberAgents_one": "{{count}} 個代理程式"
     },
     "templates": {
       "title": "機器人範本",
@@ -7565,7 +7590,8 @@
       "itemsNeedYou": "項目，{{count}} 個需要你",
       "chats": "聊天",
       "files": "檔案",
-      "backTo": "返回 {{name}}"
+      "backTo": "返回 {{name}}",
+      "needYou_one": "{{count}} 個需要你"
     },
     "failures": {
       "itemsReadOnly": "這個 Orca 比上次變更你的項目時使用的 Orca 舊。請更新 Orca 才能編輯這些項目。",
@@ -7592,29 +7618,29 @@
       "tidyUpTooManyFiled": "上次整理一次歸檔了超過 {{max}} 行，因此沒有任何變化。",
       "tidyUpChanged": "上次整理期間 MEMORY.md 發生了變化，因此沒有任何變化。",
       "tidyUpNotApplied": "上次整理的變更無法儲存，因此沒有任何變化。",
-      "toolGone": "這個機器人已經沒有那個工具了。",
+      "toolGone": "這個 bot 已經沒有那個工具了。",
       "toolDetailsInvalid": "工具資訊無效。請檢查名稱、URL 或執行檔以及各項值。",
       "toolDestinationChanged": "憑證的目標位址已變更。請重新輸入已儲存的值，或刪除對應的列。",
       "toolSavedValueGone": "那個已儲存的值不再可用。請重新輸入，或刪除它所在的列。",
       "toolValueMissing": "請為每一列輸入值，或刪除該列。",
-      "toolCredentialsUnreadable": "無法讀取機器人已儲存的工具憑證。請重新輸入該工具的值。",
+      "toolCredentialsUnreadable": "無法讀取 bot 已儲存的工具憑證。請重新輸入該工具的值。",
       "toolSignInManaged": "這個工具由 Orca 登入。請改為登入或登出它。",
-      "toolCredentialsRaced": "機器人的工具憑證已在另一個 Orca 中變更。請重試。",
+      "toolCredentialsRaced": "bot 的工具憑證已在另一個 Orca 中變更。請重試。",
       "toolSourceManaged": "這個工具由 Orca 管理。請到你設定它的地方變更。",
-      "toolValuesUnmoved": "有個工具仍保存著它的值。請重新開啟機器人的工具以移轉這些值。",
+      "toolValuesUnmoved": "有個工具仍保存著它的值。請重新開啟 bot 的工具以移轉這些值。",
       "googleAccountsChanged": "自你開啟後，它的 Google 帳戶已變更。請檢查後再儲存一次。",
       "toolCodexCheckFailed": "Codex 無法檢查或連線這些工具。請檢查它的設定後重試。",
-      "toolCodexNoThread": "Codex 沒有啟動用於檢查工具的執行緒。",
+      "toolCodexNoThread": "Codex 沒有啟動用於檢查工具的討論串。",
       "toolSignInFolderFailed": "無法準備登入資料夾：{{detail}}",
       "toolClaudePrepareFailed": "無法在 Claude Code 中準備 {{name}}。請檢查工具設定。",
-      "toolNameTaken": "這個機器人已經有名為 {{name}} 的工具。",
-      "toolNameTakenByAgent": "你的 {{agent}} 已經有名為 {{name}} 的工具，這個機器人也會取得它。請用 --name 換一個名稱。",
-      "toolNameTakenByCodexStdio": "你的 Codex 已經有名為 {{name}} 的本機工具，所以這個機器人的 {{name}} 無法執行。請重新命名這個機器人的工具。",
+      "toolNameTaken": "這個 bot 已經有名為 {{name}} 的工具。",
+      "toolNameTakenByAgent": "你的 {{agent}} 已經有名為 {{name}} 的工具，這個 bot 也會取得它。請用 --name 換一個名稱。",
+      "toolNameTakenByCodexStdio": "Codex 已經有名為 {{name}} 的工具。請重新命名這個 bot 的 {{name}} 工具。",
       "toolNotUpdated": "工具沒有更新。",
       "toolSignInAddressIncomplete": "請貼上登入頁面最後停留的完整位址。",
       "toolSignInAddressWrong": "這不是本次登入結束時的位址。請用「連線」重新開始，登入後貼上瀏覽器顯示的位址。",
       "toolSignInEnded": "登入已經結束或逾時。請用「連線」重新開始。",
-      "toolNotFound": "這個機器人沒有名為 {{name}} 的工具。",
+      "toolNotFound": "這個 bot 沒有名為 {{name}} 的工具。",
       "toolNeedsNoSignIn": "{{name}} 使用已儲存的值，無需登入。",
       "toolSignInAgentUnsupported": "Orca 只為 Claude Code 和 Codex 登入 {{name}}。請改為用它的登入值新增。",
       "toolCodexNoSignInPage": "Codex 沒有提供 {{name}} 的登入頁面。",
@@ -7622,20 +7648,20 @@
       "toolClaudeNoSignInPage": "Claude 沒有開啟 {{name}} 的登入頁面。",
       "groupMessageIdReused": "訊息識別碼已被使用。",
       "groupChangedBeforeSend": "群組已變更。傳送前請查看目前成員。",
-      "groupEmptyBeforeSend": "所有機器人都已離開這個群組。傳送前請新增一個機器人。",
+      "groupEmptyBeforeSend": "所有 bots 都已離開這個群組。傳送前請新增一個 bot。",
       "groupRequestUnverifiable": "無法驗證排隊中的原始群組請求。",
       "groupTurnInactive": "這個群組請求或成員已不再有效。",
-      "groupBotUnavailable": "這個機器人已暫停或無法使用。沒有改用其他機器人。",
-      "groupBotTwice": "每個機器人只能選一次。",
-      "groupBotGone": "所選的一個機器人已無法使用。",
-      "groupLocalOnly": "群組目前只支援這台本機主機上的機器人。",
+      "groupBotUnavailable": "這個 bot 已暫停或無法使用。沒有改用其他 bot。",
+      "groupBotTwice": "每個 bot 只能選一次。",
+      "groupBotGone": "所選的一個 bot 已無法使用。",
+      "groupLocalOnly": "群組目前只支援這台本機主機上的 bots。",
       "groupChanged": "群組已變更。請重新開啟此對話框後重試。",
       "groupReplierGone": "請在「聊天室回覆」中選擇一位目前成員。",
-      "groupEmptyBeforeThread": "所有機器人都已離開這個群組。開始討論串前請新增一個機器人。",
-      "groupNeedsLocalBot": "這個群組至少需要一個在這台電腦上的機器人。",
+      "groupEmptyBeforeThread": "所有 bots 都已離開這個群組。開始討論串前請新增一個 bot。",
+      "groupNeedsLocalBot": "這個群組至少需要一個在這台電腦上的 bot。",
       "groupNameTaken": "{{name}} 已在這個群組中。成員需要不同的名稱，提及才不會混淆。",
-      "groupPostFromHost": "要在包含其他電腦上機器人的群組中發文，請使用 {{host}}。",
-      "groupPeerTooOld": "請更新 {{host}} 上的 Orca，才能把它的機器人加入群組。",
+      "groupPostFromHost": "群組中如有其他電腦上的 bots，請使用 {{host}} 發文。",
+      "groupPeerTooOld": "請更新 {{host}} 上的 Orca，才能把它的 bots 加入群組。",
       "attachmentUnreadable": "無法讀取 {{name}}。",
       "attachmentTooLarge": "{{name}} 超過 {{maxMb}} MB。",
       "attachmentUploading": "{{name}} 仍在上傳。",
@@ -7653,9 +7679,9 @@
       "groupImageNotStored": "群組訊息中只能放貼上或附加的圖片。",
       "groupAttachmentsUnavailable": "這台電腦現在無法接收附件。請稍後再傳送。",
       "groupAttachFailed": "無法附加檔案。請稍後再傳送。",
-      "groupMentionAmbiguous": "請先修正有歧義的機器人提及，再傳送。",
-      "groupMentionUnavailable": "請先修正無法使用或有歧義的機器人提及，再傳送。",
-      "groupReplierNotMember": "請在「聊天室回覆」中選擇一位目前的聊天室成員。",
+      "groupMentionAmbiguous": "請先修正有歧義的 bot 提及，再傳送。",
+      "groupMentionUnavailable": "請先修正無法使用或有歧義的 bot 提及，再傳送。",
+      "groupReplierNotMember": "請先在「回覆：」中選擇一位聊天室成員。",
       "groupMailNeverStarted": "這封郵件從未開始一輪對話。",
       "groupRemoteUnreachable": "無法連線到 {{host}}。{{detail}}",
       "groupRemoteUnreachableRetry": "無法連線到 {{host}}。{{detail}} 重新發布即可重試。",
@@ -8498,5 +8524,19 @@
     "hostUnavailable": "無法連線到那台電腦",
     "cloneAccessFailed": "找不到此儲存庫，或它是私人的。請在 {{host}} 上登入 {{service}} 後重試。",
     "cloneFailedLine": "無法複製 {{name}}。"
+  },
+  "queueBatch": {
+    "changed": "佇列已變更。請查看最新訊息後再試一次。",
+    "command": "佇列中的斜線指令必須單獨傳送。",
+    "editing": "請先完成佇列中訊息的編輯，再傳送訊息。",
+    "held": "佇列中有一則暫停傳送的訊息，必須單獨傳送。",
+    "incomplete": "必須載入整個佇列，才能傳送所有訊息。",
+    "limits": "佇列中的訊息超出單則訊息的限制。",
+    "prompt": "請先回覆待處理的請求，再傳送佇列中的訊息。",
+    "separate": "佇列中有一則訊息必須分開傳送。",
+    "settings": "佇列中的訊息使用不同的設定。",
+    "stopping": "請等代理程式停止後，再傳送佇列中的訊息。",
+    "unavailable": "請等對話準備就緒後，再傳送佇列中的訊息。",
+    "working": "請等代理程式完成後，再傳送佇列中的訊息。"
   }
 }

@@ -10,6 +10,7 @@ import { formatTimeAgo } from '../../mobile/src/worktree/agent-lineage/agent-row
 import { getManagedAccountPrimaryLabel } from '../../src/shared/agent-accounts/managed-account-display-names'
 import { formatCurrencyAmount } from '../../src/shared/agent-usage/display/currency-format'
 import { formatPrepaidBalanceEntry } from '../../src/shared/agent-usage/display/prepaid-balance-format'
+import { usageAfterReset } from '../../src/shared/agent-usage/display/usage-after-reset'
 import {
   clampUsedPercent,
   getDisplayedUsagePercentage,
@@ -236,12 +237,15 @@ export function projectHomeUsageSections(
             ? (card.subtitle ?? '')
             : [card.email, card.subtitle].filter(Boolean).join(' · ')
 
+      const displayedLimits = card.limits ? usageAfterReset(card.limits, now) : null
       const rawWindows = card.metered
-        ? resolveUsageWindowRows(card.limits, translate, { showEmptyWindows: card.managedProvider })
+        ? resolveUsageWindowRows(displayedLimits, translate, {
+            showEmptyWindows: card.managedProvider
+          })
         : []
 
       const windows: UsageWindowView[] = rawWindows.map((windowRow) => {
-        const bar = getUsageBarState(card.limits, windowRow.window, card.fetching)
+        const bar = getUsageBarState(displayedLimits, windowRow.window, card.fetching)
         const shown =
           bar.usedPercent == null ? null : getDisplayedUsagePercentage(bar.usedPercent, displayMode)
         const tone = resolveMeterTone(bar.usedPercent, bar.unavailable)

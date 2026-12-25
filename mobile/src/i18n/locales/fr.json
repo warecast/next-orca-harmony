@@ -37,7 +37,12 @@
       "usageSignInLabel": "Déconnecté"
     },
     "usage": {
-      "percentLeft": "{{value}} % restant"
+      "percentLeft": "{{value}} % restant",
+      "balance": "Solde",
+      "balanceBreakdown": "Recharge : {{toppedUp}} · Crédit accordé : {{granted}}",
+      "currencyBalance": "Solde ({{currency}})",
+      "insufficientBalance": "Solde insuffisant pour les appels à l’API",
+      "noBalanceReported": "Solde non communiqué"
     },
     "hostSignIn": {
       "errors": {
@@ -1461,7 +1466,8 @@
     "settings": "Paramètres",
     "unknown": "Inconnu",
     "waitingForHost": "En attente de l'hôte…",
-    "connectingToHost": "Connexion à l'hôte…"
+    "connectingToHost": "Connexion à l'hôte…",
+    "loading": "Chargement…"
   },
   "components": {
     "accountsSnapshot": {
@@ -2598,7 +2604,7 @@
     },
     "tabs": {
       "automations": "Automatisations",
-      "feed": "Activité",
+      "feed": "Fil",
       "usage": "Utilisation",
       "agents": "Agents",
       "bots": "Bots",
@@ -3586,7 +3592,7 @@
       "compactionFailed": "La compaction a échoué.",
       "compactionFailedQuoted": "La compaction a échoué : {{detail}}.",
       "compactionUnconfirmed": "La fin de la compaction n'est pas confirmée.",
-      "conversationOpenElsewhere": "Codex maintient encore cette conversation ouverte. Réessayez dans un instant ou fermez les autres terminaux Codex.",
+      "conversationOpenElsewhere": "Une autre fenêtre, un autre terminal ou un autre chat Codex maintient cette conversation ouverte. Fermez-la là-bas et réessayez.",
       "conversationOpenInTerminal": "{{agent}} exécute déjà cette conversation dans un autre terminal. Quittez {{agent}} là-bas ou fermez ce terminal pour continuer ici.",
       "couldNotRestart": "{{agent}} n'a pas pu redémarrer.",
       "couldNotStart": "{{agent}} n'a pas pu démarrer.",
@@ -3667,7 +3673,8 @@
       "usageLimitWindowWeeklyModel": "hebdomadaire du modèle",
       "waitForBackgroundTasks": "Attendez la fin des tâches en arrière-plan.",
       "waitForStart": "Attendez que l'agent ait fini de démarrer.",
-      "writeFailed": "Orca n'a pas pu transmettre ce message à l'agent, il n'a donc pas été envoyé."
+      "writeFailed": "Orca n'a pas pu transmettre ce message à l'agent, il n'a donc pas été envoyé.",
+      "codexSystemHomeMissing": "Le dossier Valeur par défaut du système de Codex était introuvable au démarrage de ce chat. Sur l’ordinateur qui exécute ce chat, ouvrez un terminal avec le même HOME que ce chat et exécutez `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` avec la même installation Codex prise en charge. Une fois que Codex a créé ~/.codex, arrêtez cette commande et relancez le chat."
     },
     "fileReader": {
       "copyReviewNotes": "Copier les notes de revue",
@@ -4162,7 +4169,8 @@
       "waitForCommand": "Attendez la fin du /compact ou /clear.",
       "waitForStart": "Attendez que l'agent ait fini de démarrer.",
       "waitForTurn": "Attendez que l'agent ait fini de répondre, ou arrêtez-le.",
-      "waitMoment": "Patientez un instant."
+      "waitMoment": "Patientez un instant.",
+      "pickDropsApprovals": "Cet agent ne peut pas demander d’autorisation avant d’agir, et ce chat demande votre approbation ; il conserve donc son agent actuel."
     },
     "workerAutoClose": {
       "keepOpen": "Garder ouvert",
@@ -4326,7 +4334,7 @@
     },
     "terminalChatContinuation": {
       "busy": "Un autre chat ou terminal est en cours d'ouverture. Patientez, puis réessayez.",
-      "continueInChat": "Continuer dans le chat",
+      "continueInChat": "Reprendre dans un nouveau chat",
       "failed": "Impossible de continuer dans le chat. {{detail}}",
       "failedAfterClose": "Impossible de continuer dans le chat. {{detail}} La conversation se trouve dans l'historique des agents.",
       "otherJob": "{{process}} est en cours d'exécution dans ce terminal. Quittez-le, puis continuez dans le chat.",
@@ -6246,7 +6254,12 @@
             "c06c1d215d": "L'utilisation de Claude n'a pas pu être actualisée car la requête réseau a échoué.",
             "cabdc2a9e0": "Les identifiants de connexion Claude n'ont pas pu être lus.",
             "a7517cccb6": "L'utilisation de Claude est indisponible pour le moment.",
-            "8418ec448d": "L'utilisation de {{value0}} n'a pas pu être actualisée. Des sessions d'agent sont peut-être encore connectées."
+            "8418ec448d": "L'utilisation de {{value0}} n'a pas pu être actualisée. Des sessions d'agent sont peut-être encore connectées.",
+            "deepseek": {
+              "expired": {
+                "apiKey": "La clé API DeepSeek a été rejetée. Remplacez-la dans les Paramètres."
+              }
+            }
           },
           "StatusBar": {
             "c676918adc": "Valeur par défaut du système"
@@ -6330,7 +6343,14 @@
           "codexResetIdempotencyRequired": "Une clé d'idempotence est requise pour la réinitialisation Codex",
           "noSubscriptionApiKeyBilling": "Aucun abonnement — facturation par clé API",
           "claudeWaitingCredentialRotate": "L'actualisation de l'utilisation de Claude attend que le terminal Claude actif renouvelle ses identifiants.",
-          "unknown": "Erreur inconnue"
+          "unknown": "Erreur inconnue",
+          "geminiCredentialsNotFound": "Identifiants Gemini CLI introuvables",
+          "geminiOauthDisabled": "OAuth de Gemini CLI est désactivé dans les paramètres",
+          "geminiProjectIdLoadFailed": "Échec du chargement de l’ID de projet Gemini (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "ID de projet Gemini introuvable dans la réponse de l’API",
+          "geminiProjectIdNotFound": "ID de projet Gemini introuvable",
+          "quotaFetchFailed": "Échec de la récupération du quota ({{status}})",
+          "tokenRefreshFailed": "Échec de l’actualisation du jeton"
         }
       },
       "codex": {
@@ -7683,7 +7703,7 @@
       "toolClaudePrepareFailed": "Impossible de préparer {{name}} dans Claude Code. Vérifiez la configuration de l’outil.",
       "toolNameTaken": "Ce bot a déjà un outil nommé {{name}}.",
       "toolNameTakenByAgent": "Votre {{agent}} a déjà un outil nommé {{name}}, que ce bot reçoit aussi. Choisissez un autre nom avec --name.",
-      "toolNameTakenByCodexStdio": "Votre Codex a déjà un outil local nommé {{name}}, donc {{name}} de ce bot ne peut pas s’exécuter. Renommez l’outil de ce bot.",
+      "toolNameTakenByCodexStdio": "Codex a déjà un outil nommé {{name}}. Renommez l’outil {{name}} de ce bot.",
       "toolNotUpdated": "L’outil n’a pas été mis à jour.",
       "toolSignInAddressIncomplete": "Collez l’adresse complète sur laquelle la page de connexion s’est terminée.",
       "toolSignInAddressWrong": "Ce n’est pas l’adresse sur laquelle cette connexion se termine. Recommencez avec Connecter, connectez-vous, puis collez l’adresse affichée par votre navigateur.",
@@ -7729,7 +7749,7 @@
       "groupAttachFailed": "Impossible de joindre les fichiers. Renvoyez dans un instant.",
       "groupMentionAmbiguous": "Corrigez la mention de bot ambiguë avant d’envoyer.",
       "groupMentionUnavailable": "Corrigez la mention de bot indisponible ou ambiguë avant d’envoyer.",
-      "groupReplierNotMember": "Choisissez un membre actuel du salon dans Réponses du salon.",
+      "groupReplierNotMember": "Choisissez d’abord un membre du salon sous « Réponses : ».",
       "groupMailNeverStarted": "Ce message n’a jamais lancé de tour.",
       "groupRemoteUnreachable": "Impossible de joindre {{host}}. {{detail}}",
       "groupRemoteUnreachableRetry": "Impossible de joindre {{host}}. {{detail}} Publiez à nouveau pour réessayer.",
@@ -8730,5 +8750,19 @@
     "hostUnavailable": "Cet ordinateur est injoignable",
     "cloneAccessFailed": "Dépôt introuvable ou privé. Connectez-vous à {{service}} sur {{host}} puis réessayez.",
     "cloneFailedLine": "Impossible de cloner {{name}}."
+  },
+  "queueBatch": {
+    "changed": "La file d’attente a changé. Vérifiez les derniers messages, puis réessayez.",
+    "command": "Les commandes commençant par une barre oblique doivent être envoyées séparément.",
+    "editing": "Terminez la modification du message avant d’envoyer les messages en attente.",
+    "held": "L’envoi d’un message de la file d’attente est suspendu. Ce message doit être envoyé seul.",
+    "incomplete": "La file d’attente doit être chargée intégralement pour envoyer tous les messages.",
+    "limits": "Les messages en attente dépassent les limites d’un message unique.",
+    "prompt": "Répondez à la demande en cours avant d’envoyer les messages en attente.",
+    "separate": "Un message de la file d’attente doit être remis séparément.",
+    "settings": "Les messages en attente utilisent des paramètres différents.",
+    "stopping": "Attendez que l’agent soit arrêté avant d’envoyer les messages en attente.",
+    "unavailable": "Attendez que la conversation soit prête avant d’envoyer les messages en attente.",
+    "working": "Attendez que l’agent ait terminé avant d’envoyer les messages en attente."
   }
 }

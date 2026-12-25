@@ -37,7 +37,12 @@
       "usageSignInLabel": "Sesión cerrada"
     },
     "usage": {
-      "percentLeft": "{{value}} % restante"
+      "percentLeft": "{{value}} % restante",
+      "balance": "Saldo",
+      "balanceBreakdown": "Recargado: {{toppedUp}} · Concedido: {{granted}}",
+      "currencyBalance": "Saldo ({{currency}})",
+      "insufficientBalance": "Saldo insuficiente para llamadas a la API",
+      "noBalanceReported": "No se ha informado del saldo"
     },
     "hostSignIn": {
       "errors": {
@@ -1461,7 +1466,8 @@
     "settings": "Ajustes",
     "unknown": "Desconocido",
     "waitingForHost": "Esperando al host…",
-    "connectingToHost": "Conectando con el host…"
+    "connectingToHost": "Conectando con el host…",
+    "loading": "Cargando…"
   },
   "components": {
     "accountsSnapshot": {
@@ -2598,7 +2604,7 @@
     },
     "tabs": {
       "automations": "Automatizaciones",
-      "feed": "Actividad",
+      "feed": "Feed",
       "usage": "Uso",
       "agents": "Agentes",
       "bots": "Bots",
@@ -3577,7 +3583,7 @@
       "compactionFailed": "La compactación falló.",
       "compactionFailedQuoted": "La compactación falló: {{detail}}.",
       "compactionUnconfirmed": "No se confirmó que la compactación haya terminado.",
-      "conversationOpenElsewhere": "Codex sigue manteniendo abierta esta conversación. Inténtalo de nuevo en un momento o cierra otras terminales de Codex.",
+      "conversationOpenElsewhere": "Otra ventana, terminal o chat de Codex tiene abierta esta conversación. Ciérrala allí e inténtalo de nuevo.",
       "conversationOpenInTerminal": "{{agent}} ya está ejecutando esta conversación en otra terminal. Sal de {{agent}} allí o cierra esa terminal para continuar aquí.",
       "couldNotRestart": "{{agent}} no pudo reiniciarse.",
       "couldNotStart": "{{agent}} no pudo iniciarse.",
@@ -3667,7 +3673,8 @@
       "forkOriginalLatestOnly": "{{agent}} solo puede crear una rama de la última respuesta del chat original. Abre ese chat y crea la rama desde su última respuesta cuando haya terminado.",
       "forkOriginalLatestOnlyNamed": "{{agent}} solo puede crear una rama de la última respuesta en «{{detail}}». Abre ese chat y crea la rama desde su última respuesta cuando haya terminado.",
       "antigravitySystemNotSignedIn": "Antigravity no tiene la sesión iniciada. Inicia sesión ejecutando `agy` en el equipo que ejecuta este chat y vuelve a enviar tu mensaje.",
-      "unconfirmed": "No se pudo confirmar si esto se envió. No se ha vuelto a enviar."
+      "unconfirmed": "No se pudo confirmar si esto se envió. No se ha vuelto a enviar.",
+      "codexSystemHomeMissing": "Faltaba la carpeta predeterminada del sistema de Codex cuando este chat intentó iniciarse. En el equipo donde se ejecuta este chat, usa una terminal con el mismo HOME que este chat y ejecuta `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` con la misma instalación compatible de Codex. Cuando Codex haya creado ~/.codex, detén ese comando y reintenta el chat."
     },
     "fileReader": {
       "copyReviewNotes": "Copiar notas de revisión",
@@ -4162,7 +4169,8 @@
       "waitForStart": "Espere a que el agente termine de iniciarse.",
       "waitForTurn": "Espere a que el agente termine de responder o deténgalo.",
       "waitMoment": "Espere un momento.",
-      "mailOwnerUnconfirmed": "Orca no pudo confirmar que este mensaje siga estando dirigido a este chat."
+      "mailOwnerUnconfirmed": "Orca no pudo confirmar que este mensaje siga estando dirigido a este chat.",
+      "pickDropsApprovals": "Ese agente no puede pedir aprobación antes de actuar, y este chat pide aprobación, así que el chat sigue con su agente actual."
     },
     "workerAutoClose": {
       "keepOpen": "Mantener abierto",
@@ -4326,7 +4334,7 @@
     },
     "terminalChatContinuation": {
       "busy": "Se está abriendo otro chat o terminal. Espera y vuelve a intentarlo.",
-      "continueInChat": "Continuar en el chat",
+      "continueInChat": "Reanudar en un nuevo chat",
       "failed": "No se pudo continuar en el chat. {{detail}}",
       "failedAfterClose": "No se pudo continuar en el chat. {{detail}} La conversación está en el historial de agentes.",
       "otherJob": "{{process}} se está ejecutando en esta terminal. Ciérralo y luego continúa en el chat.",
@@ -6246,7 +6254,12 @@
             "c06c1d215d": "No se pudo actualizar el uso de Claude porque falló la solicitud de red.",
             "cabdc2a9e0": "No se pudieron leer las credenciales de inicio de sesión de Claude.",
             "a7517cccb6": "El uso de Claude no está disponible ahora.",
-            "8418ec448d": "No se pudo actualizar el uso de {{value0}}. Es posible que las sesiones de agentes sigan iniciadas."
+            "8418ec448d": "No se pudo actualizar el uso de {{value0}}. Es posible que las sesiones de agentes sigan iniciadas.",
+            "deepseek": {
+              "expired": {
+                "apiKey": "La clave de API de DeepSeek fue rechazada. Reemplázala en Ajustes."
+              }
+            }
           },
           "StatusBar": {
             "c676918adc": "Predeterminado del sistema"
@@ -6330,7 +6343,14 @@
           "codexResetIdempotencyRequired": "Se requiere una clave de idempotencia para restablecer Codex",
           "noSubscriptionApiKeyBilling": "Sin plan de suscripción — facturación por clave de API",
           "claudeWaitingCredentialRotate": "La actualización del uso de Claude está esperando a que la terminal activa de Claude rote sus credenciales.",
-          "unknown": "Error desconocido"
+          "unknown": "Error desconocido",
+          "geminiCredentialsNotFound": "No se encontraron las credenciales de Gemini CLI",
+          "geminiOauthDisabled": "OAuth de Gemini CLI está desactivado en la configuración",
+          "geminiProjectIdLoadFailed": "No se pudo cargar el ID de proyecto de Gemini (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "No se encontró el ID de proyecto de Gemini en la respuesta de la API",
+          "geminiProjectIdNotFound": "No se encontró el ID de proyecto de Gemini",
+          "quotaFetchFailed": "No se pudo obtener la cuota ({{status}})",
+          "tokenRefreshFailed": "No se pudo renovar el token"
         }
       },
       "codex": {
@@ -7683,7 +7703,7 @@
       "toolClaudePrepareFailed": "No se pudo preparar {{name}} en Claude Code. Revisa la configuración de la herramienta.",
       "toolNameTaken": "Este bot ya tiene una herramienta llamada {{name}}.",
       "toolNameTakenByAgent": "Tu {{agent}} ya tiene una herramienta llamada {{name}}, que este bot también recibe. Elige otro nombre con --name.",
-      "toolNameTakenByCodexStdio": "Tu Codex ya tiene una herramienta local llamada {{name}}, así que {{name}} de este bot no puede ejecutarse. Cambia el nombre de la herramienta de este bot.",
+      "toolNameTakenByCodexStdio": "Codex ya tiene una herramienta llamada {{name}}. Cambia el nombre de la herramienta {{name}} de este bot.",
       "toolNotUpdated": "La herramienta no se actualizó.",
       "toolSignInAddressIncomplete": "Pega la dirección completa en la que terminó la página de inicio de sesión.",
       "toolSignInAddressWrong": "Esa no es la dirección en la que termina este inicio de sesión. Vuelve a empezar con Conectar, inicia sesión y pega la dirección que muestra tu navegador.",
@@ -7729,7 +7749,7 @@
       "groupAttachFailed": "No se pudieron adjuntar los archivos. Vuelve a enviar en un momento.",
       "groupMentionAmbiguous": "Corrige la mención de bot ambigua antes de enviar.",
       "groupMentionUnavailable": "Corrige la mención de bot no disponible o ambigua antes de enviar.",
-      "groupReplierNotMember": "Elige un miembro actual de la sala en Respuestas de la sala.",
+      "groupReplierNotMember": "Primero elige un miembro de la sala en «Respuestas:».",
       "groupMailNeverStarted": "Este mensaje nunca inició un turno.",
       "groupRemoteUnreachable": "No se pudo contactar con {{host}}. {{detail}}",
       "groupRemoteUnreachableRetry": "No se pudo contactar con {{host}}. {{detail}} Publica de nuevo para reintentarlo.",
@@ -8733,5 +8753,19 @@
     "hostUnavailable": "Ese equipo no está disponible",
     "cloneAccessFailed": "No se encontró este repositorio o es privado. Inicia sesión en {{service}} en {{host}} y vuelve a intentarlo.",
     "cloneFailedLine": "No se pudo clonar {{name}}."
+  },
+  "queueBatch": {
+    "changed": "La cola cambió. Revisa los mensajes más recientes y vuelve a intentarlo.",
+    "command": "Los comandos de barra en cola deben enviarse por separado.",
+    "editing": "Termina de editar el mensaje en cola antes de enviar los mensajes en cola.",
+    "held": "Hay un mensaje retenido en la cola. Envíalo por separado.",
+    "incomplete": "Carga toda la cola para poder enviar todos los mensajes.",
+    "limits": "Los mensajes en cola superan los límites de un solo mensaje.",
+    "prompt": "Responde a la solicitud pendiente antes de enviar los mensajes en cola.",
+    "separate": "Hay un mensaje en cola que debe entregarse por separado.",
+    "settings": "Los mensajes en cola tienen configuraciones diferentes.",
+    "stopping": "Espera a que el agente se detenga antes de enviar los mensajes en cola.",
+    "unavailable": "Espera a que la conversación esté lista antes de enviar los mensajes en cola.",
+    "working": "Espera a que el agente termine antes de enviar los mensajes en cola."
   }
 }

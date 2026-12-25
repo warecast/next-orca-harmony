@@ -37,7 +37,12 @@
       "usageSignInLabel": "已退出登录"
     },
     "usage": {
-      "percentLeft": "剩余 {{value}}%"
+      "percentLeft": "剩余 {{value}}%",
+      "balance": "余额",
+      "balanceBreakdown": "充值 {{toppedUp}} · 发放 {{granted}}",
+      "currencyBalance": "余额（{{currency}}）",
+      "insufficientBalance": "余额不足，无法调用 API",
+      "noBalanceReported": "未报告余额"
     },
     "hostSignIn": {
       "errors": {
@@ -1399,7 +1404,8 @@
     "settings": "设置",
     "unknown": "未知",
     "waitingForHost": "正在等待主机…",
-    "connectingToHost": "正在连接主机…"
+    "connectingToHost": "正在连接主机…",
+    "loading": "正在加载…"
   },
   "components": {
     "accountsSnapshot": {
@@ -2551,10 +2557,17 @@
         "questions_other": "{{count}} 个问题",
         "access_other": "{{count}} 个访问请求",
         "workers_other": "{{count}} 个工作者",
-        "items_other": "{{count}} 个事项"
+        "items_other": "{{count}} 个事项",
+        "access_one": "{{count}} 个访问请求",
+        "items_one": "{{count}} 个事项",
+        "questions_one": "{{count}} 个问题",
+        "workers_one": "{{count}} 个工作智能体"
       },
       "pairComputer": "配对一台电脑，即可在这里查看它的 bots",
-      "needsNewerOrca": "Bots 需要较新的版本"
+      "needsNewerOrca": "Bots 需要较新的版本",
+      "new": "新建 bot 或群组",
+      "newGroupOn": "在哪台电脑上新建群组",
+      "search": "搜索 bots"
     },
     "computers": {
       "pairComputer": "配对电脑"
@@ -2990,8 +3003,8 @@
       "mergedHint": "此PR已合并",
       "mergedLabel": "已合并",
       "methodMerge": "创建合并提交",
-      "methodRebase": "变基合并",
-      "methodSquash": "压缩合并",
+      "methodRebase": "Rebase 合并",
+      "methodSquash": "Squash 合并",
       "queueStackMessage": "GitHub 会将此拉取请求及其下面的每个拉取请求添加到合并队列中",
       "queueThrough_one": "将 #{{number}} 及下方 PR 入队 · 共 {{count}} 个",
       "queueThrough_other": "将 #{{number}} 及下方 PR 入队 · 共 {{count}} 个",
@@ -3444,7 +3457,7 @@
       "compactionFailed": "压缩失败",
       "compactionFailedQuoted": "压缩失败：{{detail}}",
       "compactionUnconfirmed": "未确认压缩是否完成",
-      "conversationOpenElsewhere": "Codex 仍占用此对话。请稍后重试，或关闭其他 Codex 终端",
+      "conversationOpenElsewhere": "另一个 Codex 窗口、终端或聊天正在打开此对话。请先在那里关闭后再重试。",
       "conversationOpenInTerminal": "{{agent}} 已在另一个终端中运行此对话。请退出那里的 {{agent}} 或关闭该终端，然后在这里继续",
       "couldNotRestart": "{{agent}} 无法重新启动",
       "couldNotStart": "{{agent}} 无法启动",
@@ -3453,7 +3466,7 @@
       "editSavedArguments": "请在设置 > 智能体 > 参数中编辑",
       "emptyMessage": "此消息为空，因此未发送",
       "fullAccessAsRoot": "{{agent}} 以 root 身份运行时不会使用完全访问。请在运行此聊天的计算机的“设置”→“智能体”中为 {{agent}} 选择其他权限，然后开始新的聊天",
-      "botToolsNeedStatusHooks": "{{agent}} 机器人需要代理状态钩子：机器人的工具正是通过它们以机器人身份运行。请在“设置”→“智能体”中为 {{agent}} 开启，然后开始新的聊天",
+      "botToolsNeedStatusHooks": "{{agent}} bots 需要智能体状态钩子：bot 的工具正是通过它们以 bot 身份运行。请在“设置 → 智能体”中为 {{agent}} 开启，然后开始新聊天。",
       "botToolsGatewayOutdated": "{{agent}} 的网关仍在运行旧版 Orca 插件，因此此机器人的工具无法以机器人身份运行。请运行 `hermes gateway stop`，然后开始新的聊天",
       "historyInOtherAccount": "此聊天的历史记录位于另一个 Claude 账户中。请切换回该账户以继续此聊天",
       "historyTooLarge": "此对话的历史记录过大，无法在此恢复",
@@ -3525,7 +3538,9 @@
       "providerSafetyStopped": "{{agent}} 在安全检查后停止了此次回复。请检查你的请求后重新发送",
       "providerResponseFailed": "{{agent}} 未能完成此回复。打开详情了解更多信息",
       "providerResponseFailedQuoted": "{{agent}} 未能完成此回复：{{detail}}",
-      "selectedModel": "所选模型"
+      "selectedModel": "所选模型",
+      "codexSystemHomeMissing": "启动此聊天时，找不到 Codex 的系统默认文件夹。请在运行此聊天的电脑上打开终端，确保 HOME 与此聊天一致，并使用同一个受支持的 Codex 安装运行 `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server`。等 Codex 创建 ~/.codex 后，停止该命令并重试聊天。",
+      "sessionBackendChanged": "Antigravity 的登录方式已改变，因此此聊天将在一个包含之前消息的新对话中继续。"
     },
     "fileReader": {
       "copyReviewNotes": "复制评审备注",
@@ -4017,7 +4032,9 @@
       "waitForCommand": "请等待 /compact 或 /clear 完成",
       "waitForStart": "请等待智能体完成启动",
       "waitForTurn": "请等待智能体完成回复，或将其停止",
-      "waitMoment": "请稍候"
+      "waitMoment": "请稍候",
+      "pickDropsApprovals": "该智能体无法在操作前请求批准，而此聊天要求批准，因此将继续使用当前智能体。",
+      "requestLimit": "Orca 已达到请求上限。"
     },
     "workerAutoClose": {
       "keepOpen": "保持打开",
@@ -4177,7 +4194,7 @@
     },
     "terminalChatContinuation": {
       "busy": "另一个聊天或终端正在打开。请稍候再试。",
-      "continueInChat": "在聊天中继续",
+      "continueInChat": "在新聊天中恢复",
       "failed": "无法在聊天中继续。{{detail}}",
       "failedAfterClose": "无法在聊天中继续。{{detail}} 对话在智能体历史记录中。",
       "otherJob": "此终端中正在运行 {{process}}。请先退出它，然后在聊天中继续。",
@@ -5045,11 +5062,11 @@
     },
     "hostedMerge": {
       "confirmGitHubMerge": "合并 PR #{{number}}？",
-      "confirmGitHubSquash": "压缩提交并合并 PR #{{number}}？",
-      "confirmGitHubRebase": "变基并合并 PR #{{number}}？",
+      "confirmGitHubSquash": "Squash 合并 PR #{{number}}？",
+      "confirmGitHubRebase": "Rebase 合并 PR #{{number}}？",
       "confirmGitLabMerge": "要将合并请求 #{{number}} 合并吗？",
-      "confirmGitLabSquash": "要将合并请求 #{{number}} 的提交压缩后合并吗？",
-      "confirmGitLabRebase": "要将合并请求 #{{number}} 变基后合并吗？"
+      "confirmGitLabSquash": "要对合并请求 #{{number}} 执行 Squash 合并吗？",
+      "confirmGitLabRebase": "要对合并请求 #{{number}} 执行 Rebase 合并吗？"
     },
     "itemActions": {
       "changeStatus": "更改状态",
@@ -5663,7 +5680,7 @@
       "done": "已完成",
       "inProgress": "进行中",
       "inReview": "评审中",
-      "pinned": "已固定"
+      "pinned": "置顶"
     },
     "workspaceStatus": {
       "todo": "待办",
@@ -6055,11 +6072,16 @@
             "d1b7f509ac": "在运行 Orca 的电脑上的终端中运行 grok，并等待其启动，如有提示，请完成登录，然后重试用量检查，你无需发送聊天消息",
             "a37e8c15d4": "在运行 Orca 的电脑上的终端中运行 kimi，等待其启动，然后重试用量检查",
             "3d3c9c0c1f": "实时 Claude 终端轮换凭据后，Claude 用量会刷新",
-            "42fdd4da1d": "正在刷新 Claude 登录，代理会话可能仍处于登录状态",
+            "42fdd4da1d": "正在刷新 Claude 登录，智能体会话可能仍处于登录状态",
             "c06c1d215d": "由于网络请求失败，无法刷新 Claude 用量",
             "cabdc2a9e0": "无法读取 Claude 登录凭据",
             "a7517cccb6": "Claude 用量目前不可用",
-            "8418ec448d": "{{value0}} 用量无法刷新，代理会话可能仍处于登录状态"
+            "8418ec448d": "{{value0}} 用量无法刷新，智能体会话可能仍处于登录状态",
+            "deepseek": {
+              "expired": {
+                "apiKey": "DeepSeek API 密钥被拒绝。请在设置中更换。"
+              }
+            }
           },
           "StatusBar": {
             "c676918adc": "系统默认"
@@ -6454,7 +6476,9 @@
       "membersHere": "{{names}} 都在这里",
       "starting": "正在启动…",
       "peerReadReplyFrom": "{{reader}} 已读取 {{peer}} 的回复",
-      "peerNeedsNewerOrca": "将其机器人加入群组需要更新的版本。"
+      "peerNeedsNewerOrca": "将其机器人加入群组需要更新的版本。",
+      "memberAgents_one": "{{count}} 个智能体",
+      "memberAgents_other": "{{count}} 个智能体"
     },
     "templates": {
       "title": "Bot 模板",
@@ -8024,7 +8048,7 @@
       "toolClaudePrepareFailed": "无法在 Claude Code 中准备 {{name}}。请检查工具配置",
       "toolNameTaken": "这个机器人已经有名为 {{name}} 的工具",
       "toolNameTakenByAgent": "你的 {{agent}} 已经有名为 {{name}} 的工具，这个机器人也会获得它。请用 --name 换一个名称",
-      "toolNameTakenByCodexStdio": "你的 Codex 已经有名为 {{name}} 的本地工具，所以这个机器人的 {{name}} 无法运行。请重命名这个机器人的工具",
+      "toolNameTakenByCodexStdio": "Codex 已经有名为 {{name}} 的工具。请重命名这个机器人的 {{name}} 工具。",
       "toolNotUpdated": "工具没有更新",
       "toolSignInAddressIncomplete": "请粘贴登录页面最后停留的完整地址",
       "toolSignInAddressWrong": "这不是本次登录结束时的地址。请用“连接”重新开始，登录后粘贴浏览器显示的地址",
@@ -8070,13 +8094,14 @@
       "groupAttachFailed": "无法附加文件。请稍后再发送",
       "groupMentionAmbiguous": "请先修正有歧义的机器人提及，再发送",
       "groupMentionUnavailable": "请先修正不可用或有歧义的机器人提及，再发送",
-      "groupReplierNotMember": "请在“房间回复”中选择一位当前的房间成员",
+      "groupReplierNotMember": "请先在“回复：”中选择一位房间成员",
       "groupMailNeverStarted": "这封邮件从未开始一轮对话",
       "groupRemoteUnreachable": "无法连接 {{host}}。{{detail}}",
       "groupRemoteUnreachableRetry": "无法连接 {{host}}。{{detail}} 重新发布即可重试",
       "composioKeyCantCreateSessions": "这个 Composio 密钥无法创建会话。它需要 {{permission}}",
       "composioKeyNeedsPermission": "这个 Composio 密钥缺少一项权限。它需要 {{permission}}",
-      "composioKeyMissingPermission": "这个 Composio 密钥缺少 Orca 需要的一项权限"
+      "composioKeyMissingPermission": "这个 Composio 密钥缺少 Orca 需要的一项权限",
+      "itemsReadOnly": "当前 Orca 的版本低于上次更改你的事项时所用的版本。请更新 Orca 后再编辑。"
     },
     "setup": {
       "for": "用于 {{name}}",
@@ -8901,5 +8926,19 @@
     "hostUnavailable": "无法连接到那台电脑",
     "cloneAccessFailed": "找不到此仓库，或它是私有的。请在 {{host}} 上登录 {{service}} 后重试。",
     "cloneFailedLine": "无法克隆 {{name}}。"
+  },
+  "queueBatch": {
+    "changed": "队列已更改。请查看最新消息后重试",
+    "command": "队列中的斜杠命令必须单独发送",
+    "editing": "请先编辑完队列中的消息，再发送",
+    "held": "队列中有一条暂停发送的消息，必须单独发送",
+    "incomplete": "必须加载完整队列，才能发送所有消息",
+    "limits": "队列中的消息超出了单条消息的限制",
+    "prompt": "请先回复待处理的请求，再发送队列中的消息",
+    "separate": "队列中有一条消息必须单独投递",
+    "settings": "队列中的消息使用不同的设置",
+    "stopping": "请等待智能体停止，再发送队列中的消息",
+    "unavailable": "请等待对话就绪，再发送队列中的消息",
+    "working": "请等待智能体完成任务，再发送队列中的消息"
   }
 }
