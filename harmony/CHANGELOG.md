@@ -5,6 +5,26 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.40] - 2026-12-25
+
+### 中文更新说明
+
+- 同步上游移动端与共享层修复（#76–#83，基于 `stablyai/orca` `1d576995c..c1c70ed7d`）：
+  - 订阅上限触发时不再关闭当前聊天页（#79956），并在 Worker Dock 契约中补充可选 `paneKey` 字段（#80368）。
+  - 会话消息大纲排除自动化运行条目（#81328），子智能体列表展示活动详情并保持已恢复的后台任务可见（#80309、#80976）。
+  - 回复边界处重复出现的 Bot 回答仅展示一次（#78579），并修复查询参数内嵌 URL 时的链接边界识别（#81160）。
+  - Bot 工具缺少已保存密钥时优先打开工具页而非登录页（#81050），重新查看就绪 Bot 提议卡片时复核可用智能体缓存（#80733）。
+  - 终端裸文件名链接识别支持以点号（含 `..` 前缀）开头的文件名（#81081）。
+
+### English Release Notes
+
+- Synced upstream mobile and shared fixes (#76–#83, from `stablyai/orca` `1d576995c..c1c70ed7d`):
+  - Keep chat open when the bridge subscription limit is reached (#79956) and add optional `paneKey` to the Worker Dock schema (#80368).
+  - Exclude automation runs from the conversation outline (#81328), show subagent activity details, and keep resumed background agents listed until completion (#80309, #80976).
+  - Fold exact bot answers repeated across a reply boundary (#78579) and keep text after a URL nested in a query value inside the link (#81160).
+  - Open a bot tool page instead of sign-in when its saved key is missing (#81050) and recheck ready bot offer agent availability caches when viewed again (#80733).
+  - Detect bare terminal filenames starting with dots, including `..` prefixes (#81081).
+
 ## [0.1.39] - 2026-12-24
 
 ### 中文更新说明
