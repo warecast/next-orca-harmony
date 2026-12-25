@@ -10,7 +10,7 @@ import type { ParsedTerminalFileLink, TerminalFileLinkReadings } from './termina
 // Match VS Code separators except colon, which belongs to the existing line/column suffix parser.
 const WORD_TOKEN_REGEX = /[^\s()[\]{}'",;<>|`]+/g
 
-const BARE_FILENAME_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._+-]*$/
+const BARE_FILENAME_PATTERN = /^\.*[A-Za-z0-9_][A-Za-z0-9._+-]*$/
 const MAX_BARE_FILENAME_TOKEN_LENGTH = 120
 
 function looksLikeFilename(token: string): boolean {
