@@ -3,6 +3,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import {
   APP_BUNDLE_NAME,
+  APP_ICP_FILING,
   APP_VERSION,
   APP_VERSION_CODE,
   HARMONY_API_VERSION,
@@ -323,26 +324,28 @@ export struct AboutSettings {
           .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
 
-          OrcaSettingsDivider()
+          if (APP_ICP_FILING.length > 0) {
+            OrcaSettingsDivider()
 
-          Row({ space: OrcaSpacing.SM }) {
-            Text(t('settings.harmony.about.icpFilingLabel'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .layoutWeight(1)
-            Text('')
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
-              .fontColor($r('app.color.orca_muted'))
-              .constraintSize({ maxWidth: '58%' })
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Row({ space: OrcaSpacing.SM }) {
+              Text(t('settings.harmony.about.icpFilingLabel'))
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .layoutWeight(1)
+              Text(APP_ICP_FILING)
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontColor($r('app.color.orca_muted'))
+                .constraintSize({ maxWidth: '58%' })
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 52 })
+            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+            .accessibilityGroup(true)
           }
-          .width('100%')
-          .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
-          .accessibilityGroup(true)
         }
       }
     }

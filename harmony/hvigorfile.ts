@@ -18,6 +18,10 @@ execFileSync(
   }
 )
 
+execFileSync(process.execPath, [resolve(__dirname, 'scripts/local-build-metadata.mjs')], {
+  stdio: 'inherit'
+})
+
 export default {
   system: appTasks /* Built-in plugin of Hvigor. It cannot be modified. */,
   plugins: [] /* Custom plugin to extend the functionality of Hvigor. */

@@ -1,6 +1,7 @@
 import { bundleManager } from '@kit.AbilityKit';
 import BuildProfile from 'BuildProfile';
 import { BUILD_VERSION_CODE, BUILD_VERSION_NAME } from './build-version.generated';
+export { APP_ICP_FILING } from './local-build-metadata.generated';
 
 function readSelfBundleInfo(): bundleManager.BundleInfo | undefined {
   try {
