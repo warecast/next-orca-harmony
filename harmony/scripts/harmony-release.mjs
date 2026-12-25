@@ -19,6 +19,7 @@ import {
   resolveToolchain
 } from './deveco-toolchain.mjs'
 import { formatGitHubReleaseNotes, resolveReleaseNotes } from './release-notes.mjs'
+import { assertPublicRepoBoundary } from './public-boundary-guard.mjs'
 
 export const GITHUB_REPO = 'warecast/next-orca-harmony'
 export const UNSIGNED_HAP = resolve(
@@ -157,6 +158,7 @@ export async function runHarmonyRelease(argv = process.argv.slice(2)) {
 
   const tc = resolveToolchain()
   const env = { ...buildToolchainEnv(tc), ORCA_DEBUG_ADAPTER: '0' }
+  assertPublicRepoBoundary(ROOT_DIR)
   const manifest = bump && !dryRun ? bumpAppVersion(bump) : readAppManifest()
   const targetVer = bump ?? manifest.versionName
   if (withGithub) {

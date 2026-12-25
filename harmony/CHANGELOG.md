@@ -9,35 +9,55 @@
 
 ### 中文更新说明
 
-- 同步上游移动端与共享层修复（#76–#83，基于 `stablyai/orca` `1d576995c..c1c70ed7d`）：
-  - 订阅上限触发时不再关闭当前聊天页（#79956），并在 Worker Dock 契约中补充可选 `paneKey` 字段（#80368）。
-  - 会话消息大纲排除自动化运行条目（#81328），子智能体列表展示活动详情并保持已恢复的后台任务可见（#80309、#80976）。
-  - 回复边界处重复出现的 Bot 回答仅展示一次（#78579），并修复查询参数内嵌 URL 时的链接边界识别（#81160）。
-  - Bot 工具缺少已保存密钥时优先打开工具页而非登录页（#81050），重新查看就绪 Bot 提议卡片时复核可用智能体缓存（#80733）。
-  - 终端裸文件名链接识别支持以点号（含 `..` 前缀）开头的文件名（#81081）。
+#### 问题修复
+
+- 对话页保活：达到订阅上限时不再意外关闭当前聊天页。
+- 重复回复折叠：回复边界处重复出现的机器人回答仅展示一次。
+- 链接识别修复：修复查询参数内嵌网址时的链接边界识别，以及终端中以点号开头的文件名链接识别。
+- 机器人工具入口：缺少已保存密钥时优先打开工具页，并刷新就绪提议的可用智能体状态。
+
+#### 体验优化
+
+- 消息大纲与后台任务：大纲排除自动化运行记录，子智能体列表显示活动详情并保留已恢复的后台任务。
 
 ### English Release Notes
 
-- Synced upstream mobile and shared fixes (#76–#83, from `stablyai/orca` `1d576995c..c1c70ed7d`):
-  - Keep chat open when the bridge subscription limit is reached (#79956) and add optional `paneKey` to the Worker Dock schema (#80368).
-  - Exclude automation runs from the conversation outline (#81328), show subagent activity details, and keep resumed background agents listed until completion (#80309, #80976).
-  - Fold exact bot answers repeated across a reply boundary (#78579) and keep text after a URL nested in a query value inside the link (#81160).
-  - Open a bot tool page instead of sign-in when its saved key is missing (#81050) and recheck ready bot offer agent availability caches when viewed again (#80733).
-  - Detect bare terminal filenames starting with dots, including `..` prefixes (#81081).
+#### Bug Fixes
+
+- Keep chat open: stays on the active chat when the subscription limit is reached.
+- Duplicate replies: folds identical bot replies across reply boundaries.
+- Link detection: fixes nested URLs in query strings and dot-prefixed terminal filenames.
+- Bot tools: opens the tool page when a key is missing and refreshes ready offer availability.
+
+#### Improvements
+
+- Outline & tasks: hides automation runs, shows subagent activity, and keeps resumed tasks listed.
 
 ## [0.1.39] - 2026-12-24
 
 ### 中文更新说明
 
-- 同步上游移动端与共享层修复（协议/中继诊断、Agent 会话与聊天交互、Bot/用量、文件预览与工作区操作、终端首层含空格相对路径链接识别）。
-- 修复冷启动恢复上次会话时因主机与会话未完成水合导致的偶发空白页与底栏索引越界问题（#70）。
-- 修复 BOT 页及 Bot 详情中点击支线会话始终打开主聊天的问题（#73）。
+#### 问题修复
+
+- 冷启动恢复：修复恢复上次会话时因状态未就绪导致的空白页与底栏索引异常。
+- 支线会话跳转：修复在机器人列表或详情页点击支线会话始终打开主聊天的问题。
+- 终端链接识别：支持识别首层包含空格的相对路径链接。
+
+#### 体验优化
+
+- 连接与交互：改进多主机诊断提示、对话操作、文件预览与工作区管理稳定性。
 
 ### English Release Notes
 
-- Synced upstream mobile and shared fixes (protocol/relay diagnostics, agent session and chat interactions, bots/usage, file preview and workspace actions, and terminal spaced-path relative link detection).
-- Fixed cold-launch session restore showing an empty shell or clamping bottom tab index when host and session state had not finished hydrating (#70).
-- Fixed clicking a Bot side chat in the Bots tab or Bot Detail opening the home chat instead of the selected thread (#73).
+#### Bug Fixes
+
+- Cold-launch restore: fixed blank screens and bottom tab index clamping when restoring a session before state hydration finishes.
+- Side chat navigation: fixed tapping a bot side chat opening the home chat instead of the selected thread.
+- Terminal links: detects top-level relative paths that contain spaces.
+
+#### Improvements
+
+- Connection and interaction: refined host diagnostics, chat controls, file previews, and workspace management reliability.
 
 ## [0.1.38] - 2026-12-24
 

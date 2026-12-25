@@ -20,6 +20,7 @@ import {
   resolveReleaseNotes,
   truncateAgcTestDesc
 } from './release-notes.mjs'
+import { assertPublicRepoBoundary, findForbiddenPublicPaths } from './public-boundary-guard.mjs'
 
 function matchVersion(data, rows) {
   const matches = rows.filter((v) =>
@@ -118,42 +119,83 @@ function pickLiveAppTestVersion(rows, fallbackVersionName) {
   return best?.versionName ?? fallbackVersionName
 }
 
+const RELEASE_NOTES_MAX_LEN = 500
+const BANNED_RELEASE_NOTES_RE = /VPN|翻墙|科学上网|Orca\s*官方|harmony:beta|AppTest|taskId/i
+const FORMAL_BANNED_RELEASE_NOTES_RE = /测试版|Beta|内部试用/i
+
+function assertReleaseNotesCompliance(resolved, { formal = false } = {}) {
+  const issues = []
+  for (const [label, raw] of [
+    ['zh', resolved.zhText],
+    ['en', resolved.enText]
+  ]) {
+    const text = String(raw ?? '').trim()
+    if (!text) {
+      issues.push(`${label}: empty release notes`)
+      continue
+    }
+    if (Array.from(text).length > RELEASE_NOTES_MAX_LEN) {
+      issues.push(`${label}: exceeds ${RELEASE_NOTES_MAX_LEN} chars (${Array.from(text).length})`)
+    }
+    if (text.includes('`')) {
+      issues.push(`${label}: contains backticks`)
+    }
+    if (text.includes('**')) {
+      issues.push(`${label}: contains bold markdown (**)`)
+    }
+    if (/#\d+/.test(text)) {
+      issues.push(`${label}: contains PR/Issue reference (#<num>)`)
+    }
+    const banned = text.match(BANNED_RELEASE_NOTES_RE)
+    if (banned) {
+      issues.push(`${label}: contains banned term "${banned[0]}"`)
+    }
+    if (formal) {
+      const formalBanned = text.match(FORMAL_BANNED_RELEASE_NOTES_RE)
+      if (formalBanned) {
+        issues.push(`${label}: contains formal-review banned term "${formalBanned[0]}"`)
+      }
+    }
+  }
+  if (issues.length > 0) {
+    throw new Error(`Release notes compliance failed: ${issues.join('; ')}`)
+  }
+}
+
 function updateReadmeReleaseStatus(readmeSrc, { liveVersion, targetVersion }) {
   const badgePattern =
     /App%20Test-v\d+\.\d+\.\d+%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160([^"]*)" alt="App Test v\d+\.\d+\.\d+ 已开放"/
   if (!badgePattern.test(readmeSrc)) {
     throw new Error('README.md is missing the App Test badge anchor')
   }
-  const distPattern = /(- \*\*App Test（应用尝鲜）\*\*：)[^。]+(。测试链接：)/
-  if (!distPattern.test(readmeSrc)) {
-    throw new Error('README.md is missing the distribution status anchor')
+  const appTestRowPattern = /(\|\s*\*\*应用尝鲜（AppTest 邀测）\*\*\s*\|\s*)[^|]+(\|)/
+  if (!appTestRowPattern.test(readmeSrc)) {
+    throw new Error('README.md is missing the AppTest channel matrix row anchor')
   }
-  const installPattern = /(> \*\*状态\*\*：)[^\n]+(<br>)/
-  if (!installPattern.test(readmeSrc)) {
-    throw new Error('README.md is missing the install status quote anchor')
+  const githubRowPattern = /(\|\s*\*\*GitHub Releases（未签名 `\.hap`）\*\*\s*\|\s*)[^|]+(\|)/
+  if (!githubRowPattern.test(readmeSrc)) {
+    throw new Error('README.md is missing the GitHub Releases channel matrix row anchor')
   }
   const same = liveVersion === targetVersion
-  const distText = same
-    ? `**\`v${targetVersion}\` 已开放测试**（最新可安装版本以 AppTest 客户端为准）`
-    : `**\`v${liveVersion}\` 已开放测试**（\`v${targetVersion}\` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）`
-  const installText = same
-    ? `**\`v${targetVersion}\` 已开放测试**，最新可安装版本以华为 AppTest 客户端显示为准`
-    : `**\`v${liveVersion}\` 已开放测试**（\`v${targetVersion}\` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准`
+  const appTestCell = same
+    ? `\`v${targetVersion}\` 已开放`
+    : `\`v${liveVersion}\` 已开放（\`v${targetVersion}\` 审核中）`
+  const githubCell = `\`v${targetVersion}\``
   return readmeSrc
     .replace(
       badgePattern,
       `App%20Test-v${liveVersion}%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160$1" alt="App Test v${liveVersion} 已开放"`
     )
-    .replace(distPattern, `$1${distText}$2`)
-    .replace(installPattern, `$1${installText}$2`)
+    .replace(appTestRowPattern, `$1${appTestCell} $2`)
+    .replace(githubRowPattern, `$1${githubCell} $2`)
 }
 
 function assertReadmeReleaseStatus(versionName, readmeSrc) {
   const src = readmeSrc ?? readFileSync(README_PATH, 'utf8')
-  const distLine = src.match(/^- \*\*App Test（应用尝鲜）\*\*：.+$/m)?.[0] ?? ''
-  const installLine = src.match(/^> \*\*状态\*\*：.+$/m)?.[0] ?? ''
+  const appTestRow = src.match(/^\|\s*\*\*应用尝鲜（AppTest 邀测）\*\*\s*\|.+$/m)?.[0] ?? ''
+  const githubRow = src.match(/^\|\s*\*\*GitHub Releases（未签名 `\.hap`）\*\*\s*\|.+$/m)?.[0] ?? ''
   const token = `\`v${versionName}\``
-  if (!distLine.includes(token) || !installLine.includes(token)) {
+  if (!appTestRow.includes(token) || !githubRow.includes(token)) {
     throw new Error(
       `README.md release status is out of sync with app.json5 (expected v${versionName}). Run "pnpm harmony:beta --sync-readme" and commit README.md before publishing.`
     )
@@ -207,7 +249,9 @@ function assertReady(data) {
   if (detectGhUser() !== 'warecast') {
     throw new Error('Check isolated gh identity')
   }
-  resolveReleaseNotes({ versionName: data.versionName })
+  assertPublicRepoBoundary()
+  const resolvedNotes = resolveReleaseNotes({ versionName: data.versionName })
+  assertReleaseNotesCompliance(resolvedNotes)
   assertGeneratedReleaseMetadata(data.versionName, data.versionCode)
   assertReadmeReleaseStatus(data.versionName)
 }
@@ -497,8 +541,8 @@ async function simulate() {
   )
   const sampleReadme = [
     '  <a href="https://example.com"><img src="https://img.shields.io/badge/App%20Test-v0.1.35%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.35 已开放" /></a>',
-    '- **App Test（应用尝鲜）**：**`v0.1.35` 已开放测试**（`v0.1.36` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：[`https://example.com`](https://example.com)',
-    '> **状态**：**`v0.1.35` 已开放测试**（`v0.1.36` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>'
+    '| **应用尝鲜（AppTest 邀测）** | `v0.1.35` 已开放（`v0.1.36` 审核中） | 抢先体验新修复 | 自动更新 | [加入尝鲜](https://example.com) |',
+    '| **GitHub Releases（未签名 `.hap`）** | `v0.1.36` | 开发者 / 自签安装 | 手动重签 | [Releases](https://example.com) |'
   ].join('\n')
   const updatedSplit = updateReadmeReleaseStatus(sampleReadme, {
     liveVersion: '0.1.36',
@@ -507,34 +551,53 @@ async function simulate() {
   assert.ok(updatedSplit.includes('App%20Test-v0.1.36%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160'))
   assert.ok(updatedSplit.includes('alt="App Test v0.1.36 已开放"'))
   assert.ok(
-    updatedSplit.includes(
-      '**`v0.1.36` 已开放测试**（`v0.1.40` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：'
-    )
+    updatedSplit.includes('| **应用尝鲜（AppTest 邀测）** | `v0.1.36` 已开放（`v0.1.40` 审核中） |')
   )
-  assert.ok(
-    updatedSplit.includes(
-      '> **状态**：**`v0.1.36` 已开放测试**（`v0.1.40` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>'
-    )
-  )
+  assert.ok(updatedSplit.includes('| **GitHub Releases（未签名 `.hap`）** | `v0.1.40` |'))
   assertReadmeReleaseStatus('0.1.40', updatedSplit)
   assert.throws(() => assertReadmeReleaseStatus('0.1.41', updatedSplit))
   const updatedSame = updateReadmeReleaseStatus(updatedSplit, {
     liveVersion: '0.1.40',
     targetVersion: '0.1.40'
   })
-  assert.ok(
-    updatedSame.includes(
-      '**`v0.1.40` 已开放测试**（最新可安装版本以 AppTest 客户端为准）。测试链接：'
-    )
-  )
-  assert.ok(
-    updatedSame.includes(
-      '> **状态**：**`v0.1.40` 已开放测试**，最新可安装版本以华为 AppTest 客户端显示为准<br>'
-    )
-  )
+  assert.ok(updatedSame.includes('| **应用尝鲜（AppTest 邀测）** | `v0.1.40` 已开放 |'))
+  assert.ok(updatedSame.includes('| **GitHub Releases（未签名 `.hap`）** | `v0.1.40` |'))
   assertReadmeReleaseStatus('0.1.40', updatedSame)
+  const realReadme = readFileSync(README_PATH, 'utf8')
+  const realApp = readAppManifest()
+  assertReadmeReleaseStatus(realApp.versionName, realReadme)
+  assertReleaseNotesCompliance(resolveReleaseNotes({ versionName: realApp.versionName }))
+  assertReleaseNotesCompliance(resolveReleaseNotes({ versionName: '0.1.39' }))
+  for (const [zhText, opts] of [
+    ['含 `code` 反引号'],
+    ['含 **加粗** 标记'],
+    ['修复问题 (#123)'],
+    ['支持 VPN 接入'],
+    ['字'.repeat(501)],
+    ['本次为测试版更新', { formal: true }]
+  ]) {
+    assert.throws(() => assertReleaseNotesCompliance({ zhText, enText: 'Clean note' }, opts))
+  }
+  const allowedPaths = [
+    'README.md',
+    'docs/harmony-dev-test-release-workflow.md',
+    'docs/assets/store-screenshots/agc-ready/phone/01-feed.jpg'
+  ]
+  assert.deepEqual(findForbiddenPublicPaths(allowedPaths), [])
+  const forbiddenPaths = [
+    'harmony/.sign/release/next-orca-release.p12',
+    'docs/legal/site/index.html',
+    'docs/agc-local/liveview-entitlement-spec.jpg',
+    'docs/assets/store-screenshots/agc-framed/phone/01-feed.jpg',
+    'docs/assets/liveview-entitlement-spec.jpg',
+    'tmp/foo.storepass',
+    'tmp/foo.p7b',
+    'tmp/foo.csr'
+  ]
+  assert.equal(findForbiddenPublicPaths(forbiddenPaths).length, forbiddenPaths.length)
+  assertPublicRepoBoundary()
   console.log(
-    'Offline simulation passed: partial failure, channel recovery, pending, duplicate, identity, testDesc and README guards'
+    'Offline simulation passed: partial failure, channel recovery, pending, duplicate, identity, testDesc, release notes compliance, README and public boundary guards'
   )
 }
 await main()

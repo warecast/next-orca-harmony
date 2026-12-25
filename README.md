@@ -4,7 +4,7 @@
 
 # PodPilot
 
-**适配 Orca 桌面端的鸿蒙 AI 智能体与终端客户端**  
+**本地优先的鸿蒙远程工作区与终端伴侣**  
 _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 > **非官方社区声明 / Unofficial Notice**  
@@ -13,110 +13,123 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
+  <a href="https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca"><img src="https://img.shields.io/badge/AppGallery-%E6%AD%A3%E5%BC%8F%E7%89%88%20v0.1.38-0A59F7?style=flat" alt="AppGallery 正式版 v0.1.38" /></a>
   <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.39%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.39 已开放" /></a>
+  <a href="https://github.com/warecast/next-orca-harmony/releases"><img src="https://img.shields.io/github/v/release/warecast/next-orca-harmony?label=GitHub%20Release" alt="GitHub Release" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
 </p>
 
-## 当前分发状态
+## 下载渠道
 
-- **App Test（应用尝鲜）**：**`v0.1.39` 已开放测试**（`v0.1.40` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：[`https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee`](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)
-- **其他渠道**：可在 [GitHub Releases](https://github.com/warecast/next-orca-harmony/releases) 下载 `.hap` 自行重签名安装，或使用 DevEco Studio 源码编译；版本变更见 [更新日志](./harmony/CHANGELOG.md)。
+| 渠道                                  | 当前版本                             | 适用人群          | 更新方式 | 入口                                                                                    |
+| :------------------------------------ | :----------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
+| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）              | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
+| **应用尝鲜（AppTest 邀测）**          | `v0.1.39` 已开放（`v0.1.40` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
+| **GitHub Releases（未签名 `.hap`）**  | `v0.1.40`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **源码构建（DevEco Studio）**         | `main`                               | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
+
+- **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
+- **版本记录**：完整中英文变更见 [更新日志](./harmony/CHANGELOG.md)。
 
 ---
 
 ## 核心功能
 
-- **动态与审批**：按待处理、未读和运行中聚合 Agent 与 Bot 动态；支持在卡片内展开命令或提问详情、复用未受影响待办行并快捷回复。
-- **对话、图表与终端**：支持 Antigravity / Claude / Codex / Gemini 原生对话、会话代理切换、排队消息、`::orca-visual` 沙箱交互图表、Markdown 表格/公式/链接渲染、语音听写、远程终端与 Git 差异查看（含未暂存符号链接目标路径）。
-- **Bot 与群聊**：支持 Bot 群组与多话题切换、跨主机 `@` 提及、Telegram / Discord / 飞书成员管理（需桌面端支持）及 Bot 二级会话直达；群聊历史输入稳定且支持游标退避重读。
-- **工作区、任务与文件**：统一管理多主机工作区（自动滚动定位、搜索/筛选/新建/克隆/归档）、任务跨标签同步与项目排序，以及图片/音频/PDF/Markdown/代码预览与分享。
-- **连接、离线与用量**：支持局域网直连、内置 `liborca_tsnet.so` 组网与 Relay 自动切换，支持经桌面端中继访问 SSH / WSL（提供只读离线缓存与可关闭的离线中继提示），并展示各主机账号配额与余额。
-- **系统集成与外观**：提供 4×4 桌面服务卡片、本地通知快捷回复、系统实况窗（白名单或正式上架设备可用）、手机/平板分栏、深浅色主题、全局字号与缩放及指纹/面容锁。
+- **动态与快捷审批**：按待处理、未读与运行中聚合会话动态，卡片内展开命令或提问详情，支持一键回复与撤销。
+- **会话、图表与终端**：支持多主机原生对话、排队消息、沙箱交互图表、Markdown 表格/公式/链接渲染、语音听写、远程终端与 Git 差异查看。
+- **Bot 与群聊**：支持 Bot 群组与多话题切换、跨主机 `@` 提及、成员管理（需桌面端支持）以及支线会话直达。
+- **工作区、任务与文件**：统一管理多主机工作区（搜索、筛选、新建、克隆目录浏览、归档与排序），支持任务跨标签同步与图片/音频/PDF/代码预览及分享。
+- **加密直连与离线队列**：支持局域网直连、内置 `liborca_tsnet.so` 私有组网与中继自动切换，断网时消息本地排队、重连后继续发送，并提供只读离线缓存与用量查询。
+
+## 鸿蒙原生能力
+
+均已在 `harmony/entry/src/main/ets/` 实际接入对应系统 Kit：
+
+| 原生能力                   | 系统 Kit                                                           | 用途                                                         |
+| :------------------------- | :----------------------------------------------------------------- | :----------------------------------------------------------- |
+| 界面与本地存储             | `ArkUI` / `ArkData`                                                | 手机单栏与平板分栏自适应、深浅色主题、全局字号调节与离线缓存 |
+| 桌面服务卡片               | `FormKit`                                                          | 4×4 桌面卡片展示活跃状态与快捷入口                           |
+| 通知与实况窗               | `NotificationKit` / `LiveViewKit`                                  | 本地通知快捷回复与系统实况窗（正式权益审批/白名单设备可用）  |
+| 系统语音听写               | `CoreSpeechKit`                                                    | 输入框内实时语音转文字，音频由系统处理、应用不留存音频文件   |
+| 生物识别应用锁             | `UserAuthenticationKit`                                            | 指纹、面容或锁屏密码保护本地配对凭据                         |
+| 扫码配对                   | `ScanKit`                                                          | 扫描桌面端一次性二维码完成端到端加密配对                     |
+| 握持姿态感知               | `MultimodalAwarenessKit`                                           | 根据左右手握持姿态本地自适应悬浮导航位置                     |
+| 分享、导出、深度链接与诊断 | `ShareKit` / `PDFKit` / `AppLinkingKit` / `PerformanceAnalysisKit` | 系统分享、PDF 导出、应用链接直达与默认关闭的本地诊断日志     |
 
 ---
 
-## 应用截图
+## 界面预览
 
-以下均为 HarmonyOS 6.0 真机实拍（已开启内置演示模式脱敏）：
+以下均为 HarmonyOS 真机开启演示模式脱敏后的清洁截图（`Demo Workstation` / `Build Server #2`，无真实主机或私人 IP）：
 
-> 更多双端演示模式脱敏商店截图位于 `docs/assets/store-screenshots/`（如 [手机端](./docs/assets/store-screenshots/phone/01-feed.jpg) / [平板端](./docs/assets/store-screenshots/tablet/01-feed.jpg)）。
+### 手机端（`1080×1920`，`9:16`）
 
-|                     智能体会话列表                      |                        工作区管理                         |
-| :-----------------------------------------------------: | :-------------------------------------------------------: |
-|   ![智能体会话列表](./docs/assets/podpilot-feed.jpg)    |   ![工作区管理](./docs/assets/podpilot-workspaces.jpg)    |
-|                  **分屏 AI 会话详情**                   |                  **多端连接与演示脱敏**                   |
-| ![分屏 AI 会话详情](./docs/assets/podpilot-session.jpg) | ![多端连接与演示脱敏](./docs/assets/podpilot-devices.jpg) |
+|                                                  动态与审批                                                  |                                                     工作区管理                                                     |                                                   会话与终端                                                    |                                                   多通道设备连接                                                    |
+| :----------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------: |
+| <img src="./docs/assets/store-screenshots/agc-ready/phone/01-feed.jpg" width="190" alt="手机端动态与审批" /> | <img src="./docs/assets/store-screenshots/agc-ready/phone/02-workspaces.jpg" width="190" alt="手机端工作区管理" /> | <img src="./docs/assets/store-screenshots/agc-ready/phone/03-session.jpg" width="190" alt="手机端会话与终端" /> | <img src="./docs/assets/store-screenshots/agc-ready/phone/04-devices.jpg" width="190" alt="手机端多通道设备连接" /> |
+
+<details>
+<summary>展开查看平板端横屏分栏预览（<code>3036×2024</code>，<code>3:2</code>）</summary>
+
+|                                                    动态与审批                                                    |                                                      工作区管理                                                      |
+| :--------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
+|  <img src="./docs/assets/store-screenshots/agc-ready/tablet/01-feed.jpg" width="380" alt="平板端动态与审批" />   | <img src="./docs/assets/store-screenshots/agc-ready/tablet/02-workspaces.jpg" width="380" alt="平板端工作区管理" />  |
+|                                                  **会话与终端**                                                  |                                                  **多通道设备连接**                                                  |
+| <img src="./docs/assets/store-screenshots/agc-ready/tablet/03-session.jpg" width="380" alt="平板端会话与终端" /> | <img src="./docs/assets/store-screenshots/agc-ready/tablet/04-devices.jpg" width="380" alt="平板端多通道设备连接" /> |
+
+</details>
 
 <div align="center">
 
-**系统实况窗（Live View）**
+**系统实况窗预览（Live View — 当前处于正式权益申请前调测态，白名单设备可用）**
 
-![系统实况窗](./docs/assets/podpilot-liveview.jpg)
+<img src="./docs/assets/podpilot-liveview.jpg" width="520" alt="系统实况窗预览" />
 
 </div>
 
 ---
 
-## 使用说明与已知限制
+## 开发者快速开始
 
-1. **分发与签名**：[App Test 邀请测试](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)支持应用市场/AppTest 自动更新；使用 GitHub Releases 未签名 `.hap` 自行重签名时，个人调试证书存在有效期限制（未实名约 14 天，实名约 180 天~1 年，过期重签覆盖安装可保留数据）。
-2. **实况窗与后台**：正式上架前，仅 AGC 调测白名单设备可触发系统实况窗，其余设备自动回退本地通知与应用内状态提示；未开通系统级 Push 前，应用被彻底清理后无法离线唤醒。
-3. **伴侣架构**：所有代码执行、AI 智能体与终端均运行在已配对桌面端 Orca 主机上，客户端不内置本地 Shell 或模型运行时。
-4. **权限与隐私**：仅申请网络、振动、生物识别、麦克风等 6 项常规权限，诊断日志默认关闭（Opt-in），剪贴板读取使用系统 `PasteButton` 临时授权。
-5. **协议与 WSL**：Bot 群聊、成员管理、`::orca-visual` 等能力依赖桌面端对应协议支持，旧版会自动降级；Windows 桌面端挂载的 WSL 仅允许连接运行中或自动休眠的发行版，不从移动端冷启动。
+### 使用 GitHub Releases 未签名 `.hap`
 
----
+Release 附件 `entry-default-unsigned.hap` 已内置原生库与前端资源，无需配置 Go / NDK / DevEco Studio：
 
-## 支持设备与系统要求
+1. 前往 [Releases](https://github.com/warecast/next-orca-harmony/releases) 下载 `entry-default-unsigned.hap`。
+2. 在鸿蒙设备上开启开发者模式与 USB / 无线调试。
+3. 使用开源重签名工具（如 `auto-installer` 或 `HapSign`）登录个人华为账号重签名安装（个人调试证书过期后可覆盖重签，数据保留）。
 
-- **系统版本**：HarmonyOS `6.0.0(20)`（API 20）及以上
-- **设备类型**：手机（Phone）、平板（Tablet），`arm64-v8a`
-- **包名（Bundle Name）**：`io.github.warecast.nextorca`
+### 从源码构建
 
----
-
-## 安装方式
-
-### 方式一：华为「应用尝鲜」/ AGC 邀请测试（推荐，已开放）
-
-> **状态**：**`v0.1.39` 已开放测试**（`v0.1.40` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>
-> **测试链接**：[`https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee`](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)
-
-1. 在鸿蒙手机 / 平板 **自带系统浏览器** 中打开上方邀请测试链接（首次参与按提示通过华为应用市场安装 **AppTest** 客户端）。
-2. 点击 **开始测试（Start test）** 后在 AppTest 客户端下载安装（后续新测试版支持自动升级）。
-
-### 方式二：下载 GitHub Releases 预编译 `.hap` + 一键重签名安装（备选）
-
-Release 中的 `entry-default-unsigned.hap` 已内置原生库与前端资源，**无需配置 Go / NDK / DevEco Studio 编译环境**。
-
-1. 前往本仓库 [Releases](https://github.com/warecast/next-orca-harmony/releases) 下载最新的 `entry-default-unsigned.hap`。
-2. 在鸿蒙设备上开启 **开发者模式** 与 **USB 调试 / 无线调试**（`设置 → 系统 → 开发者选项`）。
-3. 在电脑上使用开源重签名工具（如 `auto-installer` 或 `HapSign`）登录个人华为账号，选择下载的 `.hap` 重签名并安装。
-
-### 方式三：开发者从源码构建
-
-1. **安装依赖**：
+1. 安装依赖：
    ```bash
    pnpm install
    ```
-2. **（可选）交叉编译 `liborca_tsnet.so`**（需要 Go 1.27+ 与 DevEco OHOS NDK）：
+2. （可选）交叉编译 `liborca_tsnet.so`（需要 Go 1.27+ 与 DevEco OHOS NDK）：
    ```bash
    ./harmony/tailscale-go/build_ohos.sh
    ```
-3. **编译运行 / 打包**：
-   - 方式 A：使用 **DevEco Studio** 打开 `harmony/` 目录，配置个人签名后运行到真机。
-   - 方式 B：使用根目录脚本构建与安装：
-     ```bash
-     pnpm harmony:dev -- --build-only   # 构建 Debug HAP
-     pnpm harmony:dev                  # 构建并安装启动到已连接设备
-     ```
+3. 使用 **DevEco Studio** 打开 `harmony/` 配置个人签名运行，或使用命令行脚本：
+   ```bash
+   pnpm harmony:dev -- --build-only   # 构建 Debug HAP
+   pnpm harmony:dev                  # 构建并安装启动到已连接设备
+   ```
+
+---
+
+## 使用说明与已知限制
+
+1. **伴侣架构**：所有代码执行、终端命令与智能体任务均运行在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或公网大模型推理服务。
+2. **权限与隐私**：仅申请 `INTERNET`、`GET_NETWORK_INFO`、`VIBRATE`、`ACCESS_BIOMETRIC`、`DETECT_GESTURE`、`MICROPHONE` 6 项常规权限；诊断日志默认关闭，剪贴板读取使用系统 `PasteButton` 临时授权。
+3. **实况窗与后台**：实况窗正式权益尚未开通前，非白名单设备自动回退至本地通知与应用内状态提示；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
+4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。
 
 ---
 
 ## 赞助支持 / Sponsor
 
-PodPilot 是一项由个人在业余时间持续维护的开源社区项目。如果它对你有帮助，欢迎请作者喝杯咖啡（详情见 [SPONSOR.md](./SPONSOR.md)）：
+PodPilot 是一项由个人在业余时间维护的开源社区项目。如果它对你有帮助，欢迎请作者喝杯咖啡（详情见 [SPONSOR.md](./SPONSOR.md)）：
 
 - **爱发电（支持微信 / 支付宝）**：<https://afdian.com/a/floyd4900>
 - **微信赞赏码**：
@@ -129,7 +142,9 @@ PodPilot 是一项由个人在业余时间持续维护的开源社区项目。�
 
 ---
 
-## 开源协议与致谢
+## 开源协议、反馈与备案
 
-- 上游桌面与移动端核心代码由 [stablyai/orca](https://github.com/stablyai/orca) 开源提供，遵循 [MIT License](./LICENSE)（`Copyright (c) 2026 Lovecast Inc.`）。
-- 本项目打包分发的二进制产物包含 Tailscale、WireGuard Go、gVisor 等第三方组件，完整版权声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+- **上游与许可**：核心桌面与移动端代码来自 [stablyai/orca](https://github.com/stablyai/orca)，遵循 [MIT License](./LICENSE)（`Copyright (c) 2026 Lovecast Inc.`）；第三方原生组件声明见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+- **开源协作**：[开发、测试与发布流程](./docs/harmony-dev-test-release-workflow.md) · [更新说明模板](./harmony/RELEASE_NOTES_TEMPLATE.md)
+- **链接与反馈**：[官方网站](https://podpilot.cn) · [隐私政策](https://podpilot.cn/privacy.html) · [用户协议](https://podpilot.cn/terms.html) · [问题反馈 (Issues)](https://github.com/warecast/next-orca-harmony/issues) · [更新日志](./harmony/CHANGELOG.md)
+- **备案信息**：网站备案 [``](https://beian.miit.gov.cn/) · APP 备案 [``](https://beian.miit.gov.cn/)

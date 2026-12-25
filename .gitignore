@@ -96,6 +96,8 @@ docs/**
 !docs/site/**
 !docs/assets/
 !docs/assets/**
+docs/assets/store-screenshots/agc-framed/
+docs/assets/*-entitlement-spec.*
 !docs/readme/
 !docs/readme/**
 !docs/bug-reproductions/
@@ -108,6 +110,7 @@ docs/**
 !docs/agents-md-refs/**
 !docs/agent-skill-sharing-implementation-checklist.md
 !docs/mobile-terminal-shortcut-bar.md
+!docs/harmony-dev-test-release-workflow.md
 
 .stably/*
 !.stably/docs/

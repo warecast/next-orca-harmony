@@ -71,6 +71,17 @@
                 scheme: 'orca'
               }
             ]
+          },
+          {
+            domainVerify: true,
+            entities: ['entity.system.browsable'],
+            actions: ['ohos.want.action.viewData'],
+            uris: [
+              {
+                scheme: 'https',
+                host: 'podpilot.cn'
+              }
+            ]
           }
         ]
       }

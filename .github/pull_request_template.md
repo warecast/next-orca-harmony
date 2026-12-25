@@ -15,11 +15,18 @@ Fixes #
 
 ## Checklist
 
+- [ ] `pnpm check:changed` passes
 - [ ] `node harmony/i18n/generate-i18n.mjs --check` passes (if UI copy or locales changed)
 - [ ] `pnpm harmony:regression` passes (if adapter / terminal / composer logic changed)
 - [ ] Built cleanly with DevEco Studio or `node harmony/scripts/harmony-dev.mjs --build-only`
-- [ ] Added before/after screenshots or screen recording below (for UI changes)
+- [ ] Device regression verified (check what applies):
+  - [ ] Phone (portrait)
+  - [ ] Tablet (landscape split view)
+  - [ ] Floating window / split-screen resizing
+- [ ] Release notes in `harmony/CHANGELOG.md` follow `harmony/RELEASE_NOTES_TEMPLATE.md` (if user-facing release change)
+- [ ] Public/private repo boundary clean: no `.sign/`, `docs/legal/`, `docs/agc-local/`, signing keys, or AGC-only assets staged/committed
+- [ ] Added redacted before/after screenshots or screen recording below (for UI changes)
 
 ## Screenshots / Screen Recording
 
-<!-- Attach before/after visuals for UI changes, or remove this section if not applicable. -->
+<!-- Attach redacted before/after visuals for UI changes, or remove this section if not applicable. -->

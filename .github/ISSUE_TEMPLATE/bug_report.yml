@@ -1,5 +1,5 @@
-name: Bug report
-description: Report a problem with Orca
+name: Bug report / 问题反馈
+description: Report a problem with PodPilot (HarmonyOS) / 反馈 PodPilot 鸿蒙端问题
 title: '[Bug]: '
 type: Bug
 labels:
@@ -8,80 +8,72 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form for Orca bugs. Include enough detail for someone else to reproduce the issue.
+        感谢反馈 **PodPilot (HarmonyOS)** 问题。请尽量补充可复现步骤，**切勿粘贴个人 IP、密钥、令牌、配对码或未脱敏日志**。
 
-        Please write your issue in English.
+        Please describe the issue with clear repro steps. **Never paste private IPs, keys, tokens, pairing codes, or unredacted logs.**
 
   - type: dropdown
-    id: where
+    id: channel
     attributes:
-      label: Where were you using Orca?
-      description: Where you saw the bug.
+      label: 安装渠道 / Distribution Channel
       options:
-        - Desktop only
-        - Desktop + SSH host
-        - Desktop + Orca server
-        - Desktop + WSL
-        - Mobile app
-        - Web browser
-        - Other
+        - AppGallery 正式版
+        - AppTest 尝鲜版
+        - GitHub Release 自签
+        - 源码构建
     validations:
       required: true
 
   - type: dropdown
-    id: os
+    id: device_form
     attributes:
-      label: Operating system
-      description: 'The device you were using. WSL: pick Windows. Phone: pick iOS or Android.'
+      label: 设备形态 / Device Form Factor
       options:
-        - macOS
-        - Windows
-        - Linux
-        - iOS
-        - Android
-        - Other
+        - 手机
+        - 平板全屏
+        - 悬浮窗/分屏
     validations:
       required: true
-
-  - type: dropdown
-    id: remote_os
-    attributes:
-      label: Remote host operating system
-      description: Only for SSH, Orca server or web.
-      options:
-        - Linux
-        - macOS
-        - Windows
-        - Other
-        - Not sure
-    validations:
-      required: false
 
   - type: input
-    id: orca_version
+    id: harmony_version
     attributes:
-      label: Orca version
-      description: 'macOS: Orca > About Orca. Windows/Linux: Help > About Orca. Mobile: Settings > About.'
-      placeholder: v1.4.2
+      label: HarmonyOS / API 版本
+      placeholder: 例如：HarmonyOS 6.0.0 / API 20，或 HarmonyOS 7.0.0 / API 26
     validations:
-      required: false
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: PodPilot 版本 / App Version
+      description: 可在「设置 → 关于」查看（Settings → About）。
+      placeholder: 例如：0.1.40 (1000040)
+    validations:
+      required: true
 
   - type: textarea
-    id: details
+    id: steps
     attributes:
-      label: Details
-      description: Describe the bug in your own words. Include a short summary, reproduction steps, and anything else that seems relevant.
+      label: 复现步骤与现象 / Reproduction Steps
       placeholder: |
-        Short summary:
-        Orca crashes when ...
+        预期结果 / Expected:
 
-        What happened?
+        实际现象 / Actual:
 
-        How can we reproduce it?
+        复现步骤 / Steps:
         1. ...
         2. ...
         3. ...
-
-        Anything else that might help:
     validations:
       required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 脱敏诊断信息（可选）/ Redacted Diagnostics (Optional)
+      description: 仅粘贴已手动脱敏的关键报错片段或截图；请勿上传完整未脱敏日志文件。
+      placeholder: |
+        [仅保留脱敏后的关键报错，移除主机地址、令牌与路径敏感信息]
+    validations:
+      required: false
