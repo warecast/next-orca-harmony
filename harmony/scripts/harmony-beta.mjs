@@ -93,6 +93,73 @@ function plan(data, rows, resume) {
     jobs
   }
 }
+const README_PATH = join(HARMONY_DIR, '..', 'README.md')
+
+function pickLiveAppTestVersion(rows, fallbackVersionName) {
+  let best = null
+  for (const row of rows) {
+    if (row?.state !== 0) {
+      continue
+    }
+    const pkg = row.packageList?.[0]
+    const versionName = pkg?.versionName
+    const versionCode = Number(pkg?.versionCode)
+    if (
+      typeof versionName !== 'string' ||
+      !/^\d+\.\d+\.\d+$/.test(versionName) ||
+      !Number.isFinite(versionCode)
+    ) {
+      continue
+    }
+    if (!best || versionCode > best.versionCode) {
+      best = { versionName, versionCode }
+    }
+  }
+  return best?.versionName ?? fallbackVersionName
+}
+
+function updateReadmeReleaseStatus(readmeSrc, { liveVersion, targetVersion }) {
+  const badgePattern =
+    /App%20Test-v\d+\.\d+\.\d+%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160([^"]*)" alt="App Test v\d+\.\d+\.\d+ 已开放"/
+  if (!badgePattern.test(readmeSrc)) {
+    throw new Error('README.md is missing the App Test badge anchor')
+  }
+  const distPattern = /(- \*\*App Test（应用尝鲜）\*\*：)[^。]+(。测试链接：)/
+  if (!distPattern.test(readmeSrc)) {
+    throw new Error('README.md is missing the distribution status anchor')
+  }
+  const installPattern = /(> \*\*状态\*\*：)[^\n]+(<br>)/
+  if (!installPattern.test(readmeSrc)) {
+    throw new Error('README.md is missing the install status quote anchor')
+  }
+  const same = liveVersion === targetVersion
+  const distText = same
+    ? `**\`v${targetVersion}\` 已开放测试**（最新可安装版本以 AppTest 客户端为准）`
+    : `**\`v${liveVersion}\` 已开放测试**（\`v${targetVersion}\` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）`
+  const installText = same
+    ? `**\`v${targetVersion}\` 已开放测试**，最新可安装版本以华为 AppTest 客户端显示为准`
+    : `**\`v${liveVersion}\` 已开放测试**（\`v${targetVersion}\` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准`
+  return readmeSrc
+    .replace(
+      badgePattern,
+      `App%20Test-v${liveVersion}%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160$1" alt="App Test v${liveVersion} 已开放"`
+    )
+    .replace(distPattern, `$1${distText}$2`)
+    .replace(installPattern, `$1${installText}$2`)
+}
+
+function assertReadmeReleaseStatus(versionName, readmeSrc) {
+  const src = readmeSrc ?? readFileSync(README_PATH, 'utf8')
+  const distLine = src.match(/^- \*\*App Test（应用尝鲜）\*\*：.+$/m)?.[0] ?? ''
+  const installLine = src.match(/^> \*\*状态\*\*：.+$/m)?.[0] ?? ''
+  const token = `\`v${versionName}\``
+  if (!distLine.includes(token) || !installLine.includes(token)) {
+    throw new Error(
+      `README.md release status is out of sync with app.json5 (expected v${versionName}). Run "pnpm harmony:beta --sync-readme" and commit README.md before publishing.`
+    )
+  }
+}
+
 function assertGeneratedReleaseMetadata(versionName, versionCode, contents) {
   const buildVersionSrc =
     contents?.buildVersion ??
@@ -142,6 +209,7 @@ function assertReady(data) {
   }
   resolveReleaseNotes({ versionName: data.versionName })
   assertGeneratedReleaseMetadata(data.versionName, data.versionCode)
+  assertReadmeReleaseStatus(data.versionName)
 }
 function checkArtifacts(saved, head, hap, app) {
   assert.deepEqual(saved, { head, hap, app }, 'Artifact or commit mismatch')
@@ -224,9 +292,27 @@ async function main() {
       resume: { type: 'string' },
       simulate: { type: 'boolean' },
       status: { type: 'boolean' },
+      'sync-readme': { type: 'boolean' },
       'dry-run': { type: 'boolean' }
     }
   })
+  if (flags['sync-readme']) {
+    if (flags.publish || flags.status || flags.simulate || flags.resume !== undefined) {
+      throw new Error('Conflicting --sync-readme flags')
+    }
+    const data = snapshot()
+    const rows = await versions()
+    const liveVersion = pickLiveAppTestVersion(rows, data.versionName)
+    const targetVersion = data.versionName
+    const raw = readFileSync(README_PATH, 'utf8')
+    const next = updateReadmeReleaseStatus(raw, { liveVersion, targetVersion })
+    const changed = next !== raw
+    if (changed) {
+      writeFileSync(README_PATH, next)
+    }
+    console.log({ readmePath: README_PATH, liveVersion, targetVersion, changed })
+    return
+  }
   if (flags.simulate && !flags.publish) {
     return simulate()
   }
@@ -391,8 +477,64 @@ async function simulate() {
     truncateAgcTestDesc('v0.1.22 修复若干关键问题并优化整体使用体验并补充：详情见更新日志'),
     'v0.1.22 修复若干关键问题并优化整体使用体验并补充…'
   )
+  assert.equal(
+    pickLiveAppTestVersion(
+      [
+        { state: 7, packageList: [{ versionName: '0.1.40', versionCode: 1000040 }] },
+        { state: 0, packageList: [{ versionName: '0.1.35', versionCode: 1000035 }] },
+        { state: 0, packageList: [{ versionName: '0.1.36', versionCode: 1000036 }] }
+      ],
+      '0.1.40'
+    ),
+    '0.1.36'
+  )
+  assert.equal(
+    pickLiveAppTestVersion(
+      [{ state: 7, packageList: [{ versionName: '0.1.40', versionCode: 1000040 }] }],
+      '0.1.40'
+    ),
+    '0.1.40'
+  )
+  const sampleReadme = [
+    '  <a href="https://example.com"><img src="https://img.shields.io/badge/App%20Test-v0.1.35%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.35 已开放" /></a>',
+    '- **App Test（应用尝鲜）**：**`v0.1.35` 已开放测试**（`v0.1.36` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：[`https://example.com`](https://example.com)',
+    '> **状态**：**`v0.1.35` 已开放测试**（`v0.1.36` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>'
+  ].join('\n')
+  const updatedSplit = updateReadmeReleaseStatus(sampleReadme, {
+    liveVersion: '0.1.36',
+    targetVersion: '0.1.40'
+  })
+  assert.ok(updatedSplit.includes('App%20Test-v0.1.36%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160'))
+  assert.ok(updatedSplit.includes('alt="App Test v0.1.36 已开放"'))
+  assert.ok(
+    updatedSplit.includes(
+      '**`v0.1.36` 已开放测试**（`v0.1.40` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：'
+    )
+  )
+  assert.ok(
+    updatedSplit.includes(
+      '> **状态**：**`v0.1.36` 已开放测试**（`v0.1.40` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>'
+    )
+  )
+  assertReadmeReleaseStatus('0.1.40', updatedSplit)
+  assert.throws(() => assertReadmeReleaseStatus('0.1.41', updatedSplit))
+  const updatedSame = updateReadmeReleaseStatus(updatedSplit, {
+    liveVersion: '0.1.40',
+    targetVersion: '0.1.40'
+  })
+  assert.ok(
+    updatedSame.includes(
+      '**`v0.1.40` 已开放测试**（最新可安装版本以 AppTest 客户端为准）。测试链接：'
+    )
+  )
+  assert.ok(
+    updatedSame.includes(
+      '> **状态**：**`v0.1.40` 已开放测试**，最新可安装版本以华为 AppTest 客户端显示为准<br>'
+    )
+  )
+  assertReadmeReleaseStatus('0.1.40', updatedSame)
   console.log(
-    'Offline simulation passed: partial failure, channel recovery, pending, duplicate, identity and testDesc guards'
+    'Offline simulation passed: partial failure, channel recovery, pending, duplicate, identity, testDesc and README guards'
   )
 }
 await main()
