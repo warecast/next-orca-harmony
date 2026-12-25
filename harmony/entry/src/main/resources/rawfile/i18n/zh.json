@@ -19,6 +19,11 @@
       "weeklyWindow": "7天"
     },
     "usage": {
+      "balance": "余额",
+      "balanceBreakdown": "充值 {{toppedUp}} · 发放 {{granted}}",
+      "currencyBalance": "余额（{{currency}}）",
+      "insufficientBalance": "余额不足，无法调用 API",
+      "noBalanceReported": "未报告余额",
       "percentLeft": "剩余 {{value}}%"
     }
   },
@@ -191,9 +196,9 @@
             "1804cd8c3f": "正在刷新登录",
             "2c35eca8d4": "无法获取使用情况",
             "3d3c9c0c1f": "实时 Claude 终端轮换凭据后，Claude 用量会刷新",
-            "42fdd4da1d": "正在刷新 Claude 登录，代理会话可能仍处于登录状态",
+            "42fdd4da1d": "正在刷新 Claude 登录，智能体会话可能仍处于登录状态",
             "7ad719c4bf": "受限",
-            "8418ec448d": "{{value0}} 用量无法刷新，代理会话可能仍处于登录状态",
+            "8418ec448d": "{{value0}} 用量无法刷新，智能体会话可能仍处于登录状态",
             "a37e8c15d4": "在运行 Orca 的电脑上的终端中运行 kimi，等待其启动，然后重试用量检查",
             "a7517cccb6": "Claude 用量目前不可用",
             "bf2e739f18": "登录不可用",
@@ -220,6 +225,11 @@
               }
             },
             "d1b7f509ac": "在运行 Orca 的电脑上的终端中运行 grok，并等待其启动，如有提示，请完成登录，然后重试用量检查，你无需发送聊天消息",
+            "deepseek": {
+              "expired": {
+                "apiKey": "DeepSeek API 密钥被拒绝。请在设置中更换。"
+              }
+            },
             "e2c6a4f917": "运行 Grok 以刷新",
             "e740f92596": "刷新失败",
             "f8b8dbed85": "用量不可用",
@@ -413,7 +423,7 @@
       "groupRemoteUnreachable": "无法连接 {{host}}。{{detail}}",
       "groupRemoteUnreachableRetry": "无法连接 {{host}}。{{detail}} 重新发布即可重试",
       "groupReplierGone": "请在“房间回复”中选择一位当前成员",
-      "groupReplierNotMember": "请在“房间回复”中选择一位当前的房间成员",
+      "groupReplierNotMember": "请先在“回复：”中选择一位房间成员",
       "groupRequestUnverifiable": "无法验证排队中的原始群组请求",
       "groupTurnInactive": "这个群组请求或成员已不再有效",
       "itemsReadOnly": "当前 Orca 桌面端版本较旧，请升级后再编辑待处理事项",
@@ -761,6 +771,7 @@
     "done": "完成",
     "errorDetailsTitle": "错误详情",
     "filter": "筛选",
+    "loading": "正在加载…",
     "member": "成员",
     "more": "更多",
     "newBadge": "新",
@@ -925,8 +936,11 @@
       "newGroupOn": "新建群组于",
       "search": "搜索 Bot",
       "waits": {
+        "access_one": "{{count}} 个访问请求",
         "access_other": "{{count}} 个访问请求",
+        "items_one": "{{count}} 个事项",
         "items_other": "{{count}} 个事项",
+        "questions_one": "{{count}} 个问题",
         "questions_other": "{{count}} 个问题",
         "workers_one": "{{count}} 个子 Agent",
         "workers_other": "{{count}} 个子 Agent"
@@ -1617,9 +1631,23 @@
   "pullRequest": {
     "prActionsState": {
       "methodMerge": "创建合并提交",
-      "methodRebase": "变基合并",
-      "methodSquash": "压缩合并"
+      "methodRebase": "Rebase 合并",
+      "methodSquash": "Squash 合并"
     }
+  },
+  "queueBatch": {
+    "changed": "队列已更改。请查看最新消息后重试",
+    "command": "队列中的斜杠命令必须单独发送",
+    "editing": "请先编辑完队列中的消息，再发送",
+    "held": "队列中有一条暂停发送的消息，必须单独发送",
+    "incomplete": "必须加载完整队列，才能发送所有消息",
+    "limits": "队列中的消息超出了单条消息的限制",
+    "prompt": "请先回复待处理的请求，再发送队列中的消息",
+    "separate": "队列中有一条消息必须单独投递",
+    "settings": "队列中的消息使用不同的设置",
+    "stopping": "请等待智能体停止，再发送队列中的消息",
+    "unavailable": "请等待对话就绪，再发送队列中的消息",
+    "working": "请等待智能体完成任务，再发送队列中的消息"
   },
   "session": {
     "accessoryKeys": {
@@ -1757,6 +1785,7 @@
       "cliMissingInWslDistro": "WSL 发行版 {{distro}} 中未安装 {{agent}}。请在 {{distro}} 中安装它，或检查设置 → Agent 中的命令",
       "cliTooOld": "{{agent}} {{installedVersion}} 版本过旧，无法用于聊天。请更新到 {{minimumVersion}} 或更高版本",
       "codexManagedNotSignedIn": "此 Codex 账户尚未登录。请在 Codex 账户设置中重新登录",
+      "codexSystemHomeMissing": "启动此聊天时，找不到 Codex 的系统默认文件夹。请在运行此聊天的电脑上打开终端，确保 HOME 与此聊天一致，并使用同一个受支持的 Codex 安装运行 `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server`。等 Codex 创建 ~/.codex 后，停止该命令并重试聊天。",
       "codexSystemNotSignedIn": "Codex 尚未登录。请运行 `{{loginCommand}}`",
       "commandAfterAnswer": "请先回答 Agent 的问题或处理审批请求，然后再运行 /{{command}}",
       "commandRefused": "此命令未运行",
@@ -1765,7 +1794,7 @@
       "compactionFailed": "压缩失败",
       "compactionFailedQuoted": "压缩失败：{{detail}}",
       "compactionUnconfirmed": "未确认压缩是否完成",
-      "conversationOpenElsewhere": "Codex 仍占用此对话。请稍后重试，或关闭其他 Codex 终端",
+      "conversationOpenElsewhere": "另一个 Codex 窗口、终端或聊天正在打开此对话。请先在那里关闭后再重试。",
       "conversationOpenInTerminal": "{{agent}} 已在另一个终端中运行此对话。请退出那里的 {{agent}} 或关闭该终端，然后在这里继续",
       "couldNotRestart": "{{agent}} 无法重新启动",
       "couldNotStart": "{{agent}} 无法启动",
@@ -1825,6 +1854,7 @@
       "selectedModel": "所选模型",
       "sendAgainToTryOnceMore": "请重新发送你的消息，再试一次",
       "sendToTryAgain": "请发送你的消息以重试",
+      "sessionBackendChanged": "Antigravity 的登录方式已改变，因此此聊天将在一个包含之前消息的新对话中继续。",
       "sessionNotRestored": "{{agent}} 无法重新打开之前的会话，因此此聊天将在新会话中继续。{{agent}} 不记得之前的消息",
       "sessionRestoredWithHistory": "{{agent}} 无法重新打开先前的会话，因此此聊天将在包含先前消息的新对话中继续。",
       "signInFirst": "请先登录",
@@ -2158,6 +2188,7 @@
       "outcomeUnknown": "Orca 无法确认发生了什么。请查看聊天",
       "ownerUnproven": "此聊天之前的 Agent 可能仍在运行",
       "pendingWork": "在使用此命令之前，请等待挂起的工作和消息完成",
+      "pickDropsApprovals": "该智能体无法在操作前请求批准，而此聊天要求批准，因此将继续使用当前智能体。",
       "promptPending": "Agent 正在等待你回答问题或审批",
       "questionChanged": "此问题已被回答或已更改",
       "queueTooLarge": "队列中等待的文本过多",
@@ -2167,6 +2198,7 @@
       "recordFailed": "Orca 无法将此内容保存到聊天历史记录中",
       "recordUnreadable": "Orca 无法读取此聊天的已保存状态",
       "reopenChat": "请重新打开聊天以再次检查",
+      "requestLimit": "Orca 已达到请求上限。",
       "restartFailed": "Agent 无法重新启动",
       "runClearWhenDone": "完成后再运行 /clear",
       "runCompactWhenDone": "完成后再运行 /compact",
@@ -2590,11 +2622,11 @@
     },
     "hostedMerge": {
       "confirmGitHubMerge": "合并 PR #{{number}}？",
-      "confirmGitHubRebase": "变基并合并 PR #{{number}}？",
-      "confirmGitHubSquash": "压缩提交并合并 PR #{{number}}？",
+      "confirmGitHubRebase": "Rebase 合并 PR #{{number}}？",
+      "confirmGitHubSquash": "Squash 合并 PR #{{number}}？",
       "confirmGitLabMerge": "要将合并请求 #{{number}} 合并吗？",
-      "confirmGitLabRebase": "要将合并请求 #{{number}} 变基后合并吗？",
-      "confirmGitLabSquash": "要将合并请求 #{{number}} 的提交压缩后合并吗？"
+      "confirmGitLabRebase": "要对合并请求 #{{number}} 执行 Rebase 合并吗？",
+      "confirmGitLabSquash": "要对合并请求 #{{number}} 执行 Squash 合并吗？"
     },
     "reviewerLinear": {
       "issues": "议题",
@@ -2895,7 +2927,7 @@
       "done": "已完成",
       "inProgress": "进行中",
       "inReview": "评审中",
-      "pinned": "已固定"
+      "pinned": "置顶"
     },
     "workspaceStatus": {
       "done": "完成",

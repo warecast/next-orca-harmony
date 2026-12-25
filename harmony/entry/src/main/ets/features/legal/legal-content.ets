@@ -103,7 +103,7 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
   sections: [
     {
       heading: '一、核心原则与信息收集说明',
-      body: 'PodPilot 是面向个人开发者的本地优先（Local-First）移动伴侣客户端，用于远程查看与操控用户自有桌面端 Orca / PodPilot 工作区。\n\n开发者不运营中心化云端账号系统，也不运营公网大模型推理服务。您的终端会话内容、AI 对话消息、代码仓库文件、工作区配置及设备配对密钥均仅在您的移动设备与您授权的个人桌面端之间传输，或保存在移动设备本地应用沙箱中，不会上传至开发者服务器。'
+      body: 'PodPilot 是面向个人开发者的本地优先（Local-First）移动客户端，用于远程查看与操控用户自有桌面端 Orca / PodPilot 工作区。\n\n开发者不运营中心化云端账号系统，也不运营公网大模型推理服务。您的终端会话内容、AI 对话消息、代码仓库文件、工作区配置及设备配对密钥均仅在您的移动设备与您授权的个人桌面端之间传输，或保存在移动设备本地应用沙箱中，不会上传至开发者服务器。'
     },
     {
       heading: '二、系统权限使用清单（共 6 项）',
@@ -131,7 +131,7 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
   sections: [
     {
       heading: '1. Local-First Principle & Data Collection',
-      body: 'PodPilot is a local-first mobile companion client designed for developers to monitor and control their self-hosted desktop Orca / PodPilot workspaces.\n\nWe do not operate a centralized user account backend or cloud LLM inference service. Terminal sessions, AI chat transcripts, repository files, workspace configurations, and pairing credentials remain strictly between your mobile device and your own authorized desktop hosts, stored only inside your device app sandbox.'
+      body: 'PodPilot is a local-first mobile client designed for developers to monitor and control their self-hosted desktop Orca / PodPilot workspaces.\n\nWe do not operate a centralized user account backend or cloud LLM inference service. Terminal sessions, AI chat transcripts, repository files, workspace configurations, and pairing credentials remain strictly between your mobile device and your own authorized desktop hosts, stored only inside your device app sandbox.'
     },
     {
       heading: '2. Permissions Used (6 Permissions Total)',
@@ -191,7 +191,7 @@ const TERMS_OF_SERVICE_EN: LegalDocumentContent = {
     },
     {
       heading: '2. Scope of the Application',
-      body: 'PodPilot is an open-source HarmonyOS companion client for pairing with and controlling your self-hosted desktop workspaces, including terminal sessions, agent approvals, and workspace file browsing. PodPilot does not provide hosted compute or cloud AI inference services and is not responsible for outputs produced by third-party tools or models running on your desktop.'
+      body: 'PodPilot is an open-source HarmonyOS client for pairing with and controlling your self-hosted desktop workspaces, including terminal sessions, agent approvals, and workspace file browsing. PodPilot does not provide hosted compute or cloud AI inference services and is not responsible for outputs produced by third-party tools or models running on your desktop.'
     },
     {
       heading: '3. User Responsibilities & Security',

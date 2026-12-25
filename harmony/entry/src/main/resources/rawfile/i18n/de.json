@@ -19,6 +19,11 @@
       "weeklyWindow": "7 Tage"
     },
     "usage": {
+      "balance": "Guthaben",
+      "balanceBreakdown": "Aufgeladen: {{toppedUp}} · Gewährt: {{granted}}",
+      "currencyBalance": "Guthaben ({{currency}})",
+      "insufficientBalance": "Nicht genügend Guthaben für API-Aufrufe",
+      "noBalanceReported": "Kein Guthaben gemeldet",
       "percentLeft": "{{value}} % übrig"
     }
   },
@@ -90,6 +95,11 @@
               }
             },
             "d1b7f509ac": "grok in einem Terminal auf dem Computer ausführen, auf dem Orca läuft, und den Start abwarten. Falls erforderlich, die Anmeldung abschließen und anschließend den Abruf der Nutzung erneut versuchen. Es muss keine Chatnachricht gesendet werden.",
+            "deepseek": {
+              "expired": {
+                "apiKey": "DeepSeek-API-Schlüssel wurde abgelehnt. Ersetze ihn in den Einstellungen."
+              }
+            },
             "e2c6a4f917": "Grok zum Aktualisieren ausführen",
             "e740f92596": "Aktualisierung fehlgeschlagen",
             "f8b8dbed85": "Nutzung nicht verfügbar",
@@ -140,6 +150,11 @@
           "failedToLoadUsage": "Nutzungsdaten konnten nicht geladen werden",
           "failedToParseCliOutput": "CLI-Ausgabe konnte nicht geparst werden",
           "fetchAborted": "Abruf der Ratenlimits abgebrochen",
+          "geminiCredentialsNotFound": "Gemini-CLI-Zugangsdaten nicht gefunden",
+          "geminiOauthDisabled": "Gemini-CLI-OAuth ist in den Einstellungen deaktiviert",
+          "geminiProjectIdLoadFailed": "Gemini-Projekt-ID konnte nicht geladen werden (HTTP {{status}})",
+          "geminiProjectIdMissingInResponse": "Gemini-Projekt-ID in der API-Antwort nicht gefunden",
+          "geminiProjectIdNotFound": "Gemini-Projekt-ID nicht gefunden",
           "grokAuthInvalid": "Grok-Authentifizierungsdatei ist ungültig",
           "grokAuthUnreadable": "Grok-Authentifizierungsdatei konnte nicht gelesen werden",
           "grokBillingConfigMissing": "Die Grok-Abrechnungsantwort enthielt keine Konfiguration",
@@ -178,11 +193,13 @@
           "opencodeNoWorkspaceIdShort": "Keine Arbeitsbereichs-ID gefunden",
           "ptyTimeout": "PTY-Zeitüberschreitung",
           "ptyUsageTimeout": "PTY-Zeitüberschreitung — /usage-Panel wurde nicht angezeigt",
+          "quotaFetchFailed": "Kontingent konnte nicht abgerufen werden ({{status}})",
           "rpcFailed": "RPC fehlgeschlagen",
           "rpcProcessExited": "RPC-Prozess wurde unerwartet beendet",
           "rpcTimeout": "RPC-Zeitüberschreitung",
           "sessionCookieNotConfigured": "Sitzungscookie nicht konfiguriert",
           "signInWithChatgpt": "Mit ChatGPT anmelden",
+          "tokenRefreshFailed": "Token-Aktualisierung fehlgeschlagen",
           "unknown": "Unbekannter Fehler",
           "usagePageFetchFailed": "Abrufen der Nutzungsseite fehlgeschlagen ({{status}})",
           "waitingForClaudeSession": "Warten auf Claude-Sitzung",
@@ -246,7 +263,7 @@
       "groupRemoteUnreachable": "{{host}} war nicht erreichbar. {{detail}}",
       "groupRemoteUnreachableRetry": "{{host}} war nicht erreichbar. {{detail}} Poste erneut, um es noch einmal zu versuchen.",
       "groupReplierGone": "Wähle unter Antworten im Raum ein aktuelles Mitglied.",
-      "groupReplierNotMember": "Wähle unter Antworten im Raum ein aktuelles Raummitglied.",
+      "groupReplierNotMember": "Wähle zuerst unter „Antworten:“ ein Raummitglied aus.",
       "groupRequestUnverifiable": "Die ursprüngliche Gruppenanfrage in der Warteschlange kann nicht überprüft werden.",
       "groupTurnInactive": "Diese Gruppenanfrage oder dieses Mitglied ist nicht mehr aktiv.",
       "itemsReadOnly": "Diese Orca-Version ist älter als die, mit der deine Elemente zuletzt geändert wurden. Aktualisiere Orca, um sie zu bearbeiten.",
@@ -286,7 +303,7 @@
       "toolGone": "Dieser Bot hat dieses Tool nicht mehr.",
       "toolNameTaken": "Dieser Bot hat bereits ein Tool namens {{name}}.",
       "toolNameTakenByAgent": "Dein {{agent}} hat bereits ein Tool namens {{name}}, das dieser Bot ebenfalls bekommt. Wähle mit --name einen anderen Namen.",
-      "toolNameTakenByCodexStdio": "Dein Codex hat bereits ein lokales Tool namens {{name}}, daher kann {{name}} dieses Bots nicht laufen. Benenne das Tool dieses Bots um.",
+      "toolNameTakenByCodexStdio": "Codex hat bereits ein Tool namens {{name}}. Benenne das Tool {{name}} dieses Bots um.",
       "toolNeedsNoSignIn": "{{name}} verwendet seine gespeicherten Werte und braucht keine Anmeldung.",
       "toolNotFound": "Dieser Bot hat kein Tool namens {{name}}.",
       "toolNotUpdated": "Das Tool wurde nicht aktualisiert.",
@@ -382,6 +399,7 @@
     "delete": "Löschen",
     "details": "Details",
     "done": "Abschließen",
+    "loading": "Wird geladen…",
     "ok": "OK",
     "refresh": "Aktualisieren",
     "remove": "Entfernen",
@@ -534,6 +552,20 @@
       "methodSquash": "Squashen und mergen"
     }
   },
+  "queueBatch": {
+    "changed": "Die Warteschlange hat sich geändert. Prüfe die aktuellen Nachrichten und versuche es erneut.",
+    "command": "Slash-Befehle in der Warteschlange müssen einzeln gesendet werden.",
+    "editing": "Schließe die Bearbeitung der Nachricht in der Warteschlange ab, bevor du die Warteschlange sendest.",
+    "held": "Eine Nachricht in der Warteschlange wurde zurückgehalten und muss einzeln gesendet werden.",
+    "incomplete": "Die gesamte Warteschlange muss geladen sein, um alle Nachrichten zu senden.",
+    "limits": "Die Nachrichten in der Warteschlange überschreiten die Grenzen für eine einzelne Nachricht.",
+    "prompt": "Beantworte die offene Anfrage, bevor du die Warteschlange sendest.",
+    "separate": "Eine Nachricht in der Warteschlange muss separat zugestellt werden.",
+    "settings": "Die Nachrichten in der Warteschlange verwenden unterschiedliche Einstellungen.",
+    "stopping": "Warte, bis der Agent gestoppt ist, bevor du die Warteschlange sendest.",
+    "unavailable": "Warte, bis die Unterhaltung bereit ist, bevor du die Warteschlange sendest.",
+    "working": "Warte, bis der Agent fertig ist, bevor du die Warteschlange sendest."
+  },
   "session": {
     "accessoryKeys": {
       "control": "Control"
@@ -599,6 +631,7 @@
       "cliMissingInWslDistro": "{{agent}} ist in der WSL-Distribution {{distro}} nicht installiert. In {{distro}} installieren oder den Befehl unter Einstellungen → Agenten prüfen.",
       "cliTooOld": "{{agent}} {{installedVersion}} ist zu alt für Chats. Auf {{minimumVersion}} oder neuer aktualisieren.",
       "codexManagedNotSignedIn": "Dieses Codex-Konto ist nicht angemeldet. In den Einstellungen unter Codex-Konten erneut anmelden.",
+      "codexSystemHomeMissing": "Der System-Standardordner von Codex fehlte, als dieser Chat gestartet werden sollte. Öffne auf dem Computer, auf dem dieser Chat läuft, ein Terminal mit demselben HOME wie dieser Chat und führe `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` mit derselben unterstützten Codex-Installation aus. Sobald Codex ~/.codex erstellt hat, beende diesen Befehl und versuche den Chat erneut.",
       "codexSystemNotSignedIn": "Codex ist nicht angemeldet. `{{loginCommand}}` ausführen.",
       "commandAfterAnswer": "Die Frage oder Genehmigungsanfrage des Agenten beantworten und anschließend /{{command}} ausführen.",
       "commandRefused": "Dieser Befehl wurde nicht ausgeführt.",
@@ -607,7 +640,7 @@
       "compactionFailed": "Die Komprimierung ist fehlgeschlagen.",
       "compactionFailedQuoted": "Die Komprimierung ist fehlgeschlagen: {{detail}}.",
       "compactionUnconfirmed": "Der Abschluss der Komprimierung ist nicht bestätigt.",
-      "conversationOpenElsewhere": "Codex hält diese Unterhaltung noch offen. In einem Moment erneut versuchen oder andere Codex-Terminals schließen.",
+      "conversationOpenElsewhere": "Ein anderes Codex-Fenster, ein Terminal oder ein Chat hält diese Unterhaltung geöffnet. Schließe sie dort und versuche es erneut.",
       "conversationOpenInTerminal": "{{agent}} führt diese Unterhaltung bereits in einem anderen Terminal aus. Dort {{agent}} beenden oder das Terminal schließen, um hier fortzufahren.",
       "couldNotRestart": "{{agent}} konnte nicht neu gestartet werden.",
       "couldNotStart": "{{agent}} konnte nicht gestartet werden.",
@@ -648,7 +681,7 @@
       "providerRateLimited": "{{agent}} hat das Ratenlimit erreicht und versucht es erneut.",
       "providerRejected": "{{agent}} hat diese Nachricht nicht angenommen.",
       "providerRejectedQuoted": "{{agent}} hat diese Nachricht nicht angenommen: {{detail}}.",
-      "providerResponseFailed": "{{agent}} konnte diese Antwort nicht abschließen. Öffnen Sie die Details für weitere Informationen.",
+      "providerResponseFailed": "{{agent}} konnte diese Antwort nicht abschließen. Öffne die Details für weitere Informationen.",
       "providerResponseFailedQuoted": "{{agent}} konnte diese Antwort nicht abschließen: {{detail}}.",
       "providerRetryLastError": "Letzter Fehler: {{detail}}.",
       "providerRetryNumber": "Wiederholungsversuch {{attempt}}.",
@@ -723,7 +756,7 @@
     },
     "terminalChatContinuation": {
       "busy": "Ein anderer Chat oder ein anderes Terminal wird geöffnet. Warte kurz und versuche es dann erneut.",
-      "continueInChat": "Im Chat fortsetzen",
+      "continueInChat": "In neuem Chat fortsetzen",
       "failed": "Fortsetzen im Chat nicht möglich. {{detail}}",
       "failedAfterClose": "Fortsetzen im Chat nicht möglich. {{detail}} Die Unterhaltung findest du im Agentenverlauf.",
       "otherJob": "In diesem Terminal läuft {{process}}. Beende es und setze dann im Chat fort.",
@@ -798,6 +831,7 @@
       "outcomeUnknown": "Orca konnte das Ergebnis nicht bestätigen. Den Chat prüfen.",
       "ownerUnproven": "Der vorherige Agent in diesem Chat läuft möglicherweise noch.",
       "pendingWork": "Diesen Befehl erst verwenden, wenn alle ausstehenden Aufgaben abgeschlossen und alle Nachrichten verarbeitet sind.",
+      "pickDropsApprovals": "Dieser Agent kann vor dem Handeln nicht um Freigabe bitten, und dieser Chat fragt nach Freigaben, daher bleibt der Chat bei seinem Agenten.",
       "promptPending": "Der Agent wartet auf eine Antwort auf eine Frage oder Genehmigungsanfrage.",
       "questionChanged": "Diese Frage wurde bereits beantwortet oder hat sich geändert.",
       "queueTooLarge": "In der Warteschlange befindet sich zu viel Text.",

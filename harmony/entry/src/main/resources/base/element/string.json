@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "HarmonyOS companion for Orca — remote AI agents & terminals"
+      "value": "HarmonyOS client for Orca — remote AI agents & terminals"
     },
     {
       "name": "EntryAbility_desc",

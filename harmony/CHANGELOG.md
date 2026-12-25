@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.41] - 2026-12-26
+
+### 中文更新说明
+
+#### 问题修复
+
+- 用量重置归零：额度周期重置后立即显示 0%，不再残留旧占比或过期倒计时。
+- 内联图表兼容：修复内联可视化页面访问本地存储报错，并避免折叠态误测高度。
+- 多题提问与链接：放宽多题提问回答上限，优化特殊标点与列表中的网址边界识别。
+- 机器人记忆解析：支持识别全角冒号与全角括号编写的日期与记忆条目。
+
+#### 体验优化
+
+- 多语言补全：补齐简繁中文及多语种界面缺失翻译，并统一客户端表述。
+- 历史恢复提速：恢复历史会话时跳过冗余项目图标下载。
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Reset usage: shows 0% once a quota resets and clears expired countdowns.
+- Inline visuals: fixes web storage errors and skips zero-width measurements.
+- Questions and links: raises the multi-question limit and refines URL bounds.
+- Bot memory: parses full-width colons and parentheses in dated entries.
+
+#### Improvements
+
+- Localization: completes missing translations and refines client copy.
+- History resume: skips redundant project icon downloads when loading.
+
 ## [0.1.40] - 2026-12-25
 
 ### 中文更新说明

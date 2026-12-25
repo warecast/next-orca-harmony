@@ -19,6 +19,11 @@
       "weeklyWindow": "7日"
     },
     "usage": {
+      "balance": "残高",
+      "balanceBreakdown": "チャージ分 {{toppedUp}} · 付与分 {{granted}}",
+      "currencyBalance": "残高（{{currency}}）",
+      "insufficientBalance": "API 呼び出しに必要な残高が不足しています",
+      "noBalanceReported": "残高が報告されていません",
       "percentLeft": "残り {{value}}%"
     }
   },
@@ -90,6 +95,11 @@
               }
             },
             "d1b7f509ac": "Orca を実行しているコンピュータのターミナルで grok を実行し、起動するまで待ってください。サインインを求められた場合は完了してから、使用状況を再取得してください。チャットメッセージを送る必要はありません。",
+            "deepseek": {
+              "expired": {
+                "apiKey": "DeepSeek API キーが拒否されました。設定で置き換えてください。"
+              }
+            },
             "e2c6a4f917": "Grok を実行して更新",
             "e740f92596": "更新に失敗しました",
             "f8b8dbed85": "使用量を取得できません",
@@ -253,7 +263,7 @@
       "groupRemoteUnreachable": "{{host}} に接続できませんでした。{{detail}}",
       "groupRemoteUnreachableRetry": "{{host}} に接続できませんでした。{{detail}} もう一度投稿すると再試行します。",
       "groupReplierGone": "ルームの返信で現在のメンバーを選択してください。",
-      "groupReplierNotMember": "ルームの返信で現在のルームメンバーを選択してください。",
+      "groupReplierNotMember": "先に「返信:」でルームメンバーを選択してください。",
       "groupRequestUnverifiable": "キューに入っていた元のグループリクエストを確認できません。",
       "groupTurnInactive": "このグループリクエストまたはメンバーはもう有効ではありません。",
       "itemsReadOnly": "この Orca は、項目を最後に変更した Orca より古いバージョンです。編集するには Orca を更新してください。",
@@ -293,7 +303,7 @@
       "toolGone": "このボットにはそのツールがなくなりました。",
       "toolNameTaken": "このボットにはすでに {{name}} という名前のツールがあります。",
       "toolNameTakenByAgent": "お使いの {{agent}} にはすでに {{name}} という名前のツールがあり、このボットにも渡されます。--name で別の名前を指定してください。",
-      "toolNameTakenByCodexStdio": "お使いの Codex にはすでに {{name}} という名前のローカルツールがあるため、このボットの {{name}} は動きません。このボットのツール名を変更してください。",
+      "toolNameTakenByCodexStdio": "Codex にはすでに {{name}} という名前のツールがあります。このボットの {{name}} ツールの名前を変更してください。",
       "toolNeedsNoSignIn": "{{name}} は保存済みの値を使うため、サインインは不要です。",
       "toolNotFound": "このボットには {{name}} という名前のツールがありません。",
       "toolNotUpdated": "ツールは更新されませんでした。",
@@ -312,6 +322,8 @@
       "allBots": "すべてのボット",
       "composerPlaceholder": "グループにメッセージを送信、@ でボットをメンション",
       "create": "作成",
+      "memberAgents_one": "{{count}} 個の Agent",
+      "memberAgents_other": "{{count}} 個の Agent",
       "newGroup": "新規グループ",
       "newThread": "{{name}} の新規スレッド",
       "onlyWhenMentioned": "メンションされたときのみ",
@@ -328,6 +340,7 @@
       "offline": "オフライン"
     },
     "panel": {
+      "needYou_one": "{{count}} 件が要確認",
       "needYou_other": "{{count}} 件が対応待ち",
       "working": "{{count}} 件が作業中"
     },
@@ -386,6 +399,7 @@
     "delete": "削除",
     "details": "詳細",
     "done": "完了",
+    "loading": "読み込み中…",
     "ok": "OK",
     "refresh": "更新",
     "remove": "削除",
@@ -456,9 +470,13 @@
       "newGroupOn": "新しいグループの作成先",
       "search": "ボットを検索",
       "waits": {
+        "access_one": "{{count}} 件のアクセスリクエスト",
         "access_other": "{{count}} 件のアクセスリクエスト",
+        "items_one": "{{count}} 件の項目",
         "items_other": "{{count}} 件のアイテム",
+        "questions_one": "{{count}} 件の質問",
         "questions_other": "{{count}} 件の質問",
+        "workers_one": "{{count}} 個のワーカー",
         "workers_other": "{{count}} 件のワーカー"
       }
     },
@@ -470,7 +488,7 @@
       "openSettingsMobile": "コンピュータで Orca を開き、「設定」→「モバイル」に進んでください。"
     },
     "screen": {
-      "removeComputerTitle": "ホストを削除"
+      "removeComputerTitle": "コンピュータを削除"
     },
     "sections": {
       "tasks": "タスク"
@@ -492,10 +510,10 @@
     },
     "usage": {
       "active": "使用中",
-      "addAccountsOnComputer": "デスクトップの「設定」→「アカウント」からアカウントを追加してください。",
+      "addAccountsOnComputer": "コンピュータの Orca で「設定」→「AI プロバイダーアカウント」を開き、アカウントを追加してください。",
       "connectDesktop": "Agent アカウントの使用状況を表示するには、{{desktop}} に接続してください。",
       "emptyTitle": "使用状況はまだありません",
-      "pairComputer": "Agent アカウントの使用状況を表示するには、デスクトップとペアリングしてください。",
+      "pairComputer": "Agent アカウントの使用状況を表示するには、コンピュータとペアリングしてください。",
       "refresh": "使用状況を更新",
       "updatedAgo": "{{time}}前に更新",
       "updatedJustNow": "たった今更新"
@@ -534,6 +552,20 @@
       "methodSquash": "スカッシュしてマージ"
     }
   },
+  "queueBatch": {
+    "changed": "キューが変更されました。最新のメッセージを確認してから、もう一度お試しください。",
+    "command": "キュー内のスラッシュコマンドは単独で送信してください。",
+    "editing": "キュー内のメッセージの編集を終えてから、送信してください。",
+    "held": "キュー内に送信が保留されているメッセージがあります。そのメッセージは単独で送信してください。",
+    "incomplete": "すべてのメッセージを送信するには、キュー全体を読み込む必要があります。",
+    "limits": "キュー内のメッセージは、1 件のメッセージとして送信できる上限を超えています。",
+    "prompt": "保留中のリクエストに回答してから、キュー内のメッセージを送信してください。",
+    "separate": "キュー内に個別に送信する必要があるメッセージがあります。",
+    "settings": "キュー内のメッセージで異なる設定が使われています。",
+    "stopping": "Agent が停止してから、キュー内のメッセージを送信してください。",
+    "unavailable": "会話の準備ができてから、キュー内のメッセージを送信してください。",
+    "working": "Agent の処理が終わってから、キュー内のメッセージを送信してください。"
+  },
   "session": {
     "accessoryKeys": {
       "control": "Control"
@@ -558,7 +590,7 @@
       "agentStarting": "Agent はまだ起動中です。",
       "agentStillWorking": "Agent はまだ作業中です。",
       "answerUnconfirmed": "回答は記録されましたが、Agent が受け取ったことを確認できませんでした。",
-      "antigravityNotSignedIn": "Antigravity にサインインしていません。設定 → アカウント → Antigravityでサインインしてから、メッセージをもう一度送信してください。",
+      "antigravityNotSignedIn": "Antigravity にサインインしていません。設定 → AI プロバイダーアカウント → Antigravity でサインインしてから、メッセージをもう一度送信してください。",
       "antigravitySystemNotSignedIn": "Antigravity にサインインしていません。このチャットを実行しているコンピュータで `agy` を実行してサインインしてから、もう一度メッセージを送信してください。",
       "argumentsMissingValue": "保存された引数の {{option}} に値が必要です。",
       "argumentsMultipleValues": "保存された引数の {{option}} に複数の値が指定されています。",
@@ -599,6 +631,7 @@
       "cliMissingInWslDistro": "WSL ディストリビューション {{distro}} に {{agent}} がインストールされていません。{{distro}} 内にインストールするか、[設定] → [Agent] の [コマンド] を確認してください。",
       "cliTooOld": "{{agent}} {{installedVersion}} はチャットには古すぎます。{{minimumVersion}} 以降に更新してください。",
       "codexManagedNotSignedIn": "この Codex アカウントにサインインしていません。設定の Codex アカウントで再度サインインしてください。",
+      "codexSystemHomeMissing": "このチャットを開始しようとしたときに Codex の System Default フォルダーが見つかりませんでした。このチャットを実行しているコンピューターで、同じ HOME を持つターミナルを開き、対応している同じ Codex インストールで `cd \"$HOME\" && env -u CODEX_HOME -u CODEX_SQLITE_HOME codex app-server` を実行してください。Codex が ~/.codex を作成したら、そのコマンドを停止してチャットを再試行してください。",
       "codexSystemNotSignedIn": "Codex にサインインしていません。`{{loginCommand}}` を実行してください。",
       "commandAfterAnswer": "Agent の質問や承認リクエストに回答してから、/{{command}} を実行してください。",
       "commandRefused": "このコマンドは実行されませんでした。",
@@ -607,7 +640,7 @@
       "compactionFailed": "圧縮に失敗しました。",
       "compactionFailedQuoted": "圧縮に失敗しました: {{detail}}。",
       "compactionUnconfirmed": "圧縮の完了は確認されていません。",
-      "conversationOpenElsewhere": "Codex がまだこの会話を開いたままにしています。少し待ってからもう一度試すか、ほかの Codex ターミナルを閉じてください。",
+      "conversationOpenElsewhere": "別の Codex ウィンドウ、ターミナル、またはチャットでこの会話が開かれています。そちらを閉じてから、もう一度お試しください。",
       "conversationOpenInTerminal": "{{agent}} は別のターミナルですでにこの会話を実行しています。そちらの {{agent}} を終了するか、そのターミナルを閉じて、ここで続けてください。",
       "couldNotRestart": "{{agent}} を再起動できませんでした。",
       "couldNotStart": "{{agent}} を起動できませんでした。",
@@ -723,9 +756,9 @@
     },
     "terminalChatContinuation": {
       "busy": "別のチャットまたはターミナルを開いています。しばらく待ってから再試行してください。",
-      "continueInChat": "チャットで続行",
+      "continueInChat": "新しいチャットで再開",
       "failed": "チャットで続行できませんでした。{{detail}}",
-      "failedAfterClose": "チャットで続行できませんでした。{{detail}} 会話は Agent の履歴にあります。",
+      "failedAfterClose": "チャットで続行できませんでした。{{detail}} 会話は Agent セッション履歴にあります。",
       "otherJob": "このターミナルで {{process}} が実行中です。終了してからチャットで続行してください。",
       "terminalChanged": "Orca が確認している間にこのターミナルが変わりました。再試行してください。",
       "tryAgain": "再試行してください。",
@@ -772,6 +805,7 @@
       "conversationCleared": "この会話はクリアされました。",
       "diskFull": "このチャットを実行しているコンピューターのディスクがいっぱいです。",
       "freeDiskSpace": "そのディスクの空き容量を増やしてから、もう一度お試しください。",
+      "goalsDisabled": "この Agent の設定で目標が無効になっているため、目標は変更されませんでした。",
       "goalsUnsupported": "この Agent は目標に対応していません。",
       "historyUnavailable": "Orca は現在このチャットの履歴を開けませんでした。",
       "historyUnreadable": "Orca はこのチャットの保存済み履歴を読み取れませんでした。",
@@ -797,6 +831,7 @@
       "outcomeUnknown": "Orca は何が起きたかを確認できませんでした。チャットを確認してください。",
       "ownerUnproven": "このチャットの以前の Agent がまだ実行中の可能性があります。",
       "pendingWork": "このコマンドを使用する前に、保留中の作業とメッセージの送信が完了するまでお待ちください。",
+      "pickDropsApprovals": "その Agent は実行前に承認を求められず、このチャットでは承認が必要なため、現在の Agent を使い続けます。",
       "promptPending": "Agent は質問または承認依頼への回答を待っています。",
       "questionChanged": "この質問はすでに回答済みか、変更されています。",
       "queueTooLarge": "キューで待機中のテキストが多すぎます。",

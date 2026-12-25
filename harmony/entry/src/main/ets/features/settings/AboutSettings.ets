@@ -54,7 +54,7 @@ export struct AboutSettings {
   aboutToAppear(): void {
     this.unregisterKnockShare = systemKits.knockShare.registerContext('about-settings', 'about', () => ({
       title: 'PodPilot (HarmonyOS)',
-      description: 'HarmonyOS companion for Orca — remote AI agents & terminals',
+      description: 'HarmonyOS client for Orca — remote AI agents & terminals',
       hyperlinkUri: 'https://github.com/warecast/next-orca-harmony'
     }));
   }

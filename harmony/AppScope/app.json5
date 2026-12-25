@@ -2,8 +2,8 @@
   app: {
     bundleName: 'io.github.warecast.nextorca',
     vendor: 'warecast',
-    versionCode: 1000040,
-    versionName: '0.1.40',
+    versionCode: 1000041,
+    versionName: '0.1.41',
     icon: '$media:layered_image',
     label: '$string:app_name',
     configuration: '$profile:configuration'
