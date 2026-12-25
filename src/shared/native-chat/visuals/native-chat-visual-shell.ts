@@ -2,6 +2,7 @@
 
 import { PANEL_DESIGN_TOKEN_ALLOWLIST } from '../../plugins/frames/plugin-panel-design-tokens'
 import { NATIVE_CHAT_VISUAL_CSP, nativeChatVisualIsolatedCsp } from './native-chat-visual-csp'
+import { NATIVE_CHAT_VISUAL_STORAGE_SCRIPT } from './native-chat-visual-storage'
 
 export {
   NATIVE_CHAT_VISUAL_CDN_ORIGINS,
@@ -175,6 +176,7 @@ var reported = -1
 var pending = false
 function measure() {
   pending = false
+  if (window.innerWidth === 0) return window.addEventListener('resize', schedule, { once: true })
   var height = document.documentElement.getBoundingClientRect().height
   var body = document.body
   // A page pinned to the frame (html/body height 100%) overflows its body instead of growing it;
@@ -240,7 +242,7 @@ ${INERT_BASE}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style id="orca-visual-theme">${nativeChatVisualThemeCss(args.theme)}</style>
 <style>${BASE_CSS}</style>
-${scriptOpen}${bootstrapScript(args.channel)}</script>
+${scriptOpen}${NATIVE_CHAT_VISUAL_STORAGE_SCRIPT}${bootstrapScript(args.channel)}</script>
 </head>
 ${args.html}`
 }
