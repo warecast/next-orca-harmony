@@ -13,14 +13,14 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
-  <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.35%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.35 已开放" /></a>
+  <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.39%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.39 已开放" /></a>
   <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
 </p>
 
 ## 当前分发状态
 
-- **App Test（应用尝鲜）**：**`v0.1.35` 已开放测试**（`v0.1.36` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：[`https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee`](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)
+- **App Test（应用尝鲜）**：**`v0.1.39` 已开放测试**（`v0.1.40` 已发布 GitHub Release 并提交 AppTest 审核，最新可安装版本以 AppTest 客户端为准）。测试链接：[`https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee`](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)
 - **其他渠道**：可在 [GitHub Releases](https://github.com/warecast/next-orca-harmony/releases) 下载 `.hap` 自行重签名安装，或使用 DevEco Studio 源码编译；版本变更见 [更新日志](./harmony/CHANGELOG.md)。
 
 ---
@@ -80,7 +80,7 @@ _HarmonyOS companion for Orca — remote AI agents & terminals_
 
 ### 方式一：华为「应用尝鲜」/ AGC 邀请测试（推荐，已开放）
 
-> **状态**：**`v0.1.35` 已开放测试**（`v0.1.36` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>
+> **状态**：**`v0.1.39` 已开放测试**（`v0.1.40` 已提交 AppTest 审核），最新可安装版本以华为 AppTest 客户端显示为准<br>
 > **测试链接**：[`https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee`](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee)
 
 1. 在鸿蒙手机 / 平板 **自带系统浏览器** 中打开上方邀请测试链接（首次参与按提示通过华为应用市场安装 **AppTest** 客户端）。
