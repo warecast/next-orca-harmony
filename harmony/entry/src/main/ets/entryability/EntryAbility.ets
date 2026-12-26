@@ -1,8 +1,9 @@
 import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { display, KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { rpc } from '@kit.IPCKit';
+import { pushCommon, pushService } from '@kit.PushKit';
 import { computeBreakpoint } from '../navigation/Routes';
 import { registerFallbackUIContext } from '../ui/Feedback';
 import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
@@ -168,6 +169,7 @@ export default class EntryAbility extends UIAbility {
     } catch {
       // Ignore if callee registration is unavailable
     }
+    this.registerPushListeners();
     this.configureArkWebEngine();
     if (this.context.cacheDir) {
       botAvatarRegistry.init(this.context.cacheDir);
@@ -341,6 +343,28 @@ export default class EntryAbility extends UIAbility {
         networkMonitor.notifyExternalHandover();
       });
     }, 0);
+  }
+
+  private registerPushListeners(): void {
+    if (!canIUse('SystemCapability.Push.PushService')) {
+      return;
+    }
+    try {
+      pushService.receiveMessage('BACKGROUND', this, (data: pushCommon.PushPayload) => {
+        void systemKits.push.handleBackgroundPushMessage(data.data);
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      diagnosticLogService.warn('OrcaPush', `receiveMessage(BACKGROUND) failed code=${error.code ?? 'unknown'}`);
+    }
+    try {
+      pushService.on('tokenUpdate', this, (token: string) => {
+        systemKits.push.handleTokenUpdated(token);
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      diagnosticLogService.warn('OrcaPush', `on(tokenUpdate) failed code=${error.code ?? 'unknown'}`);
+    }
   }
 
   private configureArkWebEngine(): void {
@@ -637,6 +661,13 @@ export default class EntryAbility extends UIAbility {
       this.callee.off('cancelAgentTurn');
     } catch {
       // Ignore callee cleanup failure
+    }
+    if (canIUse('SystemCapability.Push.PushService')) {
+      try {
+        pushService.off('tokenUpdate');
+      } catch {
+        // Ignore push tokenUpdate listener cleanup failure
+      }
     }
     registerFallbackUIContext(null);
     if (this.deferredServicesTimer !== -1) {

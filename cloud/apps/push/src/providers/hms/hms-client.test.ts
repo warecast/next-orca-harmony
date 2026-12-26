@@ -191,7 +191,7 @@ describe('hmsMessagePayload', () => {
     })
   })
 
-  it('encodes live-view payload with push-type 7 and liveView fields', () => {
+  it('encodes live-view payload with push-type 7 and real HMS V3 notificationData + capsuleData fields', () => {
     const delivery = liveViewDelivery()
     const encoded = hmsMessagePayload({
       delivery,
@@ -211,10 +211,17 @@ describe('hmsMessagePayload', () => {
         activityData: {
           notificationData: {
             type: number
+            contentTitle: string
+            contentText: Array<{ text: string }>
+            clickAction: { actionType: number; data: Record<string, string> }
+          }
+          capsuleData: {
+            type: number
+            status: number
+            icon: string
+            bgColor: string
             title: string
             content: string
-            phase: string
-            data: Record<string, string>
           }
         }
       }
@@ -228,9 +235,81 @@ describe('hmsMessagePayload', () => {
     expect(body.payload.operation).toBe(1)
     expect(body.payload.version).toBe(3)
     expect(body.payload.keepTime).toBe(120)
-    expect(body.payload.activityData.notificationData.title).toBe('Building project')
-    expect(body.payload.activityData.notificationData.content).toBe('Running tests (3/5)')
-    expect(body.payload.activityData.notificationData.phase).toBe('testing')
+    expect(body.payload.activityData.notificationData.contentTitle).toBe('Building project')
+    expect(body.payload.activityData.notificationData.contentText).toEqual([
+      { text: 'Running tests (3/5)' }
+    ])
+    expect(body.payload.activityData.notificationData.clickAction).toEqual({
+      actionType: 0,
+      data: {
+        kind: 'live-view',
+        hostFingerprint: 'host-fp-1',
+        notificationId: 'lv-1',
+        notificationSeq: '8',
+        notificationEpoch: 'epoch-1',
+        source: 'agent-task-complete',
+        agentState: 'needs-input'
+      }
+    })
+    expect(body.payload.activityData.capsuleData).toEqual({
+      type: 1,
+      status: 1,
+      icon: 'live_view_orca_badge.png',
+      bgColor: '#FFEA580C',
+      title: '待审批',
+      content: '1'
+    })
+
+    const redactedLive = hmsMessagePayload({
+      delivery: liveViewDelivery(),
+      token: HMS_TOKEN,
+      category: 'WORK',
+      testMessage: false,
+      redactContent: true,
+      now: 1_700_000_000_000
+    })
+    const redactedBody = JSON.parse(redactedLive.body) as {
+      payload: {
+        activityData: {
+          notificationData: { contentTitle: string; contentText: Array<{ text: string }> }
+        }
+      }
+    }
+    expect(redactedBody.payload.activityData.notificationData.contentTitle).toBe('任务等待审批')
+    expect(redactedBody.payload.activityData.notificationData.contentText[0]?.text).not.toContain(
+      'Running tests'
+    )
+  })
+
+  it('encodes dismiss payload with push-type 6 and matching notifyId inside extraData', () => {
+    const alert = alertDelivery()
+    const dismiss = buildPushDelivery({
+      expiresAt: 1_700_000_300_000,
+      registrationId: 'reg-hms-1',
+      hostFingerprint: 'host-fp-1',
+      notification: {
+        kind: 'dismiss',
+        notificationId: 'note-1',
+        notificationSeq: 7,
+        notificationEpoch: 'epoch-1',
+        source: 'agent-task-complete',
+        agentState: null,
+        title: 'Orca',
+        body: ''
+      }
+    })
+    const encoded = hmsMessagePayload({
+      delivery: dismiss,
+      token: HMS_TOKEN,
+      category: 'WORK',
+      testMessage: false,
+      now: 1_700_000_000_000
+    })
+    expect(encoded.pushType).toBe(6)
+    const parsed = JSON.parse(encoded.body) as { payload: { extraData: string } }
+    const extra = JSON.parse(parsed.payload.extraData) as Record<string, string>
+    expect(extra.kind).toBe('dismiss')
+    expect(extra.notifyId).toBe(String(hmsNotifyIdFor(alert.collapseId)))
   })
 
   it('redacts plaintext title and body when redactContent is enabled while keeping routing metadata', () => {
@@ -340,6 +419,16 @@ describe('HmsClient', () => {
     expect(await client.send(alertDelivery(), { token: HMS_TOKEN })).toEqual({
       status: 'error',
       reason: '80300002',
+      retryable: false
+    })
+
+    response = {
+      status: 200,
+      body: JSON.stringify({ code: '80100027', msg: 'Can not remote create the event of this type' })
+    }
+    expect(await client.send(liveViewDelivery(), { token: HMS_TOKEN })).toEqual({
+      status: 'error',
+      reason: '80100027',
       retryable: false
     })
   })
@@ -463,6 +552,59 @@ describe('HmsClient', () => {
     nowMs += 10 * 60_000
     expect(await client.send(makeAlert(), { token: HMS_TOKEN })).toEqual({ status: 'sent' })
   })
+
+  it('uses Huawei v1 messages:revoke for dismiss when clientId is configured and falls back to push-type 6 otherwise', async () => {
+    const requests: Array<{ url: string; pushType: number; body: string }> = []
+    const transport = async (req: { url: string; pushType: number; body: string }) => {
+      requests.push(req)
+      return { status: 200, body: JSON.stringify({ code: '80000000', msg: 'Success' }) }
+    }
+    const dismiss = buildPushDelivery({
+      expiresAt: 1_700_000_300_000,
+      registrationId: 'reg-hms-1',
+      hostFingerprint: 'host-fp-1',
+      notification: {
+        kind: 'dismiss',
+        notificationId: 'note-1',
+        notificationSeq: 8,
+        notificationEpoch: 'epoch-1',
+        source: 'agent-task-complete',
+        agentState: null,
+        title: '',
+        body: ''
+      }
+    })
+    const expectedNotifyId = hmsNotifyIdFor(alertDelivery().collapseId)
+
+    const withClientId = new HmsClient({
+      projectId: HMS_CREDENTIALS.projectId,
+      clientId: '6917000000000000001',
+      accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+      transport,
+      now: () => 1_700_000_000_000
+    })
+    expect(await withClientId.send(dismiss, { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+    expect(requests[0]?.url).toBe(
+      'https://push-api.cloud.huawei.com/v1/6917000000000000001/messages:revoke'
+    )
+    expect(requests[0]?.pushType).toBe(0)
+    expect(JSON.parse(requests[0]?.body ?? '{}')).toEqual({
+      notifyId: expectedNotifyId,
+      token: [HMS_TOKEN]
+    })
+
+    const withoutClientId = new HmsClient({
+      projectId: HMS_CREDENTIALS.projectId,
+      accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+      transport,
+      now: () => 1_700_000_000_000
+    })
+    expect(await withoutClientId.send(dismiss, { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+    expect(requests[1]?.url).toBe(
+      `https://push-api.cloud.huawei.com/v3/${HMS_CREDENTIALS.projectId}/messages:send`
+    )
+    expect(requests[1]?.pushType).toBe(6)
+  })
 })
 
 describe('HMS config & contract validation', () => {
@@ -474,6 +616,7 @@ describe('HMS config & contract validation', () => {
   it('parses HMS service account JSON, validates Huawei HTTPS token URI, and enforces all-or-nothing', () => {
     const config = loadPushConfig({
       ...baseEnv,
+      ORCA_PUSH_HMS_CLIENT_ID: '6917000000000000001',
       ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON: JSON.stringify({
         project_id: HMS_CREDENTIALS.projectId,
         sub_account: HMS_CREDENTIALS.subAccount,
@@ -483,6 +626,7 @@ describe('HMS config & contract validation', () => {
       })
     })
     expect(config.hms?.projectId).toBe(HMS_CREDENTIALS.projectId)
+    expect(config.hmsClientId).toBe('6917000000000000001')
     expect(config.hmsCategory).toBe('WORK')
     expect(config.hmsTestMessage).toBe(false)
     expect(config.hmsRedactContent).toBe(true)

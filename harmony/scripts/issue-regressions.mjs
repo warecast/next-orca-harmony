@@ -273,6 +273,8 @@ console.log('Upstream sync (#92-#100) markdown links, bot chats, and snippets in
 import { createHash } from 'node:crypto'
 import {
   encodeHmsCompatToken,
+  normalizePushTokenUpdate,
+  parseRemoteBackgroundDismissFields,
   resolveNotificationHostId,
   shouldFallbackToAndroidHmsRegistration,
   shouldFocusApprovalForPush,
@@ -324,8 +326,23 @@ import {
     shouldFallbackToAndroidHmsRegistration('unknown method notifications.registerPush'),
     false
   )
+
+  assert.deepEqual(
+    parseRemoteBackgroundDismissFields('dismiss', '1527673937', 'ci3V0uddfDtu0OXI', 'note-1'),
+    { notifyId: 1527673937, hostFingerprint: 'ci3V0uddfDtu0OXI', notificationId: 'note-1' }
+  )
+  assert.equal(parseRemoteBackgroundDismissFields('alert', '1527673937', 'fp', 'n1'), null)
+  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '0', 'fp', 'n1'), null)
+  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '-5', 'fp', 'n1'), null)
+  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '2147483648', 'fp', 'n1'), null)
+  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '12.5', 'fp', 'n1'), null)
+  assert.equal(normalizePushTokenUpdate('tok-a', 'tok-a'), null)
+  assert.equal(normalizePushTokenUpdate('tok-a', '  '), null)
+  assert.equal(normalizePushTokenUpdate('tok-a', ' tok-b '), 'tok-b')
 }
-console.log('Push Kit V1 route resolution and podpilot.cn App Linking invariants passed')
+console.log(
+  'Push Kit V1/V2-A route resolution, dismiss parsing, and token update invariants passed'
+)
 
 await import('./multihost-regressions.mjs')
 await import('./markdown-regressions.mjs')

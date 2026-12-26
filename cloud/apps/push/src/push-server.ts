@@ -118,6 +118,7 @@ export function createPushServer(
           hms: new HmsClient({
             now,
             projectId: config.hms.projectId,
+            ...(config.hmsClientId ? { clientId: config.hmsClientId } : {}),
             accessToken: options.hmsAccessToken ?? createHmsAccessTokenProvider(config.hms, now),
             transport: options.hmsTransport ?? createHmsFetchTransport(),
             category: config.hmsCategory,
