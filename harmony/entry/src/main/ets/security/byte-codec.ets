@@ -87,6 +87,19 @@ export function hostFingerprint(publicKeyB64: string): string {
   return `${hex.slice(0, 4)} ${hex.slice(4, 8)} ${hex.slice(8, 12)} ${hex.slice(12, 16)}`;
 }
 
+// Match Orca desktop / push-gateway deriveRelayHostId: first 16 base64url chars of SHA-256(publicKey).
+export function derivePushHostFingerprint(publicKeyB64: string): string {
+  const trimmed = publicKeyB64.trim();
+  if (!trimmed) {
+    return '';
+  }
+  try {
+    return toBase64Url(sha256(fromBase64(trimmed))).slice(0, 16);
+  } catch {
+    return '';
+  }
+}
+
 // Hash serialized bearer text (UTF-8), not decoded random bytes, matching Orca Relay's stored digest.
 export function hashRelayCredential(token: string): string {
   return toBase64Url(sha256(utf8(token)));

@@ -5,6 +5,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
@@ -19,7 +20,7 @@ import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import { OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 
-const DESKTOP_GATEWAY_ENV_TEMPLATE: string = 'ORCA_PUSH_GATEWAY_URL=https://push.yourdomain.com';
+const DESKTOP_GATEWAY_ENV_TEMPLATE: string = 'ORCA_PUSH_GATEWAY_URL=https://push.podpilot.cn';
 
 interface SystemNotificationChannelState {
   notificationEnabled?: boolean;
@@ -37,6 +38,8 @@ export struct NotificationSettings {
 
   @Local private pushNote: string = '';
   @Local private pushRegistered: boolean = false;
+  @Local private testingPush: boolean = false;
+  @Local private unregisteringPush: boolean = false;
   @Local private systemSettingResult: SystemNotificationChannelState | null = null;
   @Local private selfHostedGuideOpen: boolean = false;
   private unsubscribePushStatus: (() => void) | null = null;
@@ -149,6 +152,76 @@ export struct NotificationSettings {
         2000,
         this.getUIContext()
       );
+    }
+  }
+
+  private async handleTestPush(): Promise<void> {
+    if (this.testingPush) {
+      return;
+    }
+    this.testingPush = true;
+    try {
+      const outcome = await this.store.sendTestRemotePush();
+      this.refreshPushStatus();
+      if (outcome.accepted) {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushSent'),
+          2400,
+          this.getUIContext()
+        );
+        return;
+      }
+      if (outcome.reason === 'disconnected') {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushDisconnected'),
+          2400,
+          this.getUIContext()
+        );
+      } else if (outcome.reason === 'notifications_disabled') {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushDisabled'),
+          2400,
+          this.getUIContext()
+        );
+      } else if (outcome.reason === 'not_registered' || outcome.reason === 'unavailable') {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushNotConfigured'),
+          2800,
+          this.getUIContext()
+        );
+      } else if (outcome.reason === 'hms_daily_limit_exceeded') {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushRateLimited'),
+          2800,
+          this.getUIContext()
+        );
+      } else {
+        showToastMessage(
+          t('settings.harmony.notifications.testPushFailed', buildI18nParams('reason', outcome.reason || 'unknown')),
+          2800,
+          this.getUIContext()
+        );
+      }
+    } finally {
+      this.testingPush = false;
+    }
+  }
+
+  private async handleUnregisterPush(): Promise<void> {
+    if (this.unregisteringPush) {
+      return;
+    }
+    this.unregisteringPush = true;
+    try {
+      await this.store.unregisterRemotePush();
+      this.refreshPushStatus();
+      showToastMessage(
+        t('settings.harmony.notifications.unregisterPushDone'),
+        2200,
+        this.getUIContext()
+      );
+    } finally {
+      this.unregisteringPush = false;
     }
   }
 
@@ -401,6 +474,39 @@ export struct NotificationSettings {
         .accessibilityGroup(true)
 
         OrcaSettingsDivider()
+
+        if (this.store.notificationsEnabled) {
+          SettingsRowItem({
+            title: t('settings.harmony.notifications.testPushTitle'),
+            subtitle: this.testingPush
+              ? t('settings.harmony.notifications.testPushSending')
+              : t('settings.harmony.notifications.testPushSubtitle'),
+            leadingSymbol: $r('sys.symbol.play_circle'),
+            leadingSymbolColor: $r('app.color.orca_green'),
+            showChevron: false,
+            grouped: true,
+            onTap: () => {
+              void this.handleTestPush();
+            }
+          })
+          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        }
+
+        if (this.pushRegistered) {
+          SettingsRowItem({
+            title: t('settings.harmony.notifications.unregisterPushTitle'),
+            subtitle: t('settings.harmony.notifications.unregisterPushSubtitle'),
+            leadingSymbol: $r('sys.symbol.trash'),
+            leadingSymbolColor: $r('app.color.orca_destructive'),
+            destructive: true,
+            showChevron: false,
+            grouped: true,
+            onTap: () => {
+              void this.handleUnregisterPush();
+            }
+          })
+          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        }
 
         SettingsRowItem({
           title: t('settings.harmony.notifications.selfHostedGuideTitle'),

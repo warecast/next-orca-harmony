@@ -16,7 +16,7 @@ import {
 } from '../application/home-catalog';
 import { BotChangeNotice } from '../application/host-client-events-sync';
 import { extractSessionIdFromPaneKey } from '../application/relayed-route-extract';
-import { HostConnectionService } from '../application/host-connection-service';
+import { HostConnectionService, PushTestResult } from '../application/host-connection-service';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
 import {
   AgentSessionCreateOutcome,
@@ -51,6 +51,11 @@ import { cancelChatTurn, ChatRow, readChat } from '../application/chat-transcrip
 import { AppRouteCommand, legacyRouteNameForCommand } from '../navigation/Routes';
 import { NotificationSubjectMeta } from '../notifications/notification-avatar-composer';
 import { NotificationRoute, notificationRoutes } from '../notifications/notification-route';
+import {
+  PushHostCandidate,
+  resolveNotificationHostId,
+  shouldFocusApprovalForPush
+} from '../notifications/push-route-resolution';
 import { CatalogCacheStore } from '../persistence/catalog-cache-store';
 import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
@@ -82,6 +87,8 @@ import {
   WorkspacesGroupBy
 } from '../platform/contracts';
 import { appLog } from '../platform/diagnostic-log-service';
+import { systemKits } from '../platform/system-kits-facade';
+import { derivePushHostFingerprint } from '../security/byte-codec';
 import { PairingOffer } from '../security/pairing-codec';
 import { CalmConnectionStateTracker, needsConnectionUpdate } from '../transport/calm-connection-state';
 import { ConnectionState } from '../transport/direct-transport';
@@ -1535,7 +1542,9 @@ export class AppStore {
       (enabled) => {
         this.service?.notifications.setEnabled(enabled);
         if (enabled) {
-          this.service?.registerPushForConnectedHosts();
+          this.service?.registerPushForConnectedHosts(true);
+        } else {
+          void this.service?.unregisterPushForConnectedHosts();
         }
       },
       () => {
@@ -2275,6 +2284,43 @@ export class AppStore {
       : false;
     this.settingsState.setNotificationsEnabledState(granted);
     return granted;
+  }
+
+  async sendTestRemotePush(): Promise<PushTestResult> {
+    if (!this.service) {
+      return { accepted: false, reason: 'disconnected' };
+    }
+    if (!this.settingsState.notificationsEnabled) {
+      return { accepted: false, reason: 'notifications_disabled' };
+    }
+    let targetHostId = '';
+    if (this.currentHost && this.connectedIds.includes(this.currentHost.id)) {
+      targetHostId = this.currentHost.id;
+    } else {
+      for (let i = 0; i < this.hosts.length; i += 1) {
+        if (this.connectedIds.includes(this.hosts[i].id)) {
+          targetHostId = this.hosts[i].id;
+          break;
+        }
+      }
+    }
+    if (!targetHostId) {
+      return { accepted: false, reason: 'disconnected' };
+    }
+    return await this.service.testPushForHost(targetHostId);
+  }
+
+  async unregisterRemotePush(): Promise<boolean> {
+    if (!this.service) {
+      return false;
+    }
+    const unregistered = await this.service.unregisterPushForConnectedHosts();
+    if (this.kits) {
+      for (let i = 0; i < this.hosts.length; i += 1) {
+        this.kits.push.markUnregistered(this.hosts[i].id);
+      }
+    }
+    return unregistered;
   }
 
   async requireBiometricIfEnabled(title: string, reason: string): Promise<boolean> {
@@ -3288,10 +3334,28 @@ export class AppStore {
   }
 
   async openNotificationRoute(route: NotificationRoute): Promise<void> {
-    const host = this.hosts.find((item: PairedHost) => item.id === route.hostId);
+    const candidates: PushHostCandidate[] = this.hosts.map((item: PairedHost): PushHostCandidate => ({
+      id: item.id,
+      publicKeyB64: item.publicKeyB64,
+      relayHostId: item.relay?.relayHostId
+    }));
+    const resolvedHostId = resolveNotificationHostId(
+      candidates,
+      route.hostId,
+      route.hostFingerprint ?? '',
+      derivePushHostFingerprint
+    );
+    const host = this.hosts.find((item: PairedHost) => item.id === resolvedHostId);
     if (!host) {
       this.setBanner(t('platform.state.notificationHostRemoved'), true);
       return;
+    }
+    if (!route.hostId) {
+      systemKits.updateContinuationState({
+        hostId: host.id,
+        worktreeId: route.worktreeId,
+        paneKey: route.paneKey
+      });
     }
     await this.openHost(host);
     const memberSessionId = extractSessionIdFromPaneKey(route.paneKey ?? '');
@@ -3320,6 +3384,14 @@ export class AppStore {
         return;
       }
       this.openRoute({ kind: 'bot-detail', hostId: host.id, botId: route.botId });
+      return;
+    }
+    if (!route.worktreeId && !route.paneKey) {
+      if (shouldFocusApprovalForPush('', route.agentState ?? '')) {
+        this.setActiveTab(0);
+      } else {
+        this.openRoute({ kind: 'host', hostId: host.id });
+      }
       return;
     }
     this.openRoute({ kind: 'host', hostId: host.id });

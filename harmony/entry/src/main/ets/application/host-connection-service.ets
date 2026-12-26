@@ -26,7 +26,7 @@ import { loadWorkspaces, Workspace } from './agent-catalog-service';
 import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from './host-dial-service';
 import { BotChangeNotice, HostClientEventsSync } from './host-client-events-sync';
 import { HostDirectProbeService } from './host-direct-probe-service';
-import { HostNotificationSync } from './host-notification-sync';
+import { HostNotificationSync, PushTestResult } from './host-notification-sync';
 import {
   HostPairedServerAsksService,
   PairedServerAskCard,
@@ -43,6 +43,8 @@ import {
 } from './host-relay-servers-service';
 
 const RELAY_EVENT_COALESCE_MS = 250;
+
+export type { PushTestResult };
 
 export class HostConnectionService {
   readonly hosts: HostStore;
@@ -239,6 +241,41 @@ export class HostConnectionService {
         void this.notificationSync.registerPushForHost(hostId, force);
       }
     });
+  }
+
+  async testPushForHost(hostId: string): Promise<PushTestResult> {
+    if (this.shuttingDown || this.removed.has(hostId)) {
+      return { accepted: false, reason: 'disconnected' };
+    }
+    return await this.notificationSync.testPushForHost(hostId);
+  }
+
+  async unregisterPushForHost(hostId: string): Promise<boolean> {
+    if (this.shuttingDown) {
+      return false;
+    }
+    return await this.notificationSync.unregisterPushForHost(hostId);
+  }
+
+  async unregisterPushForConnectedHosts(): Promise<boolean> {
+    if (this.shuttingDown) {
+      return false;
+    }
+    const targetHostIds: string[] = [];
+    this.clients.forEach((logical: LogicalRpcTransport, hostId: string) => {
+      if (logical.isAuthenticated() && !this.removed.has(hostId)) {
+        targetHostIds.push(hostId);
+      }
+    });
+    if (targetHostIds.length === 0) {
+      return false;
+    }
+    const outcomes = await Promise.all(
+      targetHostIds.map((hostId: string): Promise<boolean> =>
+        this.notificationSync.unregisterPushForHost(hostId)
+      )
+    );
+    return outcomes.some((ok: boolean) => ok);
   }
 
   isClientEventsReady(hostId: string): boolean {

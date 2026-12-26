@@ -48,6 +48,8 @@ export function testPushConfig(): PushConfig {
     fcmProjectId: 'onorca-cloud',
     hmsCategory: 'WORK',
     hmsTestMessage: false,
+    hmsRedactContent: true,
+    hmsDailyLimitPerDevice: 30,
     trustedProxyHops: 0
   }
 }

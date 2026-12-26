@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { PUSH_DEFAULTS } from '@orca-cloud/push-contract/push-limits'
 import { z } from 'zod'
 
@@ -18,6 +19,22 @@ const OptionalBooleanSchema = z.preprocess((value) => {
   }
   return value
 }, z.boolean())
+
+const DefaultTrueBooleanSchema = z.preprocess((value) => {
+  if (value === undefined || value === '') return true
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'string') {
+    const normalized = value.trim().toLowerCase()
+    if (normalized === 'true' || normalized === '1') return true
+    if (normalized === 'false' || normalized === '0') return false
+  }
+  return value
+}, z.boolean())
+
+const OptionalDailyLimitSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? 30 : value),
+  z.coerce.number().int().min(0).max(10_000)
+)
 
 export const HMS_DEFAULT_TOKEN_URI = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
 
@@ -44,7 +61,13 @@ const EnvSchema = z.object({
       .optional()
   ),
   ORCA_PUSH_APNS_TOPIC: z.string().min(1).max(255).default(PUSH_DEFAULTS.apnsTopic),
-  ORCA_PUSH_FCM_PROJECT_ID: z.string().regex(/^[a-z0-9-]{4,64}$/),
+  ORCA_PUSH_FCM_PROJECT_ID: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .regex(/^[a-z0-9-]{4,64}$/)
+      .optional()
+  ),
   ORCA_PUSH_HMS_PROJECT_ID: OptionalTextSchema,
   ORCA_PUSH_HMS_SUB_ACCOUNT: OptionalTextSchema,
   ORCA_PUSH_HMS_KEY_ID: OptionalTextSchema,
@@ -53,6 +76,8 @@ const EnvSchema = z.object({
   ORCA_PUSH_HMS_TOKEN_URI: OptionalTextSchema,
   ORCA_PUSH_HMS_CATEGORY: z.string().min(1).max(64).default(PUSH_DEFAULTS.hmsCategory),
   ORCA_PUSH_HMS_TEST_MESSAGE: OptionalBooleanSchema,
+  ORCA_PUSH_HMS_REDACT_CONTENT: DefaultTrueBooleanSchema,
+  ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: OptionalDailyLimitSchema,
   // How many proxies append to x-forwarded-for after the client. 0 is Cloud Run
   // alone; raise it to 1 when a load balancer fronts the service.
   ORCA_PUSH_TRUSTED_PROXY_HOPS: z.coerce.number().int().nonnegative().max(8).default(0)
@@ -77,10 +102,12 @@ export type PushConfig = {
   databasePoolMax: number
   apns?: ApnsCredentials
   apnsTopic: string
-  fcmProjectId: string
+  fcmProjectId?: string
   hms?: HmsCredentials
   hmsCategory: string
   hmsTestMessage: boolean
+  hmsRedactContent: boolean
+  hmsDailyLimitPerDevice: number
   trustedProxyHops: number
 }
 
@@ -154,9 +181,18 @@ function readHmsCredentials(parsed: z.infer<typeof EnvSchema>): HmsCredentials |
 
   let serviceAccount: z.infer<typeof HmsServiceAccountJsonSchema> | undefined
   if (parsed.ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON !== undefined) {
+    const source = parsed.ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON.trim()
+    let rawText = source
+    if (!source.startsWith('{')) {
+      try {
+        rawText = readFileSync(source, 'utf8')
+      } catch {
+        throw new Error('ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON must be valid JSON or a readable file')
+      }
+    }
     let rawJson: unknown
     try {
-      rawJson = JSON.parse(parsed.ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON)
+      rawJson = JSON.parse(rawText)
     } catch {
       throw new Error('ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON must be valid JSON')
     }
@@ -200,6 +236,11 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
       ])
     )
   )
+  const apns = readApnsCredentials(parsed)
+  const hms = readHmsCredentials(parsed)
+  if (parsed.ORCA_PUSH_MODE === 'active' && !apns && !parsed.ORCA_PUSH_FCM_PROJECT_ID && !hms) {
+    throw new Error('At least one push provider (APNs, FCM, or HMS) must be configured')
+  }
   return {
     mode: parsed.ORCA_PUSH_MODE,
     port: parsed.PORT,
@@ -207,12 +248,14 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
     databaseUrl: parsed.ORCA_PUSH_DATABASE_URL,
     dataDir: parsed.ORCA_PUSH_DATA_DIR,
     databasePoolMax: parsed.ORCA_PUSH_DATABASE_POOL_MAX ?? PUSH_DATABASE_POOL_MAX,
-    apns: readApnsCredentials(parsed),
+    apns,
     apnsTopic: parsed.ORCA_PUSH_APNS_TOPIC,
     fcmProjectId: parsed.ORCA_PUSH_FCM_PROJECT_ID,
-    hms: readHmsCredentials(parsed),
+    hms,
     hmsCategory: parsed.ORCA_PUSH_HMS_CATEGORY,
     hmsTestMessage: parsed.ORCA_PUSH_HMS_TEST_MESSAGE,
+    hmsRedactContent: parsed.ORCA_PUSH_HMS_REDACT_CONTENT,
+    hmsDailyLimitPerDevice: parsed.ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE,
     trustedProxyHops: parsed.ORCA_PUSH_TRUSTED_PROXY_HOPS
   }
 }

@@ -2,9 +2,11 @@ const STRUCTURED_SESSION_PANE_PREFIX = 'structured-agent-session-';
 
 export interface NotificationRoute {
   hostId: string;
+  hostFingerprint?: string;
   worktreeId: string;
   paneKey: string;
   botId?: string;
+  agentState?: string;
   replyText?: string;
   /** Unique per-tap intent so repeat notification taps for the same chat are never dropped (1cfe008a2). */
   tapIntent?: string;
@@ -94,9 +96,11 @@ class NotificationRouteStore {
   publish(route: NotificationRoute): void {
     const withIntent: NotificationRoute = {
       hostId: route.hostId,
+      hostFingerprint: route.hostFingerprint,
       worktreeId: route.worktreeId,
       paneKey: route.paneKey,
       botId: route.botId,
+      agentState: route.agentState,
       replyText: route.replyText,
       tapIntent: route.tapIntent && route.tapIntent.length > 0 ? route.tapIntent : nextNotificationTapIntent()
     };
