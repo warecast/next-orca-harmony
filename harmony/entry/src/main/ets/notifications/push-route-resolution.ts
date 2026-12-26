@@ -101,3 +101,46 @@ export function shouldFallbackToAndroidHmsRegistration(errorMessage: string): bo
     lower.includes('harmony')
   )
 }
+
+export type RemoteBackgroundDismiss = {
+  readonly notifyId: number
+  readonly hostFingerprint: string
+  readonly notificationId: string
+}
+
+const MAX_HMS_NOTIFY_ID = 0x7fffffff
+
+export function parseRemoteBackgroundDismissFields(
+  kind: string,
+  notifyIdRaw: string,
+  hostFingerprint: string,
+  notificationId: string
+): RemoteBackgroundDismiss | null {
+  if (kind.trim().toLowerCase() !== 'dismiss') {
+    return null
+  }
+  const cleanId = notifyIdRaw.trim()
+  if (!/^[1-9][0-9]*$/.test(cleanId)) {
+    return null
+  }
+  const parsedId = Number(cleanId)
+  if (!Number.isSafeInteger(parsedId) || parsedId < 1 || parsedId > MAX_HMS_NOTIFY_ID) {
+    return null
+  }
+  return {
+    notifyId: parsedId,
+    hostFingerprint: hostFingerprint.trim(),
+    notificationId: notificationId.trim()
+  }
+}
+
+export function normalizePushTokenUpdate(
+  currentToken: string,
+  incomingToken: string
+): string | null {
+  const next = incomingToken.trim()
+  if (!next || next === currentToken.trim()) {
+    return null
+  }
+  return next
+}
