@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { LengthMetrics, window } from '@kit.ArkUI';
+import { LengthMetrics, SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { phoneKey, phoneKeyRows, SmartKey } from '../../mobile/orca-mobile';
@@ -20,6 +20,11 @@ import {
 } from '../../ui/OrcaTheme';
 import { TerminalDpadCrossIcon, TerminalDpadOverlay } from './TerminalDpadOverlay';
 import { TerminalSmartRail } from './TerminalSmartRail';
+import {
+  dockShortKeyLabel,
+  resolveTerminalDockLayout,
+  TerminalDockLayout
+} from './terminal-dock-layout';
 
 interface DpadPopupStateEvent {
   isVisible: boolean;
@@ -33,15 +38,6 @@ const MODIFIER_GLOW_SHADOW: ShadowOptions = {
   offsetY: 0
 };
 const NO_SHADOW: ShadowOptions = { radius: 0, color: Color.Transparent };
-
-const PERSISTENT_SHORTCUT_KEYS: string[] = [
-  'ctrl',
-  'escape',
-  'tab',
-  'dpad',
-  'shift',
-  'alt'
-];
 
 const CSI_FINAL_KEYS: Record<string, string> = {
   'arrowUp': 'A',
@@ -103,9 +99,12 @@ export struct TerminalKeyDock {
   @Param smartKeys: SmartKey[] = [];
   @Param showSmartRail: boolean = true;
   @Param hiddenKeys: string[] = [];
+  @Param wideDockExpanded: boolean = true;
+  @Param wideDockKeys: string[] = [];
   @Param customKeys: TerminalCustomKey[] = [];
   @Param breakpoint: BreakpointType = 'sm';
   @Param sending: boolean = false;
+  @Param attaching: boolean = false;
   @Param selecting: boolean = false;
   @Param isDark: boolean = true;
   @Param maxDrawerHeight: number = 280;
@@ -122,6 +121,8 @@ export struct TerminalKeyDock {
   @Event onScrollToBottom: () => void = () => {};
   @Event onMoreToggle: (open: boolean) => void = () => {};
   @Event onKeyboardVisibleChange: (visible: boolean) => void = () => {};
+  @Event onAttachImage: () => void = () => {};
+  @Event onAttachFile: () => void = () => {};
   @Param canAcceptText: () => boolean = () => true;
   @Event onHapticTap: () => void = () => {};
   @Event onError: (message: string) => void = () => {};
@@ -184,12 +185,25 @@ export struct TerminalKeyDock {
     }
   }
 
+  private effectiveDockWidth(): number {
+    return this.dockWidthVp > 0 ? this.dockWidthVp : getWindowMetrics().windowWidthVp;
+  }
+
+  private dockLayout(): TerminalDockLayout {
+    return resolveTerminalDockLayout(
+      this.effectiveDockWidth(),
+      this.wideDockExpanded,
+      this.wideDockKeys,
+      this.hiddenKeys
+    );
+  }
+
   private maxKeyStripWidth(): number {
-    const available = this.dockWidthVp > 0 ? this.dockWidthVp : getWindowMetrics().windowWidthVp;
+    const available = this.effectiveDockWidth();
     if (available <= 0) {
       return 240;
     }
-    return Math.max(120, Math.floor(available) - 140);
+    return Math.max(120, Math.floor(available) - 144);
   }
 
   private shownKeys(ids: string[]): string[] {
@@ -197,35 +211,9 @@ export struct TerminalKeyDock {
   }
 
   private shortKeyLabel(id: string): string {
-    if (id === 'escape') {
-      return 'Esc';
-    }
-    if (id === 'tab') {
-      return 'Tab';
-    }
-    if (id === 'ctrl') {
-      return 'Ctrl';
-    }
-    if (id === 'shift') {
-      return 'Shift';
-    }
-    if (id === 'alt') {
-      return 'Alt';
-    }
-    if (id === 'arrowUp') {
-      return '↑';
-    }
-    if (id === 'arrowDown') {
-      return '↓';
-    }
-    if (id === 'arrowLeft') {
-      return '←';
-    }
-    if (id === 'arrowRight') {
-      return '→';
-    }
-    if (id === 'ctrlC') {
-      return '^C';
+    const short = dockShortKeyLabel(id);
+    if (short !== undefined) {
+      return short;
     }
     return phoneKey(id).label;
   }
@@ -660,8 +648,96 @@ export struct TerminalKeyDock {
   }
 
   @Builder
+  private attachMenu() {
+    Menu() {
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.picture')),
+        content: t('terminal.keyDock.attachImage')
+      })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onAttachImage();
+        })
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.doc_text')),
+        content: t('terminal.keyDock.attachFile')
+      })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onAttachFile();
+        })
+    }
+  }
+
+  private triggerDrawerAttach(source: 'photos' | 'files'): void {
+    this.onHapticTap();
+    if (this.moreOpen) {
+      this.getUIContext().animateTo({ curve: SPRING_SNAPPY }, () => {
+        this.moreOpen = false;
+      });
+      this.onMoreToggle(false);
+    }
+    if (source === 'photos') {
+      this.onAttachImage();
+    } else {
+      this.onAttachFile();
+    }
+  }
+
+  @Builder
   private terminalActions() {
-    Row({ space: OrcaSpacing.XSM }) {
+    Flex({
+      wrap: FlexWrap.Wrap,
+      space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
+    }) {
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: OrcaSpacing.XS }) {
+          SymbolGlyph($r('sys.symbol.picture'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_foreground')])
+          Text(t('terminal.keyDock.attachImage'))
+            .fontSize($r('app.float.orca_code_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxFontScale(1.25)
+        }
+        .alignItems(VerticalAlign.Center)
+      }
+      .height(OrcaTouch.MIN_TARGET)
+      .padding({ left: 14, right: 14 })
+      .enabled(!this.sending && !this.attaching)
+      .opacity(this.sending || this.attaching ? 0.45 : 1)
+      .backgroundColor($r('app.color.orca_composer_control'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+      .hoverEffect(HoverEffect.Scale)
+      .focusable(false)
+      .onClick(() => this.triggerDrawerAttach('photos'))
+
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: OrcaSpacing.XS }) {
+          SymbolGlyph($r('sys.symbol.doc_text'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_foreground')])
+          Text(t('terminal.keyDock.attachFile'))
+            .fontSize($r('app.float.orca_code_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxFontScale(1.25)
+        }
+        .alignItems(VerticalAlign.Center)
+      }
+      .height(OrcaTouch.MIN_TARGET)
+      .padding({ left: 14, right: 14 })
+      .enabled(!this.sending && !this.attaching)
+      .opacity(this.sending || this.attaching ? 0.45 : 1)
+      .backgroundColor($r('app.color.orca_composer_control'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+      .hoverEffect(HoverEffect.Scale)
+      .focusable(false)
+      .onClick(() => this.triggerDrawerAttach('files'))
+
       Button(t('terminal.keyDock.scrollBottom'), { type: ButtonType.Capsule })
         .height(OrcaTouch.MIN_TARGET)
         .padding({ left: 14, right: 14 })
@@ -947,6 +1023,11 @@ export struct TerminalKeyDock {
           })
         }
         .width('100%')
+        .constraintSize(
+          this.dockLayout().inputMaxWidthVp > 0
+            ? { maxWidth: this.dockLayout().inputMaxWidthVp }
+            : {}
+        )
         .alignItems(VerticalAlign.Bottom)
         .padding({ left: 10, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
         .borderRadius(OrcaRadius.CARD)
@@ -984,10 +1065,14 @@ export struct TerminalKeyDock {
                   this.recommendations()
                   this.terminalActions()
                 } else if (this.drawerTab === 1) {
-                  this.keyGroup(t('terminal.keyDock.shortcuts'), phoneKeyRows.shortcuts, 3)
-                  this.keyGroup(t('terminal.keyDock.keys'), phoneKeyRows.keys, 4)
+                  this.keyGroup(t('terminal.keyDock.shortcuts'), phoneKeyRows.shortcuts, this.dockLayout().shortcutColumns)
+                  this.keyGroup(t('terminal.keyDock.keys'), phoneKeyRows.keys, this.dockLayout().keyColumns)
                 } else if (this.drawerTab === 2) {
-                  this.keyGroup(t('terminal.keyDock.functionKeys'), phoneKeyRows.functionKeys, 4)
+                  this.keyGroup(
+                    t('terminal.keyDock.functionKeys'),
+                    phoneKeyRows.functionKeys,
+                    this.dockLayout().functionKeyColumns
+                  )
                 } else {
                   this.customPanel()
                 }
@@ -1008,6 +1093,11 @@ export struct TerminalKeyDock {
           }
         }
         .width('100%')
+        .constraintSize(
+          this.dockLayout().drawerMaxWidthVp > 0
+            ? { maxWidth: this.dockLayout().drawerMaxWidthVp }
+            : {}
+        )
         .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: OrcaSpacing.SM })
         .borderRadius(OrcaRadius.CARD)
         .backgroundColor(Color.Transparent)
@@ -1025,6 +1115,35 @@ export struct TerminalKeyDock {
       Row({ space: OrcaSpacing.XSM }) {
         Scroll() {
           Row({ space: OrcaSpacing.XSM }) {
+            Button({ type: ButtonType.Circle }) {
+              if (this.attaching) {
+                LoadingProgress()
+                  .width(OrcaIconSize.LG)
+                  .height(OrcaIconSize.LG)
+                  .color($r('app.color.orca_foreground'))
+              } else {
+                SymbolGlyph($r('sys.symbol.plus'))
+                  .fontSize(OrcaIconSize.LG)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+            }
+            .height(OrcaTouch.MIN_TARGET)
+            .width(OrcaTouch.MIN_TARGET)
+            .padding(0)
+            .enabled(!this.sending && !this.attaching)
+            .opacity(this.sending || this.attaching ? 0.45 : 1)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .hoverEffect(HoverEffect.Scale)
+            .focusable(false)
+            .accessibilityText(
+              this.attaching
+                ? t('terminal.keyDock.uploadingAttachment')
+                : t('terminal.keyDock.attach')
+            )
+            .bindMenu(this.attachMenu())
+
             PasteButton({ icon: PasteIconStyle.LINES, buttonType: ButtonType.Circle })
               .height(OrcaTouch.MIN_TARGET)
               .width(OrcaTouch.MIN_TARGET)
@@ -1041,7 +1160,7 @@ export struct TerminalKeyDock {
                 }
               })
 
-            ForEach(this.shownKeys(PERSISTENT_SHORTCUT_KEYS), (id: string) => {
+            ForEach(this.dockLayout().stripKeys, (id: string) => {
               if (id === 'dpad') {
                 Button({ type: ButtonType.Capsule }) {
                   TerminalDpadCrossIcon({

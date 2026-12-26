@@ -219,6 +219,7 @@
       "close": "关闭",
       "cancel": "取消",
       "back": "返回",
+      "restoreSplitView": "恢复分栏视图",
       "terminal": "终端",
       "botItems": "Bot 待处理事项",
       "chatsHistory": "对话历史",

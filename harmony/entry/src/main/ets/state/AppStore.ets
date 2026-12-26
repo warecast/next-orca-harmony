@@ -409,6 +409,20 @@ export class AppStore {
     this.settingsState.hiddenKeys = value;
   }
 
+  get wideDockExpanded(): boolean {
+    return this.settingsState.wideDockExpanded;
+  }
+  set wideDockExpanded(value: boolean) {
+    this.settingsState.wideDockExpanded = value;
+  }
+
+  get wideDockKeys(): string[] {
+    return this.settingsState.wideDockKeys;
+  }
+  set wideDockKeys(value: string[]) {
+    this.settingsState.wideDockKeys = value;
+  }
+
   get customTerminalKeys(): TerminalCustomKey[] {
     return this.settingsState.customTerminalKeys;
   }
@@ -1346,6 +1360,10 @@ export class AppStore {
     this.sessionStore.sending = value;
   }
 
+  get attachingTerminal(): boolean {
+    return this.sessionStore.attachingTerminal;
+  }
+
   get runningTurnId(): string {
     return this.sessionStore.runningTurnId;
   }
@@ -2181,6 +2199,18 @@ export class AppStore {
 
   toggleHiddenKey(keyId: string, show: boolean): void {
     this.settingsState.toggleHiddenKey(keyId, show);
+  }
+
+  setWideDockExpanded(enabled: boolean): void {
+    this.settingsState.setWideDockExpanded(enabled);
+  }
+
+  toggleWideDockKey(keyId: string, enabled: boolean): void {
+    this.settingsState.toggleWideDockKey(keyId, enabled);
+  }
+
+  resetWideDockKeys(): void {
+    this.settingsState.resetWideDockKeys();
   }
 
   addCustomTerminalKey(label: string, sequence: string, enter: boolean): void {
@@ -3063,6 +3093,10 @@ export class AppStore {
 
   async sendTerminalBytes(sequence: string): Promise<void> {
     await this.sessionStore.sendTerminalBytes(sequence);
+  }
+
+  async attachToTerminal(source: 'photos' | 'files'): Promise<void> {
+    await this.sessionStore.attachToTerminal(source);
   }
 
   async answerApprovalCard(card: ApprovalCard, choice: ApprovalChoice): Promise<void> {

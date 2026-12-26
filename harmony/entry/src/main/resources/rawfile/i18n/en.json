@@ -2014,6 +2014,7 @@
       "recommendedSuffix": " (Recommended)",
       "rename": "Rename",
       "replyCopied": "Reply copied",
+      "restoreSplitView": "Restore split view",
       "runningTool": "Running tool...",
       "scheduledBadge": "scheduled",
       "scheduledRun": "Scheduled run",
@@ -2466,7 +2467,14 @@
         "layoutVertical": "Vertical",
         "splitLayout": "Split layout",
         "typography": "Typography",
-        "visibleKeys": "Visible Terminal Keys"
+        "visibleKeys": "Visible Terminal Keys",
+        "wideDockExpanded": "Expand keys on wide screens",
+        "wideDockExpandedDesc": "Surface more high-frequency terminal shortcuts on tablet landscape and wide panes",
+        "wideDockFooter": "Applies to terminal panes at least 560vp wide; phone portrait and narrow windows stay compact. Keys disabled below stay hidden everywhere.",
+        "wideDockPinnedCount": "{{count}} pinned",
+        "wideDockPinnedKeys": "Pinned wide-screen keys",
+        "wideDockResetDefault": "Reset",
+        "wideDockSection": "Wide-Screen Key Bar"
       }
     },
     "menuItems": {
@@ -2706,6 +2714,11 @@
       "arrowLeft": "Arrow left",
       "arrowRight": "Arrow right",
       "arrowUp": "Arrow up",
+      "attach": "Attach photo or file",
+      "attachDisconnected": "Desktop disconnected; attach failed",
+      "attachFailed": "Failed to attach file",
+      "attachFile": "Files",
+      "attachImage": "Photos",
       "backspace": "Backspace",
       "cancel": "Cancel",
       "clearInput": "Clear terminal input",
@@ -2742,7 +2755,8 @@
       "singleLetter": "Enter a single letter",
       "smartActions": "Smart actions",
       "snippet": "Text",
-      "toggleKeyboard": "Toggle keyboard"
+      "toggleKeyboard": "Toggle keyboard",
+      "uploadingAttachment": "Uploading attachment…"
     },
     "pane": {
       "closeSplit": "Close split",

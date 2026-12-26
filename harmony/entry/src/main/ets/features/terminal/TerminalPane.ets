@@ -39,8 +39,11 @@ export struct TerminalPane {
   @Param showSmartRail: boolean = true;
   @Param showKeyDock: boolean = true;
   @Param hiddenKeys: string[] = [];
+  @Param wideDockExpanded: boolean = true;
+  @Param wideDockKeys: string[] = [];
   @Param customKeys: TerminalCustomKey[] = [];
   @Param sending: boolean = false;
+  @Param attaching: boolean = false;
   @Param composerId: string = 'orca-terminal-live-input';
 
   @Event onMode: (mode: string) => void = () => {};
@@ -56,6 +59,8 @@ export struct TerminalPane {
   @Event onCopyText: (text: string) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
   @Event onMoreKeysToggle: (open: boolean) => void = () => {};
+  @Event onAttachImage: () => void = () => {};
+  @Event onAttachFile: () => void = () => {};
   @Event onHapticTap: () => void = () => {};
   @Event onError: (message: string) => void = () => {};
 
@@ -331,9 +336,12 @@ export struct TerminalPane {
           smartKeys: this.smartKeys,
           showSmartRail: this.showSmartRail,
           hiddenKeys: this.hiddenKeys,
+          wideDockExpanded: this.wideDockExpanded,
+          wideDockKeys: this.wideDockKeys,
           customKeys: this.customKeys,
           breakpoint: this.currentBreakpoint(),
           sending: this.sending,
+          attaching: this.attaching,
           selecting: this.selecting,
           isDark: this.isDark,
           maxDrawerHeight: this.drawerMaxHeight(),
@@ -357,6 +365,8 @@ export struct TerminalPane {
           onKeyboardVisibleChange: (visible: boolean) => {
             this.keyboardVisible = visible;
           },
+          onAttachImage: this.onAttachImage,
+          onAttachFile: this.onAttachFile,
           canAcceptText: () => (this.client && this.commands ? this.commands.canAdmit(this.client) : true),
           onHapticTap: this.onHapticTap,
           onError: this.onError

@@ -3273,7 +3273,10 @@ export struct SessionScreen {
               showSmartRail: this.store.smartRail,
               showKeyDock: !this.store.chatMode,
               hiddenKeys: this.store.hiddenKeys,
+              wideDockExpanded: this.store.wideDockExpanded,
+              wideDockKeys: this.store.wideDockKeys,
               sending: this.store.sending,
+              attaching: this.store.attachingTerminal,
               hostPlatform: this.resolvedHostPlatform(),
               onMode: (mode: string) => {
                 this.terminalMode = mode;
@@ -3311,6 +3314,8 @@ export struct SessionScreen {
               onMoreKeysToggle: (open: boolean) => {
                 this.moreKeysOpen = open;
               },
+              onAttachImage: () => void this.store.attachToTerminal('photos'),
+              onAttachFile: () => void this.store.attachToTerminal('files'),
               onHapticTap: () => {
                 this.store.kits?.haptics.impact('selection');
               },
@@ -3772,6 +3777,15 @@ export struct SessionScreen {
                   onClearQuote: () => {
                     this.pendingQuote = null;
                     this.syncRichContinuationState();
+                  },
+                  onKeyboardHeightChange: (heightVp: number) => {
+                    if (heightVp > 0 && this.followChat && this.store.chatMode) {
+                      setTimeout(() => {
+                        if (this.followChat && this.store.chatMode) {
+                          this.chatScroll.scrollEdge(Edge.Bottom);
+                        }
+                      }, 80);
+                    }
                   },
                   onChange: (text: string) => {
                     this.store.updateDraft(text);

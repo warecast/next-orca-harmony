@@ -2,8 +2,9 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
+import { OrcaMotion } from '../../ui/OrcaMotion';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaTouch } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
 import { OrcaSearchHeader } from '../../ui/StatusViews';
 import {
   HOME_TAB_BOTS,
@@ -24,9 +25,11 @@ export struct HomeTopBar {
   @Param showSidebarButton: boolean = false;
   @Param sidebarButtonOverlay: boolean = false;
   @Param sidebarActive: boolean = false;
+  @Param showCollapseSplitSidebar: boolean = false;
   @Param searchTrigger: number = 0;
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
+  @Event onCollapseSplitSidebar: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
   @Event onOpenFeedStart: () => void = () => {};
 
@@ -34,6 +37,7 @@ export struct HomeTopBar {
   @Local private resetTrigger: number = 0;
   @Local private addDeviceBounce: number = 0;
   @Local private feedStartBounce: number = 0;
+  @Local private collapseSidebarBounce: number = 0;
 
   @Monitor('activeTab')
   onTabChanged(): void {
@@ -64,31 +68,50 @@ export struct HomeTopBar {
 
   @Builder
   private trailingActions() {
-    if (this.showAddDeviceAction()) {
-      OrcaIconButton({
-        symbol: $r('sys.symbol.plus'),
-        iconSize: OrcaIconSize.XL,
-        buttonSize: OrcaTouch.ICON_BUTTON,
-        bounceTrigger: this.addDeviceBounce,
-        a11yLabel: t('hosts.tab.addDevice'),
-        onTap: () => {
-          this.addDeviceBounce++;
-          this.onOpenPairSheet();
-        }
-      })
-    } else if (this.showFeedStartAction()) {
-      OrcaIconButton({
-        symbol: $r('sys.symbol.plus'),
-        iconSize: OrcaIconSize.XL,
-        buttonSize: OrcaTouch.ICON_BUTTON,
-        bounceTrigger: this.feedStartBounce,
-        a11yLabel: t('home.feed.startAction'),
-        onTap: () => {
-          this.feedStartBounce++;
-          this.onOpenFeedStart();
-        }
-      })
+    Row({ space: OrcaSpacing.XXS }) {
+      if (this.showAddDeviceAction()) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.plus'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          bounceTrigger: this.addDeviceBounce,
+          a11yLabel: t('hosts.tab.addDevice'),
+          onTap: () => {
+            this.addDeviceBounce++;
+            this.onOpenPairSheet();
+          }
+        })
+      } else if (this.showFeedStartAction()) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.plus'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          bounceTrigger: this.feedStartBounce,
+          a11yLabel: t('home.feed.startAction'),
+          onTap: () => {
+            this.feedStartBounce++;
+            this.onOpenFeedStart();
+          }
+        })
+      }
+      if (this.showCollapseSplitSidebar) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.open_sidebar'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          active: true,
+          glass: true,
+          bounceTrigger: this.collapseSidebarBounce,
+          a11yLabel: t('home.sidebar.closeSidebar'),
+          onTap: () => {
+            this.collapseSidebarBounce++;
+            this.onCollapseSplitSidebar();
+          }
+        })
+          .transition(OrcaMotion.CONTROL_SWAP_TRANSITION)
+      }
     }
+    .alignItems(VerticalAlign.Center)
   }
 
   build() {

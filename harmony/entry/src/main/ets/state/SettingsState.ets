@@ -37,6 +37,10 @@ import {
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
 import {
+  sanitizeWideDockKeys,
+  toggleWideDockKeySelection
+} from '../features/terminal/terminal-dock-layout';
+import {
   AppSettings,
   LiveViewSupportIssue,
   SystemKitsFacade,
@@ -81,6 +85,8 @@ export class SettingsState {
   @Trace splitLayout: string = 'auto';
   @Trace smartRail: boolean = true;
   @Trace hiddenKeys: string[] = [];
+  @Trace wideDockExpanded: boolean = true;
+  @Trace wideDockKeys: string[] = [];
   @Trace customTerminalKeys: TerminalCustomKey[] = [];
   @Trace keepScreenOn: boolean = false;
   @Trace hapticsEnabled: boolean = true;
@@ -159,6 +165,8 @@ export class SettingsState {
       this.splitLayout = saved.splitLayout || 'auto';
       this.smartRail = saved.smartRail;
       this.hiddenKeys = saved.hiddenTerminalKeys.slice();
+      this.wideDockExpanded = saved.wideDockExpanded;
+      this.wideDockKeys = sanitizeWideDockKeys(saved.wideDockKeys);
       this.liveViewEnabled = saved.liveViewEnabled;
       this.privacyPolicyAccepted = true;
       this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled === true;
@@ -322,6 +330,25 @@ export class SettingsState {
       this.hiddenKeys = this.hiddenKeys.concat(keyId);
     }
     void this.kits?.settings.patch({ hiddenTerminalKeys: this.hiddenKeys.slice() });
+    this.bridge.notify();
+  }
+
+  setWideDockExpanded(enabled: boolean): void {
+    this.wideDockExpanded = enabled;
+    void this.kits?.settings.patch({ wideDockExpanded: enabled });
+    this.bridge.notify();
+  }
+
+  toggleWideDockKey(keyId: string, enabled: boolean): void {
+    const next = toggleWideDockKeySelection(this.wideDockKeys, keyId, enabled);
+    this.wideDockKeys = next;
+    void this.kits?.settings.patch({ wideDockKeys: next.slice() });
+    this.bridge.notify();
+  }
+
+  resetWideDockKeys(): void {
+    this.wideDockKeys = [];
+    void this.kits?.settings.patch({ wideDockKeys: [] });
     this.bridge.notify();
   }
 

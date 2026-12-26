@@ -3,11 +3,9 @@ import {
   countTerminalGestureInputSequences,
   isGestureMouseTrackingMode,
   pinchedTerminalTextScale,
-  reduceTerminalFrameHeightRefit,
   TERMINAL_GESTURE_INPUT_BUCKET_CAPACITY,
   TERMINAL_GESTURE_INPUT_REFILL_PER_SECOND,
   terminalFontPxForScale,
-  TerminalFrameHeightRefitState,
   terminalGrid,
   terminalTextScaleForPx
 } from '../mobile/orca-mobile';
@@ -279,11 +277,7 @@ export class TerminalSurfaceOrchestrator {
   private cellHeight: number = 0;
   private measuredScale: number = 1;
   private streamStarted: boolean = false;
-  private refitState: TerminalFrameHeightRefitState = {
-    frameHeight: 0,
-    keyboardVisible: false,
-    pending: false
-  };
+  private pendingScrollToBottomAfterShrink: boolean = false;
   private fitTimer: number = -1;
   private recoverTimer: number = -1;
   private streamRecoverTimer: number = -1;
@@ -346,6 +340,18 @@ export class TerminalSurfaceOrchestrator {
         this.writeCoalescer.clear();
       } else if (type === 'resize' || type === 'reflow') {
         this.writeCoalescer.flushNow();
+      }
+      if (
+        (type === 'init' || type === 'resize' || type === 'reflow') &&
+        this.frameWidth > 0 &&
+        this.frameHeight > 0 &&
+        command['frame'] === undefined
+      ) {
+        const frameBox: Record<string, Object> = {
+          'width': this.frameWidth,
+          'height': this.frameHeight
+        };
+        command['frame'] = frameBox;
       }
       this.sendFrame(command);
     };
@@ -556,17 +562,15 @@ export class TerminalSurfaceOrchestrator {
 
   onKeyboardVisibleChanged(): void {
     const props = this.getProps();
-    const res = reduceTerminalFrameHeightRefit(this.refitState, {
-      type: 'keyboard-visibility',
-      visible: props.keyboardVisible
-    });
-    this.refitState = res.state;
     if (!this.live || !this.streamStarted) {
       return;
     }
-    if (res.shouldRefit) {
-      this.scheduleFit(true, false);
+    // Refit (debounced) so the terminal viewport shrinks above the ephemeral
+    // input bar / soft keyboard instead of clipping bottom rows.
+    if (props.keyboardVisible) {
+      this.pendingScrollToBottomAfterShrink = true;
     }
+    this.scheduleFit(false, false);
   }
 
   onForegroundChanged(): void {
@@ -651,20 +655,18 @@ export class TerminalSurfaceOrchestrator {
     } else if (type === 'surface-size') {
       if (event.width !== undefined && event.height !== undefined) {
         const prevWidth = this.frameWidth;
+        const prevHeight = this.frameHeight;
         this.frameWidth = event.width;
         this.frameHeight = event.height;
-        const heightRes = reduceTerminalFrameHeightRefit(this.refitState, {
-          type: 'frame-height',
-          height: event.height
-        });
-        this.refitState = heightRes.state;
+        if (prevHeight > 0 && event.height < prevHeight - 1 && props.keyboardVisible) {
+          this.pendingScrollToBottomAfterShrink = true;
+        }
         if (!this.streamStarted) {
           this.scheduleFit(false, false);
-        } else if (prevWidth > 0 && Math.abs(event.width - prevWidth) < 1) {
-          if (heightRes.shouldRefit) {
-            this.scheduleFit(true, false);
-          }
-        } else {
+        } else if (
+          Math.abs(event.width - prevWidth) >= 1 ||
+          Math.abs(event.height - prevHeight) >= 1
+        ) {
           this.scheduleFit(false, false);
         }
       }
@@ -779,7 +781,7 @@ export class TerminalSurfaceOrchestrator {
     this.webReady = false;
     this.streamStarted = false;
     this.predictiveDirty = false;
-    this.refitState = { frameHeight: this.frameHeight, keyboardVisible: props.keyboardVisible, pending: false };
+    this.pendingScrollToBottomAfterShrink = false;
     this.epoch++;
     this.writeCoalescer.clear();
     this.pendingQueue.clear((droppedAckId: number) => {
@@ -893,7 +895,7 @@ export class TerminalSurfaceOrchestrator {
     this.dispatchFrame(command);
   }
 
-  private scheduleFit(heightOriginated: boolean = false, immediateOpen: boolean = false): void {
+  private scheduleFit(_heightOriginated: boolean = false, immediateOpen: boolean = false): void {
     clearTimeout(this.fitTimer);
     const delayMs = !this.streamStarted
       ? (immediateOpen ? 0 : INITIAL_FIT_DEBOUNCE_MS)
@@ -906,13 +908,6 @@ export class TerminalSurfaceOrchestrator {
         return;
       }
       const props = this.getProps();
-      if (heightOriginated) {
-        const commitRes = reduceTerminalFrameHeightRefit(this.refitState, { type: 'refit-committed' });
-        this.refitState = commitRes.state;
-        if (!commitRes.shouldRefit) {
-          return;
-        }
-      }
       const scale = terminalTextScaleForPx(props.fontSize);
       const ratio = scale / this.measuredScale;
       const grid = terminalGrid(
@@ -922,7 +917,13 @@ export class TerminalSurfaceOrchestrator {
         this.frameHeight
       );
       if (this.streamStarted) {
-        void this.stream.fit(props.handle, grid.cols, grid.rows);
+        const shouldScrollBottom = this.pendingScrollToBottomAfterShrink;
+        this.pendingScrollToBottomAfterShrink = false;
+        void this.stream.fit(props.handle, grid.cols, grid.rows).then(() => {
+          if (this.live && shouldScrollBottom && !this.altScreen) {
+            this.scrollToBottom();
+          }
+        });
         return;
       }
       if (!props.client || !props.client.isAuthenticated()) {

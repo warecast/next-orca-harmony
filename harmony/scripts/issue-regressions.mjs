@@ -68,6 +68,92 @@ for (let n = 1; n <= 26; n++) {
   assert.equal(phoneKey(letter, false, true).bytes, `\x1b${letter}`)
 }
 console.log('60 key encodings passed')
+
+import {
+  COMPACT_DOCK_KEYS,
+  DEFAULT_WIDE_DOCK_KEYS,
+  WIDE_DOCK_KEY_POOL,
+  dockShortKeyLabel,
+  isWideDockDefaultSelection,
+  resolveTerminalDockLayout,
+  toggleWideDockKeySelection
+} from '../entry/src/main/ets/features/terminal/terminal-dock-layout.ts'
+
+for (const id of WIDE_DOCK_KEY_POOL) {
+  assert.ok(dockShortKeyLabel(id), `wide dock key ${id} must have a short label`)
+  if (id !== 'ctrl' && id !== 'shift' && id !== 'alt' && id !== 'dpad') {
+    assert.ok(phoneKey(id).bytes.length > 0, `wide dock key ${id} must encode to bytes`)
+  }
+}
+const compactLayout = resolveTerminalDockLayout(390, true, [], [])
+assert.equal(compactLayout.isWideDock, false)
+assert.equal(compactLayout.isWideDrawer, false)
+assert.deepEqual(compactLayout.stripKeys, COMPACT_DOCK_KEYS)
+
+const wideDefault = resolveTerminalDockLayout(860, true, [], [])
+assert.equal(wideDefault.isWideDock, true)
+assert.equal(wideDefault.isWideDrawer, true)
+assert.equal(wideDefault.shortcutColumns, 5)
+assert.equal(wideDefault.keyColumns, 6)
+assert.deepEqual(wideDefault.stripKeys, DEFAULT_WIDE_DOCK_KEYS)
+
+const wideDisabled = resolveTerminalDockLayout(1100, false, [], [])
+assert.equal(wideDisabled.isWideDock, false)
+assert.deepEqual(wideDisabled.stripKeys, COMPACT_DOCK_KEYS)
+
+const wideFiltered = resolveTerminalDockLayout(900, true, ['ctrl', 'ctrlC', 'f1'], ['ctrlC'])
+assert.deepEqual(wideFiltered.stripKeys, ['ctrl', 'f1'])
+
+const toggled = toggleWideDockKeySelection([], 'f12', true)
+assert.equal(toggled.includes('f12'), true)
+assert.equal(isWideDockDefaultSelection(toggled), false)
+assert.equal(isWideDockDefaultSelection([]), true)
+assert.deepEqual(toggleWideDockKeySelection(['ctrl'], 'ctrl', false), ['ctrl'])
+console.log('Wide terminal dock layout invariants passed')
+
+import {
+  buildTerminalAttachmentPastePayload,
+  buildTerminalAttachmentPasteWrites,
+  normalizeClipboardUploadBase64,
+  sliceClipboardUploadChunks
+} from '../entry/src/main/ets/features/terminal/terminal-attachment-paste.ts'
+assert.equal(normalizeClipboardUploadBase64('data:image/png;base64,QUJD'), 'QUJD')
+assert.throws(() => normalizeClipboardUploadBase64(''))
+assert.throws(() => normalizeClipboardUploadBase64('not valid!'))
+const chunks = sliceClipboardUploadChunks('ABCDEFGH', 4)
+assert.deepEqual(chunks, [
+  { offset: 0, contentBase64: 'ABCD' },
+  { offset: 4, contentBase64: 'EFGH' }
+])
+assert.equal(
+  buildTerminalAttachmentPastePayload('/tmp/orca-paste/shot 1.png', 'claude'),
+  '\x1b[200~/tmp/orca-paste/shot 1.png\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('/tmp/orca-paste/shot 1.png', ''),
+  '\x1b[200~/tmp/orca-paste/shot\\ 1.png\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('C:\\Temp\\my file.txt', 'codex'),
+  '\x1b[200~"C:\\Temp\\my file.txt"\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('/tmp/a b.txt', 'pi'),
+  '\x1b[200~@"/tmp/a b.txt"\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('/tmp/has\x1bseq.txt', 'claude'),
+  '\x1b[200~/tmp/has\u241bseq.txt\x1b[201~'
+)
+assert.deepEqual(buildTerminalAttachmentPasteWrites(['/tmp/1.png', '/tmp/2.png'], 'claude'), [
+  '\x1b[200~/tmp/1.png\x1b[201~',
+  '\x1b[200~/tmp/2.png\x1b[201~ '
+])
+assert.deepEqual(buildTerminalAttachmentPasteWrites(['/tmp/1.txt', '/tmp/2.txt'], ''), [
+  '\x1b[200~/tmp/1.txt\x1b[201~ ',
+  '\x1b[200~/tmp/2.txt\x1b[201~ '
+])
+console.log('Terminal attachment paste and chunking invariants passed')
 import {
   formatQuotedPrompt,
   composerReceipt

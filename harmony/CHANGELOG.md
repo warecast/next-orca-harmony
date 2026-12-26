@@ -5,6 +5,38 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.42] - 2026-12-26
+
+### 中文更新说明
+
+#### 新增功能
+
+- 终端上传图片与文件：可在终端底部快捷键栏及更多抽屉中选取图片或文件，上传后直接填入终端路径。
+- 平板宽屏终端快捷键栏：宽屏与平板横屏下自动展开更多常用按键，并可在终端设置中自定义展示按键。
+
+#### 体验优化
+
+- 分栏侧边栏控制统一：平板分栏下统一收起与恢复侧边栏的入口位置与图标样式。
+
+#### 问题修复
+
+- 键盘避让修复：修复终端输入栏、对话页及机器人群聊在弹出软键盘时遮挡内容或底部留白的问题。
+
+### English Release Notes
+
+#### New Features
+
+- Terminal photo & file attach: pick photos or files in the terminal bar or More drawer to upload and paste paths.
+- Wide terminal key dock: expands shortcuts on wide and tablet screens with customizable keys in terminal settings.
+
+#### Improvements
+
+- Split sidebar controls: unified collapse and restore icons in tablet split view.
+
+#### Bug Fixes
+
+- Keyboard avoidance: fixed clipping and bottom gaps in terminal, chat, and bot groups.
+
 ## [0.1.41] - 2026-12-26
 
 ### 中文更新说明
