@@ -228,6 +228,48 @@ import {
 }
 console.log('Ordered list selection and structured send detail invariants passed')
 
+import { resolveMarkdownFileLinkTarget } from '../mobile-adapter/markdown-file-link-adapter.ts'
+import { parseInlineMarkdown } from '../entry/src/main/ets/features/markdown/markdown-inline.ts'
+import { botChatsFromReply } from '../mobile-adapter/bot-chats.ts'
+import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
+{
+  assert.equal(
+    resolveMarkdownFileLinkTarget('sandbox:/docs/plan.md', '', true)?.relativePath,
+    'docs/plan.md'
+  )
+  assert.equal(
+    resolveMarkdownFileLinkTarget('/docs/CONTRIBUTING.md', 'src/a.md', false)?.relativePath,
+    'docs/CONTRIBUTING.md'
+  )
+  assert.equal(
+    resolveMarkdownFileLinkTarget('C#/Program.cs#L12', '', true)?.relativePath,
+    'C#/Program.cs'
+  )
+  assert.equal(resolveMarkdownFileLinkTarget('C#/Program.cs#L12', '', true)?.line, 12)
+  assert.equal(
+    resolveMarkdownFileLinkTarget('<docs/my guide.md>', '', true)?.relativePath,
+    'docs/my guide.md'
+  )
+  assert.equal(resolveMarkdownFileLinkTarget('/Users/alice/secret.md', '', true), null)
+  assert.equal(resolveMarkdownFileLinkTarget('/../escape.md', '', true), null)
+
+  const spacedSpans = parseInlineMarkdown(
+    'See [guide](docs/my guide.md) and [spec](<docs/my spec.md>)'
+  )
+  const links = spacedSpans.filter((s) => s.kind === 'link')
+  assert.equal(links.length, 2)
+  assert.equal(links[0].url, 'docs/my guide.md')
+  assert.equal(links[1].url, 'docs/my spec.md')
+
+  const chats = botChatsFromReply({
+    chats: [{ id: 'c1', title: 'Side', createdAt: 1700000000000, lastActivityAt: 0 }]
+  })
+  assert.equal(chats[0]?.lastActivityAt, 1700000000000)
+  assert.ok((chats[0]?.age ?? '').length > 0)
+  assert.ok(botItemDescriptionSnippet('```inlineCode``` stays visible').includes('inlineCode'))
+}
+console.log('Upstream sync (#92-#100) markdown links, bot chats, and snippets invariants passed')
+
 await import('./multihost-regressions.mjs')
 await import('./markdown-regressions.mjs')
 await import('./turn-collapse-regressions.mjs')

@@ -68,7 +68,8 @@ export function computerSections(
   ui: object,
   settings: object,
   botHomes: string[],
-  platform: object
+  platform: object,
+  repoOrder?: string[]
 ): ComputerSection[]
 
 export function activeSessionTabOf<T extends { id: string; isActive: boolean }>(tabs: T[]): T | null

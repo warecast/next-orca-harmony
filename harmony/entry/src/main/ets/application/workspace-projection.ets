@@ -12,6 +12,7 @@ export interface WorkspaceHostInput {
   ui: Record<string, Object>;
   settings: Record<string, Object>;
   platform: Record<string, Object>;
+  repoOrder?: string[];
 }
 
 export interface WorkspaceHostGroup {
@@ -72,7 +73,8 @@ function buildWorkspaceGroups(
       input.ui,
       input.settings,
       botHomes,
-      input.platform
+      input.platform,
+      input.repoOrder
     );
     const filteredSections: ComputerSection[] = [];
     const flatCards: ComputerCard[] = [];

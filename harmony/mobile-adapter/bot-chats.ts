@@ -13,7 +13,10 @@ export function botChatsFromReply(raw: unknown) {
     .map((chat) => {
       const id = typeof chat.id === 'string' ? chat.id : ''
       const title = typeof chat.title === 'string' ? chat.title : ''
-      const lastActivityAt = typeof chat.lastActivityAt === 'number' ? chat.lastActivityAt : 0
+      const rawLastActivityAt = typeof chat.lastActivityAt === 'number' ? chat.lastActivityAt : 0
+      const createdAt = typeof chat.createdAt === 'number' ? chat.createdAt : 0
+      // Keep the chat start time when no worker record has updated lastActivityAt (#84017).
+      const lastActivityAt = rawLastActivityAt > 0 ? rawLastActivityAt : createdAt
       const home = chat.home === true
       return {
         id,

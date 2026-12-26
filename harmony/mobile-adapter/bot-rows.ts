@@ -15,6 +15,7 @@ import {
 import { DEFAULT_BOT_SIDEBAR_VIEW } from '../../src/shared/bots/bot-sidebar-view'
 import { translate } from '../../mobile/src/i18n/mobile-i18n'
 import { botItemQuestionShape, type BotItemDecision } from '../../src/shared/bots/bot-item-ask'
+import { botItemDescriptionSnippet } from '../../src/shared/bots/items/bot-item-description-snippet'
 import type { ConnectorAccessRequest } from '../../src/shared/connector-bot-access-contract'
 import {
   botRow,
@@ -265,6 +266,7 @@ export function botItemsFromReply(raw: unknown) {
         number: typeof item.number === 'number' ? item.number : 0,
         title: asStr(item.title),
         description: asStr(item.description),
+        descriptionPreview: botItemDescriptionSnippet(asStr(item.description)),
         status,
         updatedAt,
         createdAt: createdAt > 0 ? createdAt : undefined,
@@ -289,3 +291,4 @@ export { botItemOpenAskFromShow, botItemDetailFromShow } from './bot-item-detail
 
 export { botAccessRequestsFromReply } from './bot-access-requests'
 export { botChatsFromReply } from './bot-chats'
+export { botItemDescriptionSnippet } from '../../src/shared/bots/items/bot-item-description-snippet'

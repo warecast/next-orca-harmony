@@ -169,8 +169,9 @@ export class DirectTransport implements PhysicalTransport {
       },
       getLastInboundAt: (): number => this._lastInboundAt,
       isAuthenticated: (): boolean => this.authenticated && !this.closed,
-      isLinkBusy: (framesArrived: boolean, silentMs: number): boolean => {
-        return framesArrived || (silentMs < DEFAULT_RPC_TIMEOUT_MS && this.hasWrittenPendingRequest());
+      isLinkBusy: (framesArrived: boolean, _silentMs: number): boolean => {
+        // Only actual inbound traffic proves a busy link alive; pending outbound RPCs on a silently dropped socket must not suppress liveness detection (#84142).
+        return framesArrived;
       },
       requestTimeoutMs: DEFAULT_RPC_TIMEOUT_MS,
       onDead: (reason: string): void => {

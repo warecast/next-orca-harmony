@@ -242,11 +242,11 @@ export class LivenessWatchdog {
         return;
       }
 
-      // Tolerate idle probe timeouts while the link is busy carrying inbound frames or awaiting an in-budget RPC.
+      // Tolerate idle probe timeouts only while inbound frames actually prove the link is alive (#84142).
       if (!decisive) {
         const linkBusy = this.options.isLinkBusy
           ? this.options.isLinkBusy(framesArrived, silentMs)
-          : (framesArrived || (silentMs < this.requestTimeoutMs && this.pendingRpcSentAt.size > 0));
+          : framesArrived;
         if (linkBusy) {
           this.consecutiveMisses = 0;
           return;

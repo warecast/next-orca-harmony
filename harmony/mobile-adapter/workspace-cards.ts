@@ -54,7 +54,8 @@ export function computerSections(
   ui: unknown,
   settings: unknown,
   botHomes: string[],
-  platform: unknown
+  platform: unknown,
+  repoOrder?: string[]
 ) {
   const parsed = hostViewSettingsSchema.safeParse(ui)
   const view = parsed.success
@@ -75,6 +76,16 @@ export function computerSections(
   const hostPlatform = hostPlatformSchema.parse(platform)
   const repoHosts = new Map()
   const homes = new Set(botHomes)
+  const projectCatalog =
+    repoOrder && repoOrder.length > 0
+      ? {
+          repos: [],
+          grouping: null,
+          projectGroups: [],
+          repoOrder,
+          projectOrderBy: 'manual' as const
+        }
+      : undefined
   const groups = buildSections(
     translate,
     rows.filter((row) => !homes.has(row.worktreeId) && !row.isArchived),
@@ -83,7 +94,7 @@ export function computerSections(
     search,
     view.groupBy,
     new Set(),
-    undefined,
+    projectCatalog,
     view.workspaceStatuses,
     undefined,
     prefs.accepted && prefs.value.showPinnedWorktreesInGroups

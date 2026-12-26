@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics, SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
+import { KeyCode } from '@kit.InputKit';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { phoneKey, phoneKeyRows, SmartKey } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -423,6 +424,52 @@ export struct TerminalKeyDock {
     const payload = key.enter ? key.sequence + '\r' : key.sequence;
     if (payload.length > 0) {
       this.onSendSequence(payload);
+    }
+  }
+
+  private handleEphemeralHardwareKey(event: KeyEvent): void {
+    if (event.type !== KeyType.Down || this.ephemeralInput.length > 0) {
+      return;
+    }
+    let keyId = '';
+    switch (event.keyCode) {
+      case KeyCode.KEYCODE_FORWARD_DEL:
+        keyId = 'delete';
+        break;
+      case KeyCode.KEYCODE_DEL:
+        keyId = 'backspace';
+        break;
+      case KeyCode.KEYCODE_ESCAPE:
+        keyId = 'escape';
+        break;
+      case KeyCode.KEYCODE_DPAD_UP:
+        keyId = 'arrowUp';
+        break;
+      case KeyCode.KEYCODE_DPAD_DOWN:
+        keyId = 'arrowDown';
+        break;
+      case KeyCode.KEYCODE_DPAD_LEFT:
+        keyId = 'arrowLeft';
+        break;
+      case KeyCode.KEYCODE_DPAD_RIGHT:
+        keyId = 'arrowRight';
+        break;
+      case KeyCode.KEYCODE_MOVE_HOME:
+        keyId = 'home';
+        break;
+      case KeyCode.KEYCODE_MOVE_END:
+        keyId = 'end';
+        break;
+      default:
+        break;
+    }
+    if (!keyId) {
+      return;
+    }
+    const bytes = this.resolveDockKeyBytes(keyId);
+    if (bytes) {
+      this.clearModifiers();
+      this.onSendSequence(bytes);
     }
   }
 
@@ -979,6 +1026,7 @@ export struct TerminalKeyDock {
             .placeholderColor($r('app.color.orca_muted'))
             .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: 10, bottom: 10 })
             .onChange((value: string) => this.handleEphemeralInputChange(value))
+            .onKeyEvent((event: KeyEvent) => this.handleEphemeralHardwareKey(event))
             .onSubmit(() => this.submitEphemeralInput())
             .onEditChange((isEditing: boolean) => {
               if (!isEditing && this.keyboardOpen && !this.focusingKeyboard) {

@@ -2,9 +2,12 @@
 
 const MARKDOWN_EXTENSION_RE = /\.(?:md|markdown|mdx|mkd|mdown)$/i
 const EXTERNAL_SCHEME_RE = /^[A-Za-z][A-Za-z0-9+.-]*:/
+const SANDBOX_SCHEME_RE = /^sandbox:(?:\/\/)?(?=\/(?!\/))/i
 const WINDOWS_DRIVE_RELATIVE_RE = /^[A-Za-z]:(?![\\/])/
 const WINDOWS_DRIVE_ABS_RE = /^[A-Za-z]:[\\/]/
 const HOST_SPECIAL_PREFIX_RE = /^(?:~(?:\/|$)|[A-Za-z]:)/
+const ABSOLUTE_OS_ROOT_RE =
+  /^\/(?:Users|home|Volumes|var|tmp|etc|opt|private|System|proc|dev|usr|bin|sbin|Library|Applications|mnt|root)(?:\/|$)/i
 
 export type ResolvedMarkdownFileLink = {
   relativePath: string
@@ -14,8 +17,19 @@ export type ResolvedMarkdownFileLink = {
 }
 
 export function isMarkdownFilePath(filePath: string): boolean {
-  const cleaned = filePath.split('#')[0]?.split('?')[0]?.trim() ?? ''
-  return MARKDOWN_EXTENSION_RE.test(cleaned)
+  const cleaned = filePath.split('?')[0]?.trim() ?? ''
+  const lastSlash = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'))
+  const hashIdx = cleaned.lastIndexOf('#')
+  const withoutHash = hashIdx > lastSlash ? cleaned.slice(0, hashIdx) : cleaned
+  return MARKDOWN_EXTENSION_RE.test(withoutHash)
+}
+
+function decodeLinkTarget(value: string): string {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return value
+  }
 }
 
 function splitPathLineColumn(raw: string): { path: string; line: number; column: number } {
@@ -23,8 +37,9 @@ function splitPathLineColumn(raw: string): { path: string; line: number; column:
   let line = 0
   let column = 0
 
-  const hashIdx = target.indexOf('#')
-  if (hashIdx !== -1) {
+  const lastSlash = Math.max(target.lastIndexOf('/'), target.lastIndexOf('\\'))
+  const hashIdx = target.lastIndexOf('#')
+  if (hashIdx > lastSlash) {
     const frag = target.slice(hashIdx + 1)
     const lineMatch = /^L(\d+)(?:C(\d+))?/i.exec(frag)
     if (lineMatch) {
@@ -86,25 +101,30 @@ export function resolveMarkdownFileLinkTarget(
   fromChatAttachment: boolean
 ): ResolvedMarkdownFileLink | null {
   let trimmed = rawUrl.trim()
+  if (trimmed.startsWith('<') && trimmed.endsWith('>') && trimmed.length > 2) {
+    trimmed = trimmed.slice(1, -1).trim()
+  }
   if (!trimmed || trimmed.startsWith('#') || trimmed.includes('\0')) {
     return null
   }
+  let explicitScheme = false
   if (/^file:\/\//i.test(trimmed)) {
-    try {
-      trimmed = decodeURIComponent(trimmed.replace(/^file:\/\//i, ''))
-    } catch {
-      trimmed = trimmed.replace(/^file:\/\//i, '')
-    }
+    explicitScheme = true
+    trimmed = decodeLinkTarget(trimmed.replace(/^file:\/\//i, ''))
+  } else if (SANDBOX_SCHEME_RE.test(trimmed)) {
+    explicitScheme = true
+    trimmed = decodeLinkTarget(trimmed.replace(SANDBOX_SCHEME_RE, ''))
   } else if (EXTERNAL_SCHEME_RE.test(trimmed) && !WINDOWS_DRIVE_ABS_RE.test(trimmed)) {
     // Reject http:, https:, mailto:, or Windows drive-relative paths like C:foo.
     return null
+  } else if (trimmed.includes('%')) {
+    trimmed = decodeLinkTarget(trimmed)
   }
 
   const { path, line, column } = splitPathLineColumn(trimmed)
   if (
     !path ||
     path.includes('\0') ||
-    /^[\\/]/.test(path) ||
     /^~[\\/]/.test(path) ||
     WINDOWS_DRIVE_RELATIVE_RE.test(path) ||
     WINDOWS_DRIVE_ABS_RE.test(path)
@@ -112,9 +132,19 @@ export function resolveMarkdownFileLinkTarget(
     return null
   }
 
-  // Chat attachments live in Orca's internal store, so relative links resolve against the chat's workspace root.
-  const base = fromChatAttachment ? '' : currentRelativePath
-  const relativePath = normalizeRelativeSegments(base, path)
+  const isSingleLeadingSlash =
+    path.startsWith('/') && !path.startsWith('//') && !ABSOLUTE_OS_ROOT_RE.test(path)
+  if (
+    /^[\\/]/.test(path) &&
+    !(isSingleLeadingSlash && (!explicitScheme || SANDBOX_SCHEME_RE.test(rawUrl.trim())))
+  ) {
+    return null
+  }
+
+  // Root-relative links (`/docs/guide.md`) and chat attachments resolve from the workspace root.
+  const base = fromChatAttachment || isSingleLeadingSlash ? '' : currentRelativePath
+  const linkPath = isSingleLeadingSlash ? path.slice(1) : path
+  const relativePath = normalizeRelativeSegments(base, linkPath)
   if (!relativePath) {
     return null
   }

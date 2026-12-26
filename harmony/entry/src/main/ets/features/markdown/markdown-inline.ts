@@ -82,7 +82,7 @@ export function parseInlineMarkdown(raw: string): MdInlineSpan[] {
     return spans
   }
   const tokenRegex =
-    /(`[^`\n]+`|\[[^\]\n]+\]\([^)\s]+\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|(?:^|\s)_[^_\n]+_(?=\s|$|[.,!?;:])|[ \t]*<br\s*\/?>[ \t]*|https?:\/\/[^\s<>)"]+)/gi
+    /(`[^`\n]+`|\[[^\]\n]+\]\((?:<[^>\n]+>|[^()[\]\n]+)\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|(?:^|\s)_[^_\n]+_(?=\s|$|[.,!?;:])|[ \t]*<br\s*\/?>[ \t]*|https?:\/\/[^\s<>)"]+)/gi
   let lastIdx = 0
   let match: RegExpExecArray | null = tokenRegex.exec(raw)
   while (match !== null) {
@@ -100,7 +100,10 @@ export function parseInlineMarkdown(raw: string): MdInlineSpan[] {
     } else if (token.startsWith('[') && token.includes('](') && token.endsWith(')')) {
       const splitIdx = token.indexOf('](')
       const label = replaceInlineBr(token.slice(1, splitIdx))
-      const url = token.slice(splitIdx + 2, -1)
+      let url = token.slice(splitIdx + 2, -1).trim()
+      if (url.startsWith('<') && url.endsWith('>') && url.length > 2) {
+        url = url.slice(1, -1).trim()
+      }
       pushInlineSpan(spans, { kind: 'link', text: label, url })
     } else if (
       (token.startsWith('**') && token.endsWith('**') && token.length > 4) ||
