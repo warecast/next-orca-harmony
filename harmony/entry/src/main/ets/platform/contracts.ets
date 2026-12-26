@@ -307,6 +307,8 @@ export interface PushKitService {
   subscribeStatusChange(listener: () => void): () => void;
   getStatusNote(): string;
   dismissNotification(notificationId: number): Promise<void>;
+  handleTokenUpdated(token: string): void;
+  handleBackgroundPushMessage(payloadData: string): Promise<boolean>;
 }
 
 // ---------------------------------------------------------------------------

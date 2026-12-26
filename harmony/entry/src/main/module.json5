@@ -82,6 +82,9 @@
                 host: 'podpilot.cn'
               }
             ]
+          },
+          {
+            actions: ['action.ohos.push.listener']
           }
         ]
       }

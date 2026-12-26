@@ -69,6 +69,7 @@ const EnvSchema = z.object({
       .optional()
   ),
   ORCA_PUSH_HMS_PROJECT_ID: OptionalTextSchema,
+  ORCA_PUSH_HMS_CLIENT_ID: OptionalTextSchema,
   ORCA_PUSH_HMS_SUB_ACCOUNT: OptionalTextSchema,
   ORCA_PUSH_HMS_KEY_ID: OptionalTextSchema,
   ORCA_PUSH_HMS_PRIVATE_KEY: OptionalTextSchema,
@@ -104,6 +105,7 @@ export type PushConfig = {
   apnsTopic: string
   fcmProjectId?: string
   hms?: HmsCredentials
+  hmsClientId?: string
   hmsCategory: string
   hmsTestMessage: boolean
   hmsRedactContent: boolean
@@ -252,6 +254,7 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
     apnsTopic: parsed.ORCA_PUSH_APNS_TOPIC,
     fcmProjectId: parsed.ORCA_PUSH_FCM_PROJECT_ID,
     hms,
+    hmsClientId: parsed.ORCA_PUSH_HMS_CLIENT_ID,
     hmsCategory: parsed.ORCA_PUSH_HMS_CATEGORY,
     hmsTestMessage: parsed.ORCA_PUSH_HMS_TEST_MESSAGE,
     hmsRedactContent: parsed.ORCA_PUSH_HMS_REDACT_CONTENT,

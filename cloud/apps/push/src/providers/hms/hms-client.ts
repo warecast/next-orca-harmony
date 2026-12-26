@@ -18,6 +18,7 @@ export type HmsTransport = (request: HmsRequest) => Promise<HmsResponse>
 
 export type HmsClientOptions = {
   projectId: string
+  clientId?: string
   accessToken: HmsAccessTokenProvider
   transport: HmsTransport
   category?: string
@@ -75,6 +76,43 @@ function shanghaiDayKey(nowMs: number): string {
   return new Date(nowMs + SHANGHAI_OFFSET_MS).toISOString().slice(0, 10)
 }
 
+const PODPILOT_LIVE_VIEW_ICON = 'live_view_orca_badge.png'
+
+function liveViewCapsuleFor(
+  phase: string,
+  agentState: string | null
+): { bgColor: string; title: string; content: string } {
+  const normalizedPhase = phase.trim().toLowerCase()
+  if (normalizedPhase === 'approval' || agentState === 'needs-input') {
+    return { bgColor: '#FFEA580C', title: '待审批', content: '1' }
+  }
+  if (normalizedPhase === 'error' || normalizedPhase === 'failed') {
+    return { bgColor: '#FFE40014', title: '异常', content: '!' }
+  }
+  if (
+    normalizedPhase === 'completed' ||
+    normalizedPhase === 'finished' ||
+    normalizedPhase === 'done' ||
+    agentState === 'finished'
+  ) {
+    return { bgColor: '#FF147638', title: '已完成', content: '0' }
+  }
+  return { bgColor: '#FF225BE3', title: '运行中', content: '1' }
+}
+
+export function hmsRevokePayload(input: {
+  delivery: PushDelivery
+  token: string
+}): { pushType: 0; body: string } {
+  return {
+    pushType: 0,
+    body: JSON.stringify({
+      notifyId: hmsNotifyIdFor(input.delivery.collapseId),
+      token: [input.token]
+    })
+  }
+}
+
 export function hmsMessagePayload(input: {
   delivery: PushDelivery
   token: string
@@ -98,6 +136,7 @@ export function hmsMessagePayload(input: {
 
   if (delivery.orca.kind === 'live-view' && delivery.liveView) {
     const { liveView } = delivery
+    const capsule = liveViewCapsuleFor(liveView.phase, delivery.orca.agentState)
     return {
       pushType: 7,
       body: JSON.stringify({
@@ -110,10 +149,20 @@ export function hmsMessagePayload(input: {
           activityData: {
             notificationData: {
               type: 0,
-              title: copy.title,
-              content: copy.body,
-              phase: liveView.phase,
-              data: orcaDataStrings(delivery.orca)
+              contentTitle: copy.title,
+              contentText: [{ text: copy.body || copy.title }],
+              clickAction: {
+                actionType: 0,
+                data: orcaDataStrings(delivery.orca)
+              }
+            },
+            capsuleData: {
+              type: 1,
+              status: 1,
+              icon: PODPILOT_LIVE_VIEW_ICON,
+              bgColor: capsule.bgColor,
+              title: capsule.title,
+              content: capsule.content
             }
           }
         },
@@ -128,7 +177,10 @@ export function hmsMessagePayload(input: {
       pushType: 6,
       body: JSON.stringify({
         payload: {
-          extraData: JSON.stringify(orcaDataStrings(delivery.orca))
+          extraData: JSON.stringify({
+            ...orcaDataStrings(delivery.orca),
+            notifyId: String(hmsNotifyIdFor(delivery.collapseId))
+          })
         },
         target,
         pushOptions
@@ -167,6 +219,7 @@ function readHmsCode(body: string): string | undefined {
 }
 
 export class HmsClient {
+  private readonly clientId?: string
   private readonly category: string
   private readonly testMessage: boolean
   private readonly redactContent: boolean
@@ -176,6 +229,7 @@ export class HmsClient {
   private readonly dailyCounts = new Map<string, number>()
 
   constructor(private readonly options: HmsClientOptions) {
+    this.clientId = options.clientId?.trim() || undefined
     this.category = options.category ?? PUSH_DEFAULTS.hmsCategory
     this.testMessage = options.testMessage ?? false
     this.redactContent = options.redactContent ?? false
@@ -225,20 +279,30 @@ export class HmsClient {
       if (delivery.expiresAt <= now) {
         return { status: 'error', reason: 'expired' }
       }
-      const { pushType, body } = hmsMessagePayload({
-        delivery,
-        token: device.token,
-        category: this.category,
-        testMessage: this.testMessage,
-        redactContent: this.redactContent,
-        now
-      })
-      response = await this.options.transport({
-        url: `https://push-api.cloud.huawei.com/v3/${this.options.projectId}/messages:send`,
-        accessToken,
-        pushType,
-        body
-      })
+      if (delivery.orca.kind === 'dismiss' && this.clientId) {
+        const { pushType, body } = hmsRevokePayload({ delivery, token: device.token })
+        response = await this.options.transport({
+          url: `https://push-api.cloud.huawei.com/v1/${encodeURIComponent(this.clientId)}/messages:revoke`,
+          accessToken,
+          pushType,
+          body
+        })
+      } else {
+        const { pushType, body } = hmsMessagePayload({
+          delivery,
+          token: device.token,
+          category: this.category,
+          testMessage: this.testMessage,
+          redactContent: this.redactContent,
+          now
+        })
+        response = await this.options.transport({
+          url: `https://push-api.cloud.huawei.com/v3/${this.options.projectId}/messages:send`,
+          accessToken,
+          pushType,
+          body
+        })
+      }
     } catch (error) {
       return {
         status: 'error',
@@ -266,8 +330,8 @@ export class HmsClient {
         ...(response.retryAfterMs === undefined ? {} : { retryAfterMs: response.retryAfterMs })
       }
     }
-    if (code === '80300002') {
-      return { status: 'error', reason: '80300002', retryable: false }
+    if (code === '80300002' || code === '80100003' || code === '80100027') {
+      return { status: 'error', reason: code, retryable: false }
     }
     if (response.status === 429 || response.status >= 500 || code === '80300010') {
       const minBackoffMs = response.status === 429 || code === '80300010' ? 60_000 : 10_000

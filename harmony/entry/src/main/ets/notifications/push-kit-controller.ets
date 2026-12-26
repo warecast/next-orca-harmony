@@ -3,7 +3,12 @@ import { notificationManager } from '@kit.NotificationKit';
 import { pushService } from '@kit.PushKit';
 import { HarmonyI18nKey, t } from '../i18n/harmony-i18n';
 import { PushInitResult, PushKitService } from '../platform/contracts';
+import { appLog } from '../platform/diagnostic-log-service';
 import { buildI18nParams } from '../state/SettingsState';
+import {
+  normalizePushTokenUpdate,
+  parseRemoteBackgroundDismissFields
+} from './push-route-resolution';
 
 /**
  * HarmonyOS Push Kit client controller.
@@ -149,6 +154,61 @@ export class PushKitController implements PushKitService {
       await notificationManager.cancel(notificationId);
     } catch {
       // Ignore if notification was already dismissed
+    }
+  }
+
+  handleTokenUpdated(token: string): void {
+    const nextToken = normalizePushTokenUpdate(this.cachedToken, token);
+    if (!nextToken) {
+      return;
+    }
+    this.cachedToken = nextToken;
+    this.supported = true;
+    this.registeredHostIds.clear();
+    this.statusKey = 'platform.push.tokenObtainedUnregistered';
+    this.statusCode = '';
+    appLog.info('OrcaPush', `tokenUpdate received len=${nextToken.length}; triggering re-registration`);
+    this.notifyTokenReady(this.cachedToken);
+    this.notifyStatusChange();
+  }
+
+  async handleBackgroundPushMessage(payloadData: string): Promise<boolean> {
+    const trimmed = payloadData.trim();
+    if (!trimmed) {
+      return false;
+    }
+    try {
+      let targetObj = JSON.parse(trimmed) as Record<string, Object>;
+      if (!targetObj || typeof targetObj !== 'object') {
+        return false;
+      }
+      const wrapped = targetObj['data'];
+      if (typeof wrapped === 'string' && wrapped.trim().startsWith('{')) {
+        const inner = JSON.parse(wrapped.trim()) as Record<string, Object>;
+        if (inner && typeof inner === 'object') {
+          targetObj = inner;
+        }
+      }
+      const kind = typeof targetObj['kind'] === 'string' ? targetObj['kind'] as string : '';
+      const rawNotifyId = targetObj['notifyId'];
+      const notifyIdText = typeof rawNotifyId === 'string'
+        ? rawNotifyId
+        : (typeof rawNotifyId === 'number' && Number.isFinite(rawNotifyId) ? String(rawNotifyId) : '');
+      const hostFingerprint = typeof targetObj['hostFingerprint'] === 'string'
+        ? targetObj['hostFingerprint'] as string
+        : '';
+      const notificationId = typeof targetObj['notificationId'] === 'string'
+        ? targetObj['notificationId'] as string
+        : '';
+      const parsed = parseRemoteBackgroundDismissFields(kind, notifyIdText, hostFingerprint, notificationId);
+      if (!parsed) {
+        return false;
+      }
+      await this.dismissNotification(parsed.notifyId);
+      appLog.info('OrcaPush', `background dismiss cancelled notifyId=${parsed.notifyId}`);
+      return true;
+    } catch {
+      return false;
     }
   }
 
