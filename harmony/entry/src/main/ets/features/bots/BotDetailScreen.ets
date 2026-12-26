@@ -260,7 +260,7 @@ export struct BotDetailScreen {
   }
 
   private editableAgents(): ChatAgent[] {
-    const enabled = this.store.enabledAgentsForHost(this.effectiveHostId());
+    const enabled = this.store.enabledBotAgentsForHost(this.effectiveHostId());
     if (this.editAgent && !enabled.some((a: ChatAgent) => a.id === this.editAgent)) {
       const current = chatAgents.find((a: ChatAgent) => a.id === this.editAgent);
       if (current) {

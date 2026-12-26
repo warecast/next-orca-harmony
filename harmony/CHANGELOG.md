@@ -5,6 +5,40 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.43] - 2026-12-26
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复同会话二次通知缺失，连续完成多轮任务均正常提醒。
+- 修复机器人发消息不执行报错，支持运行中排队追加。
+- 修复编号列表无法长按选中，支持划词复制与引用回复。
+- 修复智能体页底部新建按钮左右漂移的问题。
+
+#### 体验优化
+
+- 新建会话与机器人仅展示当前设备已启用的智能体。
+- 设备卡片与工作区分组新增打开设备总览直达入口。
+- 统一群聊与机器人卡片视觉对齐并修复长按菜单。
+- 完善多语种翻译、列表排序与额度重置显示。
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Repeat alerts now fire on every completed turn in a chat.
+- Bot sends no longer fail silently and queue while busy.
+- Ordered lists now support selection and quote replies.
+- Agents tab add button now stays fixed in place.
+
+#### Improvements
+
+- Pickers now list only agents enabled on the host.
+- Added Open Device entries on device and workspace lists.
+- Unified group and bot card visuals and context menus.
+- Updated translations, sorting, and reset labels.
+
 ## [0.1.42] - 2026-12-26
 
 ### 中文更新说明

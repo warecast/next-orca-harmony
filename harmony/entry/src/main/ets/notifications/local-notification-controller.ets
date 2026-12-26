@@ -189,6 +189,10 @@ export class LocalNotificationController {
     }
     const pushEvent: Record<string, object> = event as Record<string, object>;
     if (!allowsMobilePushDelivery(this.deliveryPrefs, pushEvent)) {
+      appLog.info(
+        'OrcaNotif',
+        `present skipped reason=policy desktopAllowed=${String(event['desktopAllowed'])} desktopAway=${String(event['desktopAway'])} source=${String(event['source'] ?? '')} state=${String(event['agentState'] ?? '')}`
+      );
       return;
     }
     const content = mobilePushAlertContent(pushEvent);
@@ -222,7 +226,9 @@ export class LocalNotificationController {
       return;
     }
     this.presenting.add(key);
-    const systemId = notificationNumber(key);
+    const deliveryKey = buildNotificationAppMessageId(key, seq);
+    const previousIdentity = this.delivered.get(key);
+    const systemId = notificationNumber(deliveryKey);
     try {
       const catalogSubject = this.metadataResolver
         ? this.metadataResolver(host.id, worktreeId, paneKey, event)
@@ -314,9 +320,9 @@ export class LocalNotificationController {
       const request: notificationManager.NotificationRequest = {
         id: systemId,
         notificationSlotType: slotType,
-        isAlertOnce: true,
+        isAlertOnce: false,
         groupName: `host:${host.id}`,
-        appMessageId: key.slice(0, 200),
+        appMessageId: deliveryKey,
         content: notificationContent,
         wantAgent: openAgent,
         actionButtons: actionButtons
@@ -324,8 +330,15 @@ export class LocalNotificationController {
       if (notificationIcon !== null) {
         request.largeIcon = notificationIcon;
       }
+      if (previousIdentity && previousIdentity.systemId !== systemId) {
+        await this.safeCancel(previousIdentity.systemId);
+      }
       try {
         await notificationManager.publish(request);
+        appLog.info(
+          'OrcaNotif',
+          `present published id=${systemId} seq=${seq} source=${content.source} state=${content.agentState ?? '-'}`
+        );
       } catch (publishErr) {
         const err = publishErr as BusinessError;
         if (err.code !== ERR_NOTIFICATION_DISABLED) {
@@ -503,6 +516,12 @@ export class LocalNotificationController {
       }
     }
   }
+}
+
+export function buildNotificationAppMessageId(key: string, seq: number): string {
+  const suffix = `:${seq}`;
+  const maxPrefix = Math.max(0, 200 - suffix.length);
+  return `${key.slice(0, maxPrefix)}${suffix}`;
 }
 
 function notificationNumber(value: string): number {

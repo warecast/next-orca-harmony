@@ -14,6 +14,12 @@ import {
   agentSessionTranscriptRows
 } from '../../src/shared/agent-session/conversation-context/agent-session-context-clear'
 import {
+  describeStructuredReadError,
+  isPermanentReadRefusal,
+  projectRejectedSubmissions,
+  type MobileStructuredRejectedSubmission
+} from './structured-chat-rejections'
+import {
   AGENT_SESSION_HISTORY_MAX_LIMIT,
   type AgentSessionHistoryPage,
   type AgentSessionHistoryResult
@@ -28,7 +34,6 @@ import {
   agentSessionReadRefusalText,
   callAgentSession
 } from '../../mobile/src/session/native-chat/agent-session/mobile-structured-agent-session-rpc'
-import type { AgentSessionRefusalReference } from '../../src/shared/agent-session/failures/agent-session-wire-refusals'
 import { subscribeTranscriptAfterHold } from '../../mobile/src/session/native-chat/agent-session/mobile-structured-transcript-subscription'
 import { promptCards, type ApprovalCard, type QuestionCard } from './session-controls'
 
@@ -36,43 +41,7 @@ export * from './session-transition-requests'
 
 const STRUCTURED_COALESCE_MS = 48
 
-function isPermanentReadRefusal(refusal: AgentSessionRefusalReference | undefined): boolean {
-  const reason = refusal?.details?.reason
-  return (
-    (refusal?.code === 'structured_agent_session_unsupported' &&
-      (reason === undefined ||
-        reason === 'clientCapabilityMissing' ||
-        reason === 'hostDisabled' ||
-        reason === 'hostUnsupported')) ||
-    (refusal?.code === 'agent_session_identity_required' && reason === 'recordMissing') ||
-    (refusal?.code === 'agent_session_journal_unreadable' &&
-      (reason === 'journalCorrupt' || reason === 'journalWrittenByNewerOrca'))
-  )
-}
-
-function describeReadError(error: unknown): string {
-  const refusal = agentSessionReadFailureRefusal(error)
-  const parts: string[] = []
-  if (refusal) {
-    parts.push(`refusalCode=${refusal.code}`)
-    if (refusal.details?.reason) {
-      parts.push(`reason=${refusal.details.reason}`)
-    }
-  }
-  if (error && typeof error === 'object') {
-    const code = 'code' in error && typeof error.code === 'string' ? error.code : ''
-    const message = 'message' in error && typeof error.message === 'string' ? error.message : ''
-    if (code) {
-      parts.push(`${error instanceof Error ? 'rpcCode' : 'code'}=${code}`)
-    }
-    if (message) {
-      parts.push(`message=${message}`)
-    }
-  } else if (error !== undefined) {
-    parts.push(`raw=${String(error)}`)
-  }
-  return parts.join(' ') || 'unknown'
-}
+export type { MobileStructuredRejectedSubmission }
 
 export type MobileStructuredChatSnapshot = {
   items: Record<string, object>[]
@@ -81,6 +50,7 @@ export type MobileStructuredChatSnapshot = {
   runningTurnId: string | null
   approvals: ApprovalCard[]
   questions: QuestionCard[]
+  rejectedSubmissions: MobileStructuredRejectedSubmission[]
   status: string
   error?: string
 }
@@ -141,6 +111,7 @@ export function createMobileStructuredChatController(args: {
       runningTurnId: runningStructuredAgentSessionTurnId(state),
       approvals: prompts.approvals,
       questions: prompts.questions,
+      rejectedSubmissions: projectRejectedSubmissions(visibleItems, state.submissions),
       status: state.status,
       error: state.error
     })
@@ -160,7 +131,9 @@ export function createMobileStructuredChatController(args: {
       holderId
     })
     void nextHold.catch((err) => {
-      console.warn(`[structured-chat] hold failed session=${sessionId} ${describeReadError(err)}`)
+      console.warn(
+        `[structured-chat] hold failed session=${sessionId} ${describeStructuredReadError(err)}`
+      )
     })
     held = nextHold
     return nextHold
@@ -203,7 +176,7 @@ export function createMobileStructuredChatController(args: {
         onEvent,
         (err) => {
           console.warn(
-            `[structured-chat] subscribe error session=${sessionId} ${describeReadError(err)}`
+            `[structured-chat] subscribe error session=${sessionId} ${describeStructuredReadError(err)}`
           )
           if (isMethodNotFoundError(err) && !fallbackTriggered) {
             fallbackTriggered = true
@@ -278,7 +251,7 @@ export function createMobileStructuredChatController(args: {
         return false
       } catch (err) {
         console.warn(
-          `[structured-chat] loadEarlier failed session=${sessionId} ${describeReadError(err)}`
+          `[structured-chat] loadEarlier failed session=${sessionId} ${describeStructuredReadError(err)}`
         )
         const refusal = agentSessionReadFailureRefusal(err)
         if (refusal) {

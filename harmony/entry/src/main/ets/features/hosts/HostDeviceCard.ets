@@ -55,9 +55,14 @@ export function buildHostDeviceOverflowMenu(
   onCopyEndpoint: () => void,
   onDisconnect: () => void,
   onDiagnostics: () => void,
-  onRemove: () => void
+  onRemove: () => void,
+  onOpenHost?: () => void
 ) {
   Menu() {
+    if (onOpenHost) {
+      MenuItem({ content: t('hosts.tab.openHost') })
+        .onClick(() => onOpenHost())
+    }
     MenuItem({ content: t('hosts.devices.connectionSettings') })
       .onClick(() => onOpenNetwork())
     MenuItem({ content: t('hosts.devices.reconnect') })
@@ -87,6 +92,7 @@ export struct HostDeviceCardUpper {
   @Param showCopyAction: boolean = false;
   @Param breakpoint: BreakpointType = 'sm';
 
+  @Event onOpenHost: () => void = () => {};
   @Event onOpenNetwork: () => void = () => {};
   @Event onReconnect: () => void = () => {};
   @Event onDisconnect: () => void = () => {};
@@ -134,7 +140,8 @@ export struct HostDeviceCardUpper {
       () => this.onCopyEndpoint(),
       () => this.onDisconnect(),
       () => this.onDiagnostics(),
-      () => this.onRemove()
+      () => this.onRemove(),
+      () => this.onOpenHost()
     );
   }
 
@@ -185,9 +192,22 @@ export struct HostDeviceCardUpper {
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
+
+          SymbolGlyph($r('sys.symbol.chevron_right'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_muted')])
         }
         .layoutWeight(1)
         .alignItems(VerticalAlign.Center)
+        .borderRadius(OrcaRadius.SURFACE)
+        .padding({ top: 2, bottom: 2, right: 4 })
+        .stateStyles({
+          normal: { .backgroundColor(Color.Transparent) },
+          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+        })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+        .accessibilityText(`${this.store.displayHostName(this.host.id, this.host.name)} · ${t('hosts.tab.openHost')}`)
+        .onClick(() => this.onOpenHost())
 
         // Use native Button directly so .bindMenu is not shadowed by OrcaIconButton's inner Button.onClick
         Button({ type: ButtonType.Circle }) {
@@ -342,11 +362,45 @@ export struct HostDeviceCardUpper {
 @ComponentV2
 export struct HostDeviceCardActions {
   @Param reconnecting: boolean = false;
+  @Event onOpenHost: () => void = () => {};
   @Event onOpenNetwork: () => void = () => {};
   @Event onReconnect: () => void = () => {};
 
   build() {
     Row({ space: OrcaSpacing.SM }) {
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: 5 }) {
+          SymbolGlyph($r('sys.symbol.folder'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_button_primary_fg')])
+          Text(t('hosts.tab.openHost'))
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_button_primary_fg'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        }
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+      }
+      .layoutWeight(1)
+      .height(38)
+      .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .backgroundColor($r('app.color.orca_button_primary_bg'))
+      .stateEffect(false)
+      .stateStyles({
+        normal: {
+          .backgroundColor($r('app.color.orca_button_primary_bg'))
+        },
+        pressed: {
+          .opacity(0.86)
+        }
+      })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .hoverEffect(HoverEffect.Highlight)
+      .onClick(() => this.onOpenHost())
+
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.gearshape'))
@@ -421,6 +475,7 @@ export struct HostDeviceCard {
   @Param useLongPressActionSheet: boolean = false;
   @Param breakpoint: BreakpointType = 'sm';
 
+  @Event onOpenHost: () => void = () => {};
   @Event onOpenNetwork: () => void = () => {};
   @Event onReconnect: () => void = () => {};
   @Event onDisconnect: () => void = () => {};
@@ -444,7 +499,8 @@ export struct HostDeviceCard {
       () => this.onCopyEndpoint(),
       () => this.onDisconnect(),
       () => this.onDiagnostics(),
-      () => this.onRemove()
+      () => this.onRemove(),
+      () => this.onOpenHost()
     );
   }
 
@@ -457,6 +513,7 @@ export struct HostDeviceCard {
         reconnecting: this.reconnecting,
         showCopyAction: this.showCopyAction,
         breakpoint: this.breakpoint,
+        onOpenHost: () => this.onOpenHost(),
         onOpenNetwork: () => this.onOpenNetwork(),
         onReconnect: () => this.onReconnect(),
         onDisconnect: () => this.onDisconnect(),
@@ -467,6 +524,7 @@ export struct HostDeviceCard {
 
       HostDeviceCardActions({
         reconnecting: this.reconnecting,
+        onOpenHost: () => this.onOpenHost(),
         onOpenNetwork: () => this.onOpenNetwork(),
         onReconnect: () => this.onReconnect()
       })

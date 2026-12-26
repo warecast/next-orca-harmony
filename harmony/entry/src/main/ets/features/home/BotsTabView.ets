@@ -35,6 +35,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, SectionHeaderView } from '../../ui/StatusViews';
 import { BotRowCard } from '../bots/BotRowCard';
+import { BotGroupRowCard } from '../bots/BotGroupRowCard';
 import { BotGroupSettingsSheet } from '../bots/BotGroupSettingsSheet';
 import { HOME_TAB_BOTS } from './HomeTabConfig';
 import {
@@ -218,6 +219,39 @@ struct BotHostCardList {
     const p: I18nParams = {};
     p['count'] = count;
     return t(count === 1 ? 'bots.groups.memberAgents_one' : 'bots.groups.memberAgents_other', p);
+  }
+
+  private groupMemberNamesLine(group: BotGroupRecord): string {
+    const namesById = this.store.botGroupStore.botNamesByIdForHost(this.hostId);
+    const names: string[] = [];
+    for (let i = 0; i < group.members.length; i++) {
+      const botId = group.members[i].botId;
+      const resolved = (namesById.get(botId) ?? botId).trim();
+      if (resolved && !names.includes(resolved)) {
+        names.push(resolved);
+      }
+    }
+    for (let i = 0; i < group.remoteMembers.length; i++) {
+      const name = (group.remoteMembers[i].name || group.remoteMembers[i].botId).trim();
+      if (name && !names.includes(name)) {
+        names.push(name);
+      }
+    }
+    return names.join(' · ');
+  }
+
+  private isGroupSelected(group: BotGroupRecord): boolean {
+    if (this.activeBotId().length > 0) {
+      return false;
+    }
+    const groupStore = this.store.botGroupStore;
+    return groupStore.activeGroupId === group.id &&
+      groupStore.activeHostId === this.hostId &&
+      (!groupStore.activeExecutionHostId || groupStore.activeExecutionHostId === group.executionHostId);
+  }
+
+  private rowDividerLeftInset(): number {
+    return this.effectiveBreakpoint() === 'sm' ? 58 : 62;
   }
 
   private activeBotId(): string {
@@ -468,125 +502,88 @@ struct BotHostCardList {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      if (this.groups.length > 0) {
+    Column() {
+      if (this.groups.length > 0 || this.bots.length > 0) {
         Column() {
-          ForEach(
-            this.groups,
-            (group: BotGroupRecord, idx: number) => {
-              Column() {
-                if (idx > 0) {
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 56 })
-                }
-                Row({ space: OrcaSpacing.MD }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    SymbolGlyph(OrcaIcons.CHAT)
-                      .fontSize(OrcaIconSize.MD)
-                      .fontColor([$r('app.color.orca_blue')])
+          if (this.groups.length > 0) {
+            ForEach(
+              this.groups,
+              (group: BotGroupRecord, idx: number) => {
+                Column() {
+                  if (idx > 0) {
+                    Divider()
+                      .color($r('app.color.orca_separator'))
+                      .strokeWidth(0.5)
+                      .margin({ left: this.rowDividerLeftInset() })
                   }
-                  .width(32)
-                  .height(32)
-                  .borderRadius(OrcaRadius.PILL)
-                  .backgroundColor($r('app.color.orca_composer_control'))
-
-                  Column({ space: 3 }) {
-                    Row({ space: OrcaSpacing.XS }) {
-                      Text(group.name)
-                        .layoutWeight(1)
-                        .fontSize($r('app.float.orca_rowtitle_size'))
-                        .lineHeight($r('app.float.orca_rowtitle_line'))
-                        .fontWeight(FontWeight.Medium)
-                        .fontColor(this.isConnected ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      Text(this.groupMemberCountText(group))
-                        .fontSize($r('app.float.orca_meta_size'))
-                        .lineHeight($r('app.float.orca_meta_line'))
-                        .fontColor($r('app.color.orca_text_tertiary'))
-                        .maxLines(1)
-                    }
-                    .width('100%')
-
-                    if (formatGroupLatestPreview(group, t('bots.groups.you')).length > 0) {
-                      Text(formatGroupLatestPreview(group, t('bots.groups.you')))
-                        .width('100%')
-                        .fontSize($r('app.float.orca_rowsubtitle_size'))
-                        .lineHeight($r('app.float.orca_rowsubtitle_line'))
-                        .fontColor($r('app.color.orca_muted'))
-                        .maxLines(1)
-                        .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    }
-                  }
-                  .layoutWeight(1)
-                  .alignItems(HorizontalAlign.Start)
-
-                  SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                    .fontSize(OrcaIconSize.SM)
-                    .fontColor([$r('app.color.orca_text_tertiary')])
+                  BotGroupRowCard({
+                    group: group,
+                    memberCountLabel: this.groupMemberCountText(group),
+                    previewText: formatGroupLatestPreview(group, t('bots.groups.you')),
+                    memberNamesLine: this.groupMemberNamesLine(group),
+                    dimmed: !this.isConnected,
+                    isSelected: this.isGroupSelected(group),
+                    breakpoint: this.effectiveBreakpoint(),
+                    onSelect: () => this.onOpenBotGroup(group)
+                  })
                 }
                 .width('100%')
-                .constraintSize({ minHeight: 54 })
-                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-                .alignItems(VerticalAlign.Center)
-                .stateStyles({
-                  normal: { .backgroundColor(Color.Transparent) },
-                  pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-                })
-                .onClick(() => this.onOpenBotGroup(group))
-              }
-              .width('100%')
-            },
-            (group: BotGroupRecord, idx: number) => `bot-group-row:${this.hostId}:${group.executionHostId}:${group.id}:${idx}:${group.latest?.at ?? 0}`
-          )
-        }
-        .width('100%')
-        .backgroundColor($r('app.color.orca_card'))
-        .borderRadius(OrcaRadius.CARD)
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .clip(true)
-      }
+              },
+              (group: BotGroupRecord, idx: number) => `bot-group-row:${this.hostId}:${group.executionHostId}:${group.id}:${idx}:${group.latest?.at ?? 0}:${this.isGroupSelected(group) ? 1 : 0}`
+            )
+          }
 
-      if (this.bots.length > 0) {
-        Column() {
-          ForEach(
-            this.bots,
-            (row: HomeRow, idx: number) => {
-              Column() {
-                if (idx > 0) {
-                  Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 56 })
-                }
-                BotRowCard({
-                  row: row,
-                  showComputerSubtitle: !this.store.catalogStore.catalogHost && this.duplicateBotTitleSet.has(row.title.trim().normalize('NFC').toLowerCase()),
-                  computerSubtitleOverride: this.resolvedHostName,
-                  first: idx === 0,
-                  last: idx === this.bots.length - 1,
-                  embedded: true,
-                  dimmed: !this.isConnected,
-                  useHostOffline: true,
-                  hostOffline: !this.isConnected,
-                  isSelected: this.isBotRowSelected(row) || this.isBotRowFocused(row),
-                  breakpoint: this.effectiveBreakpoint(),
-                  expandable: !!row.botId,
-                  expanded: !!row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId),
-                  expandLoading: !!row.botId && this.store.isBotChatsLoading(this.hostId, row.botId),
-                  onSelect: () => this.onOpenBotRow(row),
-                  onToggleExpand: () => {
-                    if (row.botId) {
-                      this.store.toggleBotChatsExpanded(this.hostId, row.botId);
-                    }
+          if (this.groups.length > 0 && this.bots.length > 0) {
+            Divider()
+              .color($r('app.color.orca_separator'))
+              .strokeWidth(0.5)
+              .margin({ left: this.rowDividerLeftInset() })
+          }
+
+          if (this.bots.length > 0) {
+            ForEach(
+              this.bots,
+              (row: HomeRow, idx: number) => {
+                Column() {
+                  if (idx > 0) {
+                    Divider()
+                      .color($r('app.color.orca_separator'))
+                      .strokeWidth(0.5)
+                      .margin({ left: this.rowDividerLeftInset() })
                   }
-                })
-                  .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
+                  BotRowCard({
+                    row: row,
+                    showComputerSubtitle: !this.store.catalogStore.catalogHost && this.duplicateBotTitleSet.has(row.title.trim().normalize('NFC').toLowerCase()),
+                    computerSubtitleOverride: this.resolvedHostName,
+                    first: idx === 0 && this.groups.length === 0,
+                    last: idx === this.bots.length - 1,
+                    embedded: true,
+                    dimmed: !this.isConnected,
+                    useHostOffline: true,
+                    hostOffline: !this.isConnected,
+                    isSelected: this.isBotRowSelected(row) || this.isBotRowFocused(row),
+                    breakpoint: this.effectiveBreakpoint(),
+                    expandable: !!row.botId,
+                    expanded: !!row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId),
+                    expandLoading: !!row.botId && this.store.isBotChatsLoading(this.hostId, row.botId),
+                    onSelect: () => this.onOpenBotRow(row),
+                    onToggleExpand: () => {
+                      if (row.botId) {
+                        this.store.toggleBotChatsExpanded(this.hostId, row.botId);
+                      }
+                    }
+                  })
+                    .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, orcaContextMenuOptions())
 
-                if (row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId)) {
-                  this.inlineBotChatsList(row)
+                  if (row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId)) {
+                    this.inlineBotChatsList(row)
+                  }
                 }
-              }
-              .width('100%')
-            },
-            (row: HomeRow, idx: number) => this.botRowExpandKey(row, idx)
-          )
+                .width('100%')
+              },
+              (row: HomeRow, idx: number) => this.botRowExpandKey(row, idx)
+            )
+          }
         }
         .width('100%')
         .backgroundColor($r('app.color.orca_card'))

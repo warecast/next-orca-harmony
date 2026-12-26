@@ -67,16 +67,21 @@ export struct NewBotSheet {
     this.selectedColor = AVATAR_SWATCHES[idx % AVATAR_SWATCHES.length] ?? DEFAULT_BOT_AVATAR_COLOR;
     this.selectedHostId = this.resolveDefaultHostId();
     this.ensureValidSelectedAgent();
+    if (this.selectedHostId) {
+      void this.store.loadHostMetadata(this.selectedHostId).then(() => {
+        this.ensureValidSelectedAgent();
+      });
+    }
   }
 
   private enabledAgents(): ChatAgent[] {
-    return this.store.enabledAgentsForHost(this.selectedHostId);
+    return this.store.enabledBotAgentsForHost(this.selectedHostId);
   }
 
   private ensureValidSelectedAgent(): void {
     const list = this.enabledAgents();
     if (list.length > 0 && !list.some((a: ChatAgent) => a.id === this.selectedAgentId)) {
-      this.selectedAgentId = this.store.defaultAgentForHost(this.selectedHostId);
+      this.selectedAgentId = this.store.defaultBotAgentForHost(this.selectedHostId);
     }
   }
 
@@ -387,6 +392,9 @@ export struct NewBotSheet {
                       systemKits.haptics.impact('selection');
                       this.selectedHostId = host.id;
                       this.ensureValidSelectedAgent();
+                      void this.store.loadHostMetadata(host.id).then(() => {
+                        this.ensureValidSelectedAgent();
+                      });
                     })
                   }, (host: PairedHost) => host.id)
                 }

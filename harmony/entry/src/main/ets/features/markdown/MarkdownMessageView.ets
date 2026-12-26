@@ -21,6 +21,7 @@ import { createQuoteEditMenuOptions } from '../composer/quote-reply';
 import { CodeBlockCard } from './CodeBlockCard';
 import { InlineVisualCard } from './InlineVisualCard';
 import {
+  buildSelectableListModel,
   computeListBulletMarkerWidth,
   computeListItemStartPadding,
   computeListOrderedMarkerWidth,
@@ -30,6 +31,8 @@ import {
   MdBlock,
   MdInlineSpan,
   MdListItem,
+  MdSelectableListModel,
+  MdSelectableListSpan,
   MdTableAlignment,
   MdTableData,
   MdTableMetrics,
@@ -449,7 +452,12 @@ export struct MarkdownMessageView {
         .justifyContent(FlexAlign.Center)
         .flexShrink(0)
         .margin({ top: Math.max(1, Math.round((Math.round(this.fontSize * 1.48) - 15) / 2)) })
-        this.inlineTextView(item.text, undefined, undefined, undefined, false, false, TextAlign.Start, true)
+        Column() {
+          this.inlineTextView(item.text, undefined, undefined, undefined, true, false, TextAlign.Start, false)
+        }
+        .layoutWeight(1)
+        .constraintSize({ minWidth: 0 })
+        .alignItems(HorizontalAlign.Start)
       } else {
         Text(item.marker)
           .fontSize(this.fontSize)
@@ -462,7 +470,12 @@ export struct MarkdownMessageView {
           .maxLines(1)
           .textAlign(item.ordered ? TextAlign.End : TextAlign.Center)
           .flexShrink(0)
-        this.inlineTextView(item.text, undefined, undefined, undefined, false, false, TextAlign.Start, true)
+        Column() {
+          this.inlineTextView(item.text, undefined, undefined, undefined, true, false, TextAlign.Start, false)
+        }
+        .layoutWeight(1)
+        .constraintSize({ minWidth: 0 })
+        .alignItems(HorizontalAlign.Start)
       }
     }
     .width('100%')
@@ -470,19 +483,91 @@ export struct MarkdownMessageView {
     .padding({ left: startPadding })
   }
 
+  private isPlainSelectableList(listItems: MdListItem[]): boolean {
+    for (let i = 0; i < listItems.length; i++) {
+      if (listItems[i].taskState !== '') {
+        return false;
+      }
+    }
+    return listItems.length > 0;
+  }
+
   @Builder
-  private listBlockView(listItems: MdListItem[], orderedMarkerWidth: number) {
-    Column({ space: 5 }) {
-      ForEach(listItems, (item: MdListItem, itemIdx: number) => {
-        this.listItemView(
-          item,
-          orderedMarkerWidth,
-          computeListItemStartPadding(listItems, itemIdx, this.fontSize, orderedMarkerWidth)
-        )
-      }, (item: MdListItem, itemIdx: number) => `li:${itemIdx}:${orderedMarkerWidth}:${item.indent}:${item.marker}:${item.taskState}:${item.text}`)
+  private selectableListView(model: MdSelectableListModel) {
+    Text() {
+      ForEach(model.spans, (span: MdSelectableListSpan) => {
+        if (span.kind === 'marker') {
+          Span(span.text)
+            .fontWeight(span.orderedMarker ? FontWeight.Medium : FontWeight.Bold)
+            .fontColor($r('app.color.orca_muted'))
+        } else if (span.kind === 'code') {
+          Span(span.text)
+            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontSize(Math.max(12, this.fontSize - 1))
+            .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
+            .fontColor($r('app.color.orca_blue'))
+        } else if (span.kind === 'bold') {
+          Span(span.text)
+            .fontWeight(FontWeight.Bold)
+        } else if (span.kind === 'italic') {
+          Span(span.text)
+            .fontStyle(FontStyle.Italic)
+            .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
+        } else if (span.kind === 'strike') {
+          Span(span.text)
+            .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
+            .fontColor($r('app.color.orca_muted'))
+            .decoration({ type: TextDecorationType.LineThrough, color: $r('app.color.orca_muted') })
+        } else if (span.kind === 'link') {
+          Span(span.text)
+            .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
+            .fontColor($r('app.color.orca_blue'))
+            .decoration({ type: TextDecorationType.Underline, color: $r('app.color.orca_blue') })
+            .onClick(() => {
+              if (span.url) {
+                this.onOpenLink(span.url);
+              }
+            })
+        } else {
+          Span(span.text)
+        }
+      }, (span: MdSelectableListSpan, idx: number) => `${idx}:${span.kind}:${span.bold ? 1 : 0}:${span.orderedMarker ? 1 : 0}:${span.text}:${span.url}`)
     }
     .width('100%')
-    .alignItems(HorizontalAlign.Start)
+    .constraintSize({ maxWidth: '100%' })
+    .textAlign(TextAlign.Start)
+    .wordBreak(WordBreak.BREAK_WORD)
+    .fontSize(this.fontSize)
+    .lineHeight(Math.round(this.fontSize * 1.48))
+    .fontWeight(FontWeight.Normal)
+    .fontColor(this.baseTextColor())
+    .copyOption(CopyOptions.LocalDevice)
+    .editMenuOptions(
+      createQuoteEditMenuOptions(
+        model.plainText,
+        this.quoteEnabled,
+        (selected: string) => this.onQuoteText(selected)
+      )
+    )
+  }
+
+  @Builder
+  private listBlockView(listItems: MdListItem[], orderedMarkerWidth: number) {
+    if (this.isPlainSelectableList(listItems)) {
+      this.selectableListView(buildSelectableListModel(listItems))
+    } else {
+      Column({ space: 5 }) {
+        ForEach(listItems, (item: MdListItem, itemIdx: number) => {
+          this.listItemView(
+            item,
+            orderedMarkerWidth,
+            computeListItemStartPadding(listItems, itemIdx, this.fontSize, orderedMarkerWidth)
+          )
+        }, (item: MdListItem, itemIdx: number) => `li:${itemIdx}:${orderedMarkerWidth}:${item.indent}:${item.marker}:${item.taskState}:${item.text}`)
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+    }
   }
 
   @Builder

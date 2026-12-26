@@ -46,7 +46,8 @@ export function messageRequest(
   fence: number,
   text: string,
   uuid: string,
-  attachments?: MessageAttachmentRef[]
+  attachments?: MessageAttachmentRef[],
+  delivery?: 'queue-if-active'
 ): object
 export function setOptionRequest(
   sessionId: string,
@@ -63,6 +64,13 @@ export function conversationCommandRequest(
 ): object
 
 export const AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY: string
+export const AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY: string
+
+export type MessageSendDetail = {
+  outcome: 'accepted' | 'rejected' | 'unknown'
+  refusalCode?: string
+  refusalMessage?: string
+}
 
 export function cancelRequest(
   sessionId: string,
@@ -72,6 +80,8 @@ export function cancelRequest(
 ): object
 
 export function cancelOutcome(result: object): 'accepted' | 'rejected' | 'unknown'
+
+export function messageSendDetail(result: object): MessageSendDetail
 
 export function messageOutcome(result: object): 'accepted' | 'rejected' | 'unknown'
 

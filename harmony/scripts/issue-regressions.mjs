@@ -175,6 +175,59 @@ for (const [accepted, sameSession, sameQuote, sameDraft, expected] of [
 assert.equal(composerReceipt(true, true, true, false, true).clearDraft, false)
 console.log('Agent prompt routing and quote receipt invariants passed')
 
+import {
+  buildSelectableListModel,
+  parseMarkdownBlocks
+} from '../entry/src/main/ets/features/markdown/markdown-parser.ts'
+{
+  const orderedBlocks = parseMarkdownBlocks(
+    '1. First **item**\n2. Second `code` item\n   1. Nested item'
+  )
+  assert.equal(orderedBlocks.length, 1)
+  assert.equal(orderedBlocks[0].kind, 'list')
+  const model = buildSelectableListModel(orderedBlocks[0].listItems)
+  assert.equal(
+    model.spans.map((s) => s.text).join(''),
+    model.plainText,
+    'selectable list span text must match plainText 1:1 for quote TextRange slicing'
+  )
+  assert.equal(model.plainText, '1. First item\n2. Second code item\n  1. Nested item')
+  assert.equal(model.spans.filter((s) => s.kind === 'marker' && s.orderedMarker).length, 3)
+}
+
+import {
+  AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
+  messageRequest,
+  messageSendDetail
+} from '../mobile-adapter/session-message-adapter.ts'
+{
+  assert.equal(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY, 'agent-session.queued-messages.v2')
+  const queuedReq = messageRequest(
+    'orca-session:test',
+    3,
+    'follow up',
+    '12345678-1234-4234-8234-1234567890ab',
+    [],
+    'queue-if-active'
+  )
+  assert.equal(queuedReq.delivery, 'queue-if-active')
+  const fenceMismatch = messageSendDetail({
+    ok: true,
+    result: {
+      ok: false,
+      fence: 4,
+      refusal: {
+        code: 'agent_session_fence_mismatch',
+        message: 'Session fence changed'
+      }
+    }
+  })
+  assert.equal(fenceMismatch.outcome, 'rejected')
+  assert.equal(fenceMismatch.refusalCode, 'agent_session_fence_mismatch')
+  assert.ok((fenceMismatch.refusalMessage ?? '').length > 0)
+}
+console.log('Ordered list selection and structured send detail invariants passed')
+
 await import('./multihost-regressions.mjs')
 await import('./markdown-regressions.mjs')
 await import('./turn-collapse-regressions.mjs')

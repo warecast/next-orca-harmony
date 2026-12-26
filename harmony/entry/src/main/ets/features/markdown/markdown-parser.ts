@@ -12,6 +12,8 @@ export {
   computeListOrderedMarkerWidth,
   parseInlineMarkdown
 } from './markdown-inline'
+export { buildSelectableListModel } from './markdown-list-selection'
+export type { MdSelectableListModel, MdSelectableListSpan } from './markdown-list-selection'
 export type {
   MdBlock,
   MdInlineSpan,

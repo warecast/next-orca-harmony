@@ -26,6 +26,28 @@ export interface HostViewMetadata {
   disabledAgents: string[];
   defaultAgent: string;
   chatCapableAgents: string[] | null;
+  botAgents: string[] | null;
+  botDefaultAgent: string;
+}
+
+interface InstalledAgentsRead {
+  agents: string[] | null;
+  disabledAgents: string[];
+  defaultAgent: string;
+}
+
+interface BotAgentChoicesRead {
+  agents: string[] | null;
+  defaultAgent: string;
+}
+
+function readStringArray(raw: Object | undefined): string[] {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+  return (raw as Object[])
+    .filter((item: Object): boolean => typeof item === 'string' && (item as string).trim().length > 0)
+    .map((item: Object): string => (item as string).trim());
 }
 
 export class Workspace {
@@ -254,26 +276,59 @@ export async function loadHostViewMetadata(client: DirectTransport): Promise<Hos
       return [];
     }
   };
-  const readDetectedAgentsSafe = async (): Promise<string[] | null> => {
-    try {
-      const resp = await client.request('preflight.detectAgents');
-      if (!resp.ok || resp.result === undefined || resp.result === null) {
-        return null;
+  const readInstalledAgentsSafe = async (): Promise<InstalledAgentsRead> => {
+    const empty: InstalledAgentsRead = { agents: null, disabledAgents: [], defaultAgent: '' };
+    const parsePayload = (raw: Object | undefined | null): InstalledAgentsRead => {
+      if (raw === undefined || raw === null) {
+        return empty;
       }
-      const raw: Object = resp.result;
       if (Array.isArray(raw)) {
-        return (raw as Object[]).filter((item: Object): boolean => typeof item === 'string') as string[];
+        return { agents: readStringArray(raw), disabledAgents: [], defaultAgent: '' };
       }
       if (typeof raw === 'object') {
         const rec = raw as Record<string, Object>;
-        const arr = rec['agents'];
-        if (Array.isArray(arr)) {
-          return (arr as Object[]).filter((item: Object): boolean => typeof item === 'string') as string[];
-        }
+        const agents = Array.isArray(rec['agents']) ? readStringArray(rec['agents']) : null;
+        const innerSettings = rec['settings'] as Record<string, Object> | undefined;
+        const disabled = innerSettings ? readStringArray(innerSettings['disabledTuiAgents']) : [];
+        const def = innerSettings && typeof innerSettings['defaultTuiAgent'] === 'string'
+          ? (innerSettings['defaultTuiAgent'] as string).trim()
+          : '';
+        return { agents, disabledAgents: disabled, defaultAgent: def };
       }
-      return null;
+      return empty;
+    };
+    try {
+      const emptyParams: Record<string, Object> = {};
+      const resp = await client.request('preflight.installedAgents', emptyParams);
+      if (resp.ok && resp.result !== undefined && resp.result !== null) {
+        return parsePayload(resp.result);
+      }
     } catch {
-      return null;
+      // Fall back to legacy preflight.detectAgents on older hosts
+    }
+    try {
+      const legacy = await client.request('preflight.detectAgents');
+      if (legacy.ok && legacy.result !== undefined && legacy.result !== null) {
+        return parsePayload(legacy.result);
+      }
+    } catch {
+      // Optional RPC
+    }
+    return empty;
+  };
+  const readBotAgentChoicesSafe = async (): Promise<BotAgentChoicesRead> => {
+    try {
+      const emptyParams: Record<string, Object> = {};
+      const resp = await client.request('bots.agentChoices', emptyParams);
+      if (!resp.ok || resp.result === undefined || resp.result === null || typeof resp.result !== 'object') {
+        return { agents: null, defaultAgent: '' };
+      }
+      const rec = resp.result as Record<string, Object>;
+      const agents = Array.isArray(rec['agents']) ? readStringArray(rec['agents']) : null;
+      const defaultAgent = typeof rec['defaultAgent'] === 'string' ? (rec['defaultAgent'] as string).trim() : '';
+      return { agents, defaultAgent };
+    } catch {
+      return { agents: null, defaultAgent: '' };
     }
   };
   const readChatAgentsSafe = async (): Promise<string[] | null> => {
@@ -321,10 +376,15 @@ export async function loadHostViewMetadata(client: DirectTransport): Promise<Hos
     readSafe('settings.get'),
     readSafe('host.platform'),
     readReposSafe(),
-    readDetectedAgentsSafe(),
-    readChatAgentsSafe()
+    readInstalledAgentsSafe(),
+    readChatAgentsSafe(),
+    readSafe('settings.getAgentLaunch'),
+    readBotAgentChoicesSafe()
   ]);
   const rawSettings = results[1]['settings'] as Record<string, Object> | undefined;
+  const rawAgentLaunch = results[6]['settings'] as Record<string, Object> | undefined;
+  const installedInfo = results[4];
+  const botChoices = results[7];
   const layout: Record<string, Object> = {};
   let disabledAgents: string[] = [];
   let defaultAgent: string = '';
@@ -334,13 +394,20 @@ export async function loadHostViewMetadata(client: DirectTransport): Promise<Hos
         layout[key] = rawSettings[key];
       }
     }
-    const rawDisabled = rawSettings['disabledTuiAgents'];
-    if (Array.isArray(rawDisabled)) {
-      disabledAgents = (rawDisabled as Object[]).filter((item: Object): boolean => typeof item === 'string') as string[];
-    }
-    if (typeof rawSettings['defaultTuiAgent'] === 'string') {
-      defaultAgent = (rawSettings['defaultTuiAgent'] as string).trim();
-    }
+  }
+  if (rawAgentLaunch && Array.isArray(rawAgentLaunch['disabledTuiAgents'])) {
+    disabledAgents = readStringArray(rawAgentLaunch['disabledTuiAgents']);
+  } else if (installedInfo.disabledAgents.length > 0) {
+    disabledAgents = installedInfo.disabledAgents;
+  } else if (rawSettings && Array.isArray(rawSettings['disabledTuiAgents'])) {
+    disabledAgents = readStringArray(rawSettings['disabledTuiAgents']);
+  }
+  if (rawAgentLaunch && typeof rawAgentLaunch['defaultTuiAgent'] === 'string') {
+    defaultAgent = (rawAgentLaunch['defaultTuiAgent'] as string).trim();
+  } else if (installedInfo.defaultAgent.length > 0) {
+    defaultAgent = installedInfo.defaultAgent;
+  } else if (rawSettings && typeof rawSettings['defaultTuiAgent'] === 'string') {
+    defaultAgent = (rawSettings['defaultTuiAgent'] as string).trim();
   }
   const settingsEnvelope: Record<string, Object> = { 'settings': layout };
   return {
@@ -348,9 +415,11 @@ export async function loadHostViewMetadata(client: DirectTransport): Promise<Hos
     settings: settingsEnvelope,
     platform: results[2],
     repos: results[3],
-    detectedAgents: results[4],
+    detectedAgents: installedInfo.agents,
     disabledAgents: disabledAgents,
     defaultAgent: defaultAgent,
-    chatCapableAgents: results[5]
+    chatCapableAgents: results[5],
+    botAgents: botChoices.agents,
+    botDefaultAgent: botChoices.defaultAgent
   };
 }

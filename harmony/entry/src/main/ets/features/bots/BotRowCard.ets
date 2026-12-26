@@ -43,7 +43,6 @@ export struct BotRowCard {
   @Param expanded: boolean = false;
   @Param expandLoading: boolean = false;
   @Event onSelect: () => void = () => {};
-  @Event onLongPress: () => void = () => {};
   @Event onToggleExpand: () => void = () => {};
   @Local private hovered: boolean = false;
 
@@ -392,12 +391,5 @@ export struct BotRowCard {
       systemKits.haptics.impact('selection');
       this.onSelect();
     })
-    .gesture(
-      LongPressGesture({ repeat: false, duration: 420 })
-        .onAction(() => {
-          systemKits.haptics.impact('medium');
-          this.onLongPress();
-        })
-    )
   }
 }
