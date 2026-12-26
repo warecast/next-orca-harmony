@@ -19,6 +19,8 @@ export class WINDOW_STORAGE_KEYS {
   static readonly IS_DARK_MODE: string = 'isDarkMode';
   static readonly APP_FOREGROUND: string = 'appForeground';
   static readonly PENDING_TAB: string = 'orca_pending_tab';
+  static readonly PENDING_QUICK_ACTION: string = 'orca_pending_quick_action';
+  static readonly PENDING_FOCUS_APPROVAL: string = 'orca_pending_focus_approval';
   static readonly CONTINUE_ACTIVE_TAB: string = 'orca_active_tab';
   static readonly CONTINUE_HOST_ID: string = 'orca_continue_host_id';
   static readonly CONTINUE_WORKTREE_ID: string = 'orca_continue_worktree_id';
@@ -123,6 +125,16 @@ export function getWindowStorageBoolean(key: string): boolean | undefined {
 export function setWindowStorageString(key: string, value: string): void {
   if (AppStorage.get<string>(key) !== value) {
     AppStorage.setOrCreate(key, value);
+  }
+  if (value.length > 0) {
+    const metrics = getWindowMetrics();
+    if (key === WINDOW_STORAGE_KEYS.PENDING_TAB) {
+      metrics.pendingTabSeq++;
+    } else if (key === WINDOW_STORAGE_KEYS.PENDING_QUICK_ACTION) {
+      metrics.pendingQuickActionSeq++;
+    } else if (key === WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL) {
+      metrics.pendingFocusApprovalSeq++;
+    }
   }
 }
 

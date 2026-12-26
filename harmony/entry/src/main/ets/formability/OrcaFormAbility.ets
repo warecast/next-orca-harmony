@@ -3,7 +3,7 @@ import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { formBindingData, FormExtensionAbility, formInfo, formProvider } from '@kit.FormKit';
-import { setHarmonyLocaleSync, t } from '../i18n/harmony-i18n';
+import { getHarmonyLocale, setHarmonyLocaleSync, t } from '../i18n/harmony-i18n';
 import { SettingsStore } from '../persistence/settings-store';
 import {
   OrcaCardSummaryInput,
@@ -83,6 +83,12 @@ export interface OrcaCardFormData {
   emptySubtitle: string;
   openActionLabel: string;
   openActionTab: string;
+  quickTitle: string;
+  quickPromptPlaceholder: string;
+  quickNewLabel: string;
+  quickVoiceLabel: string;
+  quickAgentsLabel: string;
+  quickTerminalLabel: string;
 }
 
 interface PersistedWidgetSummary {
@@ -526,7 +532,13 @@ function toCardFormData(summary: PersistedWidgetSummary, dimension: number): Orc
     emptyTitle,
     emptySubtitle,
     openActionLabel,
-    openActionTab
+    openActionTab,
+    quickTitle: getHarmonyLocale().toLowerCase().startsWith('zh') ? '快捷发起' : 'Quick Launch',
+    quickPromptPlaceholder: getHarmonyLocale().toLowerCase().startsWith('zh') ? '向 Agent 发起新任务…' : 'Ask an agent…',
+    quickNewLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '新建' : 'New',
+    quickVoiceLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '语音' : 'Voice',
+    quickAgentsLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '智能体' : 'Agents',
+    quickTerminalLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '终端' : 'Terminal'
   };
 }
 

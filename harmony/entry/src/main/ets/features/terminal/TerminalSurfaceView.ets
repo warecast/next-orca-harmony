@@ -80,6 +80,7 @@ export struct TerminalSurfaceView {
   @Event onOpenLink: (url: string) => void = () => {};
   @Event onStreamStateChange: (state: TerminalStreamState) => void = () => {};
   @Event onRenderRecover: (attempt: number) => void = () => {};
+  @Event onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => void = () => {};
 
   @Computed
   private get appForeground(): boolean {
@@ -133,7 +134,8 @@ export struct TerminalSurfaceView {
       onSelectionModeChange: (selecting: boolean): void => this.onSelectionModeChange(selecting),
       onOpenLink: (url: string): void => this.onOpenLink(url),
       onStreamStateChange: (state: TerminalStreamState): void => this.onStreamStateChange(state),
-      onRenderRecover: (attempt: number): void => this.onRenderRecover(attempt)
+      onRenderRecover: (attempt: number): void => this.onRenderRecover(attempt),
+      onScrollStateChange: (atBottom: boolean, hasUnread: boolean): void => this.onScrollStateChange(atBottom, hasUnread)
     }
   );
 

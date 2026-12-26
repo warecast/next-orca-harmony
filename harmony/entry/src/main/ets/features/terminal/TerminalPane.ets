@@ -15,6 +15,12 @@ import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTouch, OrcaTypog
 import { TerminalSurfaceController } from './terminal-bridge';
 import { TerminalKeyDock } from './TerminalKeyDock';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
+import {
+  beginTerminalPinch,
+  computeFitFontSize,
+  computePinchedFontPx,
+  TerminalWidthMode
+} from './terminal-viewport-scale';
 
 @ComponentV2
 export struct TerminalPane {
@@ -45,9 +51,11 @@ export struct TerminalPane {
   @Param sending: boolean = false;
   @Param attaching: boolean = false;
   @Param composerId: string = 'orca-terminal-live-input';
+  @Param immersive: boolean = false;
 
   @Event onMode: (mode: string) => void = () => {};
   @Event onFontSizeChange: (fontSize: number) => void = () => {};
+  @Event onToggleImmersive: () => void = () => {};
   @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
@@ -75,7 +83,48 @@ export struct TerminalPane {
   @Local private recoverBanner: string = '';
   @Local private keyboardTrigger: number = 0;
   @Local private keyboardVisible: boolean = false;
+  @Local private widthMode: TerminalWidthMode = 'original';
+  @Local private fontHudText: string = '';
+  @Local private terminalAtBottom: boolean = true;
+  @Local private terminalHasUnread: boolean = false;
   private terminalModes: TerminalModesState | undefined = undefined;
+  private lastCols: number = 80;
+  private pinchBaseFontPx: number = 13;
+  private pinchLastEmittedPx: number = 13;
+  private fontHudTimer: number = -1;
+
+  aboutToDisappear(): void {
+    clearTimeout(this.fontHudTimer);
+  }
+
+  private showFontHud(text: string): void {
+    this.fontHudText = text;
+    clearTimeout(this.fontHudTimer);
+    this.fontHudTimer = setTimeout(() => {
+      this.fontHudText = '';
+    }, 1400);
+  }
+
+  private applyFitWidthFont(announce: boolean): void {
+    const fitted = computeFitFontSize(this.lastCols, this.paneWidth);
+    if (fitted.sizePx !== this.fontSize) {
+      this.onFontSizeChange(fitted.sizePx);
+    }
+    if (announce) {
+      this.showFontHud(fitted.clampedToFloor ? `Fit · ${fitted.sizePx}px (min)` : `Fit · ${fitted.sizePx}px`);
+    }
+  }
+
+  private toggleWidthMode(): void {
+    systemKits.haptics.impact('selection');
+    if (this.widthMode === 'fit') {
+      this.widthMode = 'original';
+      this.showFontHud(`Original · ${this.fontSize}px`);
+    } else {
+      this.widthMode = 'fit';
+      this.applyFitWidthFont(true);
+    }
+  }
 
 
   private surfaceKey(): string {
@@ -185,7 +234,15 @@ export struct TerminalPane {
                   this.terminalModes = modes;
                 },
                 onFontSizeChange: this.onFontSizeChange,
-                onSubscriber: this.onSubscriber,
+                onSubscriber: (id: string, cols: number, rows: number) => {
+                  if (cols > 0) {
+                    this.lastCols = cols;
+                    if (this.widthMode === 'fit') {
+                      this.applyFitWidthFont(false);
+                    }
+                  }
+                  this.onSubscriber(id, cols, rows);
+                },
                 onError: this.onError,
                 onKeyboard: () => this.requestKeyboard(),
                 onSelectionModeChange: (active: boolean) => {
@@ -203,11 +260,113 @@ export struct TerminalPane {
                   const params: I18nParams = {};
                   params['attempt'] = attempt;
                   this.recoverBanner = t('terminal.pane.recoveringRenderer', params);
+                },
+                onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
+                  this.terminalAtBottom = atBottom;
+                  this.terminalHasUnread = hasUnread;
                 }
               })
                 .width('100%')
                 .height('100%')
             }, (key: string) => key)
+          }
+
+          // Top-right compact viewport controls: Fit/Original mode toggle + Immersive toggle
+          Row({ space: 6 }) {
+            if (this.fontHudText.length > 0) {
+              Text(this.fontHudText)
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+                .borderRadius(999)
+                .backgroundColor($r('app.color.orca_composer_surface'))
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+                .transition(CONTROL_SWAP_TRANSITION)
+            }
+
+            Button(this.widthMode === 'fit' ? 'Fit' : `${this.fontSize}px`, { type: ButtonType.Capsule })
+              .height(26)
+              .padding({ left: 9, right: 9 })
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontWeight(FontWeight.Medium)
+              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .fontColor(this.widthMode === 'fit' ? $r('app.color.orca_blue') : $r('app.color.orca_muted'))
+              .backgroundColor($r('app.color.orca_composer_surface'))
+              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+              .border({
+                width: 0.5,
+                color: this.widthMode === 'fit' ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+              })
+              .responseRegion({ x: -4, y: -8, width: '116%', height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .onClick(() => {
+                this.toggleWidthMode();
+              })
+
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph(
+                this.immersive
+                  ? $r('sys.symbol.arrow_down_right_and_arrow_up_left')
+                  : $r('sys.symbol.arrow_up_left_and_arrow_down_right')
+              )
+                .fontSize(12)
+                .fontColor([this.immersive ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+            }
+            .width(26)
+            .height(26)
+            .padding(0)
+            .backgroundColor($r('app.color.orca_composer_surface'))
+            .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+            .border({
+              width: 0.5,
+              color: this.immersive ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+            })
+            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onToggleImmersive();
+            })
+          }
+          .position({ right: OrcaSpacing.SM, top: OrcaSpacing.SM })
+          .alignItems(VerticalAlign.Center)
+
+          if (!this.terminalAtBottom) {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 5 }) {
+                if (this.terminalHasUnread) {
+                  Row()
+                    .width(6)
+                    .height(6)
+                    .borderRadius(3)
+                    .backgroundColor($r('app.color.orca_blue'))
+                }
+                SymbolGlyph($r('sys.symbol.chevron_down'))
+                  .fontSize(OrcaIconSize.SM)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(34)
+            .padding({ left: 12, right: 12 })
+            .margin({ right: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+            .backgroundColor($r('app.color.orca_composer_surface'))
+            .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+            .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+            .shadow(OrcaShadow.FLOATING)
+            .responseRegion({ x: -4, y: -5, width: '118%', height: OrcaTouch.MIN_TARGET })
+            .stateEffect(false)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .transition(BANNER_TRANSITION)
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.primaryController.scrollToBottom();
+            })
           }
 
           if (this.streamState === 'opening') {
@@ -231,6 +390,24 @@ export struct TerminalPane {
         .layoutWeight(1)
         .width('100%')
         .height('100%')
+        .parallelGesture(
+          PinchGesture({ fingers: 2 })
+            .onActionStart(() => {
+              const fitted = computeFitFontSize(this.lastCols, this.paneWidth).sizePx;
+              const start = beginTerminalPinch(this.widthMode, this.fontSize, fitted);
+              this.widthMode = start.nextMode;
+              this.pinchBaseFontPx = start.startFontPx;
+              this.pinchLastEmittedPx = start.startFontPx;
+            })
+            .onActionUpdate((event: GestureEvent) => {
+              const nextPx = computePinchedFontPx(this.pinchBaseFontPx, event.scale);
+              if (nextPx !== this.pinchLastEmittedPx) {
+                this.pinchLastEmittedPx = nextPx;
+                this.onFontSizeChange(nextPx);
+                this.showFontHud(`${nextPx}px`);
+              }
+            })
+        )
 
         if (this.splitSession && this.splitSession.terminal) {
           Column() {
@@ -321,7 +498,11 @@ export struct TerminalPane {
         const w = Number(newArea.width);
         const h = Number(newArea.height);
         if (w > 0) {
+          const widthChanged = Math.abs(this.paneWidth - w) >= 2;
           this.paneWidth = w;
+          if (widthChanged && this.widthMode === 'fit') {
+            this.applyFitWidthFont(false);
+          }
         }
         if (h > 0) {
           this.paneHeight = h;

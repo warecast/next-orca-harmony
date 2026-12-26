@@ -33,6 +33,7 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { ComposerBarBudget, computeComposerBarBudget } from './composer-bar-budget';
 import { AttachmentStrip } from './AttachmentStrip';
 import {
   AddToMessageSheet,
@@ -144,6 +145,7 @@ export struct RichComposer {
   @Local private dragOver: boolean = false;
   @Local private sendBounceTrigger: number = 0;
   @Local private keyboardHeightVp: number = 0;
+  @Local private toolbarWidthVp: number = 0;
   private readonly textController: TextAreaController = new TextAreaController();
   private trackedWindow: window.Window | null = null;
   private readonly handleWindowKeyboardHeightChange = (heightPx: number): void => {
@@ -312,6 +314,27 @@ export struct RichComposer {
     const needsSpace = current.length > 0 && !current.endsWith(' ') && !current.endsWith('\n');
     this.onChange(`${current}${needsSpace ? ' ' : ''}${token} `);
     this.setMentionTray(false);
+  }
+
+  private toolbarBudget(): ComposerBarBudget {
+    const hasPerm = Boolean(
+      this.sessionOptions &&
+        (this.sessionOptions.permissionModes.length > 0 || this.sessionOptions.currentPermissionMode.length > 0)
+    );
+    const hasModel = this.hasOptionsPill();
+    const labelLen = hasModel ? this.optionsPillLabel().length : 0;
+    return computeComposerBarBudget({
+      barWidthVp: this.toolbarWidthVp,
+      paneCompact: this.paneCompact,
+      hasCamera: this.canUseServiceCollaboration(),
+      hasPermission: hasPerm,
+      hasModelPill: hasModel,
+      modelLabelChars: labelLen,
+      hasContextRing: Boolean(this.sessionOptions?.contextUsage),
+      hasPlanPill: this.planFirst,
+      hasRawSend: this.showRawSend,
+      hasDictation: this.supportsDictation
+    });
   }
 
   private currentModelLabel(): string {
@@ -861,7 +884,7 @@ export struct RichComposer {
           .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
         }
 
-        Row({ space: this.paneCompact ? OrcaSpacing.XS : OrcaSpacing.XSM }) {
+        Row({ space: this.toolbarBudget().gapVp }) {
           Button({ type: ButtonType.Circle }) {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.plus'))
@@ -895,7 +918,7 @@ export struct RichComposer {
             this.optionSheetOpen = true;
           })
 
-          if (this.canUseServiceCollaboration()) {
+          if (this.toolbarBudget().showCameraInline) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
                 SymbolGlyph($r('sys.symbol.camera'))
@@ -964,49 +987,82 @@ export struct RichComposer {
           }
 
           if (this.hasOptionsPill()) {
-            Button({ type: ButtonType.Capsule }) {
-              Flex({
-                direction: FlexDirection.Row,
-                alignItems: ItemAlign.Center,
-                space: { main: LengthMetrics.vp(OrcaSpacing.XS) }
-              }) {
-                SymbolGlyph(OrcaIcons.MODEL)
-                  .fontSize(OrcaIconSize.SM)
-                  .fontColor([$r('app.color.orca_muted')])
-                  .flexShrink(0)
-                Text(this.optionsPillLabel())
-                  .fontSize($r('app.float.orca_meta_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_foreground'))
-                  .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .constraintSize({ minWidth: 0, maxWidth: this.paneCompact ? 96 : 150 })
-                  .flexShrink(1)
+            if (this.toolbarBudget().modelPillMode === 'icon') {
+              Button({ type: ButtonType.Circle }) {
+                Stack({ alignContent: Alignment.Center }) {
+                  SymbolGlyph(OrcaIcons.MODEL)
+                    .fontSize(OrcaIconSize.MD)
+                    .fontColor([$r('app.color.orca_foreground')])
+                }
+                .width('100%')
+                .height('100%')
               }
-              .width('auto')
-              .clip(true)
+              .width(34)
+              .height(34)
+              .padding(0)
+              .flexShrink(0)
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+              .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .stateStyles({
+                normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+              })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .hoverEffect(HoverEffect.Scale)
+              .accessibilityText(this.optionsPillLabel())
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onRefreshOptions();
+                this.optionSheetKind = 'model';
+                this.optionSheetOpen = true;
+              })
+            } else {
+              Button({ type: ButtonType.Capsule }) {
+                Flex({
+                  direction: FlexDirection.Row,
+                  alignItems: ItemAlign.Center,
+                  space: { main: LengthMetrics.vp(OrcaSpacing.XS) }
+                }) {
+                  SymbolGlyph(OrcaIcons.MODEL)
+                    .fontSize(OrcaIconSize.SM)
+                    .fontColor([$r('app.color.orca_muted')])
+                    .flexShrink(0)
+                  Text(this.optionsPillLabel())
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .maxLines(1)
+                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .constraintSize({ minWidth: 0, maxWidth: this.toolbarBudget().modelMaxWidthVp })
+                    .flexShrink(1)
+                }
+                .width('auto')
+                .clip(true)
+              }
+              .height(34)
+              .padding({ left: 10, right: 10 })
+              .constraintSize({ minWidth: 0 })
+              .flexShrink(1)
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+              .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .stateStyles({
+                normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+              })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+              .hoverEffect(HoverEffect.Highlight)
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onRefreshOptions();
+                this.optionSheetKind = 'model';
+                this.optionSheetOpen = true;
+              })
             }
-            .height(34)
-            .padding({ left: 10, right: 10 })
-            .constraintSize({ minWidth: 0 })
-            .flexShrink(1)
-            .backgroundColor($r('app.color.orca_composer_control'))
-            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
-            .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
-            .stateEffect(false)
-            .stateStyles({
-              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
-              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-            })
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-            .hoverEffect(HoverEffect.Highlight)
-            .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.onRefreshOptions();
-              this.optionSheetKind = 'model';
-              this.optionSheetOpen = true;
-            })
           }
 
           if (this.sessionOptions?.contextUsage) {
@@ -1053,7 +1109,7 @@ export struct RichComposer {
             })
           }
 
-          if (this.planFirst && !this.paneCompact) {
+          if (this.toolbarBudget().planPillMode === 'full') {
             Button({ type: ButtonType.Capsule }) {
               Row({ space: OrcaSpacing.XS }) {
                 SymbolGlyph(OrcaIcons.PLAN)
@@ -1083,11 +1139,35 @@ export struct RichComposer {
               systemKits.haptics.impact('selection');
               this.onTogglePlanFirst(false);
             })
+          } else if (this.toolbarBudget().planPillMode === 'icon') {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph(OrcaIcons.PLAN)
+                  .fontSize(OrcaIconSize.MD)
+                  .fontColor([$r('app.color.orca_skill_token')])
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_skill_token_bg'))
+            .border({ width: 0.5, color: $r('app.color.orca_blue') })
+            .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .accessibilityText(t('session.composer.plan'))
+            .onClick(() => {
+              systemKits.haptics.impact('selection');
+              this.onTogglePlanFirst(false);
+            })
           }
 
           Blank()
 
-          if (this.showRawSend && !this.paneCompact) {
+          if (this.toolbarBudget().showRawSend) {
             Button(t('session.composer.rawSend'), { type: ButtonType.Capsule })
               .height(36)
               .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
@@ -1278,6 +1358,13 @@ export struct RichComposer {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
+        .onAreaChange((_oldArea: Area, newArea: Area) => {
+          if (typeof newArea.width === 'number' && Number.isFinite(newArea.width) && newArea.width > 0) {
+            if (Math.abs(this.toolbarWidthVp - newArea.width) >= 1) {
+              this.toolbarWidthVp = newArea.width;
+            }
+          }
+        })
       }
       .width('100%')
       .padding({

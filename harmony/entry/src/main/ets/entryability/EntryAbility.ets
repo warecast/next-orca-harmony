@@ -765,8 +765,12 @@ export default class EntryAbility extends UIAbility {
     const paneKey = this.readStringParam(parameters, 'paneKey');
     const botId = this.readStringParam(parameters, 'botId');
     const agentState = this.readStringParam(parameters, 'agentState');
+    const focusApproval = this.readStringParam(parameters, 'focusApproval');
     const paneIntent = this.readStringParam(parameters, 'paneIntent') || nextNotificationTapIntent();
     const replyText = this.extractNotificationReplyText(parameters);
+    if (focusApproval === '1' && hostId) {
+      setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL, `${hostId}:${paneKey || worktreeId}`);
+    }
     if (hostId) {
       systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
     }
@@ -786,6 +790,15 @@ export default class EntryAbility extends UIAbility {
     const trimmed = uri.trim();
     if (!trimmed) {
       return false;
+    }
+
+    // Support orca://quick/new | orca://quick/voice | orca://quick/terminal
+    const quickMatch = trimmed.match(/^orca:\/\/quick\/(new|voice|terminal)/i);
+    if (quickMatch && quickMatch[1]) {
+      const action = quickMatch[1].toLowerCase();
+      this.publishTabNavigation(action === 'terminal' ? 'agents' : 'feed');
+      setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_QUICK_ACTION, action);
+      return true;
     }
 
     // Support orca://tab/feed | orca://tab/bots | orca://tab/agents

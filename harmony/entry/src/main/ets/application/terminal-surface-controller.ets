@@ -64,6 +64,7 @@ export interface TerminalSurfaceBridgeEvent {
   applicationCursorKeysMode?: boolean;
   modifyOtherKeys?: number;
   fontScale?: number;
+  atBottom?: boolean;
 }
 
 export interface TerminalSurfacePropsSnapshot {
@@ -98,6 +99,7 @@ export interface TerminalSurfaceHostCallbacks {
   onOpenLink: (url: string) => void;
   onStreamStateChange: (state: TerminalStreamState) => void;
   onRenderRecover: (attempt: number) => void;
+  onScrollStateChange?: (atBottom: boolean, hasUnread: boolean) => void;
 }
 
 function normalizeTerminalFontId(fontFamily: string): string {
@@ -278,6 +280,8 @@ export class TerminalSurfaceOrchestrator {
   private measuredScale: number = 1;
   private streamStarted: boolean = false;
   private pendingScrollToBottomAfterShrink: boolean = false;
+  private viewportAtBottom: boolean = true;
+  private unreadWhileScrolledUp: boolean = false;
   private fitTimer: number = -1;
   private recoverTimer: number = -1;
   private streamRecoverTimer: number = -1;
@@ -415,6 +419,11 @@ export class TerminalSurfaceOrchestrator {
   scrollToBottom(): void {
     const cmd: Record<string, Object> = { 'type': 'scroll-to-bottom' };
     this.sendFrame(cmd);
+    if (!this.viewportAtBottom || this.unreadWhileScrolledUp) {
+      this.viewportAtBottom = true;
+      this.unreadWhileScrolledUp = false;
+      this.callbacks.onScrollStateChange?.(true, false);
+    }
   }
 
   selectAll(): void {
@@ -637,7 +646,7 @@ export class TerminalSurfaceOrchestrator {
           this.dispatchFrame(styleCmd);
         }
         this.enqueueJs(
-          `(()=>{const post=()=>window.ReactNativeWebView.postMessage(JSON.stringify({type:'surface-size',width:innerWidth,height:innerHeight}));window.addEventListener('resize',post);post()})();void 0`
+          `(()=>{const post=()=>window.ReactNativeWebView.postMessage(JSON.stringify({type:'surface-size',width:innerWidth,height:innerHeight}));window.addEventListener('resize',post);post();let lastAtBottom=true;const emitScroll=()=>{const vp=document.querySelector('.xterm-viewport');if(!vp)return;const gap=vp.scrollHeight-vp.scrollTop-vp.clientHeight;const atBottom=gap<=18;if(atBottom!==lastAtBottom){lastAtBottom=atBottom;window.ReactNativeWebView.postMessage(JSON.stringify({type:'scroll-state',atBottom}));}};const bindScroll=()=>{const vp=document.querySelector('.xterm-viewport');if(vp&&!vp.__orcaScrollHooked){vp.__orcaScrollHooked=true;vp.addEventListener('scroll',emitScroll,{passive:true});emitScroll();}};bindScroll();setTimeout(bindScroll,400);})();void 0`
         );
         this.pendingQueue.flush((queued: Record<string, Object>) => {
           this.dispatchFrame(queued);
@@ -670,8 +679,20 @@ export class TerminalSurfaceOrchestrator {
           this.scheduleFit(false, false);
         }
       }
+    } else if (type === 'scroll-state') {
+      const atBottom = event.atBottom !== false;
+      const nextUnread = atBottom ? false : this.unreadWhileScrolledUp;
+      if (atBottom !== this.viewportAtBottom || nextUnread !== this.unreadWhileScrolledUp) {
+        this.viewportAtBottom = atBottom;
+        this.unreadWhileScrolledUp = nextUnread;
+        this.callbacks.onScrollStateChange?.(atBottom, nextUnread);
+      }
     } else if (type === 'write-parsed' && typeof event.ackId === 'number') {
       this.writeCoalescer.ackParsed(event.ackId);
+      if (!this.viewportAtBottom && !this.unreadWhileScrolledUp) {
+        this.unreadWhileScrolledUp = true;
+        this.callbacks.onScrollStateChange?.(false, true);
+      }
     } else if (type === 'selection' && typeof event.text === 'string') {
       this.callbacks.copyToClipboard(event.text, true, () => {
         const cmd: Record<string, Object> = { 'type': 'cancel-select' };

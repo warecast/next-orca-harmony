@@ -274,35 +274,41 @@ export struct DiagnosticsSettings {
     }
     const result = await this.store.kits.liveView.upsertAgentStatus({
       liveViewId: 402601,
-      hostId: 'test',
-      hostName: 'Test',
-      worktreeId: 'test',
-      paneKey: 'test',
-      agentName: 'Orca',
+      hostId: 'demo-host-1',
+      hostName: 'Demo Workstation',
+      worktreeId: 'demo-ws-podpilot',
+      paneKey: 'demo-pane-1',
+      agentName: 'Claude',
       agentType: 'claude',
-      title: t('settings.harmony.diagnostics.testLiveViewTitle'),
+      title: 'Fix OAuth Token Refresh',
       statusText: t('platform.state.liveViewInProgress'),
-      phase: 'running',
-      startedAtMs: Date.now(),
+      phase: 'approval',
+      startedAtMs: Date.now() - 18000,
       sound: false,
-      totalSessionCount: 3,
+      totalSessionCount: 4,
       sessions: [
         {
-          title: t('settings.harmony.diagnostics.testLiveViewTitle'),
+          title: 'Fix OAuth Token Refresh',
           agentName: 'Claude',
-          hostName: 'Test',
+          hostName: 'Demo Workstation',
           phase: 'approval'
         },
         {
-          title: 'WeChat Article Swarm Analysis',
+          title: 'Refactor Terminal Viewport',
           agentName: 'Codex',
-          hostName: 'Test',
+          hostName: 'Demo Workstation',
           phase: 'running'
         },
         {
-          title: 'Build & Deploy Verification',
+          title: 'Build & Verify Release Pipeline',
           agentName: 'Orca',
-          hostName: 'Test',
+          hostName: 'Build Server #2',
+          phase: 'completed'
+        },
+        {
+          title: 'Sync Widget Snapshot Cache',
+          agentName: 'Claude',
+          hostName: 'Demo Workstation',
           phase: 'completed'
         }
       ]

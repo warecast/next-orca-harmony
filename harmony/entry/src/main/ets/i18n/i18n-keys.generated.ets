@@ -1226,6 +1226,11 @@ export type HarmonyI18nKey =
   | "platform.liveView.stateDone"
   | "platform.liveView.stateNeedsInput"
   | "platform.liveView.stateWorking"
+  | "platform.liveView.summaryApproval"
+  | "platform.liveView.summaryDone"
+  | "platform.liveView.summaryError"
+  | "platform.liveView.summaryRunning"
+  | "platform.liveView.summaryUnfinished"
   | "platform.liveView.systemDisabled"
   | "platform.liveView.taskCompleted"
   | "platform.liveView.toastApproval"
@@ -3718,7 +3723,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.filePicker.sizeExceeded": "File exceeds {{limitMb}} MB limit",
   "platform.liveView.capsuleApproval": "Approve",
   "platform.liveView.capsuleDone": "Done",
-  "platform.liveView.capsuleNeedsInput": "Action",
+  "platform.liveView.capsuleNeedsInput": "Error",
   "platform.liveView.capsuleWorking": "Running",
   "platform.liveView.closeFailed": "Failed to close Live View",
   "platform.liveView.closed": "Live View closed",
@@ -3735,6 +3740,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.liveView.stateDone": "Completed",
   "platform.liveView.stateNeedsInput": "Needs you",
   "platform.liveView.stateWorking": "Working",
+  "platform.liveView.summaryApproval": "Approval",
+  "platform.liveView.summaryDone": "Done",
+  "platform.liveView.summaryError": "Error",
+  "platform.liveView.summaryRunning": "Running",
+  "platform.liveView.summaryUnfinished": "Active",
   "platform.liveView.systemDisabled": "Live View is turned off in HarmonyOS system settings",
   "platform.liveView.taskCompleted": "Task completed",
   "platform.liveView.toastApproval": "Live View switched to approval prompt",
