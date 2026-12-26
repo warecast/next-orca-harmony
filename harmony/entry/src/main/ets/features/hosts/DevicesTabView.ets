@@ -79,6 +79,11 @@ export struct DevicesTabView {
     return this.reconnectingIds.includes(hostId);
   }
 
+  private openHostOverview(host: PairedHost): void {
+    this.store.kits?.haptics.impact('selection');
+    this.store.openRoute({ kind: 'host', hostId: host.id });
+  }
+
   private openNetworkSettings(host: PairedHost): void {
     this.store.kits?.haptics.impact('selection');
     this.networkSheetHostId = host.id;
@@ -187,7 +192,8 @@ export struct DevicesTabView {
       () => copyHostEndpoint(this.store, host, this.getUIContext()),
       () => this.disconnectDevice(host),
       () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
-      () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {})
+      () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
+      () => this.openHostOverview(host)
     );
   }
 
@@ -307,6 +313,7 @@ export struct DevicesTabView {
                         showCopyAction: true,
                         useLongPressActionSheet: false,
                         breakpoint: this.effectiveBreakpoint(),
+                        onOpenHost: () => this.openHostOverview(host),
                         onOpenNetwork: () => this.openNetworkSettings(host),
                         onReconnect: () => void this.reconnectDevice(host),
                         onDisconnect: () => this.disconnectDevice(host),
@@ -348,6 +355,7 @@ export struct DevicesTabView {
                                 reconnecting: this.isHostReconnecting(host.id),
                                 showCopyAction: true,
                                 breakpoint: this.effectiveBreakpoint(),
+                                onOpenHost: () => this.openHostOverview(host),
                                 onOpenNetwork: () => this.openNetworkSettings(host),
                                 onReconnect: () => void this.reconnectDevice(host),
                                 onDisconnect: () => this.disconnectDevice(host),
@@ -358,6 +366,7 @@ export struct DevicesTabView {
 
                               HostDeviceCardActions({
                                 reconnecting: this.isHostReconnecting(host.id),
+                                onOpenHost: () => this.openHostOverview(host),
                                 onOpenNetwork: () => this.openNetworkSettings(host),
                                 onReconnect: () => void this.reconnectDevice(host)
                               })

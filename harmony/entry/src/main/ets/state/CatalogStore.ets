@@ -183,6 +183,8 @@ export class CatalogStore {
   @Trace hostDisabledAgentsMap: Map<string, string[]> = new Map();
   @Trace hostDefaultAgentMap: Map<string, string> = new Map();
   @Trace hostChatCapableAgentsMap: Map<string, string[] | null> = new Map();
+  @Trace hostBotAgentsMap: Map<string, string[] | null> = new Map();
+  @Trace hostBotDefaultAgentMap: Map<string, string> = new Map();
   @Trace currentHost: PairedHost | null = null;
   @Trace connectionState: ConnectionState = 'disconnected';
   @Trace connectionLabel: string = '';
@@ -1892,6 +1894,14 @@ export class CatalogStore {
         this.hostDefaultAgentMap.delete(hostId);
       }
       this.hostChatCapableAgentsMap.set(hostId, meta.chatCapableAgents);
+      if (meta.botAgents !== null) {
+        this.hostBotAgentsMap.set(hostId, meta.botAgents);
+      }
+      if (meta.botDefaultAgent) {
+        this.hostBotDefaultAgentMap.set(hostId, meta.botDefaultAgent);
+      } else {
+        this.hostBotDefaultAgentMap.delete(hostId);
+      }
       if (this.currentHost?.id === hostId) {
         this.computerUi = meta.ui;
         this.computerSettings = meta.settings;
@@ -1944,6 +1954,65 @@ export class CatalogStore {
       return enabled[0].id;
     }
     return chatAgents[0]?.id ?? 'claude';
+  }
+
+  enabledChatAgentsForHost(hostId: string): ChatAgent[] {
+    const targetHostId = hostId || this.currentHost?.id || '';
+    const enabled = this.enabledAgentsForHost(targetHostId);
+    const chatOnly = enabled.filter((agent: ChatAgent) => this.canAgentUseChat(targetHostId, agent.id));
+    return chatOnly.length > 0 ? chatOnly : enabled;
+  }
+
+  enabledBotAgentsForHost(hostId: string): ChatAgent[] {
+    const targetHostId = hostId || this.currentHost?.id || '';
+    const disabledList = targetHostId ? (this.hostDisabledAgentsMap.get(targetHostId) ?? []) : [];
+    const disabledSet = new Set<string>(disabledList.map((id: string) => id.trim().toLowerCase()));
+    const rawBotAgents = targetHostId ? (this.hostBotAgentsMap.get(targetHostId) ?? null) : null;
+    if (rawBotAgents !== null && rawBotAgents.length > 0) {
+      const mapped: ChatAgent[] = [];
+      const seen = new Set<string>();
+      for (let i = 0; i < rawBotAgents.length; i++) {
+        const lower = rawBotAgents[i].trim().toLowerCase();
+        if (!lower || seen.has(lower) || disabledSet.has(lower)) {
+          continue;
+        }
+        const matched = chatAgents.find((agent: ChatAgent) => agent.id.toLowerCase() === lower);
+        if (matched) {
+          seen.add(lower);
+          mapped.push(matched);
+        }
+      }
+      if (mapped.length > 0) {
+        const botDefault = (this.hostBotDefaultAgentMap.get(targetHostId) ?? '').trim().toLowerCase();
+        if (botDefault) {
+          const defIdx = mapped.findIndex((agent: ChatAgent) => agent.id.toLowerCase() === botDefault);
+          if (defIdx > 0) {
+            const ordered = mapped.slice();
+            const picked = ordered.splice(defIdx, 1)[0];
+            ordered.unshift(picked);
+            return ordered;
+          }
+        }
+        return mapped;
+      }
+    }
+    return this.enabledAgentsForHost(targetHostId);
+  }
+
+  defaultBotAgentForHost(hostId: string): string {
+    const targetHostId = hostId || this.currentHost?.id || '';
+    const enabled = this.enabledBotAgentsForHost(targetHostId);
+    const botDefault = targetHostId ? (this.hostBotDefaultAgentMap.get(targetHostId) ?? '').trim().toLowerCase() : '';
+    if (botDefault) {
+      const matched = enabled.find((agent: ChatAgent) => agent.id.toLowerCase() === botDefault);
+      if (matched) {
+        return matched.id;
+      }
+    }
+    if (enabled.length > 0) {
+      return enabled[0].id;
+    }
+    return this.defaultAgentForHost(targetHostId);
   }
 
   canAgentUseChat(hostId: string, agentId: string): boolean {
@@ -2666,6 +2735,8 @@ export class CatalogStore {
     this.hostDisabledAgentsMap.delete(host.id);
     this.hostDefaultAgentMap.delete(host.id);
     this.hostChatCapableAgentsMap.delete(host.id);
+    this.hostBotAgentsMap.delete(host.id);
+    this.hostBotDefaultAgentMap.delete(host.id);
     this.refreshCurrentCatalog();
     this.hooks?.onBotHostRemoved(host.id);
     this.hooks?.onFeedBotsChanged();

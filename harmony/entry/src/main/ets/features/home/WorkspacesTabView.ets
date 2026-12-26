@@ -34,7 +34,7 @@ import {
   OrcaStatusPill,
   OrcaTextField
 } from '../../ui/OrcaPrimitives';
-import { normalizeOrcaLiveState, OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
+import { normalizeOrcaLiveState, OrcaActivityGlyph, OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -146,7 +146,12 @@ struct WorkspacesDeviceSectionHeader {
           title: `${this.resolvedHostName} · ${this.cardCount}`,
           countText: this.isConnected
             ? t('home.harmony.online')
-            : t('home.harmony.offline')
+            : t('home.harmony.offline'),
+          actionLabel: t('hosts.tab.openHost'),
+          onAction: () => {
+            this.store.kits?.haptics.impact('selection');
+            this.store.openRoute({ kind: 'host', hostId: this.hostId });
+          }
         })
       }
       .width('100%')
@@ -560,6 +565,33 @@ struct WorkspaceCardItemView {
                   })
                 })
                 .key((agent: CardAgent, idx: number) => `${this.card.id}:agent:${agent.pane || idx}`)
+
+              if (this.card.agents.length > 2) {
+                Row({ space: OrcaSpacing.XS }) {
+                  ForEach(this.card.agents.slice(0, 6), (agent: CardAgent) => {
+                    Row({ space: 3 }) {
+                      OrcaActivityGlyph({ state: normalizeOrcaLiveState(agent.state), glyphSize: 10 })
+                      if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
+                        Image(resolveAgentIcon(agent.agent) as Resource)
+                          .width(12)
+                          .height(12)
+                          .borderRadius(3)
+                      }
+                    }
+                    .alignItems(VerticalAlign.Center)
+                  }, (agent: CardAgent, idx: number) => `${this.card.id}:strip:${agent.pane || idx}`)
+                  if (this.card.agents.length > 6) {
+                    Text(`+${this.card.agents.length - 6}`)
+                      .fontSize($r('app.float.orca_badge_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  }
+                }
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+                .borderRadius(OrcaRadius.PILL)
+                .backgroundColor($r('app.color.orca_panel'))
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .margin({ top: 2 })
+              }
             }
             .width('100%')
             .padding({ top: OrcaSpacing.XXS })

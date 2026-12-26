@@ -1,5 +1,4 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
-import { motion } from '@kit.MultimodalAwarenessKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
@@ -105,22 +104,8 @@ export struct HomeScreen {
   @Local private createTargetHostId: string = '';
   @Local private fabBounce: number = 0;
   @Local private searchTrigger: number = 0;
-  @Local private leftHandHeld: boolean = false;
   @Local private localWidthVp: number = 0;
   @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 400, 440, 8, true);
-
-  private readonly holdingHandCallback = (status: number): void => {
-    const nextLeft = canIUse('SystemCapability.MultimodalAwareness.Motion')
-      ? status === motion.HoldingHandStatus.LEFT_HAND_HELD
-      : false;
-    try {
-      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_BOUNCY }, () => {
-        this.leftHandHeld = nextLeft;
-      });
-    } catch {
-      this.leftHandHeld = nextLeft;
-    }
-  };
 
   private cachedTabsSmallWidth: number = 336;
   private cachedTabsMediumWidth: number = 400;
@@ -190,27 +175,6 @@ export struct HomeScreen {
   aboutToAppear(): void {
     this.activeTab = this.store.activeTab;
     this.updateTabsModifier();
-    if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
-      try {
-        motion.on('holdingHandChanged', this.holdingHandCallback);
-      } catch {
-        // Unsupported device or missing capability; fall back to default right-hand layout
-      }
-    }
-  }
-
-  aboutToDisappear(): void {
-    if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
-      try {
-        motion.off('holdingHandChanged', this.holdingHandCallback);
-      } catch {
-        // Ignore if listener was not registered
-      }
-    }
-  }
-
-  private isLeftHanded(): boolean {
-    return this.leftHandHeld;
   }
 
   private isInSplitPane(): boolean {
@@ -250,7 +214,7 @@ export struct HomeScreen {
 
   private fabMargin(): Margin {
     const bottomClearance = 68 + Math.max(8, this.metrics.navIndicatorHeightVp);
-    return this.isLeftHanded() ? { left: 20, bottom: bottomClearance } : { right: 20, bottom: bottomClearance };
+    return { right: 20, bottom: bottomClearance };
   }
 
   private shouldShowPrimaryFab(): boolean {
@@ -511,7 +475,7 @@ export struct HomeScreen {
 
   build() {
     Column() {
-      Stack({ alignContent: this.isLeftHanded() ? Alignment.BottomStart : Alignment.BottomEnd }) {
+      Stack({ alignContent: Alignment.BottomEnd }) {
         HdsTabs({ controller: this.tabsController, index: this.activeTab, barPosition: BarPosition.End }) {
           TabContent() {
             Column() {
@@ -652,7 +616,6 @@ export struct HomeScreen {
           .width(56)
           .height(56)
           .margin(this.fabMargin())
-          .animation({ curve: OrcaMotion.SPRING_BOUNCY })
           .transition(
             TransitionEffect.OPACITY.animation({ duration: 140, curve: Curve.EaseOut })
               .combine(TransitionEffect.scale({ x: 0.88, y: 0.88 }).animation({ duration: 140, curve: Curve.EaseOut }))

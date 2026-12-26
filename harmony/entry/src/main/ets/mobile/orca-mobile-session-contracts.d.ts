@@ -47,6 +47,13 @@ export type PushNotificationIdentity = {
   notificationSeq: number
 }
 
+export type MobileStructuredRejectedSubmission = {
+  clientMessageId: string
+  itemId: string
+  reason: string
+  resolvedAt: number
+}
+
 export type MobileStructuredChatSnapshot = {
   items: Record<string, object>[]
   fence: number
@@ -54,6 +61,7 @@ export type MobileStructuredChatSnapshot = {
   runningTurnId: string | null
   approvals: ApprovalCard[]
   questions: QuestionCard[]
+  rejectedSubmissions?: MobileStructuredRejectedSubmission[]
   status: string
   error?: string
 }

@@ -2885,8 +2885,20 @@ export class AppStore {
     return this.catalogStore.enabledAgentsForHost(hostId);
   }
 
+  enabledChatAgentsForHost(hostId: string): ChatAgent[] {
+    return this.catalogStore.enabledChatAgentsForHost(hostId);
+  }
+
+  enabledBotAgentsForHost(hostId: string): ChatAgent[] {
+    return this.catalogStore.enabledBotAgentsForHost(hostId);
+  }
+
   defaultAgentForHost(hostId: string): string {
     return this.catalogStore.defaultAgentForHost(hostId);
+  }
+
+  defaultBotAgentForHost(hostId: string): string {
+    return this.catalogStore.defaultBotAgentForHost(hostId);
   }
 
   canAgentUseChat(hostId: string, agentId: string): boolean {
@@ -3070,6 +3082,7 @@ export class AppStore {
   stopChat(): void {
     const hadSession = this.sessionStore.currentSession !== null;
     this.sessionStore.stopChat();
+    this.service?.notifications.setViewingTarget('', '', '');
     if (hadSession) {
       void this.catalogStore.refreshConnectedHostsForAgents(true);
     }

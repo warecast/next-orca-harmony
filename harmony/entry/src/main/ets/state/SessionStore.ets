@@ -50,6 +50,7 @@ import {
   AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY,
   AGENT_SESSION_QUEUE_BATCH_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
   AGENT_SESSION_SET_TARGET_SELECTION_METHOD,
   AGENT_SESSION_STAGED_TARGET_SELECTION_V1_CAPABILITY,
   AGENT_SESSION_SWITCH_PROVIDER_V2_CAPABILITY,
@@ -68,8 +69,10 @@ import {
   HarmonyVisualReadyResult,
   HarmonyVisualRpcResponse,
   HarmonyVisualRpcSource,
+  MessageSendDetail,
   messageOutcome,
   messageRequest,
+  messageSendDetail,
   ParsedUsageLimitContinue,
   parseUsageLimitContinueStatus,
   peekCachedVisual,
@@ -90,6 +93,7 @@ import {
   MobileChatSubscriptionController,
   MobileNativeChatSnapshot,
   MobileStructuredChatSnapshot,
+  MobileStructuredRejectedSubmission,
   QuestionAnswer,
   QuestionCard,
   questionRequest,
@@ -1793,6 +1797,79 @@ export class SessionStore {
     this.bridge.notifyImmediate('chat');
   }
 
+  private mergeRejectedSubmissionRows(
+    sessionId: string,
+    rows: ChatRow[],
+    rejected: MobileStructuredRejectedSubmission[] | undefined
+  ): ChatRow[] {
+    if (!rejected || rejected.length === 0) {
+      return rows;
+    }
+    const existingIds = new Set<string>();
+    for (let i = 0; i < rows.length; i++) {
+      existingIds.add(rows[i].id);
+    }
+    const pending = this.pendingUserMessages.get(sessionId);
+    if (pending && pending.length > 0) {
+      const rejectedIds = new Set<string>();
+      for (let i = 0; i < rejected.length; i++) {
+        rejectedIds.add('pending:' + rejected[i].clientMessageId);
+      }
+      const kept = pending.filter((row: ChatRow) => !rejectedIds.has(row.id));
+      if (kept.length === 0) {
+        this.pendingUserMessages.delete(sessionId);
+      } else {
+        this.pendingUserMessages.set(sessionId, kept);
+      }
+    }
+    const noticesByAnchor = new Map<string, ChatRow[]>();
+    const unanchored: ChatRow[] = [];
+    for (let i = 0; i < rejected.length; i++) {
+      const entry = rejected[i];
+      const noticeId = `rejected:${entry.clientMessageId}`;
+      if (existingIds.has(noticeId)) {
+        continue;
+      }
+      const noticeText = entry.reason.trim() || t('platform.state.sendRejected');
+      const noticeRow: ChatRow = {
+        id: noticeId,
+        role: 'system',
+        text: noticeText,
+        timestampMs: entry.resolvedAt > 0 ? entry.resolvedAt : undefined,
+        messageCategory: 'error'
+      };
+      if (entry.itemId && existingIds.has(entry.itemId)) {
+        const list = noticesByAnchor.get(entry.itemId) ?? [];
+        list.push(noticeRow);
+        noticesByAnchor.set(entry.itemId, list);
+      } else {
+        unanchored.push(noticeRow);
+      }
+    }
+    if (noticesByAnchor.size === 0 && unanchored.length === 0) {
+      return rows;
+    }
+    const merged: ChatRow[] = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      merged.push(row);
+      const attached = noticesByAnchor.get(row.id);
+      if (attached) {
+        const nextRow = i + 1 < rows.length ? rows[i + 1] : undefined;
+        const alreadyHasErrorAfter = nextRow !== undefined && nextRow.messageCategory === 'error';
+        if (!alreadyHasErrorAfter) {
+          for (let j = 0; j < attached.length; j++) {
+            merged.push(attached[j]);
+          }
+        }
+      }
+    }
+    for (let i = 0; i < unanchored.length; i++) {
+      merged.push(unanchored[i]);
+    }
+    return merged;
+  }
+
   private mergePendingUserRows(sessionId: string, serverRows: ChatRow[]): ChatRow[] {
     const pending = this.pendingUserMessages.get(sessionId);
     if (!pending || pending.length === 0) {
@@ -1939,7 +2016,12 @@ export class SessionStore {
               this.workerCards = liveWorkerCards;
             }
           }
-          this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+          const rowsWithRejections = this.mergeRejectedSubmissionRows(
+            session.providerId,
+            page.rows,
+            snap.rejectedSubmissions
+          );
+          this.chat = this.mergePendingUserRows(session.providerId, rowsWithRejections);
           this.saveLiveTranscriptSnapshot(session, this.chat);
           if (page.approvals.length > 0 || this.approvals.length > 0) {
             this.approvals = page.approvals;
@@ -2518,6 +2600,18 @@ export class SessionStore {
 
       const stagedTarget = this.stagedTargetSelection;
       let outcome: SendOutcome;
+      let sendRefusalMessage: string = '';
+      if (this.chatFence < 0 && client.isAuthenticated()) {
+        const hydratedFence = await this.fetchFreshChatFence(client, session.providerId);
+        if (hydratedFence >= 0) {
+          this.chatFence = hydratedFence;
+        }
+      }
+      const hostCaps = this.service.capabilities.get(host.id) ?? [];
+      const queueIfActive: 'queue-if-active' | undefined =
+        this.runningTurnId.length > 0 && hostCaps.includes(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY)
+          ? 'queue-if-active'
+          : undefined;
       if (stagedTarget !== null && stagedTarget.agentId.length > 0) {
         const targetOptions: Record<string, string> = {};
         if (stagedTarget.modelId.length > 0) {
@@ -2549,10 +2643,13 @@ export class SessionStore {
             effectiveText,
             util.generateRandomUUID(),
             payload,
-            imageRefs
+            imageRefs,
+            queueIfActive
           );
           try {
-            outcome = messageOutcome(await client.request('agentSession.send', sendParams as Object));
+            const detail = messageSendDetail(await client.request('agentSession.send', sendParams as Object));
+            outcome = detail.outcome;
+            sendRefusalMessage = detail.refusalMessage ?? '';
           } catch {
             outcome = 'unknown';
           }
@@ -2574,14 +2671,17 @@ export class SessionStore {
         if (this.chatFence < 0 || (!effectiveText.trim() && imageRefs.length === 0)) {
           outcome = 'rejected';
         } else {
-          outcome = await this.sendStructuredWithClientMessageId(
+          const detail = await this.sendStructuredWithDetail(
             client,
             session.providerId,
             this.chatFence,
             effectiveText,
             clientMessageId,
-            imageRefs
+            imageRefs,
+            queueIfActive
           );
+          outcome = detail.outcome;
+          sendRefusalMessage = detail.refusalMessage ?? '';
         }
       }
       if (outcome === 'accepted') {
@@ -2619,7 +2719,7 @@ export class SessionStore {
             this.draft = previousDraft;
             this.drafts?.set(host.id, key, previousDraft);
           }
-          this.showSendOutcome(outcome);
+          this.showSendOutcome(outcome, sendRefusalMessage);
         }
       } else if (this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id) {
         this.showSendOutcome(outcome);
@@ -3074,7 +3174,7 @@ export class SessionStore {
     this.feedStore.updateSessionInteractionState(hostId, workspace, paneKey, waiting);
   }
 
-  private showSendOutcome(outcome: SendOutcome): void {
+  private showSendOutcome(outcome: SendOutcome, detailMessage?: string): void {
     if (outcome === 'accepted') {
       this.bridge.clearBanner();
     } else if (outcome === 'dropped') {
@@ -3082,7 +3182,10 @@ export class SessionStore {
     } else if (outcome === 'disconnected') {
       this.bridge.setBanner(t('platform.state.sendDisconnected'), true);
     } else if (outcome === 'rejected') {
-      this.bridge.setBanner(t('platform.state.sendRejected'), true);
+      const resolved = detailMessage && detailMessage.trim().length > 0
+        ? detailMessage.trim()
+        : t('platform.state.sendRejected');
+      this.bridge.setBanner(resolved, true);
     } else {
       this.bridge.setBanner(t('platform.state.sendUnconfirmed'), true);
     }
@@ -3503,27 +3606,89 @@ export class SessionStore {
     this.syncQueuedMessagesView();
   }
 
+  private async fetchFreshChatFence(client: DirectTransport, sessionId: string): Promise<number> {
+    if (!sessionId) {
+      return -1;
+    }
+    try {
+      const histParams: Record<string, Object> = {
+        'sessionId': sessionId,
+        'direction': 'tail',
+        'limit': 1
+      };
+      const hist = readResult(await client.request('agentSession.history', histParams));
+      const page = hist['page'] as Record<string, Object> | undefined;
+      if (page && typeof page['fence'] === 'number' && (page['fence'] as number) >= 0) {
+        return page['fence'] as number;
+      }
+    } catch {
+      // Ignore history fence probe failure
+    }
+    return -1;
+  }
+
+  private async sendStructuredWithDetail(
+    client: DirectTransport,
+    sessionId: string,
+    fence: number,
+    text: string,
+    clientMessageId: string,
+    imageRefs: MessageAttachmentRef[] = [],
+    delivery?: 'queue-if-active'
+  ): Promise<MessageSendDetail> {
+    if (fence < 0 || (!text.trim() && imageRefs.length === 0)) {
+      return { outcome: 'rejected' };
+    }
+    const buildParams = (targetFence: number, opId: string): Object => {
+      const reqObj = messageRequest(
+        sessionId,
+        targetFence,
+        text,
+        util.generateRandomUUID(),
+        imageRefs,
+        delivery
+      ) as Record<string, Object>;
+      const envelope = reqObj['envelope'] as Record<string, Object> | undefined;
+      if (envelope && typeof envelope === 'object' && opId.length > 0) {
+        envelope['clientOperationId'] = opId;
+      }
+      return reqObj as Object;
+    };
+    try {
+      const first = messageSendDetail(await client.request('agentSession.send', buildParams(fence, clientMessageId)));
+      if (first.outcome === 'rejected' && first.refusalCode === 'agent_session_fence_mismatch') {
+        const freshFence = await this.fetchFreshChatFence(client, sessionId);
+        if (freshFence >= 0 && freshFence !== fence) {
+          this.chatFence = freshFence;
+          const retryOpId = formatClientOperationId(util.generateRandomUUID());
+          return messageSendDetail(await client.request('agentSession.send', buildParams(freshFence, retryOpId)));
+        }
+      }
+      return first;
+    } catch {
+      return { outcome: 'unknown' };
+    }
+  }
+
   private async sendStructuredWithClientMessageId(
     client: DirectTransport,
     sessionId: string,
     fence: number,
     text: string,
     clientMessageId: string,
-    imageRefs: MessageAttachmentRef[] = []
+    imageRefs: MessageAttachmentRef[] = [],
+    delivery?: 'queue-if-active'
   ): Promise<SendOutcome> {
-    if (fence < 0 || (!text.trim() && imageRefs.length === 0)) {
-      return 'rejected';
-    }
-    const reqObj = messageRequest(sessionId, fence, text, util.generateRandomUUID(), imageRefs) as Record<string, Object>;
-    const envelope = reqObj['envelope'] as Record<string, Object> | undefined;
-    if (envelope && typeof envelope === 'object' && clientMessageId.length > 0) {
-      envelope['clientOperationId'] = clientMessageId;
-    }
-    try {
-      return messageOutcome(await client.request('agentSession.send', reqObj as Object));
-    } catch {
-      return 'unknown';
-    }
+    const detail = await this.sendStructuredWithDetail(
+      client,
+      sessionId,
+      fence,
+      text,
+      clientMessageId,
+      imageRefs,
+      delivery
+    );
+    return detail.outcome;
   }
 
   private offlineSendCaption(entry: OfflineSendItem): string {

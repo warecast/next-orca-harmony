@@ -18,9 +18,19 @@ import {
   structuredAgentSessionSendBody
 } from '../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
 import { structuredAgentSessionSendEvidence } from '../../src/shared/agent-session/requests/structured-agent-session-send-evidence'
+import { agentSessionWriteNoticeParts } from '../../src/shared/agent-session/failures/agent-session-refusal-notice'
+import { mobileAgentSessionWriteNoticeText } from '../../mobile/src/session/native-chat/agent-session/agent-session-write-notice-copy'
+import { translate } from '../../mobile/src/i18n/mobile-i18n'
 
 export { AGENT_SESSION_ATTACHMENT_MAX_BYTES, base64DecodedByteLength }
 export { AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY } from '../../src/shared/agent-session/lifecycle/stopping/agent-session-stop-capabilities'
+export { AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY } from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+
+export type MessageSendDetail = {
+  outcome: 'accepted' | 'rejected' | 'unknown'
+  refusalCode?: string
+  refusalMessage?: string
+}
 
 export function attachmentUploadChunks(
   contentBase64: string
@@ -33,7 +43,8 @@ export function messageRequest(
   fence: number,
   text: string,
   uuid: string,
-  attachments?: { path: string; previewUri: string }[]
+  attachments?: { path: string; previewUri: string }[],
+  delivery?: 'queue-if-active'
 ) {
   const refs: StructuredAgentSessionAttachment[] = (attachments ?? []).map((item) => ({
     path: item.path,
@@ -43,25 +54,50 @@ export function messageRequest(
     sessionId,
     expectedRuntimeFence: fence,
     clientOperationId: createStructuredAgentSessionOperationId(() => uuid),
-    body: structuredAgentSessionSendBody(text, refs)
+    body: structuredAgentSessionSendBody(text, refs),
+    ...(delivery ? { delivery } : {})
   })
 }
 
-export function messageOutcome(
+export function messageSendDetail(
   response:
     | { ok: true; result: AgentSessionMutationResult<AgentSessionSendResult> }
-    | { ok: false; error?: { code?: string } }
-) {
+    | { ok: false; error?: { code?: string; message?: string } }
+): MessageSendDetail {
   const evidence = structuredAgentSessionSendEvidence(
     response.ok
       ? { kind: 'result', result: response.result }
       : { kind: 'thrown', rpcCode: response.error?.code, error: response.error }
   )
-  return evidence.kind === 'recorded'
-    ? 'accepted'
-    : evidence.kind === 'not-recorded'
-      ? 'rejected'
-      : 'unknown'
+  if (evidence.kind === 'recorded') {
+    return { outcome: 'accepted' }
+  }
+  if (evidence.kind === 'not-recorded') {
+    const refusalCode =
+      response.ok && !response.result.ok
+        ? response.result.refusal.code
+        : !response.ok
+          ? response.error?.code
+          : undefined
+    const refusalMessage = mobileAgentSessionWriteNoticeText(
+      agentSessionWriteNoticeParts(evidence.failure, 'composer-send'),
+      translate
+    )
+    return {
+      outcome: 'rejected',
+      ...(refusalCode ? { refusalCode } : {}),
+      ...(refusalMessage ? { refusalMessage } : {})
+    }
+  }
+  return { outcome: 'unknown' }
+}
+
+export function messageOutcome(
+  response:
+    | { ok: true; result: AgentSessionMutationResult<AgentSessionSendResult> }
+    | { ok: false; error?: { code?: string; message?: string } }
+) {
+  return messageSendDetail(response).outcome
 }
 
 const CANCEL_REJECTED_RPC_CODES: ReadonlySet<string> = new Set([

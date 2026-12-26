@@ -2737,8 +2737,8 @@ export struct SessionScreen {
   @Builder
   private newAgentSheetBuilder() {
     NewAgentChatSheetView({
-      agents: this.store.enabledAgentsForHost(this.store.currentHost?.id ?? ''),
-      defaultAgentId: chatAgents[this.store.selectedAgent]?.id ?? this.store.defaultAgentForHost(this.store.currentHost?.id ?? ''),
+      agents: this.store.enabledChatAgentsForHost(this.store.currentHost?.id ?? ''),
+      defaultAgentId: this.store.defaultAgentForHost(this.store.currentHost?.id ?? ''),
       onSelectAgent: (agentId: string) => {
         this.store.kits?.haptics.impact('light');
         void this.createNewAgentChatById(agentId);

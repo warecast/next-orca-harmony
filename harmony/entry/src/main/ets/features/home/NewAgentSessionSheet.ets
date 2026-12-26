@@ -85,6 +85,11 @@ export struct NewAgentSessionSheet {
       }
     }
     this.ensureValidSelectedAgent();
+    if (this.selectedHostId) {
+      void this.store.loadHostMetadata(this.selectedHostId).then(() => {
+        this.ensureValidSelectedAgent();
+      });
+    }
   }
 
   private chatAgentsForHost(): string[] {
@@ -161,6 +166,11 @@ export struct NewAgentSessionSheet {
       this.selectedWorktreeId = list[0]?.id ?? '';
     }
     this.ensureValidSelectedAgent();
+    if (hostId) {
+      void this.store.loadHostMetadata(hostId).then(() => {
+        this.ensureValidSelectedAgent();
+      });
+    }
   }
 
   private agentChoices(): string[] {
