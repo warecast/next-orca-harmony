@@ -1,4 +1,5 @@
-import { ConfigurationConstant } from '@kit.AbilityKit';
+import { common, ConfigurationConstant } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import {
   BotGroupMessageImageRecord,
   BotGroupMessageRecord,
@@ -361,8 +362,49 @@ struct BotGroupComposerBar {
   @Param windowBreakpoint: BreakpointType = 'sm';
   @Param navIndicatorHeightVp: number = 0;
   @Event onSent: () => void = () => {};
+  @Event onKeyboardHeightChange: (heightVp: number) => void = () => {};
 
   @Local private showAllMembersForMention: boolean = false;
+  @Local private keyboardHeightVp: number = 0;
+  private trackedWindow: window.Window | null = null;
+  private readonly handleWindowKeyboardHeightChange = (heightPx: number): void => {
+    let nextHeightVp = 0;
+    if (heightPx > 0) {
+      try {
+        nextHeightVp = this.getUIContext().px2vp(heightPx);
+      } catch {
+        nextHeightVp = heightPx;
+      }
+    }
+    if (nextHeightVp === this.keyboardHeightVp) {
+      return;
+    }
+    this.keyboardHeightVp = nextHeightVp;
+    this.onKeyboardHeightChange(nextHeightVp);
+  };
+
+  aboutToAppear(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      void window.getLastWindow(ctx).then((win: window.Window) => {
+        this.trackedWindow = win;
+        win.on('keyboardHeightChange', this.handleWindowKeyboardHeightChange);
+      }).catch(() => {});
+    } catch {
+      // Ignore if host context is unavailable
+    }
+  }
+
+  aboutToDisappear(): void {
+    if (this.trackedWindow) {
+      try {
+        this.trackedWindow.off('keyboardHeightChange', this.handleWindowKeyboardHeightChange);
+      } catch {
+        // Ignore if window is already destroyed
+      }
+      this.trackedWindow = null;
+    }
+  }
 
   private mentionCandidates(): string[] {
     if (!this.group) {
@@ -588,7 +630,7 @@ struct BotGroupComposerBar {
         left: horizontalInset(this.windowBreakpoint),
         right: horizontalInset(this.windowBreakpoint),
         top: OrcaSpacing.XS,
-        bottom: safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.SM)
+        bottom: this.keyboardHeightVp > 0 ? OrcaSpacing.XS : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.SM)
       })
     }
     .width('100%')
@@ -993,6 +1035,15 @@ export struct BotGroupRoomScreen {
         group: this.resolvedGroup(),
         windowBreakpoint: this.metrics.windowBreakpoint,
         navIndicatorHeightVp: this.metrics.navIndicatorHeightVp,
+        onKeyboardHeightChange: (heightVp: number) => {
+          if (heightVp > 0 && this.store.botGroupStore.messages.length > 0) {
+            setTimeout(() => {
+              if (this.store.botGroupStore.messages.length > 0) {
+                this.listScroller.scrollEdge(Edge.Bottom);
+              }
+            }, 80);
+          }
+        },
         onSent: () => {
           if (this.store.botGroupStore.messages.length > 0) {
             this.listScroller.scrollToIndex(this.store.botGroupStore.messages.length - 1, true, ScrollAlign.END);

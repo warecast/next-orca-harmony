@@ -475,6 +475,8 @@ export interface AppSettings {
   splitLayout: string;
   smartRail: boolean;
   hiddenTerminalKeys: string[];
+  wideDockExpanded: boolean;
+  wideDockKeys: string[];
   liveViewEnabled: boolean;
   privacyPolicyAccepted: boolean;
   diagnosticLogsEnabled: boolean;
@@ -510,6 +512,8 @@ export interface AppSettingsPatch {
   splitLayout?: string;
   smartRail?: boolean;
   hiddenTerminalKeys?: string[];
+  wideDockExpanded?: boolean;
+  wideDockKeys?: string[];
   liveViewEnabled?: boolean;
   privacyPolicyAccepted?: boolean;
   diagnosticLogsEnabled?: boolean;

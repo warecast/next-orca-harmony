@@ -58,6 +58,12 @@
       "dpadController": "方向控制面板",
       "moreKeys": "更多终端快捷键",
       "toggleKeyboard": "切换软键盘",
+      "attach": "上传图片或文件",
+      "attachImage": "图片",
+      "attachFile": "文件",
+      "uploadingAttachment": "正在上传附件…",
+      "attachFailed": "附件上传失败",
+      "attachDisconnected": "桌面未连接，无法上传附件",
       "clipboardDeniedManual": "未获得剪贴板授权，请重试或长按终端区域手动粘贴"
     },
     "panels": {

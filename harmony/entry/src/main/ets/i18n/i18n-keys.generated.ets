@@ -1687,6 +1687,7 @@ export type HarmonyI18nKey =
   | "session.screen.recommendedSuffix"
   | "session.screen.rename"
   | "session.screen.replyCopied"
+  | "session.screen.restoreSplitView"
   | "session.screen.runningTool"
   | "session.screen.scheduledBadge"
   | "session.screen.scheduledRun"
@@ -2095,6 +2096,13 @@ export type HarmonyI18nKey =
   | "settings.harmony.terminal.splitLayout"
   | "settings.harmony.terminal.typography"
   | "settings.harmony.terminal.visibleKeys"
+  | "settings.harmony.terminal.wideDockExpanded"
+  | "settings.harmony.terminal.wideDockExpandedDesc"
+  | "settings.harmony.terminal.wideDockFooter"
+  | "settings.harmony.terminal.wideDockPinnedCount"
+  | "settings.harmony.terminal.wideDockPinnedKeys"
+  | "settings.harmony.terminal.wideDockResetDefault"
+  | "settings.harmony.terminal.wideDockSection"
   | "settings.menuItems.about"
   | "settings.menuItems.appearance"
   | "settings.menuItems.notifications"
@@ -2293,6 +2301,11 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.arrowLeft"
   | "terminal.keyDock.arrowRight"
   | "terminal.keyDock.arrowUp"
+  | "terminal.keyDock.attach"
+  | "terminal.keyDock.attachDisconnected"
+  | "terminal.keyDock.attachFailed"
+  | "terminal.keyDock.attachFile"
+  | "terminal.keyDock.attachImage"
   | "terminal.keyDock.backspace"
   | "terminal.keyDock.cancel"
   | "terminal.keyDock.clearInput"
@@ -2330,6 +2343,7 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.smartActions"
   | "terminal.keyDock.snippet"
   | "terminal.keyDock.toggleKeyboard"
+  | "terminal.keyDock.uploadingAttachment"
   | "terminal.pane.closeSplit"
   | "terminal.pane.connecting"
   | "terminal.pane.recoveringRenderer"
@@ -4170,6 +4184,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.recommendedSuffix": " (Recommended)",
   "session.screen.rename": "Rename",
   "session.screen.replyCopied": "Reply copied",
+  "session.screen.restoreSplitView": "Restore split view",
   "session.screen.runningTool": "Running tool...",
   "session.screen.scheduledBadge": "scheduled",
   "session.screen.scheduledRun": "Scheduled run",
@@ -4578,6 +4593,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.splitLayout": "Split layout",
   "settings.harmony.terminal.typography": "Typography",
   "settings.harmony.terminal.visibleKeys": "Visible Terminal Keys",
+  "settings.harmony.terminal.wideDockExpanded": "Expand keys on wide screens",
+  "settings.harmony.terminal.wideDockExpandedDesc": "Surface more high-frequency terminal shortcuts on tablet landscape and wide panes",
+  "settings.harmony.terminal.wideDockFooter": "Applies to terminal panes at least 560vp wide; phone portrait and narrow windows stay compact. Keys disabled below stay hidden everywhere.",
+  "settings.harmony.terminal.wideDockPinnedCount": "{{count}} pinned",
+  "settings.harmony.terminal.wideDockPinnedKeys": "Pinned wide-screen keys",
+  "settings.harmony.terminal.wideDockResetDefault": "Reset",
+  "settings.harmony.terminal.wideDockSection": "Wide-Screen Key Bar",
   "settings.menuItems.about": "About",
   "settings.menuItems.appearance": "Appearance",
   "settings.menuItems.notifications": "Notifications",
@@ -4776,6 +4798,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.arrowLeft": "Arrow left",
   "terminal.keyDock.arrowRight": "Arrow right",
   "terminal.keyDock.arrowUp": "Arrow up",
+  "terminal.keyDock.attach": "Attach photo or file",
+  "terminal.keyDock.attachDisconnected": "Desktop disconnected; attach failed",
+  "terminal.keyDock.attachFailed": "Failed to attach file",
+  "terminal.keyDock.attachFile": "Files",
+  "terminal.keyDock.attachImage": "Photos",
   "terminal.keyDock.backspace": "Backspace",
   "terminal.keyDock.cancel": "Cancel",
   "terminal.keyDock.clearInput": "Clear terminal input",
@@ -4813,6 +4840,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.smartActions": "Smart actions",
   "terminal.keyDock.snippet": "Text",
   "terminal.keyDock.toggleKeyboard": "Toggle keyboard",
+  "terminal.keyDock.uploadingAttachment": "Uploading attachment…",
   "terminal.pane.closeSplit": "Close split",
   "terminal.pane.connecting": "Connecting…",
   "terminal.pane.recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",

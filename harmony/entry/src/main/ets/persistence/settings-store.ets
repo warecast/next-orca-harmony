@@ -267,6 +267,8 @@ export function defaultAppSettings(): AppSettings {
     splitLayout: 'auto',
     smartRail: true,
     hiddenTerminalKeys: [],
+    wideDockExpanded: true,
+    wideDockKeys: [],
     liveViewEnabled: true,
     privacyPolicyAccepted: false,
     diagnosticLogsEnabled: false,
@@ -341,6 +343,8 @@ export class SettingsStore implements SettingsStoreService {
       splitLayout: this.cached.splitLayout,
       smartRail: this.cached.smartRail,
       hiddenTerminalKeys: this.cached.hiddenTerminalKeys.slice(),
+      wideDockExpanded: this.cached.wideDockExpanded,
+      wideDockKeys: this.cached.wideDockKeys.slice(),
       liveViewEnabled: this.cached.liveViewEnabled,
       privacyPolicyAccepted: this.cached.privacyPolicyAccepted,
       diagnosticLogsEnabled: this.cached.diagnosticLogsEnabled,
@@ -400,6 +404,10 @@ export class SettingsStore implements SettingsStoreService {
       smartRail: partial.smartRail !== undefined ? partial.smartRail : this.cached.smartRail,
       hiddenTerminalKeys: partial.hiddenTerminalKeys !== undefined
         ? partial.hiddenTerminalKeys.slice() : this.cached.hiddenTerminalKeys,
+      wideDockExpanded: partial.wideDockExpanded !== undefined
+        ? partial.wideDockExpanded : this.cached.wideDockExpanded,
+      wideDockKeys: partial.wideDockKeys !== undefined
+        ? partial.wideDockKeys.slice() : this.cached.wideDockKeys,
       liveViewEnabled: partial.liveViewEnabled !== undefined ? partial.liveViewEnabled : this.cached.liveViewEnabled,
       privacyPolicyAccepted: partial.privacyPolicyAccepted !== undefined
         ? partial.privacyPolicyAccepted : this.cached.privacyPolicyAccepted,
@@ -525,6 +533,9 @@ export class SettingsStore implements SettingsStoreService {
           ? parsed['splitLayout'] as string : base.splitLayout,
         smartRail: parsed['agentKeys'] !== false,
         hiddenTerminalKeys: readStringArray(parsed['hiddenTerminalKeys'], base.hiddenTerminalKeys),
+        wideDockExpanded: typeof parsed['wideDockExpanded'] === 'boolean'
+          ? parsed['wideDockExpanded'] as boolean : base.wideDockExpanded,
+        wideDockKeys: readStringArray(parsed['wideDockKeys'], base.wideDockKeys),
         liveViewEnabled: typeof parsed['liveViewEnabled'] === 'boolean'
           ? parsed['liveViewEnabled'] as boolean : base.liveViewEnabled,
         privacyPolicyAccepted: typeof parsed['privacyPolicyAccepted'] === 'boolean'
@@ -578,6 +589,8 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     smartRail: settings.smartRail,
     agentKeys: settings.smartRail,
     hiddenTerminalKeys: settings.hiddenTerminalKeys,
+    wideDockExpanded: settings.wideDockExpanded,
+    wideDockKeys: settings.wideDockKeys,
     liveViewEnabled: settings.liveViewEnabled,
     privacyPolicyAccepted: settings.privacyPolicyAccepted,
     diagnosticLogsEnabled: settings.diagnosticLogsEnabled,
@@ -669,6 +682,8 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     splitLayout: input.splitLayout === 'split' || input.splitLayout === 'stack' ? input.splitLayout : 'auto',
     smartRail: input.smartRail,
     hiddenTerminalKeys: input.hiddenTerminalKeys.filter((item: string) => item.length > 0),
+    wideDockExpanded: input.wideDockExpanded !== false,
+    wideDockKeys: input.wideDockKeys.filter((item: string) => item.length > 0),
     liveViewEnabled: input.liveViewEnabled,
     privacyPolicyAccepted: input.privacyPolicyAccepted === true,
     diagnosticLogsEnabled: input.diagnosticLogsEnabled === true,
@@ -706,6 +721,8 @@ function cloneSettings(s: AppSettings): AppSettings {
     splitLayout: s.splitLayout,
     smartRail: s.smartRail,
     hiddenTerminalKeys: s.hiddenTerminalKeys.slice(),
+    wideDockExpanded: s.wideDockExpanded,
+    wideDockKeys: s.wideDockKeys.slice(),
     liveViewEnabled: s.liveViewEnabled,
     privacyPolicyAccepted: s.privacyPolicyAccepted,
     diagnosticLogsEnabled: s.diagnosticLogsEnabled,
@@ -767,6 +784,8 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       splitLayout: typeof all['splitLayout'] === 'string' ? all['splitLayout'] as string : base.splitLayout,
       smartRail: typeof all['smartRail'] === 'boolean' ? all['smartRail'] as boolean : base.smartRail,
       hiddenTerminalKeys: hiddenRaw ? hiddenRaw.split(',').filter((id: string) => !!id) : base.hiddenTerminalKeys,
+      wideDockExpanded: base.wideDockExpanded,
+      wideDockKeys: base.wideDockKeys,
       liveViewEnabled: typeof all['liveViewEnabled'] === 'boolean' ? all['liveViewEnabled'] as boolean : base.liveViewEnabled,
       privacyPolicyAccepted: base.privacyPolicyAccepted,
       diagnosticLogsEnabled: base.diagnosticLogsEnabled,

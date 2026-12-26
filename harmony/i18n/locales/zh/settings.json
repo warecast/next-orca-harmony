@@ -97,6 +97,13 @@
         "behavior": "行为与反馈",
         "keepScreenAwake": "终端常亮不熄屏",
         "haptics": "按键触感反馈",
+        "wideDockSection": "宽屏快捷键栏",
+        "wideDockExpanded": "宽屏自动扩展快捷键",
+        "wideDockExpandedDesc": "在平板横屏等宽屏窗口下直接展示更多高频快捷键，无需展开抽屉",
+        "wideDockPinnedKeys": "宽屏常驻按键",
+        "wideDockPinnedCount": "已选 {{count}} 项",
+        "wideDockResetDefault": "恢复默认",
+        "wideDockFooter": "在宽度 ≥ 560vp 的终端窗口生效；手机竖屏与窄小窗仍保持精简快捷键栏。下方关闭的按键也会同步隐藏。",
         "visibleKeys": "快捷键栏显示按键"
       },
       "diagnostics": {

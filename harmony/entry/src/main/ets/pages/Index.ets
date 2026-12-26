@@ -20,6 +20,7 @@ import {
 } from '../persistence/launch-place-store';
 import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
+import { OrcaMotion } from '../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
 import {
   OrcaIconSize,
@@ -171,6 +172,26 @@ struct Index {
     return this.breakpoint === 'md' && this.windowWidthVp >= 720;
   }
 
+  private canCollapseSplitSidebar(): boolean {
+    return !this.splitSidebarCollapsed &&
+      this.isSplitEligible() &&
+      this.nav.currentRoute() === ROUTE_SESSION;
+  }
+
+  private setSplitSidebarCollapsed(collapsed: boolean): void {
+    if (this.splitSidebarCollapsed === collapsed) {
+      return;
+    }
+    this.store.kits?.haptics.impact('selection');
+    try {
+      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+        this.splitSidebarCollapsed = collapsed;
+      });
+    } catch {
+      this.splitSidebarCollapsed = collapsed;
+    }
+  }
+
   private showEmbeddedXlSidebar(): boolean {
     return this.isXlSplit() && !this.splitSidebarCollapsed;
   }
@@ -210,7 +231,7 @@ struct Index {
       const prevDepth = this.navDepth;
       this.navDepth = this.nav.depth();
       this.store.setNavDepth(this.navDepth);
-      if (this.navDepth === 0 || this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
+      if (this.navDepth === 0 || this.nav.currentRoute() !== ROUTE_SESSION) {
         this.splitSidebarCollapsed = false;
       }
       if (this.navDepth > prevDepth && !this.isSplitEligible() && this.store.deviceSidebarOpen) {
@@ -1123,8 +1144,7 @@ struct Index {
           canToggleSplitSidebar: this.isSplitEligible(),
           splitSidebarCollapsed: this.splitSidebarCollapsed,
           onToggleSplitSidebar: () => {
-            this.store.kits?.haptics.impact('selection');
-            this.splitSidebarCollapsed = !this.splitSidebarCollapsed;
+            this.setSplitSidebarCollapsed(!this.splitSidebarCollapsed);
           },
           onBack: () => {
             this.nav.pop();
@@ -1353,7 +1373,7 @@ struct Index {
     .onDisAppear(() => {
       this.navDepth = this.nav.depth();
       this.store.setNavDepth(this.navDepth);
-      if (this.navDepth === 0 || this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
+      if (this.navDepth === 0 || this.nav.currentRoute() !== ROUTE_SESSION) {
         this.splitSidebarCollapsed = false;
       }
       if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showOnboarding && this.navDepth === 0) {
@@ -1414,6 +1434,10 @@ struct Index {
                   store: this.store,
                   breakpoint: this.breakpoint,
                   navDepth: this.navDepth,
+                  canCollapseSplitSidebar: this.canCollapseSplitSidebar(),
+                  onCollapseSplitSidebar: () => {
+                    this.setSplitSidebarCollapsed(true);
+                  },
                   onOpenSettings: () => {
                     this.nav.push(ROUTE_SETTINGS);
                   },

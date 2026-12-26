@@ -1,3 +1,4 @@
+import { LengthMetrics } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import {
   KeyEntry,
@@ -8,7 +9,14 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import {
+  dockShortKeyLabel,
+  isWideDockDefaultSelection,
+  resolveWideDockKeys,
+  WIDE_DOCK_KEY_POOL
+} from '../terminal/terminal-dock-layout';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
+import { OrcaFilterChip } from '../../ui/OrcaPrimitives';
 import {
   OrcaSettingsDivider,
   OrcaSettingsPage,
@@ -38,6 +46,14 @@ export struct TerminalSettings {
       return t('settings.harmony.terminal.layoutVertical');
     }
     return t('settings.harmony.terminal.layoutAuto');
+  }
+
+  private activeWideDockKeys(): string[] {
+    return resolveWideDockKeys(this.store.wideDockKeys);
+  }
+
+  private wideDockKeyLabel(id: string): string {
+    return dockShortKeyLabel(id) ?? id;
   }
 
   build() {
@@ -182,6 +198,79 @@ export struct TerminalSettings {
           showDivider: false,
           onChange: (enabled: boolean) => this.store.setHapticsEnabled(enabled)
         })
+      }
+
+      OrcaSettingsSection({
+        title: t('settings.harmony.terminal.wideDockSection'),
+        footer: t('settings.harmony.terminal.wideDockFooter')
+      }) {
+        OrcaToggleRow({
+          title: t('settings.harmony.terminal.wideDockExpanded'),
+          subtitle: t('settings.harmony.terminal.wideDockExpandedDesc'),
+          isOn: this.store.wideDockExpanded,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.store.setWideDockExpanded(enabled)
+        })
+
+        if (this.store.wideDockExpanded) {
+          OrcaSettingsDivider()
+
+          Column({ space: OrcaSpacing.SM }) {
+            Row({ space: OrcaSpacing.SM }) {
+              Text(t('settings.harmony.terminal.wideDockPinnedKeys'))
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .layoutWeight(1)
+              Text(
+                t(
+                  'settings.harmony.terminal.wideDockPinnedCount',
+                  buildI18nParams('count', this.activeWideDockKeys().length)
+                )
+              )
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+              if (!isWideDockDefaultSelection(this.store.wideDockKeys)) {
+                Button(t('settings.harmony.terminal.wideDockResetDefault'), { type: ButtonType.Capsule })
+                  .height(30)
+                  .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_blue'))
+                  .backgroundColor($r('app.color.orca_composer_control'))
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .hoverEffect(HoverEffect.Highlight)
+                  .onClick(() => {
+                    this.store.kits?.haptics.impact('selection');
+                    this.store.resetWideDockKeys();
+                  })
+              }
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            Flex({
+              wrap: FlexWrap.Wrap,
+              space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(8) }
+            }) {
+              ForEach(WIDE_DOCK_KEY_POOL, (keyId: string) => {
+                OrcaFilterChip({
+                  label: this.wideDockKeyLabel(keyId),
+                  selected: this.activeWideDockKeys().includes(keyId),
+                  onTap: () => {
+                    this.store.kits?.haptics.impact('selection');
+                    const selected = this.activeWideDockKeys().includes(keyId);
+                    this.store.toggleWideDockKey(keyId, !selected);
+                  }
+                })
+              }, (keyId: string) => keyId)
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        }
       }
 
       OrcaSettingsSection({

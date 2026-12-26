@@ -2014,6 +2014,7 @@
       "recommendedSuffix": " (推荐)",
       "rename": "重命名",
       "replyCopied": "已复制回复内容",
+      "restoreSplitView": "恢复分栏视图",
       "runningTool": "正在执行工具...",
       "scheduledBadge": "定时",
       "scheduledRun": "定时任务",
@@ -2466,7 +2467,14 @@
         "layoutVertical": "上下",
         "splitLayout": "分屏布局",
         "typography": "字体与排版",
-        "visibleKeys": "快捷键栏显示按键"
+        "visibleKeys": "快捷键栏显示按键",
+        "wideDockExpanded": "宽屏自动扩展快捷键",
+        "wideDockExpandedDesc": "在平板横屏等宽屏窗口下直接展示更多高频快捷键，无需展开抽屉",
+        "wideDockFooter": "在宽度 ≥ 560vp 的终端窗口生效；手机竖屏与窄小窗仍保持精简快捷键栏。下方关闭的按键也会同步隐藏。",
+        "wideDockPinnedCount": "已选 {{count}} 项",
+        "wideDockPinnedKeys": "宽屏常驻按键",
+        "wideDockResetDefault": "恢复默认",
+        "wideDockSection": "宽屏快捷键栏"
       }
     },
     "menuItems": {
@@ -2706,6 +2714,11 @@
       "arrowLeft": "向左方向键",
       "arrowRight": "向右方向键",
       "arrowUp": "向上方向键",
+      "attach": "上传图片或文件",
+      "attachDisconnected": "桌面未连接，无法上传附件",
+      "attachFailed": "附件上传失败",
+      "attachFile": "文件",
+      "attachImage": "图片",
       "backspace": "退格删除",
       "cancel": "取消",
       "clearInput": "清空当前输入",
@@ -2742,7 +2755,8 @@
       "singleLetter": "输入一个英文字母",
       "smartActions": "上下文快捷操作",
       "snippet": "文本",
-      "toggleKeyboard": "切换软键盘"
+      "toggleKeyboard": "切换软键盘",
+      "uploadingAttachment": "正在上传附件…"
     },
     "pane": {
       "closeSplit": "关闭分屏",

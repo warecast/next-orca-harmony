@@ -153,6 +153,7 @@
       "close": "Close",
       "cancel": "Cancel",
       "back": "Back",
+      "restoreSplitView": "Restore split view",
       "terminal": "Terminal",
       "botItems": "Bot Items",
       "chatsHistory": "Chats History",

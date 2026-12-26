@@ -134,6 +134,7 @@ export struct RichComposer {
   @Event onRequestMentions: () => void = () => {};
   @Event onRefreshOptions: () => void = () => {};
   @Event onClearQuote: () => void = () => {};
+  @Event onKeyboardHeightChange: (heightVp: number) => void = () => {};
 
   @Local private slashMenuForced: boolean = false;
   @Local private mentionTrayOpen: boolean = false;
@@ -145,16 +146,20 @@ export struct RichComposer {
   @Local private keyboardHeightVp: number = 0;
   private readonly textController: TextAreaController = new TextAreaController();
   private trackedWindow: window.Window | null = null;
-  private readonly onKeyboardHeightChange = (heightPx: number): void => {
-    if (heightPx <= 0) {
-      this.keyboardHeightVp = 0;
+  private readonly handleWindowKeyboardHeightChange = (heightPx: number): void => {
+    let nextHeightVp = 0;
+    if (heightPx > 0) {
+      try {
+        nextHeightVp = this.getUIContext().px2vp(heightPx);
+      } catch {
+        nextHeightVp = heightPx;
+      }
+    }
+    if (nextHeightVp === this.keyboardHeightVp) {
       return;
     }
-    try {
-      this.keyboardHeightVp = this.getUIContext().px2vp(heightPx);
-    } catch {
-      this.keyboardHeightVp = heightPx;
-    }
+    this.keyboardHeightVp = nextHeightVp;
+    this.onKeyboardHeightChange(nextHeightVp);
   };
 
   aboutToAppear(): void {
@@ -162,7 +167,7 @@ export struct RichComposer {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       void window.getLastWindow(ctx).then((win: window.Window) => {
         this.trackedWindow = win;
-        win.on('keyboardHeightChange', this.onKeyboardHeightChange);
+        win.on('keyboardHeightChange', this.handleWindowKeyboardHeightChange);
       }).catch(() => {});
     } catch {
       // Ignore if host context is unavailable
@@ -172,7 +177,7 @@ export struct RichComposer {
   aboutToDisappear(): void {
     if (this.trackedWindow) {
       try {
-        this.trackedWindow.off('keyboardHeightChange', this.onKeyboardHeightChange);
+        this.trackedWindow.off('keyboardHeightChange', this.handleWindowKeyboardHeightChange);
       } catch {
         // Ignore if window is already destroyed
       }

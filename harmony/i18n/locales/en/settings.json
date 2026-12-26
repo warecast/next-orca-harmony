@@ -97,6 +97,13 @@
         "behavior": "Behavior & Feedback",
         "keepScreenAwake": "Keep screen awake",
         "haptics": "Haptic feedback",
+        "wideDockSection": "Wide-Screen Key Bar",
+        "wideDockExpanded": "Expand keys on wide screens",
+        "wideDockExpandedDesc": "Surface more high-frequency terminal shortcuts on tablet landscape and wide panes",
+        "wideDockPinnedKeys": "Pinned wide-screen keys",
+        "wideDockPinnedCount": "{{count}} pinned",
+        "wideDockResetDefault": "Reset",
+        "wideDockFooter": "Applies to terminal panes at least 560vp wide; phone portrait and narrow windows stay compact. Keys disabled below stay hidden everywhere.",
         "visibleKeys": "Visible Terminal Keys"
       },
       "diagnostics": {

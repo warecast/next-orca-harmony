@@ -5,7 +5,7 @@ import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
-import { SPRING_SNAPPY } from '../../ui/OrcaMotion';
+import { CONTROL_SWAP_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
 import { OrcaBadgeIconButton, OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaActivityGlyph, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import { OrcaIconSize, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
@@ -350,6 +350,21 @@ export struct SessionHeaderBar {
 
   build() {
     Row({ space: this.isCompactPane() ? OrcaSpacing.XS : OrcaSpacing.SM }) {
+      if (this.showSidebarToggle && this.sidebarCollapsed) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.arrow_down_right_and_arrow_up_left'),
+          iconSize: OrcaIconSize.XL,
+          buttonSize: OrcaTouch.ICON_BUTTON,
+          glass: true,
+          a11yLabel: t('session.screen.restoreSplitView'),
+          onTap: () => {
+            this.onCloseHub();
+            this.onToggleSidebar();
+          }
+        })
+          .transition(CONTROL_SWAP_TRANSITION)
+      }
+
       OrcaIconButton({
         symbol: $r('sys.symbol.chevron_backward'),
         iconSize: OrcaIconSize.XL,
@@ -363,20 +378,6 @@ export struct SessionHeaderBar {
           this.onBackTap();
         }
       })
-
-      if (this.showSidebarToggle) {
-        OrcaIconButton({
-          symbol: this.sidebarCollapsed ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
-          iconSize: OrcaIconSize.LG,
-          buttonSize: this.isCompactPane() ? 36 : 40,
-          glass: false,
-          a11yLabel: this.sidebarCollapsed ? t('home.harmony.toggleSidebar') : t('home.sidebar.closeSidebar'),
-          onTap: () => {
-            this.onCloseHub();
-            this.onToggleSidebar();
-          }
-        })
-      }
 
       if (this.activeBot) {
         BotAvatarView({

@@ -58,6 +58,12 @@
       "dpadController": "D-Pad controller",
       "moreKeys": "More terminal keys",
       "toggleKeyboard": "Toggle keyboard",
+      "attach": "Attach photo or file",
+      "attachImage": "Photos",
+      "attachFile": "Files",
+      "uploadingAttachment": "Uploading attachment…",
+      "attachFailed": "Failed to attach file",
+      "attachDisconnected": "Desktop disconnected; attach failed",
       "clipboardDeniedManual": "Clipboard authorization failed; tap Paste again or long-press the terminal to paste"
     },
     "panels": {

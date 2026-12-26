@@ -81,6 +81,8 @@ export struct HomeScreen {
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param navDepth: number = 0;
+  @Param canCollapseSplitSidebar: boolean = false;
+  @Event onCollapseSplitSidebar: () => void = () => {};
   @Event onOpenSettings: () => void = () => {};
   @Event onOpenPair: () => void = () => {};
   @Event onScanPair: () => void = () => {};
@@ -333,9 +335,11 @@ export struct HomeScreen {
         ),
       sidebarButtonOverlay: true,
       sidebarActive: this.store.deviceSidebarOpen,
+      showCollapseSplitSidebar: this.canCollapseSplitSidebar,
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar(),
+      onCollapseSplitSidebar: () => this.onCollapseSplitSidebar(),
       onOpenPairSheet: () => this.store.openPairingSheet(),
       onOpenFeedStart: () => {
         this.pendingFeedStartTarget = '';

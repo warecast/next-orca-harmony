@@ -27,6 +27,14 @@ import {
   startBotSession
 } from '../application/home-catalog';
 import { HostConnectionService } from '../application/host-connection-service';
+import {
+  resolveWorkspaceConnectionId,
+  uploadTerminalClipboardAttachment
+} from '../application/terminal-attachment-service';
+import {
+  buildTerminalAttachmentPasteWrites,
+  TERMINAL_CLIPBOARD_UPLOAD_MAX_BYTES
+} from '../features/terminal/terminal-attachment-paste';
 import { SendOutcome, SessionCommandService } from '../application/session-command-service';
 import {
   formatClientOperationId,
@@ -196,6 +204,7 @@ export class SessionStore {
   @Trace workerCards: ApprovalCard[] = [];
   @Trace draft: string = '';
   @Trace sending: boolean = false;
+  @Trace attachingTerminal: boolean = false;
   @Trace runningTurnId: string = '';
   @Trace stoppingTurn: boolean = false;
   @Trace terminalEpoch: number = 0;
@@ -2756,6 +2765,125 @@ export class SessionStore {
       }
     } catch (error) {
       this.bridge.setBanner((error as Error).message, true);
+    }
+  }
+
+  async attachToTerminal(source: 'photos' | 'files'): Promise<void> {
+    if (
+      this.attachingTerminal ||
+      !this.catalogStore.currentHost ||
+      !this.currentSession?.terminal ||
+      !this.service ||
+      !this.kits
+    ) {
+      return;
+    }
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    const terminalHandle = session.terminal;
+    const initialClient = this.sessionClient(host.id);
+    if (!initialClient.isAuthenticated()) {
+      this.bridge.setBanner(t('terminal.keyDock.attachDisconnected'), true);
+      return;
+    }
+
+    const picked = source === 'photos'
+      ? await this.kits.photos.pickMedia({ maxSelectNumber: 5, allowVideo: false })
+      : await this.kits.files.pickDocuments({ maxSelectNumber: 5 });
+    if (picked.length === 0) {
+      return;
+    }
+    if (
+      this.catalogStore.currentHost?.id !== host.id ||
+      this.currentSession?.terminal !== terminalHandle
+    ) {
+      return;
+    }
+
+    const workspace = this.catalogStore.workspaces.find(
+      (item: Workspace) => item.id === this.catalogStore.selectedWorkspace
+    );
+    const connectionId = resolveWorkspaceConnectionId(workspace);
+    const agent = (session.agent || session.keyProfile || '').trim();
+    const logical = this.service.logicalClient(host.id);
+
+    this.attachingTerminal = true;
+    this.bridge.notifyImmediate('chat');
+
+    const uploadedPaths: string[] = [];
+    let uploadError: Error | null = null;
+    try {
+      for (let i = 0; i < picked.length; i++) {
+        if (
+          this.catalogStore.currentHost?.id !== host.id ||
+          this.currentSession?.terminal !== terminalHandle
+        ) {
+          return;
+        }
+        const item = picked[i];
+        const base64: string = await this.kits.files.readFileAsBase64(
+          item.uri,
+          TERMINAL_CLIPBOARD_UPLOAD_MAX_BYTES
+        );
+        if (!base64 || base64.length === 0) {
+          throw new Error(t('session.failure.attachmentEmpty'));
+        }
+        const path = await executeWithReconnectRetry(
+          logical,
+          () => uploadTerminalClipboardAttachment(
+            this.sessionClient(host.id),
+            base64,
+            connectionId,
+            item.name || undefined
+          ),
+          2,
+          15000
+        );
+        uploadedPaths.push(path);
+      }
+    } catch (error) {
+      uploadError = error instanceof Error ? error : new Error(String(error));
+    }
+
+    try {
+      if (
+        uploadedPaths.length > 0 &&
+        this.catalogStore.currentHost?.id === host.id &&
+        this.currentSession?.terminal === terminalHandle
+      ) {
+        const writes = buildTerminalAttachmentPasteWrites(uploadedPaths, agent);
+        const clientId = this.commands.getClientId(host.id);
+        for (let i = 0; i < writes.length; i++) {
+          const outcome = await this.commands.sendTerminalInput(
+            this.sessionClient(host.id),
+            terminalHandle,
+            writes[i],
+            clientId
+          );
+          if (outcome !== 'accepted') {
+            this.showSendOutcome(outcome);
+            return;
+          }
+        }
+        this.kits?.haptics.impact('selection');
+      }
+      if (
+        uploadError &&
+        this.catalogStore.currentHost?.id === host.id &&
+        this.currentSession?.terminal === terminalHandle
+      ) {
+        this.bridge.setBanner(uploadError.message || t('terminal.keyDock.attachFailed'), true);
+      }
+    } catch (error) {
+      if (
+        this.catalogStore.currentHost?.id === host.id &&
+        this.currentSession?.terminal === terminalHandle
+      ) {
+        this.bridge.setBanner((error as Error).message || t('terminal.keyDock.attachFailed'), true);
+      }
+    } finally {
+      this.attachingTerminal = false;
+      this.bridge.notifyImmediate('chat');
     }
   }
 
