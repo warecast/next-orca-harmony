@@ -68,3 +68,36 @@ export function resolveNotificationHostId(
 export function shouldFocusApprovalForPush(focusApproval: string, agentState: string): boolean {
   return focusApproval.trim() === '1' || agentState.trim().toLowerCase() === 'needs-input'
 }
+
+export const HMS_COMPAT_TOKEN_PREFIX = 'hms:'
+
+export function encodeHmsCompatToken(token: string): string {
+  const trimmed = token.trim()
+  if (!trimmed || trimmed.startsWith(HMS_COMPAT_TOKEN_PREFIX)) {
+    return trimmed
+  }
+  return `${HMS_COMPAT_TOKEN_PREFIX}${trimmed}`
+}
+
+export function shouldFallbackToAndroidHmsRegistration(errorMessage: string): boolean {
+  const lower = errorMessage.trim().toLowerCase()
+  if (!lower) {
+    return false
+  }
+  if (
+    lower.includes('unknown method') ||
+    lower.includes('not found') ||
+    lower.includes('not_mobile')
+  ) {
+    return false
+  }
+  return (
+    lower.includes('platform') ||
+    lower.includes('invalid_enum') ||
+    lower.includes('invalid_value') ||
+    lower.includes('invalid option') ||
+    lower.includes('invalid_params') ||
+    lower.includes('invalid params') ||
+    lower.includes('harmony')
+  )
+}

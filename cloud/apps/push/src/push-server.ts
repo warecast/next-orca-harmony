@@ -255,9 +255,21 @@ export function createPushServer(
   })
 
   app.post('/v1/devices', limitBody, async (context) => {
-    const body = PushDeviceRegistrationRequestSchema.safeParse(
-      await context.req.json().catch(() => null)
-    )
+    const rawBody = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
+    // Unmodified upstream Orca Desktop only accepts platform 'ios' | 'android';
+    // PodPilot falls back to platform='android' with an 'hms:' token prefix.
+    // Normalize before schema validation so HMS tokens (which may contain '/' or '+') validate as harmony.
+    const candidateBody =
+      rawBody &&
+      typeof rawBody === 'object' &&
+      !Array.isArray(rawBody) &&
+      rawBody.platform === 'android' &&
+      typeof rawBody.token === 'string' &&
+      rawBody.token.startsWith('hms:') &&
+      rawBody.token.length > 4
+        ? { ...rawBody, platform: 'harmony', token: rawBody.token.slice(4) }
+        : rawBody
+    const body = PushDeviceRegistrationRequestSchema.safeParse(candidateBody)
     if (!body.success) return context.json({ error: 'invalid_request' }, 400)
     const registered = await devices.upsert({
       hostFingerprint: context.get('hostFingerprint'),
