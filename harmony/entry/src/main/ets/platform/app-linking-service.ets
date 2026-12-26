@@ -1,5 +1,6 @@
 import { deferredLink } from '@kit.AppLinkingKit';
 import { extractPairingCodeFromUrl } from '../mobile/orca-mobile';
+import { stripSupportedAppLinkPrefix } from '../notifications/push-route-resolution';
 import { AppLinkingService, DeepLinkRouteKind, DeepLinkTarget } from './contracts';
 
 export class HarmonyAppLinkingService implements AppLinkingService {
@@ -25,16 +26,10 @@ export class HarmonyAppLinkingService implements AppLinkingService {
 
   parseDeepLink(uri: string): DeepLinkTarget | null {
     const trimmed = uri.trim();
-    if (!trimmed) {
+    const withoutScheme = stripSupportedAppLinkPrefix(trimmed);
+    if (withoutScheme === null) {
       return null;
     }
-    if (!trimmed.startsWith('orca://') && !trimmed.startsWith('https://orca.dev/')) {
-      return null;
-    }
-
-    const withoutScheme = trimmed.startsWith('orca://')
-      ? trimmed.slice('orca://'.length)
-      : trimmed.slice('https://orca.dev/'.length);
 
     const queryIdx = withoutScheme.indexOf('?');
     const pathPart = queryIdx >= 0 ? withoutScheme.slice(0, queryIdx) : withoutScheme;

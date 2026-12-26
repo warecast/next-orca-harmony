@@ -28,6 +28,11 @@ interface NotificationRegisterPushParams {
   filter: NotificationPushFilterPayload;
 }
 
+export interface PushTestResult {
+  accepted: boolean;
+  reason: string;
+}
+
 export interface HostNotificationSyncDeps {
   notifications: LocalNotificationController;
   getPushController: () => PushKitService | null;
@@ -104,6 +109,9 @@ export class HostNotificationSync {
     if (!this.deps.isAlive(hostId)) {
       return;
     }
+    if (!this.deps.notifications.isSettingEnabled()) {
+      return;
+    }
     const push = this.deps.getPushController();
     if (!push) {
       return;
@@ -164,6 +172,55 @@ export class HostNotificationSync {
       appLog.info('OrcaPush', `registerPush fallback host=${hostId} err=${message}`);
     } finally {
       this.registerPushInFlight.delete(hostId);
+    }
+  }
+
+  async testPushForHost(hostId: string): Promise<PushTestResult> {
+    if (!this.deps.isAlive(hostId)) {
+      return { accepted: false, reason: 'disconnected' };
+    }
+    if (!this.deps.notifications.isSettingEnabled()) {
+      return { accepted: false, reason: 'notifications_disabled' };
+    }
+    const logical = this.deps.getClient(hostId);
+    if (!logical || !logical.isAuthenticated()) {
+      return { accepted: false, reason: 'disconnected' };
+    }
+    const push = this.deps.getPushController();
+    if (push && !push.isRegisteredForHost(hostId)) {
+      await this.registerPushForHost(hostId, true);
+    }
+    try {
+      const result = readResult(await logical.request('notifications.testPush'));
+      const accepted = result['accepted'] === true;
+      const reason = typeof result['reason'] === 'string' ? result['reason'] as string : '';
+      appLog.info('OrcaPush', `testPush host=${hostId} accepted=${accepted} reason=${reason || 'ok'}`);
+      return { accepted, reason };
+    } catch (error) {
+      const message = (error as Error).message || 'error';
+      appLog.warn('OrcaPush', `testPush failed host=${hostId} err=${message}`);
+      return { accepted: false, reason: message };
+    }
+  }
+
+  async unregisterPushForHost(hostId: string): Promise<boolean> {
+    this.registeredPushSignature.delete(hostId);
+    this.deps.getPushController()?.markUnregistered(hostId);
+    if (!this.deps.isAlive(hostId)) {
+      return false;
+    }
+    const logical = this.deps.getClient(hostId);
+    if (!logical || !logical.isAuthenticated()) {
+      return false;
+    }
+    try {
+      const result = readResult(await logical.request('notifications.unregisterPush'));
+      const unregistered = result['unregistered'] === true;
+      appLog.info('OrcaPush', `unregisterPush host=${hostId} unregistered=${unregistered}`);
+      return unregistered;
+    } catch (error) {
+      appLog.info('OrcaPush', `unregisterPush fallback host=${hostId} err=${(error as Error).message}`);
+      return false;
     }
   }
 

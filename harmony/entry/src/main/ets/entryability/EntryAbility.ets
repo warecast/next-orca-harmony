@@ -755,22 +755,28 @@ export default class EntryAbility extends UIAbility {
       return;
     }
 
-    // 4. Local Notification / LiveView tap parameters
+    // 4. Local Notification / LiveView / Remote Push Kit tap parameters
     const hostId = this.readStringParam(parameters, 'hostId');
-    if (!hostId) {
+    const hostFingerprint = this.readStringParam(parameters, 'hostFingerprint');
+    if (!hostId && !hostFingerprint) {
       return;
     }
     const worktreeId = this.readStringParam(parameters, 'worktreeId');
     const paneKey = this.readStringParam(parameters, 'paneKey');
     const botId = this.readStringParam(parameters, 'botId');
+    const agentState = this.readStringParam(parameters, 'agentState');
     const paneIntent = this.readStringParam(parameters, 'paneIntent') || nextNotificationTapIntent();
     const replyText = this.extractNotificationReplyText(parameters);
-    systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
+    if (hostId) {
+      systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
+    }
     notificationRoutes.publish({
       hostId,
+      hostFingerprint: hostFingerprint || undefined,
       worktreeId,
       paneKey,
       botId: botId || undefined,
+      agentState: agentState || undefined,
       replyText: replyText || undefined,
       tapIntent: paneIntent
     });

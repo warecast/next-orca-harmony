@@ -22,6 +22,8 @@ export type HmsClientOptions = {
   transport: HmsTransport
   category?: string
   testMessage?: boolean
+  redactContent?: boolean
+  dailyLimitPerDevice?: number
   now?: () => number
 }
 
@@ -36,11 +38,49 @@ export function hmsNotifyIdFor(collapseId: string): number {
   return Math.max(1, parsed & 0x7fffffff)
 }
 
+const SHANGHAI_OFFSET_MS = 8 * 60 * 60 * 1000
+
+export function redactedHmsNotificationCopy(delivery: PushDelivery): { title: string; body: string } {
+  if (delivery.orca.agentState === 'needs-input') {
+    return {
+      title: '任务等待审批',
+      body: '你的工作区有操作待确认，点击前往 PodPilot 处理。'
+    }
+  }
+  if (delivery.orca.agentState === 'finished' || delivery.orca.source === 'agent-task-complete') {
+    return {
+      title: '研发任务已完成',
+      body: '你的工作区任务已完成，点击前往 PodPilot 查看结果。'
+    }
+  }
+  if (
+    delivery.orca.source === 'test' ||
+    (delivery.orca.source === 'terminal-bell' &&
+      delivery.orca.notificationSeq === 0 &&
+      !delivery.orca.worktreeId &&
+      !delivery.orca.paneKey)
+  ) {
+    return {
+      title: 'PodPilot 推送测试',
+      body: '离线推送通道已连通，点击返回应用。'
+    }
+  }
+  return {
+    title: 'PodPilot 任务提醒',
+    body: '你的工作区有新动态，点击前往查看。'
+  }
+}
+
+function shanghaiDayKey(nowMs: number): string {
+  return new Date(nowMs + SHANGHAI_OFFSET_MS).toISOString().slice(0, 10)
+}
+
 export function hmsMessagePayload(input: {
   delivery: PushDelivery
   token: string
   category: string
   testMessage: boolean
+  redactContent?: boolean
   now?: number
 }): { pushType: HmsPushType; body: string } {
   const { delivery } = input
@@ -51,6 +91,10 @@ export function hmsMessagePayload(input: {
     ...(input.testMessage ? { testMessage: true } : {})
   }
   const target = { token: [input.token] }
+  const copy =
+    input.redactContent === true
+      ? redactedHmsNotificationCopy(delivery)
+      : { title: delivery.title, body: delivery.body }
 
   if (delivery.orca.kind === 'live-view' && delivery.liveView) {
     const { liveView } = delivery
@@ -66,8 +110,8 @@ export function hmsMessagePayload(input: {
           activityData: {
             notificationData: {
               type: 0,
-              title: delivery.title,
-              content: delivery.body,
+              title: copy.title,
+              content: copy.body,
               phase: liveView.phase,
               data: orcaDataStrings(delivery.orca)
             }
@@ -98,8 +142,8 @@ export function hmsMessagePayload(input: {
       payload: {
         notification: {
           category: input.category,
-          title: delivery.title,
-          body: delivery.body,
+          title: copy.title,
+          body: copy.body,
           notifyId: hmsNotifyIdFor(delivery.collapseId),
           clickAction: {
             actionType: 0,
@@ -125,20 +169,54 @@ function readHmsCode(body: string): string | undefined {
 export class HmsClient {
   private readonly category: string
   private readonly testMessage: boolean
+  private readonly redactContent: boolean
+  private readonly dailyLimitPerDevice: number
   private readonly now: () => number
+  private dailyCounterDay: string = ''
+  private readonly dailyCounts = new Map<string, number>()
 
   constructor(private readonly options: HmsClientOptions) {
     this.category = options.category ?? PUSH_DEFAULTS.hmsCategory
     this.testMessage = options.testMessage ?? false
+    this.redactContent = options.redactContent ?? false
+    this.dailyLimitPerDevice = options.dailyLimitPerDevice ?? 0
     this.now = options.now ?? Date.now
   }
 
+  private hasDailyQuota(registrationId: string, nowMs: number): boolean {
+    if (this.dailyLimitPerDevice <= 0) return true
+    const day = shanghaiDayKey(nowMs)
+    if (day !== this.dailyCounterDay) {
+      this.dailyCounterDay = day
+      this.dailyCounts.clear()
+    }
+    return (this.dailyCounts.get(registrationId) ?? 0) < this.dailyLimitPerDevice
+  }
+
+  private recordDailyQuota(registrationId: string, nowMs: number): void {
+    if (this.dailyLimitPerDevice <= 0) return
+    const day = shanghaiDayKey(nowMs)
+    if (day !== this.dailyCounterDay) {
+      this.dailyCounterDay = day
+      this.dailyCounts.clear()
+    }
+    this.dailyCounts.set(registrationId, (this.dailyCounts.get(registrationId) ?? 0) + 1)
+  }
+
   async send(delivery: PushDelivery, device: { token: string }): Promise<PushProviderOutcome> {
-    if (delivery.expiresAt <= this.now()) {
+    const nowMs = this.now()
+    if (delivery.expiresAt <= nowMs) {
       return { status: 'error', reason: 'expired' }
     }
     if (delivery.orca.kind === 'live-view' && !delivery.liveView) {
       return { status: 'error', reason: 'missing_live_view_payload', retryable: false }
+    }
+    const isAlertPush =
+      delivery.orca.kind !== 'dismiss' &&
+      delivery.orca.kind !== 'live-view' &&
+      delivery.orca.kind !== 'badge'
+    if (isAlertPush && !this.hasDailyQuota(delivery.registrationId, nowMs)) {
+      return { status: 'error', reason: 'hms_daily_limit_exceeded', retryable: false }
     }
     let response: HmsResponse
     try {
@@ -152,6 +230,7 @@ export class HmsClient {
         token: device.token,
         category: this.category,
         testMessage: this.testMessage,
+        redactContent: this.redactContent,
         now
       })
       response = await this.options.transport({
@@ -170,6 +249,9 @@ export class HmsClient {
 
     const code = readHmsCode(response.body)
     if (response.status >= 200 && response.status < 300 && code === '80000000') {
+      if (isAlertPush) {
+        this.recordDailyQuota(delivery.registrationId, nowMs)
+      }
       return { status: 'sent' }
     }
     if (code === '80300007') {

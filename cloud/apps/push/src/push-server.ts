@@ -103,12 +103,16 @@ export function createPushServer(
           })
         }
       : {}),
-    fcm: new FcmClient({
-      now,
-      projectId: config.fcmProjectId,
-      accessToken: options.fcmAccessToken ?? createFcmAccessTokenProvider(),
-      transport: options.fcmTransport ?? createFcmFetchTransport()
-    }),
+    ...(config.fcmProjectId
+      ? {
+          fcm: new FcmClient({
+            now,
+            projectId: config.fcmProjectId,
+            accessToken: options.fcmAccessToken ?? createFcmAccessTokenProvider(),
+            transport: options.fcmTransport ?? createFcmFetchTransport()
+          })
+        }
+      : {}),
     ...(config.hms
       ? {
           hms: new HmsClient({
@@ -117,7 +121,9 @@ export function createPushServer(
             accessToken: options.hmsAccessToken ?? createHmsAccessTokenProvider(config.hms, now),
             transport: options.hmsTransport ?? createHmsFetchTransport(),
             category: config.hmsCategory,
-            testMessage: config.hmsTestMessage
+            testMessage: config.hmsTestMessage,
+            redactContent: config.hmsRedactContent,
+            dailyLimitPerDevice: config.hmsDailyLimitPerDevice
           })
         }
       : {}),
