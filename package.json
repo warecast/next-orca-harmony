@@ -176,6 +176,7 @@
     "harmony:regression": "node --import tsx harmony/scripts/issue-regressions.mjs",
     "harmony:beta": "node harmony/scripts/harmony-beta.mjs",
     "harmony:doctor": "node harmony/scripts/deveco-toolchain.mjs --doctor",
+    "harmony:gh": "node harmony/scripts/harmony-gh.mjs",
     "harmony:dev": "node harmony/scripts/harmony-dev.mjs",
     "harmony:release": "node harmony/scripts/harmony-release.mjs",
     "harmony:agc": "node harmony/scripts/agc-apptest.mjs",
