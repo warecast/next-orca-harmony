@@ -25,12 +25,24 @@
       "value": "Agents"
     },
     {
+      "name": "shortcut_pair_label",
+      "value": "Pair Device"
+    },
+    {
       "name": "form_widget_display_name",
       "value": "PodPilot"
     },
     {
       "name": "form_widget_desc",
       "value": "View paired devices, active agents, and pending approvals"
+    },
+    {
+      "name": "form_quick_widget_display_name",
+      "value": "PodPilot Quick Launch"
+    },
+    {
+      "name": "form_quick_widget_desc",
+      "value": "Start a new chat, dictate by voice, or jump to agents and terminal"
     }
   ]
 }

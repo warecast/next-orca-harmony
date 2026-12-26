@@ -4,6 +4,7 @@ export const WIDE_DRAWER_MAX_WIDTH_VP: number = 720
 export const WIDE_INPUT_MAX_WIDTH_VP: number = 760
 
 export const COMPACT_DOCK_KEYS: string[] = ['ctrl', 'escape', 'tab', 'dpad', 'shift', 'alt']
+export const COMPACT_KEYBOARD_KEYS: string[] = ['ctrl', 'escape', 'tab', 'dpad']
 
 // Preserves the compact core keys on the left while surfacing high-frequency
 // terminal & AI-CLI keys on wide screens without scrolling on tablet landscape.
@@ -118,6 +119,8 @@ const SHORT_KEY_LABELS: Record<string, string> = {
 export type TerminalDockLayout = {
   isWideDock: boolean
   isWideDrawer: boolean
+  compactKeyboardRow: boolean
+  showSmartRailInline: boolean
   drawerMaxWidthVp: number
   inputMaxWidthVp: number
   shortcutColumns: number
@@ -202,17 +205,28 @@ export function resolveTerminalDockLayout(
   effectiveWidthVp: number,
   wideDockExpanded: boolean,
   wideDockKeys: string[] | undefined,
-  hiddenKeys: string[]
+  hiddenKeys: string[],
+  keyboardVisible: boolean = false
 ): TerminalDockLayout {
   const safeWidth = Number.isFinite(effectiveWidthVp) && effectiveWidthVp > 0 ? effectiveWidthVp : 0
   const isWideDock = wideDockExpanded && safeWidth >= WIDE_DOCK_MIN_WIDTH_VP
   const isWideDrawer = safeWidth >= WIDE_DRAWER_MIN_WIDTH_VP
-  const baseKeys = isWideDock ? resolveWideDockKeys(wideDockKeys) : COMPACT_DOCK_KEYS
+  const compactKeyboardRow = Boolean(
+    keyboardVisible && !isWideDock && (safeWidth === 0 || safeWidth < WIDE_DRAWER_MIN_WIDTH_VP)
+  )
+  const showSmartRailInline = !compactKeyboardRow
+  const baseKeys = isWideDock
+    ? resolveWideDockKeys(wideDockKeys)
+    : compactKeyboardRow
+      ? COMPACT_KEYBOARD_KEYS
+      : COMPACT_DOCK_KEYS
   const stripKeys = baseKeys.filter((id: string) => !hiddenKeys.includes(id))
 
   return {
     isWideDock,
     isWideDrawer,
+    compactKeyboardRow,
+    showSmartRailInline,
     drawerMaxWidthVp: isWideDrawer ? WIDE_DRAWER_MAX_WIDTH_VP : 0,
     inputMaxWidthVp: isWideDrawer ? WIDE_INPUT_MAX_WIDTH_VP : 0,
     shortcutColumns: isWideDrawer ? 5 : 3,

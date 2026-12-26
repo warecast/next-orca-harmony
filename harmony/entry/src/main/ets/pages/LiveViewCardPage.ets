@@ -1,3 +1,9 @@
+import {
+  LiveViewCardDensity,
+  resolveLiveViewCardDensity,
+  resolveLiveViewMaxRows
+} from '../liveview/live-view-card-layout';
+
 interface LiveViewCardSessionRow {
   t: string;
   s: string;
@@ -5,6 +11,8 @@ interface LiveViewCardSessionRow {
   a: string;
   h: string;
 }
+
+const LEAD_COL_VP: number = 14;
 
 @Entry({ useSharedStorage: true })
 @Component
@@ -15,8 +23,10 @@ struct LiveViewCardPage {
 
   @LocalStorageProp('phase') private phase: string = 'running';
   @LocalStorageProp('phaseLabel') private phaseLabel: string = 'Running';
+  @LocalStorageProp('sessionTitle') private sessionTitle: string = '';
   @LocalStorageProp('agentName') private agentName: string = 'PodPilot';
   @LocalStorageProp('hostName') private hostName: string = '';
+  @LocalStorageProp('statusText') private statusText: string = '';
   @LocalStorageProp('showProgress') private showProgress: string = '0';
   @LocalStorageProp('progress') private progressRaw: string = '';
   @LocalStorageProp('accentColor') private accentColor: string = '#FF225BE3';
@@ -27,9 +37,11 @@ struct LiveViewCardPage {
   @State private sharedColorMode: string = '';
   @State private sharedFontColor: string = '';
   @State private sharedContentWidth: string = '';
+  @State private sharedSessionTitle: string = '';
   @State private sharedSessionsJson: string = '';
   @State private sharedTotalCount: string = '';
   @State private sharedOverflowCount: string = '';
+  @State private sharedStatusText: string = '';
   @State private availableHeightVp: number = 0;
 
   aboutToAppear(): void {
@@ -50,6 +62,10 @@ struct LiveViewCardPage {
       if (widthVal && widthVal.trim().length > 0) {
         this.sharedContentWidth = widthVal;
       }
+      const titleVal = storage.get<string>('sessionTitle');
+      if (titleVal && titleVal.trim().length > 0) {
+        this.sharedSessionTitle = titleVal;
+      }
       const sessionsVal = storage.get<string>('sessionsJson');
       if (sessionsVal && sessionsVal.trim().length > 0) {
         this.sharedSessionsJson = sessionsVal;
@@ -61,6 +77,10 @@ struct LiveViewCardPage {
       const overflowVal = storage.get<string>('overflowCount');
       if (overflowVal && overflowVal.trim().length > 0) {
         this.sharedOverflowCount = overflowVal;
+      }
+      const statusVal = storage.get<string>('statusText');
+      if (statusVal && statusVal.trim().length > 0) {
+        this.sharedStatusText = statusVal;
       }
     } catch {
       // Fallback to @LocalStorageProp defaults when shared storage is unavailable
@@ -89,6 +109,26 @@ struct LiveViewCardPage {
       return shared;
     }
     return (this.contentWidthRaw || '').trim();
+  }
+
+  private effectiveSessionTitle(): string {
+    const shared = (this.sharedSessionTitle || '').trim();
+    if (shared.length > 0) {
+      return shared;
+    }
+    const local = (this.sessionTitle || '').trim();
+    if (local.length > 0) {
+      return local;
+    }
+    return (this.agentName || '').trim() || 'PodPilot';
+  }
+
+  private effectiveStatusText(): string {
+    const shared = (this.sharedStatusText || '').trim();
+    if (shared.length > 0) {
+      return shared;
+    }
+    return (this.statusText || '').trim();
   }
 
   private isValidHexColor(raw: string): boolean {
@@ -135,24 +175,11 @@ struct LiveViewCardPage {
   }
 
   private resolvedMutedColor(): string {
-    return this.isDark() ? '#CCFFFFFF' : '#99000000';
+    return this.isDark() ? '#B8FFFFFF' : '#8F000000';
   }
 
   private resolvedTrackColor(): string {
-    return this.isDark() ? '#33FFFFFF' : '#1F000000';
-  }
-
-  private badgeBgForPhase(phase: string): string {
-    if (phase === 'approval') {
-      return this.isDark() ? '#52EA580C' : '#1FEA580C';
-    }
-    if (phase === 'error') {
-      return this.isDark() ? '#52DC2626' : '#1FE40014';
-    }
-    if (phase === 'completed') {
-      return this.isDark() ? '#4D059669' : '#1A147638';
-    }
-    return this.isDark() ? '#4D2563EB' : '#1A225BE3';
+    return this.isDark() ? '#33FFFFFF' : '#1A000000';
   }
 
   private dotColorForPhase(phase: string): string {
@@ -168,17 +195,30 @@ struct LiveViewCardPage {
     return this.isDark() ? '#FF60A5FA' : '#FF225BE3';
   }
 
-  private badgeTextColorForPhase(phase: string): string {
+  private badgeBgForPhase(phase: string): string {
     if (phase === 'approval') {
-      return this.isDark() ? '#FFFEF3C7' : '#FFC2410C';
+      return this.isDark() ? '#2EEA580C' : '#16EA580C';
     }
     if (phase === 'error') {
-      return this.isDark() ? '#FFFEE2E2' : '#FFB91C1C';
+      return this.isDark() ? '#2EDC2626' : '#16E40014';
     }
     if (phase === 'completed') {
-      return this.isDark() ? '#FFD1FAE5' : '#FF15803D';
+      return this.isDark() ? '#2E059669' : '#14147638';
     }
-    return this.isDark() ? '#FFDBEAFE' : '#FF1D4ED8';
+    return this.isDark() ? '#2E2563EB' : '#14225BE3';
+  }
+
+  private badgeTextColorForPhase(phase: string): string {
+    if (phase === 'approval') {
+      return this.isDark() ? '#FFFCD34D' : '#FFC2410C';
+    }
+    if (phase === 'error') {
+      return this.isDark() ? '#FFFCA5A5' : '#FFB91C1C';
+    }
+    if (phase === 'completed') {
+      return this.isDark() ? '#FF6EE7B7' : '#FF15803D';
+    }
+    return this.isDark() ? '#FF93C5FD' : '#FF1D4ED8';
   }
 
   private resolvedBarColor(): string {
@@ -218,7 +258,7 @@ struct LiveViewCardPage {
     return !isNaN(parsed) && parsed >= 260;
   }
 
-  private rowMetaText(row: LiveViewCardSessionRow): string {
+  private rowWhoText(row: LiveViewCardSessionRow): string {
     const parts: string[] = [];
     if (row.a && row.a !== row.t) {
       parts.push(row.a);
@@ -229,8 +269,34 @@ struct LiveViewCardPage {
     return parts.join(' · ');
   }
 
-  private shouldShowHostName(): boolean {
-    return (this.hostName || '').trim().length > 0 && !this.isCompactWidth();
+  private rowSubtitleText(row: LiveViewCardSessionRow): string {
+    const parts: string[] = [];
+    if (row.s) {
+      parts.push(row.s);
+    }
+    const who = this.rowWhoText(row);
+    if (who) {
+      parts.push(who);
+    }
+    return parts.join(' · ');
+  }
+
+  private singleDetailText(): string {
+    const parts: string[] = [];
+    const title = this.effectiveSessionTitle();
+    const agent = (this.agentName || '').trim();
+    if (agent && agent !== title) {
+      parts.push(agent);
+    }
+    const status = this.effectiveStatusText();
+    if (status && status !== title && status !== agent && status !== this.phaseLabel) {
+      parts.push(status);
+    }
+    const host = (this.hostName || '').trim();
+    if (host && host !== agent && !this.isCompactWidth()) {
+      parts.push(host);
+    }
+    return parts.join(' · ');
   }
 
   private parsedOverflowCount(): number {
@@ -243,10 +309,6 @@ struct LiveViewCardPage {
     const raw = (this.sharedTotalCount || this.totalCountRaw || '0').trim();
     const parsed = Number.parseInt(raw, 10);
     return !isNaN(parsed) && parsed > 0 ? parsed : 0;
-  }
-
-  private maxVisibleRows(): number {
-    return this.availableHeightVp >= 72 ? 3 : 2;
   }
 
   private decodedSessionRows(): LiveViewCardSessionRow[] {
@@ -287,12 +349,19 @@ struct LiveViewCardPage {
     }
   }
 
-  private parsedSessionRows(): LiveViewCardSessionRow[] {
-    return this.decodedSessionRows().slice(0, this.maxVisibleRows());
+  private cardDensity(): LiveViewCardDensity {
+    const count = Math.max(this.decodedSessionRows().length, this.parsedTotalCount());
+    return resolveLiveViewCardDensity(count, this.availableHeightVp);
+  }
+
+  private visibleRows(): LiveViewCardSessionRow[] {
+    const rows = this.decodedSessionRows();
+    const maxRows = resolveLiveViewMaxRows(this.cardDensity(), this.availableHeightVp);
+    return rows.slice(0, maxRows);
   }
 
   private effectiveOverflowCount(): number {
-    const visibleLen = this.parsedSessionRows().length;
+    const visibleLen = this.visibleRows().length;
     const total = this.parsedTotalCount();
     if (total > 0) {
       return Math.max(0, total - visibleLen);
@@ -303,26 +372,145 @@ struct LiveViewCardPage {
   }
 
   private shouldShowInlineOverflow(idx: number): boolean {
-    return idx === this.parsedSessionRows().length - 1 && this.effectiveOverflowCount() > 0;
+    return idx === this.visibleRows().length - 1 && this.effectiveOverflowCount() > 0;
+  }
+
+  @Builder
+  private statusPill(label: string, phase: string) {
+    Text(label)
+      .fontSize(10)
+      .fontWeight(FontWeight.Medium)
+      .maxFontScale(1.1)
+      .fontColor(this.badgeTextColorForPhase(phase))
+      .backgroundColor(this.badgeBgForPhase(phase))
+      .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+      .borderRadius(999)
+      .maxLines(1)
+      .flexShrink(0)
+  }
+
+  @Builder
+  private phaseLeadMarker(phase: string) {
+    Row() {
+      Row()
+        .width(6)
+        .height(6)
+        .borderRadius(999)
+        .backgroundColor(this.dotColorForPhase(phase))
+    }
+    .width(LEAD_COL_VP)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .flexShrink(0)
   }
 
   build() {
-    if (this.parsedSessionRows().length > 1) {
-      Column({ space: 3 }) {
+    // The system Live View shell renders the icon, aggregate summary title, and timer above this slot.
+    // Spend the entire custom card height budget on aligned session rows with zero duplicate header.
+    Column({ space: this.cardDensity() === 'compactOneLine' ? 3 : 4 }) {
+      if (this.cardDensity() !== 'single') {
         ForEach(
-          this.parsedSessionRows(),
+          this.visibleRows(),
           (row: LiveViewCardSessionRow, idx: number) => {
-            Row({ space: 6 }) {
-              Row()
-                .width(6)
-                .height(6)
-                .borderRadius(999)
-                .backgroundColor(this.dotColorForPhase(row.p))
-                .flexShrink(0)
+            if (this.cardDensity() === 'twoLine') {
+              Row({ space: 6 }) {
+                this.phaseLeadMarker(row.p)
 
-              Text(row.t)
-                .fontSize(12)
-                .fontWeight(row.p === 'approval' ? FontWeight.Bold : FontWeight.Medium)
+                Column({ space: 1 }) {
+                  Row({ space: 6 }) {
+                    Text(row.t)
+                      .fontSize(12)
+                      .fontWeight(row.p === 'approval' ? FontWeight.Bold : FontWeight.Medium)
+                      .maxFontScale(1.15)
+                      .fontColor(this.resolvedPrimaryColor())
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .layoutWeight(1)
+                      .constraintSize({ minWidth: 0 })
+
+                    this.statusPill(row.s, row.p)
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
+
+                  if (this.rowWhoText(row).length > 0) {
+                    Text(this.rowWhoText(row))
+                      .fontSize(10)
+                      .maxFontScale(1.1)
+                      .fontColor(this.resolvedMutedColor())
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+                .constraintSize({ minWidth: 0 })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+              .backgroundColor(row.p === 'approval' ? this.badgeBgForPhase('approval') : Color.Transparent)
+              .borderRadius(row.p === 'approval' ? 8 : 0)
+              .padding(row.p === 'approval' ? { left: 4, right: 8, top: 3, bottom: 3 } : { left: 4, right: 8, top: 1, bottom: 1 })
+            } else {
+              Row({ space: 6 }) {
+                this.phaseLeadMarker(row.p)
+
+                Text(row.t)
+                  .fontSize(12)
+                  .fontWeight(row.p === 'approval' ? FontWeight.Bold : FontWeight.Medium)
+                  .maxFontScale(1.15)
+                  .fontColor(this.resolvedPrimaryColor())
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+                  .constraintSize({ minWidth: 0 })
+
+                if (this.isWideCard() && this.rowWhoText(row).length > 0) {
+                  Text(this.rowWhoText(row))
+                    .fontSize(10)
+                    .maxFontScale(1.1)
+                    .fontColor(this.resolvedMutedColor())
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .constraintSize({ maxWidth: '30%' })
+                    .flexShrink(1)
+                }
+
+                this.statusPill(row.s, row.p)
+
+                if (this.shouldShowInlineOverflow(idx)) {
+                  Text(`+${this.effectiveOverflowCount()}`)
+                    .fontSize(10)
+                    .fontWeight(FontWeight.Medium)
+                    .maxFontScale(1.1)
+                    .fontColor(this.resolvedMutedColor())
+                    .backgroundColor(this.resolvedTrackColor())
+                    .padding({ left: 5, right: 5, top: 1, bottom: 1 })
+                    .borderRadius(999)
+                    .maxLines(1)
+                    .flexShrink(0)
+                }
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+              .backgroundColor(row.p === 'approval' ? this.badgeBgForPhase('approval') : Color.Transparent)
+              .borderRadius(row.p === 'approval' ? 8 : 0)
+              .padding(row.p === 'approval' ? { left: 4, right: 8, top: 2, bottom: 2 } : { left: 4, right: 8, top: 1, bottom: 1 })
+            }
+          },
+          (row: LiveViewCardSessionRow, idx: number) =>
+            `${idx}:${this.cardDensity()}:${row.t}:${row.p}:${row.s}:${row.a}:${row.h}:${this.shouldShowInlineOverflow(idx) ? this.effectiveOverflowCount() : 0}`
+        )
+      } else {
+        // Rich single-session layout: left-aligned marker + title + detail subtitle + optional progress
+        Row({ space: 6 }) {
+          this.phaseLeadMarker(this.phase)
+
+          Column({ space: 2 }) {
+            Row({ space: 6 }) {
+              Text(this.effectiveSessionTitle())
+                .fontSize(13)
+                .fontWeight(FontWeight.Medium)
                 .maxFontScale(1.15)
                 .fontColor(this.resolvedPrimaryColor())
                 .maxLines(1)
@@ -330,115 +518,26 @@ struct LiveViewCardPage {
                 .layoutWeight(1)
                 .constraintSize({ minWidth: 0 })
 
-              if (this.isWideCard() && this.rowMetaText(row).length > 0) {
-                Text(this.rowMetaText(row))
-                  .fontSize(10)
-                  .maxFontScale(1.15)
-                  .fontColor(this.resolvedMutedColor())
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .constraintSize({ maxWidth: '28%' })
-                  .flexShrink(1)
-              }
-
-              Text(row.s)
-                .fontSize(10)
-                .fontWeight(FontWeight.Medium)
-                .maxFontScale(1.15)
-                .fontColor(this.badgeTextColorForPhase(row.p))
-                .backgroundColor(this.badgeBgForPhase(row.p))
-                .padding({ left: 6, right: 6, top: 1, bottom: 1 })
-                .borderRadius(999)
-                .maxLines(1)
-                .flexShrink(0)
-
-              if (this.shouldShowInlineOverflow(idx)) {
-                Text(`+${this.effectiveOverflowCount()}`)
-                  .fontSize(10)
-                  .fontWeight(FontWeight.Medium)
-                  .maxFontScale(1.15)
-                  .fontColor(this.resolvedMutedColor())
-                  .backgroundColor(this.resolvedTrackColor())
-                  .padding({ left: 5, right: 5, top: 1, bottom: 1 })
-                  .borderRadius(999)
-                  .maxLines(1)
-                  .flexShrink(0)
-              }
+              this.statusPill(this.phaseLabel, this.phase)
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
-            .backgroundColor(
-              row.p === 'approval'
-                ? (this.isDark() ? '#26EA580C' : '#14EA580C')
-                : Color.Transparent
-            )
-            .borderRadius(row.p === 'approval' ? 8 : 0)
-            .padding(
-              row.p === 'approval'
-                ? { left: 6, right: 6, top: 2, bottom: 2 }
-                : { left: 2, right: 2, top: 1, bottom: 1 }
-            )
-          },
-          (row: LiveViewCardSessionRow, idx: number) => `${idx}:${row.t}:${row.p}:${row.s}:${row.a}:${row.h}:${this.shouldShowInlineOverflow(idx) ? this.effectiveOverflowCount() : 0}`
-        )
-      }
-      .width('100%')
-      .padding({ top: 1, bottom: 1 })
-      .alignItems(HorizontalAlign.Start)
-      .onAreaChange((_oldArea: Area, newArea: Area) => {
-        if (typeof newArea.height === 'number' && isFinite(newArea.height) && newArea.height > 0) {
-          if (Math.abs(this.availableHeightVp - newArea.height) >= 1) {
-            this.availableHeightVp = newArea.height;
-          }
-        }
-      })
-    } else {
-      Column({ space: 6 }) {
-        Row({ space: 8 }) {
-          Row({ space: 5 }) {
-            Row()
-              .width(6)
-              .height(6)
-              .borderRadius(999)
-              .backgroundColor(this.dotColorForPhase(this.phase))
 
-            Text(this.phaseLabel)
-              .fontSize(11)
-              .fontWeight(FontWeight.Medium)
-              .maxFontScale(1.15)
-              .fontColor(this.badgeTextColorForPhase(this.phase))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (this.singleDetailText().length > 0) {
+              Text(this.singleDetailText())
+                .fontSize(11)
+                .maxFontScale(1.1)
+                .fontColor(this.resolvedMutedColor())
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
           }
-          .backgroundColor(this.badgeBgForPhase(this.phase))
-          .padding({ left: 8, right: 9, top: 3, bottom: 3 })
-          .borderRadius(999)
-          .alignItems(VerticalAlign.Center)
-          .flexShrink(0)
-          .constraintSize({ maxWidth: '42%' })
-
-          Text(this.agentName || 'PodPilot')
-            .fontSize(13)
-            .fontWeight(FontWeight.Medium)
-            .maxFontScale(1.15)
-            .fontColor(this.resolvedPrimaryColor())
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-            .constraintSize({ minWidth: 0 })
-
-          if (this.shouldShowHostName()) {
-            Text(this.hostName.trim())
-              .fontSize(12)
-              .maxFontScale(1.15)
-              .fontColor(this.resolvedMutedColor())
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .constraintSize({ maxWidth: '34%' })
-              .flexShrink(1)
-          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+          .constraintSize({ minWidth: 0 })
         }
         .width('100%')
+        .padding({ left: 4, right: 8 })
         .alignItems(VerticalAlign.Center)
 
         if (this.hasExplicitProgress()) {
@@ -446,25 +545,33 @@ struct LiveViewCardPage {
             Progress({ value: this.resolvedProgress(), total: 100, type: ProgressType.Linear })
               .color(this.resolvedBarColor())
               .backgroundColor(this.resolvedTrackColor())
-              .height(5)
+              .height(4)
               .style({ strokeWidth: 4, enableSmoothEffect: true })
               .layoutWeight(1)
 
             Text(`${this.resolvedProgress()}%`)
-              .fontSize(11)
+              .fontSize(10)
               .fontWeight(FontWeight.Medium)
-              .maxFontScale(1.15)
+              .maxFontScale(1.1)
               .fontColor(this.resolvedMutedColor())
               .maxLines(1)
               .flexShrink(0)
           }
           .width('100%')
+          .padding({ left: LEAD_COL_VP + 10, right: 8 })
           .alignItems(VerticalAlign.Center)
         }
       }
-      .width('100%')
-      .padding({ top: 2, bottom: 2 })
-      .alignItems(HorizontalAlign.Start)
     }
+    .width('100%')
+    .padding({ top: 1, bottom: 1 })
+    .alignItems(HorizontalAlign.Start)
+    .onAreaChange((_oldArea: Area, newArea: Area) => {
+      if (typeof newArea.height === 'number' && isFinite(newArea.height) && newArea.height > 0) {
+        if (Math.abs(this.availableHeightVp - newArea.height) >= 1) {
+          this.availableHeightVp = newArea.height;
+        }
+      }
+    })
   }
 }

@@ -78,6 +78,11 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore, connectionStateLabel, HostSummary, SessionOptionsState } from '../../state/AppStore';
 import { BasicDataSource } from '../../state/DataSource';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
+import {
+  getWindowStorageString,
+  setWindowStorageString,
+  WINDOW_STORAGE_KEYS
+} from '../../state/WindowStorageKeys';
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -131,6 +136,8 @@ import { ChatStepDetailSheet } from './ChatStepDetailSheet';
 import { HarnessSwitchSheet, HarnessSwitchTarget } from './HarnessSwitchSheet';
 import { QueuedMessageItem, QueuedMessagesCard } from './QueuedMessagesCard';
 import { SessionHeaderBar } from './SessionHeaderBar';
+import { ApprovalDockDisplayMode, resolveApprovalDockMode } from './approval-dock-state';
+import { SessionApprovalDockBar } from './SessionApprovalDockBar';
 import {
   InlineApprovalCardsView,
   InlinePairedServerAsksView,
@@ -250,6 +257,9 @@ export struct SessionScreen {
   @Local private filePreviewAsSource: boolean = false;
   @Local private filePreviewFromAttachment: boolean = false;
   @Local private reconnectingHost: boolean = false;
+  @Local private approvalDockForceExpanded: boolean = false;
+  @Local private composerKeyboardHeightVp: number = 0;
+  @Local private terminalImmersive: boolean = false;
   private lastEscHandledAt: number = 0;
   private lastSplitPaneByKey: Map<string, string> = new Map();
 
@@ -266,6 +276,16 @@ export struct SessionScreen {
   @Computed
   private get isAppForeground(): boolean {
     return getWindowMetrics().appForeground;
+  }
+
+  @Computed
+  private get trackedFocusApprovalSeq(): number {
+    return getWindowMetrics().pendingFocusApprovalSeq;
+  }
+
+  @Monitor('trackedFocusApprovalSeq')
+  private onFocusApprovalSignal(): void {
+    this.consumePendingFocusApproval();
   }
 
   @Computed
@@ -291,6 +311,30 @@ export struct SessionScreen {
     }
     const sid = this.store.currentSession?.providerId ?? '';
     return sid ? getCachedSessionQuestions(sid) : [];
+  }
+
+  private consumePendingFocusApproval(): void {
+    const pending = (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL) || '').trim();
+    if (!pending) {
+      return;
+    }
+    setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL, '');
+    this.approvalDockForceExpanded = true;
+    this.followChat = true;
+    this.chatScroll.scrollEdge(Edge.Bottom);
+  }
+
+  private approvalDockMode(): ApprovalDockDisplayMode {
+    return resolveApprovalDockMode({
+      readOnlyOffline: this.store.sessionStore.chatReadOnlyOffline,
+      approvalCount: this.store.approvals.length + this.store.workerCards.length,
+      questionCount: this.activeQuestions.length,
+      pairedAskCount: this.activePairedServerAsks().length,
+      hasUsageLimit: this.store.sessionStore.activeUsageLimit !== null,
+      followChat: this.followChat,
+      dockForceExpanded: this.approvalDockForceExpanded,
+      keyboardVisible: this.composerKeyboardHeightVp > 0
+    });
   }
 
   @Computed
@@ -371,6 +415,7 @@ export struct SessionScreen {
       this.store.startChat();
     }
     this.syncChatSource();
+    this.consumePendingFocusApproval();
     if (session?.terminal) {
       this.chatAction = terminalChatAction(
         session.raw,
@@ -408,6 +453,9 @@ export struct SessionScreen {
 
   @Monitor('isAppForeground')
   private onAppForegroundChanged(): void {
+    if (this.isAppForeground) {
+      this.consumePendingFocusApproval();
+    }
     if (!this.isAppForeground && (this.isDictating || this.desktopSpeech.isBusy())) {
       this.isDictating = false;
       this.isDictationTranscribing = false;
@@ -924,9 +972,11 @@ export struct SessionScreen {
     try {
       this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
         this.syncChatSource();
+    this.consumePendingFocusApproval();
       });
     } catch {
       this.syncChatSource();
+    this.consumePendingFocusApproval();
     }
   }
 
@@ -939,15 +989,18 @@ export struct SessionScreen {
     try {
       this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
         this.syncChatSource();
+    this.consumePendingFocusApproval();
       });
     } catch {
       this.syncChatSource();
+    this.consumePendingFocusApproval();
     }
   }
 
   @Monitor('trackedChat', 'trackedSessionKey', 'rev', 'trackedTurnCollapseSignal')
   private onChatStoreChanged(): void {
     this.syncChatSource();
+    this.consumePendingFocusApproval();
   }
 
   private syncChatSource(): void {
@@ -3083,6 +3136,7 @@ export struct SessionScreen {
 
   build() {
     Column() {
+      if (!(this.terminalImmersive && !this.store.chatMode)) {
       Column() {
         SessionHeaderBar({
           title: this.store.currentSession?.title ?? t('session.screen.terminal'),
@@ -3251,6 +3305,7 @@ export struct SessionScreen {
         .alignItems(VerticalAlign.Center)
         .transition(BANNER_TRANSITION)
       }
+      }
 
       Column() {
         Stack() {
@@ -3277,7 +3332,11 @@ export struct SessionScreen {
               wideDockKeys: this.store.wideDockKeys,
               sending: this.store.sending,
               attaching: this.store.attachingTerminal,
+              immersive: this.terminalImmersive,
               hostPlatform: this.resolvedHostPlatform(),
+              onToggleImmersive: () => {
+                this.terminalImmersive = !this.terminalImmersive;
+              },
               onMode: (mode: string) => {
                 this.terminalMode = mode;
               },
@@ -3499,6 +3558,7 @@ export struct SessionScreen {
                 })
                 .onReachEnd(() => {
                   if (!this.followChat) {
+                    this.approvalDockForceExpanded = false;
                     try {
                       this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
                         this.followChat = true;
@@ -3567,14 +3627,23 @@ export struct SessionScreen {
               })
             }
 
-            if (
-              !this.store.sessionStore.chatReadOnlyOffline &&
-              (this.store.approvals.length > 0 ||
-                this.store.workerCards.length > 0 ||
-                this.activeQuestions.length > 0 ||
-                this.activePairedServerAsks().length > 0 ||
-                this.store.sessionStore.activeUsageLimit !== null)
-            ) {
+            if (this.approvalDockMode() === 'compactDock') {
+              SessionApprovalDockBar({
+                approvals: this.store.approvals.concat(this.store.workerCards),
+                questions: this.activeQuestions,
+                pairedAskCount: this.activePairedServerAsks().length,
+                sending: this.store.sending,
+                chatFence: this.store.chatFence,
+                language: this.store.language,
+                onAnswerApproval: (card, choice) => void this.store.answerApprovalCard(card, choice),
+                onExpand: () => {
+                  this.approvalDockForceExpanded = true;
+                  this.followChat = true;
+                  this.chatScroll.scrollEdge(Edge.Bottom);
+                }
+              })
+                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+            } else if (this.approvalDockMode() === 'full') {
               Scroll() {
                 Column({ space: OrcaSpacing.SM }) {
                   if (this.store.sessionStore.activeUsageLimit !== null) {
@@ -3779,6 +3848,7 @@ export struct SessionScreen {
                     this.syncRichContinuationState();
                   },
                   onKeyboardHeightChange: (heightVp: number) => {
+                    this.composerKeyboardHeightVp = heightVp;
                     if (heightVp > 0 && this.followChat && this.store.chatMode) {
                       setTimeout(() => {
                         if (this.followChat && this.store.chatMode) {

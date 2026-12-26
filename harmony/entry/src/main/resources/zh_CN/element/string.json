@@ -25,12 +25,24 @@
       "value": "Agent"
     },
     {
+      "name": "shortcut_pair_label",
+      "value": "配对设备"
+    },
+    {
       "name": "form_widget_display_name",
       "value": "PodPilot"
     },
     {
       "name": "form_widget_desc",
       "value": "查看已配对设备、活跃 Agent 与待审批提醒"
+    },
+    {
+      "name": "form_quick_widget_display_name",
+      "value": "PodPilot 快捷发起"
+    },
+    {
+      "name": "form_quick_widget_desc",
+      "value": "一键新建对话、语音输入或直达 Agent 与终端"
     }
   ]
 }

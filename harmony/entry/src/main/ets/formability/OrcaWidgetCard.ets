@@ -74,6 +74,8 @@ struct OrcaWidgetCard {
   @LocalStorageProp('emptySubtitle') emptySubtitle: string = '';
   @LocalStorageProp('openActionLabel') openActionLabel: string = '';
   @LocalStorageProp('openActionTab') openActionTab: string = 'feed';
+  @LocalStorageProp('quickNewLabel') quickNewLabel: string = 'New';
+  @LocalStorageProp('quickVoiceLabel') quickVoiceLabel: string = 'Voice';
 
   private isCompact(): boolean {
     return this.dimension === 2;
@@ -91,6 +93,18 @@ struct OrcaWidgetCard {
         source: 'form_widget',
         targetTab,
         targetUri: `orca://tab/${targetTab}`
+      }
+    });
+  }
+
+  private openQuickUri(targetUri: string, fallbackTab: string = 'agents'): void {
+    postCardAction(this, {
+      action: 'router',
+      abilityName: 'EntryAbility',
+      params: {
+        source: 'form_widget',
+        targetTab: fallbackTab,
+        targetUri
       }
     });
   }
@@ -338,7 +352,6 @@ struct OrcaWidgetCard {
     .padding({ left: 10, right: 10, top: 6, bottom: 6 })
     .borderRadius(12)
     .backgroundColor(this.toneSurfaceBg(this.focusTone(index)))
-    .border({ width: 0.5, color: $r('app.color.orca_border') })
     .alignItems(VerticalAlign.Center)
     .onClick(() => {
       this.openFocusItem(index);
@@ -544,7 +557,34 @@ struct OrcaWidgetCard {
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
 
-          if (this.openActionLabel) {
+          if (this.heroTone === 'ready') {
+            Row({ space: 6 }) {
+              Text(this.quickNewLabel || 'New')
+                .fontSize(WIDGET_BODY_FP)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_button_primary_fg'))
+                .padding({ left: 11, right: 11, top: 7, bottom: 7 })
+                .borderRadius(14)
+                .backgroundColor($r('app.color.orca_blue'))
+                .onClick(() => {
+                  this.openQuickUri('orca://quick/new', 'agents');
+                })
+
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph($r('sys.symbol.mic_fill'))
+                  .fontSize(14)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .width(32)
+              .height(32)
+              .borderRadius(16)
+              .backgroundColor($r('app.color.orca_translucent_fill'))
+              .onClick(() => {
+                this.openQuickUri('orca://quick/voice', 'agents');
+              })
+            }
+            .alignItems(VerticalAlign.Center)
+          } else if (this.openActionLabel) {
             Text(this.openActionLabel)
               .fontSize(WIDGET_BODY_FP)
               .fontWeight(FontWeight.Medium)
@@ -559,7 +599,6 @@ struct OrcaWidgetCard {
         .padding({ left: 10, right: 10, top: 8, bottom: 8 })
         .borderRadius(12)
         .backgroundColor($r('app.color.orca_translucent_fill'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
         .alignItems(VerticalAlign.Center)
       }
     }
@@ -687,7 +726,6 @@ struct OrcaWidgetCard {
       .padding({ left: 10, right: 10, top: 6, bottom: 6 })
       .borderRadius(10)
       .backgroundColor($r('app.color.orca_translucent_fill'))
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
       .alignItems(VerticalAlign.Center)
 
       // Main body: up to 4 focus rows with inline Stop on running Agent rows
@@ -741,7 +779,39 @@ struct OrcaWidgetCard {
           .width('100%')
           .alignItems(HorizontalAlign.Center)
 
-          if (this.openActionLabel) {
+          if (this.heroTone === 'ready') {
+            Row({ space: 8 }) {
+              Text(this.quickNewLabel || 'New')
+                .fontSize(WIDGET_BODY_FP)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_button_primary_fg'))
+                .padding({ left: 16, right: 16, top: 8, bottom: 8 })
+                .borderRadius(16)
+                .backgroundColor($r('app.color.orca_blue'))
+                .onClick(() => {
+                  this.openQuickUri('orca://quick/new', 'agents');
+                })
+
+              Row({ space: 4 }) {
+                SymbolGlyph($r('sys.symbol.mic_fill'))
+                  .fontSize(12)
+                  .fontColor([$r('app.color.orca_foreground')])
+                Text(this.quickVoiceLabel || 'Voice')
+                  .fontSize(WIDGET_BODY_FP)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+              }
+              .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+              .borderRadius(16)
+              .backgroundColor($r('app.color.orca_translucent_fill'))
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                this.openQuickUri('orca://quick/voice', 'agents');
+              })
+            }
+            .alignItems(VerticalAlign.Center)
+          } else if (this.openActionLabel) {
             Text(this.openActionLabel)
               .fontSize(WIDGET_BODY_FP)
               .fontWeight(FontWeight.Medium)
@@ -758,7 +828,6 @@ struct OrcaWidgetCard {
         .padding({ left: 14, right: 14, top: 12, bottom: 12 })
         .borderRadius(14)
         .backgroundColor($r('app.color.orca_translucent_fill'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
       }
     }
     .width('100%')

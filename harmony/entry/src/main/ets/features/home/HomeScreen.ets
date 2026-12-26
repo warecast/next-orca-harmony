@@ -5,6 +5,11 @@ import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
+import {
+  getWindowStorageString,
+  setWindowStorageString,
+  WINDOW_STORAGE_KEYS
+} from '../../state/WindowStorageKeys';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaMotion } from '../../ui/OrcaMotion';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
@@ -128,6 +133,16 @@ export struct HomeScreen {
     return this.store.catalogStore.activeTab;
   }
 
+  @Computed
+  private get trackedQuickActionSeq(): number {
+    return this.metrics.pendingQuickActionSeq;
+  }
+
+  @Monitor('trackedQuickActionSeq')
+  onPendingQuickActionSignal(): void {
+    this.consumePendingQuickAction();
+  }
+
   @Monitor('trackedBreakpoint', 'trackedNavIndicatorHeight')
   onWindowMetricsChanged(): void {
     this.updateTabsModifier();
@@ -139,6 +154,22 @@ export struct HomeScreen {
       this.closeFilterSheets();
       this.activeTab = this.store.activeTab;
       this.tabsController.changeIndex(this.activeTab);
+    }
+    this.consumePendingQuickAction();
+  }
+
+  private consumePendingQuickAction(): void {
+    const action = (getWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_QUICK_ACTION) || '').trim().toLowerCase();
+    if (!action) {
+      return;
+    }
+    setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_QUICK_ACTION, '');
+    if (action === 'new' || action === 'voice') {
+      this.showFeedStartSheet = true;
+    } else if (action === 'terminal') {
+      this.activeTab = HOME_TAB_AGENTS;
+      this.store.setActiveTab(HOME_TAB_AGENTS);
+      this.tabsController.changeIndex(HOME_TAB_AGENTS);
     }
   }
 
@@ -175,6 +206,7 @@ export struct HomeScreen {
   aboutToAppear(): void {
     this.activeTab = this.store.activeTab;
     this.updateTabsModifier();
+    this.consumePendingQuickAction();
   }
 
   private isInSplitPane(): boolean {

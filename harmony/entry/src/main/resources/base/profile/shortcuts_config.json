@@ -2,8 +2,8 @@
   "shortcuts": [
     {
       "shortcutId": "shortcut_pair",
-      "label": "$string:EntryAbility_label",
-      "icon": "$media:orca_plus",
+      "label": "$string:shortcut_pair_label",
+      "icon": "$media:shortcut_pair",
       "visible": true,
       "wants": [
         {
@@ -20,7 +20,7 @@
     {
       "shortcutId": "shortcut_bots",
       "label": "$string:tab_bots",
-      "icon": "$media:orca_bot",
+      "icon": "$media:shortcut_bots",
       "visible": true,
       "wants": [
         {
@@ -38,7 +38,7 @@
     {
       "shortcutId": "shortcut_agents",
       "label": "$string:tab_agents",
-      "icon": "$media:orca_terminal",
+      "icon": "$media:shortcut_agents",
       "visible": true,
       "wants": [
         {

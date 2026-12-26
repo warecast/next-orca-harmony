@@ -46,16 +46,16 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 
 均已在 `harmony/entry/src/main/ets/` 实际接入对应系统 Kit：
 
-| 原生能力                   | 系统 Kit                                                           | 用途                                                         |
-| :------------------------- | :----------------------------------------------------------------- | :----------------------------------------------------------- |
-| 界面与本地存储             | `ArkUI` / `ArkData`                                                | 手机单栏与平板分栏自适应、深浅色主题、全局字号调节与离线缓存 |
-| 桌面服务卡片               | `FormKit`                                                          | 4×4 桌面卡片展示活跃状态与快捷入口                           |
-| 通知与实况窗               | `NotificationKit` / `LiveViewKit`                                  | 本地通知快捷回复与系统实况窗（正式权益审批/白名单设备可用）  |
-| 系统语音听写               | `CoreSpeechKit`                                                    | 输入框内实时语音转文字，音频由系统处理、应用不留存音频文件   |
-| 生物识别应用锁             | `UserAuthenticationKit`                                            | 指纹、面容或锁屏密码保护本地配对凭据                         |
-| 扫码配对                   | `ScanKit`                                                          | 扫描桌面端一次性二维码完成端到端加密配对                     |
-| 握持姿态感知               | `MultimodalAwarenessKit`                                           | 根据左右手握持姿态本地自适应悬浮导航位置                     |
-| 分享、导出、深度链接与诊断 | `ShareKit` / `PDFKit` / `AppLinkingKit` / `PerformanceAnalysisKit` | 系统分享、PDF 导出、应用链接直达与默认关闭的本地诊断日志     |
+| 原生能力                   | 系统 Kit                                                           | 用途                                                                         |
+| :------------------------- | :----------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| 界面与本地存储             | `ArkUI` / `ArkData`                                                | 手机单栏与平板分栏自适应、深浅色主题、全局字号调节与离线缓存                 |
+| 桌面服务卡片               | `FormKit`                                                          | 2×2 / 2×4 / 4×4 状态与快捷发起桌面卡片，直览活跃状态并一键发起任务或语音输入 |
+| 通知与实况窗               | `NotificationKit` / `LiveViewKit`                                  | 本地通知快捷回复与系统实况窗（正式权益审批/白名单设备可用）                  |
+| 系统语音听写               | `CoreSpeechKit`                                                    | 输入框内实时语音转文字，音频由系统处理、应用不留存音频文件                   |
+| 生物识别应用锁             | `UserAuthenticationKit`                                            | 指纹、面容或锁屏密码保护本地配对凭据                                         |
+| 扫码配对                   | `ScanKit`                                                          | 扫描桌面端一次性二维码完成端到端加密配对                                     |
+| 握持姿态感知               | `MultimodalAwarenessKit`                                           | 根据左右手握持姿态本地自适应悬浮导航位置                                     |
+| 分享、导出、深度链接与诊断 | `ShareKit` / `PDFKit` / `AppLinkingKit` / `PerformanceAnalysisKit` | 系统分享、PDF 导出、应用链接直达与默认关闭的本地诊断日志                     |
 
 ---
 
@@ -82,7 +82,11 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 
 <div align="center">
 
-**系统实况窗预览（Live View — 当前处于正式权益申请前调测态，白名单设备可用）**
+**桌面服务卡片预览（2×2 / 2×4 / 4×4 状态卡片 + 快捷发起卡片，左上角为新版实况窗胶囊）**
+
+<img src="./docs/assets/podpilot-widgets.jpg" width="680" alt="桌面服务卡片与实况窗胶囊预览" />
+
+**系统实况窗展开卡片预览（Live View — 当前处于正式权益申请前调测态，白名单设备可用）**
 
 <img src="./docs/assets/podpilot-liveview.jpg" width="520" alt="系统实况窗预览" />
 

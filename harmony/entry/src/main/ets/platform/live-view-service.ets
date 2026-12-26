@@ -1,11 +1,17 @@
 import { bundleManager, common, WantAgent, wantAgent } from '@kit.AbilityKit';
 import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
-import { image } from '@kit.ImageKit';
 import { liveViewManager } from '@kit.LiveViewKit';
 import { appLog } from './diagnostic-log-service';
 import { t } from '../i18n/harmony-i18n';
-import { resolveAgentIcon } from '../mobile/agent-icons';
-import { BOT_MASCOTS } from '../mobile/bot-mascots';
+import {
+  computeLiveViewHeaderCounts,
+  formatLiveViewCapsuleTitle,
+  formatLiveViewExpandedSubtitle,
+  formatLiveViewExpandedTitle,
+  LiveViewExpandedLabels,
+  LiveViewRowBrief,
+  resolveLiveViewCapsuleDotAsset
+} from '../liveview/live-view-card-layout';
 import { stripMarkdownForNotification } from '../notifications/notification-text-formatter';
 import {
   KitOperationResult,
@@ -28,13 +34,8 @@ const LIVE_VIEW_EVENT = 'PROGRESS';
 const DEFAULT_LIVE_VIEW_ID = 402601;
 const KEEP_TIME_COMPLETED_SEC = 15;
 const KEEP_TIME_ERROR_SEC = 30;
-const FALLBACK_CAPSULE_ICON = 'live_view_orca.png';
-const ICON_SIZE_LEGACY_PX = 48;
-const ICON_SIZE_API26_PX = 96;
-const MAX_PIXELMAP_BYTES_LEGACY = 30 * 1024;
-const MAX_PIXELMAP_BYTES_API26 = 192 * 1024;
+const PODPILOT_CAPSULE_ICON = 'live_view_orca_badge.png';
 const CUSTOM_CARD_ABILITY_NAME = 'OrcaLiveViewCardAbility';
-const MAX_ICON_CACHE_ENTRIES = 16;
 const MAX_SEQUENCE = 2147483647;
 const INVALID_SYSTEM_SEQUENCE = 4294967295;
 const RATE_LIMIT_RETRY_DELAY_MS = 1100;
@@ -57,14 +58,12 @@ interface LiveViewSessionState {
 export class HarmonyLiveViewService implements LiveViewService {
   private readonly sessions: Map<number, LiveViewSessionState> = new Map();
   private readonly queues: Map<number, Promise<void>> = new Map();
-  private readonly iconCache: Map<string, image.PixelMap> = new Map();
-  private appContext: common.Context | null = null;
   private cachedBundleName: string = '';
   private supportIssue: LiveViewSupportIssue = 'none';
   private customCardDisabled: boolean = false;
 
-  setContext(context: common.Context): void {
-    this.appContext = context;
+  setContext(_context: common.Context): void {
+    // Capsule icons use bundled rawfile assets; no resourceManager lookup required
   }
 
   getSupportIssue(): LiveViewSupportIssue {
@@ -127,7 +126,7 @@ export class HarmonyLiveViewService implements LiveViewService {
       }
 
       const clickAction = await this.createClickAction(id, payload);
-      const icon = await this.resolveCapsuleIcon(payload);
+      const icon = PODPILOT_CAPSULE_ICON;
 
       let activeSequence = existing ? existing.sequence : await this.readActiveSystemSequence(id);
       let hasActive = existing !== undefined || activeSequence >= 0;
@@ -285,6 +284,9 @@ export class HarmonyLiveViewService implements LiveViewService {
       if (payload.botId) {
         wantParams['botId'] = payload.botId;
       }
+      if (payload.phase === 'approval') {
+        wantParams['focusApproval'] = '1';
+      }
     } else if (payload.isBot) {
       wantParams['targetTab'] = 'bots';
     } else {
@@ -331,7 +333,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     sequence: number,
     payload: LiveViewAgentPayload,
     clickAction: WantAgent,
-    icon: string | image.PixelMap,
+    icon: string,
     isMute: boolean,
     liveView: liveViewManager.LiveView
   ): Promise<void> {
@@ -383,7 +385,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     sequence: number,
     payload: LiveViewAgentPayload,
     clickAction: WantAgent,
-    icon: string | image.PixelMap,
+    icon: string,
     isMute: boolean,
     liveView: liveViewManager.LiveView
   ): Promise<void> {
@@ -443,7 +445,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     sequence: number,
     payload: LiveViewAgentPayload,
     clickAction: WantAgent,
-    icon: string | image.PixelMap,
+    icon: string,
     isMute: boolean,
     liveView: liveViewManager.LiveView
   ): Promise<void> {
@@ -477,14 +479,13 @@ export class HarmonyLiveViewService implements LiveViewService {
   }
 
   private async stopRawLiveViewWithRetry(liveViewId: number, sequence: number, keepTimeSec: number): Promise<void> {
-    const appTitle = sanitizeCapsuleTag(t('settings.harmony.about.appName'), 'Orca', 6);
     const capsule: liveViewManager.TextCapsule = {
       type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
       status: -1,
-      icon: FALLBACK_CAPSULE_ICON,
-      title: sanitizeCapsuleTag(t('platform.liveView.ended'), 'Ended', 7),
-      content: appTitle,
-      isContentDisplayed: true
+      icon: PODPILOT_CAPSULE_ICON,
+      title: '0',
+      isContentDisplayed: false,
+      isTailIconDisplayed: false
     };
     const liveView: liveViewManager.LiveView = {
       id: liveViewId,
@@ -541,26 +542,26 @@ export class HarmonyLiveViewService implements LiveViewService {
     sequence: number,
     payload: LiveViewAgentPayload,
     clickAction: WantAgent,
-    icon: string | image.PixelMap,
+    icon: string,
     isMute: boolean
   ): liveViewManager.LiveView {
     const accentColor = this.accentColorFor(payload.phase);
     const sessions = payload.sessions ?? [];
     const totalCount = Math.max(sessions.length, payload.totalSessionCount ?? (sessions.length > 0 ? sessions.length : 1));
     const isMultiSession = sessions.length > 1;
+    const rowBriefs: LiveViewRowBrief[] = sessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
+      p: item.phase
+    }));
+    const counts = computeLiveViewHeaderCounts(rowBriefs, payload.phase, totalCount);
+    const labels = this.expandedLabels();
 
     const capsuleStatus = this.capsuleLabelFor(payload.phase);
-    const rawCapsuleTag = isMultiSession
-      ? `${totalCount} ${capsuleStatus}`
-      : payload.agentName;
-    const capsuleAgentTag = sanitizeCapsuleTag(rawCapsuleTag, 'Orca', 8);
     const auxText = sanitizeCapsuleTag(capsuleStatus, 'Running', 8);
-
-    const trimmedTitle = (payload.title || '').trim();
-    const trimmedAgent = (payload.agentName || '').trim() || 'PodPilot';
-    const primaryTitle = isMultiSession
-      ? this.sanitizeText(this.buildMultiSessionSummaryTitle(sessions, totalCount), trimmedTitle || 'PodPilot', 64)
-      : this.sanitizeText(trimmedTitle || trimmedAgent, 'PodPilot', 64);
+    const primaryTitle = this.sanitizeText(
+      formatLiveViewExpandedTitle(counts, labels),
+      'PodPilot',
+      64
+    );
 
     const isTerminal = payload.phase === 'completed' || payload.phase === 'error';
     const isRunning = payload.phase === 'running';
@@ -611,39 +612,33 @@ export class HarmonyLiveViewService implements LiveViewService {
     const fallbackMultiSummary = !useCustomLayout && isMultiSession
       ? this.buildMultiSessionFallbackLine(sessions, totalCount)
       : '';
-    const topSessionTitle = isMultiSession
-      ? (fallbackMultiSummary || this.sanitizeText(sessions[0].title, this.defaultStatusFor(payload.phase), 32))
-      : this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 32);
-    const contentItems: Array<liveViewManager.RichText> = hasAnyRunning
-      ? [{ text: '${placeholder.timer} · ' + topSessionTitle }]
-      : [{ text: isMultiSession ? topSessionTitle : this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 40) }];
+    const terminalSummary = this.sanitizeText(
+      payload.title || payload.statusText,
+      this.defaultStatusFor(payload.phase),
+      44
+    );
+    const subtitleSummary = this.sanitizeText(
+      fallbackMultiSummary || formatLiveViewExpandedSubtitle(counts, labels, payload.hostName),
+      this.defaultStatusFor(payload.phase),
+      44
+    );
+    const contentItems: Array<liveViewManager.RichText> = isTerminal
+      ? [{ text: terminalSummary }]
+      : (hasAnyRunning
+          ? [{ text: '${placeholder.timer} · ' + subtitleSummary }]
+          : [{ text: subtitleSummary }]);
 
-    let capsule: liveViewManager.TextCapsule | liveViewManager.TimerCapsule;
-    if (isRunning) {
-      const timerCapsule: liveViewManager.TimerCapsule = {
-        type: liveViewManager.CapsuleType.CAPSULE_TYPE_TIMER,
-        status: 1,
-        icon: icon,
-        backgroundColor: accentColor,
-        content: capsuleAgentTag,
-        time: elapsedMs,
-        isCountdown: false,
-        isPaused: false,
-        isContentDisplayed: true
-      };
-      capsule = timerCapsule;
-    } else {
-      const textCapsule: liveViewManager.TextCapsule = {
-        type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
-        status: isTerminal ? -1 : 1,
-        icon: icon,
-        backgroundColor: accentColor,
-        title: capsuleStatus,
-        content: capsuleAgentTag,
-        isContentDisplayed: true
-      };
-      capsule = textCapsule;
-    }
+    // Heeler-inspired minimal capsule: [PodPilot icon] [count] [colored status dot], zero titles/names.
+    const capsule: liveViewManager.TextCapsule = {
+      type: liveViewManager.CapsuleType.CAPSULE_TYPE_TEXT,
+      status: isTerminal ? -1 : 1,
+      icon: icon,
+      backgroundColor: accentColor,
+      title: formatLiveViewCapsuleTitle(counts),
+      isContentDisplayed: false,
+      tailIcon: resolveLiveViewCapsuleDotAsset(counts, payload.phase),
+      isTailIconDisplayed: true
+    };
 
     const liveView: liveViewManager.LiveView = {
       id: id,
@@ -680,42 +675,14 @@ export class HarmonyLiveViewService implements LiveViewService {
     return liveView;
   }
 
-  private buildMultiSessionSummaryTitle(
-    sessions: LiveViewSessionItem[],
-    totalCount: number
-  ): string {
-    let approvalCount = 0;
-    let runningCount = 0;
-    let errorCount = 0;
-    let completedCount = 0;
-    for (const s of sessions) {
-      if (s.phase === 'approval') {
-        approvalCount++;
-      } else if (s.phase === 'running') {
-        runningCount++;
-      } else if (s.phase === 'error') {
-        errorCount++;
-      } else if (s.phase === 'completed') {
-        completedCount++;
-      }
-    }
-    const parts: string[] = [];
-    if (approvalCount > 0) {
-      parts.push(`${approvalCount} ${this.capsuleLabelFor('approval')}`);
-    }
-    if (runningCount > 0) {
-      parts.push(`${runningCount} ${this.capsuleLabelFor('running')}`);
-    }
-    if (errorCount > 0) {
-      parts.push(`${errorCount} ${this.capsuleLabelFor('error')}`);
-    }
-    if (completedCount > 0) {
-      parts.push(`${completedCount} ${this.capsuleLabelFor('completed')}`);
-    }
-    if (totalCount > sessions.length) {
-      parts.push(`+${totalCount - sessions.length}`);
-    }
-    return parts.join(' · ') || `${totalCount} ${this.capsuleLabelFor('running')}`;
+  private expandedLabels(): LiveViewExpandedLabels {
+    return {
+      done: sanitizeCapsuleTag(t('platform.liveView.summaryDone'), 'Done', 8),
+      unfinished: sanitizeCapsuleTag(t('platform.liveView.summaryUnfinished'), 'Active', 8),
+      approval: sanitizeCapsuleTag(t('platform.liveView.summaryApproval'), 'Approval', 8),
+      running: sanitizeCapsuleTag(t('platform.liveView.summaryRunning'), 'Running', 8),
+      error: sanitizeCapsuleTag(t('platform.liveView.summaryError'), 'Error', 8)
+    };
   }
 
   private buildMultiSessionFallbackLine(
@@ -741,7 +708,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     const sessions = payload.sessions ?? [];
     const totalCount = Math.max(sessions.length, payload.totalSessionCount ?? (sessions.length > 0 ? sessions.length : 1));
     const visibleSessions = sessions.slice(0, 3);
-    const overflowCount = Math.max(0, totalCount - Math.min(2, visibleSessions.length));
+    const overflowCount = Math.max(0, totalCount - visibleSessions.length);
     const compactSessions: CompactCustomSessionItem[] = visibleSessions.map((item: LiveViewSessionItem): CompactCustomSessionItem => ({
       t: this.sanitizeText(item.title, item.agentName || 'PodPilot', 36),
       s: this.capsuleLabelFor(item.phase),
@@ -753,8 +720,12 @@ export class HarmonyLiveViewService implements LiveViewService {
     const params: Record<string, string> = {};
     params['phase'] = payload.phase;
     params['phaseLabel'] = this.capsuleLabelFor(payload.phase);
+    params['sessionTitle'] = this.sanitizeText(payload.title, payload.agentName || 'PodPilot', 48);
     params['agentName'] = this.sanitizeText(payload.agentName, 'PodPilot', 48);
     params['hostName'] = (payload.hostName || '').trim().slice(0, 48);
+    params['statusText'] = this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 64);
+    params['approvalLabel'] = this.capsuleLabelFor('approval');
+    params['runningLabel'] = this.capsuleLabelFor('running');
     params['showProgress'] = hasExplicitProgress ? '1' : '0';
     params['progress'] = hasExplicitProgress
       ? String(Math.max(0, Math.min(100, Math.round(payload.progress as number))))
@@ -765,77 +736,6 @@ export class HarmonyLiveViewService implements LiveViewService {
     params['totalCount'] = String(totalCount);
     params['overflowCount'] = String(overflowCount);
     return params;
-  }
-
-  private async resolveCapsuleIcon(payload: LiveViewAgentPayload): Promise<string | image.PixelMap> {
-    if (!this.appContext) {
-      return FALLBACK_CAPSULE_ICON;
-    }
-
-    let iconSizePx = ICON_SIZE_LEGACY_PX;
-    let maxPixelMapBytes = MAX_PIXELMAP_BYTES_LEGACY;
-    if (deviceInfo.apiAvailable('26.0.0')) {
-      iconSizePx = ICON_SIZE_API26_PX;
-      maxPixelMapBytes = MAX_PIXELMAP_BYTES_API26;
-    }
-
-    let cacheKey = '';
-    let resource: Resource | null = null;
-    const mascot = (payload.botMascot || '').trim();
-    if (payload.isBot) {
-      if (mascot && BOT_MASCOTS[mascot]) {
-        cacheKey = `bot:${mascot}:${iconSizePx}`;
-        resource = BOT_MASCOTS[mascot];
-      } else {
-        cacheKey = `bot:default:${iconSizePx}`;
-        resource = $r('app.media.orca_bot');
-      }
-    } else {
-      const normalizedAgent = (payload.agentType || payload.agentName || '').trim().toLowerCase();
-      const agentResource = resolveAgentIcon(normalizedAgent);
-      if (agentResource) {
-        cacheKey = `agent:${normalizedAgent}:${iconSizePx}`;
-        resource = agentResource;
-      } else {
-        cacheKey = `agent:default:${iconSizePx}`;
-        resource = $r('app.media.orca_chat');
-      }
-    }
-
-    const cached = this.iconCache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    try {
-      const bytes = await this.appContext.resourceManager.getMediaContent(resource.id);
-      const imageSource = image.createImageSource(
-        bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
-      );
-      try {
-        const pixelMap = await imageSource.createPixelMap({
-          desiredSize: { width: iconSizePx, height: iconSizePx }
-        });
-        if (pixelMap.getPixelBytesNumber() > maxPixelMapBytes) {
-          pixelMap.release().catch(() => {});
-          return FALLBACK_CAPSULE_ICON;
-        }
-        if (this.iconCache.size >= MAX_ICON_CACHE_ENTRIES) {
-          const oldestKey = this.iconCache.keys().next().value as string | undefined;
-          if (oldestKey) {
-            const stale = this.iconCache.get(oldestKey);
-            this.iconCache.delete(oldestKey);
-            stale?.release().catch(() => {});
-          }
-        }
-        this.iconCache.set(cacheKey, pixelMap);
-        return pixelMap;
-      } finally {
-        imageSource.release().catch(() => {});
-      }
-    } catch {
-      return FALLBACK_CAPSULE_ICON;
-    }
   }
 
   private alertKeyFor(payload: LiveViewAgentPayload): string {

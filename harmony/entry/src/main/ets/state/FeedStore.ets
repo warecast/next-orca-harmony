@@ -973,7 +973,7 @@ export class FeedStore {
     });
 
     const primary = collected[0];
-    const sessions: LiveViewSessionItem[] = collected.slice(0, 4).map((entry: LiveViewCandidateEntry): LiveViewSessionItem => ({
+    const sessions: LiveViewSessionItem[] = collected.slice(0, 16).map((entry: LiveViewCandidateEntry): LiveViewSessionItem => ({
       title: entry.title,
       agentName: entry.agentName,
       hostName: entry.hostName,

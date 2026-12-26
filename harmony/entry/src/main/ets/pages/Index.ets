@@ -337,6 +337,18 @@ struct Index {
     }
   }
 
+  @Computed
+  private get trackedPendingTabSeq(): number {
+    return getWindowMetrics().pendingTabSeq;
+  }
+
+  @Monitor('trackedPendingTabSeq')
+  private onPendingTabSignal(): void {
+    if (this.storeInitialized) {
+      this.consumePendingTab();
+    }
+  }
+
   @Monitor('isAppForeground')
   private onForegroundChanged(): void {
     if (!this.storeInitialized) {

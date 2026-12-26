@@ -21,6 +21,9 @@ export class WindowMetricsState {
   @Trace cutoutRightVp: number = 0;
   @Trace isDarkMode: boolean = false;
   @Trace appForeground: boolean = false;
+  @Trace pendingTabSeq: number = 0;
+  @Trace pendingQuickActionSeq: number = 0;
+  @Trace pendingFocusApprovalSeq: number = 0;
 }
 
 let fallbackMetrics: WindowMetricsState | null = null;

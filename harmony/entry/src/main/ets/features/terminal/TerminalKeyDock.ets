@@ -195,7 +195,8 @@ export struct TerminalKeyDock {
       this.effectiveDockWidth(),
       this.wideDockExpanded,
       this.wideDockKeys,
-      this.hiddenKeys
+      this.hiddenKeys,
+      this.keyboardOpen
     );
   }
 
@@ -1000,7 +1001,12 @@ export struct TerminalKeyDock {
         .width('100%')
         .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
         .transition(BANNER_TRANSITION)
-      } else if (this.showSmartRail && !this.moreOpen && this.smartKeys.length > 0) {
+      } else if (
+        this.showSmartRail &&
+        this.dockLayout().showSmartRailInline &&
+        !this.moreOpen &&
+        this.smartKeys.length > 0
+      ) {
         Column() {
           this.contextKeys()
         }

@@ -21,6 +21,28 @@
       "enableBlurBackground": true,
       "renderingMode": "autoColor",
       "supportDeviceTypes": ["phone", "tablet"]
+    },
+    {
+      "name": "OrcaQuickLaunchWidget",
+      "displayName": "$string:form_quick_widget_display_name",
+      "description": "$string:form_quick_widget_desc",
+      "src": "./ets/formability/OrcaQuickLaunchCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": true,
+      "scheduledUpdateTime": "09:00",
+      "updateDuration": 1,
+      "defaultDimension": "2*4",
+      "supportDimensions": ["2*2", "2*4"],
+      "enableBlurBackground": true,
+      "renderingMode": "autoColor",
+      "supportDeviceTypes": ["phone", "tablet"]
     }
   ]
 }
