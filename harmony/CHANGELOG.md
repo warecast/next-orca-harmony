@@ -5,6 +5,38 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.44] - 2026-12-27
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复含空格、井号目录或沙箱前缀的文件链接无法打开的问题。
+- 修复发送未确认且切换会话后原草稿丢失的问题。
+- 修复网络静默断链时需等待长超时才能触发重连的问题。
+- 修复机器人新会话初始时间缺失及预览斜体标点残留。
+
+#### 体验优化
+
+- 外接键盘支持前向删除、方向键、Home、End 与退出等终端按键。
+- 设备列表按最近打开自动置顶，工作区卡片支持项目手动排序。
+- 放大待处理与等待输入状态指示点，小屏列表更易辨识。
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fixed links with spaces, hash paths, or sandbox prefixes.
+- Kept unconfirmed drafts when switching sessions.
+- Detected silent disconnects without long timeouts.
+- Fixed new bot timestamps and italic previews.
+
+#### Improvements
+
+- Forwarded hardware Delete, Escape, Home, End, and arrows.
+- Sorted hosts by last opened and kept project order.
+- Enlarged waiting status dots for better visibility.
+
 ## [0.1.43] - 2026-12-26
 
 ### 中文更新说明
