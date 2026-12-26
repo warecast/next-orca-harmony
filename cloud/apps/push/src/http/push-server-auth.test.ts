@@ -27,4 +27,24 @@ describe('push gateway authentication and device routes', () => {
     expect(await forbidden.json()).toEqual({ error: 'not_found' })
     expect(await harness.server.devices.findById(registrationId)).not.toBeNull()
   })
+
+  it('normalizes android registrations carrying an hms: prefix to harmony HMS devices', async () => {
+    const token = await harness.signIn(createPushHostKeypair(16))
+    const rawHmsToken = 'IQAAAACy0RealHuaweiToken/With+Base64Chars0123456789'
+    const response = await harness.post(
+      '/v1/devices',
+      {
+        v: 1,
+        deviceId: 'harmony-device-compat',
+        platform: 'android',
+        token: `hms:${rawHmsToken}`
+      },
+      token
+    )
+    expect(response.status).toBe(200)
+    const { registrationId } = (await response.json()) as { registrationId: string }
+    const stored = await harness.server.devices.findById(registrationId)
+    expect(stored?.platform).toBe('harmony')
+    expect(stored?.token).toBe(rawHmsToken)
+  })
 })

@@ -1,6 +1,10 @@
 import { appLog } from '../platform/diagnostic-log-service';
 import { PushKitService } from '../platform/contracts';
 import { LocalNotificationController } from '../notifications/local-notification-controller';
+import {
+  encodeHmsCompatToken,
+  shouldFallbackToAndroidHmsRegistration
+} from '../notifications/push-route-resolution';
 import { PairedHost } from '../persistence/host-store';
 import { readResult } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
@@ -23,7 +27,7 @@ interface NotificationPushFilterPayload {
 }
 
 interface NotificationRegisterPushParams {
-  platform: 'harmony';
+  platform: 'harmony' | 'android';
   token: string;
   filter: NotificationPushFilterPayload;
 }
@@ -143,22 +147,38 @@ export class HostNotificationSync {
     }
     this.registerPushInFlight.add(hostId);
     try {
-      const params: NotificationRegisterPushParams = {
-        platform: 'harmony',
-        token,
-        filter
-      };
-      const result = readResult(await logical.request('notifications.registerPush', params));
+      let result: Record<string, Object>;
+      let mode = 'harmony';
+      try {
+        const params: NotificationRegisterPushParams = {
+          platform: 'harmony',
+          token,
+          filter
+        };
+        result = readResult(await logical.request('notifications.registerPush', params));
+      } catch (primaryError) {
+        const primaryMessage = (primaryError as Error).message ?? '';
+        if (!shouldFallbackToAndroidHmsRegistration(primaryMessage)) {
+          throw primaryError as Error;
+        }
+        mode = 'android-hms-compat';
+        const compatParams: NotificationRegisterPushParams = {
+          platform: 'android',
+          token: encodeHmsCompatToken(token),
+          filter
+        };
+        result = readResult(await logical.request('notifications.registerPush', compatParams));
+      }
       if (result['registered'] === true) {
         this.pushUnsupportedHosts.delete(hostId);
         this.registeredPushSignature.set(hostId, signature);
         push.markRegistered(hostId);
-        appLog.info('OrcaPush', `registerPush succeeded host=${hostId}`);
+        appLog.info('OrcaPush', `registerPush succeeded host=${hostId} mode=${mode}`);
       } else {
         this.registeredPushSignature.delete(hostId);
         push.markUnregistered(hostId);
         const reason = typeof result['reason'] === 'string' ? result['reason'] as string : 'unknown';
-        appLog.info('OrcaPush', `registerPush declined host=${hostId} reason=${reason}`);
+        appLog.info('OrcaPush', `registerPush declined host=${hostId} mode=${mode} reason=${reason}`);
       }
     } catch (error) {
       // Silently fall back to LocalNotificationController over WebSocket for older desktops
