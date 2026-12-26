@@ -272,7 +272,9 @@ console.log('Upstream sync (#92-#100) markdown links, bot chats, and snippets in
 
 import { createHash } from 'node:crypto'
 import {
+  encodeHmsCompatToken,
   resolveNotificationHostId,
+  shouldFallbackToAndroidHmsRegistration,
   shouldFocusApprovalForPush,
   stripSupportedAppLinkPrefix
 } from '../entry/src/main/ets/notifications/push-route-resolution.ts'
@@ -309,6 +311,19 @@ import {
   assert.equal(shouldFocusApprovalForPush('1', ''), true)
   assert.equal(shouldFocusApprovalForPush('', 'needs-input'), true)
   assert.equal(shouldFocusApprovalForPush('', 'finished'), false)
+
+  assert.equal(encodeHmsCompatToken('IQAAA123'), 'hms:IQAAA123')
+  assert.equal(encodeHmsCompatToken('hms:IQAAA123'), 'hms:IQAAA123')
+  assert.equal(
+    shouldFallbackToAndroidHmsRegistration(
+      "Invalid option: expected one of 'ios'|'android' at platform"
+    ),
+    true
+  )
+  assert.equal(
+    shouldFallbackToAndroidHmsRegistration('unknown method notifications.registerPush'),
+    false
+  )
 }
 console.log('Push Kit V1 route resolution and podpilot.cn App Linking invariants passed')
 
