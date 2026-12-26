@@ -98,7 +98,7 @@ export function getTaskRepoProjectKey(repo: TaskRepo): string {
   return getProjectIdentityKey(repo)
 }
 
-function compareTaskProjectPickerCandidate(
+export function compareTaskProjectPickerCandidate(
   a: TaskRepo,
   b: TaskRepo,
   preferredSelection: ReadonlySet<string>

@@ -28,6 +28,7 @@ export interface PairedHost {
   vpnEndpoint?: string;
   relay?: MobileRelayEndpoint;
   connectionPreference?: ConnectionPreference;
+  lastOpenedAt?: number;
 }
 
 export interface RelayCredentialRecord {
@@ -141,9 +142,13 @@ export class HostStore {
           if (pref) {
             host.connectionPreference = pref;
           }
+          if (typeof row['lastOpenedAt'] === 'number' && Number.isFinite(row['lastOpenedAt'] as number)) {
+            host.lastOpenedAt = row['lastOpenedAt'] as number;
+          }
           hosts.push(host);
         }
       }
+      hosts.sort((a: PairedHost, b: PairedHost) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0));
       return hosts;
     } catch {
       return [];
@@ -174,6 +179,7 @@ export class HostStore {
       if (prev?.connectionPreference) {
         host.connectionPreference = prev.connectionPreference;
       }
+      host.lastOpenedAt = prev?.lastOpenedAt ?? Date.now();
 
       let nextSecret: StoredSecret = { token: offer.deviceToken };
       const prevSecret = await this.readSecretOrNull(id);
@@ -194,6 +200,25 @@ export class HostStore {
       store.putSync(HOSTS_KEY, JSON.stringify(hosts));
       await store.flush();
       return host;
+    });
+  }
+
+  async touchHostOpened(hostId: string): Promise<void> {
+    if (!hostId || !this.store) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      const store = this.requireStore();
+      const existing = this.listHosts();
+      const idx = existing.findIndex((item: PairedHost) => item.id === hostId);
+      if (idx < 0) {
+        return;
+      }
+      const now = Date.now();
+      existing[idx].lastOpenedAt = now;
+      existing.sort((a: PairedHost, b: PairedHost) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0));
+      store.putSync(HOSTS_KEY, JSON.stringify(existing));
+      await store.flush();
     });
   }
 

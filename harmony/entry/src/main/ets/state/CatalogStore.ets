@@ -1817,6 +1817,9 @@ export class CatalogStore {
     hydrateClientIds([host]);
     this.hooks?.onHostOpened();
     this.service?.notifications.setViewingTarget('', '', '');
+    host.lastOpenedAt = Date.now();
+    this.hosts = [host].concat(this.hosts.filter((item: PairedHost) => item.id !== host.id));
+    void this.service?.hosts.touchHostOpened(host.id);
     this.currentHost = host;
     this.setCurrentHostConnectionState(this.connectedIds.includes(host.id) ? 'connected' : 'connecting');
     this.selectedWorkspace = '';
@@ -2056,7 +2059,8 @@ export class CatalogStore {
         bots: this.filterHomeRowsForDemo(this.hostBotsByHost.get(host.id) ?? []),
         ui: this.hostUiMap.get(host.id) ?? {},
         settings: this.hostSettingsMap.get(host.id) ?? {},
-        platform: this.hostPlatformMap.get(host.id) ?? {}
+        platform: this.hostPlatformMap.get(host.id) ?? {},
+        repoOrder: (this.hostReposMap.get(host.id) ?? []).map((repo: RepoCatalogOption) => repo.id)
       });
     }
     return inputs;

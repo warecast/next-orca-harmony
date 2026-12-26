@@ -47,11 +47,11 @@ function plainMarkdownLine(line: string): string {
         '$1'
       )
       .replace(/`([^`]+)`/g, '$1')
-      // Single emphasis, as in *Done*, but not a lone star such as 5 * 3.
-      .replace(/(^|[^\w*])\*(?=[\p{L}\p{N}])([^*]*?[\p{L}\p{N}])\*(?![\w*])/gu, '$1$2')
-      // Single underscore emphasis, as in _Done_, but not the underscores inside names such as term_0.
+      // Single emphasis, as in *Done.*, but not a lone star, glob, path, or backslash-prefixed star.
+      .replace(/(^|[^\w*\\])\*(?=[\p{L}\p{N}])([^*]*?[^\s*/\\\p{Ps}])\*(?![\w*])/gu, '$1$2')
+      // Single underscore emphasis, as in _Done._, but not the underscores inside names such as term_0.
       .replace(
-        /(^|[^\p{L}\p{N}_])_(?=[\p{L}\p{N}])([^_]*?[\p{L}\p{N}])_(?![\p{L}\p{N}_])/gu,
+        /(^|[^\p{L}\p{N}_\\])_(?=[\p{L}\p{N}])([^_]*?[^\s_/\\\p{Ps}])_(?![\p{L}\p{N}_])/gu,
         '$1$2'
       )
       .replace(/\s+/g, ' ')

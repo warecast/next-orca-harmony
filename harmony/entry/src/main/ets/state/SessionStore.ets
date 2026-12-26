@@ -2714,12 +2714,15 @@ export class SessionStore {
       }
       if (outcome !== 'accepted') {
         this.removePendingUserRow(session.providerId, pendingId);
-        if (this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id) {
+        const isCurrent = this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id;
+        if (isCurrent) {
           if (!this.draft) {
             this.draft = previousDraft;
             this.drafts?.set(host.id, key, previousDraft);
           }
           this.showSendOutcome(outcome, sendRefusalMessage);
+        } else if (previousDraft && !(this.drafts?.get(host.id, key) ?? '')) {
+          this.drafts?.set(host.id, key, previousDraft);
         }
       } else if (this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id) {
         this.showSendOutcome(outcome);
@@ -2727,8 +2730,11 @@ export class SessionStore {
       return outcome;
     } catch (error) {
       this.removePendingUserRow(session.providerId, pendingId);
-      if (this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id && !this.draft) {
+      const isCurrent = this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id;
+      if (isCurrent && !this.draft) {
         this.draft = previousDraft;
+        this.drafts?.set(host.id, key, previousDraft);
+      } else if (!isCurrent && previousDraft && !(this.drafts?.get(host.id, key) ?? '')) {
         this.drafts?.set(host.id, key, previousDraft);
       }
       this.bridge.setBanner((error as Error).message || t('session.failure.attachmentUnreadable'), true);

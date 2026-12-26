@@ -40,12 +40,12 @@ export function stripMarkdownForNotification(raw: string): string {
   // Simple inline HTML tags (e.g. <br>, <b>, <code>)
   text = text.replace(/<\/?[a-zA-Z][^>\n]{0,40}>/g, ' ');
 
-  // Bold, italic, strikethrough (preserve snake_case underscores inside identifiers)
+  // Bold, italic, strikethrough (strip punctuation-ending italics like *Done.* while preserving 5 * 3, cache/*, and snake_case)
   text = text.replace(/\*\*([^*\n]+)\*\*/g, '$1');
   text = text.replace(/__([^_\n]+)__/g, '$1');
   text = text.replace(/~~([^~\n]+)~~/g, '$1');
-  text = text.replace(/\*([^*\n]+)\*/g, '$1');
-  text = text.replace(/(^|[\s(])_([^_\n]+)_([\s.,!?:;)]|$)/g, '$1$2$3');
+  text = text.replace(/(^|[^\w*\\])\*(?=[\p{L}\p{N}])([^*\n]*?[^\s*/\\\p{Ps}])\*(?![\w*])/gu, '$1$2');
+  text = text.replace(/(^|[^\p{L}\p{N}_\\])_(?=[\p{L}\p{N}])([^_\n]*?[^\s_/\\\p{Ps}])_(?![\p{L}\p{N}_])/gu, '$1$2');
 
   const lines = text.split('\n');
   const cleaned: string[] = [];

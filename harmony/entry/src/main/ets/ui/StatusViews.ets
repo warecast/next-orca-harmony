@@ -35,14 +35,17 @@ export struct StatusDot {
 
   build() {
     if (
-      this.state === 'working' ||
-      this.state === 'monitoring' ||
       this.state === 'blocked' ||
-      this.state === 'permission' ||
       this.state === 'waiting' ||
+      this.state === 'permission' ||
       this.state === 'needs-you' ||
       this.state === 'needs_you'
     ) {
+      OrcaActivityGlyph({
+        state: normalizeOrcaLiveState(this.state),
+        glyphSize: Math.max(16, this.dotSize + 8)
+      })
+    } else if (this.state === 'working' || this.state === 'monitoring') {
       OrcaActivityGlyph({
         state: normalizeOrcaLiveState(this.state),
         glyphSize: Math.max(12, this.dotSize + 4)
