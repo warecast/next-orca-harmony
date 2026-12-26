@@ -79,7 +79,7 @@
       "fileOpenFailed": "打开文件分享面板失败"
     },
     "push": {
-      "registered": "已注册至自建离线推送网关，App 退后台后仍可收到提醒",
+      "registered": "已注册至离线推送网关，App 退后台后仍可收到脱敏提醒",
       "unregistered": "未注册远程推送（当前通过直连本地通知送达）",
       "tokenObtainedUnregistered": "已获取系统 Push 令牌，但尚未向服务端注册远程推送通道（使用本地通知）",
       "noTokenFallback": "Push Kit 未返回令牌，已降级为直连本地通知",

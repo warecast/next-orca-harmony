@@ -79,7 +79,7 @@
       "fileOpenFailed": "Failed to open file share sheet"
     },
     "push": {
-      "registered": "Registered with your self-hosted push gateway for background alerts",
+      "registered": "Registered with push gateway for background alerts",
       "unregistered": "Remote push unregistered (delivering via direct local notifications)",
       "tokenObtainedUnregistered": "System Push token obtained, but remote push channel is not registered with server yet (using local notifications)",
       "noTokenFallback": "Push Kit did not return a token; fell back to local notifications",

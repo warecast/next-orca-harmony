@@ -270,6 +270,48 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
 }
 console.log('Upstream sync (#92-#100) markdown links, bot chats, and snippets invariants passed')
 
+import { createHash } from 'node:crypto'
+import {
+  resolveNotificationHostId,
+  shouldFocusApprovalForPush,
+  stripSupportedAppLinkPrefix
+} from '../entry/src/main/ets/notifications/push-route-resolution.ts'
+{
+  assert.equal(
+    stripSupportedAppLinkPrefix('https://podpilot.cn/session?hostId=h1&worktreeId=w1&paneKey=p1'),
+    'session?hostId=h1&worktreeId=w1&paneKey=p1'
+  )
+  assert.equal(stripSupportedAppLinkPrefix('https://PODPILOT.CN/pair?code=abc'), 'pair?code=abc')
+  assert.equal(stripSupportedAppLinkPrefix('https://podpilot.cn'), '')
+  assert.equal(stripSupportedAppLinkPrefix('https://podpilot.cn?code=abc'), '?code=abc')
+  assert.equal(stripSupportedAppLinkPrefix('orca://tasks'), 'tasks')
+  assert.equal(stripSupportedAppLinkPrefix('https://orca.dev/host?hostId=h1'), 'host?hostId=h1')
+  assert.equal(stripSupportedAppLinkPrefix('https://evil.example/session?hostId=h1'), null)
+
+  const pubKeyBytes = Buffer.from('0123456789abcdef0123456789abcdef', 'utf8')
+  const pubKeyB64 = pubKeyBytes.toString('base64')
+  const expectedFp = createHash('sha256').update(pubKeyBytes).digest('base64url').slice(0, 16)
+  const deriveFp = (b64) =>
+    createHash('sha256').update(Buffer.from(b64, 'base64')).digest('base64url').slice(0, 16)
+
+  const candidates = [
+    { id: 'host-lan', publicKeyB64: pubKeyB64 },
+    { id: 'host-relay', publicKeyB64: '', relayHostId: 'relayFp012345678' }
+  ]
+  assert.equal(resolveNotificationHostId(candidates, 'host-lan', 'other', deriveFp), 'host-lan')
+  assert.equal(resolveNotificationHostId(candidates, '', expectedFp, deriveFp), 'host-lan')
+  assert.equal(
+    resolveNotificationHostId(candidates, '', 'relayFp012345678', deriveFp),
+    'host-relay'
+  )
+  assert.equal(resolveNotificationHostId(candidates, '', 'unknownFp0000000', deriveFp), '')
+
+  assert.equal(shouldFocusApprovalForPush('1', ''), true)
+  assert.equal(shouldFocusApprovalForPush('', 'needs-input'), true)
+  assert.equal(shouldFocusApprovalForPush('', 'finished'), false)
+}
+console.log('Push Kit V1 route resolution and podpilot.cn App Linking invariants passed')
+
 await import('./multihost-regressions.mjs')
 await import('./markdown-regressions.mjs')
 await import('./turn-collapse-regressions.mjs')

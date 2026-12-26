@@ -1,4 +1,7 @@
 import { constants, generateKeyPairSync, verify } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { PushDeviceRegistrationRequestSchema } from '@orca-cloud/push-contract/device-registration-messages'
 import { PushNotificationSchema } from '@orca-cloud/push-contract/send-messages'
@@ -229,6 +232,82 @@ describe('hmsMessagePayload', () => {
     expect(body.payload.activityData.notificationData.content).toBe('Running tests (3/5)')
     expect(body.payload.activityData.notificationData.phase).toBe('testing')
   })
+
+  it('redacts plaintext title and body when redactContent is enabled while keeping routing metadata', () => {
+    const needsInput = hmsMessagePayload({
+      delivery: alertDelivery({ title: 'SecretRepo: rm -rf', body: 'Top secret prompt text' }),
+      token: HMS_TOKEN,
+      category: 'WORK',
+      testMessage: false,
+      redactContent: true,
+      now: 1_700_000_000_000
+    })
+    const parsedNeedsInput = JSON.parse(needsInput.body) as {
+      payload: {
+        notification: {
+          title: string
+          body: string
+          clickAction: { data: Record<string, string> }
+        }
+      }
+    }
+    expect(parsedNeedsInput.payload.notification.title).toBe('任务等待审批')
+    expect(parsedNeedsInput.payload.notification.body).not.toContain('SecretRepo')
+    expect(parsedNeedsInput.payload.notification.body).not.toContain('Top secret')
+    expect(parsedNeedsInput.payload.notification.clickAction.data.hostFingerprint).toBe('host-fp-1')
+    expect(parsedNeedsInput.payload.notification.clickAction.data.paneKey).toBe('pane-1')
+
+    const finished = hmsMessagePayload({
+      delivery: buildPushDelivery({
+        expiresAt: 1_700_000_300_000,
+        registrationId: 'reg-hms-1',
+        hostFingerprint: 'host-fp-1',
+        notification: {
+          notificationSeq: 9,
+          notificationEpoch: 'epoch-1',
+          source: 'agent-task-complete',
+          agentState: 'finished',
+          title: 'Private project done',
+          body: 'Finished private diff'
+        }
+      }),
+      token: HMS_TOKEN,
+      category: 'WORK',
+      testMessage: false,
+      redactContent: true,
+      now: 1_700_000_000_000
+    })
+    const parsedFinished = JSON.parse(finished.body) as {
+      payload: { notification: { title: string; body: string } }
+    }
+    expect(parsedFinished.payload.notification.title).toBe('研发任务已完成')
+    expect(parsedFinished.payload.notification.body).not.toContain('Private')
+
+    const testPush = hmsMessagePayload({
+      delivery: buildPushDelivery({
+        expiresAt: 1_700_000_300_000,
+        registrationId: 'reg-hms-1',
+        hostFingerprint: 'host-fp-1',
+        notification: {
+          notificationSeq: 0,
+          notificationEpoch: 'epoch-test',
+          source: 'terminal-bell',
+          agentState: null,
+          title: 'Test notification',
+          body: ''
+        }
+      }),
+      token: HMS_TOKEN,
+      category: 'WORK',
+      testMessage: false,
+      redactContent: true,
+      now: 1_700_000_000_000
+    })
+    const parsedTestPush = JSON.parse(testPush.body) as {
+      payload: { notification: { title: string; body: string } }
+    }
+    expect(parsedTestPush.payload.notification.title).toBe('PodPilot 推送测试')
+  })
 })
 
 describe('HmsClient', () => {
@@ -332,6 +411,58 @@ describe('HmsClient', () => {
       retryAfterMs: 10_000
     })
   })
+
+  it('enforces per-device Asia/Shanghai daily alert quota, ignores failed attempts and dismiss, and resets next day', async () => {
+    // 2026-12-26 23:55:00+08:00
+    let nowMs = Date.parse('2026-12-26T23:55:00+08:00')
+    let status = 200
+    let body = JSON.stringify({ code: '80000000', msg: 'Success' })
+    const client = new HmsClient({
+      projectId: HMS_CREDENTIALS.projectId,
+      accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+      transport: async () => ({ status, body }),
+      redactContent: true,
+      dailyLimitPerDevice: 2,
+      now: () => nowMs
+    })
+
+    const makeAlert = () => alertDelivery({ expiresAt: nowMs + 300_000 })
+    // Failed transient attempt must not burn quota
+    status = 503
+    body = 'unavailable'
+    expect((await client.send(makeAlert(), { token: HMS_TOKEN })).status).toBe('error')
+
+    status = 200
+    body = JSON.stringify({ code: '80000000', msg: 'Success' })
+    expect(await client.send(makeAlert(), { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+    expect(await client.send(makeAlert(), { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+    expect(await client.send(makeAlert(), { token: HMS_TOKEN })).toEqual({
+      status: 'error',
+      reason: 'hms_daily_limit_exceeded',
+      retryable: false
+    })
+
+    // Dismiss (push-type 6) is exempt from daily alert quota
+    const dismiss = buildPushDelivery({
+      expiresAt: nowMs + 300_000,
+      registrationId: 'reg-hms-1',
+      hostFingerprint: 'host-fp-1',
+      notification: {
+        kind: 'dismiss',
+        notificationSeq: 10,
+        notificationEpoch: 'epoch-1',
+        source: 'agent-task-complete',
+        agentState: null,
+        title: '',
+        body: ''
+      }
+    })
+    expect(await client.send(dismiss, { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+
+    // Advance 10 minutes into 2026-12-27 00:05:00+08:00 -> quota resets
+    nowMs += 10 * 60_000
+    expect(await client.send(makeAlert(), { token: HMS_TOKEN })).toEqual({ status: 'sent' })
+  })
 })
 
 describe('HMS config & contract validation', () => {
@@ -354,6 +485,42 @@ describe('HMS config & contract validation', () => {
     expect(config.hms?.projectId).toBe(HMS_CREDENTIALS.projectId)
     expect(config.hmsCategory).toBe('WORK')
     expect(config.hmsTestMessage).toBe(false)
+    expect(config.hmsRedactContent).toBe(true)
+    expect(config.hmsDailyLimitPerDevice).toBe(30)
+
+    // Supports HMS-only deployment (no FCM project ID) and service account JSON file path
+    const tempDir = mkdtempSync(join(tmpdir(), 'orca-hms-config-'))
+    try {
+      const saPath = join(tempDir, 'hms-sa.json')
+      writeFileSync(
+        saPath,
+        JSON.stringify({
+          project_id: HMS_CREDENTIALS.projectId,
+          sub_account: HMS_CREDENTIALS.subAccount,
+          key_id: HMS_CREDENTIALS.keyId,
+          private_key: HMS_CREDENTIALS.privateKeyPem,
+          token_uri: HMS_DEFAULT_TOKEN_URI
+        })
+      )
+      const hmsOnly = loadPushConfig({
+        ORCA_PUSH_PUBLIC_URL: 'https://push.podpilot.cn',
+        ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON: saPath,
+        ORCA_PUSH_HMS_REDACT_CONTENT: 'false',
+        ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: '50'
+      })
+      expect(hmsOnly.fcmProjectId).toBeUndefined()
+      expect(hmsOnly.hms?.projectId).toBe(HMS_CREDENTIALS.projectId)
+      expect(hmsOnly.hmsRedactContent).toBe(false)
+      expect(hmsOnly.hmsDailyLimitPerDevice).toBe(50)
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true })
+    }
+
+    expect(() =>
+      loadPushConfig({
+        ORCA_PUSH_PUBLIC_URL: 'https://push.podpilot.cn'
+      })
+    ).toThrow(/At least one push provider/)
 
     expect(() =>
       loadPushConfig({

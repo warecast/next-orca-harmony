@@ -2037,7 +2037,19 @@ export type HarmonyI18nKey =
   | "settings.harmony.notifications.systemPermissions"
   | "settings.harmony.notifications.systemSubtitle"
   | "settings.harmony.notifications.systemTitle"
+  | "settings.harmony.notifications.testPushDisabled"
+  | "settings.harmony.notifications.testPushDisconnected"
+  | "settings.harmony.notifications.testPushFailed"
+  | "settings.harmony.notifications.testPushNotConfigured"
+  | "settings.harmony.notifications.testPushRateLimited"
+  | "settings.harmony.notifications.testPushSending"
+  | "settings.harmony.notifications.testPushSent"
+  | "settings.harmony.notifications.testPushSubtitle"
+  | "settings.harmony.notifications.testPushTitle"
   | "settings.harmony.notifications.unavailable"
+  | "settings.harmony.notifications.unregisterPushDone"
+  | "settings.harmony.notifications.unregisterPushSubtitle"
+  | "settings.harmony.notifications.unregisterPushTitle"
   | "settings.harmony.security.authSection"
   | "settings.harmony.security.biometricGuard"
   | "settings.harmony.security.biometricGuardDesc"
@@ -3739,7 +3751,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.pdf.saveFailed": "Failed to save PDF file",
   "platform.pdf.savedShareIncomplete": "PDF saved, but sharing did not complete: {{detail}}",
   "platform.push.noTokenFallback": "Push Kit did not return a token; fell back to local notifications",
-  "platform.push.registered": "Registered with your self-hosted push gateway for background alerts",
+  "platform.push.registered": "Registered with push gateway for background alerts",
   "platform.push.tokenObtainedUnregistered": "System Push token obtained, but remote push channel is not registered with server yet (using local notifications)",
   "platform.push.unavailableFallback": "Push Kit unavailable ({{code}}); automatically fell back to local notifications",
   "platform.push.unregistered": "Remote push unregistered (delivering via direct local notifications)",
@@ -4516,25 +4528,37 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.onlyNeedsInput": "Only when agent needs input",
   "settings.harmony.notifications.onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
   "settings.harmony.notifications.permissionDenied": "Notification permission denied; enable it in System Settings",
-  "settings.harmony.notifications.pushAndLive": "Offline Push (Self-Hosted)",
-  "settings.harmony.notifications.registered": "Self-Hosted Active",
-  "settings.harmony.notifications.selfHostedGuideSubtitle": "Keep traffic off third-party servers — 3-step setup",
-  "settings.harmony.notifications.selfHostedGuideTitle": "Self-Hosted Push Setup Guide",
-  "settings.harmony.notifications.selfHostedPrivacyBody": "Beta builds never route notifications through developer-operated servers and default to end-to-end encrypted direct alerts. Optional managed push will only be offered after official store release with clear data-minimization guarantees.",
-  "settings.harmony.notifications.selfHostedPrivacyTitle": "Privacy & Data Boundary",
-  "settings.harmony.notifications.selfHostedStep1Body": "Deploy cloud/apps/push on your own server with your Huawei AGC Service Account credentials (ORCA_PUSH_HMS_*).",
-  "settings.harmony.notifications.selfHostedStep1Title": "1. Deploy Push Gateway",
-  "settings.harmony.notifications.selfHostedStep2Body": "Launch Orca Desktop with ORCA_PUSH_GATEWAY_URL=https://<your-domain> so alerts only go to your own gateway.",
-  "settings.harmony.notifications.selfHostedStep2Title": "2. Point Desktop to Your Server",
-  "settings.harmony.notifications.selfHostedStep3Body": "Reconnect your device in PodPilot to register your Push Token automatically — no server secrets need to be entered in the app.",
-  "settings.harmony.notifications.selfHostedStep3Title": "3. Reconnect to Register",
+  "settings.harmony.notifications.pushAndLive": "Offline Push (HarmonyOS Push Kit)",
+  "settings.harmony.notifications.registered": "Offline Push Active",
+  "settings.harmony.notifications.selfHostedGuideSubtitle": "Receive approval and completion alerts in the background via redacted relay or your own gateway",
+  "settings.harmony.notifications.selfHostedGuideTitle": "Offline Push Setup (Redacted / Self-Hosted)",
+  "settings.harmony.notifications.selfHostedPrivacyBody": "Offline push is opt-in and only registers your Huawei Push Token when notifications are enabled and your desktop configures a push gateway. The hosted redacted relay (push.podpilot.cn) strips all conversation titles and bodies by default, sending only generic state alerts without retaining message history. You can unregister at any time.",
+  "settings.harmony.notifications.selfHostedPrivacyTitle": "Privacy & Data Minimization",
+  "settings.harmony.notifications.selfHostedStep1Body": "Use the redacted relay https://push.podpilot.cn (strips plaintext by default and keeps routing IDs only), or deploy cloud/apps/push on your own server for full control.",
+  "settings.harmony.notifications.selfHostedStep1Title": "1. Choose Redacted Relay or Self-Host",
+  "settings.harmony.notifications.selfHostedStep2Body": "Launch Orca Desktop with ORCA_PUSH_GATEWAY_URL=https://push.podpilot.cn (or your own gateway origin) so background events route to Huawei Push Kit.",
+  "settings.harmony.notifications.selfHostedStep2Title": "2. Point Desktop to the Gateway",
+  "settings.harmony.notifications.selfHostedStep3Body": "Enable Notifications above and reconnect your device to register automatically, then tap Send Test Push to verify delivery.",
+  "settings.harmony.notifications.selfHostedStep3Title": "3. Enable Notifications & Test",
   "settings.harmony.notifications.sound": "Notification sound",
   "settings.harmony.notifications.soundDesc": "Deliver quietly without alert sound when disabled",
   "settings.harmony.notifications.supported": "Supported",
   "settings.harmony.notifications.systemPermissions": "System Settings",
   "settings.harmony.notifications.systemSubtitle": "Manage banners, sounds and lock-screen alerts",
   "settings.harmony.notifications.systemTitle": "System Notification Settings",
+  "settings.harmony.notifications.testPushDisabled": "Enable Notifications above first",
+  "settings.harmony.notifications.testPushDisconnected": "Connect an Orca Desktop host first",
+  "settings.harmony.notifications.testPushFailed": "Test push failed ({{reason}})",
+  "settings.harmony.notifications.testPushNotConfigured": "Desktop push gateway is not configured (set ORCA_PUSH_GATEWAY_URL and restart desktop)",
+  "settings.harmony.notifications.testPushRateLimited": "Daily offline push quota reached for this device; resets tomorrow",
+  "settings.harmony.notifications.testPushSending": "Sending test push…",
+  "settings.harmony.notifications.testPushSent": "Test push accepted; check your notification shade",
+  "settings.harmony.notifications.testPushSubtitle": "Send a test offline alert through your connected Orca Desktop",
+  "settings.harmony.notifications.testPushTitle": "Send Test Push",
   "settings.harmony.notifications.unavailable": "Unavailable",
+  "settings.harmony.notifications.unregisterPushDone": "Remote push unregistered for this device",
+  "settings.harmony.notifications.unregisterPushSubtitle": "Remove this device's Push Token from desktop and gateway, returning to direct alerts only",
+  "settings.harmony.notifications.unregisterPushTitle": "Unregister Remote Push",
   "settings.harmony.security.authSection": "Authentication",
   "settings.harmony.security.biometricGuard": "Biometric Guard for Sensitive Actions",
   "settings.harmony.security.biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
