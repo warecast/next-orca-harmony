@@ -25,6 +25,8 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    ignore:
+      - dependency-name: 'golang.org/x/crypto/x509roots/fallback'
     open-pull-requests-limit: 3
 
   - package-ecosystem: npm
