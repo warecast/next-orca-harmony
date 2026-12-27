@@ -83,6 +83,12 @@ export struct QueuedMessagesCard {
       : tDynamic('session.queuedMessages.queuedState', undefined, 'Queued');
   }
 
+  private batchActionLabel(): string {
+    return this.agentWorking && this.canSendAllLive
+      ? tDynamic('session.queuedMessages.addToTurn', undefined, 'Add to turn')
+      : tDynamic('session.queuedMessages.sendAll', undefined, 'Send all');
+  }
+
   private isSendAllEnabled(): boolean {
     return this.items.length > 0 &&
       this.canSendAllLive &&
@@ -420,7 +426,7 @@ export struct QueuedMessagesCard {
                         : $r('app.color.orca_muted')
                     ])
                 }
-                Text(tDynamic('session.queuedMessages.sendAll', undefined, 'Send all'))
+                Text(this.batchActionLabel())
                   .fontSize($r('app.float.orca_badge_size'))
                   .lineHeight($r('app.float.orca_badge_line'))
                   .fontWeight(FontWeight.Medium)
@@ -450,7 +456,7 @@ export struct QueuedMessagesCard {
             .accessibilityText(
               this.sendAllBlockedReason.length > 0
                 ? this.sendAllBlockedReason
-                : tDynamic('session.queuedMessages.sendAll', undefined, 'Send all')
+                : this.batchActionLabel()
             )
             .onClick(() => {
               if (!this.isSendAllEnabled()) {

@@ -1,4 +1,49 @@
 import { smartKeys, terminalKeyProfile } from '../mobile-adapter/session-controls.ts'
+import {
+  conversationKey,
+  livePrompt,
+  SessionTurnStops
+} from '../entry/src/main/ets/application/session-turn-handoff.ts'
+import {
+  evaluateQueueBatchEligibility,
+  AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY
+} from '../mobile-adapter/session-transition-requests.ts'
+
+{
+  const a = conversationKey('host-A', 'same')
+  const b = conversationKey('host-B', 'same')
+  assert.notEqual(conversationKey('a:b', 'c'), conversationKey('a', 'b:c'))
+  const stops = new SessionTurnStops()
+  const ticket = stops.begin(a, 't1', 5)
+  assert.ok(ticket)
+  assert.equal(stops.begin(a, 't1', 5), null)
+  assert.equal(stops.observe(b, '', 8), false)
+  stops.reply(ticket, false)
+  assert.equal(stops.observe(a, '', 4), true)
+  assert.equal(stops.observe(a, 't1', 6), true)
+  assert.equal(stops.observe(a, 't2', 6), false)
+  const next = stops.begin(a, 't2', 6)
+  stops.reply(ticket, true)
+  assert.equal(stops.waiting(a), true)
+  stops.reply(next, true)
+  assert.equal(stops.waiting(a), false)
+  const anonymous = stops.begin(b, '', 8)
+  assert.equal(stops.observe(b, '', 8), true)
+  stops.reply(anonymous, false)
+  assert.equal(stops.observe(b, '', 8), false)
+  const card = { itemId: 'same', revision: 1 }
+  assert.equal(livePrompt([card], card, 51, 50), true)
+  assert.equal(livePrompt([card], card, 50, 50), false)
+  assert.equal(livePrompt([{ ...card }], card, undefined, 50), false)
+  const caps = ['agent-session.queue-batch.v1']
+  const batch = (stopping = false, prompt = false) =>
+    evaluateQueueBatchEligibility(caps, 'rev', ['a', 'b'], true, 't1', true, stopping, prompt)
+  assert.equal(batch().eligible, false)
+  caps.push(AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY)
+  assert.deepEqual(batch(), { eligible: true, live: true, block: '' })
+  assert.equal(batch(true).eligible, false)
+  assert.equal(batch(false, true).eligible, false)
+}
 import { strict as assert } from 'node:assert'
 function tab(agentType, state, extra = {}, title = agentType) {
   return { type: 'terminal', title, terminal: 'test', agentStatus: { agentType, state, ...extra } }
@@ -209,9 +254,25 @@ import {
 
 import {
   AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
+  cancelOutcome,
+  cancelRequest,
   messageRequest,
   messageSendDetail
 } from '../mobile-adapter/session-message-adapter.ts'
+{
+  const operationId = 'a8ecb5fb-25af-4d8c-87ed-bd1f713db13d'
+  const request = cancelRequest('s', 12, operationId, 'turn-A')
+  assert.equal(request.turnId, 'turn-A')
+  assert.equal(request.envelope.expectedRuntimeFence, 12)
+  const otherTurn = cancelRequest('s', 12, operationId, 'turn-B')
+  assert.equal(request.envelope.clientOperationId, otherTurn.envelope.clientOperationId)
+  assert.notEqual(request.envelope.payloadFingerprint, otherTurn.envelope.payloadFingerprint)
+  const answer = (cancelled) => ({ ok: true, result: { ok: true, value: { cancelled } } })
+  assert.equal(cancelOutcome(answer(false)), 'unknown')
+  assert.equal(cancelOutcome(answer(true)), 'accepted')
+  assert.equal(cancelOutcome({ ok: false, error: { code: 'unauthorized' } }), 'rejected')
+  assert.equal(cancelOutcome({ ok: false, error: { code: 'timeout' } }), 'unknown')
+}
 {
   assert.equal(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY, 'agent-session.queued-messages.v2')
   const queuedReq = messageRequest(

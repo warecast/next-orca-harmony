@@ -1612,6 +1612,7 @@ export type HarmonyI18nKey =
   | "session.markdown.share"
   | "session.markdown.shareCode"
   | "session.markdown.shareMessage"
+  | "session.queuedMessages.addToTurn"
   | "session.queuedMessages.collapse"
   | "session.queuedMessages.countOne"
   | "session.queuedMessages.countOther"
@@ -1659,11 +1660,13 @@ export type HarmonyI18nKey =
   | "session.screen.durationMin"
   | "session.screen.durationMinSec"
   | "session.screen.durationSec"
+  | "session.screen.editEvents"
   | "session.screen.files"
   | "session.screen.handoffBadge"
   | "session.screen.instructions"
   | "session.screen.instructionsCopied"
   | "session.screen.itemFallback"
+  | "session.screen.lastState"
   | "session.screen.liveActivity"
   | "session.screen.loadEarlier"
   | "session.screen.loadingEarlier"
@@ -1683,6 +1686,7 @@ export type HarmonyI18nKey =
   | "session.screen.previousPanel"
   | "session.screen.questionBadge"
   | "session.screen.questionFallbackPrompt"
+  | "session.screen.queuedWhenActive"
   | "session.screen.quickCommands"
   | "session.screen.ranTools_one"
   | "session.screen.ranTools_other"
@@ -1720,6 +1724,7 @@ export type HarmonyI18nKey =
   | "session.screen.taskListEmpty"
   | "session.screen.taskListProgress"
   | "session.screen.terminal"
+  | "session.screen.terminalEsc"
   | "session.screen.terminalLayout"
   | "session.screen.thinking"
   | "session.screen.thinkingProcess"
@@ -1738,7 +1743,13 @@ export type HarmonyI18nKey =
   | "session.screen.turnSummaryWorkedSteps_other"
   | "session.screen.turnSummaryWorkedTools_one"
   | "session.screen.turnSummaryWorkedTools_other"
+  | "session.screen.waitHost"
+  | "session.screen.waitReconnect"
+  | "session.screen.waitStop"
+  | "session.screen.waitUser"
   | "session.screen.workedFor"
+  | "session.screen.workingTree"
+  | "session.screen.workingTreeScope"
   | "session.screen.workspaceTools"
   | "session.slashCommands.clearDescription"
   | "session.slashCommands.clearLabel"
@@ -4158,6 +4169,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.markdown.share": "Share",
   "session.markdown.shareCode": "Share code",
   "session.markdown.shareMessage": "Share message",
+  "session.queuedMessages.addToTurn": "Add to turn",
   "session.queuedMessages.collapse": "Collapse queued messages",
   "session.queuedMessages.countOne": "{{count}} queued message",
   "session.queuedMessages.countOther": "{{count}} queued messages",
@@ -4205,11 +4217,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.durationMin": "{{mins}}m",
   "session.screen.durationMinSec": "{{mins}}m {{secs}}s",
   "session.screen.durationSec": "{{secs}}s",
+  "session.screen.editEvents": "File edits recorded in the latest turn · {{count}}",
   "session.screen.files": "Files",
   "session.screen.handoffBadge": "Handoff",
   "session.screen.instructions": "Instructions",
   "session.screen.instructionsCopied": "Instructions copied",
   "session.screen.itemFallback": "Item",
+  "session.screen.lastState": "Last session state",
   "session.screen.liveActivity": "Live Activity",
   "session.screen.loadEarlier": "Load earlier",
   "session.screen.loadingEarlier": "Loading earlier...",
@@ -4229,6 +4243,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.previousPanel": "Previous panel",
   "session.screen.questionBadge": "Question",
   "session.screen.questionFallbackPrompt": "Select or type an answer",
+  "session.screen.queuedWhenActive": "New messages queue during a running turn",
   "session.screen.quickCommands": "Quick commands",
   "session.screen.ranTools_one": "Ran {{count}} tool",
   "session.screen.ranTools_other": "Ran {{count}} tools",
@@ -4266,6 +4281,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.taskListEmpty": "No tasks",
   "session.screen.taskListProgress": "{{completed}} of {{total}} tasks completed",
   "session.screen.terminal": "Terminal",
+  "session.screen.terminalEsc": "Send Esc to terminal",
   "session.screen.terminalLayout": "Terminal layout",
   "session.screen.thinking": "Thinking...",
   "session.screen.thinkingProcess": "Thinking",
@@ -4284,7 +4300,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.screen.turnSummaryWorkedSteps_other": "Worked for {{duration}} · {{count}} steps",
   "session.screen.turnSummaryWorkedTools_one": "Worked for {{duration}} · {{count}} tool call",
   "session.screen.turnSummaryWorkedTools_other": "Worked for {{duration}} · {{count}} tool calls",
+  "session.screen.waitHost": "Waiting for the host",
+  "session.screen.waitReconnect": "Disconnected. Waiting to reconnect",
+  "session.screen.waitStop": "Stop requested. Waiting for the host",
+  "session.screen.waitUser": "Waiting for your approval or answer",
   "session.screen.workedFor": "Worked for {{duration}}",
+  "session.screen.workingTree": "View working tree changes",
+  "session.screen.workingTreeScope": "Includes all uncommitted changes in this worktree, possibly from other tasks.",
   "session.screen.workspaceTools": "Workspace Tools",
   "session.slashCommands.clearDescription": "Clear current conversation context",
   "session.slashCommands.clearLabel": "Clear context",
