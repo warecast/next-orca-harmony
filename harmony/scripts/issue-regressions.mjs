@@ -45,6 +45,7 @@ import {
   assert.equal(batch(false, true).eligible, false)
 }
 import { strict as assert } from 'node:assert'
+import { mock } from 'node:test'
 function tab(agentType, state, extra = {}, title = agentType) {
   return { type: 'terminal', title, terminal: 'test', agentStatus: { agentType, state, ...extra } }
 }
@@ -261,12 +262,18 @@ import {
 } from '../mobile-adapter/session-message-adapter.ts'
 {
   const operationId = 'a8ecb5fb-25af-4d8c-87ed-bd1f713db13d'
-  const request = cancelRequest('s', 12, operationId, 'turn-A')
-  assert.equal(request.turnId, 'turn-A')
-  assert.equal(request.envelope.expectedRuntimeFence, 12)
-  const otherTurn = cancelRequest('s', 12, operationId, 'turn-B')
-  assert.equal(request.envelope.clientOperationId, otherTurn.envelope.clientOperationId)
-  assert.notEqual(request.envelope.payloadFingerprint, otherTurn.envelope.payloadFingerprint)
+  // Operation IDs include the millisecond as well as the UUID. Only the turn should vary.
+  const clock = mock.method(Date, 'now', () => 1_750_000_000_000)
+  try {
+    const request = cancelRequest('s', 12, operationId, 'turn-A')
+    assert.equal(request.turnId, 'turn-A')
+    assert.equal(request.envelope.expectedRuntimeFence, 12)
+    const otherTurn = cancelRequest('s', 12, operationId, 'turn-B')
+    assert.equal(request.envelope.clientOperationId, otherTurn.envelope.clientOperationId)
+    assert.notEqual(request.envelope.payloadFingerprint, otherTurn.envelope.payloadFingerprint)
+  } finally {
+    clock.mock.restore()
+  }
   const answer = (cancelled) => ({ ok: true, result: { ok: true, value: { cancelled } } })
   assert.equal(cancelOutcome(answer(false)), 'unknown')
   assert.equal(cancelOutcome(answer(true)), 'accepted')
