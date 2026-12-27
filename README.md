@@ -25,8 +25,8 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 | 渠道                                  | 当前版本                             | 适用人群          | 更新方式 | 入口                                                                                    |
 | :------------------------------------ | :----------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
 | **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）              | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
-| **应用尝鲜（AppTest 邀测）**          | `v0.1.41` 已开放（`v0.1.44` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
-| **GitHub Releases（未签名 `.hap`）**  | `v0.1.44`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **应用尝鲜（AppTest 邀测）**          | `v0.1.41` 已开放（`v0.1.45` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
+| **GitHub Releases（未签名 `.hap`）**  | `v0.1.45`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
 | **源码构建（DevEco Studio）**         | `main`                               | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
@@ -50,7 +50,7 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 | :------------------------- | :----------------------------------------------------------------- | :--------------------------------------------------------------------------- |
 | 界面与本地存储             | `ArkUI` / `ArkData`                                                | 手机单栏与平板分栏自适应、深浅色主题、全局字号调节与离线缓存                 |
 | 桌面服务卡片               | `FormKit`                                                          | 2×2 / 2×4 / 4×4 状态与快捷发起桌面卡片，直览活跃状态并一键发起任务或语音输入 |
-| 通知与实况窗               | `NotificationKit` / `LiveViewKit`                                  | 本地通知快捷回复与系统实况窗（正式权益审批/白名单设备可用）                  |
+| 通知与实况窗               | `NotificationKit` / `PushKit` / `LiveViewKit`                      | 本地通知快捷回复、可选离线推送与跨端撤回，及系统实况窗（白名单/审批后可用）  |
 | 系统语音听写               | `CoreSpeechKit`                                                    | 输入框内实时语音转文字，音频由系统处理、应用不留存音频文件                   |
 | 生物识别应用锁             | `UserAuthenticationKit`                                            | 指纹、面容或锁屏密码保护本地配对凭据                                         |
 | 扫码配对                   | `ScanKit`                                                          | 扫描桌面端一次性二维码完成端到端加密配对                                     |

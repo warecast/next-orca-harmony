@@ -5,6 +5,40 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.45] - 2026-12-27
+
+### 中文更新说明
+
+#### 新增功能
+
+- 离线推送与撤回：支持系统离线通知直达会话、跨端处理后后台自动撤销及令牌自动续期。
+- 终端增强：支持上传图片与文件、平板宽屏自定义快捷键、双指缩放及宽度模式切换。
+- 快捷卡片与审批栏：新增快捷发起桌面卡片，会话上滑浏览时顶部保留待审批浮动栏。
+
+#### 体验优化
+
+- 界面与键盘：优化输入框自适应收纳、实况窗与卡片层级、平板分栏图标、外接键盘按键及设备排序。
+
+#### 问题修复
+
+- 稳定与兼容：修复多轮漏提醒、机器人发送失败、列表选中、键盘遮挡、特殊路径链接与切会话丢草稿。
+
+### English Release Notes
+
+#### New Features
+
+- Offline push: open sessions, auto-revoke handled alerts, and renew tokens.
+- Terminal: upload files, customize wide keys, pinch-zoom, and width modes.
+- Quick Launch & approvals: added Quick Launch widget and floating approval bar.
+
+#### Improvements
+
+- Polish: adaptive toolbar, refined Live View, split icons, keys, and host sort.
+
+#### Bug Fixes
+
+- Fixes: repeat alerts, bot sends, list select, keyboard overlap, special links, and drafts.
+
 ## [0.1.44] - 2026-12-27
 
 ### 中文更新说明
