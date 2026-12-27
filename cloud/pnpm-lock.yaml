@@ -234,8 +234,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/push-contract
       google-auth-library:
-        specifier: ^11.3.1
-        version: 11.3.1(supports-color@10.2.2)
+        specifier: ^11.4.1
+        version: 11.4.1(supports-color@10.2.2)
       hono:
         specifier: ^4.13.26
         version: 4.13.26
@@ -1286,8 +1286,8 @@ packages:
     resolution: {integrity: sha512-5/LvxarRKbGCA5LJ+ha2aV1iVm7/aALIW4PzeXnQR5dyXiNMWbeA4UOBnqERInLfH/xSFp0ZREcxodUzxhEw2Q==}
     engines: {node: '>=22'}
 
-  google-auth-library@11.3.1:
-    resolution: {integrity: sha512-mQS0R2Ev/DKkzuWSYtDeq15uhDeaWuT2qzLYqJ41LmooxVKHmn5ut3pc6dlHY6wfHW/D7FBmOYjAtkjaD1A7qA==}
+  google-auth-library@11.4.1:
+    resolution: {integrity: sha512-PendZ+c9zzT1LeDURlleb9yzRsuPQbettzSNd5xZlsNPPOG774NVQhWBwa3gMBmUk0w9L9SHGVYqgj2Ed/lB+g==}
     engines: {node: '>=22'}
 
   google-logging-utils@2.1.0:
@@ -2240,7 +2240,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  google-auth-library@11.3.1(supports-color@10.2.2):
+  google-auth-library@11.4.1(supports-color@10.2.2):
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
