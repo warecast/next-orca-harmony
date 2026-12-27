@@ -3,7 +3,7 @@
   version: '1.0.0',
   description: 'PodPilot — HarmonyOS client for Orca entry module',
   main: '',
-  license: 'MIT',
+  license: 'Apache-2.0',
   dependencies: {
     'libtsnet_napi.so': 'file:./src/main/cpp/types/libtsnet_napi'
   },

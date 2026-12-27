@@ -297,7 +297,7 @@ export struct AboutSettings {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .layoutWeight(1)
-            Text('MIT License')
+            Text('Apache-2.0 / MIT')
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontColor($r('app.color.orca_muted'))
           }
