@@ -260,6 +260,10 @@ export struct SessionScreen {
   @Local private approvalDockForceExpanded: boolean = false;
   @Local private composerKeyboardHeightVp: number = 0;
   @Local private terminalImmersive: boolean = false;
+  @Local private terminalDraftText: string = '';
+  private lastTerminalDraftKey: string = '';
+  private terminalDraftSelStart: number = -1;
+  private terminalDraftSelEnd: number = -1;
   private lastEscHandledAt: number = 0;
   private lastSplitPaneByKey: Map<string, string> = new Map();
 
@@ -1003,7 +1007,68 @@ export struct SessionScreen {
     this.consumePendingFocusApproval();
   }
 
+  private terminalDraftStorageKey(handle: string): string {
+    return 'term-md:' + handle;
+  }
+
+  private syncTerminalDraftForCurrentSession(): void {
+    const hostId = this.store.currentHost?.id ?? '';
+    const handle = this.store.currentSession?.terminal ?? '';
+    const key = hostId && handle ? `${hostId}|${handle}` : '';
+    if (key === this.lastTerminalDraftKey) {
+      return;
+    }
+    this.lastTerminalDraftKey = key;
+    this.terminalDraftSelStart = -1;
+    this.terminalDraftSelEnd = -1;
+    if (!key) {
+      this.terminalDraftText = '';
+      return;
+    }
+    this.terminalDraftText = this.store.drafts?.get(hostId, this.terminalDraftStorageKey(handle)) ?? '';
+  }
+
+  private updateTerminalDraft(text: string): void {
+    this.terminalDraftText = text;
+    const hostId = this.store.currentHost?.id ?? '';
+    const handle = this.store.currentSession?.terminal ?? '';
+    if (hostId && handle) {
+      this.store.drafts?.set(hostId, this.terminalDraftStorageKey(handle), text);
+    }
+  }
+
+  private async handleSendTerminalMarkdownDraft(
+    rawDraft: string,
+    payload: string,
+    enter: boolean
+  ): Promise<boolean> {
+    const hostId = this.store.currentHost?.id ?? '';
+    const handle = this.store.currentSession?.terminal ?? '';
+    if (!hostId || !handle || payload.length === 0) {
+      return false;
+    }
+    const outcome = await this.store.sendText(payload, enter);
+    if (outcome !== 'accepted') {
+      return false;
+    }
+    const storageKey = this.terminalDraftStorageKey(handle);
+    if (this.store.drafts?.get(hostId, storageKey) === rawDraft) {
+      this.store.drafts.set(hostId, storageKey, '');
+    }
+    if (
+      this.store.currentHost?.id === hostId &&
+      this.store.currentSession?.terminal === handle &&
+      this.terminalDraftText === rawDraft
+    ) {
+      this.terminalDraftText = '';
+      this.terminalDraftSelStart = 0;
+      this.terminalDraftSelEnd = 0;
+    }
+    return true;
+  }
+
   private syncChatSource(): void {
+    this.syncTerminalDraftForCurrentSession();
     const activeBot = this.resolvedActiveBot();
     const sessionKey = `${this.store.currentHost?.id ?? ''}|${this.store.selectedWorkspace}|${this.store.currentSession?.id ?? ''}|${this.store.currentSession?.providerId ?? ''}|${activeBot?.botId ?? ''}`;
     if (!this.lastSessionKey || this.lastSessionKey !== sessionKey) {
@@ -2403,7 +2468,8 @@ export struct SessionScreen {
 
   private async startDesktopDictation(
     baseDraft: string,
-    anchor: MobileDictationAnchor | null
+    anchor: MobileDictationAnchor | null,
+    target: 'chat' | 'terminal' = 'chat'
   ): Promise<boolean> {
     if (!this.store.kits) {
       return false;
@@ -2427,6 +2493,21 @@ export struct SessionScreen {
       }
     }
     this.activeDictationEngine = 'desktop';
+    const applyDraft = (text: string, caret?: number): void => {
+      if (target === 'terminal') {
+        this.updateTerminalDraft(text);
+        if (caret !== undefined) {
+          this.terminalDraftSelStart = caret;
+          this.terminalDraftSelEnd = caret;
+        }
+      } else {
+        this.store.updateDraft(text);
+        if (caret !== undefined) {
+          this.composerSelStart = caret;
+          this.composerSelEnd = caret;
+        }
+      }
+    };
     const started = await this.desktopSpeech.start(
       client,
       {
@@ -2436,14 +2517,12 @@ export struct SessionScreen {
       {
         onPartialResult: (text: string) => {
           const next = insertDictationText(baseDraft, text, anchor);
-          this.store.updateDraft(next.text);
+          applyDraft(next.text);
         },
         onFinalResult: (text: string) => {
           if (text) {
             const next = insertDictationText(baseDraft, text, anchor);
-            this.store.updateDraft(next.text);
-            this.composerSelStart = next.caret;
-            this.composerSelEnd = next.caret;
+            applyDraft(next.text, next.caret);
           }
           this.isDictating = false;
           this.isDictationTranscribing = false;
@@ -2477,7 +2556,7 @@ export struct SessionScreen {
     return started;
   }
 
-  private async handleToggleDictation(): Promise<void> {
+  private async handleToggleDictation(target: 'chat' | 'terminal' = 'chat'): Promise<void> {
     if (!this.store.kits || this.isDictationTranscribing) {
       return;
     }
@@ -2494,17 +2573,19 @@ export struct SessionScreen {
     if (!this.store.keepScreenOn) {
       void this.store.kits.keepAwake.setKeepScreenOn(true);
     }
-    const baseDraft = this.store.draft;
-    const anchor: MobileDictationAnchor | null = this.composerSelStart >= 0
+    const baseDraft = target === 'terminal' ? this.terminalDraftText : this.store.draft;
+    const selStart = target === 'terminal' ? this.terminalDraftSelStart : this.composerSelStart;
+    const selEnd = target === 'terminal' ? this.terminalDraftSelEnd : this.composerSelEnd;
+    const anchor: MobileDictationAnchor | null = selStart >= 0
       ? {
-          start: Math.min(this.composerSelStart, baseDraft.length),
-          end: Math.max(Math.min(this.composerSelStart, baseDraft.length), Math.min(this.composerSelEnd, baseDraft.length)),
+          start: Math.min(selStart, baseDraft.length),
+          end: Math.max(Math.min(selStart, baseDraft.length), Math.min(selEnd, baseDraft.length)),
           text: baseDraft
         }
       : null;
 
     if (this.dictationEngine === 'desktop') {
-      await this.startDesktopDictation(baseDraft, anchor);
+      await this.startDesktopDictation(baseDraft, anchor, target);
       return;
     }
 
@@ -2512,6 +2593,21 @@ export struct SessionScreen {
     let startingLocal = true;
     let receivedLocalResult = false;
     let fallbackTriggered = false;
+    const applyDraft = (text: string, caret?: number): void => {
+      if (target === 'terminal') {
+        this.updateTerminalDraft(text);
+        if (caret !== undefined) {
+          this.terminalDraftSelStart = caret;
+          this.terminalDraftSelEnd = caret;
+        }
+      } else {
+        this.store.updateDraft(text);
+        if (caret !== undefined) {
+          this.composerSelStart = caret;
+          this.composerSelEnd = caret;
+        }
+      }
+    };
     const tryDesktopFallback = async (localErrorMessage: string): Promise<boolean> => {
       if (fallbackTriggered || receivedLocalResult) {
         return false;
@@ -2522,7 +2618,7 @@ export struct SessionScreen {
         return false;
       }
       this.store.setBanner(t('session.dictation.fallbackToDesktop'), false);
-      const started = await this.startDesktopDictation(baseDraft, anchor);
+      const started = await this.startDesktopDictation(baseDraft, anchor, target);
       if (!started && localErrorMessage) {
         this.store.setBanner(localErrorMessage, true);
       }
@@ -2535,15 +2631,13 @@ export struct SessionScreen {
         onPartialResult: (text: string) => {
           receivedLocalResult = true;
           const next = insertDictationText(baseDraft, text, anchor);
-          this.store.updateDraft(next.text);
+          applyDraft(next.text);
         },
         onFinalResult: (text: string) => {
           receivedLocalResult = true;
           if (text) {
             const next = insertDictationText(baseDraft, text, anchor);
-            this.store.updateDraft(next.text);
-            this.composerSelStart = next.caret;
-            this.composerSelEnd = next.caret;
+            applyDraft(next.text, next.caret);
           }
           this.isDictating = false;
           this.releaseDictationKeepAwake();
@@ -3326,6 +3420,8 @@ export struct SessionScreen {
               smartKeys: this.store.currentSession.keys,
               customKeys: this.store.customTerminalKeys,
               showSmartRail: this.store.smartRail,
+              markdownComposerEnabled: this.store.terminalMarkdownComposer,
+              draftText: this.terminalDraftText,
               showKeyDock: !this.store.chatMode,
               hiddenKeys: this.store.hiddenKeys,
               wideDockExpanded: this.store.wideDockExpanded,
@@ -3333,6 +3429,10 @@ export struct SessionScreen {
               sending: this.store.sending,
               attaching: this.store.attachingTerminal,
               immersive: this.terminalImmersive,
+              isDictating: this.isDictating,
+              isDictationTranscribing: this.isDictationTranscribing,
+              supportsDictation: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable,
+              dictationEngine: this.isDictating || this.isDictationTranscribing ? this.activeDictationEngine : this.dictationEngine,
               hostPlatform: this.resolvedHostPlatform(),
               onToggleImmersive: () => {
                 this.terminalImmersive = !this.terminalImmersive;
@@ -3350,6 +3450,22 @@ export struct SessionScreen {
               },
               onSendText: (text: string, enter: boolean) => void this.store.sendText(text, enter),
               onSendSequence: (bytes: string) => void this.store.sendTerminalBytes(bytes),
+              onDraftChange: (text: string) => this.updateTerminalDraft(text),
+              onDraftSelectionChange: (start: number, end: number) => {
+                this.terminalDraftSelStart = start;
+                this.terminalDraftSelEnd = end;
+              },
+              sendMarkdownDraft: (rawDraft: string, payload: string, enter: boolean) =>
+                this.handleSendTerminalMarkdownDraft(rawDraft, payload, enter),
+              onToggleMarkdownComposer: (enabled: boolean) => {
+                this.store.setTerminalMarkdownComposer(enabled);
+                this.store.setBanner(
+                  enabled ? t('terminal.keyDock.markdownModeOn') : t('terminal.keyDock.markdownModeOff'),
+                  false
+                );
+              },
+              onToggleDictation: () => void this.handleToggleDictation('terminal'),
+              onToggleDictationEngine: () => void this.handleToggleDictationEngine(),
               onPressSmartKey: (key: SmartKey) => void this.pressSmartKey(key),
               onAddCustomKey: (label: string, sequence: string, enter: boolean) => {
                 this.store.addCustomTerminalKey(label, sequence, enter);

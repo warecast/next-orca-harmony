@@ -477,6 +477,7 @@ export interface AppSettings {
   tasksProvider: TasksProvider;
   splitLayout: string;
   smartRail: boolean;
+  terminalMarkdownComposer: boolean;
   hiddenTerminalKeys: string[];
   wideDockExpanded: boolean;
   wideDockKeys: string[];
@@ -515,6 +516,7 @@ export interface AppSettingsPatch {
   tasksProvider?: TasksProvider;
   splitLayout?: string;
   smartRail?: boolean;
+  terminalMarkdownComposer?: boolean;
   hiddenTerminalKeys?: string[];
   wideDockExpanded?: boolean;
   wideDockKeys?: string[];

@@ -277,3 +277,31 @@ export function reduceTerminalFrameHeightRefit(
     | { type: 'keyboard-visibility'; visible: boolean }
     | { type: 'refit-committed' }
 ): { state: TerminalFrameHeightRefitState; shouldRefit: boolean }
+
+export const BRACKETED_PASTE_START: string
+export const BRACKETED_PASTE_END: string
+
+export function sanitizeBracketedPasteText(text: string): string
+
+export function normalizeTerminalPasteLineEndings(text: string): string
+
+export function wrapTerminalBracketedPasteText(text: string): string
+
+export const TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS: number
+
+export type TerminalLiveMirrorStep = {
+  readonly eraseCount: number
+  readonly appendText: string
+  readonly nextSentText: string
+  readonly heldText: string
+}
+
+export function computeTerminalLiveMirrorStep(
+  sentText: string,
+  fieldText: string,
+  options: { readonly commitHeld: boolean; readonly composing?: boolean }
+): TerminalLiveMirrorStep
+
+export function buildTerminalLiveMirrorPayload(step: TerminalLiveMirrorStep): string
+
+export function normalizeTerminalTextInput(text: string): string

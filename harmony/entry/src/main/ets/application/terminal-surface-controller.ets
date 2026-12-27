@@ -32,6 +32,7 @@ const VIEWPORT_REFIT_DEBOUNCE_MS = 150;
 const WEBVIEW_INPUT_GESTURE_DEADLINE_MS = 400;
 
 export interface TerminalModesState {
+  bracketedPasteMode: boolean;
   altScreen: boolean;
   mouseTrackingMode: string;
   kittyKeyboardFlags: number;
@@ -58,6 +59,7 @@ export interface TerminalSurfaceBridgeEvent {
   message?: string;
   ackId?: number;
   click?: boolean;
+  bracketedPasteMode?: boolean;
   altScreen?: boolean;
   mouseTrackingMode?: string;
   kittyKeyboardFlags?: number;
@@ -238,6 +240,9 @@ export function parseTerminalBridgePayload(raw: string): TerminalSurfaceBridgeEv
   if (parsed['click'] === true) {
     event.click = true;
   }
+  if (typeof parsed['bracketedPasteMode'] === 'boolean') {
+    event.bracketedPasteMode = parsed['bracketedPasteMode'] as boolean;
+  }
   if (typeof parsed['altScreen'] === 'boolean') {
     event.altScreen = parsed['altScreen'] as boolean;
   }
@@ -290,6 +295,7 @@ export class TerminalSurfaceOrchestrator {
   private recoverAttempts: number = 0;
   private pending: Promise<void> = Promise.resolve();
   private unsubConnection: (() => void) | null = null;
+  private bracketedPasteMode: boolean = false;
   private altScreen: boolean = false;
   private mouseTrackingMode: string = 'none';
   private kittyKeyboardFlags: number = 0;
@@ -707,12 +713,14 @@ export class TerminalSurfaceOrchestrator {
     } else if ((type === 'open-link' || type === 'open-url') && typeof event.url === 'string') {
       this.callbacks.onOpenLink(event.url);
     } else if (type === 'modes') {
+      this.bracketedPasteMode = event.bracketedPasteMode === true;
       this.altScreen = event.altScreen === true;
       this.mouseTrackingMode = event.mouseTrackingMode ?? 'none';
       this.kittyKeyboardFlags = event.kittyKeyboardFlags ?? 0;
       this.applicationCursorKeysMode = event.applicationCursorKeysMode === true;
       this.modifyOtherKeys = event.modifyOtherKeys ?? 0;
       this.callbacks.onModesChange({
+        bracketedPasteMode: this.bracketedPasteMode,
         altScreen: this.altScreen,
         mouseTrackingMode: this.mouseTrackingMode,
         kittyKeyboardFlags: this.kittyKeyboardFlags,

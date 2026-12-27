@@ -84,6 +84,7 @@ export class SettingsState {
   @Trace terminalFontFamily: string = 'monospace';
   @Trace splitLayout: string = 'auto';
   @Trace smartRail: boolean = true;
+  @Trace terminalMarkdownComposer: boolean = true;
   @Trace hiddenKeys: string[] = [];
   @Trace wideDockExpanded: boolean = true;
   @Trace wideDockKeys: string[] = [];
@@ -165,6 +166,7 @@ export class SettingsState {
       this.terminalFontFamily = saved.terminalFontFamily || 'monospace';
       this.splitLayout = saved.splitLayout || 'auto';
       this.smartRail = saved.smartRail;
+      this.terminalMarkdownComposer = saved.terminalMarkdownComposer;
       this.hiddenKeys = saved.hiddenTerminalKeys.slice();
       this.wideDockExpanded = saved.wideDockExpanded;
       this.wideDockKeys = sanitizeWideDockKeys(saved.wideDockKeys);
@@ -324,6 +326,12 @@ export class SettingsState {
   setSmartRail(enabled: boolean): void {
     this.smartRail = enabled;
     void this.kits?.settings.patch({ smartRail: enabled });
+    this.bridge.notify();
+  }
+
+  setTerminalMarkdownComposer(enabled: boolean): void {
+    this.terminalMarkdownComposer = enabled;
+    void this.kits?.settings.patch({ terminalMarkdownComposer: enabled });
     this.bridge.notify();
   }
 

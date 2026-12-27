@@ -111,6 +111,8 @@
         "fontFamily": "Font family",
         "splitLayout": "Split layout",
         "behavior": "Behavior & Feedback",
+        "markdownComposer": "Markdown input composer",
+        "markdownComposerDesc": "Enabled by default: edit typed or dictated text in a Markdown composer before sending; turn off for direct live keystroke input",
         "keepScreenAwake": "Keep screen awake",
         "haptics": "Haptic feedback",
         "wideDockSection": "Wide-Screen Key Bar",

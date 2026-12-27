@@ -43,6 +43,8 @@ export struct TerminalPane {
   @Param agentId: string = '';
   @Param smartKeys: SmartKey[] = [];
   @Param showSmartRail: boolean = true;
+  @Param markdownComposerEnabled: boolean = true;
+  @Param draftText: string = '';
   @Param showKeyDock: boolean = true;
   @Param hiddenKeys: string[] = [];
   @Param wideDockExpanded: boolean = true;
@@ -52,6 +54,10 @@ export struct TerminalPane {
   @Param attaching: boolean = false;
   @Param composerId: string = 'orca-terminal-live-input';
   @Param immersive: boolean = false;
+  @Param isDictating: boolean = false;
+  @Param isDictationTranscribing: boolean = false;
+  @Param supportsDictation: boolean = false;
+  @Param dictationEngine: 'local' | 'desktop' = 'local';
 
   @Event onMode: (mode: string) => void = () => {};
   @Event onFontSizeChange: (fontSize: number) => void = () => {};
@@ -59,6 +65,12 @@ export struct TerminalPane {
   @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
+  @Event onDraftChange: (text: string) => void = () => {};
+  @Event onDraftSelectionChange: (start: number, end: number) => void = () => {};
+  @Param sendMarkdownDraft: (rawDraft: string, payload: string, enter: boolean) => Promise<boolean> = async () => false;
+  @Event onToggleMarkdownComposer: (enabled: boolean) => void = () => {};
+  @Event onToggleDictation: () => void = () => {};
+  @Event onToggleDictationEngine: () => void = () => {};
   @Event onPressSmartKey: (key: SmartKey) => void = () => {};
   @Event onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
   @Event onRemoveCustomKey: (id: string) => void = () => {};
@@ -87,6 +99,7 @@ export struct TerminalPane {
   @Local private fontHudText: string = '';
   @Local private terminalAtBottom: boolean = true;
   @Local private terminalHasUnread: boolean = false;
+  @Local private bracketedPasteMode: boolean = false;
   private terminalModes: TerminalModesState | undefined = undefined;
   private lastCols: number = 80;
   private pinchBaseFontPx: number = 13;
@@ -232,6 +245,7 @@ export struct TerminalPane {
                 onMode: this.onMode,
                 onModesChange: (modes: TerminalModesState) => {
                   this.terminalModes = modes;
+                  this.bracketedPasteMode = modes.bracketedPasteMode;
                 },
                 onFontSizeChange: this.onFontSizeChange,
                 onSubscriber: (id: string, cols: number, rows: number) => {
@@ -516,6 +530,9 @@ export struct TerminalPane {
           agentId: this.agentId,
           smartKeys: this.smartKeys,
           showSmartRail: this.showSmartRail,
+          markdownComposerEnabled: this.markdownComposerEnabled,
+          bracketedPasteMode: this.bracketedPasteMode,
+          draftText: this.draftText,
           hiddenKeys: this.hiddenKeys,
           wideDockExpanded: this.wideDockExpanded,
           wideDockKeys: this.wideDockKeys,
@@ -528,11 +545,22 @@ export struct TerminalPane {
           maxDrawerHeight: this.drawerMaxHeight(),
           composerId: this.composerId,
           keyboardTrigger: this.keyboardTrigger,
+          isDictating: this.isDictating,
+          isDictationTranscribing: this.isDictationTranscribing,
+          supportsDictation: this.supportsDictation,
+          dictationEngine: this.dictationEngine,
           onSendText: this.onSendText,
           onSendSequence: (bytes: string) => {
             const encoded = encodeTerminalKeyForModes(bytes, this.terminalModes, this.hostPlatform || undefined);
             this.onSendSequence(encoded);
           },
+          onDraftChange: this.onDraftChange,
+          onDraftSelectionChange: this.onDraftSelectionChange,
+          sendMarkdownDraft: this.sendMarkdownDraft,
+          onToggleMarkdownComposer: this.onToggleMarkdownComposer,
+          onToggleDictation: this.onToggleDictation,
+          onToggleDictationEngine: this.onToggleDictationEngine,
+          onOpenLink: this.onOpenLink,
           onPressSmartKey: this.onPressSmartKey,
           onAddCustomKey: this.onAddCustomKey,
           onRemoveCustomKey: this.onRemoveCustomKey,

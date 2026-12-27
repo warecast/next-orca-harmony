@@ -19,6 +19,20 @@ export {
   TERMINAL_ORDERED_INPUT_MAX_WAITERS,
   terminalOrderedInputByteLength
 } from '../../src/shared/terminal/input/terminal-ordered-input'
+export {
+  BRACKETED_PASTE_START,
+  BRACKETED_PASTE_END,
+  sanitizeBracketedPasteText,
+  normalizeTerminalPasteLineEndings,
+  wrapTerminalBracketedPasteText
+} from '../../src/shared/terminal/input/terminal-bracketed-paste-text'
+export {
+  TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS,
+  computeTerminalLiveMirrorStep,
+  buildTerminalLiveMirrorPayload,
+  type TerminalLiveMirrorStep
+} from '../../mobile/src/terminal/live-input/terminal-live-preedit-mirror'
+export { normalizeTerminalTextInput } from '../../mobile/src/terminal/live-input/terminal-text-input-normalization'
 export { acceptTerminalLayoutSeq } from '../../mobile/src/terminal/session/streaming/terminal-stream-layout'
 export {
   resolveTerminalUpdateViewportCapability,

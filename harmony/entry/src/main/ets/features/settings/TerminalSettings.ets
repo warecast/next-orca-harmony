@@ -176,6 +176,15 @@ export struct TerminalSettings {
         title: t('settings.harmony.terminal.behavior')
       }) {
         OrcaToggleRow({
+          title: t('settings.harmony.terminal.markdownComposer'),
+          subtitle: t('settings.harmony.terminal.markdownComposerDesc'),
+          isOn: this.store.terminalMarkdownComposer,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.store.setTerminalMarkdownComposer(enabled)
+        })
+        OrcaSettingsDivider()
+        OrcaToggleRow({
           title: t('components.smartRailRow.title'),
           isOn: this.store.smartRail,
           grouped: true,

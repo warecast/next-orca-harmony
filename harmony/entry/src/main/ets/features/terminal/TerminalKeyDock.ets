@@ -3,11 +3,19 @@ import { LengthMetrics, SymbolGlyphModifier, window } from '@kit.ArkUI';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { KeyCode } from '@kit.InputKit';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { phoneKey, phoneKeyRows, SmartKey } from '../../mobile/orca-mobile';
+import {
+  buildTerminalLiveMirrorPayload,
+  computeTerminalLiveMirrorStep,
+  phoneKey,
+  phoneKeyRows,
+  SmartKey,
+  TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS
+} from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { TerminalShortcutEditor } from './TerminalShortcutEditor';
+import { OrcaIcons } from '../../ui/OrcaIcons';
 import { BANNER_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
 import { OrcaFilterChip } from '../../ui/OrcaPrimitives';
 import {
@@ -19,7 +27,11 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { insertTextAtSelection } from './markdown-composer-format';
+import { buildTerminalComposerSendPayload } from './terminal-composer-payload';
 import { TerminalDpadCrossIcon, TerminalDpadOverlay } from './TerminalDpadOverlay';
+import { TerminalLiveInputSession } from './terminal-live-input-session';
+import { TerminalMarkdownComposer } from './TerminalMarkdownComposer';
 import { TerminalSmartRail } from './TerminalSmartRail';
 import {
   dockShortKeyLabel,
@@ -99,6 +111,9 @@ export struct TerminalKeyDock {
   @Param agentId: string = '';
   @Param smartKeys: SmartKey[] = [];
   @Param showSmartRail: boolean = true;
+  @Param markdownComposerEnabled: boolean = true;
+  @Param bracketedPasteMode: boolean = false;
+  @Param draftText: string = '';
   @Param hiddenKeys: string[] = [];
   @Param wideDockExpanded: boolean = true;
   @Param wideDockKeys: string[] = [];
@@ -111,9 +126,20 @@ export struct TerminalKeyDock {
   @Param maxDrawerHeight: number = 280;
   @Param composerId: string = 'orca-terminal-live-input';
   @Param keyboardTrigger: number = 0;
+  @Param isDictating: boolean = false;
+  @Param isDictationTranscribing: boolean = false;
+  @Param supportsDictation: boolean = false;
+  @Param dictationEngine: 'local' | 'desktop' = 'local';
 
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
+  @Event onDraftChange: (text: string) => void = () => {};
+  @Event onDraftSelectionChange: (start: number, end: number) => void = () => {};
+  @Param sendMarkdownDraft: (rawDraft: string, payload: string, enter: boolean) => Promise<boolean> = async () => false;
+  @Event onToggleMarkdownComposer: (enabled: boolean) => void = () => {};
+  @Event onToggleDictation: () => void = () => {};
+  @Event onToggleDictationEngine: () => void = () => {};
+  @Event onOpenLink: (url: string) => void = () => {};
   @Event onPressSmartKey: (key: SmartKey) => void = () => {};
   @Event onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
   @Event onRemoveCustomKey: (id: string) => void = () => {};
@@ -137,15 +163,25 @@ export struct TerminalKeyDock {
   @Local private shiftActive: boolean = false;
   @Local private altActive: boolean = false;
   @Local private keyboardOpen: boolean = false;
-  @Local private ephemeralInput: string = '';
+  @Local private liveInputText: string = '';
+  @Local private markdownFocusTrigger: number = 0;
+  @Local private draftSending: boolean = false;
+  @Local private draftSentSeq: number = 0;
   @Local private keyboardBounceTrigger: number = 0;
   @Local private customFormOpen: boolean = false;
   @Local private keyboardHeightVp: number = 0;
   @Local private dockWidthVp: number = 0;
 
   private readonly inputController: TextAreaController = new TextAreaController();
+  private readonly liveSession: TerminalLiveInputSession = new TerminalLiveInputSession(
+    computeTerminalLiveMirrorStep,
+    buildTerminalLiveMirrorPayload
+  );
+  private draftSelStart: number = -1;
+  private draftSelEnd: number = -1;
   private focusRequestTimer: number = -1;
   private focusGuardTimer: number = -1;
+  private liveSettleTimer: number = -1;
   private focusingKeyboard: boolean = false;
   private dpadClosedByAutoCancelAt: number = 0;
   private trackedWindow: window.Window | null = null;
@@ -176,6 +212,8 @@ export struct TerminalKeyDock {
   aboutToDisappear(): void {
     clearTimeout(this.focusRequestTimer);
     clearTimeout(this.focusGuardTimer);
+    clearTimeout(this.liveSettleTimer);
+    this.liveSession.resetSession();
     if (this.trackedWindow) {
       try {
         this.trackedWindow.off('keyboardHeightChange', this.onKeyboardHeightChange);
@@ -203,9 +241,9 @@ export struct TerminalKeyDock {
   private maxKeyStripWidth(): number {
     const available = this.effectiveDockWidth();
     if (available <= 0) {
-      return 240;
+      return 200;
     }
-    return Math.max(120, Math.floor(available) - 144);
+    return Math.max(100, Math.floor(available) - 200);
   }
 
   private shownKeys(ids: string[]): string[] {
@@ -234,11 +272,28 @@ export struct TerminalKeyDock {
     this.profileOverride = '';
     this.drawerTab = 0;
     this.customFormOpen = false;
-    this.ephemeralInput = '';
+    this.draftSelStart = -1;
+    this.draftSelEnd = -1;
+    this.resetLiveInputSession(false);
     this.clearModifiers();
     this.dpadOpen = false;
     if (this.keyboardOpen) {
       this.closeKeyboard();
+    }
+  }
+
+  @Monitor('markdownComposerEnabled')
+  private onMarkdownComposerModeChanged(): void {
+    if (this.markdownComposerEnabled) {
+      this.resetLiveInputSession(true);
+      if (this.keyboardOpen) {
+        this.markdownFocusTrigger++;
+      }
+    } else {
+      this.resetLiveInputSession(false);
+      if (this.keyboardOpen) {
+        this.requestLiveInputFocus();
+      }
     }
   }
 
@@ -249,20 +304,12 @@ export struct TerminalKeyDock {
     }
   }
 
-  private openKeyboard(): void {
-    if (this.moreOpen) {
-      this.getUIContext().animateTo({ curve: SPRING_SNAPPY }, () => {
-        this.moreOpen = false;
-      });
-      this.onMoreToggle(false);
-    }
+  private requestLiveInputFocus(): void {
     this.focusingKeyboard = true;
-    this.keyboardOpen = true;
-    this.onKeyboardVisibleChange(true);
     clearTimeout(this.focusGuardTimer);
     clearTimeout(this.focusRequestTimer);
     this.focusRequestTimer = setTimeout(() => {
-      if (!this.keyboardOpen) {
+      if (!this.keyboardOpen || this.markdownComposerEnabled) {
         return;
       }
       try {
@@ -276,10 +323,29 @@ export struct TerminalKeyDock {
     }, 350);
   }
 
+  private openKeyboard(): void {
+    if (this.moreOpen) {
+      this.getUIContext().animateTo({ curve: SPRING_SNAPPY }, () => {
+        this.moreOpen = false;
+      });
+      this.onMoreToggle(false);
+    }
+    this.keyboardOpen = true;
+    this.onKeyboardVisibleChange(true);
+    if (this.markdownComposerEnabled) {
+      this.markdownFocusTrigger++;
+    } else {
+      this.requestLiveInputFocus();
+    }
+  }
+
   private closeKeyboard(): void {
     clearTimeout(this.focusGuardTimer);
     this.focusingKeyboard = false;
     clearTimeout(this.focusRequestTimer);
+    if (!this.markdownComposerEnabled) {
+      this.resetLiveInputSession(true);
+    }
     this.keyboardOpen = false;
     this.onKeyboardVisibleChange(this.moreOpen);
     try {
@@ -340,10 +406,10 @@ export struct TerminalKeyDock {
     return parts.join('+');
   }
 
-  private ephemeralPlaceholder(): string {
+  private liveInputPlaceholder(): string {
     const prefix = this.activeModifierPrefix();
     if (!prefix) {
-      return t('terminal.keyDock.commandPlaceholder');
+      return t('terminal.keyDock.liveInputPlaceholder');
     }
     const params: I18nParams = {};
     params['prefix'] = prefix;
@@ -356,15 +422,117 @@ export struct TerminalKeyDock {
     return t('terminal.keyDock.deleteShortcut', params);
   }
 
+  private clearLiveInputPreview(): void {
+    try {
+      this.inputController.clearPreviewText();
+    } catch {
+      // Ignore when live TextArea is unmounted or not editing
+    }
+  }
+
+  private resetLiveInputSession(flushHeld: boolean): void {
+    clearTimeout(this.liveSettleTimer);
+    this.liveSettleTimer = -1;
+    const ended = this.liveSession.endSession(flushHeld);
+    if (flushHeld && ended.flushPayload.length > 0 && this.canAcceptText()) {
+      this.onSendSequence(ended.flushPayload);
+    }
+    this.clearLiveInputPreview();
+    if (this.liveInputText.length > 0) {
+      this.liveInputText = '';
+    }
+  }
+
+  private flushLiveHeldPreedit(): void {
+    this.liveSettleTimer = -1;
+    if (this.markdownComposerEnabled) {
+      return;
+    }
+    const update = this.liveSession.commitHeld();
+    if (update.payload.length > 0) {
+      if (!this.canAcceptText()) {
+        this.resetLiveInputSession(false);
+        this.onError(t('terminal.keyDock.desktopDisconnected'));
+        return;
+      }
+      this.onSendSequence(update.payload);
+    }
+  }
+
+  private toggleMarkdownComposerMode(): void {
+    this.onHapticTap();
+    const next = !this.markdownComposerEnabled;
+    if (next) {
+      this.resetLiveInputSession(true);
+    } else {
+      this.resetLiveInputSession(false);
+    }
+    this.onToggleMarkdownComposer(next);
+  }
+
+  private async handleSendMarkdownDraft(enter: boolean): Promise<void> {
+    if (this.draftSending || this.sending) {
+      return;
+    }
+    const rawDraft = this.draftText;
+    if (rawDraft.length === 0) {
+      return;
+    }
+    if (!this.canAcceptText()) {
+      this.onError(t('terminal.keyDock.desktopDisconnected'));
+      return;
+    }
+    const built = buildTerminalComposerSendPayload(rawDraft, this.bracketedPasteMode, false);
+    if (!built.ok) {
+      if (built.reason === 'too-large') {
+        this.onError(t('terminal.keyDock.inputTooLarge'));
+      }
+      return;
+    }
+    this.draftSending = true;
+    try {
+      const accepted = await this.sendMarkdownDraft(rawDraft, built.payload, enter);
+      if (accepted) {
+        this.draftSentSeq++;
+        this.draftSelStart = 0;
+        this.draftSelEnd = 0;
+        this.closeKeyboard();
+      }
+    } finally {
+      this.draftSending = false;
+    }
+  }
+
   private pasteFromClipboard(): void {
     this.onHapticTap();
     pasteboard.getSystemPasteboard().getData().then((data: pasteboard.PasteData) => {
       const text = data.getPrimaryText() ?? '';
-      if (text.length > 0) {
-        this.onSendText(text, false);
-      } else {
+      if (text.length === 0) {
         this.onError(t('home.pairing.clipboardEmpty'));
+        return;
       }
+      if (this.markdownComposerEnabled) {
+        const edited = insertTextAtSelection(this.draftText, this.draftSelStart, this.draftSelEnd, text);
+        this.draftSelStart = edited.selectionStart;
+        this.draftSelEnd = edited.selectionEnd;
+        this.onDraftChange(edited.text);
+        this.onDraftSelectionChange(edited.selectionStart, edited.selectionEnd);
+        this.openKeyboard();
+        return;
+      }
+      if (!this.canAcceptText()) {
+        this.onError(t('terminal.keyDock.desktopDisconnected'));
+        return;
+      }
+      this.resetLiveInputSession(true);
+      const built = buildTerminalComposerSendPayload(text, this.bracketedPasteMode, true);
+      if (!built.ok) {
+        if (built.reason === 'too-large') {
+          this.onError(t('terminal.keyDock.inputTooLarge'));
+        }
+        return;
+      }
+      this.onSendText(built.payload, false);
     }).catch((err: BusinessError) => {
       const code = err?.code ?? 0;
       const message = err?.message ?? String(err);
@@ -415,6 +583,9 @@ export struct TerminalKeyDock {
     }
     const bytes = this.resolveDockKeyBytes(id);
     if (bytes) {
+      if (!this.markdownComposerEnabled) {
+        this.resetLiveInputSession(true);
+      }
       this.clearModifiers();
       this.onSendSequence(bytes);
     }
@@ -422,23 +593,31 @@ export struct TerminalKeyDock {
 
   private sendCustomKey(key: TerminalCustomKey): void {
     this.onHapticTap();
+    if (!this.markdownComposerEnabled) {
+      this.resetLiveInputSession(true);
+    }
     const payload = key.enter ? key.sequence + '\r' : key.sequence;
     if (payload.length > 0) {
       this.onSendSequence(payload);
     }
   }
 
-  private handleEphemeralHardwareKey(event: KeyEvent): void {
-    if (event.type !== KeyType.Down || this.ephemeralInput.length > 0) {
+  private handleLiveHardwareKey(event: KeyEvent): void {
+    if (event.type !== KeyType.Down) {
       return;
     }
+    const fieldHasText = this.liveInputText.length > 0;
     let keyId = '';
     switch (event.keyCode) {
       case KeyCode.KEYCODE_FORWARD_DEL:
-        keyId = 'delete';
+        if (!fieldHasText) {
+          keyId = 'delete';
+        }
         break;
       case KeyCode.KEYCODE_DEL:
-        keyId = 'backspace';
+        if (!fieldHasText) {
+          keyId = 'backspace';
+        }
         break;
       case KeyCode.KEYCODE_ESCAPE:
         keyId = 'escape';
@@ -450,22 +629,33 @@ export struct TerminalKeyDock {
         keyId = 'arrowDown';
         break;
       case KeyCode.KEYCODE_DPAD_LEFT:
-        keyId = 'arrowLeft';
+        if (!fieldHasText) {
+          keyId = 'arrowLeft';
+        }
         break;
       case KeyCode.KEYCODE_DPAD_RIGHT:
-        keyId = 'arrowRight';
+        if (!fieldHasText) {
+          keyId = 'arrowRight';
+        }
         break;
       case KeyCode.KEYCODE_MOVE_HOME:
-        keyId = 'home';
+        if (!fieldHasText) {
+          keyId = 'home';
+        }
         break;
       case KeyCode.KEYCODE_MOVE_END:
-        keyId = 'end';
+        if (!fieldHasText) {
+          keyId = 'end';
+        }
         break;
       default:
         break;
     }
     if (!keyId) {
       return;
+    }
+    if (fieldHasText) {
+      this.resetLiveInputSession(true);
     }
     const bytes = this.resolveDockKeyBytes(keyId);
     if (bytes) {
@@ -474,47 +664,68 @@ export struct TerminalKeyDock {
     }
   }
 
-  private handleEphemeralInputChange(value: string): void {
+  private handleLiveInputChange(value: string, previewText?: PreviewText): void {
+    const composing = previewText !== undefined && previewText.value.length > 0;
     if (
+      !composing &&
       (this.ctrlActive || this.shiftActive || this.altActive) &&
-      value.startsWith(this.ephemeralInput) &&
-      value.length === this.ephemeralInput.length + 1
+      value.startsWith(this.liveInputText) &&
+      value.length === this.liveInputText.length + 1
     ) {
       const ch = value.slice(-1);
       const effectiveChar = this.shiftActive ? this.applyShiftToChar(ch) : ch;
       if (this.ctrlActive || this.altActive) {
         const combo = phoneKey(effectiveChar, this.ctrlActive, this.altActive);
         if (combo.bytes) {
+          this.resetLiveInputSession(true);
           this.clearModifiers();
           this.onHapticTap();
           this.onSendSequence(combo.bytes);
           return;
         }
       } else if (this.shiftActive) {
+        this.resetLiveInputSession(true);
         this.clearModifiers();
         this.onHapticTap();
         this.onSendSequence(effectiveChar);
         return;
       }
     }
-    this.ephemeralInput = value;
-  }
 
-  private submitEphemeralInput(): void {
-    this.onHapticTap();
-    if (this.ephemeralInput.length > 0) {
+    const update = this.liveSession.handleTextChange(value, composing);
+    if (update.ignoredAsLateEcho) {
+      this.liveInputText = '';
+      return;
+    }
+    this.liveInputText = value;
+    clearTimeout(this.liveSettleTimer);
+    this.liveSettleTimer = -1;
+
+    if (update.payload.length > 0) {
       if (!this.canAcceptText()) {
+        this.resetLiveInputSession(false);
         this.onError(t('terminal.keyDock.desktopDisconnected'));
         return;
       }
-      const payload = this.ephemeralInput;
-      this.onSendText(payload, true);
-      if (this.ephemeralInput === payload) {
-        this.ephemeralInput = '';
-      }
-    } else {
-      this.onSendSequence('\r');
+      this.onSendSequence(update.payload);
     }
+
+    if (update.needsSettleTimer) {
+      this.liveSettleTimer = setTimeout(() => {
+        this.flushLiveHeldPreedit();
+      }, TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS);
+    }
+  }
+
+  private submitLiveInput(): void {
+    this.onHapticTap();
+    if (!this.canAcceptText()) {
+      this.resetLiveInputSession(false);
+      this.onError(t('terminal.keyDock.desktopDisconnected'));
+      return;
+    }
+    this.resetLiveInputSession(true);
+    this.onSendSequence('\r');
   }
 
   private toggleMore(): void {
@@ -829,6 +1040,9 @@ export struct TerminalKeyDock {
         keys: this.smartKeys,
         disabled: this.sending,
         onPressKey: (key: SmartKey) => {
+          if (!this.markdownComposerEnabled) {
+            this.resetLiveInputSession(true);
+          }
           this.clearModifiers();
           if (key.id === 'agy-btw') {
             this.insertCommand('/btw');
@@ -864,8 +1078,16 @@ export struct TerminalKeyDock {
   }
 
   private insertCommand(command: string): void {
-    if (!this.ephemeralInput.startsWith(command + ' ')) {
-      this.ephemeralInput = command + ' ' + this.ephemeralInput;
+    if (this.markdownComposerEnabled) {
+      if (!this.draftText.startsWith(command + ' ')) {
+        this.onDraftChange(command + ' ' + this.draftText);
+      }
+      this.openKeyboard();
+      return;
+    }
+    this.resetLiveInputSession(true);
+    if (this.canAcceptText()) {
+      this.onSendSequence(command + ' ');
     }
     this.openKeyboard();
   }
@@ -1014,49 +1236,82 @@ export struct TerminalKeyDock {
         .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
       }
 
-      if (this.keyboardOpen) {
+      if (this.markdownComposerEnabled) {
+        TerminalMarkdownComposer({
+          draftText: this.draftText,
+          editorOpen: this.keyboardOpen,
+          sending: this.sending || this.draftSending,
+          isDark: this.isDark,
+          isWide: this.dockLayout().isWideDrawer,
+          maxWidthVp: this.dockLayout().inputMaxWidthVp,
+          composerId: this.composerId + '-md',
+          focusTrigger: this.markdownFocusTrigger,
+          sentSeq: this.draftSentSeq,
+          breakpoint: this.breakpoint,
+          isDictating: this.isDictating,
+          isDictationTranscribing: this.isDictationTranscribing,
+          supportsDictation: this.supportsDictation,
+          dictationEngine: this.dictationEngine,
+          armedPrefix: this.activeModifierPrefix(),
+          onDraftChange: (text: string) => this.onDraftChange(text),
+          onSelectionChange: (start: number, end: number) => {
+            this.draftSelStart = start;
+            this.draftSelEnd = end;
+            this.onDraftSelectionChange(start, end);
+          },
+          onSendDraft: (enter: boolean) => {
+            void this.handleSendMarkdownDraft(enter);
+          },
+          onOpenEditor: () => this.openKeyboard(),
+          onCloseEditor: () => this.closeKeyboard(),
+          onToggleDictation: this.onToggleDictation,
+          onToggleDictationEngine: this.onToggleDictationEngine,
+          onHapticTap: this.onHapticTap,
+          onOpenLink: this.onOpenLink
+        })
+      } else if (this.keyboardOpen) {
         Row({ space: OrcaSpacing.XSM }) {
           TextArea({
             controller: this.inputController,
-            text: this.ephemeralInput,
-            placeholder: this.ephemeralPlaceholder()
+            text: this.liveInputText,
+            placeholder: this.liveInputPlaceholder()
           })
             .id(this.composerId)
             .layoutWeight(1)
-            .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON, maxHeight: 112 })
+            .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON, maxHeight: 88 })
             .fontSize($r('app.float.orca_field_size'))
             .fontFamily(OrcaTypography.MONO_FAMILY)
             .enterKeyType(EnterKeyType.Send)
+            .enablePreviewText(true)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.orca_foreground'))
             .placeholderColor($r('app.color.orca_muted'))
             .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: 10, bottom: 10 })
-            .onChange((value: string) => this.handleEphemeralInputChange(value))
-            .onKeyEvent((event: KeyEvent) => this.handleEphemeralHardwareKey(event))
-            .onSubmit(() => this.submitEphemeralInput())
+            .onChange((value: string, previewText?: PreviewText) => this.handleLiveInputChange(value, previewText))
+            .onKeyEvent((event: KeyEvent) => this.handleLiveHardwareKey(event))
+            .onSubmit(() => this.submitLiveInput())
             .onEditChange((isEditing: boolean) => {
               if (!isEditing && this.keyboardOpen && !this.focusingKeyboard) {
+                this.resetLiveInputSession(true);
                 this.keyboardOpen = false;
                 this.onKeyboardVisibleChange(this.moreOpen);
               }
             })
 
-          if (this.ephemeralInput.length > 0) {
-            Button({ type: ButtonType.Circle }) {
-              SymbolGlyph($r('sys.symbol.arrow_up'))
-                .fontSize(OrcaIconSize.LG)
-                .fontColor([$r('app.color.orca_button_primary_fg')])
-            }
-            .width(OrcaTouch.ICON_BUTTON)
-            .height(OrcaTouch.ICON_BUTTON)
-            .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
-            .backgroundColor($r('app.color.orca_button_primary_bg'))
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
-            .hoverEffect(HoverEffect.Scale)
-            .focusable(false)
-            .accessibilityText(t('terminal.keyDock.sendToTerminal'))
-            .onClick(() => this.submitEphemeralInput())
+          Button({ type: ButtonType.Circle }) {
+            SymbolGlyph($r('sys.symbol.arrow_up'))
+              .fontSize(OrcaIconSize.LG)
+              .fontColor([$r('app.color.orca_button_primary_fg')])
           }
+          .width(OrcaTouch.ICON_BUTTON)
+          .height(OrcaTouch.ICON_BUTTON)
+          .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+          .hoverEffect(HoverEffect.Scale)
+          .focusable(false)
+          .accessibilityText(t('terminal.keyDock.enter'))
+          .onClick(() => this.submitLiveInput())
 
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.chevron_down'))
@@ -1319,6 +1574,35 @@ export struct TerminalKeyDock {
           .vertical(true)
           .height(24)
           .color($r('app.color.orca_separator'))
+
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph(OrcaIcons.MD_NOTE)
+            .fontSize(OrcaIconSize.LG)
+            .fontColor([
+              this.markdownComposerEnabled
+                ? $r('app.color.orca_button_primary_fg')
+                : $r('app.color.orca_foreground')
+            ])
+        }
+        .height(OrcaTouch.ICON_BUTTON)
+        .width(OrcaTouch.ICON_BUTTON)
+        .padding(0)
+        .flexShrink(0)
+        .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+        .accessibilityText(t('terminal.keyDock.toggleMarkdownMode'))
+        .backgroundColor(
+          this.markdownComposerEnabled
+            ? $r('app.color.orca_blue')
+            : $r('app.color.orca_composer_control')
+        )
+        .border({
+          width: this.markdownComposerEnabled ? 1 : 0.5,
+          color: this.markdownComposerEnabled ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+        })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+        .hoverEffect(HoverEffect.Scale)
+        .focusable(false)
+        .onClick(() => this.toggleMarkdownComposerMode())
 
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph(

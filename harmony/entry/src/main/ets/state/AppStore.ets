@@ -409,6 +409,13 @@ export class AppStore {
     this.settingsState.smartRail = value;
   }
 
+  get terminalMarkdownComposer(): boolean {
+    return this.settingsState.terminalMarkdownComposer;
+  }
+  set terminalMarkdownComposer(value: boolean) {
+    this.settingsState.terminalMarkdownComposer = value;
+  }
+
   get hiddenKeys(): string[] {
     return this.settingsState.hiddenKeys;
   }
@@ -2211,6 +2218,10 @@ export class AppStore {
 
   setSmartRail(enabled: boolean): void {
     this.settingsState.setSmartRail(enabled);
+  }
+
+  setTerminalMarkdownComposer(enabled: boolean): void {
+    this.settingsState.setTerminalMarkdownComposer(enabled);
   }
 
   toggleHiddenKey(keyId: string, show: boolean): void {
