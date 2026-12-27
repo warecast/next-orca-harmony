@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto'
 import { PUSH_DEFAULTS } from '@orca-cloud/push-contract/push-limits'
 import { orcaDataStrings, type PushDelivery } from '../../delivery/push-delivery-message.js'
 import { providerRetryAfter } from '../provider-retry-delay.js'
 import type { PushProviderOutcome } from '../push-provider-outcome.js'
 import type { HmsAccessTokenProvider } from './hms-access-token.js'
+import { InMemoryHmsDailyQuotaStore, type HmsDailyQuotaStore } from './hms-daily-quota-store.js'
 
 export type HmsPushType = 0 | 6 | 7
 
@@ -25,6 +27,8 @@ export type HmsClientOptions = {
   testMessage?: boolean
   redactContent?: boolean
   dailyLimitPerDevice?: number
+  dailyLimitGlobal?: number
+  quotaStore?: HmsDailyQuotaStore
   now?: () => number
 }
 
@@ -218,15 +222,19 @@ function readHmsCode(body: string): string | undefined {
   }
 }
 
+function hashHmsToken(token: string): string {
+  return createHash('sha256').update(token).digest('hex')
+}
+
 export class HmsClient {
   private readonly clientId?: string
   private readonly category: string
   private readonly testMessage: boolean
   private readonly redactContent: boolean
   private readonly dailyLimitPerDevice: number
+  private readonly dailyLimitGlobal: number
+  private readonly quotaStore: HmsDailyQuotaStore
   private readonly now: () => number
-  private dailyCounterDay: string = ''
-  private readonly dailyCounts = new Map<string, number>()
 
   constructor(private readonly options: HmsClientOptions) {
     this.clientId = options.clientId?.trim() || undefined
@@ -234,27 +242,9 @@ export class HmsClient {
     this.testMessage = options.testMessage ?? false
     this.redactContent = options.redactContent ?? false
     this.dailyLimitPerDevice = options.dailyLimitPerDevice ?? 0
+    this.dailyLimitGlobal = options.dailyLimitGlobal ?? 0
+    this.quotaStore = options.quotaStore ?? new InMemoryHmsDailyQuotaStore()
     this.now = options.now ?? Date.now
-  }
-
-  private hasDailyQuota(registrationId: string, nowMs: number): boolean {
-    if (this.dailyLimitPerDevice <= 0) return true
-    const day = shanghaiDayKey(nowMs)
-    if (day !== this.dailyCounterDay) {
-      this.dailyCounterDay = day
-      this.dailyCounts.clear()
-    }
-    return (this.dailyCounts.get(registrationId) ?? 0) < this.dailyLimitPerDevice
-  }
-
-  private recordDailyQuota(registrationId: string, nowMs: number): void {
-    if (this.dailyLimitPerDevice <= 0) return
-    const day = shanghaiDayKey(nowMs)
-    if (day !== this.dailyCounterDay) {
-      this.dailyCounterDay = day
-      this.dailyCounts.clear()
-    }
-    this.dailyCounts.set(registrationId, (this.dailyCounts.get(registrationId) ?? 0) + 1)
   }
 
   async send(delivery: PushDelivery, device: { token: string }): Promise<PushProviderOutcome> {
@@ -269,8 +259,18 @@ export class HmsClient {
       delivery.orca.kind !== 'dismiss' &&
       delivery.orca.kind !== 'live-view' &&
       delivery.orca.kind !== 'badge'
-    if (isAlertPush && !this.hasDailyQuota(delivery.registrationId, nowMs)) {
-      return { status: 'error', reason: 'hms_daily_limit_exceeded', retryable: false }
+    const dayKey = shanghaiDayKey(nowMs)
+    const tokenHash = isAlertPush ? hashHmsToken(device.token) : ''
+    if (isAlertPush && (this.dailyLimitPerDevice > 0 || this.dailyLimitGlobal > 0)) {
+      const verdict = await this.quotaStore.checkQuota(
+        dayKey,
+        tokenHash,
+        this.dailyLimitPerDevice,
+        this.dailyLimitGlobal
+      )
+      if (!verdict.allowed) {
+        return { status: 'error', reason: verdict.reason, retryable: false }
+      }
     }
     let response: HmsResponse
     try {
@@ -313,8 +313,8 @@ export class HmsClient {
 
     const code = readHmsCode(response.body)
     if (response.status >= 200 && response.status < 300 && code === '80000000') {
-      if (isAlertPush) {
-        this.recordDailyQuota(delivery.registrationId, nowMs)
+      if (isAlertPush && (this.dailyLimitPerDevice > 0 || this.dailyLimitGlobal > 0)) {
+        await this.quotaStore.recordSent(dayKey, tokenHash, this.now())
       }
       return { status: 'sent' }
     }

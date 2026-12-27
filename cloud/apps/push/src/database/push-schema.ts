@@ -40,6 +40,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS push_devices_host_device
 -- never-deployed full-token revision used, so that revision's IF NOT EXISTS finds it and skips.
 CREATE INDEX IF NOT EXISTS push_devices_token
   ON push_devices (substr(token, 1, ${PUSH_TOKEN_INDEX_CHARS}));
+
+CREATE TABLE IF NOT EXISTS hms_daily_quota (
+  day_key TEXT NOT NULL,
+  scope_key TEXT NOT NULL,
+  sent_count INTEGER NOT NULL,
+  updated_at BIGINT NOT NULL,
+  PRIMARY KEY (day_key, scope_key)
+);
+CREATE INDEX IF NOT EXISTS hms_daily_quota_day ON hms_daily_quota(day_key);
 `
 
 export function pushSchemaStatements(): string[] {

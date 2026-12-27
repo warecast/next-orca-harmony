@@ -40,6 +40,7 @@ import {
   HmsClient,
   type HmsTransport
 } from './providers/hms/hms-client.js'
+import { DatabaseHmsDailyQuotaStore } from './providers/hms/hms-daily-quota-store.js'
 import { PushHostChallengeStore } from './host-auth/host-challenge-store.js'
 import { PushHostSessionStore } from './host-auth/host-session-store.js'
 import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/cloud-database'
@@ -124,7 +125,9 @@ export function createPushServer(
             category: config.hmsCategory,
             testMessage: config.hmsTestMessage,
             redactContent: config.hmsRedactContent,
-            dailyLimitPerDevice: config.hmsDailyLimitPerDevice
+            dailyLimitPerDevice: config.hmsDailyLimitPerDevice,
+            dailyLimitGlobal: config.hmsDailyLimitGlobal,
+            quotaStore: new DatabaseHmsDailyQuotaStore(database)
           })
         }
       : {}),
@@ -148,6 +151,16 @@ export function createPushServer(
     new ClientIpRateLimiter({
       now,
       capacity: PUSH_LIMITS.authenticatedRequestsPerMinutePerIp
+    }),
+    {
+      trustedProxyHops: config.trustedProxyHops,
+      onLimited: () => observability.record('ip_rate_limited')
+    }
+  )
+  const limitDeviceRegistrationIp = clientIpRateLimit(
+    new ClientIpRateLimiter({
+      now,
+      capacity: 30
     }),
     {
       trustedProxyHops: config.trustedProxyHops,
@@ -255,7 +268,7 @@ export function createPushServer(
     return context.json(await sessions.create(verification.hostFingerprint))
   })
 
-  app.post('/v1/devices', limitBody, async (context) => {
+  app.post('/v1/devices', limitDeviceRegistrationIp, limitBody, async (context) => {
     const rawBody = (await context.req.json().catch(() => null)) as Record<string, unknown> | null
     // Unmodified upstream Orca Desktop only accepts platform 'ios' | 'android';
     // PodPilot falls back to platform='android' with an 'hms:' token prefix.

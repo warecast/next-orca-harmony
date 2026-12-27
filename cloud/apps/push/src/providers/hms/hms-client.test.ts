@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { PushDeviceRegistrationRequestSchema } from '@orca-cloud/push-contract/device-registration-messages'
 import { PushNotificationSchema } from '@orca-cloud/push-contract/send-messages'
 import { HMS_DEFAULT_TOKEN_URI, loadPushConfig, type HmsCredentials } from '../../config.js'
+import { openInMemoryPushDatabase } from '../../database/push-database.js'
 import { buildPushDelivery, type PushDelivery } from '../../delivery/push-delivery-message.js'
 import {
   HMS_TOKEN_REFRESH_EARLY_MS,
@@ -13,6 +14,7 @@ import {
   HmsServiceAccountToken
 } from './hms-access-token.js'
 import { HmsClient, hmsMessagePayload, hmsNotifyIdFor, type HmsRequest } from './hms-client.js'
+import { DatabaseHmsDailyQuotaStore } from './hms-daily-quota-store.js'
 
 const RSA_KEYPAIR = generateKeyPairSync('rsa', {
   modulusLength: 2048,
@@ -647,22 +649,24 @@ describe('HMS config & contract validation', () => {
         })
       )
       const hmsOnly = loadPushConfig({
-        ORCA_PUSH_PUBLIC_URL: 'https://push.podpilot.cn',
+        ORCA_PUSH_PUBLIC_URL: 'https://push.example.com',
         ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON: saPath,
         ORCA_PUSH_HMS_REDACT_CONTENT: 'false',
-        ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: '50'
+        ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: '50',
+        ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL: '5000'
       })
       expect(hmsOnly.fcmProjectId).toBeUndefined()
       expect(hmsOnly.hms?.projectId).toBe(HMS_CREDENTIALS.projectId)
       expect(hmsOnly.hmsRedactContent).toBe(false)
       expect(hmsOnly.hmsDailyLimitPerDevice).toBe(50)
+      expect(hmsOnly.hmsDailyLimitGlobal).toBe(5000)
     } finally {
       rmSync(tempDir, { recursive: true, force: true })
     }
 
     expect(() =>
       loadPushConfig({
-        ORCA_PUSH_PUBLIC_URL: 'https://push.podpilot.cn'
+        ORCA_PUSH_PUBLIC_URL: 'https://push.example.com'
       })
     ).toThrow(/At least one push provider/)
 
@@ -735,7 +739,7 @@ describe('HMS config & contract validation', () => {
       }).success
     ).toBe(true)
 
-    expect(
+      expect(
       PushNotificationSchema.safeParse({
         kind: 'live-view',
         notificationSeq: 1,
@@ -746,5 +750,66 @@ describe('HMS config & contract validation', () => {
         body: 'Step 1'
       }).success
     ).toBe(false)
+  })
+
+  it('persists per-token and global HMS daily quotas across restarts and blocks registrationId rotation bypass', async () => {
+    const db = await openInMemoryPushDatabase()
+    try {
+      let transportCalls = 0
+      const transport = async () => {
+        transportCalls += 1
+        return { status: 200, body: JSON.stringify({ code: '80000000', msg: 'Success' }) }
+      }
+      const now = () => 1_700_000_000_000
+
+      const clientBeforeRestart = new HmsClient({
+        projectId: HMS_CREDENTIALS.projectId,
+        accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+        transport,
+        dailyLimitPerDevice: 2,
+        dailyLimitGlobal: 3,
+        quotaStore: new DatabaseHmsDailyQuotaStore(db),
+        now
+      })
+
+      expect(await clientBeforeRestart.send(alertDelivery({ registrationId: 'reg-a' }), { token: HMS_TOKEN })).toEqual({
+        status: 'sent'
+      })
+
+      // Simulated service restart reusing the same SQLite database + rotated registrationId for the same HMS token
+      const clientAfterRestart = new HmsClient({
+        projectId: HMS_CREDENTIALS.projectId,
+        accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+        transport,
+        dailyLimitPerDevice: 2,
+        dailyLimitGlobal: 3,
+        quotaStore: new DatabaseHmsDailyQuotaStore(db),
+        now
+      })
+
+      expect(await clientAfterRestart.send(alertDelivery({ registrationId: 'reg-b' }), { token: HMS_TOKEN })).toEqual({
+        status: 'sent'
+      })
+      expect(await clientAfterRestart.send(alertDelivery({ registrationId: 'reg-c' }), { token: HMS_TOKEN })).toEqual({
+        status: 'error',
+        reason: 'hms_daily_limit_exceeded',
+        retryable: false
+      })
+
+      // A second distinct token succeeds until global daily limit (3) is reached, then trips global circuit breaker
+      const secondToken = `${HMS_TOKEN}-second`
+      const thirdToken = `${HMS_TOKEN}-third`
+      expect(await clientAfterRestart.send(alertDelivery({ registrationId: 'reg-d' }), { token: secondToken })).toEqual({
+        status: 'sent'
+      })
+      expect(await clientAfterRestart.send(alertDelivery({ registrationId: 'reg-e' }), { token: thirdToken })).toEqual({
+        status: 'error',
+        reason: 'hms_global_daily_limit_exceeded',
+        retryable: false
+      })
+      expect(transportCalls).toBe(3)
+    } finally {
+      await db.close()
+    }
   })
 })

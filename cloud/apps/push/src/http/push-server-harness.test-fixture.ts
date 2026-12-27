@@ -50,6 +50,7 @@ export function testPushConfig(): PushConfig {
     hmsTestMessage: false,
     hmsRedactContent: true,
     hmsDailyLimitPerDevice: 30,
+    hmsDailyLimitGlobal: 10_000,
     trustedProxyHops: 0
   }
 }

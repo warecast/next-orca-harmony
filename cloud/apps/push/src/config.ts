@@ -36,6 +36,11 @@ const OptionalDailyLimitSchema = z.preprocess(
   z.coerce.number().int().min(0).max(10_000)
 )
 
+const OptionalGlobalDailyLimitSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? 10_000 : value),
+  z.coerce.number().int().min(0).max(1_000_000)
+)
+
 export const HMS_DEFAULT_TOKEN_URI = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
 
 const EnvSchema = z.object({
@@ -79,6 +84,7 @@ const EnvSchema = z.object({
   ORCA_PUSH_HMS_TEST_MESSAGE: OptionalBooleanSchema,
   ORCA_PUSH_HMS_REDACT_CONTENT: DefaultTrueBooleanSchema,
   ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: OptionalDailyLimitSchema,
+  ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL: OptionalGlobalDailyLimitSchema,
   // How many proxies append to x-forwarded-for after the client. 0 is Cloud Run
   // alone; raise it to 1 when a load balancer fronts the service.
   ORCA_PUSH_TRUSTED_PROXY_HOPS: z.coerce.number().int().nonnegative().max(8).default(0)
@@ -110,6 +116,7 @@ export type PushConfig = {
   hmsTestMessage: boolean
   hmsRedactContent: boolean
   hmsDailyLimitPerDevice: number
+  hmsDailyLimitGlobal: number
   trustedProxyHops: number
 }
 
@@ -259,6 +266,7 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
     hmsTestMessage: parsed.ORCA_PUSH_HMS_TEST_MESSAGE,
     hmsRedactContent: parsed.ORCA_PUSH_HMS_REDACT_CONTENT,
     hmsDailyLimitPerDevice: parsed.ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE,
+    hmsDailyLimitGlobal: parsed.ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL,
     trustedProxyHops: parsed.ORCA_PUSH_TRUSTED_PROXY_HOPS
   }
 }
