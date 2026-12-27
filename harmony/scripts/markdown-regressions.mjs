@@ -166,8 +166,13 @@ const html = readFileSync(
   new URL('../entry/src/main/resources/rawfile/markdown.html', import.meta.url),
   'utf8'
 )
-const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/)
-assert.ok(scriptMatch, 'markdown.html inline script must exist')
+const scriptOpen = '<script>'
+const scriptClose = '</script>'
+const scriptStart = html.indexOf(scriptOpen)
+const scriptEnd =
+  scriptStart !== -1 ? html.indexOf(scriptClose, scriptStart + scriptOpen.length) : -1
+assert.ok(scriptStart !== -1 && scriptEnd > scriptStart, 'markdown.html inline script must exist')
+const inlineScript = html.slice(scriptStart + scriptOpen.length, scriptEnd)
 
 const rootEl = {
   innerHTML: '',
@@ -189,7 +194,7 @@ const sandbox = {
   clearTimeout
 }
 sandbox.window = sandbox
-vm.runInNewContext(scriptMatch[1], sandbox)
+vm.runInNewContext(inlineScript, sandbox)
 sandbox.window.__orcaRenderMarkdown({
   content: [
     '| 左 | 中 | 右 |',
@@ -211,6 +216,24 @@ assert.ok(
 )
 assert.ok(rootEl.innerHTML.includes('style="text-align:center"'), 'HTML center alignment applied')
 assert.ok(rootEl.innerHTML.includes('style="text-align:right"'), 'HTML right alignment applied')
+
+// Unclosed backslash-heavy strings in fenced code must stay linear-time (no ReDoS backtracking)
+sandbox.window.__orcaRenderMarkdown({
+  content: [
+    '```js',
+    `const a = "${'\\\\'.repeat(40)}`,
+    `const b = '${'\\\\'.repeat(40)}`,
+    `const c = \`${'\\\\'.repeat(40)}`,
+    '```'
+  ].join('\n'),
+  theme: 'light',
+  fontSize: 15,
+  renderId: 2
+})
+assert.ok(
+  rootEl.innerHTML.includes('<span class="tok-kw">const</span> a ='),
+  'backslash-heavy fenced code renders cleanly'
+)
 
 // User-sent bubbles containing ordered/unordered lists, quotes, tables, or code must fill constrained width
 assert.equal(markdownNeedsFullBubbleWidth('1. First\n2. Second\n3. Third'), true)

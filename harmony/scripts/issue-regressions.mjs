@@ -138,8 +138,20 @@ assert.equal(
   '\x1b[200~"C:\\Temp\\my file.txt"\x1b[201~'
 )
 assert.equal(
+  buildTerminalAttachmentPastePayload('C:\\Temp\\my dir\\', 'codex'),
+  '\x1b[200~"C:\\Temp\\my dir\\\\"\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('C:\\Temp\\a\\"b.txt', 'codex'),
+  '\x1b[200~"C:\\Temp\\a\\\\\\"b.txt"\x1b[201~'
+)
+assert.equal(
   buildTerminalAttachmentPastePayload('/tmp/a b.txt', 'pi'),
   '\x1b[200~@"/tmp/a b.txt"\x1b[201~'
+)
+assert.equal(
+  buildTerminalAttachmentPastePayload('/tmp/a \\"b\'c.txt', 'pi'),
+  '\x1b[200~@"/tmp/a \\\\\\"b\'c.txt"\x1b[201~'
 )
 assert.equal(
   buildTerminalAttachmentPastePayload('/tmp/has\x1bseq.txt', 'claude'),

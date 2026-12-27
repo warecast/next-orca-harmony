@@ -70,8 +70,23 @@ function backslashEscapePosixPath(filePath: string): string {
   return filePath.replace(/[^a-zA-Z0-9_./@:\-\u0080-\uffff]/g, '\\$&')
 }
 
+// Windows CommandLineToArgvW quoting: double backslashes before quotes or end-of-string.
 function escapeWindowsPath(filePath: string): string {
-  return `"${filePath.replace(/"/g, '\\"')}"`
+  const escaped = filePath.replace(
+    /(\\*)"|(\\+)$/g,
+    (
+      _match: string,
+      slashesBeforeQuote: string | undefined,
+      trailingSlashes: string | undefined
+    ): string => {
+      if (trailingSlashes !== undefined) {
+        return `${trailingSlashes}${trailingSlashes}`
+      }
+      const slashes = slashesBeforeQuote ?? ''
+      return `${slashes}${slashes}\\"`
+    }
+  )
+  return `"${escaped}"`
 }
 
 function formatTerminalDropPasteText(filePath: string): string {
@@ -96,7 +111,7 @@ function formatFileMentionPath(filePath: string): string {
   if (!filePath.includes("'")) {
     return `@'${filePath}'`
   }
-  return `@"${filePath.replace(/"/g, '\\"')}"`
+  return `@"${filePath.replace(/[\\"]/g, '\\$&')}"`
 }
 
 function pathToFileUri(filePath: string): string {

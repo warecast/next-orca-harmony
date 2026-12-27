@@ -606,7 +606,7 @@
             return hold('<span class="tok-cmt">' + m + '</span>')
           })
           safe = safe.replace(
-            /(&quot;(?:\\.|[^&])*?&quot;|'(?:\\.|[^'])*?'|`(?:\\.|[^`])*?`)/g,
+            /(&quot;(?:\\.|[^&\\])*?&quot;|'(?:\\.|[^'\\])*?'|`(?:\\.|[^`\\])*?`)/g,
             function (m) {
               return hold('<span class="tok-str">' + m + '</span>')
             }

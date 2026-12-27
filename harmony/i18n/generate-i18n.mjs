@@ -54,10 +54,14 @@ export function nestCatalog(entries) {
 
 function deepMerge(target, source) {
   for (const [key, value] of Object.entries(source)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      continue
+    }
     if (
       typeof value === 'object' &&
       value !== null &&
       !Array.isArray(value) &&
+      Object.hasOwn(target, key) &&
       typeof target[key] === 'object' &&
       target[key] !== null &&
       !Array.isArray(target[key])
