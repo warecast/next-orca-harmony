@@ -33,19 +33,26 @@ export struct SecuritySettings {
   }
 
   private async toggleBiometric(next: boolean): Promise<void> {
-    if (next && this.store.kits) {
-      const result = await this.store.kits.auth.authenticate({
-        title: t('settings.harmony.security.enableTitle'),
-        reason: t('settings.harmony.security.enableReason'),
-        allowPinFallback: true
-      });
-      if (!result.authenticated) {
-        if (!result.cancelled && result.message) {
-          this.store.setBanner(result.message, true);
-        }
-        this.store.notify();
-        return;
+    if (!this.store.kits) {
+      this.store.setBanner(t('settings.harmony.security.unavailable'), true);
+      this.store.notify();
+      return;
+    }
+    const result = await this.store.kits.auth.authenticate({
+      title: next
+        ? t('settings.harmony.security.enableTitle')
+        : t('settings.harmony.security.disableTitle'),
+      reason: next
+        ? t('settings.harmony.security.enableReason')
+        : t('settings.harmony.security.disableReason'),
+      allowPinFallback: true
+    });
+    if (!result.authenticated) {
+      if (!result.cancelled && result.message) {
+        this.store.setBanner(result.message, true);
       }
+      this.store.notify();
+      return;
     }
     this.store.setBiometricGuardEnabled(next);
   }
@@ -66,9 +73,21 @@ export struct SecuritySettings {
           isOn: this.store.biometricGuardEnabled,
           isEnabled: this.available || this.store.biometricGuardEnabled,
           grouped: true,
-          showDivider: false,
+          showDivider: true,
           onChange: (v: boolean) => {
             void this.toggleBiometric(v);
+          }
+        })
+
+        OrcaToggleRow({
+          title: t('settings.harmony.security.privacyScreen'),
+          subtitle: t('settings.harmony.security.privacyScreenDesc'),
+          isOn: this.store.windowPrivacyModeEnabled,
+          isEnabled: true,
+          grouped: true,
+          showDivider: false,
+          onChange: (v: boolean) => {
+            this.store.setWindowPrivacyModeEnabled(v);
           }
         })
       }

@@ -1,5 +1,10 @@
 import { webview } from '@kit.ArkWeb';
 import { t } from '../../i18n/harmony-i18n';
+import {
+  isAllowedBrowserNavigationUrl,
+  isLocalDevOriginUrl,
+  normalizeBrowserTargetUrl
+} from '../../security/webview-url-guard';
 import { AppStore } from '../../state/AppStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -23,19 +28,17 @@ export struct BrowserScreen {
   @Local private renderCrashCount: number = 0;
 
   aboutToAppear(): void {
-    const start = this.initialUrl.trim() || 'http://localhost:3000';
+    const start = normalizeBrowserTargetUrl(this.initialUrl) ?? 'http://localhost:3000';
     this.urlInput = start;
     this.currentUrl = start;
   }
 
 
   private navigateTo(raw: string): void {
-    let target = raw.trim();
+    const target = normalizeBrowserTargetUrl(raw);
     if (!target) {
+      this.pageError = t('session.browser.loadFailed');
       return;
-    }
-    if (!target.startsWith('http://') && !target.startsWith('https://')) {
-      target = 'http://' + target;
     }
     this.urlInput = target;
     this.currentUrl = target;
@@ -49,23 +52,7 @@ export struct BrowserScreen {
   }
 
   private isLocalDevUrl(url: string): boolean {
-    const match = url.trim().toLowerCase().match(/^https?:\/\/(\[[^\]]+\]|[^/:?#]+)/);
-    if (!match || !match[1]) {
-      return false;
-    }
-    const host = match[1].replace(/^\[|\]$/g, '');
-    if (host === 'localhost' || host === '127.0.0.1' || host === '::1') {
-      return true;
-    }
-    if (host.startsWith('10.') || host.startsWith('192.168.') || host.startsWith('100.')) {
-      return true;
-    }
-    const parts = host.split('.');
-    if (parts.length === 4 && parts[0] === '172') {
-      const second = Number(parts[1]);
-      return second >= 16 && second <= 31;
-    }
-    return false;
+    return isLocalDevOriginUrl(url);
   }
 
   private recoverRenderer(reason: string): void {
@@ -178,9 +165,16 @@ export struct BrowserScreen {
       Web({ src: this.currentUrl, controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)
+        .fileAccess(false)
+        .geolocationAccess(false)
+        .allowWindowOpenMethod(false)
         .mixedMode(this.isLocalDevUrl(this.currentUrl) ? MixedMode.Compatible : MixedMode.None)
         .layoutWeight(1)
         .width('100%')
+        .onLoadIntercept((event) => {
+          const reqUrl = event?.data?.getRequestUrl() ?? '';
+          return !isAllowedBrowserNavigationUrl(reqUrl);
+        })
         .onProgressChange((event) => {
           this.progress = event?.newProgress ?? 0;
         })

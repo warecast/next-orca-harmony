@@ -4,6 +4,10 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { appLog } from '../platform/diagnostic-log-service';
+import {
+  issueNotificationReplyNonce,
+  QUICK_REPLY_NONCE_PARAM
+} from '../security/local-action-guard';
 import { t } from '../i18n/harmony-i18n';
 import {
   allowsMobilePushDelivery,
@@ -262,17 +266,25 @@ export class LocalNotificationController {
         }
       ];
       if (content.agentState === 'needs-input' && (paneKey.length > 0 || worktreeId.length > 0 || resolvedBotId.length > 0)) {
+        const replyNonce = issueNotificationReplyNonce(this.appContext, {
+          hostId: host.id,
+          worktreeId: worktreeId,
+          paneKey: paneKey,
+          botId: resolvedBotId
+        });
+        const replyParams: Record<string, Object> = {
+          'hostId': host.id,
+          'worktreeId': worktreeId,
+          'paneKey': paneKey,
+          'botId': resolvedBotId,
+          'notificationAction': 'reply'
+        };
+        replyParams[QUICK_REPLY_NONCE_PARAM] = replyNonce;
         const replyAgent = await wantAgent.getWantAgent({
           wants: [{
             bundleName: bundleName,
             abilityName: 'EntryAbility',
-            parameters: {
-              hostId: host.id,
-              worktreeId: worktreeId,
-              paneKey: paneKey,
-              botId: resolvedBotId,
-              notificationAction: 'reply'
-            }
+            parameters: replyParams
           }],
           actionType: wantAgent.OperationType.START_ABILITY,
           requestCode: (systemId % 2147483646) + 1,

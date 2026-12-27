@@ -11,6 +11,11 @@ import {
   BiometricKind
 } from './contracts';
 
+interface ResolvedAuthTarget {
+  authTypes: userAuth.UserAuthType[];
+  trustLevel: userAuth.AuthTrustLevel;
+}
+
 export class HarmonyAuthKitService implements AuthKitService {
   async isAvailable(): Promise<AuthAvailability> {
     const supportedKinds: BiometricKind[] = [];
@@ -32,37 +37,20 @@ export class HarmonyAuthKitService implements AuthKitService {
   }
 
   async authenticate(options: AuthPromptOptions): Promise<AuthResult> {
-    const availability = await this.isAvailable();
-    if (!availability.available) {
+    const target = this.resolveAuthTarget(options.allowPinFallback !== false);
+    if (!target) {
+      const availability = await this.isAvailable();
       return {
         authenticated: false,
         cancelled: false,
-        message: availability.message
-      };
-    }
-
-    const authTypes: userAuth.UserAuthType[] = [];
-    if (availability.supportedKinds.includes('face')) {
-      authTypes.push(userAuth.UserAuthType.FACE);
-    }
-    if (availability.supportedKinds.includes('fingerprint')) {
-      authTypes.push(userAuth.UserAuthType.FINGERPRINT);
-    }
-    if ((options.allowPinFallback !== false) && availability.supportedKinds.includes('pin')) {
-      authTypes.push(userAuth.UserAuthType.PIN);
-    }
-    if (authTypes.length === 0) {
-      return {
-        authenticated: false,
-        cancelled: false,
-        message: t('platform.auth.noMethods')
+        message: availability.available ? t('platform.auth.noMethods') : availability.message
       };
     }
 
     const authParam: userAuth.AuthParam = {
       challenge: randomBytes(16),
-      authType: authTypes,
-      authTrustLevel: userAuth.AuthTrustLevel.ATL1
+      authType: target.authTypes,
+      authTrustLevel: target.trustLevel
     };
     const widgetParam: userAuth.WidgetParam = {
       title: options.title || t('platform.auth.verifyIdentity')
@@ -112,16 +100,49 @@ export class HarmonyAuthKitService implements AuthKitService {
     });
   }
 
+  private resolveAuthTarget(allowPinFallback: boolean): ResolvedAuthTarget | null {
+    const levels: userAuth.AuthTrustLevel[] = [
+      userAuth.AuthTrustLevel.ATL3,
+      userAuth.AuthTrustLevel.ATL2
+    ];
+    for (let i = 0; i < levels.length; i++) {
+      const level = levels[i];
+      const types: userAuth.UserAuthType[] = [];
+      if (this.supportsTypeAtLevel(userAuth.UserAuthType.FACE, level)) {
+        types.push(userAuth.UserAuthType.FACE);
+      }
+      if (this.supportsTypeAtLevel(userAuth.UserAuthType.FINGERPRINT, level)) {
+        types.push(userAuth.UserAuthType.FINGERPRINT);
+      }
+      if (allowPinFallback && this.supportsTypeAtLevel(userAuth.UserAuthType.PIN, level)) {
+        types.push(userAuth.UserAuthType.PIN);
+      }
+      if (types.length > 0) {
+        return { authTypes: types, trustLevel: level };
+      }
+    }
+    return null;
+  }
+
+  private supportsTypeAtLevel(type: userAuth.UserAuthType, level: userAuth.AuthTrustLevel): boolean {
+    try {
+      userAuth.getAvailableStatus(type, level);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private probeKind(
     type: userAuth.UserAuthType,
     kind: BiometricKind,
     out: BiometricKind[]
   ): void {
-    try {
-      userAuth.getAvailableStatus(type, userAuth.AuthTrustLevel.ATL1);
+    if (
+      this.supportsTypeAtLevel(type, userAuth.AuthTrustLevel.ATL3) ||
+      this.supportsTypeAtLevel(type, userAuth.AuthTrustLevel.ATL2)
+    ) {
       out.push(kind);
-    } catch {
-      // Not enrolled or unsupported on this device
     }
   }
 }

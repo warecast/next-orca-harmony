@@ -6,7 +6,7 @@ import {
 } from '../mobile/orca-mobile';
 import { webSocket } from '@kit.NetworkKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { util } from '@kit.ArkTS';
 import { concat } from '../security/byte-codec';
 import { PairingOffer } from '../security/pairing-codec';
@@ -175,7 +175,7 @@ export class DirectTransport implements PhysicalTransport {
       },
       requestTimeoutMs: DEFAULT_RPC_TIMEOUT_MS,
       onDead: (reason: string): void => {
-        hilog.warn(0x0001, 'OrcaConn', 'watchdog onDead reason=%{public}s', reason);
+        appLog.warn('OrcaConn', `watchdog onDead reason=${reason}`);
         this.close();
       },
       onRttSample: (rttMs: number): void => {
@@ -565,13 +565,9 @@ export class DirectTransport implements PhysicalTransport {
         }
         const code = resp.error?.code ?? 'unknown';
         const msg = resp.error?.message ?? '';
-        hilog.warn(
-          0x0001,
+        appLog.warn(
           'OrcaConn',
-          'clientCapabilities.update refused attempt=%{public}d code=%{public}s msg=%{public}s',
-          attempt + 1,
-          code,
-          msg
+          `clientCapabilities.update refused attempt=${attempt + 1} code=${code} msg=${msg}`
         );
         if (code === 'method_not_found' || code === 'method_not_supported' ||
           code === 'client_capabilities_update_unsupported' ||
@@ -581,13 +577,9 @@ export class DirectTransport implements PhysicalTransport {
       } catch (error) {
         const errCode = error instanceof RpcRefusal ? error.code : 'error';
         const errMsg = (error as Error).message || 'unknown';
-        hilog.warn(
-          0x0001,
+        appLog.warn(
           'OrcaConn',
-          'clientCapabilities.update failed attempt=%{public}d code=%{public}s msg=%{public}s',
-          attempt + 1,
-          errCode,
-          errMsg
+          `clientCapabilities.update failed attempt=${attempt + 1} code=${errCode} msg=${errMsg}`
         );
         if (error instanceof RpcRefusal) {
           const fatal = error.code === 'disconnected' || error.code === 'closed' || error.code === 'send_failed';

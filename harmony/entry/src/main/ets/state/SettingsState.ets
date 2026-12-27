@@ -91,6 +91,7 @@ export class SettingsState {
   @Trace keepScreenOn: boolean = false;
   @Trace hapticsEnabled: boolean = true;
   @Trace biometricGuardEnabled: boolean = false;
+  @Trace windowPrivacyModeEnabled: boolean = false;
   @Trace notificationsEnabled: boolean = false;
   @Trace notifyOnlyWhenDesktopAway: boolean = DEFAULT_NOTIFICATION_DELIVERY.onlyWhenDesktopAway;
   @Trace notifyOnlyWhenAgentNeedsInput: boolean = DEFAULT_NOTIFICATION_DELIVERY.onlyWhenAgentNeedsInput;
@@ -173,6 +174,7 @@ export class SettingsState {
       this.keepScreenOn = saved.keepScreenOn;
       this.hapticsEnabled = saved.hapticsEnabled;
       this.biometricGuardEnabled = saved.biometricGuardEnabled;
+      this.windowPrivacyModeEnabled = saved.windowPrivacyModeEnabled === true;
       this.notificationsEnabled = saved.notificationsEnabled;
       this.notifyOnlyWhenDesktopAway = saved.notifyOnlyWhenDesktopAway;
       this.notifyOnlyWhenAgentNeedsInput = saved.notifyOnlyWhenAgentNeedsInput;
@@ -186,6 +188,7 @@ export class SettingsState {
     this.syncDiagnosticLogging();
 
     if (kits) {
+      void kits.setWindowPrivacyMode(this.windowPrivacyModeEnabled);
       void this.refreshLiveViewSupport();
     }
 
@@ -404,6 +407,13 @@ export class SettingsState {
     this.bridge.notify();
   }
 
+  setWindowPrivacyModeEnabled(enabled: boolean): void {
+    this.windowPrivacyModeEnabled = enabled;
+    void this.kits?.setWindowPrivacyMode(enabled);
+    void this.kits?.settings.patch({ windowPrivacyModeEnabled: enabled });
+    this.bridge.notify();
+  }
+
   async refreshLiveViewSupport(): Promise<boolean> {
     if (!this.kits) {
       return false;
@@ -520,12 +530,17 @@ export class SettingsState {
   }
 
   async requireBiometricIfEnabled(title: string, reason: string): Promise<boolean> {
-    if (!this.biometricGuardEnabled || !this.kits) {
+    if (!this.biometricGuardEnabled) {
       return true;
+    }
+    if (!this.kits) {
+      this.bridge.setBanner(t('settings.harmony.security.unavailable'), true);
+      return false;
     }
     const availability = await this.kits.auth.isAvailable();
     if (!availability.available) {
-      return true;
+      this.bridge.setBanner(availability.message || t('settings.harmony.security.unavailable'), true);
+      return false;
     }
     const res = await this.kits.auth.authenticate({
       title: title,

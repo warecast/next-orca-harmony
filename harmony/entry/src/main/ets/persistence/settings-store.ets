@@ -247,6 +247,7 @@ export function defaultAppSettings(): AppSettings {
     keepScreenOn: false,
     hapticsEnabled: true,
     biometricGuardEnabled: false,
+    windowPrivacyModeEnabled: false,
     notificationsEnabled: false,
     notifyOnlyWhenDesktopAway: DEFAULT_NOTIFICATION_DELIVERY.onlyWhenDesktopAway,
     notifyOnlyWhenAgentNeedsInput: DEFAULT_NOTIFICATION_DELIVERY.onlyWhenAgentNeedsInput,
@@ -323,6 +324,7 @@ export class SettingsStore implements SettingsStoreService {
       keepScreenOn: this.cached.keepScreenOn,
       hapticsEnabled: this.cached.hapticsEnabled,
       biometricGuardEnabled: this.cached.biometricGuardEnabled,
+      windowPrivacyModeEnabled: this.cached.windowPrivacyModeEnabled,
       notificationsEnabled: this.cached.notificationsEnabled,
       notifyOnlyWhenDesktopAway: this.cached.notifyOnlyWhenDesktopAway,
       notifyOnlyWhenAgentNeedsInput: this.cached.notifyOnlyWhenAgentNeedsInput,
@@ -380,6 +382,8 @@ export class SettingsStore implements SettingsStoreService {
       keepScreenOn: partial.keepScreenOn !== undefined ? partial.keepScreenOn : this.cached.keepScreenOn,
       hapticsEnabled: partial.hapticsEnabled !== undefined ? partial.hapticsEnabled : this.cached.hapticsEnabled,
       biometricGuardEnabled: partial.biometricGuardEnabled !== undefined ? partial.biometricGuardEnabled : this.cached.biometricGuardEnabled,
+      windowPrivacyModeEnabled: partial.windowPrivacyModeEnabled !== undefined
+        ? partial.windowPrivacyModeEnabled : this.cached.windowPrivacyModeEnabled,
       notificationsEnabled: partial.notificationsEnabled !== undefined ? partial.notificationsEnabled : this.cached.notificationsEnabled,
       notifyOnlyWhenDesktopAway: partial.notifyOnlyWhenDesktopAway !== undefined
         ? partial.notifyOnlyWhenDesktopAway : this.cached.notifyOnlyWhenDesktopAway,
@@ -501,6 +505,8 @@ export class SettingsStore implements SettingsStoreService {
           ? parsed['hapticsEnabled'] as boolean : base.hapticsEnabled,
         biometricGuardEnabled: typeof parsed['biometricGuardEnabled'] === 'boolean'
           ? parsed['biometricGuardEnabled'] as boolean : base.biometricGuardEnabled,
+        windowPrivacyModeEnabled: typeof parsed['windowPrivacyModeEnabled'] === 'boolean'
+          ? parsed['windowPrivacyModeEnabled'] as boolean : base.windowPrivacyModeEnabled,
         notificationsEnabled: typeof parsed['notificationsEnabled'] === 'boolean'
           ? parsed['notificationsEnabled'] as boolean : base.notificationsEnabled,
         notifyOnlyWhenDesktopAway: typeof parsed['notifyOnlyWhenDesktopAway'] === 'boolean'
@@ -568,6 +574,7 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     keepScreenOn: settings.keepScreenOn,
     hapticsEnabled: settings.hapticsEnabled,
     biometricGuardEnabled: settings.biometricGuardEnabled,
+    windowPrivacyModeEnabled: settings.windowPrivacyModeEnabled,
     notificationsEnabled: settings.notificationsEnabled,
     notifyOnlyWhenDesktopAway: settings.notifyOnlyWhenDesktopAway,
     notifyOnlyWhenAgentNeedsInput: settings.notifyOnlyWhenAgentNeedsInput,
@@ -662,6 +669,7 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     keepScreenOn: input.keepScreenOn,
     hapticsEnabled: input.hapticsEnabled,
     biometricGuardEnabled: input.biometricGuardEnabled,
+    windowPrivacyModeEnabled: input.windowPrivacyModeEnabled === true,
     notificationsEnabled: input.notificationsEnabled,
     notifyOnlyWhenDesktopAway: input.notifyOnlyWhenDesktopAway,
     notifyOnlyWhenAgentNeedsInput: input.notifyOnlyWhenAgentNeedsInput,
@@ -701,6 +709,7 @@ function cloneSettings(s: AppSettings): AppSettings {
     keepScreenOn: s.keepScreenOn,
     hapticsEnabled: s.hapticsEnabled,
     biometricGuardEnabled: s.biometricGuardEnabled,
+    windowPrivacyModeEnabled: s.windowPrivacyModeEnabled,
     notificationsEnabled: s.notificationsEnabled,
     notifyOnlyWhenDesktopAway: s.notifyOnlyWhenDesktopAway,
     notifyOnlyWhenAgentNeedsInput: s.notifyOnlyWhenAgentNeedsInput,
@@ -760,6 +769,7 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       hapticsEnabled: typeof all['hapticsEnabled'] === 'boolean' ? all['hapticsEnabled'] as boolean : base.hapticsEnabled,
       biometricGuardEnabled: typeof all['biometricGuardEnabled'] === 'boolean'
         ? all['biometricGuardEnabled'] as boolean : base.biometricGuardEnabled,
+      windowPrivacyModeEnabled: base.windowPrivacyModeEnabled,
       notificationsEnabled: typeof all['notificationsEnabled'] === 'boolean'
         ? all['notificationsEnabled'] as boolean : base.notificationsEnabled,
       notifyOnlyWhenDesktopAway: base.notifyOnlyWhenDesktopAway,

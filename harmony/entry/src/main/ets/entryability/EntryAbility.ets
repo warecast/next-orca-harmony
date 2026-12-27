@@ -10,6 +10,11 @@ import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-contr
 import { nextNotificationTapIntent, notificationRoutes } from '../notifications/notification-route';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { systemKits } from '../platform/system-kits-facade';
+import {
+  consumeNotificationReplyNonce,
+  QUICK_REPLY_NONCE_PARAM,
+  verifyWidgetCallTokenForContext
+} from '../security/local-action-guard';
 import { cancelAgentTurnFromWidget } from '../state/AppStore';
 import { botAvatarRegistry } from '../state/BotAvatarRegistry';
 import {
@@ -43,6 +48,7 @@ interface WidgetCancelTurnPayload {
   hostId?: string;
   worktreeId?: string;
   paneKey?: string;
+  widgetCallToken?: string;
 }
 
 const FLOATING_DECOR_FALLBACK_VP = 40;
@@ -130,6 +136,7 @@ export default class EntryAbility extends UIAbility {
     let hostId = '';
     let worktreeId = '';
     let paneKey = '';
+    let widgetCallToken = '';
     try {
       const raw = data.readString();
       if (raw && raw.length > 0) {
@@ -138,10 +145,15 @@ export default class EntryAbility extends UIAbility {
           hostId = typeof parsed.hostId === 'string' ? parsed.hostId : '';
           worktreeId = typeof parsed.worktreeId === 'string' ? parsed.worktreeId : '';
           paneKey = typeof parsed.paneKey === 'string' ? parsed.paneKey : '';
+          widgetCallToken = typeof parsed.widgetCallToken === 'string' ? parsed.widgetCallToken : '';
         }
       }
     } catch {
       // Ignore malformed widget call payload
+    }
+    if (!verifyWidgetCallTokenForContext(this.context, widgetCallToken)) {
+      diagnosticLogService.warn('OrcaWidget', 'rejected unauthorized cancelAgentTurn callee invocation');
+      return new CalleeVoidParcelable();
     }
     diagnosticLogService.info(
       'OrcaWidget',
@@ -798,7 +810,22 @@ export default class EntryAbility extends UIAbility {
     const agentState = this.readStringParam(parameters, 'agentState');
     const focusApproval = this.readStringParam(parameters, 'focusApproval');
     const paneIntent = this.readStringParam(parameters, 'paneIntent') || nextNotificationTapIntent();
-    const replyText = this.extractNotificationReplyText(parameters);
+    const rawReplyText = this.extractNotificationReplyText(parameters);
+    const replyNonce = this.readStringParam(parameters, QUICK_REPLY_NONCE_PARAM);
+    let replyText = '';
+    if (rawReplyText.length > 0) {
+      const authorized = hostId.length > 0 && consumeNotificationReplyNonce(this.context, replyNonce, {
+        hostId: hostId,
+        worktreeId: worktreeId,
+        paneKey: paneKey,
+        botId: botId
+      });
+      if (authorized) {
+        replyText = rawReplyText;
+      } else {
+        diagnosticLogService.warn('OrcaNotif', 'dropped unauthorized notification quick-reply Want payload');
+      }
+    }
     if (focusApproval === '1' && hostId) {
       setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL, `${hostId}:${paneKey || worktreeId}`);
     }

@@ -75,6 +75,8 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
   private initInFlight: boolean = false;
   private initPromise: Promise<void> = Promise.resolve();
   private appContext: common.UIAbilityContext | null = null;
+  private mainWindow: window.Window | null = null;
+  private windowPrivacyModeEnabled: boolean = false;
   private localeListeners: Array<(resolvedLocale: string) => void> = [];
   private widgetRefreshHandler: (() => Promise<void>) | null = null;
   private continuation: ContinuationSnapshot = {
@@ -89,7 +91,24 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
   }
 
   attachWindow(mainWindow: window.Window): void {
+    this.mainWindow = mainWindow;
     this.keepAwake.attachWindow(mainWindow);
+    if (this.windowPrivacyModeEnabled) {
+      this.mainWindow.setWindowPrivacyMode(true).catch(() => {});
+    }
+  }
+
+  async setWindowPrivacyMode(enabled: boolean): Promise<boolean> {
+    this.windowPrivacyModeEnabled = enabled;
+    if (!this.mainWindow) {
+      return false;
+    }
+    try {
+      await this.mainWindow.setWindowPrivacyMode(enabled);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   isInitialized(): boolean {

@@ -91,9 +91,13 @@
         "supportedMethods": "Supported: {{methods}}",
         "enableTitle": "Enable Biometric Protection",
         "enableReason": "Verify identity to enable protection",
+        "disableTitle": "Disable Biometric Protection",
+        "disableReason": "Verify identity to turn off protection",
         "authSection": "Authentication",
         "biometricGuard": "Biometric Guard for Sensitive Actions",
         "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
+        "privacyScreen": "Screenshot & Recents Privacy Protection",
+        "privacyScreenDesc": "Block screenshots and hide app content in system task switcher",
         "encryptionSection": "Encryption & Credentials",
         "e2eeStorage": "E2EE & Credential Storage",
         "e2eeStorageDesc": "All device credentials are encrypted with HarmonyOS HUKS (AES-256-GCM), and all traffic uses X25519 + AES-256-GCM end-to-end encryption."

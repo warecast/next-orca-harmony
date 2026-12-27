@@ -2058,11 +2058,15 @@ export type HarmonyI18nKey =
   | "settings.harmony.security.authSection"
   | "settings.harmony.security.biometricGuard"
   | "settings.harmony.security.biometricGuardDesc"
+  | "settings.harmony.security.disableReason"
+  | "settings.harmony.security.disableTitle"
   | "settings.harmony.security.e2eeStorage"
   | "settings.harmony.security.e2eeStorageDesc"
   | "settings.harmony.security.enableReason"
   | "settings.harmony.security.enableTitle"
   | "settings.harmony.security.encryptionSection"
+  | "settings.harmony.security.privacyScreen"
+  | "settings.harmony.security.privacyScreenDesc"
   | "settings.harmony.security.supportedMethods"
   | "settings.harmony.security.title"
   | "settings.harmony.security.unavailable"
@@ -4572,11 +4576,15 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.security.authSection": "Authentication",
   "settings.harmony.security.biometricGuard": "Biometric Guard for Sensitive Actions",
   "settings.harmony.security.biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
+  "settings.harmony.security.disableReason": "Verify identity to turn off protection",
+  "settings.harmony.security.disableTitle": "Disable Biometric Protection",
   "settings.harmony.security.e2eeStorage": "E2EE & Credential Storage",
   "settings.harmony.security.e2eeStorageDesc": "All device credentials are encrypted with HarmonyOS HUKS (AES-256-GCM), and all traffic uses X25519 + AES-256-GCM end-to-end encryption.",
   "settings.harmony.security.enableReason": "Verify identity to enable protection",
   "settings.harmony.security.enableTitle": "Enable Biometric Protection",
   "settings.harmony.security.encryptionSection": "Encryption & Credentials",
+  "settings.harmony.security.privacyScreen": "Screenshot & Recents Privacy Protection",
+  "settings.harmony.security.privacyScreenDesc": "Block screenshots and hide app content in system task switcher",
   "settings.harmony.security.supportedMethods": "Supported: {{methods}}",
   "settings.harmony.security.title": "Security & Biometrics",
   "settings.harmony.security.unavailable": "Biometric service unavailable",

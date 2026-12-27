@@ -458,6 +458,13 @@ export class AppStore {
     this.settingsState.biometricGuardEnabled = value;
   }
 
+  get windowPrivacyModeEnabled(): boolean {
+    return this.settingsState.windowPrivacyModeEnabled;
+  }
+  set windowPrivacyModeEnabled(value: boolean) {
+    this.settingsState.windowPrivacyModeEnabled = value;
+  }
+
   get notificationsEnabled(): boolean {
     return this.settingsState.notificationsEnabled;
   }
@@ -2244,6 +2251,10 @@ export class AppStore {
 
   setBiometricGuardEnabled(enabled: boolean): void {
     this.settingsState.setBiometricGuardEnabled(enabled);
+  }
+
+  setWindowPrivacyModeEnabled(enabled: boolean): void {
+    this.settingsState.setWindowPrivacyModeEnabled(enabled);
   }
 
   setLiveViewEnabled(enabled: boolean): void {

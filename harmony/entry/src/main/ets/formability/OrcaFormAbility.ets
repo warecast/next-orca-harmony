@@ -11,6 +11,7 @@ import {
   OrcaWidgetItemTone
 } from '../platform/contracts';
 import { fromUtf8, utf8 } from '../security/byte-codec';
+import { getOrCreateWidgetCallToken } from '../security/local-action-guard';
 import { buildI18nParams } from '../state/SettingsState';
 
 export type { OrcaCardSummaryInput, OrcaWidgetFocusItem, OrcaWidgetItemTone };
@@ -89,6 +90,7 @@ export interface OrcaCardFormData {
   quickVoiceLabel: string;
   quickAgentsLabel: string;
   quickTerminalLabel: string;
+  widgetCallToken: string;
 }
 
 interface PersistedWidgetSummary {
@@ -406,7 +408,11 @@ function buildStatusText(summary: PersistedWidgetSummary): string {
   return t('platform.widget.unpairedStatus');
 }
 
-function toCardFormData(summary: PersistedWidgetSummary, dimension: number): OrcaCardFormData {
+function toCardFormData(
+  summary: PersistedWidgetSummary,
+  dimension: number,
+  widgetCallToken: string
+): OrcaCardFormData {
   const heroTone = resolveHeroTone(summary);
   let heroNumber = '';
   let heroLabel = '';
@@ -538,7 +544,8 @@ function toCardFormData(summary: PersistedWidgetSummary, dimension: number): Orc
     quickNewLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '新建' : 'New',
     quickVoiceLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '语音' : 'Voice',
     quickAgentsLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '智能体' : 'Agents',
-    quickTerminalLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '终端' : 'Terminal'
+    quickTerminalLabel: getHarmonyLocale().toLowerCase().startsWith('zh') ? '终端' : 'Terminal',
+    widgetCallToken
   };
 }
 
@@ -553,12 +560,13 @@ async function pushSummaryToAllForms(
   const staleIds: Set<string> = new Set();
   let updatedCount = 0;
 
+  const callToken = getOrCreateWidgetCallToken(context);
   for (let i = 0; i < state.formIds.length; i++) {
     const formId = state.formIds[i];
     const dim = typeof state.dimensions[formId] === 'number'
       ? state.dimensions[formId]
       : formInfo.FormDimension.Dimension_2_4;
-    const payload = toCardFormData(state.summary, dim);
+    const payload = toCardFormData(state.summary, dim, callToken);
     try {
       await formProvider.updateForm(formId, formBindingData.createFormBindingData(payload));
       updatedCount += 1;
@@ -670,7 +678,7 @@ export default class OrcaFormAbility extends FormExtensionAbility {
       writeWidgetStateSync(this.context, state);
     }
 
-    const data = toCardFormData(state.summary, dimension);
+    const data = toCardFormData(state.summary, dimension, getOrCreateWidgetCallToken(this.context));
     return formBindingData.createFormBindingData(data);
   }
 
@@ -715,7 +723,7 @@ export default class OrcaFormAbility extends FormExtensionAbility {
     const dim = typeof state.dimensions[formId] === 'number'
       ? state.dimensions[formId]
       : formInfo.FormDimension.Dimension_2_4;
-    const data = toCardFormData(state.summary, dim);
+    const data = toCardFormData(state.summary, dim, getOrCreateWidgetCallToken(this.context));
     try {
       formProvider.updateForm(formId, formBindingData.createFormBindingData(data)).catch(() => {});
     } catch {

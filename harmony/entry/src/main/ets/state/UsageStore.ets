@@ -1,4 +1,4 @@
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { HostConnectionService } from '../application/host-connection-service';
 import { t } from '../i18n/harmony-i18n';
 import {
@@ -415,8 +415,7 @@ export class UsageStore {
         this.catalogStore.connectedIds.map((id: string) => this.loadHostStats(id))
       );
     } catch (error) {
-      hilog.warn(0x0001, 'OrcaUsage', 'refreshUsage failed host=%{public}s err=%{public}s',
-        targetHostId, (error as Error).message);
+      appLog.warn('OrcaUsage', `refreshUsage failed host=${targetHostId} err=${(error as Error).message}`);
       if (!this.snapshotsByHost.has(targetHostId)) {
         this.errorsByHost.set(targetHostId, (error as Error).message || t('accounts.screen.invalidSnapshot'));
       }
@@ -518,8 +517,7 @@ export class UsageStore {
       });
       this.subscriptionIds.set(hostId, subId);
     } catch (error) {
-      hilog.warn(0x0001, 'OrcaUsage', 'accounts.subscribe failed host=%{public}s err=%{public}s',
-        hostId, (error as Error).message);
+      appLog.warn('OrcaUsage', `accounts.subscribe failed host=${hostId} err=${(error as Error).message}`);
       void this.fallbackFetchAccounts(hostId);
     }
   }
@@ -543,8 +541,7 @@ export class UsageStore {
         this.errorsByHost.set(hostId, t('accounts.screen.invalidSnapshot'));
       }
     } catch (error) {
-      hilog.warn(0x0001, 'OrcaUsage', 'accounts.list fallback failed host=%{public}s err=%{public}s',
-        hostId, (error as Error).message);
+      appLog.warn('OrcaUsage', `accounts.list fallback failed host=${hostId} err=${(error as Error).message}`);
       if (!this.snapshotsByHost.has(hostId)) {
         this.errorsByHost.set(hostId, (error as Error).message || t('accounts.screen.invalidSnapshot'));
       }

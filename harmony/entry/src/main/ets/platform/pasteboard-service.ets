@@ -1,5 +1,5 @@
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from './diagnostic-log-service';
 import { PasteboardReadResult, PasteboardService } from './contracts';
 
 export class HarmonyPasteboardService implements PasteboardService {
@@ -45,8 +45,7 @@ export class HarmonyPasteboardService implements PasteboardService {
       const code = bizErr?.code ?? 0;
       const message = bizErr?.message ?? String(err);
       const denied = code === 201 || code === 12900003 || message.toLowerCase().includes('permission');
-      hilog.warn(0x0001, 'OrcaPasteboard', 'readText failed code=%{public}d denied=%{public}s msg=%{public}s',
-        code, String(denied), message);
+      appLog.warn('OrcaPasteboard', `readText failed code=${code} denied=${String(denied)} msg=${message}`);
       return {
         ok: false,
         text: '',

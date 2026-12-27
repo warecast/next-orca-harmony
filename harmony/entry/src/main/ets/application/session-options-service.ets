@@ -1,5 +1,5 @@
 import { util } from '@kit.ArkTS';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { t } from '../i18n/harmony-i18n';
 import {
   buildMobileQuickCommandLaunch,
@@ -248,26 +248,17 @@ export async function loadSessionOptions(
               catModels = parseModelOptionsFromRaw(catRaw['models']);
             }
             if (catModels.length <= 1) {
-              hilog.warn(
-                0x0001,
+              const origin = typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none';
+              appLog.warn(
                 'OrcaModelCatalog',
-                'scope=%{public}s agent=%{public}s count=%{public}d origin=%{public}s listing=%{public}s',
-                scopeLabel,
-                agentId,
-                catModels.length,
-                typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none',
-                String(catRaw['listingInProgress'] === true)
+                `scope=${scopeLabel} agent=${agentId} count=${catModels.length} origin=${origin} listing=${String(catRaw['listingInProgress'] === true)}`
               );
             }
             return catModels;
           } catch (err) {
-            hilog.warn(
-              0x0001,
+            appLog.warn(
               'OrcaModelCatalog',
-              'scope=%{public}s agent=%{public}s failed: %{public}s',
-              scopeLabel,
-              agentId,
-              (err as Error).message || t('application.sessionOptions.unknownError')
+              `scope=${scopeLabel} agent=${agentId} failed: ${(err as Error).message || t('application.sessionOptions.unknownError')}`
             );
             return [];
           }
@@ -315,7 +306,7 @@ export async function loadSessionOptions(
           models = merged;
         }
       } else {
-        hilog.warn(0x0001, 'OrcaModelCatalog', 'skipping modelCatalog: empty agentId for session=%{public}s', sessionId);
+        appLog.warn('OrcaModelCatalog', `skipping modelCatalog: empty agentId for session=${sessionId}`);
       }
     }
   }

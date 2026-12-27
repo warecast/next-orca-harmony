@@ -15,6 +15,7 @@ import {
 import { t } from '../../i18n/harmony-i18n';
 import { resolveMarkdownFileLinkTarget } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
+import { isAllowedPdfPreviewUrl } from '../../security/webview-url-guard';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -641,9 +642,15 @@ export struct FilePreviewSheet {
             .fileAccess(true)
             .javaScriptAccess(true)
             .domStorageAccess(false)
+            .geolocationAccess(false)
+            .allowWindowOpenMethod(false)
             .mixedMode(MixedMode.None)
             .width('100%')
             .height('100%')
+            .onLoadIntercept((event) => {
+              const reqUrl = event?.data?.getRequestUrl() ?? '';
+              return !isAllowedPdfPreviewUrl(reqUrl, this.cachedFile?.fileUri || '');
+            })
             .onErrorReceive(() => {
               this.pdfInlineError = true;
             })

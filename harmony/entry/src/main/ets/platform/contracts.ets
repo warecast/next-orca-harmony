@@ -457,6 +457,7 @@ export interface AppSettings {
   keepScreenOn: boolean;
   hapticsEnabled: boolean;
   biometricGuardEnabled: boolean;
+  windowPrivacyModeEnabled: boolean;
   notificationsEnabled: boolean;
   notifyOnlyWhenDesktopAway: boolean;
   notifyOnlyWhenAgentNeedsInput: boolean;
@@ -494,6 +495,7 @@ export interface AppSettingsPatch {
   keepScreenOn?: boolean;
   hapticsEnabled?: boolean;
   biometricGuardEnabled?: boolean;
+  windowPrivacyModeEnabled?: boolean;
   notificationsEnabled?: boolean;
   notifyOnlyWhenDesktopAway?: boolean;
   notifyOnlyWhenAgentNeedsInput?: boolean;
@@ -579,6 +581,7 @@ export interface SystemKitsFacade {
 
   init(context: common.UIAbilityContext): Promise<void>;
   isInitialized(): boolean;
+  setWindowPrivacyMode(enabled: boolean): Promise<boolean>;
   syncWidgetSummary(summary: OrcaCardSummaryInput): Promise<number>;
   refreshWidgetLocale(): Promise<number>;
   setWidgetRefreshHandler(handler: (() => Promise<void>) | null): void;

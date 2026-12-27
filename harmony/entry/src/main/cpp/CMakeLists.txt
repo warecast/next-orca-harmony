@@ -11,4 +11,6 @@ include_directories(
 )
 
 add_library(tsnet_napi SHARED tsnet_napi.cpp)
+target_compile_options(tsnet_napi PRIVATE -fstack-protector-strong -D_FORTIFY_SOURCE=2)
+target_link_options(tsnet_napi PRIVATE -Wl,-z,relro,-z,now)
 target_link_libraries(tsnet_napi PUBLIC ace_napi.z hilog_ndk.z dl)

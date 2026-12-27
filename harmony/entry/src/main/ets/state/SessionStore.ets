@@ -1,7 +1,7 @@
 import { DirectTransport } from '../transport/direct-transport';
 import { extractSessionIdFromPaneKey } from '../application/relayed-route-extract';
 import { util } from '@kit.ArkTS';
-import { hilog } from '@kit.PerformanceAnalysisKit';
+import { appLog } from '../platform/diagnostic-log-service';
 import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
 import { BotGroupRoomMatch, isBotGroupMemberSession } from '../application/bot-group-service';
 import { readSessionPromptSnapshot } from '../application/feed-action-service';
@@ -1443,26 +1443,17 @@ export class SessionStore {
                 catModels = this.parseModelOptionsFromRaw(catRaw['models']);
               }
               if (catModels.length <= 1) {
-                hilog.warn(
-                  0x0001,
+                const origin = typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none';
+                appLog.warn(
                   'OrcaModelCatalog',
-                  'scope=%{public}s agent=%{public}s count=%{public}d origin=%{public}s listing=%{public}s',
-                  scopeLabel,
-                  agentId,
-                  catModels.length,
-                  typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none',
-                  String(catRaw['listingInProgress'] === true)
+                  `scope=${scopeLabel} agent=${agentId} count=${catModels.length} origin=${origin} listing=${String(catRaw['listingInProgress'] === true)}`
                 );
               }
               return catModels;
             } catch (err) {
-              hilog.warn(
-                0x0001,
+              appLog.warn(
                 'OrcaModelCatalog',
-                'scope=%{public}s agent=%{public}s failed: %{public}s',
-                scopeLabel,
-                agentId,
-                (err as Error).message || 'unknown'
+                `scope=${scopeLabel} agent=${agentId} failed: ${(err as Error).message || 'unknown'}`
               );
               return [];
             }
@@ -1510,7 +1501,7 @@ export class SessionStore {
             models = merged;
           }
         } else {
-          hilog.warn(0x0001, 'OrcaModelCatalog', 'skipping modelCatalog: empty agentId for session=%{public}s', sessionId);
+          appLog.warn('OrcaModelCatalog', `skipping modelCatalog: empty agentId for session=${sessionId}`);
         }
       }
     }
@@ -1987,12 +1978,9 @@ export class SessionStore {
           if (snap.status === 'error' && snap.error) {
             if (!snap.items.length && snap.error !== this.lastChatError) {
               this.lastChatError = snap.error;
-              hilog.warn(
-                0x0001,
+              appLog.warn(
                 'OrcaChat',
-                'structured chat error session=%{public}s msg=%{public}s',
-                session.providerId,
-                snap.error
+                `structured chat error session=${session.providerId} msg=${snap.error}`
               );
               this.bridge.setBanner(snap.error, true);
               this.bridge.notify();
@@ -2097,12 +2085,9 @@ export class SessionStore {
           if (snap.status === 'error' && snap.error) {
             if (snap.error !== this.lastChatError) {
               this.lastChatError = snap.error;
-              hilog.warn(
-                0x0001,
+              appLog.warn(
                 'OrcaChat',
-                'native chat error session=%{public}s msg=%{public}s',
-                session.providerId,
-                snap.error
+                `native chat error session=${session.providerId} msg=${snap.error}`
               );
               this.bridge.setBanner(snap.error, true);
               this.bridge.notify();
@@ -2277,14 +2262,9 @@ export class SessionStore {
           if (permanent) {
             this.chatPollPermanentFailure = true;
           }
-          hilog.warn(
-            0x0001,
+          appLog.warn(
             'OrcaChat',
-            'refreshChat failed session=%{public}s attempt=%{public}d permanent=%{public}s msg=%{public}s',
-            this.currentSession?.providerId ?? '',
-            this.chatPollFailures,
-            String(permanent),
-            errMsg
+            `refreshChat failed session=${this.currentSession?.providerId ?? ''} attempt=${this.chatPollFailures} permanent=${String(permanent)} msg=${errMsg}`
           );
           if (errMsg && errMsg !== this.lastChatError) {
             this.lastChatError = errMsg;

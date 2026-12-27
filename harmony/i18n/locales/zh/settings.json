@@ -91,9 +91,13 @@
         "supportedMethods": "可用验证方式：{{methods}}",
         "enableTitle": "启用生物识别保护",
         "enableReason": "验证身份以启用敏感操作保护",
+        "disableTitle": "关闭生物识别保护",
+        "disableReason": "验证身份后方可关闭敏感操作保护",
         "authSection": "身份验证",
         "biometricGuard": "敏感操作生物识别锁",
         "biometricGuardDesc": "移除已配对设备或执行高风险操作前要求指纹、人脸或锁屏密码验证",
+        "privacyScreen": "防截屏与多任务隐私保护",
+        "privacyScreenDesc": "禁止系统截屏并在后台多任务卡片中隐藏终端与会话画面",
         "encryptionSection": "加密与凭据",
         "e2eeStorage": "端到端加密与凭据安全",
         "e2eeStorageDesc": "所有设备凭据均通过 HarmonyOS HUKS 硬件密钥库 (AES-256-GCM) 加密存储，网络通信全程使用 X25519 + AES-256-GCM 端到端加密。"

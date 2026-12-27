@@ -76,6 +76,7 @@ struct OrcaWidgetCard {
   @LocalStorageProp('openActionTab') openActionTab: string = 'feed';
   @LocalStorageProp('quickNewLabel') quickNewLabel: string = 'New';
   @LocalStorageProp('quickVoiceLabel') quickVoiceLabel: string = 'Voice';
+  @LocalStorageProp('widgetCallToken') widgetCallToken: string = '';
 
   private isCompact(): boolean {
     return this.dimension === 2;
@@ -204,7 +205,8 @@ struct OrcaWidgetCard {
         method: 'cancelAgentTurn',
         hostId,
         worktreeId,
-        paneKey
+        paneKey,
+        widgetCallToken: this.widgetCallToken
       }
     });
   }
