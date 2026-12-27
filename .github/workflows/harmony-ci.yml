@@ -56,6 +56,37 @@ jobs:
       - name: Verify mobile-adapter ABI parity
         run: node harmony/mobile-adapter/verify-abi.mjs
 
+      - name: Verify workflow SHA pinning and least-privilege checkout
+        run: |
+          node --input-type=module -e '
+            import { readdirSync, readFileSync } from "node:fs"
+            import { join } from "node:path"
+
+            const dir = ".github/workflows"
+            const shaPinRe = /^\s*-?\s*uses:\s+[A-Za-z0-9._-]+\/[A-Za-z0-9._/-]+@[0-9a-f]{40}\s+#\s*v[0-9]/
+            const usesRe = /^\s*-?\s*uses:\s+/
+            for (const name of readdirSync(dir).filter((f) => f.endsWith(".yml") || f.endsWith(".yaml"))) {
+              const file = join(dir, name)
+              const lines = readFileSync(file, "utf8").split(/\r?\n/)
+              if (!lines.some((l) => /^permissions:\s*\{\s*\}\s*$/.test(l))) {
+                throw new Error(`${file}: missing top-level "permissions: {}"`)
+              }
+              for (let i = 0; i < lines.length; i++) {
+                const line = lines[i]
+                if (usesRe.test(line) && !shaPinRe.test(line)) {
+                  throw new Error(`${file}:${i + 1}: action must be pinned to a 40-char commit SHA with # vX comment`)
+                }
+                if (/uses:\s+actions\/checkout@/.test(line)) {
+                  const window = lines.slice(i, i + 6).join("\n")
+                  if (!/persist-credentials:\s*false/.test(window)) {
+                    throw new Error(`${file}:${i + 1}: actions/checkout must set persist-credentials: false`)
+                  }
+                }
+              }
+            }
+            console.log("Workflow SHA-pinning and least-privilege checks passed.")
+          '
+
       - name: Lint and format check changed JS/TS/MJS files
         env:
           EVENT_NAME: ${{ github.event_name }}
