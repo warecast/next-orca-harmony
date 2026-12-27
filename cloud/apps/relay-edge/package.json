@@ -17,7 +17,7 @@
     "test:ingress-e2e": "tsx test/ingress-e2e.ts"
   },
   "dependencies": {
-    "jose": "^6.2.16",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
     "tweetnacl": "^1.0.3",
     "zod": "^4.6.7"

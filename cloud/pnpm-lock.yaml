@@ -191,8 +191,8 @@ importers:
   apps/connector-wake:
     dependencies:
       jose:
-        specifier: ^6.2.16
-        version: 6.2.16
+        specifier: ^6.3.1
+        version: 6.3.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -280,8 +280,8 @@ importers:
         specifier: ^4.13.17
         version: 4.13.17
       jose:
-        specifier: ^6.2.16
-        version: 6.2.16
+        specifier: ^6.3.1
+        version: 6.3.1
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -320,8 +320,8 @@ importers:
   apps/relay-edge:
     dependencies:
       jose:
-        specifier: ^6.2.16
-        version: 6.2.16
+        specifier: ^6.3.1
+        version: 6.3.1
       pg:
         specifier: ^8.23.1
         version: 8.23.1
@@ -1302,8 +1302,8 @@ packages:
     resolution: {integrity: sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==}
     engines: {node: '>= 14'}
 
-  jose@6.2.16:
-    resolution: {integrity: sha512-4LSJpbuBuPdGrONCdZUy0xnxtLf8eEz+EY0SMXdHQEBU7bgUHDVblU/JAjryv3wID9/LK7/YuwFwq+AQNfMscQ==}
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   json-bigint@1.0.0:
     resolution: {integrity: sha512-SiPv/8VpZuWbvLSMtTDU8hEfrZWg/mH/nV/b4o0CYbSxu1UIQPLdwKOCIyLQX+VIPO5vrLX3i8qtqFyhdPSUSQ==}
@@ -2262,7 +2262,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  jose@6.2.16: {}
+  jose@6.3.1: {}
 
   json-bigint@1.0.0:
     dependencies:
