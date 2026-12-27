@@ -24,7 +24,7 @@ Fixes #
   - [ ] Tablet (landscape split view)
   - [ ] Floating window / split-screen resizing
 - [ ] Release notes in `harmony/CHANGELOG.md` follow `harmony/RELEASE_NOTES_TEMPLATE.md` (if user-facing release change)
-- [ ] Public/private repo boundary clean: no `.sign/`, `docs/legal/`, `private-store-assets/`, signing keys, or AGC-only assets staged/committed
+- [ ] `pnpm harmony:check-boundary` passes (no signing keys, private credentials, or machine-local paths staged/committed)
 - [ ] Added redacted before/after screenshots or screen recording below (for UI changes)
 
 ## Screenshots / Screen Recording

@@ -45,8 +45,11 @@ jobs:
       - name: Run Harmony regression checks
         run: pnpm harmony:regression
 
-      - name: Run Harmony beta offline simulation
-        run: pnpm harmony:beta --simulate
+      - name: Run public repository boundary guard
+        run: pnpm harmony:check-boundary
+
+      - name: Check Harmony changelog and generated metadata
+        run: pnpm harmony:check-changelog
 
       - name: Verify mobile-adapter ABI parity
         run: node harmony/mobile-adapter/verify-abi.mjs
@@ -61,11 +64,11 @@ jobs:
           set -euo pipefail
           mapfile -t files < <(
             if [[ "$EVENT_NAME" == "pull_request" && -n "$PR_BASE_SHA" ]]; then
-              git diff --name-only --diff-filter=ACMR "$PR_BASE_SHA...HEAD"
+              git diff --name-only --diff-filter=ACMR "$PR_BASE_SHA...HEAD" -- harmony/
             elif [[ "$EVENT_NAME" == "push" && -n "$PUSH_BEFORE_SHA" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${PUSH_BEFORE_SHA}^{commit}" 2>/dev/null; then
-              git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE_SHA...HEAD"
+              git diff --name-only --diff-filter=ACMR "$PUSH_BEFORE_SHA...HEAD" -- harmony/
             else
-              git ls-files harmony/scripts harmony/i18n harmony/mobile-adapter
+              git ls-files harmony/scripts harmony/i18n harmony/mobile-adapter harmony/entry/src/main/ets/security
             fi | grep -E '\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$' || true
           )
 

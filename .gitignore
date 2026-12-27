@@ -96,7 +96,6 @@ docs/**
 !docs/site/**
 !docs/assets/
 !docs/assets/**
-private-framed-screenshots/
 docs/assets/*-entitlement-spec.*
 !docs/readme/
 !docs/readme/**
@@ -110,7 +109,6 @@ docs/assets/*-entitlement-spec.*
 !docs/agents-md-refs/**
 !docs/agent-skill-sharing-implementation-checklist.md
 !docs/mobile-terminal-shortcut-bar.md
-!docs/harmony-dev-test-release-workflow.md
 
 .stably/*
 !.stably/docs/

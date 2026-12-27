@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -9,17 +8,6 @@ export const ROOT_DIR = resolve(import.meta.dirname, '../..')
 export const HARMONY_DIR = resolve(ROOT_DIR, 'harmony')
 export const APP_JSON5_PATH = resolve(HARMONY_DIR, 'AppScope/app.json5')
 export const BUILD_PROFILE_PATH = resolve(HARMONY_DIR, 'build-profile.json5')
-export const RELEASE_SIGN_DIR = resolve(HARMONY_DIR, '.sign/release')
-export const AGC_CONFIG_PATH = join(homedir(), 'local-credentials.json')
-export const AGC_SERVICE_ACCOUNT_PATH =
-  process.env.AGC_SERVICE_ACCOUNT_PATH ??
-  join(homedir(), 'local-service-account.json')
-export const WARECAST_GH_CONFIG_DIR =
-  process.env.HARMONY_GH_CONFIG_DIR ?? join(homedir(), 'local-gh-config')
-
-export const DEFAULT_AGC_APP_ID = ''
-export const DEFAULT_AGC_GROUP_ID = 'REDACTED_GROUP_ID'
-export const DEFAULT_AGC_TASK_ID = 'REDACTED_TASK_ID'
 
 const IS_WIN = process.platform === 'win32'
 
@@ -210,77 +198,10 @@ export function listHdcTargets(toolchain = resolveToolchain()) {
   }
 }
 
-export function buildWarecastGhEnv() {
-  if (!existsSync(WARECAST_GH_CONFIG_DIR)) {
-    return { ...process.env }
-  }
-  const env = { ...process.env, GH_CONFIG_DIR: WARECAST_GH_CONFIG_DIR }
-  delete env.GITHUB_TOKEN
-  delete env.GH_TOKEN
-  return env
-}
-
-export function detectGhUser() {
-  try {
-    return execFileSync('gh', ['api', 'user', '--jq', '.login'], {
-      env: buildWarecastGhEnv(),
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore']
-    }).trim()
-  } catch {
-    return null
-  }
-}
-
-export function loadAgcConfig() {
-  let fileCfg = {}
-  if (existsSync(AGC_CONFIG_PATH)) {
-    fileCfg = JSON.parse(readFileSync(AGC_CONFIG_PATH, 'utf8'))
-  }
-  let serviceAccount = null
-  if (existsSync(AGC_SERVICE_ACCOUNT_PATH)) {
-    const rawSa = JSON.parse(readFileSync(AGC_SERVICE_ACCOUNT_PATH, 'utf8'))
-    if (rawSa.key_id && rawSa.private_key && rawSa.sub_account) {
-      serviceAccount = {
-        key_id: rawSa.key_id,
-        private_key: rawSa.private_key,
-        sub_account: rawSa.sub_account,
-        token_uri: rawSa.token_uri ?? 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
-      }
-    }
-  }
-  const clientId = process.env.AGC_CLIENT_ID ?? fileCfg.clientId ?? ''
-  const clientSecret = process.env.AGC_CLIENT_SECRET ?? fileCfg.clientSecret ?? ''
-  const authMode = serviceAccount
-    ? 'service-account'
-    : clientId && clientSecret
-      ? 'api-client'
-      : 'none'
-  return {
-    authMode,
-    serviceAccount,
-    clientId,
-    clientSecret,
-    appId: process.env.AGC_APP_ID ?? fileCfg.appId ?? DEFAULT_AGC_APP_ID,
-    testGroupId: process.env.AGC_TEST_GROUP_ID ?? fileCfg.testGroupId ?? DEFAULT_AGC_GROUP_ID,
-    taskId: process.env.AGC_TASK_ID ?? fileCfg.taskId ?? DEFAULT_AGC_TASK_ID,
-    configFileExists: existsSync(AGC_CONFIG_PATH),
-    serviceAccountExists: Boolean(serviceAccount)
-  }
-}
-
 export function printDoctorReport() {
   const tc = resolveToolchain()
   const manifest = readAppManifest()
   const targets = listHdcTargets(tc)
-  const ghUser = detectGhUser()
-  const agc = loadAgcConfig()
-  const signingFiles = [
-    'app-release.cer',
-    'app-release.p7b',
-    'app-release.p12',
-    '.storepass'
-  ]
   const report = {
     app: manifest,
     toolchain: {
@@ -291,22 +212,7 @@ export function printDoctorReport() {
         ? tc.hapSignToolJar
         : `MISSING (${tc.hapSignToolJar})`
     },
-    releaseSigningReady: signingFiles.every((f) => existsSync(join(RELEASE_SIGN_DIR, f))),
-    hdcTargets: targets,
-    githubCli: {
-      activeUser: ghUser ?? 'not logged in',
-      readyForWarecast: ghUser === 'warecast',
-      isolatedConfigDir: WARECAST_GH_CONFIG_DIR,
-      isolatedConfigExists: existsSync(WARECAST_GH_CONFIG_DIR)
-    },
-    agcApi: {
-      configured: agc.authMode !== 'none',
-      authMode: agc.authMode,
-      serviceAccountPath: AGC_SERVICE_ACCOUNT_PATH,
-      configPath: AGC_CONFIG_PATH,
-      appId: agc.appId,
-      testGroupId: agc.testGroupId
-    }
+    hdcTargets: targets
   }
   console.log(JSON.stringify(report, null, 2))
 }
