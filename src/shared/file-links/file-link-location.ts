@@ -23,21 +23,81 @@ export function parseLineColumn(
   return { line, column: line === null ? null : parsePosition(columnDigits) }
 }
 
+function isAsciiDigit(code: number): boolean {
+  return code >= 48 && code <= 57
+}
+
+function isAsciiLetter(code: number): boolean {
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+}
+
+// The dot in a number such as `#v1.2` belongs to the fragment; `#3.7z` ends in an extension.
+function lastFileLinkPathMark(href: string): number {
+  let last = -1
+  for (let i = 0; i < href.length; i++) {
+    const ch = href.charCodeAt(i)
+    if (ch === 47 || ch === 92) {
+      last = i
+      continue
+    }
+    if (ch !== 46) {
+      continue
+    }
+    if (i > 0 && !isAsciiDigit(href.charCodeAt(i - 1))) {
+      last = i
+    }
+    if (i + 1 < href.length) {
+      const next = href.charCodeAt(i + 1)
+      if (!isAsciiDigit(next)) {
+        last = i + 1
+      } else {
+        let j = i + 1
+        while (j < href.length && isAsciiDigit(href.charCodeAt(j))) {
+          j++
+        }
+        if (j < href.length && isAsciiLetter(href.charCodeAt(j))) {
+          last = j
+        }
+      }
+    }
+  }
+  return last
+}
+
+function basenameWithoutLineSuffix(segment: string): string {
+  const slash = Math.max(segment.lastIndexOf('/'), segment.lastIndexOf('\\'))
+  let name = slash === -1 ? segment : segment.slice(slash + 1)
+  for (let count = 0; count < 2; count++) {
+    const colon = name.lastIndexOf(':')
+    if (colon === -1 || colon === name.length - 1) {
+      break
+    }
+    let allDigits = true
+    for (let i = colon + 1; i < name.length; i++) {
+      if (!isAsciiDigit(name.charCodeAt(i))) {
+        allDigits = false
+        break
+      }
+    }
+    if (!allDigits) {
+      break
+    }
+    name = name.slice(0, colon)
+  }
+  return name
+}
+
 /**
  * Where a file link's fragment starts, or -1. Agents leave a `#` in a name as it is (`/src/C#/App.cs`),
  * so one with more of a path after it, or nothing, counts only right after a file name.
  */
 export function fileLinkFragmentIndex(href: string): number {
-  const lastPathMark = Math.max(
-    href.lastIndexOf('/'),
-    href.lastIndexOf('\\'),
-    href.lastIndexOf('.')
-  )
+  const lastPathMark = lastFileLinkPathMark(href)
   let previous = 0
   let index = href.indexOf('#')
   while (index !== -1 && (index < lastPathMark || index === href.length - 1)) {
     // Starts at the previous `#`, so a link full of them is still read once.
-    const name = href.slice(previous, index).replace(/^.*[\\/]/s, '')
+    const name = basenameWithoutLineSuffix(href.slice(previous, index))
     if (/\.[A-Za-z]\w*$/.test(name) || isKnownExtensionlessFilename(name)) {
       break
     }

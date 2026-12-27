@@ -131,6 +131,33 @@ export class SessionTranscriptCache {
     }
   }
 
+  removeHost(hostId: string): void {
+    if (!hostId) {
+      return;
+    }
+    this.ensureLoaded();
+    let removedAny = false;
+    const keysToDelete: string[] = [];
+    this.cacheByKey.forEach((entry: CachedSessionTranscript, key: string) => {
+      if (entry.hostId === hostId) {
+        keysToDelete.push(key);
+      }
+    });
+    for (let i = 0; i < keysToDelete.length; i++) {
+      this.cacheByKey.delete(keysToDelete[i]);
+      removedAny = true;
+    }
+    if (!removedAny) {
+      return;
+    }
+    if (this.saveTimer !== -1) {
+      clearTimeout(this.saveTimer);
+      this.saveTimer = -1;
+    }
+    this.dirty = true;
+    this.flushNow();
+  }
+
   clear(): void {
     if (this.saveTimer !== -1) {
       clearTimeout(this.saveTimer);

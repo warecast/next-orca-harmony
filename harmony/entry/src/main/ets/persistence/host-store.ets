@@ -13,6 +13,7 @@ import { fromBase64, fromUtf8, hostFingerprint, randomBytes, toBase64, utf8 } fr
 import { isCanonicalHttpsOrigin, PairingOffer } from '../security/pairing-codec';
 import { ConnectionPreference, MobileRelayEndpoint } from '../protocol/connection-types';
 import { t } from '../i18n/harmony-i18n';
+import { applyUserDisconnectedFlag } from './host-disconnect-state';
 
 const KEY_ALIAS = 'orca.harmony.host-secrets.v1';
 const STORE_NAME = 'orca-harmony-hosts';
@@ -29,6 +30,7 @@ export interface PairedHost {
   relay?: MobileRelayEndpoint;
   connectionPreference?: ConnectionPreference;
   lastOpenedAt?: number;
+  userDisconnected?: boolean;
 }
 
 export interface RelayCredentialRecord {
@@ -144,6 +146,9 @@ export class HostStore {
           }
           if (typeof row['lastOpenedAt'] === 'number' && Number.isFinite(row['lastOpenedAt'] as number)) {
             host.lastOpenedAt = row['lastOpenedAt'] as number;
+          }
+          if (row['userDisconnected'] === true) {
+            host.userDisconnected = true;
           }
           hosts.push(host);
         }
@@ -378,6 +383,23 @@ export class HostStore {
         this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
         await this.store.flush();
       }
+    });
+  }
+
+  async setUserDisconnected(hostId: string, disconnected: boolean): Promise<void> {
+    if (!hostId || !this.store) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      if (!this.store) {
+        return;
+      }
+      const hosts = this.listHosts();
+      if (!applyUserDisconnectedFlag(hosts, hostId, disconnected)) {
+        return;
+      }
+      this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
+      await this.store.flush();
     });
   }
 

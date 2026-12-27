@@ -109,6 +109,31 @@ export class TasksStore {
     this.kits = kits;
   }
 
+  onHostRemoved(hostId: string): void {
+    if (!hostId || this.taskHost !== hostId) {
+      return;
+    }
+    this.taskRevision++;
+    this.taskDetailRevision++;
+    this.clearHostedSources();
+    this.taskHost = '';
+    this.taskRepos = [];
+    this.taskRepo = 0;
+    this.tasks = [];
+    this.taskHydration = null;
+    this.taskRepoCatalog = [];
+    this.taskItems = [];
+    this.taskSections = [];
+    this.tasksLoading = false;
+    this.tasksLoadingMore = false;
+    this.tasksHasMore = false;
+    this.tasksPage = 0;
+    this.tasksNotice = '';
+    this.tasksError = '';
+    this.taskDetail = null;
+    this.taskDetailLoading = false;
+  }
+
   applySavedProvider(provider: TasksProvider): void {
     const cur = this.tasksFilterState;
     this.tasksFilterState = {

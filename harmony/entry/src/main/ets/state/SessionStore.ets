@@ -303,6 +303,10 @@ export class SessionStore {
     this.transcriptCache = cache;
   }
 
+  removeHostTranscriptCache(hostId: string): void {
+    this.transcriptCache?.removeHost(hostId);
+  }
+
   private resolveBotGroupRoomFn: ((hostId: string, sessionId: string) => Promise<BotGroupRoomMatch | null>) | null = null;
 
   attachBotGroupRoomResolver(

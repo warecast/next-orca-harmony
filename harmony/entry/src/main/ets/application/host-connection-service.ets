@@ -3,6 +3,7 @@ import { t } from '../i18n/harmony-i18n';
 import { LocalNotificationController } from '../notifications/local-notification-controller';
 import { PushKitService } from '../platform/contracts';
 import { HostStore, PairedHost } from '../persistence/host-store';
+import { extractUserDisconnectedHostIds } from '../persistence/host-disconnect-state';
 import { evaluateCompat } from '../protocol/protocol-version';
 import { readStatus } from '../protocol/reply-readers';
 import { PairingOffer } from '../security/pairing-codec';
@@ -97,6 +98,10 @@ export class HostConnectionService {
 
   constructor(context: common.Context) {
     this.hosts = new HostStore(context);
+    const savedDisconnected = extractUserDisconnectedHostIds(this.hosts.listHosts());
+    for (let i = 0; i < savedDisconnected.length; i++) {
+      this.userDisconnected.add(savedDisconnected[i]);
+    }
     this.notifications.initPersistence(context);
     this.foreground = appLifecycleBus.isForeground();
 
@@ -371,8 +376,27 @@ export class HostConnectionService {
       existing.detachPhysical();
     }
     this.dialService.resetReconnectAttempt(hostId);
-    this.userDisconnected.delete(hostId);
+    this.setHostUserDisconnected(hostId, false);
     await this.openHost(updated, true);
+  }
+
+  private setHostUserDisconnected(hostId: string, disconnected: boolean): void {
+    if (!hostId) {
+      return;
+    }
+    const wasDisconnected = this.userDisconnected.has(hostId);
+    if (disconnected) {
+      this.userDisconnected.add(hostId);
+    } else {
+      this.userDisconnected.delete(hostId);
+    }
+    if (wasDisconnected !== disconnected) {
+      void this.hosts.setUserDisconnected(hostId, disconnected).then(() => {
+        if (!this.shuttingDown) {
+          this.onHostsChanged();
+        }
+      }).catch(() => {});
+    }
   }
 
   isUserDisconnected(hostId: string): boolean {
@@ -383,7 +407,7 @@ export class HostConnectionService {
     if (!hostId) {
       return;
     }
-    this.userDisconnected.add(hostId);
+    this.setHostUserDisconnected(hostId, true);
     this.dialService.clearHost(hostId);
     this.directProbe.stopDirectReturnProbe(hostId);
     this.relayLease.clearRelayLeaseTimer(hostId);
@@ -398,7 +422,7 @@ export class HostConnectionService {
   async pair(offer: PairingOffer): Promise<PairedHost> {
     const id = hostIdForPublicKey(offer.publicKeyB64);
     this.removed.delete(id);
-    this.userDisconnected.delete(id);
+    this.setHostUserDisconnected(id, false);
     return await this.dialService.pair(offer);
   }
 
@@ -407,7 +431,7 @@ export class HostConnectionService {
       return;
     }
     this.removed.delete(host.id);
-    this.userDisconnected.delete(host.id);
+    this.setHostUserDisconnected(host.id, false);
     return this.dialService.openHost(host, forceFresh, silent);
   }
 

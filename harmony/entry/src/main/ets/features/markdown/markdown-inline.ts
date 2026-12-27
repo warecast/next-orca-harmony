@@ -1,3 +1,5 @@
+import { splitBareUrlToken } from './markdown-bare-url-boundary'
+
 export type MdInlineSpanKind = 'text' | 'bold' | 'italic' | 'code' | 'strike' | 'link'
 
 export type MdInlineSpan = {
@@ -76,13 +78,19 @@ function pushInlineSpan(spans: MdInlineSpan[], next: MdInlineSpan): void {
   spans.push(next)
 }
 
+const INLINE_TRIGGER_REGEX = /[`[*_~<:]/
+
 export function parseInlineMarkdown(raw: string): MdInlineSpan[] {
   const spans: MdInlineSpan[] = []
   if (!raw) {
     return spans
   }
+  if (!INLINE_TRIGGER_REGEX.test(raw)) {
+    spans.push({ kind: 'text', text: raw, url: '' })
+    return spans
+  }
   const tokenRegex =
-    /(`[^`\n]+`|\[[^\]\n]+\]\((?:<[^>\n]+>|[^()[\]\n]+)\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|(?:^|\s)_[^_\n]+_(?=\s|$|[.,!?;:])|[ \t]*<br\s*\/?>[ \t]*|https?:\/\/[^\s<>)"]+)/gi
+    /(`[^`\n]+`|\[[^\]\n]+\]\((?:<[^>\n]+>|[^()[\]\n]+)\)|\*\*[^*\n]+\*\*|__[^_\n]+__|~~[^~\n]+~~|\*[^*\n]+\*|(?:^|\s)_[^_\n]+_(?=\s|$|[.,!?;:])|[ \t]*<br\s*\/?>[ \t]*|https?:\/\/[^\s<>"]+)/gi
   let lastIdx = 0
   let match: RegExpExecArray | null = tokenRegex.exec(raw)
   while (match !== null) {
@@ -114,6 +122,7 @@ export function parseInlineMarkdown(raw: string): MdInlineSpan[] {
         inner.includes('`') ||
         inner.includes('](') ||
         inner.includes('~~') ||
+        /https?:\/\//i.test(inner) ||
         BR_TAG_DETECT_REGEX.test(inner)
       ) {
         const nested = parseInlineMarkdown(inner)
@@ -138,7 +147,18 @@ export function parseInlineMarkdown(raw: string): MdInlineSpan[] {
     } else if (BR_TAG_EXACT_REGEX.test(token)) {
       pushInlineSpan(spans, { kind: 'text', text: '\n', url: '' })
     } else if (/^https?:\/\//i.test(token)) {
-      pushInlineSpan(spans, { kind: 'link', text: token, url: token })
+      const split = splitBareUrlToken(token)
+      if (split.url) {
+        pushInlineSpan(spans, { kind: 'link', text: split.url, url: split.url })
+        if (split.trailing) {
+          const trailingSpans = parseInlineMarkdown(split.trailing)
+          for (let tIdx = 0; tIdx < trailingSpans.length; tIdx++) {
+            pushInlineSpan(spans, trailingSpans[tIdx])
+          }
+        }
+      } else {
+        pushInlineSpan(spans, { kind: 'text', text: token, url: '' })
+      }
     } else {
       pushInlineSpan(spans, { kind: 'text', text: token, url: '' })
     }
