@@ -135,7 +135,7 @@ export function cancelOutcome(
   }
   const { result } = response
   if (result.ok) {
-    return 'accepted'
+    return result.value?.cancelled === true ? 'accepted' : 'unknown'
   }
   return result.refusal.code === 'agent_session_operation_unknown' ? 'unknown' : 'rejected'
 }

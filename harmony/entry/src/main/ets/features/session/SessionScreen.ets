@@ -8,9 +8,7 @@ import { parseAcpPlanChecklist } from '../../application/chat-output-format';
 import {
   ChatBackgroundTaskItem,
   ChatRow,
-  ChatToolItem,
-  clearCachedSessionQuestions,
-  getCachedSessionQuestions
+  ChatToolItem
 } from '../../application/chat-transcript';
 import {
   PairedServerAskDecision,
@@ -310,11 +308,7 @@ export struct SessionScreen {
 
   @Computed
   private get activeQuestions(): QuestionCard[] {
-    if (this.store.questions.length > 0) {
-      return this.store.questions;
-    }
-    const sid = this.store.currentSession?.providerId ?? '';
-    return sid ? getCachedSessionQuestions(sid) : [];
+    return this.store.questions;
   }
 
   private consumePendingFocusApproval(): void {
@@ -891,9 +885,64 @@ export struct SessionScreen {
     this.stepDetailOpen = true;
   }
 
+  @Monitor('trackedSessionKey')
+  private closeStaleActivitySheet(): void {
+    this.liveRailSheetOpen = false;
+    this.stepDetailOpen = false;
+  }
+
+  private activityHost(): string {
+    const hostId = this.store.currentHost?.id ?? '';
+    const name = this.store.displayHostName(hostId, this.store.currentHost?.name ?? '');
+    const agent = this.currentAgentDisplayLabel();
+    return agent ? name + ' · ' + agent : name;
+  }
+
+  private activityConnected(): boolean {
+    return !this.store.sessionStore.chatReadOnlyOffline && this.store.connectedIds.includes(this.store.currentHost?.id ?? '');
+  }
+
+  private activityStatus(): string {
+    if (!this.activityConnected()) {
+      return tDynamic('session.screen.waitReconnect', undefined, 'Waiting to reconnect');
+    }
+    if (this.store.stoppingTurn && !this.store.currentSession?.terminal) {
+      return tDynamic('session.screen.waitStop', undefined, 'Waiting for the host to confirm stop');
+    }
+    if (this.activeLiveState() === 'needs_you') {
+      return tDynamic('session.screen.waitUser', undefined, 'Waiting for your approval or answer');
+    }
+    return this.store.runningTurnId || this.activeLiveState() === 'working'
+      ? tDynamic('session.screen.waitHost', undefined, 'Waiting for the host')
+      : tDynamic('session.screen.lastState', undefined, 'Last session state');
+  }
+
+  private latestEditEvents(): number {
+    const ids = new Set<string>();
+    let turn = '';
+    for (let i = this.store.chat.length - 1; i >= 0; i--) {
+      const row = this.store.chat[i];
+      if (row.role === 'user' || (turn && row.turnKey && row.turnKey !== turn)) {
+        break;
+      }
+      if (!row.turnKey) {
+        continue;
+      }
+      turn = row.turnKey;
+      for (const tool of row.tools ?? []) {
+        if (tool.category === 'fileChange' && tool.callId && !tool.isError && tool.state !== 'running') {
+          ids.add(tool.callId);
+        }
+      }
+    }
+    return ids.size;
+  }
+
   private liveRailPills(): ChatLiveRailPill[] {
     const pills: ChatLiveRailPill[] = [];
-    if (this.isStreamingBannerVisible() || this.runningToolName().length > 0) {
+    if ((this.store.stoppingTurn && !this.store.currentSession?.terminal) || this.activeLiveState() === 'needs_you') {
+      pills.push({ id: 'waiting', kind: 'turn', label: this.activityStatus(), detail: this.activityHost(), running: false });
+    } else if (this.isStreamingBannerVisible() || this.runningToolName().length > 0) {
       pills.push({
         id: 'turn-live',
         kind: 'turn',
@@ -947,6 +996,16 @@ export struct SessionScreen {
           });
         }
       }
+    }
+    const edits = this.latestEditEvents();
+    if (edits > 0) {
+      const params: I18nParams = {};
+      params['count'] = edits;
+      pills.push({
+        id: 'file-edits', kind: 'task',
+        label: tDynamic('session.screen.editEvents', params, 'File edits recorded in the latest turn'),
+        detail: this.sessionSubtitle(), running: false
+      });
     }
     return pills;
   }
@@ -1271,10 +1330,6 @@ export struct SessionScreen {
   }
 
   private exitSession(): void {
-    const sid = this.store.currentSession?.providerId ?? '';
-    if (sid) {
-      clearCachedSessionQuestions(sid);
-    }
     this.terminalRevision++;
     this.terminalPanelVisible = false;
     this.railRevision++;
@@ -2917,7 +2972,16 @@ export struct SessionScreen {
   private liveActivitySheetBuilder() {
     ChatLiveActivitySheet({
       pills: this.liveRailPills(),
-      canStop: this.canStopActiveTurn(),
+      hostLabel: this.activityHost(),
+      activityStatus: this.activityStatus(),
+      queueDuringTurn: this.activityConnected() && !this.store.stoppingTurn && this.store.sessionStore.queuesDuringTurn(),
+      terminal: !!this.store.currentSession?.terminal,
+      showChanges: this.activityConnected() && !!this.store.selectedWorkspace && !isFolderWorkspaceId(this.store.selectedWorkspace),
+      onChanges: () => {
+        this.liveRailSheetOpen = false;
+        this.openCurrentWorkspaceTool(ROUTE_SOURCE_CONTROL);
+      },
+      canStop: this.activityConnected() && this.canStopActiveTurn(),
       stoppingTurn: this.store.stoppingTurn,
       breakpoint: this.currentBreakpoint(),
       onClose: () => {

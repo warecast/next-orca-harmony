@@ -234,73 +234,6 @@ export interface ChatPage {
   runningTurnId?: string;
 }
 
-const DEFAULT_QUESTIONS_CACHE_CAPACITY = 32;
-
-export class SessionQuestionsCache {
-  private readonly entries: Map<string, QuestionCard[]> = new Map();
-  private readonly maxEntries: number;
-
-  constructor(maxEntries: number = DEFAULT_QUESTIONS_CACHE_CAPACITY) {
-    this.maxEntries = Math.max(1, maxEntries);
-  }
-
-  get(sessionId: string): QuestionCard[] {
-    if (!sessionId) {
-      return [];
-    }
-    const found = this.entries.get(sessionId);
-    if (!found) {
-      return [];
-    }
-    this.entries.delete(sessionId);
-    this.entries.set(sessionId, found);
-    return found;
-  }
-
-  set(sessionId: string, questions: QuestionCard[]): void {
-    if (!sessionId) {
-      return;
-    }
-    if (questions.length === 0) {
-      this.entries.delete(sessionId);
-      return;
-    }
-    if (this.entries.has(sessionId)) {
-      this.entries.delete(sessionId);
-    } else if (this.entries.size >= this.maxEntries) {
-      const oldestKey = this.entries.keys().next().value as string | undefined;
-      if (oldestKey !== undefined) {
-        this.entries.delete(oldestKey);
-      }
-    }
-    this.entries.set(sessionId, questions);
-  }
-
-  delete(sessionId: string): void {
-    if (sessionId) {
-      this.entries.delete(sessionId);
-    }
-  }
-
-  clear(): void {
-    this.entries.clear();
-  }
-}
-
-const defaultSessionQuestionsCache: SessionQuestionsCache = new SessionQuestionsCache();
-
-export function getCachedSessionQuestions(sessionId: string): QuestionCard[] {
-  return defaultSessionQuestionsCache.get(sessionId);
-}
-
-export function clearCachedSessionQuestions(sessionId: string): void {
-  defaultSessionQuestionsCache.delete(sessionId);
-}
-
-export function clearAllCachedSessionQuestions(): void {
-  defaultSessionQuestionsCache.clear();
-}
-
 interface CleanedBotText {
   text: string;
   quietOnly: boolean;
@@ -995,7 +928,6 @@ export class ChatProjectionCache {
 export interface ChatProjectionOptions {
   projectionCache?: ChatProjectionCache;
   needsRichMarkdown?: RichMarkdownPredicate;
-  questionsCache?: SessionQuestionsCache;
 }
 
 function projectUncoveredJournalEntry(
@@ -1234,7 +1166,6 @@ export function projectChatPageFromEntries(
   options?: ChatProjectionOptions
 ): ChatPage {
   const richMarkdownCheck: RichMarkdownPredicate = options?.needsRichMarkdown ?? activeRichMarkdownClassifier;
-  const questionsCache: SessionQuestionsCache = options?.questionsCache ?? defaultSessionQuestionsCache;
   const rows: ChatRow[] = [];
   const turns = new ChatTurnIndex();
   const orderedRows: OrderedChatRow[] = [];
@@ -1306,9 +1237,6 @@ export function projectChatPageFromEntries(
   orderedRows.sort((a: OrderedChatRow, b: OrderedChatRow) => a.order - b.order);
   for (const item of orderedRows) {
     rows.push(item.row);
-  }
-  if (session.providerId) {
-    questionsCache.set(session.providerId, questions);
   }
   return { rows, fence, approvals, questions, runningTurnId: turns.runningTurnId || undefined };
 }

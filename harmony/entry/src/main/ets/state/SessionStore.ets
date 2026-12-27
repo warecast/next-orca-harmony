@@ -42,6 +42,7 @@ import {
   OfflineSendReplayOutcome,
   SessionOfflineSendQueue
 } from '../application/session-offline-send-queue';
+import { conversationKey, livePrompt, SessionTurnStops } from '../application/session-turn-handoff';
 import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../application/workspace-create-service';
 import { t, tDynamic } from '../i18n/harmony-i18n';
 import {
@@ -245,6 +246,11 @@ export class SessionStore {
   private offlineEditingKey: string = '';
 
   private chatRevision: number = 0;
+  private readonly turnStops: SessionTurnStops = new SessionTurnStops();
+
+  private chatScope(): string {
+    return conversationKey(this.catalogStore.currentHost?.id ?? '', this.currentSession?.providerId ?? '');
+  }
   private chatTimer: number = -1;
   private chatController: MobileChatSubscriptionController | null = null;
   private chatConnectionUnsub: (() => void) | null = null;
@@ -1906,7 +1912,9 @@ export class SessionStore {
     } else {
       this.pendingUserMessages.set(sessionId, next);
     }
-    this.chat = this.chat.filter((row: ChatRow) => row.id !== pendingId);
+    if (this.chatScope() === sessionId) {
+      this.chat = this.chat.filter((row: ChatRow) => row.id !== pendingId);
+    }
   }
 
   private async recoverTerminalTranscript(revision: number, session: SessionTab, client: DirectTransport): Promise<void> {
@@ -1916,7 +1924,7 @@ export class SessionStore {
         this.currentSession?.terminal !== session.terminal || this.currentSession?.providerId !== session.providerId) {
         return;
       }
-      this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+      this.chat = this.mergePendingUserRows(this.chatScope(), page.rows);
       this.saveLiveTranscriptSnapshot(session, this.chat);
       this.bridge.notifyChatStream();
     } catch {
@@ -1951,6 +1959,8 @@ export class SessionStore {
       return;
     }
     const revision = this.chatRevision;
+    const scope = conversationKey(host.id, session.providerId);
+    this.stoppingTurn = !session.terminal && this.turnStops.waiting(scope);
     const transport = this.sessionClient(host.id);
     const rpcClient = toRpcClientPort(transport);
     const projectionCache = new ChatProjectionCache();
@@ -1976,7 +1986,7 @@ export class SessionStore {
           };
         },
         onUpdate: (snap: MobileStructuredChatSnapshot) => {
-          if (revision !== this.chatRevision || !this.currentSession) {
+          if (revision !== this.chatRevision || !this.currentSession || this.chatScope() !== scope) {
             return;
           }
           if (snap.status === 'error' && snap.error) {
@@ -2009,11 +2019,11 @@ export class SessionStore {
             }
           }
           const rowsWithRejections = this.mergeRejectedSubmissionRows(
-            session.providerId,
+            scope,
             page.rows,
             snap.rejectedSubmissions
           );
-          this.chat = this.mergePendingUserRows(session.providerId, rowsWithRejections);
+          this.chat = this.mergePendingUserRows(scope, rowsWithRejections);
           this.saveLiveTranscriptSnapshot(session, this.chat);
           if (page.approvals.length > 0 || this.approvals.length > 0) {
             this.approvals = page.approvals;
@@ -2024,6 +2034,9 @@ export class SessionStore {
           }
           this.chatFence = page.fence;
           this.runningTurnId = snap.runningTurnId ?? '';
+          if (snap.status === 'ready') {
+            this.stoppingTurn = this.turnStops.observe(scope, this.runningTurnId, this.chatFence);
+          }
           this.chatHasOlder = snap.hasOlder;
           this.syncUsageLimitFromRows(this.chat);
           void this.refreshQueuedMessages(false);
@@ -2078,7 +2091,7 @@ export class SessionStore {
         transcriptPath: session.transcriptPath,
         subscriptionNonce: util.generateRandomUUID(),
         onUpdate: (snap: MobileNativeChatSnapshot) => {
-          if (revision !== this.chatRevision || !this.currentSession) {
+          if (revision !== this.chatRevision || !this.currentSession || this.chatScope() !== scope) {
             return;
           }
           if (snap.status === 'ready' && !snap.messages.length && !this.chat.length && session.terminal) {
@@ -2100,7 +2113,7 @@ export class SessionStore {
           }
           this.lastChatError = '';
           const page = projectChatPageFromEntries(false, snap.messages as Object[], -1, session, [], [], { projectionCache });
-          this.chat = this.mergePendingUserRows(session.providerId, page.rows);
+          this.chat = this.mergePendingUserRows(this.chatScope(), page.rows);
           this.saveLiveTranscriptSnapshot(session, this.chat);
           if (this.chat.length > 0) {
             clearTimeout(this.chatTimer);
@@ -2163,6 +2176,7 @@ export class SessionStore {
     this.chatFence = -1;
     this.runningTurnId = '';
     this.stoppingTurn = false;
+    this.sending = false;
     this.stagedTargetSelection = null;
     this.harnessSwitchBusy = false;
     this.harnessInventoryFailed = false;
@@ -2215,8 +2229,9 @@ export class SessionStore {
       return;
     }
     try {
+      const scope = this.chatScope();
       const page = await readChat(this.sessionClient(this.catalogStore.currentHost.id), this.currentSession);
-      if (revision !== this.chatRevision) {
+      if (revision !== this.chatRevision || scope !== this.chatScope()) {
         return;
       }
       this.chatPollFailures = 0;
@@ -2235,7 +2250,7 @@ export class SessionStore {
           this.workerCards = liveWorkerCards;
         }
       }
-      this.chat = this.mergePendingUserRows(this.currentSession.providerId, page.rows);
+      this.chat = this.mergePendingUserRows(scope, page.rows);
       this.saveLiveTranscriptSnapshot(this.currentSession, this.chat);
       if (page.approvals.length > 0 || this.approvals.length > 0) {
         this.approvals = page.approvals;
@@ -2246,6 +2261,9 @@ export class SessionStore {
       }
       this.chatFence = page.fence;
       this.runningTurnId = page.runningTurnId ?? '';
+      if (!this.currentSession.terminal) {
+        this.stoppingTurn = this.turnStops.observe(scope, this.runningTurnId, this.chatFence);
+      }
       this.syncUsageLimitFromRows(this.chat);
       void this.refreshQueuedMessages(false);
       if (this.chatFence >= 0 && this.offlineSendQueue.hasPendingForScope(this.catalogStore.currentHost.id, this.currentSession.providerId)) {
@@ -2539,8 +2557,10 @@ export class SessionStore {
       pendingClientId: pendingId,
       messageCategory: 'user'
     };
-    const existingPending = this.pendingUserMessages.get(session.providerId) ?? [];
-    this.pendingUserMessages.set(session.providerId, existingPending.concat(pendingRow));
+    const scope = conversationKey(host.id, session.providerId);
+    const sendRevision = this.chatRevision;
+    const existingPending = this.pendingUserMessages.get(scope) ?? [];
+    this.pendingUserMessages.set(scope, existingPending.concat(pendingRow));
 
     if (this.drafts?.get(host.id, key) === text) {
       this.drafts.set(host.id, key, '');
@@ -2582,20 +2602,22 @@ export class SessionStore {
         uploadedAttachments.push(uploaded);
       }
 
+      if (sendRevision !== this.chatRevision || scope !== this.chatScope()) {
+        throw new Error(t('application.chatTranscript.conversationMismatch'));
+      }
       const stagedTarget = this.stagedTargetSelection;
       let outcome: SendOutcome;
       let sendRefusalMessage: string = '';
       if (this.chatFence < 0 && client.isAuthenticated()) {
         const hydratedFence = await this.fetchFreshChatFence(client, session.providerId);
+        if (sendRevision !== this.chatRevision || scope !== this.chatScope()) {
+          throw new Error(t('application.chatTranscript.conversationMismatch'));
+        }
         if (hydratedFence >= 0) {
           this.chatFence = hydratedFence;
         }
       }
-      const hostCaps = this.service.capabilities.get(host.id) ?? [];
-      const queueIfActive: 'queue-if-active' | undefined =
-        this.runningTurnId.length > 0 && hostCaps.includes(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY)
-          ? 'queue-if-active'
-          : undefined;
+      const queueIfActive: 'queue-if-active' | undefined = this.queuesDuringTurn() ? 'queue-if-active' : undefined;
       if (stagedTarget !== null && stagedTarget.agentId.length > 0) {
         const targetOptions: Record<string, string> = {};
         if (stagedTarget.modelId.length > 0) {
@@ -2681,7 +2703,7 @@ export class SessionStore {
         void this.refreshQueuedMessages(true);
       }
       if (outcome === 'unknown' && canQueueOffline) {
-        this.removePendingUserRow(session.providerId, pendingId);
+        this.removePendingUserRow(scope, pendingId);
         this.offlineSendQueue.enqueue({
           hostId: host.id,
           sessionId: session.providerId,
@@ -2697,7 +2719,7 @@ export class SessionStore {
         return outcome;
       }
       if (outcome !== 'accepted') {
-        this.removePendingUserRow(session.providerId, pendingId);
+        this.removePendingUserRow(scope, pendingId);
         const isCurrent = this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id;
         if (isCurrent) {
           if (!this.draft) {
@@ -2713,7 +2735,7 @@ export class SessionStore {
       }
       return outcome;
     } catch (error) {
-      this.removePendingUserRow(session.providerId, pendingId);
+      this.removePendingUserRow(scope, pendingId);
       const isCurrent = this.catalogStore.currentHost?.id === host.id && this.currentSession?.id === session.id;
       if (isCurrent && !this.draft) {
         this.draft = previousDraft;
@@ -2721,12 +2743,21 @@ export class SessionStore {
       } else if (!isCurrent && previousDraft && !(this.drafts?.get(host.id, key) ?? '')) {
         this.drafts?.set(host.id, key, previousDraft);
       }
-      this.bridge.setBanner((error as Error).message || t('session.failure.attachmentUnreadable'), true);
+      if (isCurrent) {
+        this.bridge.setBanner((error as Error).message || t('session.failure.attachmentUnreadable'), true);
+      }
       return attachments.length > 0 ? 'rejected' : null;
     } finally {
-      this.sending = false;
-      this.bridge.notifyImmediate('chat');
+      if (sendRevision === this.chatRevision && scope === this.chatScope()) {
+        this.sending = false;
+        this.bridge.notifyImmediate('chat');
+      }
     }
+  }
+
+  queuesDuringTurn(): boolean {
+    return !this.currentSession?.terminal && this.runningTurnId.length > 0 &&
+      this.hostCapabilities().includes(AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY);
   }
 
   hostSupportsConversationStop(hostId?: string): boolean {
@@ -2795,6 +2826,11 @@ export class SessionStore {
       return false;
     }
     const targetFence = this.chatFence;
+    const scope = conversationKey(host.id, session.providerId);
+    const ticket = this.turnStops.begin(scope, turnId, targetFence);
+    if (!ticket) {
+      return false;
+    }
     this.stoppingTurn = true;
     this.bridge.notifyImmediate('chat');
     try {
@@ -2802,16 +2838,21 @@ export class SessionStore {
         client,
         session.providerId,
         targetFence,
-        supportsConversationStop ? undefined : turnId
+        turnId || undefined
       );
-      if (revision !== this.chatRevision) {
+      this.turnStops.reply(ticket, outcome === 'rejected');
+      if (revision !== this.chatRevision || this.chatScope() !== scope) {
         return outcome === 'accepted';
+      }
+      if (outcome !== 'rejected' && this.turnStops.waiting(scope)) {
+        if (this.chatPollingFallback) {
+          void this.refreshChat(revision);
+        } else {
+          this.chatController?.reacquireHold?.();
+        }
       }
       if (outcome === 'accepted') {
         this.kits?.haptics.impact('light');
-        if (this.chatPollingFallback) {
-          void this.refreshChat(revision);
-        }
         return true;
       }
       if (outcome === 'unknown') {
@@ -2821,8 +2862,8 @@ export class SessionStore {
       }
       return false;
     } finally {
-      if (revision === this.chatRevision) {
-        this.stoppingTurn = false;
+      if (this.chatScope() === scope) {
+        this.stoppingTurn = this.turnStops.waiting(scope);
         this.bridge.notifyImmediate('chat');
       }
     }
@@ -3001,9 +3042,11 @@ export class SessionStore {
     if (!session || !host || !this.service || this.sending || (!card.dispatch && this.chatFence < 0) || !this.chatMode) {
       return;
     }
+    const revision = this.chatRevision;
+    const scope = conversationKey(host.id, session.providerId);
     if (card.dispatch) {
-      const live = this.workerCards.find((c: ApprovalCard) => c.dispatch === card.dispatch && c.itemId === card.itemId);
-      if (!live || (live.expires && live.expires <= Date.now()) || !live.options.some((o: ApprovalChoice) => o.send === choice.send)) {
+      if (!livePrompt(this.workerCards, card, card.expires, Date.now()) ||
+        !card.options.some((o: ApprovalChoice) => o.send === choice.send)) {
         return;
       }
       this.sending = true;
@@ -3021,26 +3064,30 @@ export class SessionStore {
         if (result['approvalId'] !== card.itemId) {
           throw new Error(t('platform.state.workerApprovalUnconfirmed'));
         }
-        if (this.currentSession?.providerId === session.providerId && this.catalogStore.currentHost?.id === host.id) {
-          this.workerCards = this.workerCards.filter((c: ApprovalCard) => c.itemId !== card.itemId || c.dispatch !== card.dispatch);
-          this.syncOpenSessionLiveViewState();
+        if (revision !== this.chatRevision || scope !== this.chatScope()) {
+          return;
         }
+        this.workerCards = this.workerCards.filter((c: ApprovalCard) => c !== card);
+        this.syncOpenSessionLiveViewState();
         this.kits?.haptics.notify('success');
         void this.service.refresh(host.id).catch(() => {});
       } catch (error) {
-        this.bridge.setBanner((error as Error).message, true);
+        if (revision === this.chatRevision && scope === this.chatScope()) {
+          this.bridge.setBanner((error as Error).message, true);
+        }
       } finally {
-        this.sending = false;
-        this.bridge.notify();
+        if (revision === this.chatRevision && scope === this.chatScope()) {
+          this.sending = false;
+          this.bridge.notify();
+        }
       }
       return;
     }
 
-    const current = this.approvals.find((item: ApprovalCard) => item.itemId === card.itemId && item.revision === card.revision);
-    if (!current?.options.some((item: ApprovalChoice) => item.send === choice.send)) {
+    if (!livePrompt(this.approvals, card, card.expires, Date.now()) ||
+      !card.options.some((item: ApprovalChoice) => item.send === choice.send)) {
       return;
     }
-    const revision = this.chatRevision;
     let shouldReconcile = false;
     this.sending = true;
     this.bridge.notify();
@@ -3051,27 +3098,32 @@ export class SessionStore {
         shouldReconcile = true;
         throw new Error(t('application.feedAction.approvalNotConfirmed'));
       }
-      this.approvals = this.approvals.filter((item: ApprovalCard) => item.itemId !== card.itemId);
+      if (revision !== this.chatRevision || scope !== this.chatScope()) {
+        return;
+      }
+      this.approvals = this.approvals.filter((item: ApprovalCard) => item.itemId !== card.itemId || item.revision !== card.revision);
       this.syncOpenSessionLiveViewState();
       this.kits?.haptics.notify('success');
       void this.service.refresh(host.id).catch(() => {});
     } catch (error) {
       shouldReconcile = true;
-      if (revision === this.chatRevision) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
         this.bridge.setBanner((error as Error).message, true);
       }
     } finally {
-      if (revision === this.chatRevision && this.chatPollingFallback) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.sending = false;
+        this.bridge.notify();
+      }
+      if (revision === this.chatRevision && scope === this.chatScope() && this.chatPollingFallback) {
         clearTimeout(this.chatTimer);
         this.chatFence = -1;
         this.approvals = [];
         this.questions = [];
         await this.refreshChat(++this.chatRevision);
-      } else if (revision === this.chatRevision && shouldReconcile) {
+      } else if (revision === this.chatRevision && scope === this.chatScope() && shouldReconcile) {
         await this.reconcileOpenChatPrompts(revision);
       }
-      this.sending = false;
-      this.bridge.notify();
     }
   }
 
@@ -3087,6 +3139,10 @@ export class SessionStore {
     if (!session || !host || !this.service || this.sending || this.chatFence < 0 || !this.chatMode) {
       return;
     }
+    if (!livePrompt(this.questions, card, undefined, Date.now())) {
+      return;
+    }
+    const scope = conversationKey(host.id, session.providerId);
     const revision = this.chatRevision;
     let shouldReconcile = false;
     this.sending = true;
@@ -3098,27 +3154,32 @@ export class SessionStore {
         shouldReconcile = true;
         throw new Error(t('application.feedAction.answerNotConfirmed'));
       }
-      this.questions = this.questions.filter((item: QuestionCard) => item.itemId !== card.itemId);
+      if (revision !== this.chatRevision || scope !== this.chatScope()) {
+        return;
+      }
+      this.questions = this.questions.filter((item: QuestionCard) => item.itemId !== card.itemId || item.revision !== card.revision);
       this.syncOpenSessionLiveViewState();
       this.kits?.haptics.notify('success');
       void this.service.refresh(host.id).catch(() => {});
     } catch (error) {
       shouldReconcile = true;
-      if (revision === this.chatRevision) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
         this.bridge.setBanner((error as Error).message, true);
       }
     } finally {
-      if (revision === this.chatRevision && this.chatPollingFallback) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.sending = false;
+        this.bridge.notify();
+      }
+      if (revision === this.chatRevision && scope === this.chatScope() && this.chatPollingFallback) {
         clearTimeout(this.chatTimer);
         this.chatFence = -1;
         this.approvals = [];
         this.questions = [];
         await this.refreshChat(++this.chatRevision);
-      } else if (revision === this.chatRevision && shouldReconcile) {
+      } else if (revision === this.chatRevision && scope === this.chatScope() && shouldReconcile) {
         await this.reconcileOpenChatPrompts(revision);
       }
-      this.sending = false;
-      this.bridge.notify();
     }
   }
 
@@ -3645,10 +3706,13 @@ export class SessionStore {
       return reqObj as Object;
     };
     try {
+      const scope = this.chatScope();
+      const revision = this.chatRevision;
       const first = messageSendDetail(await client.request('agentSession.send', buildParams(fence, clientMessageId)));
       if (first.outcome === 'rejected' && first.refusalCode === 'agent_session_fence_mismatch') {
         const freshFence = await this.fetchFreshChatFence(client, sessionId);
-        if (freshFence >= 0 && freshFence !== fence) {
+        if (freshFence >= 0 && freshFence !== fence && scope === this.chatScope() &&
+          revision === this.chatRevision && this.currentSession?.providerId === sessionId && this.chatFence === fence) {
           this.chatFence = freshFence;
           const retryOpId = formatClientOperationId(util.generateRandomUUID());
           return messageSendDetail(await client.request('agentSession.send', buildParams(freshFence, retryOpId)));
@@ -3795,7 +3859,10 @@ export class SessionStore {
     if (!hostId || !sessionId || !this.service) {
       return;
     }
-    if (!this.offlineSendQueue.hasPendingForScope(hostId, sessionId)) {
+    const scope = conversationKey(hostId, sessionId);
+    const revision = this.chatRevision;
+    const stillHere = (): boolean => scope === this.chatScope() && revision === this.chatRevision;
+    if (!stillHere() || !this.offlineSendQueue.hasPendingForScope(hostId, sessionId)) {
       return;
     }
     const caps = this.hostCapabilities(hostId);
@@ -3814,11 +3881,11 @@ export class SessionStore {
       {
         checkSendRecorded: (targetHostId: string, targetSessionId: string, messageId: string) =>
           this.commands.checkSendRecorded(client, targetHostId, targetSessionId, messageId),
-        isConnected: (_targetHostId: string): boolean => client.isAuthenticated(),
+        isConnected: (_targetHostId: string): boolean => stillHere() && client.isAuthenticated(),
         hasMessageInHistory: (_targetHostId: string, _targetSessionId: string, messageId: string, text: string): boolean =>
-          this.hasRecentUserMessageInChat(messageId, text),
+          stillHere() && this.hasRecentUserMessageInChat(messageId, text),
         sendMessage: async (item: OfflineSendItem): Promise<OfflineSendReplayOutcome> => {
-          if (!client.isAuthenticated()) {
+          if (!stillHere() || !client.isAuthenticated() || this.stoppingTurn) {
             return 'disconnected';
           }
           if (this.chatFence < 0) {
@@ -3830,7 +3897,8 @@ export class SessionStore {
             this.chatFence,
             item.text,
             item.clientMessageId,
-            []
+            [],
+            this.queuesDuringTurn() ? 'queue-if-active' : undefined
           );
           if (outcome === 'accepted') {
             return 'accepted';
@@ -3846,6 +3914,9 @@ export class SessionStore {
         includePaused
       }
     );
+    if (!stillHere()) {
+      return;
+    }
     this.syncQueuedMessagesView();
     if (summary.sent.length > 0 || summary.confirmedRecorded.length > 0) {
       if (host && session) {
@@ -4000,25 +4071,29 @@ export class SessionStore {
     if (!req) {
       return false;
     }
+    const revision = this.chatRevision;
+    const scope = this.chatScope();
     this.queueSendAllBusy = true;
     this.bridge.notifyImmediate('chat');
     try {
-      const resp = await this.sessionClient(host.id).request(AGENT_SESSION_QUEUE_BATCH_METHOD, req as Object);
-      if (!resp.ok) {
-        this.bridge.setBanner(resp.error?.message || t('session.failure.writeFailed'), true);
-        void this.refreshQueuedMessages(true);
-        return false;
+      readResult(await this.sessionClient(host.id).request(AGENT_SESSION_QUEUE_BATCH_METHOD, req as Object));
+      if (revision !== this.chatRevision || scope !== this.chatScope()) {
+        return true;
       }
       this.kits?.haptics.impact('medium');
       void this.refreshQueuedMessages(true);
       return true;
     } catch (err) {
-      this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
-      void this.refreshQueuedMessages(true);
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
+        void this.refreshQueuedMessages(true);
+      }
       return false;
     } finally {
-      this.queueSendAllBusy = false;
-      this.bridge.notifyImmediate('chat');
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.queueSendAllBusy = false;
+        this.bridge.notifyImmediate('chat');
+      }
     }
   }
 

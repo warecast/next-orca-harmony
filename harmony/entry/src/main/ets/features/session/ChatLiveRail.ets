@@ -1,4 +1,4 @@
-import { t } from '../../i18n/harmony-i18n';
+import { t, tDynamic } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -87,6 +87,12 @@ export struct ChatLiveRail {
 @ComponentV2
 export struct ChatLiveActivitySheet {
   @Param pills: ChatLiveRailPill[] = [];
+  @Param hostLabel: string = '';
+  @Param activityStatus: string = '';
+  @Param queueDuringTurn: boolean = false;
+  @Param terminal: boolean = false;
+  @Param showChanges: boolean = false;
+  @Event onChanges: () => void = () => {};
   @Param canStop: boolean = false;
   @Param stoppingTurn: boolean = false;
   @Param breakpoint: BreakpointType = 'sm';
@@ -109,6 +115,24 @@ export struct ChatLiveActivitySheet {
 
       Scroll() {
         Column({ space: OrcaSpacing.MD }) {
+          Column({ space: OrcaSpacing.XS }) {
+            Text(this.hostLabel)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontColor($r('app.color.orca_foreground'))
+              .fontWeight(FontWeight.Medium)
+              .width('100%')
+            Text(this.activityStatus)
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_foreground'))
+              .width('100%')
+            if (this.queueDuringTurn) {
+              Text(tDynamic('session.screen.queuedWhenActive', undefined, 'New messages queue during a running turn'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+            }
+          }
+          .width('100%')
           OrcaGroupedCard() {
             Column() {
               ForEach(
@@ -163,9 +187,24 @@ export struct ChatLiveActivitySheet {
             .width('100%')
           }
 
+          if (this.showChanges) {
+            Column({ space: OrcaSpacing.XS }) {
+              Button(tDynamic('session.screen.workingTree', undefined, 'View working tree changes'),
+                { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
+                .width('100%')
+                .height(44)
+                .onClick(() => this.onChanges())
+              Text(tDynamic('session.screen.workingTreeScope', undefined, 'Includes changes from other tasks.'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .width('100%')
+            }
+          }
           if (this.canStop) {
             Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
-              Text(this.stoppingTurn ? t('chat.stopButton.stoppingState') : t('session.screen.stopTurn'))
+              Text(this.stoppingTurn ? t('chat.stopButton.stoppingState') :
+                (this.terminal ? tDynamic('session.screen.terminalEsc', undefined, 'Send Esc to terminal') :
+                  t('session.screen.stopTurn')))
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_on_destructive'))
@@ -178,7 +217,6 @@ export struct ChatLiveActivitySheet {
             .onClick(() => {
               systemKits.haptics.impact('medium');
               this.onStopTurn();
-              this.onClose();
             })
           }
         }
