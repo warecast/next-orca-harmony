@@ -13,8 +13,7 @@ on:
         default: false
         type: boolean
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: harmony-release-${{ inputs.tag }}
@@ -25,6 +24,10 @@ jobs:
     name: Build & Publish HarmonyOS Release
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
     env:
       TARGET_TAG: ${{ inputs.tag }}
     steps:
@@ -41,6 +44,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag }}
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -53,6 +57,14 @@ jobs:
 
       - name: Install JS dependencies for mobile-adapter codegen
         run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run pre-release boundary, i18n, ABI, changelog, and regression gates
+        run: |
+          node harmony/i18n/generate-i18n.mjs --check
+          pnpm harmony:check-boundary
+          pnpm harmony:check-changelog
+          node harmony/mobile-adapter/verify-abi.mjs
+          pnpm harmony:regression
 
       - name: Install Linux system dependencies
         run: |
@@ -101,6 +113,9 @@ jobs:
 
       - name: Prepare release notes and HAP checksum
         id: metadata
+        env:
+          NOTES_FILE: ${{ runner.temp }}/release-notes.md
+          CHECKSUM_FILE: ${{ runner.temp }}/entry-default-unsigned.hap.sha256
         run: |
           node --input-type=module -e '
             import { appendFileSync, writeFileSync } from "node:fs"
@@ -118,15 +133,26 @@ jobs:
             const hapDigest = await computeFileDigest(hapPath)
             const resolved = resolveReleaseNotes({ versionName: manifest.versionName })
             const notes = formatGitHubReleaseNotes(resolved, manifest, hapDigest)
-            writeFileSync("/tmp/release-notes.md", notes)
-            appendFileSync(process.env.GITHUB_OUTPUT, `hap_path=${hapPath}\nhap_sha256=${hapDigest.sha256}\n`)
+            writeFileSync(process.env.NOTES_FILE, notes)
+            writeFileSync(process.env.CHECKSUM_FILE, `${hapDigest.sha256}  entry-default-unsigned.hap\n`)
+            appendFileSync(
+              process.env.GITHUB_OUTPUT,
+              `hap_path=${hapPath}\nhap_sha256=${hapDigest.sha256}\nnotes_file=${process.env.NOTES_FILE}\nchecksum_file=${process.env.CHECKSUM_FILE}\n`
+            )
             console.log(`Prepared ${expectedTag} (${manifest.versionCode}) sha256=${hapDigest.sha256} size=${hapDigest.size}`)
           '
 
-      - name: Upload HAP and publish GitHub Release
+      - name: Attest build provenance for unsigned HAP
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ steps.metadata.outputs.hap_path }}
+
+      - name: Upload HAP, checksum, and publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           HAP_PATH: ${{ steps.metadata.outputs.hap_path }}
+          CHECKSUM_PATH: ${{ steps.metadata.outputs.checksum_file }}
+          NOTES_PATH: ${{ steps.metadata.outputs.notes_file }}
           OVERWRITE_EXISTING: ${{ inputs.overwrite }}
         run: |
           set -euo pipefail
@@ -139,11 +165,11 @@ jobs:
               exit 1
             fi
             echo "Updating existing release/draft $existing_id for $TARGET_TAG"
-            gh release upload "$TARGET_TAG" "$HAP_PATH" --repo "${{ github.repository }}" --clobber
-            gh release edit "$TARGET_TAG" --repo "${{ github.repository }}" --title "PodPilot $TARGET_TAG" --notes-file /tmp/release-notes.md --draft=false --latest
+            gh release upload "$TARGET_TAG" "$HAP_PATH" "$CHECKSUM_PATH" --repo "${{ github.repository }}" --clobber
+            gh release edit "$TARGET_TAG" --repo "${{ github.repository }}" --title "PodPilot $TARGET_TAG" --notes-file "$NOTES_PATH" --draft=false --latest
           else
             echo "Creating new release for $TARGET_TAG"
-            gh release create "$TARGET_TAG" "$HAP_PATH" --repo "${{ github.repository }}" --title "PodPilot $TARGET_TAG" --notes-file /tmp/release-notes.md --latest
+            gh release create "$TARGET_TAG" "$HAP_PATH" "$CHECKSUM_PATH" --repo "${{ github.repository }}" --title "PodPilot $TARGET_TAG" --notes-file "$NOTES_PATH" --latest
           fi
 
       - name: Verify published GitHub Release asset digest

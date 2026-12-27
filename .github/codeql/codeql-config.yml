@@ -1,0 +1,6 @@
+name: 'PodPilot Scoped CodeQL Config'
+
+paths:
+  - harmony
+  - cloud/apps/push
+  - .github

@@ -1,12 +1,36 @@
 version: 2
 updates:
-  # Automate only bundled ripgrep’s single pin; its hash invalidates SSH cache. Other dependency updates stay manual.
+  # Automate only bundled ripgrep's single pin; its hash invalidates SSH cache. Other root updates stay manual.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: monthly
     cooldown:
-      default-days: 3
+      default-days: 7
     allow:
       - dependency-name: '@vscode/ripgrep-universal'
     open-pull-requests-limit: 1
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: gomod
+    directory: /harmony/tailscale-go
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+
+  - package-ecosystem: npm
+    directory: /cloud
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
