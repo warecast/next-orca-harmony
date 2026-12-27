@@ -2114,6 +2114,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.terminal.layoutAuto"
   | "settings.harmony.terminal.layoutHorizontal"
   | "settings.harmony.terminal.layoutVertical"
+  | "settings.harmony.terminal.markdownComposer"
+  | "settings.harmony.terminal.markdownComposerDesc"
   | "settings.harmony.terminal.splitLayout"
   | "settings.harmony.terminal.typography"
   | "settings.harmony.terminal.visibleKeys"
@@ -2329,8 +2331,12 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.attachImage"
   | "terminal.keyDock.backspace"
   | "terminal.keyDock.cancel"
+  | "terminal.keyDock.clearDraft"
+  | "terminal.keyDock.clearDraftConfirmMessage"
+  | "terminal.keyDock.clearDraftConfirmTitle"
   | "terminal.keyDock.clearInput"
   | "terminal.keyDock.clipboardDeniedManual"
+  | "terminal.keyDock.collapseEditor"
   | "terminal.keyDock.commandPlaceholder"
   | "terminal.keyDock.confirmInterrupt"
   | "terminal.keyDock.customLabelPlaceholder"
@@ -2341,16 +2347,34 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.desktopDisconnected"
   | "terminal.keyDock.done"
   | "terminal.keyDock.dpadController"
+  | "terminal.keyDock.draftBadge"
   | "terminal.keyDock.draftLabel"
+  | "terminal.keyDock.draftResume"
+  | "terminal.keyDock.editTab"
   | "terminal.keyDock.enter"
+  | "terminal.keyDock.expandEditor"
   | "terminal.keyDock.expandSide"
+  | "terminal.keyDock.formatBullet"
+  | "terminal.keyDock.formatCodeBlock"
+  | "terminal.keyDock.formatHeading"
+  | "terminal.keyDock.formatInlineCode"
+  | "terminal.keyDock.formatQuote"
   | "terminal.keyDock.functionKeys"
   | "terminal.keyDock.hideKeyboard"
+  | "terminal.keyDock.inputTooLarge"
   | "terminal.keyDock.keyTab"
   | "terminal.keyDock.keys"
+  | "terminal.keyDock.linesCharsCount"
+  | "terminal.keyDock.liveInputPlaceholder"
+  | "terminal.keyDock.markdownModeOff"
+  | "terminal.keyDock.markdownModeOn"
+  | "terminal.keyDock.markdownPlaceholder"
+  | "terminal.keyDock.markdownTitle"
   | "terminal.keyDock.moreKeys"
   | "terminal.keyDock.nextSide"
   | "terminal.keyDock.prevSide"
+  | "terminal.keyDock.previewEmpty"
+  | "terminal.keyDock.previewTab"
   | "terminal.keyDock.recommended"
   | "terminal.keyDock.scrollBottom"
   | "terminal.keyDock.selectAll"
@@ -2358,13 +2382,17 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.selectionActive"
   | "terminal.keyDock.sendEnter"
   | "terminal.keyDock.sendToTerminal"
+  | "terminal.keyDock.sendWithEnter"
   | "terminal.keyDock.shortcuts"
   | "terminal.keyDock.sideReturn"
   | "terminal.keyDock.singleLetter"
   | "terminal.keyDock.smartActions"
   | "terminal.keyDock.snippet"
   | "terminal.keyDock.toggleKeyboard"
+  | "terminal.keyDock.toggleMarkdownMode"
   | "terminal.keyDock.uploadingAttachment"
+  | "terminal.keyDock.writeOnly"
+  | "terminal.keyDock.writeOnlyA11y"
   | "terminal.pane.closeSplit"
   | "terminal.pane.connecting"
   | "terminal.pane.recoveringRenderer"
@@ -4632,6 +4660,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.layoutAuto": "Auto",
   "settings.harmony.terminal.layoutHorizontal": "Horizontal",
   "settings.harmony.terminal.layoutVertical": "Vertical",
+  "settings.harmony.terminal.markdownComposer": "Markdown input composer",
+  "settings.harmony.terminal.markdownComposerDesc": "Enabled by default: edit typed or dictated text in a Markdown composer before sending; turn off for direct live keystroke input",
   "settings.harmony.terminal.splitLayout": "Split layout",
   "settings.harmony.terminal.typography": "Typography",
   "settings.harmony.terminal.visibleKeys": "Visible Terminal Keys",
@@ -4847,8 +4877,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.attachImage": "Photos",
   "terminal.keyDock.backspace": "Backspace",
   "terminal.keyDock.cancel": "Cancel",
+  "terminal.keyDock.clearDraft": "Clear",
+  "terminal.keyDock.clearDraftConfirmMessage": "This will clear the unsent text in the current terminal composer.",
+  "terminal.keyDock.clearDraftConfirmTitle": "Clear draft?",
   "terminal.keyDock.clearInput": "Clear terminal input",
   "terminal.keyDock.clipboardDeniedManual": "Clipboard authorization failed; tap Paste again or long-press the terminal to paste",
+  "terminal.keyDock.collapseEditor": "Collapse editor",
   "terminal.keyDock.commandPlaceholder": "Type command, Enter to send…",
   "terminal.keyDock.confirmInterrupt": "Send Ctrl+C (may interrupt a task)",
   "terminal.keyDock.customLabelPlaceholder": "Label (e.g. gs, Clear)",
@@ -4859,16 +4893,34 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.desktopDisconnected": "Desktop disconnected; draft kept",
   "terminal.keyDock.done": "Done",
   "terminal.keyDock.dpadController": "D-Pad controller",
+  "terminal.keyDock.draftBadge": "Draft",
   "terminal.keyDock.draftLabel": "Label (optional)",
+  "terminal.keyDock.draftResume": "Resume unsent draft",
+  "terminal.keyDock.editTab": "Edit",
   "terminal.keyDock.enter": "Enter",
+  "terminal.keyDock.expandEditor": "Expand editor",
   "terminal.keyDock.expandSide": "Expand Tab",
+  "terminal.keyDock.formatBullet": "List",
+  "terminal.keyDock.formatCodeBlock": "Code block",
+  "terminal.keyDock.formatHeading": "Heading",
+  "terminal.keyDock.formatInlineCode": "Inline code",
+  "terminal.keyDock.formatQuote": "Quote",
   "terminal.keyDock.functionKeys": "Function keys",
   "terminal.keyDock.hideKeyboard": "Hide keyboard",
+  "terminal.keyDock.inputTooLarge": "Input exceeds 256 KiB limit; draft kept",
   "terminal.keyDock.keyTab": "Keys",
   "terminal.keyDock.keys": "Keys",
+  "terminal.keyDock.linesCharsCount": "{{lines}} lines · {{chars}} chars",
+  "terminal.keyDock.liveInputPlaceholder": "Live input: sends directly to terminal…",
+  "terminal.keyDock.markdownModeOff": "Switched to live terminal input",
+  "terminal.keyDock.markdownModeOn": "Markdown composer enabled",
+  "terminal.keyDock.markdownPlaceholder": "Type or dictate Markdown, Enter for newline…",
+  "terminal.keyDock.markdownTitle": "Markdown Composer",
   "terminal.keyDock.moreKeys": "More terminal keys",
   "terminal.keyDock.nextSide": "Next",
   "terminal.keyDock.prevSide": "Prev",
+  "terminal.keyDock.previewEmpty": "Nothing to preview yet",
+  "terminal.keyDock.previewTab": "Preview",
   "terminal.keyDock.recommended": "Top",
   "terminal.keyDock.scrollBottom": "Bottom",
   "terminal.keyDock.selectAll": "Select all",
@@ -4876,13 +4928,17 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.selectionActive": "Selection active",
   "terminal.keyDock.sendEnter": "Send Enter",
   "terminal.keyDock.sendToTerminal": "Send to terminal",
+  "terminal.keyDock.sendWithEnter": "Send",
   "terminal.keyDock.shortcuts": "Shortcuts",
   "terminal.keyDock.sideReturn": "Side chat Ctrl+C",
   "terminal.keyDock.singleLetter": "Enter a single letter",
   "terminal.keyDock.smartActions": "Smart actions",
   "terminal.keyDock.snippet": "Text",
   "terminal.keyDock.toggleKeyboard": "Toggle keyboard",
+  "terminal.keyDock.toggleMarkdownMode": "Toggle Markdown composer and live input",
   "terminal.keyDock.uploadingAttachment": "Uploading attachment…",
+  "terminal.keyDock.writeOnly": "Write",
+  "terminal.keyDock.writeOnlyA11y": "Write to terminal without Enter",
   "terminal.pane.closeSplit": "Close split",
   "terminal.pane.connecting": "Connecting…",
   "terminal.pane.recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",

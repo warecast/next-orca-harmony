@@ -267,6 +267,7 @@ export function defaultAppSettings(): AppSettings {
     tasksProvider: 'github',
     splitLayout: 'auto',
     smartRail: true,
+    terminalMarkdownComposer: true,
     hiddenTerminalKeys: [],
     wideDockExpanded: true,
     wideDockKeys: [],
@@ -344,6 +345,7 @@ export class SettingsStore implements SettingsStoreService {
       tasksProvider: this.cached.tasksProvider,
       splitLayout: this.cached.splitLayout,
       smartRail: this.cached.smartRail,
+      terminalMarkdownComposer: this.cached.terminalMarkdownComposer,
       hiddenTerminalKeys: this.cached.hiddenTerminalKeys.slice(),
       wideDockExpanded: this.cached.wideDockExpanded,
       wideDockKeys: this.cached.wideDockKeys.slice(),
@@ -406,6 +408,8 @@ export class SettingsStore implements SettingsStoreService {
       tasksProvider: partial.tasksProvider !== undefined ? partial.tasksProvider : this.cached.tasksProvider,
       splitLayout: partial.splitLayout !== undefined ? partial.splitLayout : this.cached.splitLayout,
       smartRail: partial.smartRail !== undefined ? partial.smartRail : this.cached.smartRail,
+      terminalMarkdownComposer: partial.terminalMarkdownComposer !== undefined
+        ? partial.terminalMarkdownComposer : this.cached.terminalMarkdownComposer,
       hiddenTerminalKeys: partial.hiddenTerminalKeys !== undefined
         ? partial.hiddenTerminalKeys.slice() : this.cached.hiddenTerminalKeys,
       wideDockExpanded: partial.wideDockExpanded !== undefined
@@ -538,6 +542,8 @@ export class SettingsStore implements SettingsStoreService {
         splitLayout: typeof parsed['splitLayout'] === 'string'
           ? parsed['splitLayout'] as string : base.splitLayout,
         smartRail: parsed['agentKeys'] !== false,
+        terminalMarkdownComposer: typeof parsed['terminalMarkdownComposer'] === 'boolean'
+          ? parsed['terminalMarkdownComposer'] as boolean : base.terminalMarkdownComposer,
         hiddenTerminalKeys: readStringArray(parsed['hiddenTerminalKeys'], base.hiddenTerminalKeys),
         wideDockExpanded: typeof parsed['wideDockExpanded'] === 'boolean'
           ? parsed['wideDockExpanded'] as boolean : base.wideDockExpanded,
@@ -595,6 +601,7 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     splitLayout: settings.splitLayout,
     smartRail: settings.smartRail,
     agentKeys: settings.smartRail,
+    terminalMarkdownComposer: settings.terminalMarkdownComposer,
     hiddenTerminalKeys: settings.hiddenTerminalKeys,
     wideDockExpanded: settings.wideDockExpanded,
     wideDockKeys: settings.wideDockKeys,
@@ -689,6 +696,7 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     tasksProvider: input.tasksProvider,
     splitLayout: input.splitLayout === 'split' || input.splitLayout === 'stack' ? input.splitLayout : 'auto',
     smartRail: input.smartRail,
+    terminalMarkdownComposer: input.terminalMarkdownComposer !== false,
     hiddenTerminalKeys: input.hiddenTerminalKeys.filter((item: string) => item.length > 0),
     wideDockExpanded: input.wideDockExpanded !== false,
     wideDockKeys: input.wideDockKeys.filter((item: string) => item.length > 0),
@@ -729,6 +737,7 @@ function cloneSettings(s: AppSettings): AppSettings {
     tasksProvider: s.tasksProvider,
     splitLayout: s.splitLayout,
     smartRail: s.smartRail,
+    terminalMarkdownComposer: s.terminalMarkdownComposer,
     hiddenTerminalKeys: s.hiddenTerminalKeys.slice(),
     wideDockExpanded: s.wideDockExpanded,
     wideDockKeys: s.wideDockKeys.slice(),
@@ -793,6 +802,7 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       tasksProvider: base.tasksProvider,
       splitLayout: typeof all['splitLayout'] === 'string' ? all['splitLayout'] as string : base.splitLayout,
       smartRail: typeof all['smartRail'] === 'boolean' ? all['smartRail'] as boolean : base.smartRail,
+      terminalMarkdownComposer: base.terminalMarkdownComposer,
       hiddenTerminalKeys: hiddenRaw ? hiddenRaw.split(',').filter((id: string) => !!id) : base.hiddenTerminalKeys,
       wideDockExpanded: base.wideDockExpanded,
       wideDockKeys: base.wideDockKeys,

@@ -111,6 +111,8 @@
         "fontFamily": "终端字体",
         "splitLayout": "分屏布局",
         "behavior": "行为与反馈",
+        "markdownComposer": "Markdown 输入区",
+        "markdownComposerDesc": "默认开启：终端文字与语音输入先进入 Markdown 编辑区，确认后再发送；关闭后逐字实时直发终端",
         "keepScreenAwake": "终端常亮不熄屏",
         "haptics": "按键触感反馈",
         "wideDockSection": "宽屏快捷键栏",
