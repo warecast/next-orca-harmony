@@ -57,6 +57,7 @@ import {
 } from '../mobile/orca-mobile';
 import { CachedHostSummary, CatalogCacheStore, hydrateCachedWorkspace } from '../persistence/catalog-cache-store';
 import { PairedHost } from '../persistence/host-store';
+import { filterRemovedHostNoticeKeys } from '../persistence/host-disconnect-state';
 import {
   AgentGroupByPreference,
   AgentsFilterPreference,
@@ -2722,6 +2723,11 @@ export class CatalogStore {
     this.relayedWorkspacesByHost.delete(host.id);
     this.relayedHostsByHost.delete(host.id);
     this.tooLargeRelayedServersByHost.delete(host.id);
+    const nextDismissed = filterRemovedHostNoticeKeys(this.dismissedRelayedNoticeKeys, host.id);
+    if (nextDismissed.length !== this.dismissedRelayedNoticeKeys.length) {
+      this.dismissedRelayedNoticeKeys = nextDismissed;
+      this.persistDismissedRelayedNotices?.(nextDismissed);
+    }
     this.hostOfflineSince.delete(host.id);
     this.hostBotsByHost.delete(host.id);
     this.hostUiMap.delete(host.id);

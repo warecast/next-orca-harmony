@@ -264,6 +264,20 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
   )
   assert.equal(resolveMarkdownFileLinkTarget('/Users/alice/secret.md', '', true), null)
   assert.equal(resolveMarkdownFileLinkTarget('/../escape.md', '', true), null)
+  // #114 (#84343): version fragments like #v1.2 split cleanly without breaking #3.7z filenames
+  assert.equal(
+    resolveMarkdownFileLinkTarget('bin/worker#v1.2', '', true)?.relativePath,
+    'bin/worker'
+  )
+  assert.equal(
+    resolveMarkdownFileLinkTarget('docs/guide.md:12#v1.2', '', true)?.relativePath,
+    'docs/guide.md'
+  )
+  assert.equal(resolveMarkdownFileLinkTarget('docs/guide.md:12#v1.2', '', true)?.line, 12)
+  assert.equal(
+    resolveMarkdownFileLinkTarget('archive/#3.7z', '', true)?.relativePath,
+    'archive/#3.7z'
+  )
 
   const spacedSpans = parseInlineMarkdown(
     'See [guide](docs/my guide.md) and [spec](<docs/my spec.md>)'
@@ -272,6 +286,32 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
   assert.equal(links.length, 2)
   assert.equal(links[0].url, 'docs/my guide.md')
   assert.equal(links[1].url, 'docs/my spec.md')
+
+  // #121 (#78137 / #84432): bare URL prose & emphasis boundaries and bold bare URLs
+  assert.deepEqual(parseInlineMarkdown('See https://example.com/path.'), [
+    { kind: 'text', text: 'See ', url: '' },
+    { kind: 'link', text: 'https://example.com/path', url: 'https://example.com/path' },
+    { kind: 'text', text: '.', url: '' }
+  ])
+  assert.deepEqual(
+    parseInlineMarkdown('查看 https://example.com/docs，以及 **https://orca.dev**'),
+    [
+      { kind: 'text', text: '查看 ', url: '' },
+      { kind: 'link', text: 'https://example.com/docs', url: 'https://example.com/docs' },
+      { kind: 'text', text: '，以及 ', url: '' },
+      { kind: 'link', text: 'https://orca.dev', url: 'https://orca.dev', bold: true }
+    ]
+  )
+  assert.deepEqual(parseInlineMarkdown('(https://en.wikipedia.org/wiki/Rust_(lang))'), [
+    { kind: 'text', text: '(', url: '' },
+    {
+      kind: 'link',
+      text: 'https://en.wikipedia.org/wiki/Rust_(lang)',
+      url: 'https://en.wikipedia.org/wiki/Rust_(lang)'
+    },
+    { kind: 'text', text: ')', url: '' }
+  ])
+  assert.deepEqual(parseInlineMarkdown('https://'), [{ kind: 'text', text: 'https://', url: '' }])
 
   const chats = botChatsFromReply({
     chats: [{ id: 'c1', title: 'Side', createdAt: 1700000000000, lastActivityAt: 0 }]
@@ -354,6 +394,51 @@ import {
 }
 console.log(
   'Push Kit V1/V2-A route resolution, dismiss parsing, and token update invariants passed'
+)
+
+import {
+  applyUserDisconnectedFlag,
+  extractUserDisconnectedHostIds,
+  filterRemovedHostNoticeKeys
+} from '../entry/src/main/ets/persistence/host-disconnect-state.ts'
+import {
+  pruneQuestionDraftState,
+  questionCardInstanceKey,
+  questionFieldDraftKey
+} from '../entry/src/main/ets/features/session/question-draft-state.ts'
+{
+  const hosts = [
+    { id: 'h1', userDisconnected: true },
+    { id: 'h2' },
+    { id: 'h3', userDisconnected: false }
+  ]
+  assert.deepEqual(extractUserDisconnectedHostIds(hosts), ['h1'])
+  assert.equal(applyUserDisconnectedFlag(hosts, 'h1', true), false)
+  assert.equal(applyUserDisconnectedFlag(hosts, 'h2', true), true)
+  assert.equal(hosts[1].userDisconnected, true)
+  assert.equal(applyUserDisconnectedFlag(hosts, 'h1', false), true)
+  assert.equal(hosts[0].userDisconnected, undefined)
+  assert.deepEqual(filterRemovedHostNoticeKeys(['h1::srv1', 'h1::srv2', 'h2::srv1'], 'h1'), [
+    'h2::srv1'
+  ])
+
+  const k1 = questionFieldDraftKey('item-1', 1, 'f1')
+  const k2 = questionFieldDraftKey('item-1', 2, 'f1')
+  assert.notEqual(k1, k2)
+  assert.notEqual(questionCardInstanceKey('item-1', 1), questionCardInstanceKey('item-1', 2))
+  const pruned = pruneQuestionDraftState(
+    [{ itemId: 'item-1', revision: 2 }],
+    { [k1]: ['opt-old'], [k2]: ['opt-new'] },
+    { [k1]: 'old custom', [k2]: 'new custom' },
+    [k1, k2]
+  )
+  assert.equal(pruned.changed, true)
+  assert.deepEqual(pruned.selections, { [k2]: ['opt-new'] })
+  assert.deepEqual(pruned.customInputs, { [k2]: 'new custom' })
+  assert.deepEqual(pruned.skippedKeys, [k2])
+}
+console.log(
+  'Upstream sync (#114-#121) host disconnect persistence, host cleanup, and repeated question draft invariants passed'
 )
 
 await import('./multihost-regressions.mjs')

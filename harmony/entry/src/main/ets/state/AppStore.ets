@@ -59,6 +59,7 @@ import {
 import { CatalogCacheStore } from '../persistence/catalog-cache-store';
 import { DraftStore } from '../persistence/draft-store';
 import { PairedHost } from '../persistence/host-store';
+import { clearLaunchPlaceForHost } from '../persistence/launch-place-store';
 import {
   loadDismissedRelayedHostNoticeKeys,
   saveDismissedRelayedHostNoticeKeys
@@ -201,9 +202,15 @@ class AppCatalogHooks implements CatalogProjectionHooks {
   onBotHostRemoved(hostId: string): void {
     this.owner.feedStore.accessRequestsByHost.delete(hostId);
     this.owner.usageStore.onHostRemoved(hostId);
+    this.owner.tasksStore.onHostRemoved(hostId);
     this.owner.drafts?.removeHost(hostId);
+    this.owner.sessionStore.removeHostTranscriptCache(hostId);
+    clearLaunchPlaceForHost(hostId, this.owner.context ?? undefined);
     this.owner.removeCalmConnectionHost(hostId);
     this.owner.botGroupStore.clearHost(hostId);
+    const remainingFeedAgents = this.owner.feedStore.feedAgents.filter((row: HomeRow) => row.hostId !== hostId);
+    this.owner.catalogStore.scheduleCatalogCacheSave(remainingFeedAgents);
+    this.owner.catalogStore.flushCatalogCache();
   }
 
   onHostOpened(): void {

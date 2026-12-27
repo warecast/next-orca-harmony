@@ -126,3 +126,13 @@ export function clearLaunchPlace(context?: common.Context): void {
     // Best-effort cleanup
   }
 }
+
+export function clearLaunchPlaceForHost(hostId: string, context?: common.Context): void {
+  if (!hostId || !context) {
+    return;
+  }
+  const saved = loadLaunchPlace(context);
+  if (saved && saved.hostId === hostId) {
+    clearLaunchPlace(context);
+  }
+}

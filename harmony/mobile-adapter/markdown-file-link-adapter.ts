@@ -1,5 +1,7 @@
 // Markdown file-link detection and workspace-relative path resolution for chat and attachment previews.
 
+import { fileLinkFragmentIndex } from '../../src/shared/file-links/file-link-location'
+
 const MARKDOWN_EXTENSION_RE = /\.(?:md|markdown|mdx|mkd|mdown)$/i
 const EXTERNAL_SCHEME_RE = /^[A-Za-z][A-Za-z0-9+.-]*:/
 const SANDBOX_SCHEME_RE = /^sandbox:(?:\/\/)?(?=\/(?!\/))/i
@@ -18,9 +20,8 @@ export type ResolvedMarkdownFileLink = {
 
 export function isMarkdownFilePath(filePath: string): boolean {
   const cleaned = filePath.split('?')[0]?.trim() ?? ''
-  const lastSlash = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'))
-  const hashIdx = cleaned.lastIndexOf('#')
-  const withoutHash = hashIdx > lastSlash ? cleaned.slice(0, hashIdx) : cleaned
+  const hashIdx = fileLinkFragmentIndex(cleaned)
+  const withoutHash = hashIdx !== -1 ? cleaned.slice(0, hashIdx) : cleaned
   return MARKDOWN_EXTENSION_RE.test(withoutHash)
 }
 
@@ -37,9 +38,8 @@ function splitPathLineColumn(raw: string): { path: string; line: number; column:
   let line = 0
   let column = 0
 
-  const lastSlash = Math.max(target.lastIndexOf('/'), target.lastIndexOf('\\'))
-  const hashIdx = target.lastIndexOf('#')
-  if (hashIdx > lastSlash) {
+  const hashIdx = fileLinkFragmentIndex(target)
+  if (hashIdx !== -1) {
     const frag = target.slice(hashIdx + 1)
     const lineMatch = /^L(\d+)(?:C(\d+))?/i.exec(frag)
     if (lineMatch) {

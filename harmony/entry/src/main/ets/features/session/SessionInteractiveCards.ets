@@ -18,6 +18,11 @@ import {
 } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
+import {
+  pruneQuestionDraftState,
+  questionCardInstanceKey,
+  questionFieldDraftKey
+} from './question-draft-state';
 import { CARD_APPEAR_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaPrimaryButton, OrcaStatusPill, OrcaTextField } from '../../ui/OrcaPrimitives';
 import {
@@ -338,19 +343,34 @@ export struct InlineQuestionCardsView {
   @Local private questionSelections: Record<string, string[]> = {};
   @Local private questionCustomInputs: Record<string, string> = {};
   @Local private skippedFieldKeys: string[] = [];
-  @Local private submittingQuestionId: string = '';
+  @Local private submittingCardKey: string = '';
 
-  private questionFieldKey(cardItemId: string, fieldId: string): string {
-    return `${cardItemId}:${fieldId}`;
+  @Monitor('questions')
+  private onQuestionsChanged(): void {
+    const pruned = pruneQuestionDraftState(
+      this.questions,
+      this.questionSelections,
+      this.questionCustomInputs,
+      this.skippedFieldKeys
+    );
+    if (pruned.changed) {
+      this.questionSelections = pruned.selections;
+      this.questionCustomInputs = pruned.customInputs;
+      this.skippedFieldKeys = pruned.skippedKeys;
+    }
   }
 
-  private isFieldSkipped(cardItemId: string, fieldId: string): boolean {
-    return this.skippedFieldKeys.includes(this.questionFieldKey(cardItemId, fieldId));
+  private questionFieldKey(card: QuestionCard, fieldId: string): string {
+    return questionFieldDraftKey(card.itemId, card.revision, fieldId);
   }
 
-  private setFieldSkipped(cardItemId: string, fieldId: string, skipped: boolean): void {
+  private isFieldSkipped(card: QuestionCard, fieldId: string): boolean {
+    return this.skippedFieldKeys.includes(this.questionFieldKey(card, fieldId));
+  }
+
+  private setFieldSkipped(card: QuestionCard, fieldId: string, skipped: boolean): void {
     systemKits.haptics.impact('selection');
-    const key = this.questionFieldKey(cardItemId, fieldId);
+    const key = this.questionFieldKey(card, fieldId);
     if (skipped) {
       if (!this.skippedFieldKeys.includes(key)) {
         this.skippedFieldKeys = this.skippedFieldKeys.concat(key);
@@ -374,15 +394,15 @@ export struct InlineQuestionCardsView {
     }
   }
 
-  private isQuestionOptionSelected(cardItemId: string, fieldId: string, optionId: string): boolean {
-    const key = this.questionFieldKey(cardItemId, fieldId);
+  private isQuestionOptionSelected(card: QuestionCard, fieldId: string, optionId: string): boolean {
+    const key = this.questionFieldKey(card, fieldId);
     const selected = this.questionSelections[key];
     return Array.isArray(selected) && selected.includes(optionId);
   }
 
   private toggleQuestionOption(card: QuestionCard, field: QuestionField, option: QuestionOption): void {
     systemKits.haptics.impact('selection');
-    const key = this.questionFieldKey(card.itemId, field.id);
+    const key = this.questionFieldKey(card, field.id);
     const current = this.questionSelections[key] ?? [];
     let nextList: string[];
     if (field.multiSelect) {
@@ -407,8 +427,8 @@ export struct InlineQuestionCardsView {
     }
   }
 
-  private updateQuestionCustomInput(cardItemId: string, fieldId: string, value: string): void {
-    const key = this.questionFieldKey(cardItemId, fieldId);
+  private updateQuestionCustomInput(card: QuestionCard, fieldId: string, value: string): void {
+    const key = this.questionFieldKey(card, fieldId);
     const nextMap: Record<string, string> = {};
     for (const k of Object.keys(this.questionCustomInputs)) {
       if (k !== key) {
@@ -423,12 +443,13 @@ export struct InlineQuestionCardsView {
   }
 
   private canSubmitQuestionCard(card: QuestionCard): boolean {
-    if (this.submittingQuestionId === card.itemId || this.sending || this.chatFence < 0) {
+    const cardKey = questionCardInstanceKey(card.itemId, card.revision);
+    if (this.submittingCardKey === cardKey || this.sending || this.chatFence < 0) {
       return false;
     }
     let answeredCount = 0;
     for (const field of card.questions) {
-      const key = this.questionFieldKey(card.itemId, field.id);
+      const key = this.questionFieldKey(card, field.id);
       const selected = this.questionSelections[key] ?? [];
       const custom = (this.questionCustomInputs[key] ?? '').trim();
       const skipped = this.skippedFieldKeys.includes(key) && field.skippable;
@@ -451,7 +472,7 @@ export struct InlineQuestionCardsView {
     }
     const answers: QuestionAnswer[] = [];
     for (const field of card.questions) {
-      const key = this.questionFieldKey(card.itemId, field.id);
+      const key = this.questionFieldKey(card, field.id);
       const selected = this.questionSelections[key] ?? [];
       const custom = (this.questionCustomInputs[key] ?? '').trim();
       if (selected.length === 0 && !custom && field.skippable) {
@@ -469,12 +490,15 @@ export struct InlineQuestionCardsView {
     if (answers.length === 0) {
       return;
     }
-    this.submittingQuestionId = card.itemId;
+    const cardKey = questionCardInstanceKey(card.itemId, card.revision);
+    this.submittingCardKey = cardKey;
     systemKits.haptics.impact('medium');
     try {
       await this.onSubmitAnswers(card, answers);
     } finally {
-      this.submittingQuestionId = '';
+      if (this.submittingCardKey === cardKey) {
+        this.submittingCardKey = '';
+      }
     }
   }
 
@@ -504,7 +528,7 @@ export struct InlineQuestionCardsView {
             .alignItems(VerticalAlign.Center)
 
             ForEach(card.questions, (field: QuestionField) => {
-              if (card.questions.length > 1 && field.skippable && this.isFieldSkipped(card.itemId, field.id)) {
+              if (card.questions.length > 1 && field.skippable && this.isFieldSkipped(card, field.id)) {
                 Row({ space: OrcaSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.minus'))
                     .fontSize(OrcaIconSize.SM)
@@ -521,7 +545,7 @@ export struct InlineQuestionCardsView {
                     .fontColor($r('app.color.orca_blue'))
                     .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
                     .responseRegion({ x: -8, y: -12, width: '130%', height: OrcaTouch.ICON_BUTTON })
-                    .onClick(() => this.setFieldSkipped(card.itemId, field.id, false))
+                    .onClick(() => this.setFieldSkipped(card, field.id, false))
                 }
                 .width('100%')
                 .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
@@ -547,7 +571,7 @@ export struct InlineQuestionCardsView {
                           .backgroundColor($r('app.color.orca_composer_control'))
                           .responseRegion({ x: -6, y: -12, width: '120%', height: OrcaTouch.ICON_BUTTON })
                           .accessibilityText(t('session.screen.skipQuestion'))
-                          .onClick(() => this.setFieldSkipped(card.itemId, field.id, true))
+                          .onClick(() => this.setFieldSkipped(card, field.id, true))
                       }
                     }
                     .width('100%')
@@ -559,7 +583,7 @@ export struct InlineQuestionCardsView {
                         Row({ space: OrcaSpacing.MD }) {
                           if (field.multiSelect) {
                             Stack({ alignContent: Alignment.Center }) {
-                              if (this.isQuestionOptionSelected(card.itemId, field.id, option.id)) {
+                              if (this.isQuestionOptionSelected(card, field.id, option.id)) {
                                 SymbolGlyph($r('sys.symbol.checkmark'))
                                   .fontSize(OrcaIconSize.XS)
                                   .fontColor([$r('app.color.orca_button_primary_fg')])
@@ -569,12 +593,12 @@ export struct InlineQuestionCardsView {
                             .height(20)
                             .borderRadius(OrcaRadius.TILE)
                             .backgroundColor(
-                              this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                              this.isQuestionOptionSelected(card, field.id, option.id)
                                 ? $r('app.color.orca_button_primary_bg')
                                 : $r('app.color.orca_card')
                             )
                             .border({
-                              width: this.isQuestionOptionSelected(card.itemId, field.id, option.id) ? 0 : 1,
+                              width: this.isQuestionOptionSelected(card, field.id, option.id) ? 0 : 1,
                               color: $r('app.color.orca_border')
                             })
                           }
@@ -585,7 +609,7 @@ export struct InlineQuestionCardsView {
                                 .fontSize($r('app.float.orca_buttoncompact_size'))
                                 .lineHeight($r('app.float.orca_buttoncompact_line'))
                                 .fontWeight(
-                                  this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                                  this.isQuestionOptionSelected(card, field.id, option.id)
                                     ? FontWeight.Bold
                                     : FontWeight.Medium
                                 )
@@ -605,7 +629,7 @@ export struct InlineQuestionCardsView {
                           .layoutWeight(1)
                           .alignItems(HorizontalAlign.Start)
 
-                          if (!field.multiSelect && this.isQuestionOptionSelected(card.itemId, field.id, option.id)) {
+                          if (!field.multiSelect && this.isQuestionOptionSelected(card, field.id, option.id)) {
                             SymbolGlyph($r('sys.symbol.checkmark'))
                               .fontSize(OrcaIconSize.SM)
                               .fontColor([$r('app.color.orca_blue')])
@@ -616,13 +640,13 @@ export struct InlineQuestionCardsView {
                         .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
                         .borderRadius(OrcaRadius.CONTROL)
                         .backgroundColor(
-                          this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                          this.isQuestionOptionSelected(card, field.id, option.id)
                             ? $r('app.color.orca_selected')
                             : $r('app.color.orca_composer_control')
                         )
                         .border({
-                          width: (option.recommended || this.isQuestionOptionSelected(card.itemId, field.id, option.id)) ? 1 : 0.5,
-                          color: (option.recommended || this.isQuestionOptionSelected(card.itemId, field.id, option.id))
+                          width: (option.recommended || this.isQuestionOptionSelected(card, field.id, option.id)) ? 1 : 0.5,
+                          color: (option.recommended || this.isQuestionOptionSelected(card, field.id, option.id))
                             ? $r('app.color.orca_blue')
                             : $r('app.color.orca_composer_border')
                         })
@@ -639,7 +663,7 @@ export struct InlineQuestionCardsView {
                       ForEach(field.options, (option: QuestionOption) => {
                         Button({ type: ButtonType.Capsule }) {
                           Row({ space: 5 }) {
-                            if (this.isQuestionOptionSelected(card.itemId, field.id, option.id)) {
+                            if (this.isQuestionOptionSelected(card, field.id, option.id)) {
                               SymbolGlyph($r('sys.symbol.checkmark'))
                                 .fontSize(OrcaIconSize.SM)
                                 .fontColor([$r('app.color.orca_button_primary_fg')])
@@ -647,12 +671,12 @@ export struct InlineQuestionCardsView {
                             Text(option.label + (option.recommended ? t('session.screen.recommendedSuffix') : ''))
                               .fontSize($r('app.float.orca_buttoncompact_size'))
                               .fontWeight(
-                                this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                                this.isQuestionOptionSelected(card, field.id, option.id)
                                   ? FontWeight.Bold
                                   : FontWeight.Medium
                               )
                               .fontColor(
-                                this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                                this.isQuestionOptionSelected(card, field.id, option.id)
                                   ? $r('app.color.orca_button_primary_fg')
                                   : $r('app.color.orca_foreground')
                               )
@@ -665,13 +689,13 @@ export struct InlineQuestionCardsView {
                         .padding({ left: 14, right: 14, top: 8, bottom: 8 })
                         .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
                         .backgroundColor(
-                          this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                          this.isQuestionOptionSelected(card, field.id, option.id)
                             ? $r('app.color.orca_button_primary_bg')
                             : $r('app.color.orca_composer_control')
                         )
                         .border({
-                          width: option.recommended && !this.isQuestionOptionSelected(card.itemId, field.id, option.id) ? 1 : 0.5,
-                          color: option.recommended || this.isQuestionOptionSelected(card.itemId, field.id, option.id)
+                          width: option.recommended && !this.isQuestionOptionSelected(card, field.id, option.id) ? 1 : 0.5,
+                          color: option.recommended || this.isQuestionOptionSelected(card, field.id, option.id)
                             ? $r('app.color.orca_blue')
                             : $r('app.color.orca_composer_border')
                         })
@@ -689,26 +713,26 @@ export struct InlineQuestionCardsView {
 
                   if (field.freeTextSupported || field.options.length === 0) {
                     OrcaTextField({
-                      value: this.questionCustomInputs[this.questionFieldKey(card.itemId, field.id)] ?? '',
+                      value: this.questionCustomInputs[this.questionFieldKey(card, field.id)] ?? '',
                       placeholder: field.placeholder || t('session.screen.customAnswerPlaceholder'),
                       fieldHeight: 44,
                       fieldRadius: OrcaRadius.SURFACE,
-                      onChange: (val: string) => this.updateQuestionCustomInput(card.itemId, field.id, val)
+                      onChange: (val: string) => this.updateQuestionCustomInput(card, field.id, val)
                     })
                   }
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
-            }, (field: QuestionField) => `${card.itemId}:${field.id}`)
+            }, (field: QuestionField) => this.questionFieldKey(card, field.id))
 
             OrcaPrimaryButton({
-              label: this.submittingQuestionId === card.itemId
+              label: this.submittingCardKey === questionCardInstanceKey(card.itemId, card.revision)
                 ? t('session.screen.submitting')
                 : t('session.screen.submitAnswer'),
               buttonHeight: 44,
               isEnabled: this.canSubmitQuestionCard(card),
-              loading: this.submittingQuestionId === card.itemId,
+              loading: this.submittingCardKey === questionCardInstanceKey(card.itemId, card.revision),
               onTap: () => {
                 void this.submitQuestionCard(card);
               }
@@ -722,7 +746,7 @@ export struct InlineQuestionCardsView {
           .shadow(OrcaShadow.FLOATING)
           .alignItems(HorizontalAlign.Start)
           .transition(CARD_APPEAR_TRANSITION)
-        }, (card: QuestionCard) => card.itemId)
+        }, (card: QuestionCard) => questionCardInstanceKey(card.itemId, card.revision))
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })

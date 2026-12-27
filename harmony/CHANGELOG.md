@@ -5,6 +5,38 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [0.1.46] - 2026-12-27
+
+### 中文更新说明
+
+#### 新增功能
+
+- 终端输入模式升级：新增可切换 Markdown 输入框与即时输入模式。
+
+#### 体验优化
+
+- 安全与网络加固：增强快捷回复、卡片令牌、网页渲染与推送配额安全保护，升级内嵌网络组件。
+
+#### 问题修复
+
+- 主机状态与清理：手动断开的电脑重启后保持关闭；移除电脑时同步清理本地缓存、草稿与启动恢复记录。
+- 提问与链接修复：重复提问不再残留旧选项或草稿；修复含版本号后缀的文件链接及正文标点旁网址边界识别。
+
+### English Release Notes
+
+#### New Features
+
+- Terminal input modes: added toggleable Markdown composer and live-input mode.
+
+#### Improvements
+
+- Security & networking: hardened quick replies, widget tokens, WebViews, push quotas, and bundled Tailscale.
+
+#### Bug Fixes
+
+- Host lifecycle: keep manually disconnected hosts closed on relaunch and clear cached data when removing a host.
+- Prompts & links: clear stale drafts on repeated questions and fix version-fragment file links and prose URL bounds.
+
 ## [0.1.45] - 2026-12-27
 
 ### 中文更新说明
