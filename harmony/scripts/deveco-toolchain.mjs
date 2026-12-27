@@ -125,12 +125,49 @@ export function readAppManifest() {
   }
 }
 
+const CALVER_RE = /^(20\d{2})\.([1-9]|1[0-2])\.([1-9]\d{0,2})$/
+const SHANGHAI_YM_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: 'numeric'
+})
+
+export function computeCalVerVersionCode(versionName) {
+  const match = CALVER_RE.exec(String(versionName ?? '').trim())
+  if (!match) {
+    return null
+  }
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const seq = Number(match[3])
+  return year * 100000 + month * 1000 + seq
+}
+
+export function computeNextCalVerVersion(currentVersionName, currentVersionCode, now = new Date()) {
+  const parts = Object.fromEntries(
+    SHANGHAI_YM_FORMATTER.formatToParts(now).map((part) => [part.type, part.value])
+  )
+  const year = Number(parts.year)
+  const month = Number(parts.month)
+  let seq = 1
+  const match = CALVER_RE.exec(String(currentVersionName ?? '').trim())
+  if (match && Number(match[1]) === year && Number(match[2]) === month) {
+    seq = Number(match[3]) + 1
+  }
+  const versionName = `${year}.${month}.${seq}`
+  const calverCode = year * 100000 + month * 1000 + Math.min(seq, 999)
+  const versionCode = Math.max(Number(currentVersionCode) + 1, calverCode)
+  return { versionName, versionCode }
+}
+
 export function bumpAppVersion(nextVersionName) {
   if (!/^\d+\.\d+\.\d+$/.test(nextVersionName)) {
-    throw new Error(`Expected semver x.y.z, got: ${nextVersionName}`)
+    throw new Error(`Expected x.y.z or YYYY.M.N, got: ${nextVersionName}`)
   }
   const current = readAppManifest()
-  const nextCode = current.versionCode + 1
+  const calverCode = computeCalVerVersionCode(nextVersionName)
+  const nextCode =
+    calverCode !== null ? Math.max(current.versionCode + 1, calverCode) : current.versionCode + 1
   const raw = readFileSync(APP_JSON5_PATH, 'utf8')
   const updated = raw
     .replace(/\bversionCode\s*:\s*\d+/, `versionCode: ${nextCode}`)
