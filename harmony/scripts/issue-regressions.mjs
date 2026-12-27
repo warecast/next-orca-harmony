@@ -518,5 +518,26 @@ await import('./feed-context-and-bot-chats-regressions.mjs')
 await import('./wsl-offline-cache-regressions.mjs')
 await import('./ui-polish-batch12-regressions.mjs')
 await import('./ui-ergonomics-105-110-regressions.mjs')
+
+{
+  const { computeCalVerVersionCode, computeNextCalVerVersion } =
+    await import('./deveco-toolchain.mjs')
+  assert.equal(computeCalVerVersionCode('0.1.46'), null)
+  assert.equal(computeCalVerVersionCode('2026.12.1'), 202612001)
+  assert.equal(computeCalVerVersionCode('2027.1.12'), 202701012)
+  assert.deepEqual(computeNextCalVerVersion('0.1.46', 1000046, new Date('2026-12-28T03:00:00Z')), {
+    versionName: '2026.12.1',
+    versionCode: 202612001
+  })
+  assert.deepEqual(
+    computeNextCalVerVersion('2026.12.1', 202612001, new Date('2026-12-28T06:00:00Z')),
+    { versionName: '2026.12.2', versionCode: 202612002 }
+  )
+  assert.deepEqual(
+    computeNextCalVerVersion('2026.12.15', 202612015, new Date('2027-01-01T03:00:00Z')),
+    { versionName: '2027.1.1', versionCode: 202701001 }
+  )
+}
+console.log('CalVer YYYY.M.N versionName and monotonic versionCode invariants passed')
 await import('./security-guard-regressions.mjs')
 await import('./terminal-markdown-composer-regressions.mjs')
