@@ -75,6 +75,7 @@
       "fileNotFound": "File not found: {{name}}",
       "directoryOpened": "Opened directory: {{name}}",
       "subSessionNotFound": "Sub-session not found on this host (ID copied: {{id}})",
+      "botItemNotFound": "Item #{{number}} was not found",
       "unsupportedLinkScheme": "This link cannot be opened in PodPilot"
     }
   },

@@ -30,6 +30,7 @@ import {
   needsDownloadConfirmation,
   normalizeWorktreeSelector,
   officeFormatLabel,
+  parseOrcaBotDeepLink,
   PREVIEW_CACHE_MAX_BYTES,
   PREVIEW_CACHE_MAX_FILES,
   PREVIEW_CHUNK_BYTES,
@@ -325,22 +326,76 @@ assert.equal(
   '/Users/demo/scratch/output.html'
 )
 
-// 14. Sub-session hyperlink resolution: protocol classification (conversation://, orca://, bot:, mailto:, #anchor)
+// 14. Sub-session hyperlink resolution: protocol classification (item:, bot-chat:, bot:, conversation://, dispatch:, orca://bot, strict external-scheme allowlist)
+const itemLink = classifyOpenLinkUrl('item:91')
+assert.equal(itemLink.kind, 'bot-item')
+assert.equal(itemLink.targetId, '91')
+assert.equal(classifyOpenLinkUrl('item://64').kind, 'bot-item')
+assert.equal(classifyOpenLinkUrl('item://64').targetId, '64')
+
+const botChatLink = classifyOpenLinkUrl('bot-chat:b1/c7f3c9a21')
+assert.equal(botChatLink.kind, 'bot-chat')
+assert.equal(botChatLink.targetId, 'b1')
+assert.equal(botChatLink.secondaryId, 'c7f3c9a21')
+
+const bareBotChat = classifyOpenLinkUrl('bot-chat:chat_only_123')
+assert.equal(bareBotChat.kind, 'bot-chat')
+assert.equal(bareBotChat.targetId, '')
+assert.equal(bareBotChat.secondaryId, 'chat_only_123')
+
 const convLink = classifyOpenLinkUrl('conversation://b22b3073-4d6a-4c6d-8584-f1a81ba13bda')
 assert.equal(convLink.kind, 'conversation')
 assert.equal(convLink.targetId, 'b22b3073-4d6a-4c6d-8584-f1a81ba13bda')
+assert.equal(convLink.secondaryId, 'conversation')
 assert.equal(isLikelyLocalFilePathOrLink('conversation://b22b3073.md'), false)
+
+assert.equal(classifyOpenLinkUrl('session://sess_1').kind, 'conversation')
+assert.equal(classifyOpenLinkUrl('chat:c_99').kind, 'conversation')
+assert.equal(classifyOpenLinkUrl('thread:th_7').kind, 'conversation')
+assert.equal(classifyOpenLinkUrl('dispatch:ctx_8ab6b261b459').kind, 'conversation')
+assert.equal(classifyOpenLinkUrl('dispatch:ctx_8ab6b261b459').targetId, 'ctx_8ab6b261b459')
+assert.equal(classifyOpenLinkUrl('worker:w_42').kind, 'conversation')
+assert.equal(classifyOpenLinkUrl('agent-session:as_99').kind, 'conversation')
+
+const wtLink = classifyOpenLinkUrl('worktree:repo-1::/Users/demo/wt')
+assert.equal(wtLink.kind, 'worktree')
+assert.equal(wtLink.targetId, 'id:repo-1::/Users/demo/wt')
+assert.equal(classifyOpenLinkUrl('folder:bot-home-1').kind, 'worktree')
+assert.equal(classifyOpenLinkUrl('folder:bot-home-1').targetId, 'folder:bot-home-1')
 
 const orcaLink = classifyOpenLinkUrl('orca://session?hostId=h1&worktreeId=wt1&paneKey=chat:s1')
 assert.equal(orcaLink.kind, 'orca')
 
+const parsedOrcaBot = parseOrcaBotDeepLink('orca://bot/pilot?conversation=slack%3AT1%3AC1%3A1.0&botItem=737')
+assert.deepEqual(parsedOrcaBot, {
+  botIdOrHandle: 'pilot',
+  conversation: 'slack:T1:C1:1.0',
+  botItemNumber: 737
+})
+assert.equal(parseOrcaBotDeepLink('orca://session?hostId=h1'), null)
+
 const botLink = classifyOpenLinkUrl('bot:bot-42')
 assert.equal(botLink.kind, 'bot')
 assert.equal(botLink.targetId, 'bot-42')
+const remoteBotLink = classifyOpenLinkUrl('bot:bot-42@client:inst-99')
+assert.equal(remoteBotLink.kind, 'bot')
+assert.equal(remoteBotLink.targetId, 'bot-42')
+assert.equal(remoteBotLink.secondaryId, 'client:inst-99')
 
 assert.equal(classifyOpenLinkUrl('#section-2').kind, 'anchor')
 assert.equal(classifyOpenLinkUrl('mailto:team@example.com').kind, 'external-scheme')
-assert.equal(classifyOpenLinkUrl('javascript:alert(1)').kind, 'unknown')
+assert.equal(classifyOpenLinkUrl('tel:+1234567890').kind, 'external-scheme')
+assert.equal(classifyOpenLinkUrl('sms:+1234567890').kind, 'external-scheme')
+
+// Strict guard: unknown/internal custom schemes MUST NEVER classify as external-scheme (prevents OS "No options to open with")
+for (const blockedScheme of ['javascript:alert(1)', 'task:123', 'custom-scheme://foo', 'vscode://file/a', 'obsidian://open']) {
+  assert.notEqual(
+    classifyOpenLinkUrl(blockedScheme).kind,
+    'external-scheme',
+    `must not dispatch ${blockedScheme} to OS openLink`
+  )
+}
+assert.equal(classifyOpenLinkUrl('README.md:42').kind, 'local-file')
 assert.equal(classifyOpenLinkUrl('<file:///Users/demo/AI Wiki/doc.md#L1-L5>').kind, 'local-file')
 assert.equal(classifyOpenLinkUrl('sandbox:///tmp/artifact.pdf').kind, 'local-file')
 assert.equal(classifyOpenLinkUrl('https://docs.example.com/guide').kind, 'http')
@@ -349,13 +404,22 @@ assert.equal(formatLinkResolutionErrorMessage('Permission denied'), 'Permission 
 assert.equal(formatLinkResolutionErrorMessage('workspace_selector_not_found'), '')
 assert.equal(formatLinkResolutionErrorMessage('Error\n  at foo (node:internal:1:2)'), '')
 
-// 15. Structural wiring guards for sub-session hyperlinks
+// 15. Structural wiring guards for sub-session hyperlinks & in-app Bot item/chat navigation
 assert.equal(sessionScreenSrc.includes('filePreviewWorktreeSelector'), true)
 assert.equal(sessionScreenSrc.includes('resolveWorktreeAnchorForHostAsync'), true)
 assert.equal(sessionScreenSrc.includes('resolveTerminalLinkDetailed'), true)
 assert.equal(sessionScreenSrc.includes('nativeChatContext'), true)
-assert.equal(sessionScreenSrc.includes('tryOpenConversationLink'), true)
+assert.equal(sessionScreenSrc.includes('openBotItemLinkAsync'), true)
+assert.equal(sessionScreenSrc.includes('openBotChatLinkAsync'), true)
+assert.equal(sessionScreenSrc.includes('openConversationLinkAsync'), true)
+assert.equal(sessionScreenSrc.includes('openOrcaDeepLinkAsync'), true)
 assert.equal(sessionScreenSrc.includes('onNavigateTarget'), true)
+
+const botItemsSheetSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/bots/BotItemsSheet.ets'),
+  'utf8'
+)
+assert.equal(botItemsSheetSrc.includes('consumePendingOpenItemUid'), true)
 
 const universalPreviewSrc = readFileSync(
   resolve(root, 'entry/src/main/ets/features/preview/UniversalFilePreviewSheet.ets'),
@@ -363,10 +427,14 @@ const universalPreviewSrc = readFileSync(
 )
 assert.equal(universalPreviewSrc.includes("@Monitor('worktreeSelector'"), true)
 assert.equal(universalPreviewSrc.includes('resolveTerminalLinkDetailed'), true)
+assert.equal(universalPreviewSrc.includes('openBotItemLinkAsync'), true)
+assert.equal(universalPreviewSrc.includes('openBotChatLinkAsync'), true)
 assert.equal(universalPreviewSrc.includes('onNavigateTarget'), true)
 
 assert.equal(botGroupSrc.includes('normalizeWorktreeSelector'), true)
 assert.equal(botGroupSrc.includes('resolveTerminalLinkDetailed'), true)
+assert.equal(botGroupSrc.includes('openBotItemLinkAsync'), true)
+assert.equal(botGroupSrc.includes('openBotChatLinkAsync'), true)
 assert.equal(botGroupSrc.includes('onNavigateTarget'), true)
 
 const markdownHtmlSrc = readFileSync(

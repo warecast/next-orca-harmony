@@ -673,6 +673,7 @@ export type HarmonyI18nKey =
   | "connection.connectionPathLabel.directViaLan"
   | "connection.connectionPathLabel.directViaTailscale"
   | "files.harmony.audioBadge"
+  | "files.harmony.botItemNotFound"
   | "files.harmony.copiedContent"
   | "files.harmony.directoryOpened"
   | "files.harmony.downloadAndPreview"
@@ -3276,6 +3277,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "connection.connectionPathLabel.directViaLan": "Direct via LAN",
   "connection.connectionPathLabel.directViaTailscale": "Direct via Tailscale",
   "files.harmony.audioBadge": "Audio",
+  "files.harmony.botItemNotFound": "Item #{{number}} was not found",
   "files.harmony.copiedContent": "Copied file content",
   "files.harmony.directoryOpened": "Opened directory: {{name}}",
   "files.harmony.downloadAndPreview": "Download & Preview",

@@ -107,13 +107,18 @@ import {
   TerminalLinkResolveOptions
 } from '../preview/preview-cache-service';
 import {
+  InAppLinkNavigationOptions,
   linkFileNameFromPath,
+  NonFileLinkResult,
+  openBotChatLinkAsync,
+  openBotItemLinkAsync,
+  openConversationLinkAsync,
+  openOrcaDeepLinkAsync,
   openResolvedDirectoryRoute,
   resolveWorktreeAnchorForHost,
   resolveWorktreeAnchorForHostAsync,
   tryOpenBotProtocolLink,
-  tryOpenConversationLink,
-  tryOpenOrcaDeepLink
+  tryOpenWorktreeLink
 } from '../preview/preview-link-router';
 import {
   classifyOpenLinkUrl,
@@ -3301,6 +3306,22 @@ export struct SessionScreen {
     this.store.setBanner(outcome.errorMessage || t('files.harmony.unableToOpenFile'), true);
   }
 
+  private sessionLinkNavOptions(): InAppLinkNavigationOptions {
+    const bot = this.resolvedActiveBot();
+    return {
+      activeBotId: bot?.botId || this.store.activeBotId,
+      openSessionRouteOnSwitch: false,
+      onOpenBotLinkedChat: (chatId: string) => this.openBotLinkedChat(chatId),
+      onOpenBotItemsPanel: bot ? () => this.openPanelSheet(0) : undefined
+    };
+  }
+
+  private applyNonFileLinkResult(res: NonFileLinkResult): void {
+    if (res.bannerMessage) {
+      this.store.setBanner(res.bannerMessage, res.isError);
+    }
+  }
+
   private handleSpecialProtocolLink(rawUrl: string): boolean {
     const classified = classifyOpenLinkUrl(rawUrl);
     if (classified.kind === 'anchor') {
@@ -3310,32 +3331,43 @@ export struct SessionScreen {
       this.onOpenBrowser(classified.normalizedUrl);
       return true;
     }
+    const hostId = this.store.currentHost?.id ?? '';
     if (classified.kind === 'orca') {
-      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+      void openOrcaDeepLinkAsync(this.store, hostId, classified.normalizedUrl, this.sessionLinkNavOptions())
+        .then((res: NonFileLinkResult) => this.applyNonFileLinkResult(res));
       return true;
     }
-    if (classified.kind === 'conversation') {
-      const hostId = this.store.currentHost?.id ?? '';
-      const res = tryOpenConversationLink(
+    if (classified.kind === 'bot-item') {
+      void openBotItemLinkAsync(this.store, hostId, classified.targetId, this.sessionLinkNavOptions())
+        .then((res: NonFileLinkResult) => this.applyNonFileLinkResult(res));
+      return true;
+    }
+    if (classified.kind === 'bot-chat') {
+      void openBotChatLinkAsync(
         this.store,
         hostId,
         classified.targetId,
-        (chatId: string) => this.openBotLinkedChat(chatId)
-      );
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+        classified.secondaryId,
+        this.sessionLinkNavOptions()
+      ).then((res: NonFileLinkResult) => this.applyNonFileLinkResult(res));
+      return true;
+    }
+    if (classified.kind === 'conversation') {
+      void openConversationLinkAsync(
+        this.store,
+        hostId,
+        classified.targetId,
+        classified.secondaryId,
+        this.sessionLinkNavOptions()
+      ).then((res: NonFileLinkResult) => this.applyNonFileLinkResult(res));
       return true;
     }
     if (classified.kind === 'bot') {
-      const hostId = this.store.currentHost?.id ?? '';
-      const res = tryOpenBotProtocolLink(this.store, hostId, classified.targetId);
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+      this.applyNonFileLinkResult(tryOpenBotProtocolLink(this.store, hostId, classified.targetId));
+      return true;
+    }
+    if (classified.kind === 'worktree') {
+      this.applyNonFileLinkResult(tryOpenWorktreeLink(this.store, hostId, classified.targetId));
       return true;
     }
     if (classified.kind === 'external-scheme') {
@@ -3360,7 +3392,7 @@ export struct SessionScreen {
       void this.openResolvedTerminalLink(url, true);
       return;
     }
-    this.onOpenBrowser(url);
+    this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), false);
   }
 
   private handleChatOpenLink(url: string, fromPreviewSheet: boolean = false): void {

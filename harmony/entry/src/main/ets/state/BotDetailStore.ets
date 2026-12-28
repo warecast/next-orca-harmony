@@ -64,6 +64,25 @@ export class BotDetailStore {
   @Trace botActionBusy: boolean = false;
   @Trace itemsRefreshSeq: number = 0;
   @Trace botChatsCacheRev: number = 0;
+  @Trace pendingOpenItemUid: string = '';
+  @Trace pendingOpenItemSeq: number = 0;
+
+  requestOpenItem(uid: string): void {
+    const clean = (uid || '').trim();
+    if (!clean) {
+      return;
+    }
+    this.pendingOpenItemUid = clean;
+    this.pendingOpenItemSeq++;
+  }
+
+  consumePendingOpenItemUid(): string {
+    const uid = this.pendingOpenItemUid;
+    if (uid) {
+      this.pendingOpenItemUid = '';
+    }
+    return uid;
+  }
 
   onChatsLoaded: (hostId: string) => void = () => {};
 

@@ -854,6 +854,7 @@
   "files": {
     "harmony": {
       "audioBadge": "音频",
+      "botItemNotFound": "未找到事项 #{{number}}",
       "copiedContent": "已复制文件内容",
       "directoryOpened": "已打开目录：{{name}}",
       "downloadAndPreview": "下载并预览",

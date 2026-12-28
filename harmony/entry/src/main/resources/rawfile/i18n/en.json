@@ -854,6 +854,7 @@
   "files": {
     "harmony": {
       "audioBadge": "Audio",
+      "botItemNotFound": "Item #{{number}} was not found",
       "copiedContent": "Copied file content",
       "directoryOpened": "Opened directory: {{name}}",
       "downloadAndPreview": "Download & Preview",

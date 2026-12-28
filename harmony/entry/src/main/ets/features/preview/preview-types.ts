@@ -507,8 +507,11 @@ export function extractHtmlRelativeAssetHrefs(
 export type OpenLinkKind =
   | 'http'
   | 'orca'
-  | 'conversation'
+  | 'bot-item'
+  | 'bot-chat'
   | 'bot'
+  | 'conversation'
+  | 'worktree'
   | 'anchor'
   | 'external-scheme'
   | 'local-file'
@@ -518,6 +521,60 @@ export interface OpenLinkClassification {
   kind: OpenLinkKind;
   normalizedUrl: string;
   targetId: string;
+  secondaryId: string;
+}
+
+export interface ParsedOrcaBotDeepLink {
+  botIdOrHandle: string;
+  conversation: string;
+  botItemNumber: number;
+}
+
+export function parseOrcaBotDeepLink(rawUrl: string): ParsedOrcaBotDeepLink | null {
+  const unwrapped = unwrapAngleBrackets(rawUrl);
+  if (!unwrapped || !unwrapped.toLowerCase().startsWith('orca://')) {
+    return null;
+  }
+  const rest = unwrapped.slice('orca://'.length);
+  const hashIdx = rest.indexOf('#');
+  const withoutHash = hashIdx >= 0 ? rest.slice(0, hashIdx) : rest;
+  const queryIdx = withoutHash.indexOf('?');
+  const pathPart = queryIdx >= 0 ? withoutHash.slice(0, queryIdx) : withoutHash;
+  const queryPart = queryIdx >= 0 ? withoutHash.slice(queryIdx + 1) : '';
+  const segments = pathPart.split('/').filter((s: string) => s.length > 0);
+  if (segments.length < 2 || segments[0].toLowerCase() !== 'bot') {
+    return null;
+  }
+  const botIdOrHandle = safeDecodeUriSegment(segments[1]).trim();
+  if (!botIdOrHandle) {
+    return null;
+  }
+  let conversation = '';
+  let botItemNumber = 0;
+  if (queryPart) {
+    const pairs = queryPart.split('&');
+    for (let i = 0; i < pairs.length; i++) {
+      const eq = pairs[i].indexOf('=');
+      if (eq <= 0) {
+        continue;
+      }
+      const key = safeDecodeUriSegment(pairs[i].slice(0, eq)).trim().toLowerCase();
+      const val = safeDecodeUriSegment(pairs[i].slice(eq + 1)).trim();
+      if (key === 'conversation' || key === 'chat' || key === 'chatid' || key === 'session') {
+        conversation = val;
+      } else if (key === 'botitem' || key === 'item') {
+        const parsed = Number(val);
+        if (Number.isInteger(parsed) && parsed > 0) {
+          botItemNumber = parsed;
+        }
+      }
+    }
+  }
+  return {
+    botIdOrHandle,
+    conversation,
+    botItemNumber
+  };
 }
 
 export function normalizeWorktreeSelector(raw: string): string {
@@ -569,6 +626,18 @@ function safeDecodeUriSegment(raw: string): string {
   }
 }
 
+function stripSchemePayload(unwrapped: string, prefixLen: number): string {
+  let payload = unwrapped.slice(prefixLen);
+  if (payload.startsWith('//')) {
+    payload = payload.slice(2);
+  }
+  const cutIdx = payload.search(/[?#]/);
+  if (cutIdx >= 0) {
+    payload = payload.slice(0, cutIdx);
+  }
+  return safeDecodeUriSegment(payload.replace(/^\/+|\/+$/g, '').trim());
+}
+
 export function stripFileSchemeAndLocation(raw: string): string {
   let value = unwrapAngleBrackets(raw);
   if (!value) {
@@ -607,50 +676,79 @@ export function stripFileSchemeAndLocation(raw: string): string {
 export function classifyOpenLinkUrl(raw: string): OpenLinkClassification {
   const unwrapped = unwrapAngleBrackets(raw);
   if (!unwrapped) {
-    return { kind: 'unknown', normalizedUrl: '', targetId: '' };
+    return { kind: 'unknown', normalizedUrl: '', targetId: '', secondaryId: '' };
   }
   if (unwrapped.startsWith('#')) {
-    return { kind: 'anchor', normalizedUrl: unwrapped, targetId: unwrapped.slice(1) };
+    return { kind: 'anchor', normalizedUrl: unwrapped, targetId: unwrapped.slice(1), secondaryId: '' };
   }
   const lower = unwrapped.toLowerCase();
   if (lower.startsWith('http://') || lower.startsWith('https://')) {
-    return { kind: 'http', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'http', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
   if (lower.startsWith('orca://')) {
-    return { kind: 'orca', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'orca', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
-  if (lower.startsWith('conversation://')) {
-    let id = unwrapped.slice('conversation://'.length);
-    const cutIdx = id.search(/[?#]/);
-    if (cutIdx >= 0) {
-      id = id.slice(0, cutIdx);
+  // Bot item reference: `[title](item:91)` or `item://91`
+  const itemMatch = /^item:(?:\/\/)?([1-9]\d{0,9})(?:[/?#].*)?$/i.exec(unwrapped);
+  if (itemMatch) {
+    return { kind: 'bot-item', normalizedUrl: unwrapped, targetId: itemMatch[1], secondaryId: '' };
+  }
+  // Bot chat mention/link: `bot-chat:<botId>/<chatId>` or `bot-chat:<chatId>`
+  if (lower.startsWith('bot-chat:')) {
+    const payload = stripSchemePayload(unwrapped, 'bot-chat:'.length);
+    const slashIdx = payload.indexOf('/');
+    if (slashIdx > 0) {
+      return {
+        kind: 'bot-chat',
+        normalizedUrl: unwrapped,
+        targetId: payload.slice(0, slashIdx).trim(),
+        secondaryId: payload.slice(slashIdx + 1).trim()
+      };
     }
-    id = safeDecodeUriSegment(id.replace(/^\/+|\/+$/g, '').trim());
-    return { kind: 'conversation', normalizedUrl: unwrapped, targetId: id };
+    return { kind: 'bot-chat', normalizedUrl: unwrapped, targetId: '', secondaryId: payload };
   }
+  // Bot mention/link: `bot:<botId>`, `bot:<botId>@<server>`, `bot://<botId>`
   if (lower.startsWith('bot:')) {
-    let id = unwrapped.slice('bot:'.length);
-    const cutIdx = id.search(/[?#]/);
-    if (cutIdx >= 0) {
-      id = id.slice(0, cutIdx);
-    }
-    id = safeDecodeUriSegment(id.replace(/^\/+|\/+$/g, '').trim());
-    return { kind: 'bot', normalizedUrl: unwrapped, targetId: id };
+    const payload = stripSchemePayload(unwrapped, 'bot:'.length);
+    const atIdx = payload.indexOf('@');
+    const botId = atIdx > 0 ? payload.slice(0, atIdx).trim() : payload;
+    const serverRef = atIdx > 0 ? payload.slice(atIdx + 1).trim() : '';
+    return { kind: 'bot', normalizedUrl: unwrapped, targetId: botId, secondaryId: serverRef };
+  }
+  // Sub-session / conversation / dispatch / worker / chat / thread links (always handled in-app)
+  const sessionSchemeMatch = /^(conversation|session|chat|thread|dispatch|worker|agent-session):/i.exec(unwrapped);
+  if (sessionSchemeMatch) {
+    const scheme = sessionSchemeMatch[1].toLowerCase();
+    const id = stripSchemePayload(unwrapped, sessionSchemeMatch[0].length);
+    return { kind: 'conversation', normalizedUrl: unwrapped, targetId: id, secondaryId: scheme };
+  }
+  // Worktree / folder workspace links
+  if (lower.startsWith('worktree:') || lower.startsWith('folder:')) {
+    const isFolder = lower.startsWith('folder:');
+    const payload = stripSchemePayload(unwrapped, isFolder ? 'folder:'.length : 'worktree:'.length);
+    const selector = isFolder ? `folder:${payload}` : normalizeWorktreeSelector(payload);
+    return { kind: 'worktree', normalizedUrl: unwrapped, targetId: selector, secondaryId: payload };
   }
   if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:')) {
-    return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
   if (lower.startsWith('file://') || /^sandbox:(?:\/\/)?(?=\/(?!\/))/i.test(unwrapped)) {
-    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
   if (/^[a-zA-Z]:[\\/]/.test(unwrapped)) {
-    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
+  // Only true OS-handled communication schemes may invoke system openLink (never arbitrary custom schemes)
   if (lower.startsWith('mailto:') || lower.startsWith('tel:') || lower.startsWith('sms:')) {
-    return { kind: 'external-scheme', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'external-scheme', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
+  // Any other custom scheme MUST NOT fall through to system openLink (prevents HarmonyOS "No options to open with")
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(unwrapped)) {
-    return { kind: 'external-scheme', normalizedUrl: unwrapped, targetId: '' };
+    // Allow bare `README.md:12` / `file.ts:10:2` file-location syntax before rejecting unknown schemes
+    if (/^[^\s:/\\?#]+\.[a-zA-Z0-9_+-]+:\d+(?::\d+)?$/.test(unwrapped)) {
+      return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
+    }
+    return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
   if (
     unwrapped.startsWith('/') ||
@@ -658,13 +756,13 @@ export function classifyOpenLinkUrl(raw: string): OpenLinkClassification {
     unwrapped.startsWith('../') ||
     unwrapped.startsWith('~/')
   ) {
-    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
   const cleaned = stripFileSchemeAndLocation(unwrapped);
   if (extractPreviewExtension(cleaned).length > 0 && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(cleaned)) {
-    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
   }
-  return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '' };
+  return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '', secondaryId: '' };
 }
 
 export function isLikelyLocalFilePathOrLink(raw: string): boolean {

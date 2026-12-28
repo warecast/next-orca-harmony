@@ -250,9 +250,42 @@ export struct BotItemsSheet {
     return this.store.botDetailStore.itemsRefreshSeq;
   }
 
+  @Computed
+  private get trackedPendingOpenItemSeq(): number {
+    return this.store.botDetailStore.pendingOpenItemSeq;
+  }
+
   aboutToAppear(): void {
     this.lastItemsRefreshSeq = this.trackedItemsRefreshSeq;
     this.hydrateOpenNeedsYouAsks();
+    this.consumePendingItemRequest();
+  }
+
+  @Monitor('trackedPendingOpenItemSeq')
+  private onPendingOpenItemChanged(): void {
+    this.consumePendingItemRequest(true);
+  }
+
+  private consumePendingItemRequest(animated: boolean = false): void {
+    const uid = this.store.botDetailStore.consumePendingOpenItemUid();
+    if (!uid) {
+      return;
+    }
+    const existing = this.allOrderedItems.find((it: BotItemEntry) => it.uid === uid)
+      ?? this.store.botDetailItems.find((it: BotItemEntry) => it.uid === uid)
+      ?? null;
+    if (existing) {
+      this.openItemDetail(existing, animated);
+      return;
+    }
+    if (this.store.service && this.hostId) {
+      const client = this.store.service.client(this.hostId);
+      void readBotItemDetail(client, uid).then((detail: BotItemDetailResult | null) => {
+        if (detail && detail.item) {
+          this.openItemDetail(detail.item, animated);
+        }
+      });
+    }
   }
 
   private setHydratedAsk(uid: string, ask: BotItemOpenAsk | null): void {
@@ -321,13 +354,8 @@ export struct BotItemsSheet {
     this.lastItemsRefreshSeq = this.trackedItemsRefreshSeq;
     if (this.selectedItemUid) {
       const refreshed = this.allOrderedItems.find((it: BotItemEntry) => it.uid === this.selectedItemUid) ?? null;
-      this.selectedItemDetail = refreshed;
-      if (!refreshed) {
-        this.selectedItemUid = '';
-        this.lastSelectedUpdatedAt = 0;
-        this.lastSelectedStatus = '';
-        this.lastSelectedEventId = '';
-      } else {
+      if (refreshed) {
+        this.selectedItemDetail = refreshed;
         const itemChanged = refreshed.updatedAt !== this.lastSelectedUpdatedAt ||
           refreshed.status !== this.lastSelectedStatus ||
           refreshed.othersLastEventId !== this.lastSelectedEventId;
@@ -337,6 +365,11 @@ export struct BotItemsSheet {
           this.lastSelectedEventId = refreshed.othersLastEventId;
           void this.loadSelectedItemDetail(this.selectedItemUid);
         }
+      } else if (this.selectedItemDetail === null) {
+        this.selectedItemUid = '';
+        this.lastSelectedUpdatedAt = 0;
+        this.lastSelectedStatus = '';
+        this.lastSelectedEventId = '';
       }
     }
     this.hydrateOpenNeedsYouAsks();
@@ -437,9 +470,8 @@ export struct BotItemsSheet {
     }
   }
 
-  private openItemDetail(item: BotItemEntry): void {
-    systemKits.haptics.impact('selection');
-    this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+  private openItemDetail(item: BotItemEntry, animated: boolean = true): void {
+    const applySelection = (): void => {
       this.selectedItemUid = item.uid;
       this.selectedItemDetail = item;
       this.lastSelectedUpdatedAt = item.updatedAt;
@@ -448,7 +480,17 @@ export struct BotItemsSheet {
       this.detailEvents = [];
       this.replyDraft = '';
       this.clearPendingRequestId();
-    });
+    };
+    if (animated) {
+      systemKits.haptics.impact('selection');
+      try {
+        this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, applySelection);
+      } catch {
+        applySelection();
+      }
+    } else {
+      applySelection();
+    }
     void this.loadSelectedItemDetail(item.uid);
     if (item.needsYou || item.status === 'needs_you') {
       this.hydrateOpenNeedsYouAsks();

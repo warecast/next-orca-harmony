@@ -75,6 +75,7 @@
       "fileNotFound": "未找到文件：{{name}}",
       "directoryOpened": "已打开目录：{{name}}",
       "subSessionNotFound": "当前主机未找到该子会话（已复制会话 ID：{{id}}）",
+      "botItemNotFound": "未找到事项 #{{number}}",
       "unsupportedLinkScheme": "暂不支持在 PodPilot 中打开此类链接"
     }
   },

@@ -50,11 +50,16 @@ import {
   writeTextPreviewToCache
 } from './preview-cache-service';
 import {
+  InAppLinkNavigationOptions,
   linkFileNameFromPath,
+  NonFileLinkResult,
+  openBotChatLinkAsync,
+  openBotItemLinkAsync,
+  openConversationLinkAsync,
+  openOrcaDeepLinkAsync,
   openResolvedDirectoryRoute,
   tryOpenBotProtocolLink,
-  tryOpenConversationLink,
-  tryOpenOrcaDeepLink
+  tryOpenWorktreeLink
 } from './preview-link-router';
 import {
   classifyFilePreviewKind,
@@ -808,36 +813,62 @@ export struct UniversalFilePreviewSheet {
     }
   }
 
+  private previewLinkNavOptions(): InAppLinkNavigationOptions {
+    return {
+      activeBotId: this.store.activeBotId,
+      openSessionRouteOnSwitch: true
+    };
+  }
+
+  private applyPreviewNonFileLinkResult(res: NonFileLinkResult): void {
+    if (res.shouldClosePreview) {
+      this.onClose();
+    } else if (res.bannerMessage) {
+      showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
+    }
+  }
+
   private handleMarkdownLink(url: string): void {
     const classified = classifyOpenLinkUrl(url);
     if (classified.kind === 'anchor') {
       return;
     }
     if (classified.kind === 'orca') {
-      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
-      if (res.shouldClosePreview) {
-        this.onClose();
-      } else if (res.bannerMessage) {
-        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
-      }
+      void openOrcaDeepLinkAsync(this.store, this.hostId, classified.normalizedUrl, this.previewLinkNavOptions())
+        .then((res: NonFileLinkResult) => this.applyPreviewNonFileLinkResult(res));
+      return;
+    }
+    if (classified.kind === 'bot-item') {
+      void openBotItemLinkAsync(this.store, this.hostId, classified.targetId, this.previewLinkNavOptions())
+        .then((res: NonFileLinkResult) => this.applyPreviewNonFileLinkResult(res));
+      return;
+    }
+    if (classified.kind === 'bot-chat') {
+      void openBotChatLinkAsync(
+        this.store,
+        this.hostId,
+        classified.targetId,
+        classified.secondaryId,
+        this.previewLinkNavOptions()
+      ).then((res: NonFileLinkResult) => this.applyPreviewNonFileLinkResult(res));
       return;
     }
     if (classified.kind === 'conversation') {
-      const res = tryOpenConversationLink(this.store, this.hostId, classified.targetId);
-      if (res.shouldClosePreview) {
-        this.onClose();
-      } else if (res.bannerMessage) {
-        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
-      }
+      void openConversationLinkAsync(
+        this.store,
+        this.hostId,
+        classified.targetId,
+        classified.secondaryId,
+        this.previewLinkNavOptions()
+      ).then((res: NonFileLinkResult) => this.applyPreviewNonFileLinkResult(res));
       return;
     }
     if (classified.kind === 'bot') {
-      const res = tryOpenBotProtocolLink(this.store, this.hostId, classified.targetId);
-      if (res.shouldClosePreview) {
-        this.onClose();
-      } else if (res.bannerMessage) {
-        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
-      }
+      this.applyPreviewNonFileLinkResult(tryOpenBotProtocolLink(this.store, this.hostId, classified.targetId));
+      return;
+    }
+    if (classified.kind === 'worktree') {
+      this.applyPreviewNonFileLinkResult(tryOpenWorktreeLink(this.store, this.hostId, classified.targetId));
       return;
     }
     if (classified.kind === 'http' || classified.kind === 'external-scheme') {

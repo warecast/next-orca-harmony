@@ -49,13 +49,18 @@ import {
   resolveTerminalLinkDetailed
 } from '../preview/preview-cache-service';
 import {
+  InAppLinkNavigationOptions,
   linkFileNameFromPath,
+  NonFileLinkResult,
+  openBotChatLinkAsync,
+  openBotItemLinkAsync,
+  openConversationLinkAsync,
+  openOrcaDeepLinkAsync,
   openResolvedDirectoryRoute,
   resolveWorktreeAnchorForHost,
   resolveWorktreeAnchorForHostAsync,
   tryOpenBotProtocolLink,
-  tryOpenConversationLink,
-  tryOpenOrcaDeepLink
+  tryOpenWorktreeLink
 } from '../preview/preview-link-router';
 import {
   classifyFilePreviewKind,
@@ -922,6 +927,19 @@ export struct BotGroupRoomScreen {
     this.store.setBanner(outcome.errorMessage || t('files.harmony.unableToOpenFile'), true);
   }
 
+  private groupLinkNavOptions(botId: string): InAppLinkNavigationOptions {
+    return {
+      activeBotId: botId || this.store.activeBotId,
+      openSessionRouteOnSwitch: true
+    };
+  }
+
+  private applyGroupNonFileLinkResult(res: NonFileLinkResult): void {
+    if (res.bannerMessage) {
+      this.store.setBanner(res.bannerMessage, res.isError);
+    }
+  }
+
   private handleGroupOpenLink(url: string, botId: string): void {
     const hId = this.resolvedHostId();
     const classified = classifyOpenLinkUrl(url);
@@ -933,24 +951,41 @@ export struct BotGroupRoomScreen {
       return;
     }
     if (classified.kind === 'orca') {
-      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+      void openOrcaDeepLinkAsync(this.store, hId, classified.normalizedUrl, this.groupLinkNavOptions(botId))
+        .then((res: NonFileLinkResult) => this.applyGroupNonFileLinkResult(res));
+      return;
+    }
+    if (classified.kind === 'bot-item') {
+      void openBotItemLinkAsync(this.store, hId, classified.targetId, this.groupLinkNavOptions(botId))
+        .then((res: NonFileLinkResult) => this.applyGroupNonFileLinkResult(res));
+      return;
+    }
+    if (classified.kind === 'bot-chat') {
+      void openBotChatLinkAsync(
+        this.store,
+        hId,
+        classified.targetId || botId,
+        classified.secondaryId,
+        this.groupLinkNavOptions(botId)
+      ).then((res: NonFileLinkResult) => this.applyGroupNonFileLinkResult(res));
       return;
     }
     if (classified.kind === 'conversation') {
-      const res = tryOpenConversationLink(this.store, hId, classified.targetId);
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+      void openConversationLinkAsync(
+        this.store,
+        hId,
+        classified.targetId,
+        classified.secondaryId,
+        this.groupLinkNavOptions(botId)
+      ).then((res: NonFileLinkResult) => this.applyGroupNonFileLinkResult(res));
       return;
     }
     if (classified.kind === 'bot') {
-      const res = tryOpenBotProtocolLink(this.store, hId, classified.targetId);
-      if (res.bannerMessage) {
-        this.store.setBanner(res.bannerMessage, res.isError);
-      }
+      this.applyGroupNonFileLinkResult(tryOpenBotProtocolLink(this.store, hId, classified.targetId));
+      return;
+    }
+    if (classified.kind === 'worktree') {
+      this.applyGroupNonFileLinkResult(tryOpenWorktreeLink(this.store, hId, classified.targetId));
       return;
     }
     if (classified.kind === 'external-scheme') {
