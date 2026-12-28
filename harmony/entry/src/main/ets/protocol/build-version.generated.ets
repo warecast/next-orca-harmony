@@ -1,3 +1,3 @@
 // Auto-generated from harmony/AppScope/app.json5 by harmony/mobile-adapter/generate.mjs
-export const BUILD_VERSION_NAME = '0.1.46';
-export const BUILD_VERSION_CODE = 1000046;
+export const BUILD_VERSION_NAME = '2026.12.1';
+export const BUILD_VERSION_CODE = 202612001;

@@ -5,6 +5,40 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.1] - 2026-12-28
+
+### 中文更新说明
+
+#### 新增功能
+
+- 新增：support CalVer YYYY.M.N version bumping with monotonic versionCode
+
+#### 体验优化
+
+- 依赖与安全组件升级，提升安全性与稳定性。
+- 优化：isolate cancellation fingerprints from clock ticks
+
+#### 问题修复
+
+- 修复：isolate handoff and cancellation by host and turn
+
+### English Release Notes
+
+#### New Features
+
+- support CalVer YYYY.M.N version bumping with monotonic versionCode
+
+#### Improvements
+
+- bump @types/node from 24.19.2 to 26.6.12 in /cloud
+- bump dompurify from 3.4.17 to 3.5.0
+- bump vite from 8.3.6 to 8.3.7
+- isolate cancellation fingerprints from clock ticks
+
+#### Bug Fixes
+
+- isolate handoff and cancellation by host and turn
+
 ## [0.1.46] - 2026-12-27
 
 ### 中文更新说明
