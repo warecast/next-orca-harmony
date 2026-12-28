@@ -681,6 +681,7 @@ export type HarmonyI18nKey =
   | "files.harmony.emptyOrBinary"
   | "files.harmony.emptySubtitle"
   | "files.harmony.emptyTitle"
+  | "files.harmony.expandFullscreen"
   | "files.harmony.externalOpenFailed"
   | "files.harmony.fileBadge"
   | "files.harmony.fileTooLarge"
@@ -691,9 +692,13 @@ export type HarmonyI18nKey =
   | "files.harmony.htmlInteractiveOn"
   | "files.harmony.htmlSandboxedHint"
   | "files.harmony.invalidReply"
+  | "files.harmony.jumpStart"
+  | "files.harmony.jumpTailLogs"
   | "files.harmony.largeFileConfirmHint"
+  | "files.harmony.largeTextRange"
   | "files.harmony.mediaPlayFailed"
   | "files.harmony.missingWorkspace"
+  | "files.harmony.nextChunk"
   | "files.harmony.officeExternalHint"
   | "files.harmony.officePreviewHint"
   | "files.harmony.openExternalApp"
@@ -702,11 +707,20 @@ export type HarmonyI18nKey =
   | "files.harmony.openingPreview"
   | "files.harmony.parentDirectory"
   | "files.harmony.pauseMedia"
+  | "files.harmony.pdfDoublePage"
   | "files.harmony.pdfFallbackHint"
+  | "files.harmony.pdfHorizontalFlip"
   | "files.harmony.pdfPageIndicator"
   | "files.harmony.pdfPasswordProtected"
   | "files.harmony.pdfPreviewHint"
+  | "files.harmony.pdfSinglePage"
+  | "files.harmony.pdfVerticalScroll"
   | "files.harmony.playMedia"
+  | "files.harmony.prevChunk"
+  | "files.harmony.previewCacheCleared"
+  | "files.harmony.previewCacheEmpty"
+  | "files.harmony.previewCacheSubtitle"
+  | "files.harmony.previewCacheTitle"
   | "files.harmony.previewMode"
   | "files.harmony.readFailed"
   | "files.harmony.resetZoom"
@@ -716,6 +730,10 @@ export type HarmonyI18nKey =
   | "files.harmony.saveFile"
   | "files.harmony.savedFile"
   | "files.harmony.screenTitle"
+  | "files.harmony.searchInFile"
+  | "files.harmony.searchInFilePlaceholder"
+  | "files.harmony.searchNextMatch"
+  | "files.harmony.searchPrevMatch"
   | "files.harmony.shareFile"
   | "files.harmony.sourceMode"
   | "files.harmony.systemPreviewFailed"
@@ -724,6 +742,7 @@ export type HarmonyI18nKey =
   | "files.harmony.unableToOpenFile"
   | "files.harmony.videoBadge"
   | "files.harmony.videoCodecFallbackHint"
+  | "files.harmony.viewFullFile"
   | "harmony.automations.enabled"
   | "harmony.bots.itemActivity.askedQuestion"
   | "harmony.bots.itemActivity.commented"
@@ -3261,6 +3280,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.emptyOrBinary": "(Empty or binary file)",
   "files.harmony.emptySubtitle": "Pull to refresh or clear filter",
   "files.harmony.emptyTitle": "No files found",
+  "files.harmony.expandFullscreen": "Expand fullscreen",
   "files.harmony.externalOpenFailed": "No app found to open this file. Try Save or Share.",
   "files.harmony.fileBadge": "File",
   "files.harmony.fileTooLarge": "File is too large for mobile preview (max {{limitMb}} MB)",
@@ -3271,9 +3291,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.htmlInteractiveOn": "Interactive",
   "files.harmony.htmlSandboxedHint": "Sandboxed preview (scripts & network disabled)",
   "files.harmony.invalidReply": "Invalid file listing reply",
+  "files.harmony.jumpStart": "Start",
+  "files.harmony.jumpTailLogs": "Tail (Latest)",
   "files.harmony.largeFileConfirmHint": "This file is {{size}}. Download to local cache to preview?",
+  "files.harmony.largeTextRange": "Paged view: {{start}} – {{end}} / {{total}}",
   "files.harmony.mediaPlayFailed": "Inline playback failed (codec may be unsupported). Try System Preview or an external app.",
   "files.harmony.missingWorkspace": "Missing workspace identifier",
+  "files.harmony.nextChunk": "Next",
   "files.harmony.officeExternalHint": "Native preview is unavailable for this format. Open with an external app (e.g. WPS) or Save.",
   "files.harmony.officePreviewHint": "Cached locally. Tap to view with HarmonyOS native Preview Kit.",
   "files.harmony.openExternalApp": "External App",
@@ -3282,11 +3306,20 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.openingPreview": "Opening preview…",
   "files.harmony.parentDirectory": "Parent directory",
   "files.harmony.pauseMedia": "Pause",
+  "files.harmony.pdfDoublePage": "Spread",
   "files.harmony.pdfFallbackHint": "Inline PDF preview is unavailable. Open in System Preview, an external app, or Save to view.",
+  "files.harmony.pdfHorizontalFlip": "Horizontal",
   "files.harmony.pdfPageIndicator": "Page {{current}} / {{total}}",
   "files.harmony.pdfPasswordProtected": "This PDF is password-protected. Open in System Preview or an external viewer to unlock.",
   "files.harmony.pdfPreviewHint": "Previewing locally cached PDF",
+  "files.harmony.pdfSinglePage": "Single",
+  "files.harmony.pdfVerticalScroll": "Vertical",
   "files.harmony.playMedia": "Play",
+  "files.harmony.prevChunk": "Prev",
+  "files.harmony.previewCacheCleared": "Cleared {{size}} preview cache",
+  "files.harmony.previewCacheEmpty": "Preview cache is already empty",
+  "files.harmony.previewCacheSubtitle": "Tap to clear cached documents, images, and media",
+  "files.harmony.previewCacheTitle": "File Preview Cache",
   "files.harmony.previewMode": "Preview",
   "files.harmony.readFailed": "Failed to read file",
   "files.harmony.resetZoom": "Reset zoom",
@@ -3296,6 +3329,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.saveFile": "Save",
   "files.harmony.savedFile": "File saved",
   "files.harmony.screenTitle": "Files",
+  "files.harmony.searchInFile": "Find",
+  "files.harmony.searchInFilePlaceholder": "Search in file…",
+  "files.harmony.searchNextMatch": "Next match",
+  "files.harmony.searchPrevMatch": "Previous match",
   "files.harmony.shareFile": "Share file",
   "files.harmony.sourceMode": "Source",
   "files.harmony.systemPreviewFailed": "Unable to open system preview. Try External App or Save.",
@@ -3304,6 +3341,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.unableToOpenFile": "Unable to open file",
   "files.harmony.videoBadge": "Video",
   "files.harmony.videoCodecFallbackHint": "This video codec is not supported inline. Open in System Preview or an external app.",
+  "files.harmony.viewFullFile": "View Full File",
   "harmony.automations.enabled": "Enabled",
   "harmony.bots.itemActivity.askedQuestion": "asked a question",
   "harmony.bots.itemActivity.commented": "commented",

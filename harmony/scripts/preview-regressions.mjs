@@ -3,14 +3,22 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   classifyFilePreviewKind,
+  CODE_HIGHLIGHT_MAX_BYTES,
+  computeLargeTextPageWindow,
+  computeLargeTextTailOffset,
   computePreviewCacheKey,
+  extractHtmlRelativeAssetHrefs,
   extractPreviewExtension,
   formatByteSize,
   formatMediaDurationMs,
+  inferCodeLanguage,
   inferPreviewMimeType,
   inferPreviewUtd,
   isAllowedInteractiveHtmlRequestUrl,
   isBinaryPreviewKind,
+  isLikelyLocalFilePathOrLink,
+  LARGE_TEXT_PAGE_BYTES,
+  LARGE_TEXT_READ_THRESHOLD_BYTES,
   MAX_AUDIO_PREVIEW_BYTES,
   MAX_IMAGE_PREVIEW_BYTES,
   MAX_OFFICE_PREVIEW_BYTES,
@@ -23,7 +31,9 @@ import {
   PREVIEW_CACHE_MAX_FILES,
   PREVIEW_CHUNK_BYTES,
   PREVIEW_CONFIRM_THRESHOLD_BYTES,
-  selectLruEvictions
+  resolveSafeWorkspaceRelativeAssetPath,
+  selectLruEvictions,
+  stripFileSchemeAndLocation
 } from '../entry/src/main/ets/features/preview/preview-types.ts'
 
 // 1. Extension extraction
@@ -209,5 +219,72 @@ const mediaPlayerSrc = readFileSync(
 )
 assert.equal(mediaPlayerSrc.includes('@kit.MediaKit'), true)
 assert.equal(mediaPlayerSrc.includes('player.release()'), true)
+
+// 8. Phase 2: Code language inference & large-text pagination math
+assert.equal(CODE_HIGHLIGHT_MAX_BYTES, 150 * 1024)
+assert.equal(LARGE_TEXT_READ_THRESHOLD_BYTES, 512 * 1024)
+assert.equal(LARGE_TEXT_PAGE_BYTES, 128 * 1024)
+assert.equal(inferCodeLanguage('entry/App.ets'), 'typescript')
+assert.equal(inferCodeLanguage('script.py'), 'python')
+assert.equal(inferCodeLanguage('server.go'), 'go')
+assert.equal(inferCodeLanguage('changes.patch'), 'diff')
+assert.equal(inferCodeLanguage('README.txt'), 'text')
+
+const pStart = computeLargeTextPageWindow(1_000_000, 0, 128 * 1024)
+assert.equal(pStart.offset, 0)
+assert.equal(pStart.length, 128 * 1024)
+assert.equal(pStart.hasPrev, false)
+assert.equal(pStart.hasNext, true)
+
+const tailOff = computeLargeTextTailOffset(1_000_000, 128 * 1024)
+assert.equal(tailOff, 1_000_000 - 128 * 1024)
+const pTail = computeLargeTextPageWindow(1_000_000, tailOff, 128 * 1024)
+assert.equal(pTail.hasPrev, true)
+assert.equal(pTail.hasNext, false)
+assert.equal(pTail.offset + pTail.length, 1_000_000)
+
+// 9. Phase 2: HTML relative asset path traversal & scheme guard
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', './chart.js'), 'reports/q4/chart.js')
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../shared/theme.css?v=2#top'), 'reports/shared/theme.css')
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../../../etc/passwd'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '../secret.env'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '/etc/passwd'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'https://evil.example.com/a.js'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'javascript:alert(1)'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '//cdn.evil.com/x.js'), null)
+assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'C:\\Windows\\win.ini'), null)
+
+const extractedAssets = extractHtmlRelativeAssetHrefs(
+  '<link rel="stylesheet" href="./style.css"><script src="app.js"></script><img src="img/pic.png"><script src="https://evil.com/x.js"></script>'
+)
+assert.deepEqual(extractedAssets, ['./style.css', 'app.js', 'img/pic.png', 'https://evil.com/x.js'])
+
+// 10. Phase 2: Terminal/local file link detection & location stripping
+assert.equal(isLikelyLocalFilePathOrLink('https://example.com/a.pdf'), false)
+assert.equal(isLikelyLocalFilePathOrLink('http://localhost:3000/app.ts'), false)
+assert.equal(isLikelyLocalFilePathOrLink('file:///Users/demo/report.pdf#page=2'), true)
+assert.equal(isLikelyLocalFilePathOrLink('/var/log/app.log:120:4'), true)
+assert.equal(isLikelyLocalFilePathOrLink('./src/main.ets:42'), true)
+assert.equal(stripFileSchemeAndLocation('file:///Users/demo/a.ts:15:3'), '/Users/demo/a.ts')
+assert.equal(stripFileSchemeAndLocation('src/index.ts:88'), 'src/index.ts')
+
+// 11. Phase 2: Entry points, fullscreen route, and Settings cache wiring guards
+const routesSrc = readFileSync(resolve(root, 'entry/src/main/ets/navigation/Routes.ets'), 'utf8')
+assert.equal(routesSrc.includes("ROUTE_FILE_PREVIEW: string = 'file-preview'"), true)
+
+const scSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/source-control/SourceControlScreen.ets'), 'utf8')
+assert.equal(scSrc.includes("kind: 'file-preview'"), true)
+
+const botGroupSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/bots/BotGroupRoomScreen.ets'), 'utf8')
+assert.equal(botGroupSrc.includes('UniversalFilePreviewSheet'), true)
+assert.equal(botGroupSrc.includes('onPreviewAttachment'), true)
+assert.equal(botGroupSrc.includes('onOpenLink'), true)
+
+const settingsSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/settings/SettingsMenuSections.ets'), 'utf8')
+assert.equal(settingsSrc.includes('getPreviewCacheStats'), true)
+assert.equal(settingsSrc.includes('clearPreviewCache'), true)
+
+const attachStripSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/composer/AttachmentStrip.ets'), 'utf8')
+assert.equal(attachStripSrc.includes('onPreview'), true)
 
 console.log('preview-regressions: all checks passed')

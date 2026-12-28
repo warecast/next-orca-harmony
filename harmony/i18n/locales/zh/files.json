@@ -52,7 +52,26 @@
       "downloadAndPreview": "下载并预览",
       "videoBadge": "视频",
       "audioBadge": "音频",
-      "fileBadge": "文件"
+      "fileBadge": "文件",
+      "searchInFile": "页内搜索",
+      "searchInFilePlaceholder": "搜索关键词…",
+      "searchPrevMatch": "上一个匹配",
+      "searchNextMatch": "下一个匹配",
+      "largeTextRange": "大文件分段：{{start}} – {{end}} / {{total}}",
+      "jumpStart": "回到开头",
+      "prevChunk": "上一段",
+      "nextChunk": "下一段",
+      "jumpTailLogs": "跳到末尾（最新日志）",
+      "pdfSinglePage": "单页",
+      "pdfDoublePage": "双页",
+      "pdfVerticalScroll": "竖向连续",
+      "pdfHorizontalFlip": "横向翻页",
+      "expandFullscreen": "全屏查看",
+      "viewFullFile": "查看完整文件",
+      "previewCacheTitle": "文件预览缓存",
+      "previewCacheSubtitle": "点击清除已缓存的文档、图片与音视频文件",
+      "previewCacheCleared": "已清除 {{size}} 预览缓存",
+      "previewCacheEmpty": "当前没有可清除的预览缓存"
     }
   },
   "sourceControl": {

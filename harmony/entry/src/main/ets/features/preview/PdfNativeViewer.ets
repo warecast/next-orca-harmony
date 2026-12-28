@@ -27,6 +27,8 @@ export struct PdfNativeViewer {
   @Local private passwordProtected: boolean = false;
   @Local private currentPage: number = 1;
   @Local private pageCount: number = 0;
+  @Local private doublePageMode: boolean = false;
+  @Local private horizontalTurn: boolean = false;
 
   aboutToAppear(): void {
     this.registerListenersOnce();
@@ -128,6 +130,37 @@ export struct PdfNativeViewer {
     }
   }
 
+  private togglePageLayout(): void {
+    this.doublePageMode = !this.doublePageMode;
+    try {
+      this.controller.setPageLayout(
+        this.doublePageMode ? pdfService.PageLayout.LAYOUT_DOUBLE : pdfService.PageLayout.LAYOUT_SINGLE
+      );
+      this.controller.setPageFit(
+        this.doublePageMode ? pdfService.PageFit.FIT_PAGE : pdfService.PageFit.FIT_WIDTH
+      );
+    } catch {
+      // Ignore unsupported layout switch
+    }
+  }
+
+  private toggleTurnDirection(): void {
+    this.horizontalTurn = !this.horizontalTurn;
+    try {
+      this.controller.setPageContinuous(!this.horizontalTurn);
+      this.controller.setDisplayDirection(
+        this.horizontalTurn ? pdfViewManager.DisplayDirection.HORIZONTAL : pdfViewManager.DisplayDirection.VERTICAL
+      );
+    } catch {
+      // Ignore unsupported direction switch
+    }
+  }
+
+  private isWideViewport(): boolean {
+    const m = getWindowMetrics();
+    return m.windowWidthVp >= 520 || m.windowBreakpoint !== 'sm';
+  }
+
   build() {
     Column({ space: OrcaSpacing.XS }) {
       if (this.loadError.length > 0) {
@@ -202,20 +235,47 @@ export struct PdfNativeViewer {
           }
 
           if (!this.loading && this.pageCount > 0) {
-            Text(
-              t(
-                'files.harmony.pdfPageIndicator',
-                buildI18nParams('current', this.currentPage, 'total', this.pageCount)
+            Row({ space: OrcaSpacing.XS }) {
+              if (this.isWideViewport()) {
+                Button(
+                  this.doublePageMode ? t('files.harmony.pdfSinglePage') : t('files.harmony.pdfDoublePage'),
+                  { type: ButtonType.Capsule }
+                )
+                  .height(26)
+                  .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_foreground'))
+                  .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .onClick(() => this.togglePageLayout())
+              }
+              Button(
+                this.horizontalTurn ? t('files.harmony.pdfVerticalScroll') : t('files.harmony.pdfHorizontalFlip'),
+                { type: ButtonType.Capsule }
               )
-            )
-              .fontSize($r('app.float.orca_badge_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 4, bottom: 4 })
-              .margin({ right: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-              .borderRadius(OrcaRadius.PILL)
-              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .height(26)
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontColor($r('app.color.orca_foreground'))
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .onClick(() => this.toggleTurnDirection())
+              Text(
+                t(
+                  'files.harmony.pdfPageIndicator',
+                  buildI18nParams('current', this.currentPage, 'total', this.pageCount)
+                )
+              )
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 4, bottom: 4 })
+                .borderRadius(OrcaRadius.PILL)
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+            }
+            .margin({ right: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+            .alignItems(VerticalAlign.Center)
           }
         }
         .width('100%')

@@ -669,6 +669,27 @@ export struct SourceControlScreen {
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
 
+  private openFullFilePreview(relativePath: string): void {
+    const hId = this.effectiveHostId();
+    const wId = this.effectiveWorkspaceId();
+    if (!hId || !wId || !relativePath) {
+      return;
+    }
+    const selector = wId.startsWith('id:') ? wId : `id:${wId}`;
+    const parts = relativePath.replace(/\\/g, '/').split('/');
+    const displayName = parts[parts.length - 1] || relativePath;
+    this.diffSheetOpen = false;
+    this.commitDetailSheetOpen = false;
+    this.store.openRoute({
+      kind: 'file-preview',
+      hostId: hId,
+      worktreeSelector: selector,
+      filePath: relativePath,
+      fileName: displayName,
+      sourceKind: 'worktree'
+    });
+  }
+
   @Builder
   diffViewerSheet() {
     Column({ space: OrcaSpacing.MD }) {
@@ -687,6 +708,32 @@ export struct SourceControlScreen {
           });
         }
       })
+
+      if (this.diffPath.length > 0) {
+        Row() {
+          Blank()
+          Button({ type: ButtonType.Capsule }) {
+            Row({ space: OrcaSpacing.XS }) {
+              SymbolGlyph($r('sys.symbol.doc_text'))
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_blue')])
+              Text(t('files.harmony.viewFullFile'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_blue'))
+            }
+          }
+          .height(30)
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .backgroundColor($r('app.color.orca_accent'))
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            this.openFullFilePreview(this.diffPath);
+          })
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+      }
 
       if (this.diffLoading) {
         Column() {
@@ -722,6 +769,30 @@ export struct SourceControlScreen {
             });
           }
         })
+
+        Row() {
+          Blank()
+          Button({ type: ButtonType.Capsule }) {
+            Row({ space: OrcaSpacing.XS }) {
+              SymbolGlyph($r('sys.symbol.doc_text'))
+                .fontSize(OrcaIconSize.SM)
+                .fontColor([$r('app.color.orca_blue')])
+              Text(t('files.harmony.viewFullFile'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_blue'))
+            }
+          }
+          .height(30)
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .backgroundColor($r('app.color.orca_accent'))
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            this.openFullFilePreview(this.commitDiffFilePath);
+          })
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
 
         if (this.commitDiffLoading) {
           Column() {

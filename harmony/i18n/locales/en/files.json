@@ -52,7 +52,26 @@
       "downloadAndPreview": "Download & Preview",
       "videoBadge": "Video",
       "audioBadge": "Audio",
-      "fileBadge": "File"
+      "fileBadge": "File",
+      "searchInFile": "Find",
+      "searchInFilePlaceholder": "Search in file…",
+      "searchPrevMatch": "Previous match",
+      "searchNextMatch": "Next match",
+      "largeTextRange": "Paged view: {{start}} – {{end}} / {{total}}",
+      "jumpStart": "Start",
+      "prevChunk": "Prev",
+      "nextChunk": "Next",
+      "jumpTailLogs": "Tail (Latest)",
+      "pdfSinglePage": "Single",
+      "pdfDoublePage": "Spread",
+      "pdfVerticalScroll": "Vertical",
+      "pdfHorizontalFlip": "Horizontal",
+      "expandFullscreen": "Expand fullscreen",
+      "viewFullFile": "View Full File",
+      "previewCacheTitle": "File Preview Cache",
+      "previewCacheSubtitle": "Tap to clear cached documents, images, and media",
+      "previewCacheCleared": "Cleared {{size}} preview cache",
+      "previewCacheEmpty": "Preview cache is already empty"
     }
   },
   "sourceControl": {

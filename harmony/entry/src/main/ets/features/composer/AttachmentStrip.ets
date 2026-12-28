@@ -24,6 +24,7 @@ export struct AttachmentStrip {
   @Param resolvedThumbnails: Record<string, string> = {};
   @Param loadingThumbnailKeys: string[] = [];
   @Event onRemove: (uri: string) => void = () => {};
+  @Event onPreview: (item: PickedAttachment) => void = () => {};
   @Event onRequestThumbnailRestore: (item: PickedAttachment) => void = () => {};
 
   @Local private failedLocalUris: string[] = [];
@@ -116,6 +117,10 @@ export struct AttachmentStrip {
                 }
               }
               .alignItems(HorizontalAlign.Start)
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.onPreview(item);
+              })
 
               Button({ type: ButtonType.Circle }) {
                 Stack({ alignContent: Alignment.Center }) {

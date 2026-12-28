@@ -3,16 +3,22 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
 import { t } from '../../i18n/harmony-i18n';
 import { readResult } from '../../protocol/reply-readers';
-import { fromBase64, utf8 } from '../../security/byte-codec';
+import { fromBase64, fromUtf8, utf8 } from '../../security/byte-codec';
 import { buildI18nParams } from '../../state/SettingsState';
 import { DirectTransport } from '../../transport/direct-transport';
 import {
   classifyFilePreviewKind,
+  computeLargeTextPageWindow,
   computePreviewCacheKey,
+  extractHtmlRelativeAssetHrefs,
   extractPreviewExtension,
   FilePreviewKind,
   hashPreviewCacheKey,
+  HTML_RELATIVE_ASSET_MAX_BYTES,
+  HTML_RELATIVE_ASSET_MAX_COUNT,
   inferPreviewMimeType,
+  LARGE_TEXT_PAGE_BYTES,
+  LARGE_TEXT_READ_THRESHOLD_BYTES,
   MAX_IMAGE_PREVIEW_BYTES,
   maxPreviewBytesForKind,
   needsDownloadConfirmation,
@@ -21,6 +27,7 @@ import {
   PREVIEW_CACHE_SUBDIR,
   PREVIEW_CHUNK_BYTES,
   PreviewCacheEntryMeta,
+  resolveSafeWorkspaceRelativeAssetPath,
   selectLruEvictions
 } from './preview-types';
 
@@ -49,6 +56,36 @@ export interface BinaryPreviewPreflightResult {
   stat: RemoteBinaryFileStat;
   cachedFile: CachedPreviewFile | null;
   requiresConfirmation: boolean;
+}
+
+export interface PreviewCacheStats {
+  fileCount: number;
+  totalBytes: number;
+}
+
+export interface PagedTextChunk {
+  content: string;
+  offset: number;
+  bytesRead: number;
+  totalBytes: number;
+  hasPrev: boolean;
+  hasNext: boolean;
+  isLargePaged: boolean;
+}
+
+export interface ResolvedTerminalPreviewTarget {
+  sourceKind: 'worktree' | 'terminal-artifact';
+  worktreeSelector: string;
+  relativePath: string;
+  absolutePath: string;
+  grantId: string;
+  displayName: string;
+}
+
+export interface HtmlRelativeAsset {
+  relativePath: string;
+  mimeType: string;
+  bytes: Uint8Array;
 }
 
 function isMethodUnavailable(error: Error): boolean {
@@ -128,6 +165,58 @@ export function cleanupPreviewCacheTempFiles(cacheDir: string): void {
   } catch {
     // Best-effort startup/background cleanup
   }
+}
+
+export function getPreviewCacheStats(cacheDir: string): PreviewCacheStats {
+  if (!cacheDir) {
+    return { fileCount: 0, totalBytes: 0 };
+  }
+  const dir = `${cacheDir}/${PREVIEW_CACHE_SUBDIR}`;
+  try {
+    if (!fileIo.accessSync(dir)) {
+      return { fileCount: 0, totalBytes: 0 };
+    }
+    const names = fileIo.listFileSync(dir);
+    let fileCount = 0;
+    let totalBytes = 0;
+    for (let i = 0; i < names.length; i++) {
+      try {
+        const st = fileIo.statSync(`${dir}/${names[i]}`);
+        if (st.size >= 0) {
+          fileCount += 1;
+          totalBytes += st.size;
+        }
+      } catch {
+        // Ignore transient entries
+      }
+    }
+    return { fileCount, totalBytes };
+  } catch {
+    return { fileCount: 0, totalBytes: 0 };
+  }
+}
+
+export function clearPreviewCache(cacheDir: string): PreviewCacheStats {
+  if (!cacheDir) {
+    return { fileCount: 0, totalBytes: 0 };
+  }
+  const dir = `${cacheDir}/${PREVIEW_CACHE_SUBDIR}`;
+  try {
+    if (!fileIo.accessSync(dir)) {
+      return { fileCount: 0, totalBytes: 0 };
+    }
+    const names = fileIo.listFileSync(dir);
+    for (let i = 0; i < names.length; i++) {
+      try {
+        fileIo.unlinkSync(`${dir}/${names[i]}`);
+      } catch {
+        // Best-effort unlink
+      }
+    }
+  } catch {
+    // Best-effort clear
+  }
+  return getPreviewCacheStats(cacheDir);
 }
 
 function toExactArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -500,4 +589,687 @@ export async function saveCachedFileWithPicker(
       message: error.message || t('files.harmony.saveFailed')
     };
   }
+}
+
+export async function readWorkspaceTextWithPaging(
+  client: DirectTransport,
+  worktreeSelector: string,
+  relativePath: string,
+  requestedOffset: number = 0,
+  pageBytes: number = LARGE_TEXT_PAGE_BYTES
+): Promise<PagedTextChunk> {
+  let totalBytes = -1;
+  try {
+    const statParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'relativePath': relativePath
+    };
+    const statRes = readResult(await client.request('files.stat', statParams));
+    if (statRes['isDirectory'] === true) {
+      throw new Error(t('files.harmony.unableToOpenFile'));
+    }
+    if (typeof statRes['size'] === 'number') {
+      totalBytes = statRes['size'] as number;
+    }
+  } catch {
+    totalBytes = -1;
+  }
+
+  if (totalBytes >= 0 && totalBytes > LARGE_TEXT_READ_THRESHOLD_BYTES) {
+    const win = computeLargeTextPageWindow(totalBytes, requestedOffset, pageBytes);
+    const chunkParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'relativePath': relativePath,
+      'offset': win.offset,
+      'length': Math.min(PREVIEW_CHUNK_BYTES, win.length)
+    };
+    const chunkRes = readResult(await client.request('files.readChunk', chunkParams));
+    const b64 = typeof chunkRes['contentBase64'] === 'string' ? (chunkRes['contentBase64'] as string) : '';
+    const bytes = b64 ? fromBase64(b64) : new Uint8Array(0);
+    const decoded = bytes.byteLength > 0 ? fromUtf8(bytes) : '';
+    return {
+      content: decoded,
+      offset: win.offset,
+      bytesRead: bytes.byteLength,
+      totalBytes,
+      hasPrev: win.hasPrev,
+      hasNext: win.offset + bytes.byteLength < totalBytes,
+      isLargePaged: true
+    };
+  }
+
+  const content = await readWorkspaceFilePreview(client, worktreeSelector, relativePath);
+  const measured = totalBytes >= 0 ? totalBytes : utf8(content).byteLength;
+  return {
+    content,
+    offset: 0,
+    bytesRead: measured,
+    totalBytes: measured,
+    hasPrev: false,
+    hasNext: false,
+    isLargePaged: false
+  };
+}
+
+export async function resolveTerminalLinkToPreviewTarget(
+  client: DirectTransport,
+  worktreeSelector: string,
+  pathText: string
+): Promise<ResolvedTerminalPreviewTarget | null> {
+  const cleanText = pathText.trim();
+  if (!cleanText || !worktreeSelector) {
+    return null;
+  }
+  try {
+    const params: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'pathText': cleanText,
+      'crossWorkspace': true
+    };
+    const res = readResult(await client.request('files.resolveTerminalPath', params));
+    if (res['exists'] !== true || res['isDirectory'] === true) {
+      return null;
+    }
+    const resolvedWorktree = typeof res['worktree'] === 'string' && (res['worktree'] as string).length > 0
+      ? ((res['worktree'] as string).startsWith('id:') ? (res['worktree'] as string) : `id:${res['worktree'] as string}`)
+      : worktreeSelector;
+    const openTarget = res['openTarget'] as Record<string, Object> | undefined;
+    if (openTarget && openTarget['kind'] === 'absolute-file') {
+      const absolutePath = typeof openTarget['absolutePath'] === 'string' ? (openTarget['absolutePath'] as string) : '';
+      const grantId = typeof openTarget['grantId'] === 'string' ? (openTarget['grantId'] as string) : '';
+      if (absolutePath && grantId) {
+        const parts = absolutePath.replace(/\\/g, '/').split('/');
+        return {
+          sourceKind: 'terminal-artifact',
+          worktreeSelector: resolvedWorktree,
+          relativePath: '',
+          absolutePath,
+          grantId,
+          displayName: parts[parts.length - 1] || absolutePath
+        };
+      }
+    }
+    const rel = openTarget && openTarget['kind'] === 'worktree-file' && typeof openTarget['relativePath'] === 'string'
+      ? (openTarget['relativePath'] as string)
+      : (typeof res['relativePath'] === 'string' ? (res['relativePath'] as string) : '');
+    if (rel) {
+      const parts = rel.replace(/\\/g, '/').split('/');
+      return {
+        sourceKind: 'worktree',
+        worktreeSelector: resolvedWorktree,
+        relativePath: rel,
+        absolutePath: '',
+        grantId: '',
+        displayName: parts[parts.length - 1] || rel
+      };
+    }
+  } catch {
+    // Host may not support resolveTerminalPath
+  }
+  return null;
+}
+
+export async function readTerminalArtifactText(
+  client: DirectTransport,
+  worktreeSelector: string,
+  absolutePath: string,
+  grantId: string,
+  requestedOffset: number = 0,
+  pageBytes: number = LARGE_TEXT_PAGE_BYTES
+): Promise<PagedTextChunk> {
+  const baseParams: Record<string, Object> = {
+    'worktree': worktreeSelector,
+    'absolutePath': absolutePath,
+    'grantId': grantId
+  };
+  let totalBytes = -1;
+  try {
+    const statRes = readResult(await client.request('files.statTerminalArtifact', baseParams));
+    if (typeof statRes['size'] === 'number') {
+      totalBytes = statRes['size'] as number;
+    }
+  } catch {
+    totalBytes = -1;
+  }
+
+  if (totalBytes > LARGE_TEXT_READ_THRESHOLD_BYTES) {
+    const win = computeLargeTextPageWindow(totalBytes, requestedOffset, pageBytes);
+    const chunkParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'absolutePath': absolutePath,
+      'grantId': grantId,
+      'offset': win.offset,
+      'length': Math.min(PREVIEW_CHUNK_BYTES, win.length)
+    };
+    const chunkRes = readResult(await client.request('files.readTerminalArtifactChunk', chunkParams));
+    const b64 = typeof chunkRes['contentBase64'] === 'string' ? (chunkRes['contentBase64'] as string) : '';
+    const bytes = b64 ? fromBase64(b64) : new Uint8Array(0);
+    return {
+      content: bytes.byteLength > 0 ? fromUtf8(bytes) : '',
+      offset: win.offset,
+      bytesRead: bytes.byteLength,
+      totalBytes,
+      hasPrev: win.hasPrev,
+      hasNext: win.offset + bytes.byteLength < totalBytes,
+      isLargePaged: true
+    };
+  }
+
+  const res = readResult(await client.request('files.readTerminalArtifact', baseParams));
+  const content = typeof res['content'] === 'string' ? (res['content'] as string) : '';
+  const measured = totalBytes >= 0 ? totalBytes : utf8(content).byteLength;
+  return {
+    content,
+    offset: 0,
+    bytesRead: measured,
+    totalBytes: measured,
+    hasPrev: false,
+    hasNext: false,
+    isLargePaged: false
+  };
+}
+
+export async function preflightTerminalArtifactBinary(
+  client: DirectTransport,
+  worktreeSelector: string,
+  absolutePath: string,
+  grantId: string,
+  cacheDir: string,
+  kind?: FilePreviewKind,
+  maxBytesOverride?: number,
+  isCancelled?: () => boolean
+): Promise<BinaryPreviewPreflightResult> {
+  const resolvedKind = kind ?? classifyFilePreviewKind(absolutePath);
+  const maxBytes = maxBytesOverride ?? maxPreviewBytesForKind(resolvedKind);
+  const params: Record<string, Object> = {
+    'worktree': worktreeSelector,
+    'absolutePath': absolutePath,
+    'grantId': grantId
+  };
+  let statRes: Record<string, Object>;
+  try {
+    statRes = readResult(await client.request('files.statTerminalArtifact', params));
+  } catch (err) {
+    const errorObj = err as Error;
+    if (isMethodUnavailable(errorObj)) {
+      throw new Error(t('files.harmony.hostOutdatedForMedia'));
+    }
+    throw errorObj;
+  }
+  if (isCancelled && isCancelled()) {
+    throw new Error('cancelled');
+  }
+  const totalBytes = typeof statRes['size'] === 'number' ? (statRes['size'] as number) : 0;
+  const mtime = typeof statRes['mtime'] === 'number' ? (statRes['mtime'] as number) : 0;
+  if (statRes['isDirectory'] === true || totalBytes <= 0) {
+    throw new Error(t('files.harmony.emptyBinaryFile'));
+  }
+  if (totalBytes > maxBytes) {
+    const limitMb = Math.max(1, Math.round(maxBytes / (1024 * 1024)));
+    throw new Error(t('files.harmony.fileTooLarge', buildI18nParams('limitMb', limitMb)));
+  }
+
+  const mimeType = inferPreviewMimeType(absolutePath);
+  const dir = ensurePreviewCacheDir(cacheDir);
+  const ext = extractPreviewExtension(absolutePath);
+  const cacheKey = computePreviewCacheKey(`artifact:${worktreeSelector}`, absolutePath, totalBytes, mtime);
+  const finalPath = `${dir}/bin-${cacheKey}${ext}`;
+  const stat: RemoteBinaryFileStat = {
+    totalBytes,
+    mtime,
+    mimeType,
+    cacheKey,
+    finalPath
+  };
+  try {
+    if (fileIo.accessSync(finalPath)) {
+      const existingStat = fileIo.statSync(finalPath);
+      if (existingStat.size === totalBytes) {
+        return {
+          stat,
+          cachedFile: {
+            localPath: finalPath,
+            fileUri: fileUri.getUriFromPath(finalPath),
+            mimeType,
+            byteLength: totalBytes
+          },
+          requiresConfirmation: false
+        };
+      }
+    }
+  } catch {
+    // Cache miss
+  }
+  return {
+    stat,
+    cachedFile: null,
+    requiresConfirmation: needsDownloadConfirmation(resolvedKind, totalBytes)
+  };
+}
+
+export async function downloadTerminalArtifactBinary(
+  client: DirectTransport,
+  worktreeSelector: string,
+  absolutePath: string,
+  grantId: string,
+  cacheDir: string,
+  maxBytes: number,
+  onProgress?: (loadedBytes: number, totalBytes: number) => void,
+  isCancelled?: () => boolean,
+  verifiedStat?: RemoteBinaryFileStat
+): Promise<CachedPreviewFile> {
+  let stat: RemoteBinaryFileStat;
+  if (verifiedStat) {
+    stat = verifiedStat;
+  } else {
+    const preflight = await preflightTerminalArtifactBinary(
+      client,
+      worktreeSelector,
+      absolutePath,
+      grantId,
+      cacheDir,
+      undefined,
+      maxBytes,
+      isCancelled
+    );
+    if (preflight.cachedFile) {
+      if (onProgress) {
+        onProgress(preflight.cachedFile.byteLength, preflight.cachedFile.byteLength);
+      }
+      return preflight.cachedFile;
+    }
+    stat = preflight.stat;
+  }
+
+  const dir = ensurePreviewCacheDir(cacheDir);
+  const ext = extractPreviewExtension(absolutePath);
+  const tempPath = `${dir}/tmp-${stat.cacheKey}-${Date.now()}${ext}`;
+  let outFile: fileIo.File | null = null;
+  let closed = false;
+  try {
+    outFile = fileIo.openSync(
+      tempPath,
+      fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC
+    );
+    let offset = 0;
+    if (onProgress) {
+      onProgress(0, stat.totalBytes);
+    }
+    while (offset < stat.totalBytes) {
+      if (isCancelled && isCancelled()) {
+        throw new Error('cancelled');
+      }
+      const length = Math.min(PREVIEW_CHUNK_BYTES, stat.totalBytes - offset);
+      const chunkParams: Record<string, Object> = {
+        'worktree': worktreeSelector,
+        'absolutePath': absolutePath,
+        'grantId': grantId,
+        'offset': offset,
+        'length': length
+      };
+      const chunkRes = readResult(await client.request('files.readTerminalArtifactChunk', chunkParams));
+      if (isCancelled && isCancelled()) {
+        throw new Error('cancelled');
+      }
+      const b64 = typeof chunkRes['contentBase64'] === 'string' ? (chunkRes['contentBase64'] as string) : '';
+      const bytesRead = typeof chunkRes['bytesRead'] === 'number' ? (chunkRes['bytesRead'] as number) : 0;
+      if (!b64 || bytesRead <= 0) {
+        throw new Error(t('files.harmony.readFailed'));
+      }
+      const bytes = fromBase64(b64);
+      if (bytes.byteLength !== bytesRead || bytes.byteLength > length) {
+        throw new Error(t('files.harmony.readFailed'));
+      }
+      if (bytes.byteLength > 0) {
+        fileIo.writeSync(outFile.fd, toExactArrayBuffer(bytes));
+      }
+      offset += bytes.byteLength;
+      if (onProgress) {
+        onProgress(Math.min(offset, stat.totalBytes), stat.totalBytes);
+      }
+      if (chunkRes['eof'] === true) {
+        break;
+      }
+    }
+    fileIo.closeSync(outFile);
+    closed = true;
+    try {
+      if (fileIo.accessSync(stat.finalPath)) {
+        fileIo.unlinkSync(stat.finalPath);
+      }
+    } catch {}
+    fileIo.renameSync(tempPath, stat.finalPath);
+    prunePreviewCache(dir);
+    return {
+      localPath: stat.finalPath,
+      fileUri: fileUri.getUriFromPath(stat.finalPath),
+      mimeType: stat.mimeType,
+      byteLength: stat.totalBytes
+    };
+  } catch (err) {
+    if (!closed && outFile !== null) {
+      try { fileIo.closeSync(outFile); } catch {}
+    }
+    try {
+      if (fileIo.accessSync(tempPath)) {
+        fileIo.unlinkSync(tempPath);
+      }
+    } catch {}
+    throw err as Error;
+  }
+}
+
+export async function readChatAttachmentText(
+  client: DirectTransport,
+  attachmentPath: string,
+  requestedOffset: number = 0,
+  pageBytes: number = LARGE_TEXT_PAGE_BYTES
+): Promise<PagedTextChunk> {
+  const safeOffset = Math.max(0, Math.floor(requestedOffset));
+  try {
+    const chunkParams: Record<string, Object> = {
+      'path': attachmentPath,
+      'offset': safeOffset,
+      'length': Math.min(PREVIEW_CHUNK_BYTES, pageBytes)
+    };
+    const res = readResult(await client.request('agentSessionAttachment.readTextChunk', chunkParams));
+    const text = typeof res['content'] === 'string'
+      ? (res['content'] as string)
+      : (typeof res['text'] === 'string' ? (res['text'] as string) : '');
+    const totalBytes = typeof res['totalBytes'] === 'number'
+      ? (res['totalBytes'] as number)
+      : (typeof res['size'] === 'number' ? (res['size'] as number) : utf8(text).byteLength);
+    const bytesRead = typeof res['bytesRead'] === 'number'
+      ? (res['bytesRead'] as number)
+      : utf8(text).byteLength;
+    const eof = res['eof'] === true || safeOffset + bytesRead >= totalBytes;
+    return {
+      content: text,
+      offset: safeOffset,
+      bytesRead,
+      totalBytes,
+      hasPrev: safeOffset > 0,
+      hasNext: !eof,
+      isLargePaged: totalBytes > LARGE_TEXT_READ_THRESHOLD_BYTES || safeOffset > 0 || !eof
+    };
+  } catch {
+    const readParams: Record<string, Object> = { 'path': attachmentPath };
+    const raw = readResult(await client.request('agentSessionAttachment.read', readParams));
+    const text = typeof raw['content'] === 'string' && raw['isBinary'] !== true
+      ? (raw['content'] as string)
+      : '';
+    const b64 = typeof raw['base64'] === 'string'
+      ? (raw['base64'] as string)
+      : (typeof raw['contentBase64'] === 'string' ? (raw['contentBase64'] as string) : '');
+    const decoded = text || (b64 ? fromUtf8(fromBase64(b64)) : '');
+    const measured = utf8(decoded).byteLength;
+    return {
+      content: decoded,
+      offset: 0,
+      bytesRead: measured,
+      totalBytes: measured,
+      hasPrev: false,
+      hasNext: false,
+      isLargePaged: false
+    };
+  }
+}
+
+export async function downloadChatAttachmentBinary(
+  client: DirectTransport,
+  worktreeSelector: string,
+  attachmentPath: string,
+  fileName: string,
+  cacheDir: string
+): Promise<CachedPreviewFile> {
+  const dir = ensurePreviewCacheDir(cacheDir);
+  const ext = extractPreviewExtension(fileName || attachmentPath) || '.bin';
+  let base64 = '';
+  let mimeType = inferPreviewMimeType(fileName || attachmentPath);
+
+  try {
+    const attachParams: Record<string, Object> = { 'path': attachmentPath };
+    const raw = readResult(await client.request('agentSessionAttachment.read', attachParams));
+    const rawMime = typeof raw['mimeType'] === 'string' ? (raw['mimeType'] as string).trim() : '';
+    if (rawMime) {
+      mimeType = rawMime;
+    }
+    const directB64 = typeof raw['base64'] === 'string'
+      ? (raw['base64'] as string)
+      : (typeof raw['contentBase64'] === 'string'
+        ? (raw['contentBase64'] as string)
+        : (typeof raw['content'] === 'string' && raw['isBinary'] === true ? (raw['content'] as string) : ''));
+    if (directB64) {
+      base64 = directB64;
+    } else if (typeof raw['dataUri'] === 'string' && (raw['dataUri'] as string).includes(';base64,')) {
+      base64 = (raw['dataUri'] as string).split(';base64,')[1] || '';
+    }
+  } catch {
+    // Fall through to files.readChatImage for images
+  }
+
+  if (!base64 && classifyFilePreviewKind(fileName || attachmentPath) === 'image') {
+    const imgParams: Record<string, Object> = { 'path': attachmentPath };
+    if (worktreeSelector) {
+      imgParams['worktree'] = worktreeSelector.startsWith('id:') ? worktreeSelector : `id:${worktreeSelector}`;
+    }
+    const imgRaw = readResult(await client.request('files.readChatImage', imgParams));
+    const rawMime = typeof imgRaw['mimeType'] === 'string' ? (imgRaw['mimeType'] as string).trim() : '';
+    if (rawMime) {
+      mimeType = rawMime;
+    }
+    base64 = typeof imgRaw['content'] === 'string'
+      ? (imgRaw['content'] as string)
+      : (typeof imgRaw['contentBase64'] === 'string' ? (imgRaw['contentBase64'] as string) : '');
+  }
+
+  if (!base64) {
+    throw new Error(t('files.harmony.readFailed'));
+  }
+
+  const bytes = fromBase64(base64);
+  if (bytes.byteLength <= 0) {
+    throw new Error(t('files.harmony.emptyBinaryFile'));
+  }
+  const key = hashPreviewCacheKey(`attach:${attachmentPath}:${bytes.byteLength}`);
+  const localPath = `${dir}/att-${key}${ext}`;
+  writeBytesToFile(localPath, bytes);
+  prunePreviewCache(dir);
+  return {
+    localPath,
+    fileUri: fileUri.getUriFromPath(localPath),
+    mimeType,
+    byteLength: bytes.byteLength
+  };
+}
+
+export function stageLocalUriForPreview(
+  localUri: string,
+  fileName: string,
+  cacheDir: string
+): CachedPreviewFile {
+  const dir = ensurePreviewCacheDir(cacheDir);
+  const ext = extractPreviewExtension(fileName || localUri) || '.bin';
+  const key = hashPreviewCacheKey(`local:${localUri}:${Date.now()}`);
+  const targetPath = `${dir}/loc-${key}${ext}`;
+  let srcFile: fileIo.File | null = null;
+  let dstFile: fileIo.File | null = null;
+  let totalBytes = 0;
+  try {
+    srcFile = fileIo.openSync(localUri, fileIo.OpenMode.READ_ONLY);
+    dstFile = fileIo.openSync(
+      targetPath,
+      fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC
+    );
+    const chunkBuf = new ArrayBuffer(64 * 1024);
+    while (true) {
+      const readLen = fileIo.readSync(srcFile.fd, chunkBuf);
+      if (readLen <= 0) {
+        break;
+      }
+      const writeBuf = readLen === chunkBuf.byteLength ? chunkBuf : chunkBuf.slice(0, readLen);
+      fileIo.writeSync(dstFile.fd, writeBuf);
+      totalBytes += readLen;
+    }
+  } catch (err) {
+    throw new Error((err as BusinessError).message || t('files.harmony.readFailed'));
+  } finally {
+    if (srcFile !== null) {
+      try { fileIo.closeSync(srcFile); } catch {}
+    }
+    if (dstFile !== null) {
+      try { fileIo.closeSync(dstFile); } catch {}
+    }
+  }
+  prunePreviewCache(dir);
+  return {
+    localPath: targetPath,
+    fileUri: fileUri.getUriFromPath(targetPath),
+    mimeType: inferPreviewMimeType(fileName || localUri),
+    byteLength: totalBytes
+  };
+}
+
+export function readLocalUriText(localUri: string, maxBytes: number = LARGE_TEXT_READ_THRESHOLD_BYTES): PagedTextChunk {
+  let srcFile: fileIo.File | null = null;
+  try {
+    srcFile = fileIo.openSync(localUri, fileIo.OpenMode.READ_ONLY);
+    const buf = new ArrayBuffer(Math.min(maxBytes, LARGE_TEXT_PAGE_BYTES));
+    const readLen = fileIo.readSync(srcFile.fd, buf);
+    const bytes = readLen > 0 ? new Uint8Array(buf.slice(0, readLen)) : new Uint8Array(0);
+    return {
+      content: bytes.byteLength > 0 ? fromUtf8(bytes) : '',
+      offset: 0,
+      bytesRead: bytes.byteLength,
+      totalBytes: bytes.byteLength,
+      hasPrev: false,
+      hasNext: false,
+      isLargePaged: false
+    };
+  } catch (err) {
+    throw new Error((err as BusinessError).message || t('files.harmony.readFailed'));
+  } finally {
+    if (srcFile !== null) {
+      try { fileIo.closeSync(srcFile); } catch {}
+    }
+  }
+}
+
+export async function prefetchHtmlRelativeAssets(
+  client: DirectTransport,
+  worktreeSelector: string,
+  entryRelativePath: string,
+  htmlContent: string,
+  isCancelled?: () => boolean
+): Promise<Map<string, HtmlRelativeAsset>> {
+  const assets = new Map<string, HtmlRelativeAsset>();
+  const hrefs = extractHtmlRelativeAssetHrefs(htmlContent, HTML_RELATIVE_ASSET_MAX_COUNT);
+  for (let i = 0; i < hrefs.length; i++) {
+    if (isCancelled && isCancelled()) {
+      break;
+    }
+    const relPath = resolveSafeWorkspaceRelativeAssetPath(entryRelativePath, hrefs[i]);
+    if (!relPath || assets.has(relPath)) {
+      continue;
+    }
+    try {
+      const asset = await loadSingleHtmlRelativeAsset(client, worktreeSelector, entryRelativePath, relPath);
+      if (asset !== null) {
+        assets.set(relPath, asset);
+      }
+    } catch {
+      // Best-effort asset fetch; missing asset stays blocked
+    }
+  }
+  return assets;
+}
+
+async function loadSingleHtmlRelativeAsset(
+  client: DirectTransport,
+  worktreeSelector: string,
+  entryRelativePath: string,
+  relativePath: string
+): Promise<HtmlRelativeAsset | null> {
+  const mimeType = inferAssetMimeType(relativePath);
+  try {
+    const slashIdx = entryRelativePath.lastIndexOf('/');
+    const entryDir = slashIdx > 0 ? entryRelativePath.slice(0, slashIdx) : '';
+    const docParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'relativePath': relativePath,
+      'entryRelativePath': entryRelativePath,
+      'implicitRootRelativePath': entryDir,
+      'authorizedRootRelativePaths': []
+    };
+    const res = readResult(await client.request('files.readDocPreview', docParams));
+    const isBinary = res['isBinary'] === true || res['encoding'] === 'base64';
+    const content = typeof res['content'] === 'string'
+      ? (res['content'] as string)
+      : (typeof res['contentBase64'] === 'string' ? (res['contentBase64'] as string) : '');
+    if (content) {
+      const bytes = isBinary ? fromBase64(content) : utf8(content);
+      if (bytes.byteLength > 0 && bytes.byteLength <= HTML_RELATIVE_ASSET_MAX_BYTES) {
+        return { relativePath, mimeType, bytes };
+      }
+    }
+  } catch {
+    // Fall back to files.stat + files.readChunk
+  }
+
+  try {
+    const statParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'relativePath': relativePath
+    };
+    const statRes = readResult(await client.request('files.stat', statParams));
+    const total = typeof statRes['size'] === 'number' ? (statRes['size'] as number) : 0;
+    if (statRes['isDirectory'] === true || total <= 0 || total > HTML_RELATIVE_ASSET_MAX_BYTES) {
+      return null;
+    }
+    const chunks: Uint8Array[] = [];
+    let offset = 0;
+    while (offset < total) {
+      const len = Math.min(PREVIEW_CHUNK_BYTES, total - offset);
+      const chunkParams: Record<string, Object> = {
+        'worktree': worktreeSelector,
+        'relativePath': relativePath,
+        'offset': offset,
+        'length': len
+      };
+      const chunkRes = readResult(await client.request('files.readChunk', chunkParams));
+      const b64 = typeof chunkRes['contentBase64'] === 'string' ? (chunkRes['contentBase64'] as string) : '';
+      if (!b64) {
+        return null;
+      }
+      const part = fromBase64(b64);
+      if (part.byteLength === 0) {
+        break;
+      }
+      chunks.push(part);
+      offset += part.byteLength;
+      if (chunkRes['eof'] === true) {
+        break;
+      }
+    }
+    const combined = new Uint8Array(offset);
+    let cursor = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      combined.set(chunks[i], cursor);
+      cursor += chunks[i].byteLength;
+    }
+    return { relativePath, mimeType, bytes: combined };
+  } catch {
+    return null;
+  }
+}
+
+function inferAssetMimeType(filePath: string): string {
+  const ext = extractPreviewExtension(filePath);
+  if (ext === '.css') { return 'text/css'; }
+  if (ext === '.js' || ext === '.mjs') { return 'application/javascript'; }
+  if (ext === '.json') { return 'application/json'; }
+  if (ext === '.woff2') { return 'font/woff2'; }
+  if (ext === '.woff') { return 'font/woff'; }
+  if (ext === '.ttf') { return 'font/ttf'; }
+  return inferPreviewMimeType(filePath);
 }

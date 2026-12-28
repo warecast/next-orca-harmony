@@ -21,31 +21,46 @@ import {
   OrcaIconSize,
   OrcaRadius,
   OrcaSpacing,
-  OrcaTypography,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { CodeTextViewer } from './CodeTextViewer';
 import { MediaPlayerView } from './MediaPlayerView';
 import { OfficePreviewCard } from './OfficePreviewCard';
 import { PdfNativeViewer } from './PdfNativeViewer';
 import {
   CachedPreviewFile,
+  downloadChatAttachmentBinary,
+  downloadTerminalArtifactBinary,
   downloadWorkspaceBinaryFile,
+  HtmlRelativeAsset,
+  PagedTextChunk,
+  prefetchHtmlRelativeAssets,
+  preflightTerminalArtifactBinary,
   preflightWorkspaceBinaryFile,
-  readWorkspaceFilePreview,
+  readChatAttachmentText,
+  readLocalUriText,
+  readTerminalArtifactText,
   readWorkspaceImagePreview,
+  readWorkspaceTextWithPaging,
   RemoteBinaryFileStat,
   saveCachedFileWithPicker,
+  stageLocalUriForPreview,
   writeTextPreviewToCache
 } from './preview-cache-service';
 import {
   classifyFilePreviewKind,
+  computeLargeTextTailOffset,
   FilePreviewKind,
   formatByteSize,
+  HTML_PREVIEW_VIRTUAL_ORIGIN,
   inferPreviewMimeType,
   isAllowedInteractiveHtmlRequestUrl,
   isBinaryPreviewKind,
+  LARGE_TEXT_PAGE_BYTES,
   maxPreviewBytesForKind,
-  officeFormatLabel
+  officeFormatLabel,
+  PreviewSourceKind,
+  resolveSafeWorkspaceRelativeAssetPath
 } from './preview-types';
 
 const MIN_IMAGE_SCALE = 1.0;
@@ -59,8 +74,13 @@ export struct UniversalFilePreviewSheet {
   @Param worktreeSelector: string = '';
   @Param filePath: string = '';
   @Param fileName: string = '';
+  @Param sourceKind: PreviewSourceKind = 'worktree';
+  @Param grantId: string = '';
+  @Param attachmentPath: string = '';
+  @Param localFileUri: string = '';
   @Param isDark: boolean = false;
   @Param fromChatAttachment: boolean = false;
+  @Param isFullscreen: boolean = false;
   @Event onClose: () => void = () => {};
   @Event onNavigateFile: (relativePath: string, displayName: string) => void = () => {};
 
@@ -68,11 +88,19 @@ export struct UniversalFilePreviewSheet {
   private loadSeq: number = 0;
   private htmlControllerAttached: boolean = false;
   private pendingStat: RemoteBinaryFileStat | null = null;
+  private htmlAssets: Map<string, HtmlRelativeAsset> = new Map<string, HtmlRelativeAsset>();
 
   @Local private previewKind: FilePreviewKind = 'text';
   @Local private loading: boolean = false;
+  @Local private pagingLoading: boolean = false;
   @Local private errorText: string = '';
   @Local private textContent: string = '';
+  @Local private isLargeTextPaged: boolean = false;
+  @Local private textPageOffset: number = 0;
+  @Local private textPageBytesRead: number = 0;
+  @Local private textTotalBytes: number = 0;
+  @Local private textHasPrevPage: boolean = false;
+  @Local private textHasNextPage: boolean = false;
   @Local private cachedFile: CachedPreviewFile | null = null;
   @Local private previewAsSource: boolean = false;
   @Local private htmlInteractiveMode: boolean = false;
@@ -98,13 +126,24 @@ export struct UniversalFilePreviewSheet {
     this.loadSeq += 1;
     this.htmlControllerAttached = false;
     this.pendingStat = null;
+    this.htmlAssets.clear();
   }
 
-  @Monitor('filePath')
-  private onFilePathChanged(): void {
-    if (this.filePath) {
+  @Monitor('filePath', 'sourceKind', 'attachmentPath', 'localFileUri', 'grantId')
+  private onTargetChanged(): void {
+    if (this.effectiveTargetPath()) {
       void this.loadFile(false);
     }
+  }
+
+  private effectiveTargetPath(): string {
+    if (this.sourceKind === 'attachment') {
+      return this.attachmentPath || this.filePath || this.fileName;
+    }
+    if (this.sourceKind === 'local-uri') {
+      return this.fileName || this.localFileUri || this.filePath;
+    }
+    return this.filePath || this.fileName;
   }
 
   private resetImageTransform(animated: boolean): void {
@@ -146,6 +185,29 @@ export struct UniversalFilePreviewSheet {
     return this.store.context?.cacheDir || '';
   }
 
+  private resolveScopedClient() {
+    if (!this.hostId || !this.store.service) {
+      return null;
+    }
+    const rawWorkspaceId = this.worktreeSelector.startsWith('id:')
+      ? this.worktreeSelector.slice(3)
+      : this.worktreeSelector;
+    const execHost = rawWorkspaceId
+      ? this.store.catalogStore.effectiveExecutionHostForWorkspace(this.hostId, rawWorkspaceId)
+      : '';
+    return this.store.service.scopedClient(this.hostId, execHost);
+  }
+
+  private applyTextPage(chunk: PagedTextChunk): void {
+    this.textContent = chunk.content;
+    this.isLargeTextPaged = chunk.isLargePaged;
+    this.textPageOffset = chunk.offset;
+    this.textPageBytesRead = chunk.bytesRead;
+    this.textTotalBytes = chunk.totalBytes;
+    this.textHasPrevPage = chunk.hasPrev;
+    this.textHasNextPage = chunk.hasNext;
+  }
+
   private cancelActiveDownload(): void {
     this.loadSeq += 1;
     this.loading = false;
@@ -159,17 +221,78 @@ export struct UniversalFilePreviewSheet {
     }
   }
 
+  private async loadTextPageAt(targetOffset: number): Promise<void> {
+    if (this.pagingLoading) {
+      return;
+    }
+    const client = this.resolveScopedClient();
+    if (!client) {
+      return;
+    }
+    const seq = this.loadSeq;
+    this.pagingLoading = true;
+    try {
+      let chunk: PagedTextChunk;
+      if (this.sourceKind === 'terminal-artifact') {
+        chunk = await readTerminalArtifactText(
+          client,
+          this.worktreeSelector,
+          this.filePath,
+          this.grantId,
+          targetOffset,
+          LARGE_TEXT_PAGE_BYTES
+        );
+      } else if (this.sourceKind === 'attachment') {
+        chunk = await readChatAttachmentText(
+          client,
+          this.attachmentPath,
+          targetOffset,
+          LARGE_TEXT_PAGE_BYTES
+        );
+      } else {
+        chunk = await readWorkspaceTextWithPaging(
+          client,
+          this.worktreeSelector,
+          this.filePath,
+          targetOffset,
+          LARGE_TEXT_PAGE_BYTES
+        );
+      }
+      if (seq !== this.loadSeq) {
+        return;
+      }
+      this.applyTextPage(chunk);
+    } catch (err) {
+      if (seq === this.loadSeq) {
+        showHarmonySnackBar(this.getUIContext(), (err as Error).message || t('files.harmony.readFailed'), true);
+      }
+    } finally {
+      if (seq === this.loadSeq) {
+        this.pagingLoading = false;
+      }
+    }
+  }
+
   private async loadFile(confirmedLargeDownload: boolean): Promise<void> {
     const seq = ++this.loadSeq;
     const isCancelled = (): boolean => seq !== this.loadSeq;
 
-    this.previewKind = classifyFilePreviewKind(this.filePath);
+    const targetPath = this.effectiveTargetPath();
+    this.previewKind = classifyFilePreviewKind(this.fileName || targetPath);
     this.loading = true;
+    this.pagingLoading = false;
     this.errorText = '';
     this.textContent = '';
+    this.isLargeTextPaged = false;
+    this.textPageOffset = 0;
+    this.textPageBytesRead = 0;
+    this.textTotalBytes = 0;
+    this.textHasPrevPage = false;
+    this.textHasNextPage = false;
     this.cachedFile = null;
     this.previewAsSource = false;
     this.htmlInteractiveMode = false;
+    this.htmlAssets.clear();
     this.downloadLoadedBytes = 0;
     this.downloadTotalBytes = 0;
     this.awaitingDownloadConfirm = false;
@@ -179,20 +302,151 @@ export struct UniversalFilePreviewSheet {
     }
     this.resetImageTransform(false);
 
-    if (!this.hostId || !this.worktreeSelector || !this.filePath || !this.store.service) {
-      this.errorText = t('files.harmony.unableToOpenFile');
-      this.loading = false;
-      return;
-    }
-
-    const rawWorkspaceId = this.worktreeSelector.startsWith('id:')
-      ? this.worktreeSelector.slice(3)
-      : this.worktreeSelector;
-    const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(this.hostId, rawWorkspaceId);
-    const client = this.store.service.scopedClient(this.hostId, execHost);
     const cacheDir = this.resolveCacheDir();
 
     try {
+      // 1. Local picked attachment URI
+      if (this.sourceKind === 'local-uri') {
+        if (!this.localFileUri) {
+          throw new Error(t('files.harmony.unableToOpenFile'));
+        }
+        if (isBinaryPreviewKind(this.previewKind)) {
+          if (!cacheDir) {
+            throw new Error(t('files.harmony.unableToOpenFile'));
+          }
+          this.cachedFile = stageLocalUriForPreview(this.localFileUri, this.fileName || targetPath, cacheDir);
+        } else {
+          const chunk = readLocalUriText(this.localFileUri);
+          this.applyTextPage(chunk);
+          if (this.htmlControllerAttached && (this.previewKind === 'html' || this.previewKind === 'svg')) {
+            this.loadSandboxedWebContent();
+          }
+        }
+        return;
+      }
+
+      const client = this.resolveScopedClient();
+      if (!client) {
+        throw new Error(t('files.harmony.unableToOpenFile'));
+      }
+
+      // 2. Host chat/bot attachment (agentSessionAttachment.read / readTextChunk)
+      if (this.sourceKind === 'attachment') {
+        if (!this.attachmentPath) {
+          throw new Error(t('files.harmony.unableToOpenFile'));
+        }
+        if (isBinaryPreviewKind(this.previewKind)) {
+          if (!cacheDir) {
+            throw new Error(t('files.harmony.unableToOpenFile'));
+          }
+          const cached = await downloadChatAttachmentBinary(
+            client,
+            this.worktreeSelector,
+            this.attachmentPath,
+            this.fileName || this.attachmentPath,
+            cacheDir
+          );
+          if (isCancelled()) {
+            return;
+          }
+          this.cachedFile = cached;
+        } else {
+          const chunk = await readChatAttachmentText(client, this.attachmentPath, 0, LARGE_TEXT_PAGE_BYTES);
+          if (isCancelled()) {
+            return;
+          }
+          this.applyTextPage(chunk);
+          if (this.htmlControllerAttached && (this.previewKind === 'html' || this.previewKind === 'svg')) {
+            this.loadSandboxedWebContent();
+          }
+        }
+        return;
+      }
+
+      if (!this.worktreeSelector || !this.filePath) {
+        throw new Error(t('files.harmony.unableToOpenFile'));
+      }
+
+      // 3. Terminal artifact (out-of-workspace granted absolute path)
+      if (this.sourceKind === 'terminal-artifact') {
+        if (!this.grantId) {
+          throw new Error(t('files.harmony.unableToOpenFile'));
+        }
+        if (isBinaryPreviewKind(this.previewKind)) {
+          if (!cacheDir) {
+            throw new Error(t('files.harmony.unableToOpenFile'));
+          }
+          const maxBytes = maxPreviewBytesForKind(this.previewKind);
+          let verifiedStat = confirmedLargeDownload ? this.pendingStat : null;
+          if (verifiedStat === null) {
+            const preflight = await preflightTerminalArtifactBinary(
+              client,
+              this.worktreeSelector,
+              this.filePath,
+              this.grantId,
+              cacheDir,
+              this.previewKind,
+              maxBytes,
+              isCancelled
+            );
+            if (isCancelled()) {
+              return;
+            }
+            if (preflight.cachedFile !== null) {
+              this.cachedFile = preflight.cachedFile;
+              return;
+            }
+            if (preflight.requiresConfirmation && !confirmedLargeDownload) {
+              this.pendingStat = preflight.stat;
+              this.confirmSizeBytes = preflight.stat.totalBytes;
+              this.awaitingDownloadConfirm = true;
+              return;
+            }
+            verifiedStat = preflight.stat;
+          }
+          this.downloadTotalBytes = verifiedStat.totalBytes;
+          const cached = await downloadTerminalArtifactBinary(
+            client,
+            this.worktreeSelector,
+            this.filePath,
+            this.grantId,
+            cacheDir,
+            maxBytes,
+            (loaded: number, total: number) => {
+              if (!isCancelled()) {
+                this.downloadLoadedBytes = loaded;
+                this.downloadTotalBytes = total;
+              }
+            },
+            isCancelled,
+            verifiedStat
+          );
+          if (isCancelled()) {
+            return;
+          }
+          this.pendingStat = null;
+          this.cachedFile = cached;
+        } else {
+          const chunk = await readTerminalArtifactText(
+            client,
+            this.worktreeSelector,
+            this.filePath,
+            this.grantId,
+            0,
+            LARGE_TEXT_PAGE_BYTES
+          );
+          if (isCancelled()) {
+            return;
+          }
+          this.applyTextPage(chunk);
+          if (this.htmlControllerAttached && (this.previewKind === 'html' || this.previewKind === 'svg')) {
+            this.loadSandboxedWebContent();
+          }
+        }
+        return;
+      }
+
+      // 4. Worktree relative file (default)
       if (this.previewKind === 'image') {
         if (!cacheDir) {
           throw new Error(t('files.harmony.unableToOpenFile'));
@@ -267,11 +521,17 @@ export struct UniversalFilePreviewSheet {
         this.pendingStat = null;
         this.cachedFile = cached;
       } else {
-        const text = await readWorkspaceFilePreview(client, this.worktreeSelector, this.filePath);
+        const chunk = await readWorkspaceTextWithPaging(
+          client,
+          this.worktreeSelector,
+          this.filePath,
+          0,
+          LARGE_TEXT_PAGE_BYTES
+        );
         if (isCancelled()) {
           return;
         }
-        this.textContent = text;
+        this.applyTextPage(chunk);
         if (this.htmlControllerAttached && (this.previewKind === 'html' || this.previewKind === 'svg')) {
           this.loadSandboxedWebContent();
         }
@@ -299,16 +559,27 @@ export struct UniversalFilePreviewSheet {
     return this.textContent;
   }
 
+  private virtualHtmlBaseUrl(): string {
+    if (this.previewKind === 'html' && this.htmlInteractiveMode && this.sourceKind === 'worktree') {
+      const clean = this.filePath.replace(/\\/g, '/').replace(/^\/+/, '');
+      const lastSlash = clean.lastIndexOf('/');
+      const dirPrefix = lastSlash >= 0 ? `${clean.slice(0, lastSlash + 1)}` : '';
+      return `${HTML_PREVIEW_VIRTUAL_ORIGIN}/${dirPrefix}`;
+    }
+    return 'about:blank';
+  }
+
   private loadSandboxedWebContent(): void {
     if (!this.htmlControllerAttached || !this.textContent) {
       return;
     }
     try {
+      const base = this.virtualHtmlBaseUrl();
       this.htmlWebController.loadData(
         this.buildSandboxedWebDocument(),
         'text/html',
         'UTF-8',
-        'about:blank',
+        base,
         'about:blank'
       );
     } catch {
@@ -318,13 +589,71 @@ export struct UniversalFilePreviewSheet {
 
   private toggleHtmlInteractiveMode(): void {
     systemKits.haptics.impact('selection');
-    this.htmlInteractiveMode = !this.htmlInteractiveMode;
+    const next = !this.htmlInteractiveMode;
+    this.htmlInteractiveMode = next;
     const seq = this.loadSeq;
+    if (next && this.sourceKind === 'worktree' && this.textContent) {
+      const client = this.resolveScopedClient();
+      if (client) {
+        void prefetchHtmlRelativeAssets(
+          client,
+          this.worktreeSelector,
+          this.filePath,
+          this.textContent,
+          () => seq !== this.loadSeq
+        ).then((assets: Map<string, HtmlRelativeAsset>) => {
+          if (seq === this.loadSeq && this.htmlInteractiveMode) {
+            this.htmlAssets = assets;
+            if (this.htmlControllerAttached && !this.previewAsSource) {
+              this.loadSandboxedWebContent();
+            }
+          }
+        });
+        return;
+      }
+    }
     setTimeout(() => {
       if (seq === this.loadSeq && this.htmlControllerAttached && !this.previewAsSource) {
         this.loadSandboxedWebContent();
       }
     }, 40);
+  }
+
+  private interceptVirtualHtmlAsset(reqUrl: string): WebResourceResponse | null {
+    if (!this.htmlInteractiveMode || !reqUrl.startsWith(`${HTML_PREVIEW_VIRTUAL_ORIGIN}/`)) {
+      return null;
+    }
+    const rawRel = reqUrl.slice(HTML_PREVIEW_VIRTUAL_ORIGIN.length + 1);
+    const safeRel = resolveSafeWorkspaceRelativeAssetPath('', rawRel);
+    const response = new WebResourceResponse();
+    if (!safeRel) {
+      response.setResponseCode(403);
+      response.setReasonMessage('Forbidden');
+      response.setResponseData('');
+      response.setResponseMimeType('text/plain');
+      response.setResponseEncoding('utf-8');
+      response.setResponseIsReady(true);
+      return response;
+    }
+    const asset = this.htmlAssets.get(safeRel);
+    if (!asset) {
+      response.setResponseCode(404);
+      response.setReasonMessage('Not Found');
+      response.setResponseData('');
+      response.setResponseMimeType('text/plain');
+      response.setResponseEncoding('utf-8');
+      response.setResponseIsReady(true);
+      return response;
+    }
+    const copy = new Uint8Array(asset.bytes.byteLength);
+    copy.set(asset.bytes);
+    response.setResponseCode(200);
+    response.setReasonMessage('OK');
+    response.setResponseData(copy.buffer);
+    response.setResponseMimeType(asset.mimeType);
+    response.setResponseEncoding('utf-8');
+    response.setResponseIsReady(true);
+    return response;
   }
 
   private hasPreviewSourceToggle(): boolean {
@@ -350,6 +679,23 @@ export struct UniversalFilePreviewSheet {
       return false;
     }
     return this.cachedFile !== null;
+  }
+
+  private handleExpandFullscreen(): void {
+    systemKits.haptics.impact('selection');
+    this.onClose();
+    this.store.openRoute({
+      kind: 'file-preview',
+      hostId: this.hostId,
+      worktreeSelector: this.worktreeSelector,
+      filePath: this.filePath,
+      fileName: this.fileName,
+      sourceKind: this.sourceKind,
+      grantId: this.grantId,
+      attachmentPath: this.attachmentPath,
+      localFileUri: this.localFileUri,
+      fromChatAttachment: this.fromChatAttachment
+    });
   }
 
   private async handleOpenSystemPreview(): Promise<void> {
@@ -388,7 +734,7 @@ export struct UniversalFilePreviewSheet {
         const res = await this.store.kits.files.saveDocument({
           suggestedFileName: this.fileName || 'orca-file.txt',
           content: this.textContent,
-          mimeType: inferPreviewMimeType(this.filePath)
+          mimeType: inferPreviewMimeType(this.fileName || this.filePath)
         });
         if (res.ok) {
           systemKits.haptics.notify('success');
@@ -425,7 +771,7 @@ export struct UniversalFilePreviewSheet {
           this.resolveCacheDir(),
           this.fileName,
           this.textContent,
-          inferPreviewMimeType(this.filePath)
+          inferPreviewMimeType(this.fileName || this.filePath)
         );
         const res = await this.store.kits.share.shareFile({
           title: this.fileName,
@@ -471,7 +817,7 @@ export struct UniversalFilePreviewSheet {
 
   private confirmKindBadge(): string {
     if (this.previewKind === 'office') {
-      return officeFormatLabel(this.filePath);
+      return officeFormatLabel(this.fileName || this.filePath);
     }
     if (this.previewKind === 'pdf') {
       return 'PDF';
@@ -569,6 +915,19 @@ export struct UniversalFilePreviewSheet {
             systemKits.haptics.impact('light');
             this.resetImageTransform(true);
           })
+      }
+
+      if (!this.isFullscreen) {
+        OrcaIconButton({
+          symbol: $r('sys.symbol.arrow_up_left_and_arrow_down_right'),
+          iconSize: OrcaIconSize.LG,
+          buttonSize: 36,
+          glass: true,
+          a11yLabel: t('files.harmony.expandFullscreen'),
+          onTap: () => {
+            this.handleExpandFullscreen();
+          }
+        })
       }
 
       if (this.canOpenSystemPreview() && this.previewKind !== 'office') {
@@ -801,9 +1160,16 @@ export struct UniversalFilePreviewSheet {
             this.htmlControllerAttached = true;
             this.loadSandboxedWebContent();
           })
+          .onInterceptRequest((event) => {
+            const reqUrl = event?.request?.getRequestUrl() ?? '';
+            return this.interceptVirtualHtmlAsset(reqUrl);
+          })
           .onLoadIntercept((event) => {
             const reqUrl = event?.data?.getRequestUrl() ?? '';
             if (isAllowedInteractiveHtmlRequestUrl(reqUrl)) {
+              return false;
+            }
+            if (this.htmlInteractiveMode && reqUrl.startsWith(`${HTML_PREVIEW_VIRTUAL_ORIGIN}/`)) {
               return false;
             }
             if (!this.htmlInteractiveMode && (reqUrl.startsWith('http://') || reqUrl.startsWith('https://')) && this.store.context) {
@@ -830,7 +1196,7 @@ export struct UniversalFilePreviewSheet {
 
   @Builder
   private textOrMarkdownBody() {
-    if (this.previewKind === 'markdown' && !this.previewAsSource) {
+    if (this.previewKind === 'markdown' && !this.previewAsSource && !this.isLargeTextPaged) {
       Column() {
         MarkdownMessageView({
           content: this.textContent ? withFrontMatterAsCode(this.textContent) : t('files.harmony.emptyOrBinary'),
@@ -859,27 +1225,33 @@ export struct UniversalFilePreviewSheet {
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .clip(true)
     } else {
-      Scroll() {
-        Text(this.textContent || t('files.harmony.emptyOrBinary'))
-          .fontSize($r('app.float.orca_codedense_size'))
-          .lineHeight($r('app.float.orca_codedense_line'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
-          .fontColor($r('app.color.orca_foreground'))
-          .width('100%')
-          .copyOption(CopyOptions.LocalDevice)
-      }
-      .align(Alignment.TopStart)
-      .layoutWeight(1)
-      .width('100%')
-      .padding(OrcaSpacing.MD)
-      .margin({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+      CodeTextViewer({
+        content: this.textContent,
+        filePath: this.fileName || this.filePath,
+        isDark: this.isDark,
+        isLargePaged: this.isLargeTextPaged,
+        pageOffset: this.textPageOffset,
+        pageBytesRead: this.textPageBytesRead,
+        totalBytes: this.textTotalBytes,
+        hasPrevPage: this.textHasPrevPage,
+        hasNextPage: this.textHasNextPage,
+        pagingLoading: this.pagingLoading,
+        onLoadPrevPage: () => {
+          const prevOffset = Math.max(0, this.textPageOffset - LARGE_TEXT_PAGE_BYTES);
+          void this.loadTextPageAt(prevOffset);
+        },
+        onLoadNextPage: () => {
+          const nextOffset = this.textPageOffset + Math.max(1, this.textPageBytesRead);
+          void this.loadTextPageAt(nextOffset);
+        },
+        onJumpToStart: () => {
+          void this.loadTextPageAt(0);
+        },
+        onJumpToTail: () => {
+          const tailOffset = computeLargeTextTailOffset(this.textTotalBytes, LARGE_TEXT_PAGE_BYTES);
+          void this.loadTextPageAt(tailOffset);
+        }
       })
-      .backgroundColor($r('app.color.orca_chat_panel'))
-      .borderRadius(OrcaRadius.SURFACE)
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
     }
   }
 
@@ -887,7 +1259,7 @@ export struct UniversalFilePreviewSheet {
     Column({ space: getWindowMetrics().windowHeightCompact ? OrcaSpacing.XS : OrcaSpacing.SM }) {
       OrcaSheetHeader({
         title: this.fileName,
-        cancelLabel: t('common.close'),
+        cancelLabel: this.isFullscreen ? t('common.back') : t('common.close'),
         actionLabel: this.canCopyContent() && this.store.kits ? t('common.copy') : '',
         actionEnabled: this.canCopyContent(),
         onCancel: () => {
@@ -1008,7 +1380,7 @@ export struct UniversalFilePreviewSheet {
       } else if (this.previewKind === 'office' && this.cachedFile !== null) {
         OfficePreviewCard({
           fileName: this.fileName,
-          filePath: this.filePath,
+          filePath: this.fileName || this.filePath,
           fileUri: this.cachedFile.fileUri,
           mimeType: this.cachedFile.mimeType,
           byteLength: this.cachedFile.byteLength,
@@ -1045,5 +1417,6 @@ export struct UniversalFilePreviewSheet {
     }
     .width('100%')
     .height('100%')
+    .padding({ top: this.isFullscreen ? getWindowMetrics().statusBarHeightVp : 0 })
   }
 }

@@ -13,6 +13,7 @@ import {
   isTurnActive
 } from '../../application/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveMarkdownFileLinkTarget } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -41,6 +42,15 @@ import {
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
+import { UniversalFilePreviewSheet } from '../preview/UniversalFilePreviewSheet';
+import { resolveTerminalLinkToPreviewTarget } from '../preview/preview-cache-service';
+import {
+  classifyFilePreviewKind,
+  formatByteSize,
+  isLikelyLocalFilePathOrLink,
+  PreviewSourceKind,
+  stripFileSchemeAndLocation
+} from '../preview/preview-types';
 import { BotGroupSettingsSheet } from './BotGroupSettingsSheet';
 
 function trailingMentionQuery(draft: string): string {
@@ -111,6 +121,7 @@ struct BotGroupTurnCard {
   @Param executionHostId: string = '';
   @Param isDark: boolean = false;
   @Param turn: BotGroupTurnRecord = EMPTY_GROUP_TURN;
+  @Event onOpenLink: (url: string, botId: string) => void = () => {};
 
   private turnDisplayName(): string {
     if (this.turn.botName) {
@@ -209,7 +220,10 @@ struct BotGroupTurnCard {
                   this.executionHostId
                 );
               }
-            : null
+            : null,
+          onOpenLink: (url: string) => {
+            this.onOpenLink(url, this.turn.botId);
+          }
         })
       }
     }
@@ -272,6 +286,22 @@ struct BotGroupMessageBlock {
   @Param isDark: boolean = false;
   @Param windowBreakpoint: BreakpointType = 'sm';
   @Param message: BotGroupMessageRecord = EMPTY_GROUP_MESSAGE;
+  @Event onOpenLink: (url: string, botId: string) => void = () => {};
+  @Event onPreviewAttachment: (img: BotGroupMessageImageRecord) => void = () => {};
+
+  private attachmentIcon(name: string): Resource {
+    const kind = classifyFilePreviewKind(name);
+    if (kind === 'image' || kind === 'svg') {
+      return $r('sys.symbol.picture');
+    }
+    if (kind === 'video') {
+      return $r('sys.symbol.play_circle');
+    }
+    if (kind === 'audio') {
+      return $r('sys.symbol.waveform');
+    }
+    return $r('sys.symbol.doc_text');
+  }
 
   @Builder
   private ownerBubble() {
@@ -279,10 +309,41 @@ struct BotGroupMessageBlock {
       Blank()
       Column({ space: OrcaSpacing.XS }) {
         if (this.message.images.length > 0) {
-          Text(groupImagesAttachedLabel(this.message.images))
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor($r('app.color.orca_muted'))
+          Column({ space: OrcaSpacing.XS }) {
+            Text(groupImagesAttachedLabel(this.message.images))
+              .fontSize($r('app.float.orca_meta_size'))
+              .lineHeight($r('app.float.orca_meta_line'))
+              .fontColor($r('app.color.orca_muted'))
+
+            ForEach(this.message.images, (img: BotGroupMessageImageRecord) => {
+              Row({ space: OrcaSpacing.XS }) {
+                SymbolGlyph(this.attachmentIcon(img.name || img.path))
+                  .fontSize(OrcaIconSize.SM)
+                  .fontColor([$r('app.color.orca_blue')])
+                Text(img.name || img.path)
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .constraintSize({ maxWidth: 180 })
+                if (img.bytes > 0) {
+                  Text(formatByteSize(img.bytes))
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontColor($r('app.color.orca_text_tertiary'))
+                }
+              }
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 6, bottom: 6 })
+              .borderRadius(OrcaRadius.CONTROL)
+              .backgroundColor($r('app.color.orca_card'))
+              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.onPreviewAttachment(img);
+              })
+            }, (img: BotGroupMessageImageRecord, idx: number) => `${idx}:${img.path}:${img.name}`)
+          }
+          .alignItems(HorizontalAlign.Start)
         }
         if (this.message.text.trim().length > 0) {
           Text(this.message.text)
@@ -319,7 +380,10 @@ struct BotGroupMessageBlock {
               fontSize: 15,
               role: 'assistant',
               isBot: true,
-              showBubble: false
+              showBubble: false,
+              onOpenLink: (url: string) => {
+                this.onOpenLink(url, this.message.authorId);
+              }
             })
           }
           .width('100%')
@@ -337,7 +401,10 @@ struct BotGroupMessageBlock {
             hostId: this.hostId,
             executionHostId: this.executionHostId,
             isDark: this.isDark,
-            turn: itemWrap.item
+            turn: itemWrap.item,
+            onOpenLink: (url: string, botId: string) => {
+              this.onOpenLink(url, botId);
+            }
           })
         })
         .key((turn: BotGroupTurnRecord) => `${this.message.id}:turn:${turn.operationId}`)
@@ -654,6 +721,13 @@ export struct BotGroupRoomScreen {
   @Local private showGroupSettingsSheet: boolean = false;
   @Local private showRenameThreadSheet: boolean = false;
   @Local private renameThreadDraft: string = '';
+  @Local private previewOpen: boolean = false;
+  @Local private previewName: string = '';
+  @Local private previewPath: string = '';
+  @Local private previewWorktreeSelector: string = '';
+  @Local private previewSourceKind: PreviewSourceKind = 'worktree';
+  @Local private previewGrantId: string = '';
+  @Local private previewAttachmentPath: string = '';
 
   aboutToAppear(): void {
     const targetHostId = this.hostId || this.store.botGroupStore.activeHostId;
@@ -739,6 +813,105 @@ export struct BotGroupRoomScreen {
     if (ok) {
       this.showRenameThreadSheet = false;
     }
+  }
+
+  private resolveBotWorkspaceSelector(botId: string): string {
+    const hId = this.resolvedHostId();
+    if (botId) {
+      const row = this.store.botGroupStore.findBotRow(hId, botId);
+      if (row && row.workspace) {
+        return row.workspace.startsWith('id:') ? row.workspace : `id:${row.workspace}`;
+      }
+    }
+    const members = this.resolvedGroup()?.members ?? [];
+    for (let i = 0; i < members.length; i++) {
+      const row = this.store.botGroupStore.findBotRow(hId, members[i].botId);
+      if (row && row.workspace) {
+        return row.workspace.startsWith('id:') ? row.workspace : `id:${row.workspace}`;
+      }
+    }
+    const fallback = this.store.workspaces[0]?.id || '';
+    return fallback ? (fallback.startsWith('id:') ? fallback : `id:${fallback}`) : '';
+  }
+
+  private openGroupAttachmentPreview(img: BotGroupMessageImageRecord): void {
+    if (!img.path) {
+      return;
+    }
+    this.previewName = img.name || img.path;
+    this.previewPath = img.name || img.path;
+    this.previewWorktreeSelector = this.resolveBotWorkspaceSelector('');
+    this.previewSourceKind = 'attachment';
+    this.previewGrantId = '';
+    this.previewAttachmentPath = img.path;
+    this.previewOpen = true;
+  }
+
+  private handleGroupOpenLink(url: string, botId: string): void {
+    const hId = this.resolvedHostId();
+    const selector = this.resolveBotWorkspaceSelector(botId);
+    const mdTarget = resolveMarkdownFileLinkTarget(url, '', true);
+    if (mdTarget && selector) {
+      const parts = mdTarget.relativePath.split('/');
+      this.previewName = parts[parts.length - 1] || mdTarget.relativePath;
+      this.previewPath = mdTarget.relativePath;
+      this.previewWorktreeSelector = selector;
+      this.previewSourceKind = 'worktree';
+      this.previewGrantId = '';
+      this.previewAttachmentPath = '';
+      this.previewOpen = true;
+      return;
+    }
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      this.store.openRoute({ kind: 'browser', initialUrl: url });
+      return;
+    }
+    if (isLikelyLocalFilePathOrLink(url) && hId && selector && this.store.service) {
+      const cleaned = stripFileSchemeAndLocation(url);
+      const execHost = this.resolvedGroup()?.executionHostId ?? this.executionHostId;
+      const client = this.store.service.scopedClient(hId, execHost);
+      void resolveTerminalLinkToPreviewTarget(client, selector, cleaned).then((resolved) => {
+        if (!resolved) {
+          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+          return;
+        }
+        this.previewName = resolved.displayName;
+        this.previewWorktreeSelector = resolved.worktreeSelector;
+        this.previewSourceKind = resolved.sourceKind;
+        this.previewPath = resolved.sourceKind === 'terminal-artifact' ? resolved.absolutePath : resolved.relativePath;
+        this.previewGrantId = resolved.grantId;
+        this.previewAttachmentPath = '';
+        this.previewOpen = true;
+      });
+      return;
+    }
+    this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+  }
+
+  @Builder
+  private groupFilePreviewSheetBuilder() {
+    UniversalFilePreviewSheet({
+      store: this.store,
+      hostId: this.resolvedHostId(),
+      worktreeSelector: this.previewWorktreeSelector,
+      filePath: this.previewPath,
+      fileName: this.previewName,
+      sourceKind: this.previewSourceKind,
+      grantId: this.previewGrantId,
+      attachmentPath: this.previewAttachmentPath,
+      isDark: this.isDarkTheme(),
+      fromChatAttachment: this.previewSourceKind === 'attachment',
+      onClose: () => {
+        this.previewOpen = false;
+      },
+      onNavigateFile: (relativePath: string, displayName: string) => {
+        this.previewSourceKind = 'worktree';
+        this.previewPath = relativePath;
+        this.previewName = displayName;
+        this.previewGrantId = '';
+        this.previewAttachmentPath = '';
+      }
+    })
   }
 
   @Builder
@@ -1008,7 +1181,13 @@ export struct BotGroupRoomScreen {
                     executionHostId: this.resolvedGroup()?.executionHostId ?? this.executionHostId,
                     isDark: this.isDarkTheme(),
                     windowBreakpoint: this.metrics.windowBreakpoint,
-                    message: itemWrap.item
+                    message: itemWrap.item,
+                    onOpenLink: (url: string, botId: string) => {
+                      this.handleGroupOpenLink(url, botId);
+                    },
+                    onPreviewAttachment: (img: BotGroupMessageImageRecord) => {
+                      this.openGroupAttachmentPreview(img);
+                    }
                   })
                 }
                 .width('100%')
@@ -1062,6 +1241,12 @@ export struct BotGroupRoomScreen {
           this.showRenameThreadSheet!!,
           this.renameThreadSheetBuilder(),
           orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.previewOpen!!,
+          this.groupFilePreviewSheetBuilder(),
+          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
         )
     }
     .width('100%')

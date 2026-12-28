@@ -100,6 +100,12 @@ import {
 } from '../../ui/OrcaTheme';
 import { hostOfflineDiagnosticText } from '../hosts/host-device-actions';
 import { UniversalFilePreviewSheet } from '../preview/UniversalFilePreviewSheet';
+import { resolveTerminalLinkToPreviewTarget } from '../preview/preview-cache-service';
+import {
+  isLikelyLocalFilePathOrLink,
+  PreviewSourceKind,
+  stripFileSchemeAndLocation
+} from '../preview/preview-types';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
 import { ComposerQuote, composerReceipt, formatQuotedPrompt, normalizeQuotedText } from '../composer/quote-state';
 import { QuickSlashCommand, RichComposer } from '../composer/RichComposer';
@@ -248,6 +254,10 @@ export struct SessionScreen {
   @Local private filePreviewOpen: boolean = false;
   @Local private filePreviewName: string = '';
   @Local private filePreviewPath: string = '';
+  @Local private filePreviewSourceKind: PreviewSourceKind = 'worktree';
+  @Local private filePreviewGrantId: string = '';
+  @Local private filePreviewAttachmentPath: string = '';
+  @Local private filePreviewLocalUri: string = '';
   @Local private filePreviewFromAttachment: boolean = false;
   @Local private reconnectingHost: boolean = false;
   @Local private approvalDockForceExpanded: boolean = false;
@@ -3125,8 +3135,72 @@ export struct SessionScreen {
     const parts = target.relativePath.split('/');
     this.filePreviewName = parts[parts.length - 1] || target.relativePath;
     this.filePreviewPath = target.relativePath;
+    this.filePreviewSourceKind = 'worktree';
+    this.filePreviewGrantId = '';
+    this.filePreviewAttachmentPath = '';
+    this.filePreviewLocalUri = '';
     this.filePreviewFromAttachment = fromChatAttachment;
     this.filePreviewOpen = true;
+  }
+
+  private openAttachmentPreview(item: PickedAttachment): void {
+    const uri = (item.uri || '').trim();
+    if (!uri) {
+      return;
+    }
+    const isLocal = uri.startsWith('file://') || uri.startsWith('datashare://') || uri.startsWith('content://');
+    this.filePreviewName = item.name || t('common.attachment');
+    this.filePreviewPath = item.name || uri;
+    this.filePreviewSourceKind = isLocal ? 'local-uri' : 'attachment';
+    this.filePreviewGrantId = '';
+    this.filePreviewAttachmentPath = isLocal ? '' : uri;
+    this.filePreviewLocalUri = isLocal ? uri : '';
+    this.filePreviewFromAttachment = true;
+    this.filePreviewOpen = true;
+  }
+
+  private async openResolvedTerminalLink(rawUrl: string): Promise<boolean> {
+    const hostId = this.store.currentHost?.id ?? '';
+    const selector = this.resolveSessionWorktreeSelector();
+    if (!hostId || !selector || !this.store.service) {
+      return false;
+    }
+    const cleaned = stripFileSchemeAndLocation(rawUrl);
+    if (!cleaned) {
+      return false;
+    }
+    const rawWorkspaceId = selector.startsWith('id:') ? selector.slice(3) : selector;
+    const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, rawWorkspaceId);
+    const client = this.store.service.scopedClient(hostId, execHost);
+    const resolved = await resolveTerminalLinkToPreviewTarget(client, selector, cleaned);
+    if (!resolved) {
+      return false;
+    }
+    this.filePreviewName = resolved.displayName;
+    this.filePreviewSourceKind = resolved.sourceKind;
+    this.filePreviewPath = resolved.sourceKind === 'terminal-artifact' ? resolved.absolutePath : resolved.relativePath;
+    this.filePreviewGrantId = resolved.grantId;
+    this.filePreviewAttachmentPath = '';
+    this.filePreviewLocalUri = '';
+    this.filePreviewFromAttachment = false;
+    this.filePreviewOpen = true;
+    return true;
+  }
+
+  private handleTerminalOpenLink(url: string): void {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      this.onOpenBrowser(url);
+      return;
+    }
+    if (isLikelyLocalFilePathOrLink(url)) {
+      void this.openResolvedTerminalLink(url).then((opened: boolean) => {
+        if (!opened) {
+          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+        }
+      });
+      return;
+    }
+    this.onOpenBrowser(url);
   }
 
   private handleChatOpenLink(url: string, fromPreviewSheet: boolean = false): void {
@@ -3143,6 +3217,14 @@ export struct SessionScreen {
       this.onOpenBrowser(url);
       return;
     }
+    if (isLikelyLocalFilePathOrLink(url)) {
+      void this.openResolvedTerminalLink(url).then((opened: boolean) => {
+        if (!opened) {
+          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+        }
+      });
+      return;
+    }
     this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
   }
 
@@ -3154,14 +3236,22 @@ export struct SessionScreen {
       worktreeSelector: this.resolveSessionWorktreeSelector(),
       filePath: this.filePreviewPath,
       fileName: this.filePreviewName,
+      sourceKind: this.filePreviewSourceKind,
+      grantId: this.filePreviewGrantId,
+      attachmentPath: this.filePreviewAttachmentPath,
+      localFileUri: this.filePreviewLocalUri,
       isDark: this.isDarkTheme(),
       fromChatAttachment: this.filePreviewFromAttachment,
       onClose: () => {
         this.filePreviewOpen = false;
       },
       onNavigateFile: (relativePath: string, displayName: string) => {
+        this.filePreviewSourceKind = 'worktree';
         this.filePreviewPath = relativePath;
         this.filePreviewName = displayName;
+        this.filePreviewGrantId = '';
+        this.filePreviewAttachmentPath = '';
+        this.filePreviewLocalUri = '';
         this.filePreviewFromAttachment = false;
       }
     })
@@ -3445,7 +3535,7 @@ export struct SessionScreen {
                 void this.store.kits?.pasteboard.copyText(text);
                 this.store.setBanner(t('session.screen.copiedTerminalText'), false);
               },
-              onOpenLink: (url: string) => this.onOpenBrowser(url),
+              onOpenLink: (url: string) => this.handleTerminalOpenLink(url),
               onMoreKeysToggle: (open: boolean) => {
                 this.moreKeysOpen = open;
               },
@@ -4036,6 +4126,9 @@ export struct SessionScreen {
                   },
                   onRemoveAttachment: (uri: string) => {
                     this.persistDraftAttachments(this.attachments.filter((a: PickedAttachment) => a.uri !== uri));
+                  },
+                  onPreviewAttachment: (item: PickedAttachment) => {
+                    this.openAttachmentPreview(item);
                   },
                   onRequestThumbnailRestore: (item: PickedAttachment) => {
                     void this.restoreAttachmentThumbnail(item);
