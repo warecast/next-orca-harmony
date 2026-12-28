@@ -43,12 +43,22 @@ import {
   readWorkspaceImagePreview,
   readWorkspaceTextWithPaging,
   RemoteBinaryFileStat,
+  ResolvedTerminalPreviewTarget,
+  resolveTerminalLinkDetailed,
   saveCachedFileWithPicker,
   stageLocalUriForPreview,
   writeTextPreviewToCache
 } from './preview-cache-service';
 import {
+  linkFileNameFromPath,
+  openResolvedDirectoryRoute,
+  tryOpenBotProtocolLink,
+  tryOpenConversationLink,
+  tryOpenOrcaDeepLink
+} from './preview-link-router';
+import {
   classifyFilePreviewKind,
+  classifyOpenLinkUrl,
   computeLargeTextTailOffset,
   FilePreviewKind,
   formatByteSize,
@@ -60,7 +70,8 @@ import {
   maxPreviewBytesForKind,
   officeFormatLabel,
   PreviewSourceKind,
-  resolveSafeWorkspaceRelativeAssetPath
+  resolveSafeWorkspaceRelativeAssetPath,
+  stripFileSchemeAndLocation
 } from './preview-types';
 
 const MIN_IMAGE_SCALE = 1.0;
@@ -83,6 +94,7 @@ export struct UniversalFilePreviewSheet {
   @Param isFullscreen: boolean = false;
   @Event onClose: () => void = () => {};
   @Event onNavigateFile: (relativePath: string, displayName: string) => void = () => {};
+  @Event onNavigateTarget: (target: ResolvedTerminalPreviewTarget) => void = () => {};
 
   private readonly htmlWebController: webview.WebviewController = new webview.WebviewController();
   private loadSeq: number = 0;
@@ -129,7 +141,7 @@ export struct UniversalFilePreviewSheet {
     this.htmlAssets.clear();
   }
 
-  @Monitor('filePath', 'sourceKind', 'attachmentPath', 'localFileUri', 'grantId')
+  @Monitor('worktreeSelector', 'filePath', 'sourceKind', 'attachmentPath', 'localFileUri', 'grantId')
   private onTargetChanged(): void {
     if (this.effectiveTargetPath()) {
       void this.loadFile(false);
@@ -797,22 +809,101 @@ export struct UniversalFilePreviewSheet {
   }
 
   private handleMarkdownLink(url: string): void {
-    const target = resolveMarkdownFileLinkTarget(url, this.filePath, this.fromChatAttachment);
+    const classified = classifyOpenLinkUrl(url);
+    if (classified.kind === 'anchor') {
+      return;
+    }
+    if (classified.kind === 'orca') {
+      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
+      if (res.shouldClosePreview) {
+        this.onClose();
+      } else if (res.bannerMessage) {
+        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'conversation') {
+      const res = tryOpenConversationLink(this.store, this.hostId, classified.targetId);
+      if (res.shouldClosePreview) {
+        this.onClose();
+      } else if (res.bannerMessage) {
+        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'bot') {
+      const res = tryOpenBotProtocolLink(this.store, this.hostId, classified.targetId);
+      if (res.shouldClosePreview) {
+        this.onClose();
+      } else if (res.bannerMessage) {
+        showHarmonySnackBar(this.getUIContext(), res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'http' || classified.kind === 'external-scheme') {
+      if (this.store.context) {
+        void this.store.context.openLink(classified.normalizedUrl, { appLinkingOnly: false }).catch(() => {
+          showHarmonySnackBar(this.getUIContext(), t('files.harmony.unsupportedLinkScheme'), true);
+        });
+      }
+      return;
+    }
+
+    const target = this.sourceKind !== 'terminal-artifact'
+      ? resolveMarkdownFileLinkTarget(url, this.filePath, this.fromChatAttachment)
+      : null;
     if (target) {
       const parts = target.relativePath.split('/');
       const name = parts[parts.length - 1] || target.relativePath;
       this.onNavigateFile(target.relativePath, name);
       return;
     }
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      if (this.store.context) {
-        void this.store.context.openLink(url, { appLinkingOnly: false }).catch(() => {
-          showHarmonySnackBar(this.getUIContext(), t('files.harmony.unableToOpenFile'), true);
+    if (classified.kind === 'local-file') {
+      const client = this.resolveScopedClient();
+      const cleaned = stripFileSchemeAndLocation(url);
+      if (client && this.worktreeSelector && cleaned) {
+        let resolveCwd = '';
+        if (this.sourceKind === 'terminal-artifact' && this.filePath) {
+          const normPath = this.filePath.replace(/\\/g, '/');
+          const lastSlash = normPath.lastIndexOf('/');
+          if (lastSlash > 0) {
+            resolveCwd = normPath.slice(0, lastSlash);
+          }
+        }
+        void resolveTerminalLinkDetailed(
+          client,
+          this.worktreeSelector,
+          cleaned,
+          resolveCwd ? { cwd: resolveCwd } : undefined
+        ).then((outcome) => {
+          if (outcome.status === 'file' && outcome.target) {
+            this.onNavigateTarget(outcome.target);
+            return;
+          }
+          if (outcome.status === 'directory') {
+            if (openResolvedDirectoryRoute(this.store, this.hostId, outcome)) {
+              this.onClose();
+              return;
+            }
+          }
+          if (outcome.status === 'not_found') {
+            showHarmonySnackBar(
+              this.getUIContext(),
+              t('files.harmony.fileNotFound', buildI18nParams('name', linkFileNameFromPath(cleaned))),
+              true
+            );
+            return;
+          }
+          showHarmonySnackBar(
+            this.getUIContext(),
+            outcome.errorMessage || t('files.harmony.unableToOpenFile'),
+            true
+          );
         });
+        return;
       }
-      return;
     }
-    showHarmonySnackBar(this.getUIContext(), t('files.harmony.unableToOpenFile'), true);
+    showHarmonySnackBar(this.getUIContext(), t('files.harmony.unsupportedLinkScheme'), true);
   }
 
   private confirmKindBadge(): string {

@@ -71,7 +71,11 @@
       "previewCacheTitle": "File Preview Cache",
       "previewCacheSubtitle": "Tap to clear cached documents, images, and media",
       "previewCacheCleared": "Cleared {{size}} preview cache",
-      "previewCacheEmpty": "Preview cache is already empty"
+      "previewCacheEmpty": "Preview cache is already empty",
+      "fileNotFound": "File not found: {{name}}",
+      "directoryOpened": "Opened directory: {{name}}",
+      "subSessionNotFound": "Sub-session not found on this host (ID copied: {{id}})",
+      "unsupportedLinkScheme": "This link cannot be opened in PodPilot"
     }
   },
   "sourceControl": {

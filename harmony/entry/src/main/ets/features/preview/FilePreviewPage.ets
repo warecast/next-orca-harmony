@@ -1,5 +1,6 @@
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { AppStore } from '../../state/AppStore';
+import { ResolvedTerminalPreviewTarget } from './preview-cache-service';
 import { PreviewSourceKind } from './preview-types';
 import { UniversalFilePreviewSheet } from './UniversalFilePreviewSheet';
 
@@ -17,6 +18,7 @@ export struct FilePreviewPage {
   @Param fromChatAttachment: boolean = false;
   @Event onBack: () => void = () => {};
 
+  @Local private activeWorktreeSelector: string = '';
   @Local private activePath: string = '';
   @Local private activeName: string = '';
   @Local private activeSourceKind: PreviewSourceKind = 'worktree';
@@ -25,6 +27,7 @@ export struct FilePreviewPage {
   @Local private activeLocalFileUri: string = '';
 
   aboutToAppear(): void {
+    this.activeWorktreeSelector = this.worktreeSelector;
     this.activePath = this.filePath;
     this.activeName = this.fileName;
     this.activeSourceKind = this.sourceKind;
@@ -48,7 +51,7 @@ export struct FilePreviewPage {
       UniversalFilePreviewSheet({
         store: this.store,
         hostId: this.hostId,
-        worktreeSelector: this.worktreeSelector,
+        worktreeSelector: this.activeWorktreeSelector || this.worktreeSelector,
         filePath: this.activePath,
         fileName: this.activeName,
         sourceKind: this.activeSourceKind,
@@ -66,6 +69,15 @@ export struct FilePreviewPage {
           this.activePath = relativePath;
           this.activeName = displayName;
           this.activeGrantId = '';
+          this.activeAttachmentPath = '';
+          this.activeLocalFileUri = '';
+        },
+        onNavigateTarget: (target: ResolvedTerminalPreviewTarget) => {
+          this.activeWorktreeSelector = target.worktreeSelector;
+          this.activeSourceKind = target.sourceKind;
+          this.activePath = target.sourceKind === 'terminal-artifact' ? target.absolutePath : target.relativePath;
+          this.activeName = target.displayName;
+          this.activeGrantId = target.grantId;
           this.activeAttachmentPath = '';
           this.activeLocalFileUri = '';
         }

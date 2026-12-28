@@ -18,6 +18,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -43,11 +44,24 @@ import {
 import { BotAvatarView, EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { UniversalFilePreviewSheet } from '../preview/UniversalFilePreviewSheet';
-import { resolveTerminalLinkToPreviewTarget } from '../preview/preview-cache-service';
+import {
+  ResolvedTerminalPreviewTarget,
+  resolveTerminalLinkDetailed
+} from '../preview/preview-cache-service';
+import {
+  linkFileNameFromPath,
+  openResolvedDirectoryRoute,
+  resolveWorktreeAnchorForHost,
+  resolveWorktreeAnchorForHostAsync,
+  tryOpenBotProtocolLink,
+  tryOpenConversationLink,
+  tryOpenOrcaDeepLink
+} from '../preview/preview-link-router';
 import {
   classifyFilePreviewKind,
+  classifyOpenLinkUrl,
   formatByteSize,
-  isLikelyLocalFilePathOrLink,
+  normalizeWorktreeSelector,
   PreviewSourceKind,
   stripFileSchemeAndLocation
 } from '../preview/preview-types';
@@ -819,19 +833,40 @@ export struct BotGroupRoomScreen {
     const hId = this.resolvedHostId();
     if (botId) {
       const row = this.store.botGroupStore.findBotRow(hId, botId);
-      if (row && row.workspace) {
-        return row.workspace.startsWith('id:') ? row.workspace : `id:${row.workspace}`;
+      const fromRow = normalizeWorktreeSelector(row?.workspace ?? '');
+      if (fromRow) {
+        return fromRow;
       }
     }
     const members = this.resolvedGroup()?.members ?? [];
     for (let i = 0; i < members.length; i++) {
       const row = this.store.botGroupStore.findBotRow(hId, members[i].botId);
-      if (row && row.workspace) {
-        return row.workspace.startsWith('id:') ? row.workspace : `id:${row.workspace}`;
+      const fromMember = normalizeWorktreeSelector(row?.workspace ?? '');
+      if (fromMember) {
+        return fromMember;
       }
     }
-    const fallback = this.store.workspaces[0]?.id || '';
-    return fallback ? (fallback.startsWith('id:') ? fallback : `id:${fallback}`) : '';
+    return resolveWorktreeAnchorForHost(this.store, hId, '', '', botId, null, true);
+  }
+
+  private async resolveBotWorkspaceSelectorAsync(botId: string): Promise<string> {
+    const syncSelector = this.resolveBotWorkspaceSelector(botId);
+    if (syncSelector) {
+      return syncSelector;
+    }
+    const hId = this.resolvedHostId();
+    const targetBotId = botId || (this.resolvedGroup()?.members[0]?.botId ?? '');
+    return await resolveWorktreeAnchorForHostAsync(this.store, hId, '', '', targetBotId, null, true);
+  }
+
+  private applyGroupPreviewTarget(target: ResolvedTerminalPreviewTarget): void {
+    this.previewName = target.displayName;
+    this.previewWorktreeSelector = target.worktreeSelector;
+    this.previewSourceKind = target.sourceKind;
+    this.previewPath = target.sourceKind === 'terminal-artifact' ? target.absolutePath : target.relativePath;
+    this.previewGrantId = target.grantId;
+    this.previewAttachmentPath = '';
+    this.previewOpen = true;
   }
 
   private openGroupAttachmentPreview(img: BotGroupMessageImageRecord): void {
@@ -847,14 +882,29 @@ export struct BotGroupRoomScreen {
     this.previewOpen = true;
   }
 
-  private handleGroupOpenLink(url: string, botId: string): void {
+  private async resolveAndOpenGroupLink(rawPathText: string, botId: string, fallbackRelative: boolean): Promise<void> {
     const hId = this.resolvedHostId();
-    const selector = this.resolveBotWorkspaceSelector(botId);
-    const mdTarget = resolveMarkdownFileLinkTarget(url, '', true);
-    if (mdTarget && selector) {
-      const parts = mdTarget.relativePath.split('/');
-      this.previewName = parts[parts.length - 1] || mdTarget.relativePath;
-      this.previewPath = mdTarget.relativePath;
+    const selector = await this.resolveBotWorkspaceSelectorAsync(botId);
+    if (!hId || !selector || !this.store.service) {
+      this.store.setBanner(t('files.harmony.missingWorkspace'), true);
+      return;
+    }
+    const execHost = this.resolvedGroup()?.executionHostId ?? this.executionHostId;
+    const client = this.store.service.scopedClient(hId, execHost);
+    const outcome = await resolveTerminalLinkDetailed(client, selector, rawPathText);
+    if (outcome.status === 'file' && outcome.target) {
+      this.applyGroupPreviewTarget(outcome.target);
+      return;
+    }
+    if (outcome.status === 'directory') {
+      if (openResolvedDirectoryRoute(this.store, hId, outcome)) {
+        return;
+      }
+    }
+    if (outcome.status === 'unsupported' && fallbackRelative) {
+      const parts = rawPathText.split('/');
+      this.previewName = parts[parts.length - 1] || rawPathText;
+      this.previewPath = rawPathText;
       this.previewWorktreeSelector = selector;
       this.previewSourceKind = 'worktree';
       this.previewGrantId = '';
@@ -862,30 +912,71 @@ export struct BotGroupRoomScreen {
       this.previewOpen = true;
       return;
     }
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      this.store.openRoute({ kind: 'browser', initialUrl: url });
+    if (outcome.status === 'not_found') {
+      this.store.setBanner(
+        t('files.harmony.fileNotFound', buildI18nParams('name', linkFileNameFromPath(rawPathText))),
+        true
+      );
       return;
     }
-    if (isLikelyLocalFilePathOrLink(url) && hId && selector && this.store.service) {
+    this.store.setBanner(outcome.errorMessage || t('files.harmony.unableToOpenFile'), true);
+  }
+
+  private handleGroupOpenLink(url: string, botId: string): void {
+    const hId = this.resolvedHostId();
+    const classified = classifyOpenLinkUrl(url);
+    if (classified.kind === 'anchor') {
+      return;
+    }
+    if (classified.kind === 'http') {
+      this.store.openRoute({ kind: 'browser', initialUrl: classified.normalizedUrl });
+      return;
+    }
+    if (classified.kind === 'orca') {
+      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'conversation') {
+      const res = tryOpenConversationLink(this.store, hId, classified.targetId);
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'bot') {
+      const res = tryOpenBotProtocolLink(this.store, hId, classified.targetId);
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return;
+    }
+    if (classified.kind === 'external-scheme') {
+      if (this.store.context) {
+        void this.store.context.openLink(classified.normalizedUrl, { appLinkingOnly: false }).catch(() => {
+          this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
+        });
+      } else {
+        this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
+      }
+      return;
+    }
+
+    const mdTarget = resolveMarkdownFileLinkTarget(url, '', true);
+    if (mdTarget) {
+      void this.resolveAndOpenGroupLink(mdTarget.relativePath, botId, true);
+      return;
+    }
+    if (classified.kind === 'local-file') {
       const cleaned = stripFileSchemeAndLocation(url);
-      const execHost = this.resolvedGroup()?.executionHostId ?? this.executionHostId;
-      const client = this.store.service.scopedClient(hId, execHost);
-      void resolveTerminalLinkToPreviewTarget(client, selector, cleaned).then((resolved) => {
-        if (!resolved) {
-          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
-          return;
-        }
-        this.previewName = resolved.displayName;
-        this.previewWorktreeSelector = resolved.worktreeSelector;
-        this.previewSourceKind = resolved.sourceKind;
-        this.previewPath = resolved.sourceKind === 'terminal-artifact' ? resolved.absolutePath : resolved.relativePath;
-        this.previewGrantId = resolved.grantId;
-        this.previewAttachmentPath = '';
-        this.previewOpen = true;
-      });
-      return;
+      if (cleaned) {
+        void this.resolveAndOpenGroupLink(cleaned, botId, false);
+        return;
+      }
     }
-    this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+    this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
   }
 
   @Builder
@@ -910,6 +1001,9 @@ export struct BotGroupRoomScreen {
         this.previewName = displayName;
         this.previewGrantId = '';
         this.previewAttachmentPath = '';
+      },
+      onNavigateTarget: (target: ResolvedTerminalPreviewTarget) => {
+        this.applyGroupPreviewTarget(target);
       }
     })
   }

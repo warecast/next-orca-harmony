@@ -13,6 +13,7 @@ import {
   extractHtmlRelativeAssetHrefs,
   extractPreviewExtension,
   FilePreviewKind,
+  formatLinkResolutionErrorMessage,
   hashPreviewCacheKey,
   HTML_RELATIVE_ASSET_MAX_BYTES,
   HTML_RELATIVE_ASSET_MAX_COUNT,
@@ -22,6 +23,7 @@ import {
   MAX_IMAGE_PREVIEW_BYTES,
   maxPreviewBytesForKind,
   needsDownloadConfirmation,
+  normalizeWorktreeSelector,
   PREVIEW_CACHE_MAX_BYTES,
   PREVIEW_CACHE_MAX_FILES,
   PREVIEW_CACHE_SUBDIR,
@@ -82,6 +84,28 @@ export interface ResolvedTerminalPreviewTarget {
   displayName: string;
 }
 
+export interface NativeChatFileContextParam {
+  tabId?: string;
+  sessionId?: string;
+}
+
+export interface TerminalLinkResolveOptions {
+  terminalHandle?: string;
+  cwd?: string;
+  nativeChatContext?: NativeChatFileContextParam;
+}
+
+export type TerminalLinkResolveStatus = 'file' | 'directory' | 'not_found' | 'unsupported' | 'error';
+
+export interface TerminalLinkResolveOutcome {
+  status: TerminalLinkResolveStatus;
+  target: ResolvedTerminalPreviewTarget | null;
+  directoryWorktreeSelector: string;
+  directoryRelativePath: string;
+  directoryDisplayName: string;
+  errorMessage: string;
+}
+
 export interface HtmlRelativeAsset {
   relativePath: string;
   mimeType: string;
@@ -91,6 +115,17 @@ export interface HtmlRelativeAsset {
 function isMethodUnavailable(error: Error): boolean {
   const msg = (error.message || '').toLowerCase();
   return msg.includes('method') || msg.includes('not found') || msg.includes('allowlist') || msg.includes('unsupported');
+}
+
+function isRpcMethodUnsupported(error: Error): boolean {
+  const msg = (error.message || '').toLowerCase();
+  return (
+    msg.includes('method not found') ||
+    msg.includes('unknown method') ||
+    msg.includes('allowlist') ||
+    msg.includes('method_not_found') ||
+    msg.includes('not allowed')
+  );
 }
 
 function ensurePreviewCacheDir(cacheDir: string): string {
@@ -651,28 +686,81 @@ export async function readWorkspaceTextWithPaging(
   };
 }
 
-export async function resolveTerminalLinkToPreviewTarget(
+function emptyLinkResolveOutcome(
+  status: TerminalLinkResolveStatus,
+  errorMessage: string = ''
+): TerminalLinkResolveOutcome {
+  return {
+    status,
+    target: null,
+    directoryWorktreeSelector: '',
+    directoryRelativePath: '',
+    directoryDisplayName: '',
+    errorMessage
+  };
+}
+
+export async function resolveTerminalLinkDetailed(
   client: DirectTransport,
   worktreeSelector: string,
-  pathText: string
-): Promise<ResolvedTerminalPreviewTarget | null> {
+  pathText: string,
+  options?: TerminalLinkResolveOptions
+): Promise<TerminalLinkResolveOutcome> {
   const cleanText = pathText.trim();
-  if (!cleanText || !worktreeSelector) {
-    return null;
+  const normalizedSelector = normalizeWorktreeSelector(worktreeSelector);
+  if (!cleanText || !normalizedSelector) {
+    return emptyLinkResolveOutcome('not_found');
   }
   try {
     const params: Record<string, Object> = {
-      'worktree': worktreeSelector,
+      'worktree': normalizedSelector,
       'pathText': cleanText,
       'crossWorkspace': true
     };
-    const res = readResult(await client.request('files.resolveTerminalPath', params));
-    if (res['exists'] !== true || res['isDirectory'] === true) {
-      return null;
+    const termHandle = options?.terminalHandle?.trim() ?? '';
+    if (termHandle) {
+      params['terminal'] = termHandle;
     }
-    const resolvedWorktree = typeof res['worktree'] === 'string' && (res['worktree'] as string).length > 0
-      ? ((res['worktree'] as string).startsWith('id:') ? (res['worktree'] as string) : `id:${res['worktree'] as string}`)
-      : worktreeSelector;
+    const cwd = options?.cwd?.trim() ?? '';
+    if (cwd) {
+      params['cwd'] = cwd;
+    }
+    const chatTabId = options?.nativeChatContext?.tabId?.trim() ?? '';
+    const chatSessionId = options?.nativeChatContext?.sessionId?.trim() ?? '';
+    if (chatTabId || chatSessionId) {
+      const ctx: Record<string, Object> = {};
+      if (chatTabId) {
+        ctx['tabId'] = chatTabId;
+      }
+      if (chatSessionId) {
+        ctx['sessionId'] = chatSessionId;
+      }
+      params['nativeChatContext'] = ctx;
+    }
+
+    const res = readResult(await client.request('files.resolveTerminalPath', params));
+    const rawResolvedWt = typeof res['worktree'] === 'string' ? (res['worktree'] as string).trim() : '';
+    const resolvedWorktree = rawResolvedWt ? normalizeWorktreeSelector(rawResolvedWt) : normalizedSelector;
+    const effectiveWorktree = resolvedWorktree || normalizedSelector;
+
+    if (res['exists'] !== true) {
+      return emptyLinkResolveOutcome('not_found');
+    }
+    if (res['isDirectory'] === true) {
+      const relDir = typeof res['relativePath'] === 'string' ? (res['relativePath'] as string) : '';
+      const absDir = typeof res['absolutePath'] === 'string' ? (res['absolutePath'] as string) : cleanText;
+      const parts = (relDir || absDir).replace(/\\/g, '/').replace(/\/+$/, '').split('/');
+      const displayName = parts[parts.length - 1] || absDir;
+      return {
+        status: 'directory',
+        target: null,
+        directoryWorktreeSelector: effectiveWorktree,
+        directoryRelativePath: relDir,
+        directoryDisplayName: displayName,
+        errorMessage: ''
+      };
+    }
+
     const openTarget = res['openTarget'] as Record<string, Object> | undefined;
     if (openTarget && openTarget['kind'] === 'absolute-file') {
       const absolutePath = typeof openTarget['absolutePath'] === 'string' ? (openTarget['absolutePath'] as string) : '';
@@ -680,12 +768,19 @@ export async function resolveTerminalLinkToPreviewTarget(
       if (absolutePath && grantId) {
         const parts = absolutePath.replace(/\\/g, '/').split('/');
         return {
-          sourceKind: 'terminal-artifact',
-          worktreeSelector: resolvedWorktree,
-          relativePath: '',
-          absolutePath,
-          grantId,
-          displayName: parts[parts.length - 1] || absolutePath
+          status: 'file',
+          target: {
+            sourceKind: 'terminal-artifact',
+            worktreeSelector: effectiveWorktree,
+            relativePath: '',
+            absolutePath,
+            grantId,
+            displayName: parts[parts.length - 1] || absolutePath
+          },
+          directoryWorktreeSelector: '',
+          directoryRelativePath: '',
+          directoryDisplayName: '',
+          errorMessage: ''
         };
       }
     }
@@ -695,18 +790,39 @@ export async function resolveTerminalLinkToPreviewTarget(
     if (rel) {
       const parts = rel.replace(/\\/g, '/').split('/');
       return {
-        sourceKind: 'worktree',
-        worktreeSelector: resolvedWorktree,
-        relativePath: rel,
-        absolutePath: '',
-        grantId: '',
-        displayName: parts[parts.length - 1] || rel
+        status: 'file',
+        target: {
+          sourceKind: 'worktree',
+          worktreeSelector: effectiveWorktree,
+          relativePath: rel,
+          absolutePath: '',
+          grantId: '',
+          displayName: parts[parts.length - 1] || rel
+        },
+        directoryWorktreeSelector: '',
+        directoryRelativePath: '',
+        directoryDisplayName: '',
+        errorMessage: ''
       };
     }
-  } catch {
-    // Host may not support resolveTerminalPath
+    return emptyLinkResolveOutcome('not_found');
+  } catch (err) {
+    const errorObj = err as Error;
+    if (isRpcMethodUnsupported(errorObj)) {
+      return emptyLinkResolveOutcome('unsupported');
+    }
+    return emptyLinkResolveOutcome('error', formatLinkResolutionErrorMessage(errorObj.message || ''));
   }
-  return null;
+}
+
+export async function resolveTerminalLinkToPreviewTarget(
+  client: DirectTransport,
+  worktreeSelector: string,
+  pathText: string,
+  options?: TerminalLinkResolveOptions
+): Promise<ResolvedTerminalPreviewTarget | null> {
+  const outcome = await resolveTerminalLinkDetailed(client, worktreeSelector, pathText, options);
+  return outcome.status === 'file' ? outcome.target : null;
 }
 
 export async function readTerminalArtifactText(

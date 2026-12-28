@@ -855,6 +855,7 @@
     "harmony": {
       "audioBadge": "Audio",
       "copiedContent": "Copied file content",
+      "directoryOpened": "Opened directory: {{name}}",
       "downloadAndPreview": "Download & Preview",
       "downloadProgress": "Downloading {{loaded}} / {{total}}",
       "downloading": "Downloading…",
@@ -865,6 +866,7 @@
       "expandFullscreen": "Expand fullscreen",
       "externalOpenFailed": "No app found to open this file. Try Save or Share.",
       "fileBadge": "File",
+      "fileNotFound": "File not found: {{name}}",
       "fileTooLarge": "File is too large for mobile preview (max {{limitMb}} MB)",
       "filterPlaceholder": "Filter files in directory",
       "hostOutdatedForMedia": "Update Orca Desktop to preview this file on mobile",
@@ -917,10 +919,12 @@
       "searchPrevMatch": "Previous match",
       "shareFile": "Share file",
       "sourceMode": "Source",
+      "subSessionNotFound": "Sub-session not found on this host (ID copied: {{id}})",
       "systemPreviewFailed": "Unable to open system preview. Try External App or Save.",
       "systemPreviewUnsupported": "System preview does not support this format on this device",
       "systemViewerShort": "System",
       "unableToOpenFile": "Unable to open file",
+      "unsupportedLinkScheme": "This link cannot be opened in PodPilot",
       "videoBadge": "Video",
       "videoCodecFallbackHint": "This video codec is not supported inline. Open in System Preview or an external app.",
       "viewFullFile": "View Full File"

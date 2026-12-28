@@ -73,6 +73,7 @@ import {
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore, connectionStateLabel, HostSummary, SessionOptionsState } from '../../state/AppStore';
 import { BasicDataSource } from '../../state/DataSource';
+import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import {
   getWindowStorageString,
@@ -100,11 +101,25 @@ import {
 } from '../../ui/OrcaTheme';
 import { hostOfflineDiagnosticText } from '../hosts/host-device-actions';
 import { UniversalFilePreviewSheet } from '../preview/UniversalFilePreviewSheet';
-import { resolveTerminalLinkToPreviewTarget } from '../preview/preview-cache-service';
 import {
-  isLikelyLocalFilePathOrLink,
+  ResolvedTerminalPreviewTarget,
+  resolveTerminalLinkDetailed,
+  TerminalLinkResolveOptions
+} from '../preview/preview-cache-service';
+import {
+  linkFileNameFromPath,
+  openResolvedDirectoryRoute,
+  resolveWorktreeAnchorForHost,
+  resolveWorktreeAnchorForHostAsync,
+  tryOpenBotProtocolLink,
+  tryOpenConversationLink,
+  tryOpenOrcaDeepLink
+} from '../preview/preview-link-router';
+import {
+  classifyOpenLinkUrl,
   PreviewSourceKind,
-  stripFileSchemeAndLocation
+  stripFileSchemeAndLocation,
+  stripWorktreeSelectorPrefix
 } from '../preview/preview-types';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
 import { ComposerQuote, composerReceipt, formatQuotedPrompt, normalizeQuotedText } from '../composer/quote-state';
@@ -254,6 +269,7 @@ export struct SessionScreen {
   @Local private filePreviewOpen: boolean = false;
   @Local private filePreviewName: string = '';
   @Local private filePreviewPath: string = '';
+  @Local private filePreviewWorktreeSelector: string = '';
   @Local private filePreviewSourceKind: PreviewSourceKind = 'worktree';
   @Local private filePreviewGrantId: string = '';
   @Local private filePreviewAttachmentPath: string = '';
@@ -3113,26 +3129,107 @@ export struct SessionScreen {
     })
   }
 
-  private resolveSessionWorktreeSelector(): string {
+  private resolveSessionWorktreeSelector(allowHostFallback: boolean = false): string {
+    const hostId = this.store.currentHost?.id ?? '';
     const bot = this.resolvedActiveBot();
-    let raw = this.store.selectedWorkspace || bot?.workspace || '';
-    if (raw.startsWith('bot:')) {
-      raw = bot?.workspace || '';
-    }
-    if (!raw) {
-      return '';
-    }
-    return raw.startsWith('id:') ? raw : `id:${raw}`;
+    const botId = bot?.botId || this.store.activeBotId;
+    return resolveWorktreeAnchorForHost(
+      this.store,
+      hostId,
+      this.store.selectedWorkspace,
+      this.routeWorktreeId,
+      botId,
+      bot,
+      allowHostFallback
+    );
   }
 
-  private openWorkspaceFilePreview(target: ResolvedMarkdownFileLink, fromChatAttachment: boolean): void {
+  private async resolveSessionWorktreeSelectorAsync(allowHostFallback: boolean = false): Promise<string> {
     const hostId = this.store.currentHost?.id ?? '';
-    const selector = this.resolveSessionWorktreeSelector();
+    const bot = this.resolvedActiveBot();
+    const botId = bot?.botId || this.store.activeBotId;
+    return await resolveWorktreeAnchorForHostAsync(
+      this.store,
+      hostId,
+      this.store.selectedWorkspace,
+      this.routeWorktreeId,
+      botId,
+      bot,
+      allowHostFallback
+    );
+  }
+
+  private applyResolvedPreviewTarget(target: ResolvedTerminalPreviewTarget, fromChatAttachment: boolean = false): void {
+    this.filePreviewWorktreeSelector = target.worktreeSelector;
+    this.filePreviewName = target.displayName;
+    this.filePreviewSourceKind = target.sourceKind;
+    this.filePreviewPath = target.sourceKind === 'terminal-artifact' ? target.absolutePath : target.relativePath;
+    this.filePreviewGrantId = target.grantId;
+    this.filePreviewAttachmentPath = '';
+    this.filePreviewLocalUri = '';
+    this.filePreviewFromAttachment = fromChatAttachment;
+    this.filePreviewOpen = true;
+  }
+
+  private buildLinkResolveOptions(fromTerminal: boolean): TerminalLinkResolveOptions {
+    if (fromTerminal) {
+      return {
+        terminalHandle: this.store.currentSession?.terminal || ''
+      };
+    }
+    return {
+      nativeChatContext: {
+        tabId: this.store.currentSession?.id || '',
+        sessionId: this.store.currentSession?.providerId || ''
+      }
+    };
+  }
+
+  private async openWorkspaceFilePreview(
+    target: ResolvedMarkdownFileLink,
+    fromChatAttachment: boolean,
+    fromPreviewSheet: boolean = false
+  ): Promise<void> {
+    const hostId = this.store.currentHost?.id ?? '';
+    const selector = await this.resolveSessionWorktreeSelectorAsync(true);
     if (!hostId || !selector || !this.store.service) {
-      this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+      this.store.setBanner(t('files.harmony.missingWorkspace'), true);
       return;
     }
+    if (!fromPreviewSheet) {
+      const rawWorkspaceId = stripWorktreeSelectorPrefix(selector);
+      const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, rawWorkspaceId);
+      const client = this.store.service.scopedClient(hostId, execHost);
+      const outcome = await resolveTerminalLinkDetailed(
+        client,
+        selector,
+        target.relativePath,
+        this.buildLinkResolveOptions(false)
+      );
+      if (outcome.status === 'file' && outcome.target) {
+        this.applyResolvedPreviewTarget(outcome.target, fromChatAttachment);
+        return;
+      }
+      if (outcome.status === 'directory') {
+        if (openResolvedDirectoryRoute(this.store, hostId, outcome)) {
+          return;
+        }
+      }
+      if (outcome.status === 'not_found') {
+        this.store.setBanner(
+          t('files.harmony.fileNotFound', buildI18nParams('name', linkFileNameFromPath(target.relativePath))),
+          true
+        );
+        return;
+      }
+      if (outcome.status === 'error') {
+        this.store.setBanner(outcome.errorMessage || t('files.harmony.unableToOpenFile'), true);
+        return;
+      }
+      // status === 'unsupported' (older host): fall through to direct workspace open
+    }
     const parts = target.relativePath.split('/');
+    this.filePreviewWorktreeSelector = selector;
     this.filePreviewName = parts[parts.length - 1] || target.relativePath;
     this.filePreviewPath = target.relativePath;
     this.filePreviewSourceKind = 'worktree';
@@ -3149,6 +3246,7 @@ export struct SessionScreen {
       return;
     }
     const isLocal = uri.startsWith('file://') || uri.startsWith('datashare://') || uri.startsWith('content://');
+    this.filePreviewWorktreeSelector = this.resolveSessionWorktreeSelector(true);
     this.filePreviewName = item.name || t('common.attachment');
     this.filePreviewPath = item.name || uri;
     this.filePreviewSourceKind = isLocal ? 'local-uri' : 'attachment';
@@ -3159,73 +3257,131 @@ export struct SessionScreen {
     this.filePreviewOpen = true;
   }
 
-  private async openResolvedTerminalLink(rawUrl: string): Promise<boolean> {
+  private async openResolvedTerminalLink(rawUrl: string, fromTerminal: boolean): Promise<void> {
     const hostId = this.store.currentHost?.id ?? '';
-    const selector = this.resolveSessionWorktreeSelector();
+    const selector = await this.resolveSessionWorktreeSelectorAsync(true);
     if (!hostId || !selector || !this.store.service) {
-      return false;
+      this.store.setBanner(t('files.harmony.missingWorkspace'), true);
+      return;
     }
     const cleaned = stripFileSchemeAndLocation(rawUrl);
     if (!cleaned) {
-      return false;
+      this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+      return;
     }
-    const rawWorkspaceId = selector.startsWith('id:') ? selector.slice(3) : selector;
+    const rawWorkspaceId = stripWorktreeSelectorPrefix(selector);
     const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, rawWorkspaceId);
     const client = this.store.service.scopedClient(hostId, execHost);
-    const resolved = await resolveTerminalLinkToPreviewTarget(client, selector, cleaned);
-    if (!resolved) {
-      return false;
+    const outcome = await resolveTerminalLinkDetailed(
+      client,
+      selector,
+      cleaned,
+      this.buildLinkResolveOptions(fromTerminal)
+    );
+    if (outcome.status === 'file' && outcome.target) {
+      this.applyResolvedPreviewTarget(outcome.target, false);
+      return;
     }
-    this.filePreviewName = resolved.displayName;
-    this.filePreviewSourceKind = resolved.sourceKind;
-    this.filePreviewPath = resolved.sourceKind === 'terminal-artifact' ? resolved.absolutePath : resolved.relativePath;
-    this.filePreviewGrantId = resolved.grantId;
-    this.filePreviewAttachmentPath = '';
-    this.filePreviewLocalUri = '';
-    this.filePreviewFromAttachment = false;
-    this.filePreviewOpen = true;
-    return true;
+    if (outcome.status === 'directory') {
+      if (openResolvedDirectoryRoute(this.store, hostId, outcome)) {
+        return;
+      }
+    }
+    if (outcome.status === 'not_found') {
+      this.store.setBanner(
+        t('files.harmony.fileNotFound', buildI18nParams('name', linkFileNameFromPath(cleaned))),
+        true
+      );
+      return;
+    }
+    if (outcome.status === 'unsupported') {
+      this.store.setBanner(t('files.harmony.hostOutdatedForMedia'), true);
+      return;
+    }
+    this.store.setBanner(outcome.errorMessage || t('files.harmony.unableToOpenFile'), true);
+  }
+
+  private handleSpecialProtocolLink(rawUrl: string): boolean {
+    const classified = classifyOpenLinkUrl(rawUrl);
+    if (classified.kind === 'anchor') {
+      return true;
+    }
+    if (classified.kind === 'http') {
+      this.onOpenBrowser(classified.normalizedUrl);
+      return true;
+    }
+    if (classified.kind === 'orca') {
+      const res = tryOpenOrcaDeepLink(this.store, classified.normalizedUrl);
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return true;
+    }
+    if (classified.kind === 'conversation') {
+      const hostId = this.store.currentHost?.id ?? '';
+      const res = tryOpenConversationLink(
+        this.store,
+        hostId,
+        classified.targetId,
+        (chatId: string) => this.openBotLinkedChat(chatId)
+      );
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return true;
+    }
+    if (classified.kind === 'bot') {
+      const hostId = this.store.currentHost?.id ?? '';
+      const res = tryOpenBotProtocolLink(this.store, hostId, classified.targetId);
+      if (res.bannerMessage) {
+        this.store.setBanner(res.bannerMessage, res.isError);
+      }
+      return true;
+    }
+    if (classified.kind === 'external-scheme') {
+      if (this.store.context) {
+        void this.store.context.openLink(classified.normalizedUrl, { appLinkingOnly: false }).catch(() => {
+          this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
+        });
+      } else {
+        this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
+      }
+      return true;
+    }
+    return false;
   }
 
   private handleTerminalOpenLink(url: string): void {
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      this.onOpenBrowser(url);
+    if (this.handleSpecialProtocolLink(url)) {
       return;
     }
-    if (isLikelyLocalFilePathOrLink(url)) {
-      void this.openResolvedTerminalLink(url).then((opened: boolean) => {
-        if (!opened) {
-          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
-        }
-      });
+    const classified = classifyOpenLinkUrl(url);
+    if (classified.kind === 'local-file') {
+      void this.openResolvedTerminalLink(url, true);
       return;
     }
     this.onOpenBrowser(url);
   }
 
   private handleChatOpenLink(url: string, fromPreviewSheet: boolean = false): void {
+    if (this.handleSpecialProtocolLink(url)) {
+      return;
+    }
     const target = resolveMarkdownFileLinkTarget(
       url,
       fromPreviewSheet ? this.filePreviewPath : '',
       fromPreviewSheet ? this.filePreviewFromAttachment : true
     );
     if (target) {
-      this.openWorkspaceFilePreview(target, false);
+      void this.openWorkspaceFilePreview(target, false, fromPreviewSheet);
       return;
     }
-    if (url.startsWith('http://') || url.startsWith('https://')) {
-      this.onOpenBrowser(url);
+    const classified = classifyOpenLinkUrl(url);
+    if (classified.kind === 'local-file') {
+      void this.openResolvedTerminalLink(url, false);
       return;
     }
-    if (isLikelyLocalFilePathOrLink(url)) {
-      void this.openResolvedTerminalLink(url).then((opened: boolean) => {
-        if (!opened) {
-          this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
-        }
-      });
-      return;
-    }
-    this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+    this.store.setBanner(t('files.harmony.unsupportedLinkScheme'), true);
   }
 
   @Builder
@@ -3233,7 +3389,7 @@ export struct SessionScreen {
     UniversalFilePreviewSheet({
       store: this.store,
       hostId: this.store.currentHost?.id ?? '',
-      worktreeSelector: this.resolveSessionWorktreeSelector(),
+      worktreeSelector: this.filePreviewWorktreeSelector || this.resolveSessionWorktreeSelector(true),
       filePath: this.filePreviewPath,
       fileName: this.filePreviewName,
       sourceKind: this.filePreviewSourceKind,
@@ -3253,6 +3409,9 @@ export struct SessionScreen {
         this.filePreviewAttachmentPath = '';
         this.filePreviewLocalUri = '';
         this.filePreviewFromAttachment = false;
+      },
+      onNavigateTarget: (target: ResolvedTerminalPreviewTarget) => {
+        this.applyResolvedPreviewTarget(target, false);
       }
     })
   }
@@ -4152,11 +4311,6 @@ export struct SessionScreen {
             .alignItems(HorizontalAlign.Center)
             .padding({ bottom: getWindowMetrics().navIndicatorHeightVp })
             .backgroundColor($r('app.color.orca_chat_canvas'))
-            .bindSheet(
-              this.filePreviewOpen!!,
-              this.chatFilePreviewSheetBuilder(),
-              orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
-            )
             }
             .width('100%')
             .height('100%')
@@ -4179,6 +4333,12 @@ export struct SessionScreen {
         this.newAgentSheetBuilder(),
         orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.filePreviewOpen!!,
+          this.chatFilePreviewSheetBuilder(),
+          orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
+        )
       Column().width(0).height(0)
         .bindSheet(
           this.stepDetailOpen!!,

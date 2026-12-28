@@ -504,41 +504,184 @@ export function extractHtmlRelativeAssetHrefs(
   return results;
 }
 
-export function stripFileSchemeAndLocation(raw: string): string {
-  let value = raw.trim();
-  if (value.toLowerCase().startsWith('file://')) {
-    value = value.slice(7);
-    try {
-      value = decodeURIComponent(value);
-    } catch {
-      // Keep raw path if percent-encoding is malformed
-    }
+export type OpenLinkKind =
+  | 'http'
+  | 'orca'
+  | 'conversation'
+  | 'bot'
+  | 'anchor'
+  | 'external-scheme'
+  | 'local-file'
+  | 'unknown';
+
+export interface OpenLinkClassification {
+  kind: OpenLinkKind;
+  normalizedUrl: string;
+  targetId: string;
+}
+
+export function normalizeWorktreeSelector(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || trimmed === 'global-floating-terminal') {
+    return '';
   }
-  // Strip optional #fragment and trailing :line[:col]
-  value = value.split('#')[0];
+  const lower = trimmed.toLowerCase();
+  if (lower.startsWith('bot:') || lower.startsWith('id:bot:')) {
+    return '';
+  }
+  if (lower.startsWith('id:folder:')) {
+    const rest = trimmed.slice(3);
+    return rest.length > 'folder:'.length ? rest : '';
+  }
+  if (trimmed.startsWith('folder:')) {
+    return trimmed.length > 'folder:'.length ? trimmed : '';
+  }
+  if (trimmed.startsWith('id:')) {
+    return trimmed.length > 3 ? trimmed : '';
+  }
+  return `id:${trimmed}`;
+}
+
+export function stripWorktreeSelectorPrefix(selector: string): string {
+  const trimmed = (selector || '').trim();
+  if (trimmed.startsWith('id:')) {
+    return trimmed.slice(3);
+  }
+  return trimmed;
+}
+
+function unwrapAngleBrackets(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (trimmed.startsWith('<') && trimmed.endsWith('>') && trimmed.length > 2) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+function safeDecodeUriSegment(raw: string): string {
+  if (!raw.includes('%')) {
+    return raw;
+  }
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
+export function stripFileSchemeAndLocation(raw: string): string {
+  let value = unwrapAngleBrackets(raw);
+  if (!value) {
+    return '';
+  }
+  const lower = value.toLowerCase();
+  if (lower.startsWith('file://localhost/')) {
+    value = value.slice('file://localhost'.length);
+    value = safeDecodeUriSegment(value);
+  } else if (lower.startsWith('file://')) {
+    value = value.slice('file://'.length);
+    value = safeDecodeUriSegment(value);
+  } else if (/^sandbox:(?:\/\/)?(?=\/(?!\/))/i.test(value)) {
+    value = value.replace(/^sandbox:(?:\/\/)?/i, '');
+    value = safeDecodeUriSegment(value);
+  } else if (value.includes('%')) {
+    value = safeDecodeUriSegment(value);
+  }
+  // Windows file:///C:/path -> C:/path
+  if (/^\/[a-zA-Z]:[\\/]/.test(value)) {
+    value = value.slice(1);
+  }
+  // Strip optional #fragment (e.g. #L10-L20, #L10C2), ?query, and trailing :line[:col]
+  const hashIdx = value.indexOf('#');
+  if (hashIdx >= 0) {
+    value = value.slice(0, hashIdx);
+  }
+  const queryIdx = value.indexOf('?');
+  if (queryIdx >= 0) {
+    value = value.slice(0, queryIdx);
+  }
   value = value.replace(/:\d+(?::\d+)?$/, '');
   return value.trim();
 }
 
+export function classifyOpenLinkUrl(raw: string): OpenLinkClassification {
+  const unwrapped = unwrapAngleBrackets(raw);
+  if (!unwrapped) {
+    return { kind: 'unknown', normalizedUrl: '', targetId: '' };
+  }
+  if (unwrapped.startsWith('#')) {
+    return { kind: 'anchor', normalizedUrl: unwrapped, targetId: unwrapped.slice(1) };
+  }
+  const lower = unwrapped.toLowerCase();
+  if (lower.startsWith('http://') || lower.startsWith('https://')) {
+    return { kind: 'http', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (lower.startsWith('orca://')) {
+    return { kind: 'orca', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (lower.startsWith('conversation://')) {
+    let id = unwrapped.slice('conversation://'.length);
+    const cutIdx = id.search(/[?#]/);
+    if (cutIdx >= 0) {
+      id = id.slice(0, cutIdx);
+    }
+    id = safeDecodeUriSegment(id.replace(/^\/+|\/+$/g, '').trim());
+    return { kind: 'conversation', normalizedUrl: unwrapped, targetId: id };
+  }
+  if (lower.startsWith('bot:')) {
+    let id = unwrapped.slice('bot:'.length);
+    const cutIdx = id.search(/[?#]/);
+    if (cutIdx >= 0) {
+      id = id.slice(0, cutIdx);
+    }
+    id = safeDecodeUriSegment(id.replace(/^\/+|\/+$/g, '').trim());
+    return { kind: 'bot', normalizedUrl: unwrapped, targetId: id };
+  }
+  if (lower.startsWith('javascript:') || lower.startsWith('vbscript:') || lower.startsWith('data:')) {
+    return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (lower.startsWith('file://') || /^sandbox:(?:\/\/)?(?=\/(?!\/))/i.test(unwrapped)) {
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (/^[a-zA-Z]:[\\/]/.test(unwrapped)) {
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (lower.startsWith('mailto:') || lower.startsWith('tel:') || lower.startsWith('sms:')) {
+    return { kind: 'external-scheme', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(unwrapped)) {
+    return { kind: 'external-scheme', normalizedUrl: unwrapped, targetId: '' };
+  }
+  if (
+    unwrapped.startsWith('/') ||
+    unwrapped.startsWith('./') ||
+    unwrapped.startsWith('../') ||
+    unwrapped.startsWith('~/')
+  ) {
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+  }
+  const cleaned = stripFileSchemeAndLocation(unwrapped);
+  if (extractPreviewExtension(cleaned).length > 0 && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(cleaned)) {
+    return { kind: 'local-file', normalizedUrl: unwrapped, targetId: '' };
+  }
+  return { kind: 'unknown', normalizedUrl: unwrapped, targetId: '' };
+}
+
 export function isLikelyLocalFilePathOrLink(raw: string): boolean {
-  const trimmed = raw.trim();
-  if (!trimmed) {
-    return false;
+  return classifyOpenLinkUrl(raw).kind === 'local-file';
+}
+
+export function formatLinkResolutionErrorMessage(rawError: string): string {
+  const msg = (rawError || '').trim();
+  if (!msg) {
+    return '';
   }
-  const lower = trimmed.toLowerCase();
-  if (lower.startsWith('http://') || lower.startsWith('https://') || lower.startsWith('mailto:')) {
-    return false;
+  if (/\n|\bat \S+ \(|\(node:|\b[a-z][a-z0-9_]*_(error|not_found|failed|unavailable)\b/i.test(msg)) {
+    return '';
   }
-  if (lower.startsWith('file://')) {
-    return true;
+  if (msg.length > 160) {
+    return msg.slice(0, 157) + '...';
   }
-  if (trimmed.startsWith('/') || trimmed.startsWith('./') || trimmed.startsWith('../') || trimmed.startsWith('~/')) {
-    return true;
-  }
-  if (/^[a-zA-Z]:[\\/]/.test(trimmed)) {
-    return true;
-  }
-  const cleaned = stripFileSchemeAndLocation(trimmed);
-  return extractPreviewExtension(cleaned).length > 0 && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(cleaned);
+  return msg;
 }
 

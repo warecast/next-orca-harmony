@@ -71,7 +71,11 @@
       "previewCacheTitle": "文件预览缓存",
       "previewCacheSubtitle": "点击清除已缓存的文档、图片与音视频文件",
       "previewCacheCleared": "已清除 {{size}} 预览缓存",
-      "previewCacheEmpty": "当前没有可清除的预览缓存"
+      "previewCacheEmpty": "当前没有可清除的预览缓存",
+      "fileNotFound": "未找到文件：{{name}}",
+      "directoryOpened": "已打开目录：{{name}}",
+      "subSessionNotFound": "当前主机未找到该子会话（已复制会话 ID：{{id}}）",
+      "unsupportedLinkScheme": "暂不支持在 PodPilot 中打开此类链接"
     }
   },
   "sourceControl": {

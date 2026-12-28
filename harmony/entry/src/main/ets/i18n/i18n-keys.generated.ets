@@ -674,6 +674,7 @@ export type HarmonyI18nKey =
   | "connection.connectionPathLabel.directViaTailscale"
   | "files.harmony.audioBadge"
   | "files.harmony.copiedContent"
+  | "files.harmony.directoryOpened"
   | "files.harmony.downloadAndPreview"
   | "files.harmony.downloadProgress"
   | "files.harmony.downloading"
@@ -684,6 +685,7 @@ export type HarmonyI18nKey =
   | "files.harmony.expandFullscreen"
   | "files.harmony.externalOpenFailed"
   | "files.harmony.fileBadge"
+  | "files.harmony.fileNotFound"
   | "files.harmony.fileTooLarge"
   | "files.harmony.filterPlaceholder"
   | "files.harmony.hostOutdatedForMedia"
@@ -736,10 +738,12 @@ export type HarmonyI18nKey =
   | "files.harmony.searchPrevMatch"
   | "files.harmony.shareFile"
   | "files.harmony.sourceMode"
+  | "files.harmony.subSessionNotFound"
   | "files.harmony.systemPreviewFailed"
   | "files.harmony.systemPreviewUnsupported"
   | "files.harmony.systemViewerShort"
   | "files.harmony.unableToOpenFile"
+  | "files.harmony.unsupportedLinkScheme"
   | "files.harmony.videoBadge"
   | "files.harmony.videoCodecFallbackHint"
   | "files.harmony.viewFullFile"
@@ -3273,6 +3277,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "connection.connectionPathLabel.directViaTailscale": "Direct via Tailscale",
   "files.harmony.audioBadge": "Audio",
   "files.harmony.copiedContent": "Copied file content",
+  "files.harmony.directoryOpened": "Opened directory: {{name}}",
   "files.harmony.downloadAndPreview": "Download & Preview",
   "files.harmony.downloadProgress": "Downloading {{loaded}} / {{total}}",
   "files.harmony.downloading": "Downloading…",
@@ -3283,6 +3288,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.expandFullscreen": "Expand fullscreen",
   "files.harmony.externalOpenFailed": "No app found to open this file. Try Save or Share.",
   "files.harmony.fileBadge": "File",
+  "files.harmony.fileNotFound": "File not found: {{name}}",
   "files.harmony.fileTooLarge": "File is too large for mobile preview (max {{limitMb}} MB)",
   "files.harmony.filterPlaceholder": "Filter files in directory",
   "files.harmony.hostOutdatedForMedia": "Update Orca Desktop to preview this file on mobile",
@@ -3335,10 +3341,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.searchPrevMatch": "Previous match",
   "files.harmony.shareFile": "Share file",
   "files.harmony.sourceMode": "Source",
+  "files.harmony.subSessionNotFound": "Sub-session not found on this host (ID copied: {{id}})",
   "files.harmony.systemPreviewFailed": "Unable to open system preview. Try External App or Save.",
   "files.harmony.systemPreviewUnsupported": "System preview does not support this format on this device",
   "files.harmony.systemViewerShort": "System",
   "files.harmony.unableToOpenFile": "Unable to open file",
+  "files.harmony.unsupportedLinkScheme": "This link cannot be opened in PodPilot",
   "files.harmony.videoBadge": "Video",
   "files.harmony.videoCodecFallbackHint": "This video codec is not supported inline. Open in System Preview or an external app.",
   "files.harmony.viewFullFile": "View Full File",

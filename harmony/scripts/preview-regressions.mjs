@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   classifyFilePreviewKind,
+  classifyOpenLinkUrl,
   CODE_HIGHLIGHT_MAX_BYTES,
   computeLargeTextPageWindow,
   computeLargeTextTailOffset,
@@ -10,6 +11,7 @@ import {
   extractHtmlRelativeAssetHrefs,
   extractPreviewExtension,
   formatByteSize,
+  formatLinkResolutionErrorMessage,
   formatMediaDurationMs,
   inferCodeLanguage,
   inferPreviewMimeType,
@@ -26,6 +28,7 @@ import {
   MAX_VIDEO_PREVIEW_BYTES,
   maxPreviewBytesForKind,
   needsDownloadConfirmation,
+  normalizeWorktreeSelector,
   officeFormatLabel,
   PREVIEW_CACHE_MAX_BYTES,
   PREVIEW_CACHE_MAX_FILES,
@@ -33,7 +36,8 @@ import {
   PREVIEW_CONFIRM_THRESHOLD_BYTES,
   resolveSafeWorkspaceRelativeAssetPath,
   selectLruEvictions,
-  stripFileSchemeAndLocation
+  stripFileSchemeAndLocation,
+  stripWorktreeSelectorPrefix
 } from '../entry/src/main/ets/features/preview/preview-types.ts'
 
 // 1. Extension extraction
@@ -286,5 +290,89 @@ assert.equal(settingsSrc.includes('clearPreviewCache'), true)
 
 const attachStripSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/composer/AttachmentStrip.ets'), 'utf8')
 assert.equal(attachStripSrc.includes('onPreview'), true)
+
+// 12. Sub-session hyperlink resolution: worktree selector normalization
+assert.equal(normalizeWorktreeSelector(''), '')
+assert.equal(normalizeWorktreeSelector('bot:abc-123'), '')
+assert.equal(normalizeWorktreeSelector('id:bot:abc-123'), '')
+assert.equal(normalizeWorktreeSelector('global-floating-terminal'), '')
+assert.equal(normalizeWorktreeSelector('folder:home-1'), 'folder:home-1')
+assert.equal(normalizeWorktreeSelector('id:folder:home-1'), 'folder:home-1')
+assert.equal(normalizeWorktreeSelector('repo-1::/Users/demo/wt'), 'id:repo-1::/Users/demo/wt')
+assert.equal(normalizeWorktreeSelector('id:repo-1::/Users/demo/wt'), 'id:repo-1::/Users/demo/wt')
+assert.equal(stripWorktreeSelectorPrefix('id:repo-1::/Users/demo/wt'), 'repo-1::/Users/demo/wt')
+assert.equal(stripWorktreeSelectorPrefix('folder:home-1'), 'folder:home-1')
+
+// 13. Sub-session hyperlink resolution: file://, file://localhost, Windows, sandbox, spaces, line anchors
+assert.equal(
+  stripFileSchemeAndLocation('file:///Users/demo/orca/workspaces/AI%20Wiki/knifefish/report.md#L10-L20'),
+  '/Users/demo/orca/workspaces/AI Wiki/knifefish/report.md'
+)
+assert.equal(
+  stripFileSchemeAndLocation('<file:///Users/demo/orca/workspaces/AI Wiki/notes.md?raw=1#L5C2>'),
+  '/Users/demo/orca/workspaces/AI Wiki/notes.md'
+)
+assert.equal(
+  stripFileSchemeAndLocation('file://localhost/Users/demo/Work/app.ets:42:8'),
+  '/Users/demo/Work/app.ets'
+)
+assert.equal(
+  stripFileSchemeAndLocation('file:///C:/Users/demo/docs/spec.pdf#page=3'),
+  'C:/Users/demo/docs/spec.pdf'
+)
+assert.equal(
+  stripFileSchemeAndLocation('sandbox:///Users/demo/scratch/output.html#top'),
+  '/Users/demo/scratch/output.html'
+)
+
+// 14. Sub-session hyperlink resolution: protocol classification (conversation://, orca://, bot:, mailto:, #anchor)
+const convLink = classifyOpenLinkUrl('conversation://b22b3073-4d6a-4c6d-8584-f1a81ba13bda')
+assert.equal(convLink.kind, 'conversation')
+assert.equal(convLink.targetId, 'b22b3073-4d6a-4c6d-8584-f1a81ba13bda')
+assert.equal(isLikelyLocalFilePathOrLink('conversation://b22b3073.md'), false)
+
+const orcaLink = classifyOpenLinkUrl('orca://session?hostId=h1&worktreeId=wt1&paneKey=chat:s1')
+assert.equal(orcaLink.kind, 'orca')
+
+const botLink = classifyOpenLinkUrl('bot:bot-42')
+assert.equal(botLink.kind, 'bot')
+assert.equal(botLink.targetId, 'bot-42')
+
+assert.equal(classifyOpenLinkUrl('#section-2').kind, 'anchor')
+assert.equal(classifyOpenLinkUrl('mailto:team@example.com').kind, 'external-scheme')
+assert.equal(classifyOpenLinkUrl('javascript:alert(1)').kind, 'unknown')
+assert.equal(classifyOpenLinkUrl('<file:///Users/demo/AI Wiki/doc.md#L1-L5>').kind, 'local-file')
+assert.equal(classifyOpenLinkUrl('sandbox:///tmp/artifact.pdf').kind, 'local-file')
+assert.equal(classifyOpenLinkUrl('https://docs.example.com/guide').kind, 'http')
+
+assert.equal(formatLinkResolutionErrorMessage('Permission denied'), 'Permission denied')
+assert.equal(formatLinkResolutionErrorMessage('workspace_selector_not_found'), '')
+assert.equal(formatLinkResolutionErrorMessage('Error\n  at foo (node:internal:1:2)'), '')
+
+// 15. Structural wiring guards for sub-session hyperlinks
+assert.equal(sessionScreenSrc.includes('filePreviewWorktreeSelector'), true)
+assert.equal(sessionScreenSrc.includes('resolveWorktreeAnchorForHostAsync'), true)
+assert.equal(sessionScreenSrc.includes('resolveTerminalLinkDetailed'), true)
+assert.equal(sessionScreenSrc.includes('nativeChatContext'), true)
+assert.equal(sessionScreenSrc.includes('tryOpenConversationLink'), true)
+assert.equal(sessionScreenSrc.includes('onNavigateTarget'), true)
+
+const universalPreviewSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/preview/UniversalFilePreviewSheet.ets'),
+  'utf8'
+)
+assert.equal(universalPreviewSrc.includes("@Monitor('worktreeSelector'"), true)
+assert.equal(universalPreviewSrc.includes('resolveTerminalLinkDetailed'), true)
+assert.equal(universalPreviewSrc.includes('onNavigateTarget'), true)
+
+assert.equal(botGroupSrc.includes('normalizeWorktreeSelector'), true)
+assert.equal(botGroupSrc.includes('resolveTerminalLinkDetailed'), true)
+assert.equal(botGroupSrc.includes('onNavigateTarget'), true)
+
+const markdownHtmlSrc = readFileSync(
+  resolve(root, 'entry/src/main/resources/rawfile/markdown.html'),
+  'utf8'
+)
+assert.equal(markdownHtmlSrc.includes('<([^>\\n]+)>'), true)
 
 console.log('preview-regressions: all checks passed')
