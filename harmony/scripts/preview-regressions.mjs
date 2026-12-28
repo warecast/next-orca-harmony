@@ -68,7 +68,11 @@ assert.equal(isBinaryPreviewKind('pdf'), true)
 for (const ext of ['.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.csv', '.ofd']) {
   const sample = `dir/sample${ext}`
   assert.equal(classifyFilePreviewKind(sample), 'office', `expected office for ${sample}`)
-  assert.equal(classifyFilePreviewKind(sample.toUpperCase()), 'office', `expected office for uppercase ${sample}`)
+  assert.equal(
+    classifyFilePreviewKind(sample.toUpperCase()),
+    'office',
+    `expected office for uppercase ${sample}`
+  )
 }
 assert.equal(isBinaryPreviewKind('office'), true)
 
@@ -95,9 +99,18 @@ for (const p of ['main.ets', 'index.js', 'config.json', 'notes.txt', 'Makefile']
 }
 
 // 3. MIME & UTD mapping + Office labels
-assert.equal(inferPreviewMimeType('a.docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
-assert.equal(inferPreviewMimeType('a.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-assert.equal(inferPreviewMimeType('a.pptx'), 'application/vnd.openxmlformats-officedocument.presentationml.presentation')
+assert.equal(
+  inferPreviewMimeType('a.docx'),
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+)
+assert.equal(
+  inferPreviewMimeType('a.xlsx'),
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+)
+assert.equal(
+  inferPreviewMimeType('a.pptx'),
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+)
 assert.equal(inferPreviewMimeType('a.csv'), 'text/csv')
 assert.equal(inferPreviewMimeType('a.ofd'), 'application/ofd')
 assert.equal(inferPreviewMimeType('a.mp3'), 'audio/mpeg')
@@ -249,12 +262,24 @@ assert.equal(pTail.hasNext, false)
 assert.equal(pTail.offset + pTail.length, 1_000_000)
 
 // 9. Phase 2: HTML relative asset path traversal & scheme guard
-assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', './chart.js'), 'reports/q4/chart.js')
-assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../shared/theme.css?v=2#top'), 'reports/shared/theme.css')
-assert.equal(resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../../../etc/passwd'), null)
+assert.equal(
+  resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', './chart.js'),
+  'reports/q4/chart.js'
+)
+assert.equal(
+  resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../shared/theme.css?v=2#top'),
+  'reports/shared/theme.css'
+)
+assert.equal(
+  resolveSafeWorkspaceRelativeAssetPath('reports/q4/index.html', '../../../etc/passwd'),
+  null
+)
 assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '../secret.env'), null)
 assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '/etc/passwd'), null)
-assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'https://evil.example.com/a.js'), null)
+assert.equal(
+  resolveSafeWorkspaceRelativeAssetPath('index.html', 'https://evil.example.com/a.js'),
+  null
+)
 assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'javascript:alert(1)'), null)
 assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', '//cdn.evil.com/x.js'), null)
 assert.equal(resolveSafeWorkspaceRelativeAssetPath('index.html', 'C:\\Windows\\win.ini'), null)
@@ -277,19 +302,31 @@ assert.equal(stripFileSchemeAndLocation('src/index.ts:88'), 'src/index.ts')
 const routesSrc = readFileSync(resolve(root, 'entry/src/main/ets/navigation/Routes.ets'), 'utf8')
 assert.equal(routesSrc.includes("ROUTE_FILE_PREVIEW: string = 'file-preview'"), true)
 
-const scSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/source-control/SourceControlScreen.ets'), 'utf8')
+const scSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/source-control/SourceControlScreen.ets'),
+  'utf8'
+)
 assert.equal(scSrc.includes("kind: 'file-preview'"), true)
 
-const botGroupSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/bots/BotGroupRoomScreen.ets'), 'utf8')
+const botGroupSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/bots/BotGroupRoomScreen.ets'),
+  'utf8'
+)
 assert.equal(botGroupSrc.includes('UniversalFilePreviewSheet'), true)
 assert.equal(botGroupSrc.includes('onPreviewAttachment'), true)
 assert.equal(botGroupSrc.includes('onOpenLink'), true)
 
-const settingsSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/settings/SettingsMenuSections.ets'), 'utf8')
+const settingsSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/settings/SettingsMenuSections.ets'),
+  'utf8'
+)
 assert.equal(settingsSrc.includes('getPreviewCacheStats'), true)
 assert.equal(settingsSrc.includes('clearPreviewCache'), true)
 
-const attachStripSrc = readFileSync(resolve(root, 'entry/src/main/ets/features/composer/AttachmentStrip.ets'), 'utf8')
+const attachStripSrc = readFileSync(
+  resolve(root, 'entry/src/main/ets/features/composer/AttachmentStrip.ets'),
+  'utf8'
+)
 assert.equal(attachStripSrc.includes('onPreview'), true)
 
 // 12. Sub-session hyperlink resolution: worktree selector normalization
@@ -306,7 +343,9 @@ assert.equal(stripWorktreeSelectorPrefix('folder:home-1'), 'folder:home-1')
 
 // 13. Sub-session hyperlink resolution: file://, file://localhost, Windows, sandbox, spaces, line anchors
 assert.equal(
-  stripFileSchemeAndLocation('file:///Users/demo/orca/workspaces/AI%20Wiki/knifefish/report.md#L10-L20'),
+  stripFileSchemeAndLocation(
+    'file:///Users/demo/orca/workspaces/AI%20Wiki/knifefish/report.md#L10-L20'
+  ),
   '/Users/demo/orca/workspaces/AI Wiki/knifefish/report.md'
 )
 assert.equal(
@@ -366,7 +405,9 @@ assert.equal(classifyOpenLinkUrl('folder:bot-home-1').targetId, 'folder:bot-home
 const orcaLink = classifyOpenLinkUrl('orca://session?hostId=h1&worktreeId=wt1&paneKey=chat:s1')
 assert.equal(orcaLink.kind, 'orca')
 
-const parsedOrcaBot = parseOrcaBotDeepLink('orca://bot/pilot?conversation=slack%3AT1%3AC1%3A1.0&botItem=737')
+const parsedOrcaBot = parseOrcaBotDeepLink(
+  'orca://bot/pilot?conversation=slack%3AT1%3AC1%3A1.0&botItem=737'
+)
 assert.deepEqual(parsedOrcaBot, {
   botIdOrHandle: 'pilot',
   conversation: 'slack:T1:C1:1.0',
@@ -388,7 +429,13 @@ assert.equal(classifyOpenLinkUrl('tel:+1234567890').kind, 'external-scheme')
 assert.equal(classifyOpenLinkUrl('sms:+1234567890').kind, 'external-scheme')
 
 // Strict guard: unknown/internal custom schemes MUST NEVER classify as external-scheme (prevents OS "No options to open with")
-for (const blockedScheme of ['javascript:alert(1)', 'task:123', 'custom-scheme://foo', 'vscode://file/a', 'obsidian://open']) {
+for (const blockedScheme of [
+  'javascript:alert(1)',
+  'task:123',
+  'custom-scheme://foo',
+  'vscode://file/a',
+  'obsidian://open'
+]) {
   assert.notEqual(
     classifyOpenLinkUrl(blockedScheme).kind,
     'external-scheme',
