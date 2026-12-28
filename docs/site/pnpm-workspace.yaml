@@ -12,7 +12,10 @@ overrides:
   # Vercel still pins vulnerable Undici 5, including in its latest release.
   '@vercel/node>undici': 6.29.1
   '@vercel/python-analysis>js-yaml': 4.3.2
-  '@vercel/python-analysis>minimatch': 11.0.9
+  '@vercel/python-analysis>minimatch': ^11.0.10
+  'minimatch@>=11.0.6 <=11.0.9': ^11.0.10
+  'parse5@>=7.0.0 <8.1.1': ^8.1.1
+  'semver@>=7.0.0 <7.8.6': ^7.8.6
   'vercel>smol-toml': 1.9.1
   'vercel>undici': 6.29.1
   '@vercel/python-analysis>smol-toml': 1.9.1
