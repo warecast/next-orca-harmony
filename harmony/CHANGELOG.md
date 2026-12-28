@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.2] - 2026-12-28
+
+### 中文更新说明
+
+#### 新增功能
+
+- 支持按年月序号格式递增版本号
+
+#### 体验优化
+
+- 升级多项开发与运行依赖
+
+#### 问题修复
+
+- 修复会话交接与取消在不同主机和轮次间相互影响的问题
+
+### English Release Notes
+
+#### New Features
+
+- Support incrementing version numbers in year.month.sequence format
+
+#### Improvements
+
+- Upgrade several development and runtime dependencies
+
+#### Bug Fixes
+
+- Fix session handoff and cancellation interfering across hosts and turns
+
 ## [2026.12.1] - 2026-12-28
 
 ### 中文更新说明
