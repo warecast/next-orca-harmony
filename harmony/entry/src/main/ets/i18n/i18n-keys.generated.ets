@@ -672,23 +672,41 @@ export type HarmonyI18nKey =
   | "connection.connectionPathLabel.directTailscale"
   | "connection.connectionPathLabel.directViaLan"
   | "connection.connectionPathLabel.directViaTailscale"
+  | "files.harmony.audioBadge"
   | "files.harmony.copiedContent"
+  | "files.harmony.downloadAndPreview"
   | "files.harmony.downloadProgress"
   | "files.harmony.downloading"
   | "files.harmony.emptyBinaryFile"
   | "files.harmony.emptyOrBinary"
   | "files.harmony.emptySubtitle"
   | "files.harmony.emptyTitle"
+  | "files.harmony.externalOpenFailed"
+  | "files.harmony.fileBadge"
   | "files.harmony.fileTooLarge"
   | "files.harmony.filterPlaceholder"
   | "files.harmony.hostOutdatedForMedia"
+  | "files.harmony.htmlInteractiveHint"
+  | "files.harmony.htmlInteractiveOff"
+  | "files.harmony.htmlInteractiveOn"
   | "files.harmony.htmlSandboxedHint"
   | "files.harmony.invalidReply"
+  | "files.harmony.largeFileConfirmHint"
+  | "files.harmony.mediaPlayFailed"
   | "files.harmony.missingWorkspace"
+  | "files.harmony.officeExternalHint"
+  | "files.harmony.officePreviewHint"
+  | "files.harmony.openExternalApp"
   | "files.harmony.openOrSharePdf"
+  | "files.harmony.openSystemPreview"
+  | "files.harmony.openingPreview"
   | "files.harmony.parentDirectory"
+  | "files.harmony.pauseMedia"
   | "files.harmony.pdfFallbackHint"
+  | "files.harmony.pdfPageIndicator"
+  | "files.harmony.pdfPasswordProtected"
   | "files.harmony.pdfPreviewHint"
+  | "files.harmony.playMedia"
   | "files.harmony.previewMode"
   | "files.harmony.readFailed"
   | "files.harmony.resetZoom"
@@ -700,7 +718,12 @@ export type HarmonyI18nKey =
   | "files.harmony.screenTitle"
   | "files.harmony.shareFile"
   | "files.harmony.sourceMode"
+  | "files.harmony.systemPreviewFailed"
+  | "files.harmony.systemPreviewUnsupported"
+  | "files.harmony.systemViewerShort"
   | "files.harmony.unableToOpenFile"
+  | "files.harmony.videoBadge"
+  | "files.harmony.videoCodecFallbackHint"
   | "harmony.automations.enabled"
   | "harmony.bots.itemActivity.askedQuestion"
   | "harmony.bots.itemActivity.commented"
@@ -3229,23 +3252,41 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "connection.connectionPathLabel.directTailscale": "Direct · Tailscale",
   "connection.connectionPathLabel.directViaLan": "Direct via LAN",
   "connection.connectionPathLabel.directViaTailscale": "Direct via Tailscale",
+  "files.harmony.audioBadge": "Audio",
   "files.harmony.copiedContent": "Copied file content",
+  "files.harmony.downloadAndPreview": "Download & Preview",
   "files.harmony.downloadProgress": "Downloading {{loaded}} / {{total}}",
   "files.harmony.downloading": "Downloading…",
   "files.harmony.emptyBinaryFile": "File is empty",
   "files.harmony.emptyOrBinary": "(Empty or binary file)",
   "files.harmony.emptySubtitle": "Pull to refresh or clear filter",
   "files.harmony.emptyTitle": "No files found",
+  "files.harmony.externalOpenFailed": "No app found to open this file. Try Save or Share.",
+  "files.harmony.fileBadge": "File",
   "files.harmony.fileTooLarge": "File is too large for mobile preview (max {{limitMb}} MB)",
   "files.harmony.filterPlaceholder": "Filter files in directory",
   "files.harmony.hostOutdatedForMedia": "Update Orca Desktop to preview this file on mobile",
-  "files.harmony.htmlSandboxedHint": "Sandboxed preview (scripts disabled)",
+  "files.harmony.htmlInteractiveHint": "Offline interactive mode (scripts enabled, all network blocked)",
+  "files.harmony.htmlInteractiveOff": "Enable JS",
+  "files.harmony.htmlInteractiveOn": "Interactive",
+  "files.harmony.htmlSandboxedHint": "Sandboxed preview (scripts & network disabled)",
   "files.harmony.invalidReply": "Invalid file listing reply",
+  "files.harmony.largeFileConfirmHint": "This file is {{size}}. Download to local cache to preview?",
+  "files.harmony.mediaPlayFailed": "Inline playback failed (codec may be unsupported). Try System Preview or an external app.",
   "files.harmony.missingWorkspace": "Missing workspace identifier",
+  "files.harmony.officeExternalHint": "Native preview is unavailable for this format. Open with an external app (e.g. WPS) or Save.",
+  "files.harmony.officePreviewHint": "Cached locally. Tap to view with HarmonyOS native Preview Kit.",
+  "files.harmony.openExternalApp": "External App",
   "files.harmony.openOrSharePdf": "Share / Open",
+  "files.harmony.openSystemPreview": "System Preview",
+  "files.harmony.openingPreview": "Opening preview…",
   "files.harmony.parentDirectory": "Parent directory",
-  "files.harmony.pdfFallbackHint": "Inline PDF preview is unavailable. Use Share / Open or Save to view externally.",
+  "files.harmony.pauseMedia": "Pause",
+  "files.harmony.pdfFallbackHint": "Inline PDF preview is unavailable. Open in System Preview, an external app, or Save to view.",
+  "files.harmony.pdfPageIndicator": "Page {{current}} / {{total}}",
+  "files.harmony.pdfPasswordProtected": "This PDF is password-protected. Open in System Preview or an external viewer to unlock.",
   "files.harmony.pdfPreviewHint": "Previewing locally cached PDF",
+  "files.harmony.playMedia": "Play",
   "files.harmony.previewMode": "Preview",
   "files.harmony.readFailed": "Failed to read file",
   "files.harmony.resetZoom": "Reset zoom",
@@ -3257,7 +3298,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.screenTitle": "Files",
   "files.harmony.shareFile": "Share file",
   "files.harmony.sourceMode": "Source",
+  "files.harmony.systemPreviewFailed": "Unable to open system preview. Try External App or Save.",
+  "files.harmony.systemPreviewUnsupported": "System preview does not support this format on this device",
+  "files.harmony.systemViewerShort": "System",
   "files.harmony.unableToOpenFile": "Unable to open file",
+  "files.harmony.videoBadge": "Video",
+  "files.harmony.videoCodecFallbackHint": "This video codec is not supported inline. Open in System Preview or an external app.",
   "harmony.automations.enabled": "Enabled",
   "harmony.bots.itemActivity.askedQuestion": "asked a question",
   "harmony.bots.itemActivity.commented": "commented",

@@ -194,6 +194,31 @@ export interface ShareKitService {
 }
 
 // ---------------------------------------------------------------------------
+// FilePreviewKit (PreviewKit filePreview + implicit Want external viewer)
+// ---------------------------------------------------------------------------
+export type FilePreviewOpenMethod = 'preview-kit' | 'external-want' | 'none';
+
+export interface FilePreviewOpenPayload {
+  title: string;
+  fileUri: string;
+  mimeType: string;
+}
+
+export interface FilePreviewOpenResult {
+  ok: boolean;
+  method: FilePreviewOpenMethod;
+  message: string;
+  code?: number;
+}
+
+export interface FilePreviewKitService {
+  canPreview(fileUri: string): Promise<boolean>;
+  openPreview(payload: FilePreviewOpenPayload): Promise<FilePreviewOpenResult>;
+  openWithExternalApp(payload: FilePreviewOpenPayload): Promise<FilePreviewOpenResult>;
+  openPreviewOrExternal(payload: FilePreviewOpenPayload): Promise<FilePreviewOpenResult>;
+}
+
+// ---------------------------------------------------------------------------
 // PdfExport (PDFKit pdfService)
 // ---------------------------------------------------------------------------
 export interface PdfExportSection {
@@ -575,6 +600,7 @@ export interface SystemKitsFacade {
   readonly haptics: HapticsService;
   readonly keepAwake: KeepAwakeService;
   readonly share: ShareKitService;
+  readonly preview: FilePreviewKitService;
   readonly pdf: PdfExportService;
   readonly appLinking: AppLinkingService;
   readonly liveView: LiveViewService;

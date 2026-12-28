@@ -190,6 +190,15 @@ export struct FilesScreen {
     if (kind === 'html') {
       return $r('sys.symbol.discover');
     }
+    if (kind === 'office') {
+      return $r('sys.symbol.doc_plaintext');
+    }
+    if (kind === 'audio') {
+      return $r('sys.symbol.waveform');
+    }
+    if (kind === 'video') {
+      return $r('sys.symbol.play_circle');
+    }
     return $r('sys.symbol.doc_text');
   }
 
@@ -198,7 +207,7 @@ export struct FilesScreen {
       return $r('app.color.orca_blue');
     }
     const kind = classifyFilePreviewKind(entry.path);
-    if (kind === 'image' || kind === 'svg' || kind === 'html') {
+    if (kind === 'image' || kind === 'svg' || kind === 'html' || kind === 'office' || kind === 'audio' || kind === 'video') {
       return $r('app.color.orca_blue');
     }
     if (kind === 'pdf') {
@@ -212,7 +221,7 @@ export struct FilesScreen {
       return $r('app.color.orca_skill_token_bg');
     }
     const kind = classifyFilePreviewKind(entry.path);
-    if (kind === 'image' || kind === 'svg' || kind === 'html') {
+    if (kind === 'image' || kind === 'svg' || kind === 'html' || kind === 'office' || kind === 'audio' || kind === 'video') {
       return $r('app.color.orca_accent');
     }
     if (kind === 'pdf') {

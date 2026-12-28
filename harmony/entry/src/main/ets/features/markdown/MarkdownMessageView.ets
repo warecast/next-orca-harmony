@@ -134,6 +134,7 @@ export struct MarkdownMessageView {
   @Param isBot: boolean = false;
   @Param quoteEnabled: boolean = false;
   @Param enableVisuals: boolean = false;
+  @Param fillViewportForWeb: boolean = false;
   @Param visualScopeKey: string = '';
   @Param loadVisual: ((file: string, forceRefresh?: boolean) => Promise<HarmonyVisualReadResult>) | null = null;
   @Param peekVisual: ((file: string) => HarmonyVisualReadyResult | null) | null = null;
@@ -233,10 +234,12 @@ export struct MarkdownMessageView {
       this.webReady = true;
       this.pushRenderPayload();
     } else if (event.type === 'height' && typeof event.height === 'number' && event.height > 0) {
-      const clamped = Math.max(28, Math.min(4800, Math.ceil(event.height)));
-      if (Math.abs(clamped - this.webHeight) >= 2) {
-        this.webHeight = clamped;
-        this.onHeightChange(clamped);
+      if (!this.fillViewportForWeb) {
+        const clamped = Math.max(28, Math.min(4800, Math.ceil(event.height)));
+        if (Math.abs(clamped - this.webHeight) >= 2) {
+          this.webHeight = clamped;
+          this.onHeightChange(clamped);
+        }
       }
     } else if (event.type === 'copy-code' && typeof event.code === 'string') {
       const code = event.code;
@@ -852,7 +855,16 @@ export struct MarkdownMessageView {
 
   build() {
     if (!this.shouldUseRichWeb()) {
-      this.nativeMarkdownBody()
+      if (this.fillViewportForWeb) {
+        Scroll() {
+          this.nativeMarkdownBody()
+        }
+        .align(Alignment.TopStart)
+        .width('100%')
+        .height('100%')
+      } else {
+        this.nativeMarkdownBody()
+      }
     } else if (this.hasActiveVisuals()) {
       this.mixedRichVisualBody()
     } else {
@@ -884,9 +896,10 @@ export struct MarkdownMessageView {
             }
           })
           .width('100%')
-          .height(this.webHeight)
+          .height(this.fillViewportForWeb ? '100%' : this.webHeight)
       }
       .width('100%')
+      .height(this.fillViewportForWeb ? '100%' : undefined)
       .padding(this.bubblePadding())
       .backgroundColor(this.bubbleBackground())
       .borderRadius(this.isBubbleActive() ? OrcaRadius.CARD : 0)

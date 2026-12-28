@@ -35,7 +35,6 @@ import {
   setWorkerTerminalKeepOpenOnClient,
   switchInteractionModeConfirmed
 } from '../../application/session-options-service';
-import { readWorkspaceFilePreview } from '../../application/workspace-tools-service';
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
@@ -53,7 +52,6 @@ import {
   HomeRow,
   insertDictationText,
   AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY,
-  isMarkdownFilePath,
   MobileDictationAnchor,
   QuestionAnswer,
   QuestionCard,
@@ -101,7 +99,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { hostOfflineDiagnosticText } from '../hosts/host-device-actions';
-import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
+import { UniversalFilePreviewSheet } from '../preview/UniversalFilePreviewSheet';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
 import { ComposerQuote, composerReceipt, formatQuotedPrompt, normalizeQuotedText } from '../composer/quote-state';
 import { QuickSlashCommand, RichComposer } from '../composer/RichComposer';
@@ -250,9 +248,6 @@ export struct SessionScreen {
   @Local private filePreviewOpen: boolean = false;
   @Local private filePreviewName: string = '';
   @Local private filePreviewPath: string = '';
-  @Local private filePreviewContent: string = '';
-  @Local private filePreviewLoading: boolean = false;
-  @Local private filePreviewAsSource: boolean = false;
   @Local private filePreviewFromAttachment: boolean = false;
   @Local private reconnectingHost: boolean = false;
   @Local private approvalDockForceExpanded: boolean = false;
@@ -3120,7 +3115,7 @@ export struct SessionScreen {
     return raw.startsWith('id:') ? raw : `id:${raw}`;
   }
 
-  private async openWorkspaceFilePreview(target: ResolvedMarkdownFileLink, fromChatAttachment: boolean): Promise<void> {
+  private openWorkspaceFilePreview(target: ResolvedMarkdownFileLink, fromChatAttachment: boolean): void {
     const hostId = this.store.currentHost?.id ?? '';
     const selector = this.resolveSessionWorktreeSelector();
     if (!hostId || !selector || !this.store.service) {
@@ -3131,26 +3126,7 @@ export struct SessionScreen {
     this.filePreviewName = parts[parts.length - 1] || target.relativePath;
     this.filePreviewPath = target.relativePath;
     this.filePreviewFromAttachment = fromChatAttachment;
-    this.filePreviewAsSource = false;
-    this.filePreviewContent = '';
-    this.filePreviewLoading = true;
     this.filePreviewOpen = true;
-    try {
-      const rawSelector = selector.startsWith('id:') ? selector.slice(3) : selector;
-      const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, rawSelector);
-      const content = await readWorkspaceFilePreview(
-        this.store.service.scopedClient(hostId, execHost),
-        selector,
-        target.relativePath
-      );
-      this.filePreviewContent = content || t('files.harmony.emptyOrBinary');
-    } catch (err) {
-      const msg = (err as Error).message || t('files.harmony.unableToOpenFile');
-      this.filePreviewOpen = false;
-      this.store.setBanner(msg, true);
-    } finally {
-      this.filePreviewLoading = false;
-    }
   }
 
   private handleChatOpenLink(url: string, fromPreviewSheet: boolean = false): void {
@@ -3160,7 +3136,7 @@ export struct SessionScreen {
       fromPreviewSheet ? this.filePreviewFromAttachment : true
     );
     if (target) {
-      void this.openWorkspaceFilePreview(target, false);
+      this.openWorkspaceFilePreview(target, false);
       return;
     }
     if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -3172,103 +3148,23 @@ export struct SessionScreen {
 
   @Builder
   private chatFilePreviewSheetBuilder() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
-        title: this.filePreviewName,
-        cancelLabel: t('common.close'),
-        actionLabel: this.store.kits && this.filePreviewContent ? t('common.copy') : '',
-        actionEnabled: !this.filePreviewLoading && this.filePreviewContent.length > 0,
-        onCancel: () => {
-          this.filePreviewOpen = false;
-        },
-        onAction: () => {
-          void this.store.kits?.pasteboard.copyText(this.filePreviewContent);
-          this.store.setBanner(t('files.harmony.copiedContent'), false);
-        }
-      })
-
-      if (!this.filePreviewLoading && isMarkdownFilePath(this.filePreviewPath)) {
-        Row({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XXS }) {
-            Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
-              .height(30)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(!this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
-              .fontColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
-              .onClick(() => {
-                systemKits.haptics.impact('selection');
-                this.filePreviewAsSource = false;
-              })
-            Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
-              .height(30)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
-              .fontColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
-              .onClick(() => {
-                systemKits.haptics.impact('selection');
-                this.filePreviewAsSource = true;
-              })
-          }
-          .padding(2)
-          .borderRadius(OrcaRadius.PILL)
-          .backgroundColor($r('app.color.orca_composer_control'))
-          Blank()
-        }
-        .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+    UniversalFilePreviewSheet({
+      store: this.store,
+      hostId: this.store.currentHost?.id ?? '',
+      worktreeSelector: this.resolveSessionWorktreeSelector(),
+      filePath: this.filePreviewPath,
+      fileName: this.filePreviewName,
+      isDark: this.isDarkTheme(),
+      fromChatAttachment: this.filePreviewFromAttachment,
+      onClose: () => {
+        this.filePreviewOpen = false;
+      },
+      onNavigateFile: (relativePath: string, displayName: string) => {
+        this.filePreviewPath = relativePath;
+        this.filePreviewName = displayName;
+        this.filePreviewFromAttachment = false;
       }
-
-      if (this.filePreviewLoading) {
-        Column() {
-          OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
-        }
-        .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-      } else {
-        Scroll() {
-          if (isMarkdownFilePath(this.filePreviewPath) && !this.filePreviewAsSource) {
-            MarkdownMessageView({
-              content: this.filePreviewContent,
-              isDark: this.isDarkTheme(),
-              fontSize: 15,
-              role: 'assistant',
-              showBubble: false,
-              onCopyCode: (code: string) => {
-                void this.store.kits?.pasteboard.copyText(code);
-                this.store.setBanner(t('files.harmony.copiedContent'), false);
-              },
-              onOpenLink: (url: string) => this.handleChatOpenLink(url, true)
-            })
-          } else {
-            Text(this.filePreviewContent)
-              .fontSize($r('app.float.orca_codedense_size'))
-              .lineHeight($r('app.float.orca_codedense_line'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
-              .fontColor($r('app.color.orca_foreground'))
-              .width('100%')
-              .copyOption(CopyOptions.LocalDevice)
-          }
-        }
-        .align(Alignment.TopStart)
-        .layoutWeight(1)
-        .width('100%')
-        .padding(OrcaSpacing.MD)
-        .margin({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
-        })
-        .backgroundColor($r('app.color.orca_chat_panel'))
-        .borderRadius(OrcaRadius.SURFACE)
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-      }
-    }
-    .width('100%')
-    .height('100%')
+    })
   }
 
   @Builder
