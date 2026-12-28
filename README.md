@@ -14,7 +14,7 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
   <a href="https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca"><img src="https://img.shields.io/badge/AppGallery-%E6%AD%A3%E5%BC%8F%E7%89%88%20v0.1.38-0A59F7?style=flat" alt="AppGallery 正式版 v0.1.38" /></a>
-  <a href="https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee"><img src="https://img.shields.io/badge/App%20Test-v0.1.45%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v0.1.45 已开放" /></a>
+  <a href="https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23"><img src="https://img.shields.io/badge/App%20Test-v2026.12.2%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v2026.12.2 已开放" /></a>
   <a href="https://github.com/warecast/next-orca-harmony/releases"><img src="https://img.shields.io/github/v/release/warecast/next-orca-harmony?label=GitHub%20Release" alt="GitHub Release" /></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0%20%2F%20MIT-08C?style=flat" alt="License: Apache-2.0 / MIT" />
   <a href="https://afdian.com/a/floyd4900"><img src="https://img.shields.io/badge/%E7%88%B1%E5%8F%91%E7%94%B5-Afdian-946ce6?style=flat" alt="Sponsor on Afdian" /></a>
@@ -22,12 +22,12 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 
 ## 下载渠道
 
-| 渠道                                  | 当前版本                                | 适用人群          | 更新方式 | 入口                                                                                    |
-| :------------------------------------ | :-------------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
-| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）                 | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
-| **应用尝鲜（AppTest 邀测）**          | `v0.1.45` 已开放（`v2026.12.2` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/0d6f218a7181e09e89ffe31cd392c7ee) |
-| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.2`                            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
-| **源码构建（DevEco Studio）**         | `main`                                  | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
+| 渠道                                  | 当前版本                | 适用人群          | 更新方式 | 入口                                                                                    |
+| :------------------------------------ | :---------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
+| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准） | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
+| **应用尝鲜（AppTest 邀测）**          | `v2026.12.2` 已开放     | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23) |
+| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.2`            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **源码构建（DevEco Studio）**         | `main`                  | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
 - **官方商店签名核验**：AppGallery 正式版与邀测版发布证书公钥 SHA-256 指纹为 `CA:E1:FC:15:0D:70:73:95:60:CF:71:4F:B6:7F:F2:E0:95:5D:82:D4:02:EA:D7:E7:AD:EE:02:7A:3D:8F:73:A3`，请优先通过上方官方入口获取。
