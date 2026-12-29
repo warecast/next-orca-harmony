@@ -41,6 +41,8 @@ import {
   type HmsTransport
 } from './providers/hms/hms-client.js'
 import { DatabaseHmsDailyQuotaStore } from './providers/hms/hms-daily-quota-store.js'
+import { decodeCanonicalBase64 } from './host-auth/canonical-base64.js'
+import { deriveHostFingerprint } from './host-auth/host-fingerprint.js'
 import { PushHostChallengeStore } from './host-auth/host-challenge-store.js'
 import { PushHostSessionStore } from './host-auth/host-session-store.js'
 import type { CloudDatabase as PushDatabase } from '@orca-cloud/cloud-database/cloud-database'
@@ -83,7 +85,7 @@ export function createPushServer(
   const observability = new PushObservability()
   const challenges = new PushHostChallengeStore(database, config.publicUrl, now)
   const sessions = new PushHostSessionStore(database, now)
-  const devices = new PushDeviceRegistryStore(database, now)
+  const devices = new PushDeviceRegistryStore(database, now, config.maxTotalDevices)
   const badges = new PushBadgeCountStore(database, now)
   const deliveryStore = new DurablePushStore(
     database,
@@ -127,6 +129,8 @@ export function createPushServer(
             redactContent: config.hmsRedactContent,
             dailyLimitPerDevice: config.hmsDailyLimitPerDevice,
             dailyLimitGlobal: config.hmsDailyLimitGlobal,
+            nonAlertDailyLimitPerDevice: config.hmsNonAlertDailyLimitPerDevice,
+            nonAlertDailyLimitGlobal: config.hmsNonAlertDailyLimitGlobal,
             quotaStore: new DatabaseHmsDailyQuotaStore(database)
           })
         }
@@ -241,6 +245,18 @@ export function createPushServer(
       await context.req.json().catch(() => null)
     )
     if (!body.success) return context.json({ error: 'invalid_request' }, 400)
+    if (config.allowedHostFingerprints) {
+      const hostPublicKey = decodeCanonicalBase64(body.data.hostPublicKeyB64, 32)
+      if (!hostPublicKey) {
+        observability.record('challenge_rejected')
+        return context.json({ error: 'invalid_request' }, 400)
+      }
+      const fingerprint = deriveHostFingerprint(hostPublicKey)
+      if (!config.allowedHostFingerprints.has(fingerprint)) {
+        observability.record('challenge_rejected')
+        return context.json({ error: 'host_not_allowed' }, 403)
+      }
+    }
     const issued = await challenges.issue(body.data.hostPublicKeyB64)
     if (!issued) {
       observability.record('challenge_rejected')

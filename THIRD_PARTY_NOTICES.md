@@ -28,6 +28,8 @@ The prebuilt `.hap` / `.app` packages include `liborca_tsnet.so`, built from `ha
   Copyright (c) The Go Authors  
   <https://go.dev/LICENSE>
 
+The complete list of direct and transitive Go modules compiled into `liborca_tsnet.so` is pinned in [`harmony/tailscale-go/go.mod`](./harmony/tailscale-go/go.mod) and `harmony/tailscale-go/go.sum`.
+
 ## 3. Fonts & Web/Mobile Bundled Assets
 
 See [docs/site/THIRD_PARTY_NOTICES.md](./docs/site/THIRD_PARTY_NOTICES.md) for upstream asset notices (including Geist Font under SIL Open Font License 1.1) and root `package.json` for JavaScript/TypeScript dependencies bundled into `orca-mobile.js` and `terminal.html`.

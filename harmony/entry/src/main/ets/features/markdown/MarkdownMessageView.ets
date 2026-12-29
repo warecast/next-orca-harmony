@@ -4,6 +4,7 @@ import { webview } from '@kit.ArkWeb';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
+import { isAllowedMarkdownSubresourceUrl } from '../../security/webview-url-guard';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import {
@@ -860,6 +861,10 @@ export struct MarkdownMessageView {
         Web({ src: $rawfile('markdown.html'), controller: this.ensureWebController() })
           .javaScriptAccess(true)
           .domStorageAccess(false)
+          .fileAccess(false)
+          .geolocationAccess(false)
+          .allowWindowOpenMethod(false)
+          .mixedMode(MixedMode.None)
           .blockNetwork(true)
           .backgroundColor(Color.Transparent)
           .javaScriptProxy({
@@ -867,6 +872,20 @@ export struct MarkdownMessageView {
             name: 'OrcaMarkdownBridge',
             methodList: ['postMessage'],
             controller: this.ensureWebController()
+          })
+          .onInterceptRequest((event) => {
+            const url = event?.request?.getRequestUrl() ?? '';
+            if (isAllowedMarkdownSubresourceUrl(url)) {
+              return null;
+            }
+            const response = new WebResourceResponse();
+            response.setResponseData('');
+            response.setResponseEncoding('utf-8');
+            response.setResponseMimeType('text/plain');
+            response.setResponseCode(403);
+            response.setReasonMessage('Blocked');
+            response.setResponseIsReady(true);
+            return response;
           })
           .onLoadIntercept((event) => {
             const url = event?.data.getRequestUrl() ?? '';

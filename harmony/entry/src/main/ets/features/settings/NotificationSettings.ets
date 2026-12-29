@@ -4,6 +4,10 @@ import { deviceInfo } from '@kit.BasicServicesKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import {
+  EFFECTIVE_PUSH_GATEWAY_URL,
+  HAS_CONFIGURED_PUSH_GATEWAY
+} from '../../protocol/build-info';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -20,7 +24,20 @@ import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import { OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 
-const DESKTOP_GATEWAY_ENV_TEMPLATE: string = 'ORCA_PUSH_GATEWAY_URL=https://push.podpilot.cn';
+const DESKTOP_GATEWAY_ENV_TEMPLATE: string = `ORCA_PUSH_GATEWAY_URL=${EFFECTIVE_PUSH_GATEWAY_URL}`;
+
+function pushGatewayHost(url: string): string {
+  return url.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+}
+
+function buildPushGatewayGuideParams(): Record<string, string | number | boolean> {
+  return {
+    'gatewayUrl': EFFECTIVE_PUSH_GATEWAY_URL,
+    'gatewayHost': HAS_CONFIGURED_PUSH_GATEWAY
+      ? pushGatewayHost(EFFECTIVE_PUSH_GATEWAY_URL)
+      : pushGatewayHost(EFFECTIVE_PUSH_GATEWAY_URL)
+  };
+}
 
 interface SystemNotificationChannelState {
   notificationEnabled?: boolean;
@@ -266,7 +283,7 @@ export struct NotificationSettings {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .width('100%')
-            Text(t('settings.harmony.notifications.selfHostedPrivacyBody'))
+            Text(t('settings.harmony.notifications.selfHostedPrivacyBody', buildPushGatewayGuideParams()))
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontColor($r('app.color.orca_muted'))
               .lineHeight(20)
@@ -280,11 +297,11 @@ export struct NotificationSettings {
 
           this.selfHostedGuideStep(
             t('settings.harmony.notifications.selfHostedStep1Title'),
-            t('settings.harmony.notifications.selfHostedStep1Body')
+            t('settings.harmony.notifications.selfHostedStep1Body', buildPushGatewayGuideParams())
           )
           this.selfHostedGuideStep(
             t('settings.harmony.notifications.selfHostedStep2Title'),
-            t('settings.harmony.notifications.selfHostedStep2Body')
+            t('settings.harmony.notifications.selfHostedStep2Body', buildPushGatewayGuideParams())
           )
           this.selfHostedGuideStep(
             t('settings.harmony.notifications.selfHostedStep3Title'),

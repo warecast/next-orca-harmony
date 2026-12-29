@@ -3,6 +3,7 @@ import { window } from '@kit.ArkUI';
 import { fileIo } from '@kit.CoreFileKit';
 import { I18nParams, t } from '../i18n/harmony-i18n';
 import { nextNotificationTapIntent, notificationRoutes } from '../notifications/notification-route';
+import { isWindowPrivacyModeEnabledSync } from '../persistence/settings-store';
 import { OrcaWidgetFocusItem, OrcaWidgetItemTone } from '../platform/contracts';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
 import { systemKits } from '../platform/system-kits-facade';
@@ -235,13 +236,14 @@ export default class OrcaInsightIntentExecutor extends InsightIntentExecutor {
       setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB, targetTab);
     }
 
+    const privacyMode = isWindowPrivacyModeEnabledSync(systemKits.dictation.getContext());
     const result: Record<string, Object> = {};
     result['pendingApprovals'] = snapshot.pendingApprovals;
     result['runningAgents'] = snapshot.activeAgents;
     result['onlineDevices'] = snapshot.onlineHostCount;
     result['totalDevices'] = snapshot.hostCount;
     result['updatedAt'] = snapshot.updatedAt;
-    result['topTaskTitle'] = topItem ? topItem.title : '';
+    result['topTaskTitle'] = privacyMode ? '' : (topItem ? topItem.title : '');
     result['topTaskTone'] = topItem ? topItem.tone : 'idle';
     result['summary'] = summaryText;
     return {

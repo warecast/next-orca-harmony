@@ -4,7 +4,11 @@ import { orcaDataStrings, type PushDelivery } from '../../delivery/push-delivery
 import { providerRetryAfter } from '../provider-retry-delay.js'
 import type { PushProviderOutcome } from '../push-provider-outcome.js'
 import type { HmsAccessTokenProvider } from './hms-access-token.js'
-import { InMemoryHmsDailyQuotaStore, type HmsDailyQuotaStore } from './hms-daily-quota-store.js'
+import {
+  InMemoryHmsDailyQuotaStore,
+  type HmsDailyQuotaStore,
+  type HmsQuotaScope
+} from './hms-daily-quota-store.js'
 
 export type HmsPushType = 0 | 6 | 7
 
@@ -28,6 +32,8 @@ export type HmsClientOptions = {
   redactContent?: boolean
   dailyLimitPerDevice?: number
   dailyLimitGlobal?: number
+  nonAlertDailyLimitPerDevice?: number
+  nonAlertDailyLimitGlobal?: number
   quotaStore?: HmsDailyQuotaStore
   now?: () => number
 }
@@ -233,6 +239,8 @@ export class HmsClient {
   private readonly redactContent: boolean
   private readonly dailyLimitPerDevice: number
   private readonly dailyLimitGlobal: number
+  private readonly nonAlertDailyLimitPerDevice: number
+  private readonly nonAlertDailyLimitGlobal: number
   private readonly quotaStore: HmsDailyQuotaStore
   private readonly now: () => number
 
@@ -243,8 +251,24 @@ export class HmsClient {
     this.redactContent = options.redactContent ?? false
     this.dailyLimitPerDevice = options.dailyLimitPerDevice ?? 0
     this.dailyLimitGlobal = options.dailyLimitGlobal ?? 0
+    this.nonAlertDailyLimitPerDevice = options.nonAlertDailyLimitPerDevice ?? 0
+    this.nonAlertDailyLimitGlobal = options.nonAlertDailyLimitGlobal ?? 0
     this.quotaStore = options.quotaStore ?? new InMemoryHmsDailyQuotaStore()
     this.now = options.now ?? Date.now
+  }
+
+  private async releaseReservedQuota(
+    reserved: boolean,
+    dayKey: string,
+    tokenHash: string,
+    scope: HmsQuotaScope
+  ): Promise<void> {
+    if (!reserved) return
+    try {
+      await this.quotaStore.releaseQuota(dayKey, tokenHash, scope, this.now())
+    } catch {
+      // Preserve primary delivery outcome if quota rollback fails transiently.
+    }
   }
 
   async send(delivery: PushDelivery, device: { token: string }): Promise<PushProviderOutcome> {
@@ -259,24 +283,34 @@ export class HmsClient {
       delivery.orca.kind !== 'dismiss' &&
       delivery.orca.kind !== 'live-view' &&
       delivery.orca.kind !== 'badge'
+    const scope: HmsQuotaScope = isAlertPush ? 'alert' : 'non-alert'
+    const perDeviceLimit = isAlertPush
+      ? this.dailyLimitPerDevice
+      : this.nonAlertDailyLimitPerDevice
+    const globalLimit = isAlertPush ? this.dailyLimitGlobal : this.nonAlertDailyLimitGlobal
     const dayKey = shanghaiDayKey(nowMs)
-    const tokenHash = isAlertPush ? hashHmsToken(device.token) : ''
-    if (isAlertPush && (this.dailyLimitPerDevice > 0 || this.dailyLimitGlobal > 0)) {
-      const verdict = await this.quotaStore.checkQuota(
+    const tokenHash = hashHmsToken(device.token)
+    let reserved = false
+    if (perDeviceLimit > 0 || globalLimit > 0) {
+      const verdict = await this.quotaStore.reserveQuota(
         dayKey,
         tokenHash,
-        this.dailyLimitPerDevice,
-        this.dailyLimitGlobal
+        scope,
+        perDeviceLimit,
+        globalLimit,
+        nowMs
       )
       if (!verdict.allowed) {
         return { status: 'error', reason: verdict.reason, retryable: false }
       }
+      reserved = true
     }
     let response: HmsResponse
     try {
       const accessToken = await this.options.accessToken.getToken()
       const now = this.now()
       if (delivery.expiresAt <= now) {
+        await this.releaseReservedQuota(reserved, dayKey, tokenHash, scope)
         return { status: 'error', reason: 'expired' }
       }
       if (delivery.orca.kind === 'dismiss' && this.clientId) {
@@ -297,13 +331,14 @@ export class HmsClient {
           now
         })
         response = await this.options.transport({
-          url: `https://push-api.cloud.huawei.com/v3/${this.options.projectId}/messages:send`,
+          url: `https://push-api.cloud.huawei.com/v3/${encodeURIComponent(this.options.projectId)}/messages:send`,
           accessToken,
           pushType,
           body
         })
       }
     } catch (error) {
+      await this.releaseReservedQuota(reserved, dayKey, tokenHash, scope)
       return {
         status: 'error',
         reason: error instanceof Error ? error.name : 'transport_failed',
@@ -313,11 +348,9 @@ export class HmsClient {
 
     const code = readHmsCode(response.body)
     if (response.status >= 200 && response.status < 300 && code === '80000000') {
-      if (isAlertPush && (this.dailyLimitPerDevice > 0 || this.dailyLimitGlobal > 0)) {
-        await this.quotaStore.recordSent(dayKey, tokenHash, this.now())
-      }
       return { status: 'sent' }
     }
+    await this.releaseReservedQuota(reserved, dayKey, tokenHash, scope)
     if (code === '80300007') {
       return { status: 'dead', reason: '80300007' }
     }

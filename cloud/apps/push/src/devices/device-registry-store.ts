@@ -11,6 +11,7 @@ import type {
 } from '@orca-cloud/cloud-database/cloud-database'
 
 const DEVICE_CAP_LOCK_PREFIX = 'orca-push-device-cap:'
+const GLOBAL_DEVICE_CAP_LOCK = 'orca-push-global-device-cap'
 
 export type PushDeviceRegistration = {
   registrationId: string
@@ -52,7 +53,8 @@ function toRegistration(row: SqlRow): PushDeviceRegistration {
 export class PushDeviceRegistryStore {
   constructor(
     private readonly database: PushDatabase,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    private readonly maxTotalDevices = 0
   ) {}
 
   // Stable host/device registration IDs preserve desktop references across phone re-registration; only tokens rotate.
@@ -83,6 +85,13 @@ export class PushDeviceRegistryStore {
       )
       if (Number(countRow?.devices ?? 0) >= PUSH_LIMITS.maxDevicesPerHost) {
         return { ok: false, reason: 'too_many_devices' }
+      }
+      if (this.maxTotalDevices > 0) {
+        await transaction.lockQuotaScope(GLOBAL_DEVICE_CAP_LOCK)
+        const [totalRow] = await transaction.query('SELECT COUNT(*) AS devices FROM push_devices')
+        if (Number(totalRow?.devices ?? 0) >= this.maxTotalDevices) {
+          return { ok: false, reason: 'too_many_devices' }
+        }
       }
       const registrationId = randomUUID()
       await transaction.query(

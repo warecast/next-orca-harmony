@@ -78,6 +78,8 @@ sudo install -m 640 -o root -g orcapush /path/to/downloaded-hms-sa.json /etc/orc
 sudo tee /etc/orca-push/push.env >/dev/null <<'EOF'
 NODE_ENV=production
 ORCA_PUSH_MODE=active
+# 仅绑定本机回环地址，防止安全组误开 8080 绕过反代与 X-Forwarded-For 校验
+ORCA_PUSH_HOST=127.0.0.1
 PORT=8080
 
 # 对外公网 Origin（必须与反代域名一致，且不带尾斜杠）
@@ -86,8 +88,16 @@ ORCA_PUSH_PUBLIC_URL=https://push.example.com
 # 本地持久化 SQLite 目录（无须额外部署 PostgreSQL）
 ORCA_PUSH_DATA_DIR=/var/lib/orca-push
 
-# 本机反向代理 1 层，设为 1 以正确识别客户端 IP 限流
-ORCA_PUSH_TRUSTED_PROXY_HOPS=1
+# 下方 Caddy 配置使用 header_up X-Forwarded-For {remote_host} 覆盖头（仅 1 个真实客户端 IP），
+# 因此这里必须设为 0（读取最右侧 IP）；若 Caddy 前还有一层可信 CDN/LB 才改为 1。
+# 若服务不经反代直连公网，则设为 -1 以忽略 X-Forwarded-For 并使用 socket IP。
+ORCA_PUSH_TRUSTED_PROXY_HOPS=0
+
+# 可选：限制允许接入的桌面端 hostFingerprint（逗号分隔）；留空表示开放注册
+# ORCA_PUSH_ALLOWED_HOST_FINGERPRINTS=fp1,fp2
+
+# 全局最大注册设备数上限（设为 0 可关闭）
+ORCA_PUSH_MAX_TOTAL_DEVICES=10000
 
 # 华为 HMS Push Kit 凭据文件路径（支持直接填绝对路径）
 ORCA_PUSH_HMS_SERVICE_ACCOUNT_JSON=/etc/orca-push/hms-sa.json
@@ -109,6 +119,10 @@ ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE=30
 
 # 全站每日（UTC+8）Alert 推送总量熔断上限（默认 10000，设为 0 可关闭）
 ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL=10000
+
+# 非 Alert 推送（live-view / dismiss / badge）日配额熔断上限（默认 300 / 50000）
+ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_PER_DEVICE=300
+ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_GLOBAL=50000
 EOF
 sudo chown root:orcapush /etc/orca-push/push.env
 sudo chmod 640 /etc/orca-push/push.env

@@ -18,8 +18,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"sync"
@@ -229,9 +231,7 @@ func (b *tsnetBridge) start(cfg startConfig) statusSnapshot {
 			lower := strings.ToLower(msg)
 			if strings.Contains(lower, "control") || strings.Contains(lower, "err") ||
 				strings.Contains(lower, "login") || strings.Contains(lower, "dns") ||
-				strings.Contains(lower, "http") || strings.Contains(lower, "key") ||
-				strings.Contains(lower, "url") || strings.Contains(lower, "timeout") ||
-				strings.Contains(lower, "auth") || strings.Contains(lower, "fail") {
+				strings.Contains(lower, "timeout") || strings.Contains(lower, "fail") {
 				b.noteDiag(msg)
 			}
 		},
@@ -298,6 +298,30 @@ func (b *tsnetBridge) startServerSafe(srv *tsnet.Server) (err error) {
 	return srv.Start()
 }
 
+var (
+	tskeyRedactRe  = regexp.MustCompile(`tskey-[A-Za-z0-9_-]+`)
+	bearerRedactRe = regexp.MustCompile(`(?i)Bearer\s+\S+`)
+	urlUserInfoRe  = regexp.MustCompile(`://[^@\s/]+@`)
+	querySecretRe  = regexp.MustCompile(`(?i)(authkey|token|password|secret)=[^\s&]+`)
+)
+
+func sanitizeProxyForLog(raw string) string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return "<redacted-proxy>"
+	}
+	u.User = nil
+	return u.String()
+}
+
+func redactDiagLog(msg string) string {
+	out := tskeyRedactRe.ReplaceAllString(msg, "tskey-[REDACTED]")
+	out = bearerRedactRe.ReplaceAllString(out, "Bearer [REDACTED]")
+	out = urlUserInfoRe.ReplaceAllString(out, "://[REDACTED]@")
+	out = querySecretRe.ReplaceAllString(out, "$1=[REDACTED]")
+	return out
+}
+
 func (b *tsnetBridge) applyProxyEnv(httpProxy string, noProxy string) {
 	p := strings.TrimSpace(httpProxy)
 	np := strings.TrimSpace(noProxy)
@@ -320,7 +344,7 @@ func (b *tsnetBridge) applyProxyEnv(httpProxy string, noProxy string) {
 		} else {
 			_ = os.Unsetenv("NO_PROXY")
 		}
-		b.noteDiag("proxy configured: " + p)
+		b.noteDiag("proxy configured: " + sanitizeProxyForLog(p))
 	} else {
 		_ = os.Unsetenv("HTTP_PROXY")
 		_ = os.Unsetenv("HTTPS_PROXY")
@@ -336,7 +360,7 @@ func (b *tsnetBridge) noteDiag(msg string) {
 	if cb == nil {
 		return
 	}
-	payload, err := json.Marshal(map[string]string{"log": msg})
+	payload, err := json.Marshal(map[string]string{"log": redactDiagLog(msg)})
 	if err != nil {
 		return
 	}

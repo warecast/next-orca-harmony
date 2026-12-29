@@ -812,4 +812,69 @@ describe('HMS config & contract validation', () => {
       await db.close()
     }
   })
+
+  it('atomically reserves HMS quota under concurrency, releases on failed send, and caps non-alert pushes', async () => {
+    const db = await openInMemoryPushDatabase()
+    try {
+      let sentAttempts = 0
+      const client = new HmsClient({
+        projectId: HMS_CREDENTIALS.projectId,
+        accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+        transport: async () => {
+          sentAttempts += 1
+          await new Promise((resolve) => setTimeout(resolve, 10))
+          return { status: 200, body: JSON.stringify({ code: '80000000', msg: 'Success' }) }
+        },
+        dailyLimitPerDevice: 3,
+        dailyLimitGlobal: 10,
+        nonAlertDailyLimitPerDevice: 1,
+        nonAlertDailyLimitGlobal: 2,
+        quotaStore: new DatabaseHmsDailyQuotaStore(db),
+        now: () => 1_700_000_000_000
+      })
+
+      const outcomes = await Promise.all(
+        Array.from({ length: 15 }, (_, idx) =>
+          client.send(alertDelivery({ registrationId: `reg-${idx}` }), { token: HMS_TOKEN })
+        )
+      )
+      expect(outcomes.filter((o) => o.status === 'sent')).toHaveLength(3)
+      expect(
+        outcomes.filter((o) => o.status === 'error' && o.reason === 'hms_daily_limit_exceeded')
+      ).toHaveLength(12)
+      expect(sentAttempts).toBe(3)
+
+      // Failed non-alert send releases its reservation so a retry succeeds, then the next one is capped.
+      let failOnce = true
+      const nonAlertClient = new HmsClient({
+        projectId: HMS_CREDENTIALS.projectId,
+        accessToken: { getToken: () => 'jwt-token', invalidate: () => undefined },
+        transport: async () => {
+          if (failOnce) {
+            failOnce = false
+            return { status: 500, body: JSON.stringify({ code: '80100000' }) }
+          }
+          return { status: 200, body: JSON.stringify({ code: '80000000', msg: 'Success' }) }
+        },
+        nonAlertDailyLimitPerDevice: 1,
+        nonAlertDailyLimitGlobal: 2,
+        quotaStore: new DatabaseHmsDailyQuotaStore(db),
+        now: () => 1_700_000_000_000
+      })
+
+      expect((await nonAlertClient.send(liveViewDelivery(), { token: HMS_TOKEN })).status).toBe(
+        'error'
+      )
+      expect(await nonAlertClient.send(liveViewDelivery(), { token: HMS_TOKEN })).toEqual({
+        status: 'sent'
+      })
+      expect(await nonAlertClient.send(liveViewDelivery(), { token: HMS_TOKEN })).toEqual({
+        status: 'error',
+        reason: 'hms_daily_limit_exceeded',
+        retryable: false
+      })
+    } finally {
+      await db.close()
+    }
+  })
 })

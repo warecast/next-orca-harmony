@@ -233,6 +233,10 @@ export struct TerminalSurfaceView {
     Web({ src: $rawfile('terminal.html'), controller: this.controller })
       .attributeModifier(this.webViewportModifier)
       .javaScriptAccess(true)
+      .fileAccess(false)
+      .geolocationAccess(false)
+      .allowWindowOpenMethod(false)
+      .mixedMode(MixedMode.None)
       .blockNetwork(true)
       .domStorageAccess(false)
       .backgroundColor(this.isDark ? $r('app.color.orca_terminal') : $r('app.color.orca_panel'))
@@ -241,6 +245,20 @@ export struct TerminalSurfaceView {
         name: 'ReactNativeWebView',
         methodList: ['postMessage'],
         controller: this.controller
+      })
+      .onInterceptRequest((event) => {
+        const address = event?.request?.getRequestUrl() ?? '';
+        if (!address || address === 'about:blank' || address.startsWith('resource://rawfile/terminal.html')) {
+          return null;
+        }
+        const response = new WebResourceResponse();
+        response.setResponseData('');
+        response.setResponseEncoding('utf-8');
+        response.setResponseMimeType('text/plain');
+        response.setResponseCode(403);
+        response.setReasonMessage('Blocked');
+        response.setResponseIsReady(true);
+        return response;
       })
       .onLoadIntercept((event) => {
         const address = event?.data.getRequestUrl() ?? '';

@@ -392,6 +392,15 @@
           } catch (e) {}
         }
 
+        var MAX_RENDER_DEPTH = 16
+        var SAFE_IMG_DATA_RE = /^data:image\/(?:png|jpeg|jpg|gif|webp|bmp);base64,/i
+
+        function isSafeImageUrl(url) {
+          var s = String(url || '').trim()
+          if (!s) return false
+          return /^https?:\/\//i.test(s) || SAFE_IMG_DATA_RE.test(s)
+        }
+
         function esc(str) {
           return String(str)
             .replace(/&/g, '&amp;')
@@ -506,8 +515,12 @@
           return { content: s.slice(idx + 1), next: s.length }
         }
 
-        function renderTex(tex) {
+        function renderTex(tex, depth) {
           var s = tex.trim()
+          var level = depth || 0
+          if (level >= MAX_RENDER_DEPTH) {
+            return esc(s)
+          }
           var out = ''
           var i = 0
           while (i < s.length) {
@@ -524,16 +537,16 @@
                   i = b.next
                   out +=
                     '<span class="m-frac"><span class="m-num">' +
-                    renderTex(a.content) +
+                    renderTex(a.content, level + 1) +
                     '</span><span class="m-den">' +
-                    renderTex(b.content) +
+                    renderTex(b.content, level + 1) +
                     '</span></span>'
                 } else if (cmd === '\\sqrt') {
                   var r = readBraced(s, i)
                   i = r.next
                   out +=
                     '<span class="m-sqrt">√<span class="m-sqrt-bar">' +
-                    renderTex(r.content) +
+                    renderTex(r.content, level + 1) +
                     '</span></span>'
                 } else if (cmd === '\\text' || cmd === '\\mathrm') {
                   var t = readBraced(s, i)
@@ -542,7 +555,7 @@
                 } else if (cmd === '\\mathbf') {
                   var bf = readBraced(s, i)
                   i = bf.next
-                  out += '<strong>' + renderTex(bf.content) + '</strong>'
+                  out += '<strong>' + renderTex(bf.content, level + 1) + '</strong>'
                 } else if (cmd === '\\left' || cmd === '\\right') {
                   continue
                 } else if (TEX_SYMBOLS[cmd]) {
@@ -562,11 +575,11 @@
             } else if (ch === '^') {
               var sup = readBraced(s, i + 1)
               i = sup.next
-              out += '<sup>' + renderTex(sup.content) + '</sup>'
+              out += '<sup>' + renderTex(sup.content, level + 1) + '</sup>'
             } else if (ch === '_') {
               var sub = readBraced(s, i + 1)
               i = sub.next
-              out += '<sub>' + renderTex(sub.content) + '</sub>'
+              out += '<sub>' + renderTex(sub.content, level + 1) + '</sub>'
             } else if (ch === '{' || ch === '}') {
               i++
             } else {
@@ -885,6 +898,9 @@
           })
           // Images ![alt](url)
           s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_m, alt, url) {
+            if (!isSafeImageUrl(url)) {
+              return stash(esc(alt || '[image]'))
+            }
             return stash('<img alt="' + esc(alt) + '" src="' + esc(url) + '" />')
           })
           // Links [text](url)
@@ -990,11 +1006,24 @@
         }
 
         // --- Block markdown parser ---
-        function renderMarkdown(md) {
-          codeStore = []
+        function renderMarkdown(md, depth) {
+          var level = depth || 0
+          if (level === 0) {
+            codeStore = []
+          }
           var lines = String(md || '')
             .replace(/\r\n/g, '\n')
             .split('\n')
+          if (level >= MAX_RENDER_DEPTH) {
+            return lines
+              .filter(function (l) {
+                return l.length > 0
+              })
+              .map(function (l) {
+                return '<p>' + esc(l) + '</p>'
+              })
+              .join('\n')
+          }
           var out = []
           var i = 0
 
@@ -1095,7 +1124,7 @@
                 qbuf.push(lines[i].replace(/^>\s?/, ''))
                 i++
               }
-              out.push('<blockquote>' + renderMarkdown(qbuf.join('\n')) + '</blockquote>')
+              out.push('<blockquote>' + renderMarkdown(qbuf.join('\n'), level + 1) + '</blockquote>')
               continue
             }
 

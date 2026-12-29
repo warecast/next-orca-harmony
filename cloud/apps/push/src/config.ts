@@ -41,15 +41,33 @@ const OptionalGlobalDailyLimitSchema = z.preprocess(
   z.coerce.number().int().min(0).max(1_000_000)
 )
 
+const OptionalNonAlertDailyLimitSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? 300 : value),
+  z.coerce.number().int().min(0).max(100_000)
+)
+
+const OptionalNonAlertGlobalDailyLimitSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? 50_000 : value),
+  z.coerce.number().int().min(0).max(5_000_000)
+)
+
+const OptionalMaxTotalDevicesSchema = z.preprocess(
+  (value) => (value === undefined || value === '' ? 10_000 : value),
+  z.coerce.number().int().min(0).max(1_000_000)
+)
+
 export const HMS_DEFAULT_TOKEN_URI = 'https://oauth-login.cloud.huawei.com/oauth2/v3/token'
 
 const EnvSchema = z.object({
   ORCA_PUSH_MODE: z.enum(['active', 'validation']).default('active'),
+  ORCA_PUSH_HOST: OptionalTextSchema,
   PORT: z.coerce.number().int().positive().default(8080),
   ORCA_PUSH_PUBLIC_URL: z.string().url(),
   ORCA_PUSH_DATABASE_URL: OptionalTextSchema,
   ORCA_PUSH_DATA_DIR: z.string().min(1).default('./data/push'),
   ORCA_PUSH_DATABASE_POOL_MAX: z.coerce.number().int().positive().max(100).optional(),
+  ORCA_PUSH_ALLOWED_HOST_FINGERPRINTS: OptionalTextSchema,
+  ORCA_PUSH_MAX_TOTAL_DEVICES: OptionalMaxTotalDevicesSchema,
   ORCA_PUSH_APNS_KEY: OptionalTextSchema,
   ORCA_PUSH_APNS_KEY_ID: z.preprocess(
     (value) => (value === '' ? undefined : value),
@@ -85,9 +103,10 @@ const EnvSchema = z.object({
   ORCA_PUSH_HMS_REDACT_CONTENT: DefaultTrueBooleanSchema,
   ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE: OptionalDailyLimitSchema,
   ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL: OptionalGlobalDailyLimitSchema,
-  // How many proxies append to x-forwarded-for after the client. 0 is Cloud Run
-  // alone; raise it to 1 when a load balancer fronts the service.
-  ORCA_PUSH_TRUSTED_PROXY_HOPS: z.coerce.number().int().nonnegative().max(8).default(0)
+  ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_PER_DEVICE: OptionalNonAlertDailyLimitSchema,
+  ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_GLOBAL: OptionalNonAlertGlobalDailyLimitSchema,
+  // -1 uses socket peer IP only; 0 trusts the rightmost X-Forwarded-For entry (single proxy / Cloud Run / Caddy overwrite); raise for extra hops.
+  ORCA_PUSH_TRUSTED_PROXY_HOPS: z.coerce.number().int().min(-1).max(8).default(0)
 })
 
 export type ApnsCredentials = { keyPem: string; keyId: string; teamId: string }
@@ -102,11 +121,14 @@ export type HmsCredentials = {
 
 export type PushConfig = {
   mode: 'active' | 'validation'
+  host?: string
   port: number
   publicUrl: string
   databaseUrl?: string
   dataDir: string
   databasePoolMax: number
+  allowedHostFingerprints?: ReadonlySet<string>
+  maxTotalDevices: number
   apns?: ApnsCredentials
   apnsTopic: string
   fcmProjectId?: string
@@ -117,6 +139,8 @@ export type PushConfig = {
   hmsRedactContent: boolean
   hmsDailyLimitPerDevice: number
   hmsDailyLimitGlobal: number
+  hmsNonAlertDailyLimitPerDevice: number
+  hmsNonAlertDailyLimitGlobal: number
   trustedProxyHops: number
 }
 
@@ -219,6 +243,9 @@ function readHmsCredentials(parsed: z.infer<typeof EnvSchema>): HmsCredentials |
       'HMS project id, sub account, key id, and private key must be configured together'
     )
   }
+  if (/[/\\?#\s]/.test(projectId)) {
+    throw new Error('ORCA_PUSH_HMS_PROJECT_ID contains invalid characters')
+  }
   const privateKeyPem =
     privateKeyRaw.includes('\\n') && !privateKeyRaw.includes('\n')
       ? privateKeyRaw.replace(/\\n/g, '\n')
@@ -250,13 +277,21 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
   if (parsed.ORCA_PUSH_MODE === 'active' && !apns && !parsed.ORCA_PUSH_FCM_PROJECT_ID && !hms) {
     throw new Error('At least one push provider (APNs, FCM, or HMS) must be configured')
   }
+  const allowedList = parsed.ORCA_PUSH_ALLOWED_HOST_FINGERPRINTS?.split(',')
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0)
   return {
     mode: parsed.ORCA_PUSH_MODE,
+    ...(parsed.ORCA_PUSH_HOST ? { host: parsed.ORCA_PUSH_HOST } : {}),
     port: parsed.PORT,
     publicUrl: canonicalOrigin(parsed.ORCA_PUSH_PUBLIC_URL, 'ORCA_PUSH_PUBLIC_URL'),
     databaseUrl: parsed.ORCA_PUSH_DATABASE_URL,
     dataDir: parsed.ORCA_PUSH_DATA_DIR,
     databasePoolMax: parsed.ORCA_PUSH_DATABASE_POOL_MAX ?? PUSH_DATABASE_POOL_MAX,
+    ...(allowedList && allowedList.length > 0
+      ? { allowedHostFingerprints: new Set(allowedList) }
+      : {}),
+    maxTotalDevices: parsed.ORCA_PUSH_MAX_TOTAL_DEVICES,
     apns,
     apnsTopic: parsed.ORCA_PUSH_APNS_TOPIC,
     fcmProjectId: parsed.ORCA_PUSH_FCM_PROJECT_ID,
@@ -267,6 +302,8 @@ export function loadPushConfig(env: NodeJS.ProcessEnv = process.env): PushConfig
     hmsRedactContent: parsed.ORCA_PUSH_HMS_REDACT_CONTENT,
     hmsDailyLimitPerDevice: parsed.ORCA_PUSH_HMS_DAILY_LIMIT_PER_DEVICE,
     hmsDailyLimitGlobal: parsed.ORCA_PUSH_HMS_DAILY_LIMIT_GLOBAL,
+    hmsNonAlertDailyLimitPerDevice: parsed.ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_PER_DEVICE,
+    hmsNonAlertDailyLimitGlobal: parsed.ORCA_PUSH_HMS_NON_ALERT_DAILY_LIMIT_GLOBAL,
     trustedProxyHops: parsed.ORCA_PUSH_TRUSTED_PROXY_HOPS
   }
 }

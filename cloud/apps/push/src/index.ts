@@ -25,9 +25,14 @@ const {
 const stopBackground = startPushBackground(config, { challenges, sessions, deliveryStore, worker })
 observability.start()
 
-server.listen(config.port, () => {
+const onListening = (): void => {
   console.log(`[orca-push] listening on ${config.publicUrl} (port ${config.port})`)
-})
+}
+if (config.host) {
+  server.listen(config.port, config.host, onListening)
+} else {
+  server.listen(config.port, onListening)
+}
 
 let stopping = false
 const shutdown = (): void => {

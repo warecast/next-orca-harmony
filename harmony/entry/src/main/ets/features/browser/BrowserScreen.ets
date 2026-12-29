@@ -2,10 +2,12 @@ import { webview } from '@kit.ArkWeb';
 import { t } from '../../i18n/harmony-i18n';
 import {
   isAllowedBrowserNavigationUrl,
+  isBlockedLoopbackPortUrl,
   isLocalDevOriginUrl,
   normalizeBrowserTargetUrl
 } from '../../security/webview-url-guard';
 import { AppStore } from '../../state/AppStore';
+import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
@@ -36,7 +38,7 @@ export struct BrowserScreen {
 
   private navigateTo(raw: string): void {
     const target = normalizeBrowserTargetUrl(raw);
-    if (!target) {
+    if (!target || isBlockedLoopbackPortUrl(target, embeddedTailscaleService.getActiveTunnelPorts())) {
       this.pageError = t('session.browser.loadFailed');
       return;
     }
@@ -173,7 +175,10 @@ export struct BrowserScreen {
         .width('100%')
         .onLoadIntercept((event) => {
           const reqUrl = event?.data?.getRequestUrl() ?? '';
-          return !isAllowedBrowserNavigationUrl(reqUrl);
+          if (!isAllowedBrowserNavigationUrl(reqUrl)) {
+            return true;
+          }
+          return isBlockedLoopbackPortUrl(reqUrl, embeddedTailscaleService.getActiveTunnelPorts());
         })
         .onProgressChange((event) => {
           this.progress = event?.newProgress ?? 0;

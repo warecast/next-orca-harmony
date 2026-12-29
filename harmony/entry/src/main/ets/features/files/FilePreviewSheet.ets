@@ -15,7 +15,10 @@ import {
 import { t } from '../../i18n/harmony-i18n';
 import { resolveMarkdownFileLinkTarget } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
-import { isAllowedPdfPreviewUrl } from '../../security/webview-url-guard';
+import {
+  isAllowedHtmlPreviewRequestUrl,
+  isAllowedPdfPreviewUrl
+} from '../../security/webview-url-guard';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -41,6 +44,17 @@ import {
 const MIN_IMAGE_SCALE = 1.0;
 const MAX_IMAGE_SCALE = 5.0;
 const DOUBLE_TAP_IMAGE_SCALE = 2.5;
+
+function createBlockedPreviewResponse(): WebResourceResponse {
+  const response = new WebResourceResponse();
+  response.setResponseData('');
+  response.setResponseEncoding('utf-8');
+  response.setResponseMimeType('text/plain');
+  response.setResponseCode(403);
+  response.setReasonMessage('Blocked');
+  response.setResponseIsReady(true);
+  return response;
+}
 
 @ComponentV2
 export struct FilePreviewSheet {
@@ -551,6 +565,8 @@ export struct FilePreviewSheet {
           .domStorageAccess(false)
           .fileAccess(false)
           .geolocationAccess(false)
+          .allowWindowOpenMethod(false)
+          .blockNetwork(true)
           .mixedMode(MixedMode.None)
           .width('100%')
           .height('100%')
@@ -558,12 +574,17 @@ export struct FilePreviewSheet {
             this.htmlControllerAttached = true;
             this.loadSandboxedWebContent();
           })
+          .onInterceptRequest((event) => {
+            const reqUrl = event?.request?.getRequestUrl() ?? '';
+            return isAllowedHtmlPreviewRequestUrl(reqUrl) ? null : createBlockedPreviewResponse();
+          })
           .onLoadIntercept((event) => {
             const reqUrl = event?.data?.getRequestUrl() ?? '';
             if (!reqUrl || reqUrl === 'about:blank' || reqUrl.startsWith('data:')) {
               return false;
             }
-            if ((reqUrl.startsWith('http://') || reqUrl.startsWith('https://')) && this.store.context) {
+            const isGesture = event?.data?.isRequestGesture?.() === true;
+            if (isGesture && (reqUrl.startsWith('http://') || reqUrl.startsWith('https://')) && this.store.context) {
               void this.store.context.openLink(reqUrl, { appLinkingOnly: false }).catch(() => {});
             }
             return true;
@@ -644,9 +665,16 @@ export struct FilePreviewSheet {
             .domStorageAccess(false)
             .geolocationAccess(false)
             .allowWindowOpenMethod(false)
+            .blockNetwork(true)
             .mixedMode(MixedMode.None)
             .width('100%')
             .height('100%')
+            .onInterceptRequest((event) => {
+              const reqUrl = event?.request?.getRequestUrl() ?? '';
+              return isAllowedPdfPreviewUrl(reqUrl, this.cachedFile?.fileUri || '')
+                ? null
+                : createBlockedPreviewResponse();
+            })
             .onLoadIntercept((event) => {
               const reqUrl = event?.data?.getRequestUrl() ?? '';
               return !isAllowedPdfPreviewUrl(reqUrl, this.cachedFile?.fileUri || '');

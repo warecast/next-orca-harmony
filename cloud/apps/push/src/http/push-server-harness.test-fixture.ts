@@ -31,7 +31,7 @@ export function notification(overrides: Record<string, unknown> = {}): Record<st
   }
 }
 
-export function testPushConfig(): PushConfig {
+export function testPushConfig(overrides: Partial<PushConfig> = {}): PushConfig {
   const { privateKey } = generateKeyPairSync('ec', {
     namedCurve: 'P-256',
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -43,6 +43,7 @@ export function testPushConfig(): PushConfig {
     publicUrl: GATEWAY_ORIGIN,
     dataDir: './data/push-test',
     databasePoolMax: 10,
+    maxTotalDevices: 10_000,
     apns: { keyPem: privateKey, keyId: 'ABCDE12345', teamId: 'TEAM123456' },
     apnsTopic: 'com.stably.orca.mobile',
     fcmProjectId: 'onorca-cloud',
@@ -51,7 +52,10 @@ export function testPushConfig(): PushConfig {
     hmsRedactContent: true,
     hmsDailyLimitPerDevice: 30,
     hmsDailyLimitGlobal: 10_000,
-    trustedProxyHops: 0
+    hmsNonAlertDailyLimitPerDevice: 300,
+    hmsNonAlertDailyLimitGlobal: 50_000,
+    trustedProxyHops: 0,
+    ...overrides
   }
 }
 
@@ -63,14 +67,14 @@ type ChallengeWire = {
   expiresAt: number
 }
 
-export async function createPushServerHarness() {
+export async function createPushServerHarness(configOverrides: Partial<PushConfig> = {}) {
   const database: PushDatabase = await openInMemoryPushDatabase()
   let clock = 1_700_000_000_000
   const apnsRequests: ApnsRequest[] = []
   const fcmRequests: FcmRequest[] = []
   let apnsResponse: ApnsResponse = { status: 200, body: '' }
   let fcmResponse: FcmResponse = { status: 200, body: '{}' }
-  const server = createPushServer(testPushConfig(), database, {
+  const server = createPushServer(testPushConfig(configOverrides), database, {
     now: () => clock,
     apnsTransport: async (request) => {
       apnsRequests.push(request)

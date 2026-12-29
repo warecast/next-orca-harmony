@@ -1,3 +1,4 @@
+import { getConnInfo } from '@hono/node-server/conninfo'
 import { PUSH_LIMITS } from '@orca-cloud/push-contract/push-limits'
 import type { Context, MiddlewareHandler } from 'hono'
 
@@ -14,14 +15,32 @@ export type ClientIpRateLimiterOptions = {
 
 type Bucket = { tokens: number; updatedAt: number }
 
-// Read from the right: Cloud Run appends the peer, while callers can forge earlier entries. Skip trusted proxy hops (0 direct, 1 behind LB); short chains share the throttled fallback bucket.
+function readSocketIp(context: Context): string | undefined {
+  try {
+    const addr = getConnInfo(context).remote.address?.trim()
+    return addr && addr.length > 0 ? addr : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Read from the right: Cloud Run / single Caddy overwrite appends the peer, while callers can forge earlier entries.
+// -1 ignores x-forwarded-for and uses the socket peer address directly; 0 reads the rightmost entry (falling back to socket IP if absent); >=1 skips additional trusted proxies.
 export function readClientIp(context: Context, trustedProxyHops = 0): string {
+  if (trustedProxyHops < 0) {
+    return readSocketIp(context) ?? UNKNOWN_CLIENT_IP
+  }
   const hops =
     context.req
       .header('x-forwarded-for')
       ?.split(',')
       .map((hop) => hop.trim())
       .filter((hop) => hop.length > 0) ?? []
+  if (hops.length === 0) {
+    return trustedProxyHops === 0
+      ? (readSocketIp(context) ?? UNKNOWN_CLIENT_IP)
+      : UNKNOWN_CLIENT_IP
+  }
   const client = hops[hops.length - 1 - trustedProxyHops]
   return client ?? UNKNOWN_CLIENT_IP
 }

@@ -3,6 +3,7 @@
 #include <napi/native_api.h>
 #include <unistd.h>
 
+#include <cstdio>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -64,16 +65,16 @@ void StartStderrForwarder() {
                     std::string line = pending.substr(0, pos);
                     pending.erase(0, pos + 1);
                     if (!line.empty()) {
-                        OH_LOG_ERROR(LOG_APP, "go-stderr: %{public}s", line.c_str());
+                        OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", line.c_str());
                     }
                 }
                 if (pending.size() > 1024) {
-                    OH_LOG_ERROR(LOG_APP, "go-stderr: %{public}s", pending.c_str());
+                    OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", pending.c_str());
                     pending.clear();
                 }
             }
             if (!pending.empty()) {
-                OH_LOG_ERROR(LOG_APP, "go-stderr: %{public}s", pending.c_str());
+                OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", pending.c_str());
             }
             close(readFd);
         }).detach();
@@ -93,10 +94,11 @@ bool LoadSym(void* handle, const char* name, Fn& out, std::string& errOut) {
     return true;
 }
 
-bool EnsureGoLoaded(std::string& errOut) {
+bool EnsureGoLoaded(GoTsnetApi& apiOut, std::string& errOut) {
     StartStderrForwarder();
     std::lock_guard<std::mutex> lock(g_goApiMutex);
     if (g_goApi.handle != nullptr) {
+        apiOut = g_goApi;
         return true;
     }
     if (g_goLoadAttempted && !g_goLoadError.empty()) {
@@ -151,13 +153,14 @@ bool EnsureGoLoaded(std::string& errOut) {
     }
 
     g_goApi = api;
+    apiOut = api;
     return true;
 }
 
 std::string JsonEscape(const std::string& src) {
     std::string out;
     out.reserve(src.size() + 8);
-    for (char c : src) {
+    for (unsigned char c : src) {
         switch (c) {
             case '"':
                 out += "\\\"";
@@ -175,7 +178,13 @@ std::string JsonEscape(const std::string& src) {
                 out += "\\t";
                 break;
             default:
-                out += c;
+                if (c < 0x20) {
+                    char buf[7];
+                    std::snprintf(buf, sizeof(buf), "\\u%04x", static_cast<unsigned int>(c));
+                    out += buf;
+                } else {
+                    out += static_cast<char>(c);
+                }
                 break;
         }
     }
@@ -224,52 +233,53 @@ std::string ReadStringArg(napi_env env, napi_value value) {
     return out;
 }
 
-std::string TakeGoString(char* raw) {
+std::string TakeGoString(const GoTsnetApi& api, char* raw) {
     if (raw == nullptr) {
         return R"({"ok":false,"error":"null response from native tsnet"})";
     }
     std::string result(raw);
-    if (g_goApi.free_string != nullptr) {
-        g_goApi.free_string(raw);
+    if (api.free_string != nullptr) {
+        api.free_string(raw);
     }
     return result;
 }
 
 void ExecuteWork(napi_env /*env*/, void* data) {
     auto* ctx = static_cast<AsyncWorkContext*>(data);
+    GoTsnetApi api;
     std::string loadErr;
-    if (!EnsureGoLoaded(loadErr)) {
+    if (!EnsureGoLoaded(api, loadErr)) {
         ctx->output = std::string(R"({"ok":false,"error":")") + JsonEscape(loadErr) + R"("})";
         return;
     }
     char* raw = nullptr;
     switch (ctx->kind) {
         case WorkKind::Start:
-            raw = g_goApi.start(const_cast<char*>(ctx->input.c_str()));
+            raw = api.start(const_cast<char*>(ctx->input.c_str()));
             break;
         case WorkKind::Stop:
-            raw = g_goApi.stop();
+            raw = api.stop();
             break;
         case WorkKind::Logout:
-            raw = g_goApi.logout();
+            raw = api.logout();
             break;
         case WorkKind::Status:
-            raw = g_goApi.status();
+            raw = api.status();
             break;
         case WorkKind::OpenTunnel:
-            raw = g_goApi.open_tunnel(const_cast<char*>(ctx->input.c_str()));
+            raw = api.open_tunnel(const_cast<char*>(ctx->input.c_str()));
             break;
         case WorkKind::CloseTunnel:
-            raw = g_goApi.close_tunnel(const_cast<char*>(ctx->input.c_str()));
+            raw = api.close_tunnel(const_cast<char*>(ctx->input.c_str()));
             break;
         case WorkKind::UpdateNetwork:
-            raw = g_goApi.update_network(const_cast<char*>(ctx->input.c_str()));
+            raw = api.update_network(const_cast<char*>(ctx->input.c_str()));
             break;
         case WorkKind::SetForeground:
-            raw = g_goApi.set_foreground(ctx->intInput);
+            raw = api.set_foreground(ctx->intInput);
             break;
     }
-    ctx->output = TakeGoString(raw);
+    ctx->output = TakeGoString(api, raw);
 }
 
 void CompleteWork(napi_env env, napi_status status, void* data) {
@@ -430,16 +440,22 @@ napi_value SetEventCallback(napi_env env, napi_callback_info info) {
 
     std::lock_guard<std::mutex> lock(g_tsfnMutex);
     if (g_eventTsfn != nullptr) {
-        if (g_goApi.set_callback != nullptr) {
-            g_goApi.set_callback(nullptr);
+        FnSetCallback setCb = nullptr;
+        {
+            std::lock_guard<std::mutex> apiLock(g_goApiMutex);
+            setCb = g_goApi.set_callback;
+        }
+        if (setCb != nullptr) {
+            setCb(nullptr);
         }
         napi_release_threadsafe_function(g_eventTsfn, napi_tsfn_abort);
         g_eventTsfn = nullptr;
     }
 
     if (type == napi_function) {
+        GoTsnetApi api;
         std::string loadErr;
-        if (!EnsureGoLoaded(loadErr)) {
+        if (!EnsureGoLoaded(api, loadErr)) {
             OH_LOG_ERROR(LOG_APP, "SetEventCallback cannot register Go callback: %{public}s", loadErr.c_str());
         } else {
             napi_value workName = nullptr;
@@ -457,7 +473,7 @@ napi_value SetEventCallback(napi_env env, napi_callback_info info) {
                 CallJsEventCallback,
                 &g_eventTsfn);
             if (st == napi_ok && g_eventTsfn != nullptr) {
-                g_goApi.set_callback(reinterpret_cast<void*>(&OnGoEvent));
+                api.set_callback(reinterpret_cast<void*>(&OnGoEvent));
             } else {
                 OH_LOG_ERROR(LOG_APP, "Failed to create threadsafe function for tsnet events");
                 g_eventTsfn = nullptr;
