@@ -27,10 +27,16 @@ export function validateHostname(host: string, t: Translate): string | null {
     return null
   }
   if (
-    !/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(
+    !/^[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?(?:\.[a-zA-Z0-9_](?:[a-zA-Z0-9_-]{0,61}[a-zA-Z0-9_])?)*$/.test(
       host
     )
   ) {
+    return hostEndpointCopy.invalidHostname(t)
+  }
+  // The WebSocket URL parser also rejects names ending in a numeric label.
+  try {
+    new URL(`ws://${host}`)
+  } catch {
     return hostEndpointCopy.invalidHostname(t)
   }
   return null

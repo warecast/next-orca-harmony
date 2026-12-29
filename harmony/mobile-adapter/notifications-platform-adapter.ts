@@ -6,7 +6,8 @@ export {
 } from '../../src/shared/notifications/mobile-push-alert'
 export {
   NOTIFICATION_COOLDOWN_MS,
-  reserveNotificationCooldown
+  reserveNotificationCooldown,
+  reservePhoneAlertCooldown
 } from '../../src/shared/notifications/notification-burst-cooldown'
 export {
   readPushNotificationIdentity,

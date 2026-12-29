@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2026.12.3";
-export const RELEASE_NOTES_ZH = "【体验优化】\n- 优化工作区命名与中文任务标题识别\n- 同步升级依赖并修复安全告警\n【问题修复】\n- 过滤智能体列表与预览中的静默标记词\n- 修复分支搜索误匹配前缀的问题\n- 保留跨版本暂不支持的快捷命令配置\n- 兼容新版主机自动化与助手字段";
-export const RELEASE_NOTES_EN = "【Improvements】\n- Improve workspace naming for non-Latin task titles\n- Upgrade dependencies and resolve security alerts\n【Bug Fixes】\n- Filter raw silent markers from agent list previews\n- Strip branch ref prefixes during agent search\n- Preserve quick commands for unsupported agents\n- Support new host automation and assistant fields";
+export const RELEASE_NOTES_VERSION = "2026.12.4";
+export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复打开工作区列表发生闪退的问题\n- 仅未读智能体分组过滤已读子任务\n- 同工作区多窗格待输入提醒不再误合并\n- 支持带下划线的主机地址连接\n- 纯文本预览解码实体并清理波浪线代码围栏";
+export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix crash when opening the Workspaces list\n- Exclude read workers from grouped Unread-only agent lists\n- Deliver needs-input alerts across sibling panes during cooldown\n- Accept underscores in computer hostnames\n- Decode HTML entities and strip tilde fences in plain-text previews";

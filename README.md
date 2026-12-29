@@ -25,8 +25,8 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 | 渠道                                  | 当前版本                                   | 适用人群          | 更新方式 | 入口                                                                                    |
 | :------------------------------------ | :----------------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
 | **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）                    | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
-| **应用尝鲜（AppTest 邀测）**          | `v2026.12.2` 已开放（`v2026.12.3` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23) |
-| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.3`                               | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **应用尝鲜（AppTest 邀测）**          | `v2026.12.2` 已开放（`v2026.12.4` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23) |
+| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.4`                               | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
 | **源码构建（DevEco Studio）**         | `main`                                     | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。

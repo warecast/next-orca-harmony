@@ -18,6 +18,7 @@ import {
   WORKTREE_CARD_PROPERTIES
 } from '../../src/shared/worktree/row-display/card-properties'
 import { buildSections } from '../../mobile/src/worktree/workspace-list/workspace-list-sections'
+import { getLogicalRepoOrderRankById } from '../../src/shared/sidebar-list/sections/project-section-order'
 import {
   getWorktreeDotStatus,
   hasWorktreeAgentState
@@ -82,7 +83,7 @@ export function computerSections(
           repos: [],
           grouping: null,
           projectGroups: [],
-          repoOrder,
+          repoOrder: getLogicalRepoOrderRankById(repoOrder),
           projectOrderBy: 'manual' as const
         }
       : undefined
