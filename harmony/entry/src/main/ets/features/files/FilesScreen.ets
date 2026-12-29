@@ -415,15 +415,17 @@ export struct FilesScreen {
         .alignItems(VerticalAlign.Center)
         .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
 
-        Search({
-          value: this.query,
-          placeholder: t('files.harmony.filterPlaceholder')
-        })
-          .cancelButton({ style: CancelButtonStyle.INPUT })
-          .margin({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
-          .onChange((v: string) => {
-            this.query = v;
+        if (this.effectiveBreakpoint() !== 'sm') {
+          Search({
+            value: this.query,
+            placeholder: t('files.harmony.filterPlaceholder')
           })
+            .cancelButton({ style: CancelButtonStyle.INPUT })
+            .margin({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
+            .onChange((v: string) => {
+              this.query = v;
+            })
+        }
 
         if (this.errorText) {
           Column() {
@@ -567,6 +569,30 @@ export struct FilesScreen {
           this.refreshing = true;
           void this.loadDirectory();
         })
+
+        if (this.effectiveBreakpoint() === 'sm') {
+          Row() {
+            Search({
+              value: this.query,
+              placeholder: t('files.harmony.filterPlaceholder')
+            })
+              .cancelButton({ style: CancelButtonStyle.INPUT })
+              .layoutWeight(1)
+              .onChange((v: string) => {
+                this.query = v;
+              })
+          }
+          .width('100%')
+          .padding({
+            left: horizontalInset(this.effectiveBreakpoint()),
+            right: horizontalInset(this.effectiveBreakpoint()),
+            top: OrcaSpacing.XS,
+            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.SM)
+          })
+          .backgroundColor($r('app.color.orca_grouped'))
+          .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+          .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
+        }
       }
       .layoutWeight(1)
       .width('100%')

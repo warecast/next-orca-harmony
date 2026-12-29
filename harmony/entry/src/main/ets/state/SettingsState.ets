@@ -103,6 +103,9 @@ export class SettingsState {
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
   @Trace compactFolders: boolean = true;
   @Trace homeTabOrder: string[] = [];
+  @Trace chatFontSize: number = 15;
+  @Trace chatFontFamily: 'system' | 'serif' | 'mono' = 'system';
+  @Trace chatLineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
   @Trace privacyPolicyAccepted: boolean = true;
   @Trace diagnosticLogsEnabled: boolean = false;
   @Trace onboardingCompleted: boolean = false;
@@ -175,6 +178,9 @@ export class SettingsState {
       this.liveViewEnabled = saved.liveViewEnabled;
       this.compactFolders = saved.compactFolders !== false;
       this.homeTabOrder = saved.homeTabOrder.slice();
+      this.chatFontSize = Math.max(12, Math.min(22, Math.round(saved.chatFontSize || 15)));
+      this.chatFontFamily = saved.chatFontFamily === 'serif' || saved.chatFontFamily === 'mono' ? saved.chatFontFamily : 'system';
+      this.chatLineSpacing = saved.chatLineSpacing === 'compact' || saved.chatLineSpacing === 'relaxed' ? saved.chatLineSpacing : 'default';
       this.privacyPolicyAccepted = true;
       this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled === true;
       this.keepScreenOn = saved.keepScreenOn;
@@ -471,6 +477,40 @@ export class SettingsState {
   resetHomeTabOrder(): void {
     this.homeTabOrder = [];
     void this.kits?.settings.patch({ homeTabOrder: [] });
+    this.bridge.notify();
+  }
+
+  setChatFontSize(size: number): void {
+    const clamped = Math.max(12, Math.min(22, Math.round(size)));
+    if (this.chatFontSize === clamped) {
+      return;
+    }
+    this.chatFontSize = clamped;
+    void this.kits?.settings.patch({ chatFontSize: clamped });
+    this.bridge.notify();
+  }
+
+  setChatFontFamily(family: 'system' | 'serif' | 'mono'): void {
+    this.chatFontFamily = family;
+    void this.kits?.settings.patch({ chatFontFamily: family });
+    this.bridge.notify();
+  }
+
+  setChatLineSpacing(spacing: 'compact' | 'default' | 'relaxed'): void {
+    this.chatLineSpacing = spacing;
+    void this.kits?.settings.patch({ chatLineSpacing: spacing });
+    this.bridge.notify();
+  }
+
+  resetChatTextSettings(): void {
+    this.chatFontSize = 15;
+    this.chatFontFamily = 'system';
+    this.chatLineSpacing = 'default';
+    void this.kits?.settings.patch({
+      chatFontSize: 15,
+      chatFontFamily: 'system',
+      chatLineSpacing: 'default'
+    });
     this.bridge.notify();
   }
 

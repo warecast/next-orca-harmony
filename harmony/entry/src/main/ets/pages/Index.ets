@@ -8,7 +8,7 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -55,6 +55,7 @@ import { McpServersScreen } from '../features/mcp/McpServersScreen';
 import { BrowserScreen } from '../features/browser/BrowserScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { DefaultAgentViewSettings } from '../features/settings/DefaultAgentViewSettings';
+import { ChatSettings } from '../features/settings/ChatSettings';
 import { AppearanceSettings } from '../features/settings/AppearanceSettings';
 import { NotificationSettings } from '../features/settings/NotificationSettings';
 import { TerminalSettings } from '../features/settings/TerminalSettings';
@@ -289,6 +290,7 @@ struct Index {
         route === 'settings' ||
         route === ROUTE_SETTINGS_DEFAULT_AGENT_VIEW ||
         route === ROUTE_SETTINGS_APPEARANCE ||
+        route === ROUTE_SETTINGS_CHAT ||
         route === ROUTE_SETTINGS_NOTIFICATIONS ||
         route === ROUTE_SETTINGS_TERMINAL ||
         route === ROUTE_SETTINGS_SECURITY ||
@@ -1284,6 +1286,13 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
+          store: this.store,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_CHAT) {
+        ChatSettings({
           store: this.store,
           onBack: () => {
             this.nav.pop();

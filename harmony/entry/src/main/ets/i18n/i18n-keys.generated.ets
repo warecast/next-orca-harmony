@@ -1936,6 +1936,21 @@ export type HarmonyI18nKey =
   | "settings.harmony.appearance.tabOrderLocked"
   | "settings.harmony.appearance.tabOrderReset"
   | "settings.harmony.appearance.tabOrderTitle"
+  | "settings.harmony.chat.fontLabel"
+  | "settings.harmony.chat.fontMono"
+  | "settings.harmony.chat.fontSerif"
+  | "settings.harmony.chat.fontSystem"
+  | "settings.harmony.chat.footer"
+  | "settings.harmony.chat.lineSpacingLabel"
+  | "settings.harmony.chat.previewAssistant"
+  | "settings.harmony.chat.previewUser"
+  | "settings.harmony.chat.reset"
+  | "settings.harmony.chat.sizeLabel"
+  | "settings.harmony.chat.spacingCompact"
+  | "settings.harmony.chat.spacingDefault"
+  | "settings.harmony.chat.spacingRelaxed"
+  | "settings.harmony.chat.textHeading"
+  | "settings.harmony.chat.title"
   | "settings.harmony.defaultAgentView.chatUi"
   | "settings.harmony.defaultAgentView.inlineCaption"
   | "settings.harmony.defaultAgentView.tui"
@@ -2323,6 +2338,7 @@ export type HarmonyI18nKey =
   | "terminal.hub.chat"
   | "terminal.hub.chooseAgent"
   | "terminal.hub.close"
+  | "terminal.hub.closeFinishedTabs"
   | "terminal.hub.closePicker"
   | "terminal.hub.closeTab"
   | "terminal.hub.currentWorkspace"
@@ -2334,6 +2350,7 @@ export type HarmonyI18nKey =
   | "terminal.hub.newTab"
   | "terminal.hub.noActiveTabs"
   | "terminal.hub.openTabs"
+  | "terminal.hub.otherWorkspaces"
   | "terminal.hub.sideChatsWith"
   | "terminal.hub.startsFresh"
   | "terminal.hub.terminal"
@@ -4537,6 +4554,21 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.appearance.tabOrderLocked": "Pinned",
   "settings.harmony.appearance.tabOrderReset": "Reset to Default",
   "settings.harmony.appearance.tabOrderTitle": "Bottom Tab Bar",
+  "settings.harmony.chat.fontLabel": "Font",
+  "settings.harmony.chat.fontMono": "Monospace",
+  "settings.harmony.chat.fontSerif": "Serif",
+  "settings.harmony.chat.fontSystem": "System",
+  "settings.harmony.chat.footer": "Pinch in a chat to resize; it saves here.",
+  "settings.harmony.chat.lineSpacingLabel": "Line spacing",
+  "settings.harmony.chat.previewAssistant": "Updated 3 files with compact line spacing and pinch-to-resize support.",
+  "settings.harmony.chat.previewUser": "Summarize the latest diff in this workspace.",
+  "settings.harmony.chat.reset": "Reset text settings",
+  "settings.harmony.chat.sizeLabel": "Text size",
+  "settings.harmony.chat.spacingCompact": "Compact",
+  "settings.harmony.chat.spacingDefault": "Default",
+  "settings.harmony.chat.spacingRelaxed": "Relaxed",
+  "settings.harmony.chat.textHeading": "Text",
+  "settings.harmony.chat.title": "Chat",
   "settings.harmony.defaultAgentView.chatUi": "Chat UI",
   "settings.harmony.defaultAgentView.inlineCaption": "Default view when opening an agent session. Switch anytime from the session header.",
   "settings.harmony.defaultAgentView.tui": "TUI",
@@ -4924,6 +4956,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.hub.chat": "Chat",
   "terminal.hub.chooseAgent": "Choose Agent",
   "terminal.hub.close": "Close",
+  "terminal.hub.closeFinishedTabs": "Close {{count}} finished tabs",
   "terminal.hub.closePicker": "Close",
   "terminal.hub.closeTab": "Close tab",
   "terminal.hub.currentWorkspace": "Current workspace",
@@ -4935,6 +4968,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.hub.newTab": "New Tab",
   "terminal.hub.noActiveTabs": "No active tabs in this workspace",
   "terminal.hub.openTabs": "Open Tabs",
+  "terminal.hub.otherWorkspaces": "Other workspaces",
   "terminal.hub.sideChatsWith": "Side chats with {{name}}",
   "terminal.hub.startsFresh": "Starts fresh",
   "terminal.hub.terminal": "Terminal",

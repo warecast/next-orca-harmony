@@ -171,6 +171,8 @@
       "sideChatsWith": "与 {{name}} 的支线对话",
       "openTabs": "打开的标签页",
       "closeTab": "关闭标签页",
+      "closeFinishedTabs": "关闭 {{count}} 个已结束标签",
+      "otherWorkspaces": "其他工作区",
       "noActiveTabs": "当前工作区暂无活跃标签页",
       "botTabs": "Bot 标签页",
       "currentWorkspace": "当前工作区",

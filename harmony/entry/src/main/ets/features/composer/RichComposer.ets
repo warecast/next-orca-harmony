@@ -146,6 +146,7 @@ export struct RichComposer {
   @Local private sendBounceTrigger: number = 0;
   @Local private keyboardHeightVp: number = 0;
   @Local private toolbarWidthVp: number = 0;
+  @Local private composerFocused: boolean = false;
   private readonly textController: TextAreaController = new TextAreaController();
   private trackedWindow: window.Window | null = null;
   private readonly handleWindowKeyboardHeightChange = (heightPx: number): void => {
@@ -478,6 +479,35 @@ export struct RichComposer {
     }
   }
 
+  private canUseMinimalRestingBar(): boolean {
+    return (
+      this.paneCompact &&
+      !this.composerFocused &&
+      this.value.length === 0 &&
+      this.attachments.length === 0 &&
+      this.pendingQuote === null &&
+      this.keyboardHeightVp === 0 &&
+      !this.planFirst &&
+      !this.slashMenuForced &&
+      !this.mentionTrayOpen &&
+      !this.showRawSend &&
+      !this.isDictating &&
+      !this.isDictationTranscribing &&
+      !this.showsStopButton()
+    );
+  }
+
+  private focusComposerTextArea(): void {
+    this.composerFocused = true;
+    setTimeout(() => {
+      try {
+        this.getUIContext().getFocusController().requestFocus(this.composerId);
+      } catch {
+        // Ignore transient focus unavailability
+      }
+    }, 30);
+  }
+
   private handleDropText(event: DragEvent): void {
     this.dragOver = false;
     if (!this.composerEnabled || this.sending) {
@@ -675,7 +705,102 @@ export struct RichComposer {
         .transition(CARD_APPEAR_TRANSITION)
       }
 
-      Column({ space: OrcaSpacing.SM }) {
+      if (this.canUseMinimalRestingBar()) {
+        Row({ space: OrcaSpacing.SM }) {
+          Button({ type: ButtonType.Circle }) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph($r('sys.symbol.plus'))
+                .fontSize(OrcaIconSize.LG)
+                .fontWeight(FontWeight.Medium)
+                .fontColor([$r('app.color.orca_foreground')])
+            }
+            .width('100%')
+            .height('100%')
+          }
+          .width(36)
+          .height(36)
+          .padding(0)
+          .flexShrink(0)
+          .backgroundColor($r('app.color.orca_composer_control'))
+          .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+          .enabled(this.composerEnabled && !this.sending)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+          .accessibilityText(t('session.composer.addToMessage'))
+          .onClick(() => {
+            systemKits.haptics.impact('light');
+            this.optionSheetKind = 'add';
+            this.optionSheetOpen = true;
+          })
+
+          Text(this.effectivePlaceholder())
+            .fontSize($r('app.float.orca_field_size'))
+            .fontColor($r('app.color.orca_text_tertiary'))
+            .layoutWeight(1)
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+            .onClick(() => {
+              systemKits.haptics.impact('selection');
+              this.focusComposerTextArea();
+            })
+
+          if (this.hasOptionsPill()) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph(OrcaIcons.MODEL)
+                  .fontSize(OrcaIconSize.MD)
+                  .fontColor([$r('app.color.orca_muted')])
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .accessibilityText(this.optionsPillLabel())
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onRefreshOptions();
+              this.optionSheetKind = 'model';
+              this.optionSheetOpen = true;
+            })
+          }
+
+          if (this.supportsDictation) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph(OrcaIcons.VOICE)
+                  .fontSize(OrcaIconSize.LG)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .width('100%')
+              .height('100%')
+            }
+            .width(36)
+            .height(36)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .accessibilityText(t('session.composer.startDictation'))
+            .onClick(() => {
+              systemKits.haptics.impact('light');
+              this.onToggleDictation();
+            })
+          }
+        }
+        .width('100%')
+        .padding({ left: 6, right: 6, top: 6, bottom: 6 })
+        .borderRadius(OrcaRadius.FLOATING)
+        .backgroundColor($r('app.color.orca_composer_surface'))
+        .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+        .shadow(OrcaShadow.HAIRLINE)
+        .alignItems(VerticalAlign.Center)
+      } else {
+        Column({ space: OrcaSpacing.SM }) {
         if (this.sessionOptions?.contextUsage && this.sessionOptions.contextUsage.percent >= 80) {
           Row({ space: OrcaSpacing.XSM }) {
             SymbolGlyph(OrcaIcons.COMPACT)
@@ -817,6 +942,13 @@ export struct RichComposer {
             this.onChange(text);
             if (!text.startsWith('/') && this.slashMenuForced) {
               this.setSlashMenu(false);
+            }
+          })
+          .onEditChange((isEditing: boolean) => {
+            if (!isEditing && this.value.length === 0) {
+              this.composerFocused = false;
+            } else if (isEditing) {
+              this.composerFocused = true;
             }
           })
 
@@ -1390,6 +1522,7 @@ export struct RichComposer {
       .onDrop((event: DragEvent) => {
         this.handleDropText(event);
       })
+      }
 
       if (this.canUseServiceCollaboration()) {
         CollaborationServiceStateDialog({

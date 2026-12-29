@@ -260,6 +260,10 @@ export struct SessionScreen {
   @Local private terminalImmersive: boolean = false;
   @Local private terminalRttMs: number | null = null;
   @Local private terminalActivePath: string = '';
+  @Local private chatFontHudText: string = '';
+  private chatPinchBaseSize: number = 15;
+  private chatPinchLastSize: number = 15;
+  private chatFontHudTimer: number = -1;
   @Local private terminalDraftText: string = '';
   private lastTerminalDraftKey: string = '';
   private terminalDraftSelStart: number = -1;
@@ -479,6 +483,10 @@ export struct SessionScreen {
     if (this.rttTimer >= 0) {
       clearInterval(this.rttTimer);
       this.rttTimer = -1;
+    }
+    if (this.chatFontHudTimer >= 0) {
+      clearTimeout(this.chatFontHudTimer);
+      this.chatFontHudTimer = -1;
     }
     if (this.unregisterKnockShare) {
       this.unregisterKnockShare();
@@ -1346,6 +1354,10 @@ export struct SessionScreen {
       clearInterval(this.rttTimer);
       this.rttTimer = -1;
     }
+    if (this.chatFontHudTimer >= 0) {
+      clearTimeout(this.chatFontHudTimer);
+      this.chatFontHudTimer = -1;
+    }
     this.store.stopChat();
     this.store.currentSession = null;
     this.store.notify();
@@ -1685,6 +1697,22 @@ export struct SessionScreen {
       this.store.activeBotId = botId;
     }
     this.store.prepareSession(nextTab);
+  }
+
+  private showChatFontHud(size: number): void {
+    this.chatFontHudText = `${size}pt`;
+    if (this.chatFontHudTimer >= 0) {
+      clearTimeout(this.chatFontHudTimer);
+    }
+    this.chatFontHudTimer = setTimeout(() => {
+      this.chatFontHudText = '';
+      this.chatFontHudTimer = -1;
+    }, 1200);
+  }
+
+  private finishedTabCount(): number {
+    const currentId = this.store.currentSession?.id ?? '';
+    return selectBulkCloseTabs(this.store.sessions, currentId).length;
   }
 
   private currentWorkspaceBranchName(): string {
@@ -2939,7 +2967,18 @@ export struct SessionScreen {
       historyScopePaths: this.historyScopePaths,
       creatingTerminal: this.creatingTerminal,
       availableBots: this.availableHostBots(),
+      canOpenSourceControl: !!this.store.selectedWorkspace && !isFolderWorkspaceId(this.store.selectedWorkspace) && !this.resolvedActiveBot(),
+      finishedTabCount: this.finishedTabCount(),
       panelSwiper: this.panelSwiper,
+      onOpenFiles: () => this.openCurrentWorkspaceTool(ROUTE_FILES),
+      onOpenSourceControl: () => this.openCurrentWorkspaceTool(ROUTE_SOURCE_CONTROL),
+      onCloseFinishedTabs: () => this.confirmCloseTabs(true),
+      onSelectWorkspace: (ws: Workspace) => {
+        const hostId = this.store.currentHost?.id ?? '';
+        if (hostId) {
+          void this.store.openWorkspaceCard(hostId, ws.id);
+        }
+      },
       onSelectTab: (idx: number) => this.openPanelSheet(idx),
       onStepPanel: (delta: number) => this.stepPanel(delta),
       onPanelSwiped: (idx: number) => this.onPanelSwiped(idx),
@@ -3760,6 +3799,9 @@ export struct SessionScreen {
                           compactWidth: this.paneCompact,
                           showSenderHeader: entry.showSenderHeader,
                           isContinuation: entry.isContinuation,
+                          chatFontSize: this.store.settingsState.chatFontSize,
+                          chatFontFamily: this.store.settingsState.chatFontFamily,
+                          chatLineSpacing: this.store.settingsState.chatLineSpacing,
                           maskText: (text: string) => this.store.maskText(text),
                           visualScopeKey: this.store.activeVisualScopeKey(),
                           loadVisual: (file: string, forceRefresh?: boolean) =>
@@ -3788,12 +3830,27 @@ export struct SessionScreen {
                       entry.row && this.replyActionRowIds.has(entry.row.id)
                         ? 1
                         : 0;
-                    return `${timelineEntryKey(entry, idx)}:${entry.hideInlineWorkParts ? 1 : 0}:${entry.suppressInlineWorkSummary ? 1 : 0}:${entry.isFirstUnread ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${replyActionBit}:${this.paneCompact ? 1 : 0}:${entry.showSenderHeader ? 1 : 0}:${entry.isContinuation ? 1 : 0}`;
+                    return `${timelineEntryKey(entry, idx)}:${entry.hideInlineWorkParts ? 1 : 0}:${entry.suppressInlineWorkSummary ? 1 : 0}:${entry.isFirstUnread ? 1 : 0}:${this.store.demoModeEnabled ? 1 : 0}:${replyActionBit}:${this.paneCompact ? 1 : 0}:${entry.showSenderHeader ? 1 : 0}:${entry.isContinuation ? 1 : 0}:${this.store.settingsState.chatFontSize}:${this.store.settingsState.chatFontFamily}:${this.store.settingsState.chatLineSpacing}`;
                   })
                 }
                 .width('100%')
                 .height('100%')
                 .cachedCount(8)
+                .parallelGesture(
+                  PinchGesture({ fingers: 2 })
+                    .onActionStart(() => {
+                      this.chatPinchBaseSize = this.store.settingsState.chatFontSize;
+                      this.chatPinchLastSize = this.chatPinchBaseSize;
+                    })
+                    .onActionUpdate((event: GestureEvent) => {
+                      const nextSize = Math.max(12, Math.min(22, Math.round(this.chatPinchBaseSize * event.scale)));
+                      if (nextSize !== this.chatPinchLastSize) {
+                        this.chatPinchLastSize = nextSize;
+                        this.store.settingsState.setChatFontSize(nextSize);
+                        this.showChatFontHud(nextSize);
+                      }
+                    })
+                )
                 .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
                 .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
                 .fadingEdge(true)
@@ -3865,6 +3922,19 @@ export struct SessionScreen {
                     this.followChat = true;
                     this.chatScroll.scrollEdge(Edge.Bottom);
                   })
+                }
+
+                if (this.chatFontHudText.length > 0) {
+                  Text(this.chatFontHudText)
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                    .borderRadius(999)
+                    .backgroundColor($r('app.color.orca_composer_surface'))
+                    .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                    .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+                    .position({ right: OrcaSpacing.MD, top: OrcaSpacing.SM })
                 }
               }
               .width('100%')

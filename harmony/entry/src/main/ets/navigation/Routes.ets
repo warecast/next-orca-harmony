@@ -15,6 +15,7 @@ export const ROUTE_BROWSER: string = 'browser';
 export const ROUTE_SETTINGS: string = 'settings';
 export const ROUTE_SETTINGS_DEFAULT_AGENT_VIEW: string = 'settings/default-agent-view';
 export const ROUTE_SETTINGS_APPEARANCE: string = 'settings/appearance';
+export const ROUTE_SETTINGS_CHAT: string = 'settings/chat';
 export const ROUTE_SETTINGS_NOTIFICATIONS: string = 'settings/notifications';
 export const ROUTE_SETTINGS_TERMINAL: string = 'settings/terminal';
 export const ROUTE_SETTINGS_SECURITY: string = 'settings/security';

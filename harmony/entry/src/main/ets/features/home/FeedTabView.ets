@@ -1110,7 +1110,7 @@ export struct FeedTabView {
           .cachedCount(6)
           .contentEndOffset(
             (this.hasFeedItems || this.crossHostSearchResults().length > 0)
-              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
+              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + (this.effectiveBreakpoint() === 'sm' ? 62 : 0)
               : 0
           )
           .alignListItem(ListItemAlign.Center)
