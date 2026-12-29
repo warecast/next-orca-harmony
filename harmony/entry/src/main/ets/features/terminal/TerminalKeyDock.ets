@@ -357,7 +357,7 @@ export struct TerminalKeyDock {
     }, 350);
   }
 
-  private openKeyboard(): void {
+  private openKeyboard(targetMarkdown?: boolean): void {
     if (this.moreOpen) {
       this.getUIContext().animateTo({ curve: SPRING_SNAPPY }, () => {
         this.moreOpen = false;
@@ -366,9 +366,10 @@ export struct TerminalKeyDock {
     }
     this.keyboardOpen = true;
     this.onKeyboardVisibleChange(true);
-    if (this.markdownComposerEnabled) {
+    const wantMarkdown = targetMarkdown !== undefined ? targetMarkdown : this.markdownComposerEnabled;
+    if (wantMarkdown && this.markdownComposerEnabled) {
       this.markdownFocusTrigger++;
-    } else {
+    } else if (!wantMarkdown && !this.markdownComposerEnabled) {
       this.requestLiveInputFocus();
     }
   }
@@ -393,11 +394,15 @@ export struct TerminalKeyDock {
   private toggleKeyboard(): void {
     this.keyboardBounceTrigger++;
     this.onHapticTap();
-    if (this.keyboardOpen) {
+    if (this.keyboardOpen && !this.markdownComposerEnabled) {
       this.closeKeyboard();
-    } else {
-      this.openKeyboard();
+      return;
     }
+    if (this.markdownComposerEnabled) {
+      this.resetLiveInputSession(false);
+      this.onToggleMarkdownComposer(false);
+    }
+    this.openKeyboard(false);
   }
 
   private modifierParam(): number {
@@ -490,18 +495,29 @@ export struct TerminalKeyDock {
         return;
       }
       this.onSendSequence(update.payload);
+      if (update.heldText.length === 0 && this.liveInputText.length > 0) {
+        this.liveSession.clearCommitted();
+        this.liveInputText = '';
+      }
     }
   }
 
   private toggleMarkdownComposerMode(): void {
     this.onHapticTap();
-    const next = !this.markdownComposerEnabled;
-    if (next) {
-      this.resetLiveInputSession(true);
-    } else {
-      this.resetLiveInputSession(false);
+    if (this.keyboardOpen && this.markdownComposerEnabled) {
+      this.closeKeyboard();
+      return;
     }
-    this.onToggleMarkdownComposer(next);
+    if (!this.markdownComposerEnabled) {
+      this.focusingKeyboard = true;
+      clearTimeout(this.focusGuardTimer);
+      this.focusGuardTimer = setTimeout(() => {
+        this.focusingKeyboard = false;
+      }, 400);
+      this.resetLiveInputSession(true);
+      this.onToggleMarkdownComposer(true);
+    }
+    this.openKeyboard(true);
   }
 
   private async handleSendMarkdownDraft(enter: boolean): Promise<void> {
@@ -744,7 +760,10 @@ export struct TerminalKeyDock {
       this.onSendSequence(update.payload);
     }
 
-    if (update.needsSettleTimer) {
+    if (!composing && update.heldText.length === 0 && value.length > 0) {
+      this.liveSession.clearCommitted();
+      this.liveInputText = '';
+    } else if (update.needsSettleTimer) {
       this.liveSettleTimer = setTimeout(() => {
         this.flushLiveHeldPreedit();
       }, TERMINAL_LIVE_HELD_PREEDIT_COMMIT_DELAY_MS);
@@ -1423,7 +1442,7 @@ export struct TerminalKeyDock {
           onOpenLink: this.onOpenLink
         })
       } else if (this.keyboardOpen) {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: OrcaSpacing.XS }) {
           TextArea({
             controller: this.inputController,
             text: this.liveInputText,
@@ -1431,20 +1450,26 @@ export struct TerminalKeyDock {
           })
             .id(this.composerId)
             .layoutWeight(1)
-            .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON, maxHeight: 88 })
-            .fontSize($r('app.float.orca_field_size'))
+            .height(34)
+            .maxLines(1)
+            .fontSize($r('app.float.orca_code_size'))
             .fontFamily(OrcaTypography.MONO_FAMILY)
             .enterKeyType(EnterKeyType.Send)
             .enablePreviewText(true)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.orca_foreground'))
             .placeholderColor($r('app.color.orca_muted'))
-            .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: 10, bottom: 10 })
+            .padding({ left: 6, right: 6, top: 6, bottom: 6 })
             .onChange((value: string, previewText?: PreviewText) => this.handleLiveInputChange(value, previewText))
             .onKeyEvent((event: KeyEvent) => this.handleLiveHardwareKey(event))
             .onSubmit(() => this.submitLiveInput())
             .onEditChange((isEditing: boolean) => {
-              if (!isEditing && this.keyboardOpen && !this.focusingKeyboard) {
+              if (
+                !isEditing &&
+                this.keyboardOpen &&
+                !this.focusingKeyboard &&
+                !this.markdownComposerEnabled
+              ) {
                 this.resetLiveInputSession(true);
                 this.keyboardOpen = false;
                 this.onKeyboardVisibleChange(this.moreOpen);
@@ -1452,37 +1477,20 @@ export struct TerminalKeyDock {
             })
 
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.LG)
+            SymbolGlyph($r('sys.symbol.return_down_left'))
+              .fontSize(OrcaIconSize.MD)
               .fontColor([$r('app.color.orca_button_primary_fg')])
           }
-          .width(OrcaTouch.ICON_BUTTON)
-          .height(OrcaTouch.ICON_BUTTON)
-          .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+          .width(32)
+          .height(32)
+          .padding(0)
+          .responseRegion({ x: -6, y: -6, width: 44, height: 44 })
           .backgroundColor($r('app.color.orca_button_primary_bg'))
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
           .hoverEffect(HoverEffect.Scale)
           .focusable(false)
           .accessibilityText(t('terminal.keyDock.enter'))
           .onClick(() => this.submitLiveInput())
-
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_down'))
-              .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_muted')])
-          }
-          .width(OrcaTouch.ICON_BUTTON)
-          .height(OrcaTouch.ICON_BUTTON)
-          .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
-          .backgroundColor($r('app.color.orca_composer_control'))
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
-          .hoverEffect(HoverEffect.Scale)
-          .focusable(false)
-          .accessibilityText(t('terminal.keyDock.hideKeyboard'))
-          .onClick(() => {
-            this.onHapticTap();
-            this.closeKeyboard();
-          })
         }
         .width('100%')
         .constraintSize(
@@ -1490,13 +1498,13 @@ export struct TerminalKeyDock {
             ? { maxWidth: this.dockLayout().inputMaxWidthVp }
             : {}
         )
-        .alignItems(VerticalAlign.Bottom)
-        .padding({ left: 10, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-        .borderRadius(OrcaRadius.CARD)
+        .alignItems(VerticalAlign.Center)
+        .padding({ left: 10, right: 4, top: 3, bottom: 3 })
+        .borderRadius(OrcaRadius.CONTROL)
         .backgroundColor(Color.Transparent)
-        .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
+        .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.HAIRLINE)
+        .shadow(OrcaShadow.RAISED)
         .transition(BANNER_TRANSITION)
       }
 
@@ -1740,7 +1748,7 @@ export struct TerminalKeyDock {
           SymbolGlyph(OrcaIcons.MD_NOTE)
             .fontSize(OrcaIconSize.MD)
             .fontColor([
-              this.markdownComposerEnabled
+              this.markdownComposerEnabled && this.keyboardOpen
                 ? $r('app.color.orca_button_primary_fg')
                 : $r('app.color.orca_foreground')
             ])
@@ -1752,13 +1760,15 @@ export struct TerminalKeyDock {
         .responseRegion({ x: -4, y: -4, width: 44, height: 44 })
         .accessibilityText(t('terminal.keyDock.toggleMarkdownMode'))
         .backgroundColor(
-          this.markdownComposerEnabled
+          this.markdownComposerEnabled && this.keyboardOpen
             ? $r('app.color.orca_blue')
             : $r('app.color.orca_composer_control')
         )
         .border({
-          width: this.markdownComposerEnabled ? 1 : 0.5,
-          color: this.markdownComposerEnabled ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+          width: this.markdownComposerEnabled && this.keyboardOpen ? 1 : 0.5,
+          color: this.markdownComposerEnabled && this.keyboardOpen
+            ? $r('app.color.orca_blue')
+            : $r('app.color.orca_border')
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
         .hoverEffect(HoverEffect.Scale)
@@ -1799,7 +1809,7 @@ export struct TerminalKeyDock {
           SymbolGlyph($r('sys.symbol.keyboard'))
             .fontSize(OrcaIconSize.LG)
             .fontColor([
-              this.keyboardOpen
+              !this.markdownComposerEnabled && this.keyboardOpen
                 ? $r('app.color.orca_button_primary_fg')
                 : $r('app.color.orca_foreground')
             ])
@@ -1813,7 +1823,7 @@ export struct TerminalKeyDock {
         .flexShrink(0)
         .responseRegion({ x: -4, y: -4, width: 44, height: 44 })
         .backgroundColor(
-          this.keyboardOpen
+          !this.markdownComposerEnabled && this.keyboardOpen
             ? $r('app.color.orca_button_primary_bg')
             : $r('app.color.orca_composer_control')
         )

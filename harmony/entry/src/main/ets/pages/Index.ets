@@ -173,12 +173,6 @@ struct Index {
     return this.breakpoint === 'md' && this.windowWidthVp >= 720;
   }
 
-  private canCollapseSplitSidebar(): boolean {
-    return !this.splitSidebarCollapsed &&
-      this.isSplitEligible() &&
-      this.nav.currentRoute() === ROUTE_SESSION;
-  }
-
   private setSplitSidebarCollapsed(collapsed: boolean): void {
     if (this.splitSidebarCollapsed === collapsed) {
       return;
@@ -1455,10 +1449,6 @@ struct Index {
                   store: this.store,
                   breakpoint: this.breakpoint,
                   navDepth: this.navDepth,
-                  canCollapseSplitSidebar: this.canCollapseSplitSidebar(),
-                  onCollapseSplitSidebar: () => {
-                    this.setSplitSidebarCollapsed(true);
-                  },
                   onOpenSettings: () => {
                     this.nav.push(ROUTE_SETTINGS);
                   },

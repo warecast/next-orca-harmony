@@ -6,6 +6,7 @@ import {
   createCollaborationServiceMenuItems
 } from '@kit.ServiceCollaborationKit';
 import { getHarmonyLocale, I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
 import { PickedAttachment } from '../../platform/contracts';
 import {
@@ -113,6 +114,7 @@ export struct RichComposer {
   @Param loadingThumbnailKeys: string[] = [];
   @Param paneCompact: boolean = false;
   @Param pendingQuote: ComposerQuote | null = null;
+  @Param agentId: string = '';
 
   @Event onChange: (text: string) => void = () => {};
   @Event onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
@@ -441,6 +443,27 @@ export struct RichComposer {
     }
   }
 
+  private currentAgentIcon(): Resource | undefined {
+    return this.agentId.length > 0 ? resolveAgentIcon(this.agentId) : undefined;
+  }
+
+  @Builder
+  private modelIcon(size: number, fallbackColor: Resource) {
+    if (this.currentAgentIcon() !== undefined) {
+      Image(this.currentAgentIcon() as Resource)
+        .width(size)
+        .height(size)
+        .objectFit(ImageFit.Contain)
+        .borderRadius(3)
+        .flexShrink(0)
+    } else {
+      SymbolGlyph(OrcaIcons.MODEL)
+        .fontSize(size)
+        .fontColor([fallbackColor])
+        .flexShrink(0)
+    }
+  }
+
   @Builder
   private optionPickerSheet() {
     if (this.optionSheetKind === 'add') {
@@ -477,6 +500,7 @@ export struct RichComposer {
       ModelEffortSheet({
         sessionOptions: this.sessionOptions,
         optionsLoading: this.optionsLoading,
+        agentId: this.agentId,
         currentModelLabel: this.currentModelLabel(),
         activeEfforts: this.activeModelEfforts(),
         onClose: () => {
@@ -755,9 +779,7 @@ export struct RichComposer {
           if (this.hasOptionsPill()) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
-                SymbolGlyph(OrcaIcons.MODEL)
-                  .fontSize(OrcaIconSize.MD)
-                  .fontColor([$r('app.color.orca_muted')])
+                this.modelIcon(OrcaIconSize.MD, $r('app.color.orca_muted'))
               }
               .width('100%')
               .height('100%')
@@ -1147,9 +1169,7 @@ export struct RichComposer {
             if (this.toolbarBudget().modelPillMode === 'icon') {
               Button({ type: ButtonType.Circle }) {
                 Stack({ alignContent: Alignment.Center }) {
-                  SymbolGlyph(OrcaIcons.MODEL)
-                    .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_foreground')])
+                  this.modelIcon(OrcaIconSize.MD, $r('app.color.orca_foreground'))
                 }
                 .width('100%')
                 .height('100%')
@@ -1182,10 +1202,7 @@ export struct RichComposer {
                   alignItems: ItemAlign.Center,
                   space: { main: LengthMetrics.vp(OrcaSpacing.XS) }
                 }) {
-                  SymbolGlyph(OrcaIcons.MODEL)
-                    .fontSize(OrcaIconSize.SM)
-                    .fontColor([$r('app.color.orca_muted')])
-                    .flexShrink(0)
+                  this.modelIcon(OrcaIconSize.SM, $r('app.color.orca_muted'))
                   Text(this.optionsPillLabel())
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)

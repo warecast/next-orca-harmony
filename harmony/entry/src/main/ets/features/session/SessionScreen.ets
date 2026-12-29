@@ -3637,10 +3637,6 @@ export struct SessionScreen {
                 this.handleSendTerminalMarkdownDraft(rawDraft, payload, enter),
               onToggleMarkdownComposer: (enabled: boolean) => {
                 this.store.setTerminalMarkdownComposer(enabled);
-                this.store.setBanner(
-                  enabled ? t('terminal.keyDock.markdownModeOn') : t('terminal.keyDock.markdownModeOff'),
-                  false
-                );
               },
               onToggleDictation: () => void this.handleToggleDictation('terminal'),
               onToggleDictationEngine: () => void this.handleToggleDictationEngine(),
@@ -4144,6 +4140,7 @@ export struct SessionScreen {
                 RichComposer({
                   value: this.store.draft,
                   attachments: this.attachments,
+                  agentId: this.harnessPillAgentId(),
                   sending: this.store.sending,
                   canStop: !this.isDictating && this.canStopActiveTurn(),
                   stopping: this.store.stoppingTurn,

@@ -350,13 +350,17 @@ export struct SessionHeaderBar {
 
   build() {
     Row({ space: this.isCompactPane() ? OrcaSpacing.XS : OrcaSpacing.SM }) {
-      if (this.showSidebarToggle && this.sidebarCollapsed) {
+      if (this.showSidebarToggle) {
         OrcaIconButton({
-          symbol: $r('sys.symbol.arrow_down_right_and_arrow_up_left'),
+          symbol: this.sidebarCollapsed
+            ? $r('sys.symbol.arrow_down_right_and_arrow_up_left')
+            : $r('sys.symbol.arrow_up_left_and_arrow_down_right'),
           iconSize: OrcaIconSize.XL,
-          buttonSize: OrcaTouch.ICON_BUTTON,
+          buttonSize: this.isCompactPane() ? 36 : 40,
           glass: true,
-          a11yLabel: t('session.screen.restoreSplitView'),
+          a11yLabel: this.sidebarCollapsed
+            ? t('session.screen.restoreSplitView')
+            : t('home.sidebar.closeSidebar'),
           onTap: () => {
             this.onCloseHub();
             this.onToggleSidebar();

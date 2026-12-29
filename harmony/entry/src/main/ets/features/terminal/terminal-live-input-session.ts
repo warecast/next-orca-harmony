@@ -154,6 +154,14 @@ export class TerminalLiveInputSession {
     return { flushPayload: flushPayload, hadText: hadText }
   }
 
+  clearCommitted(): void {
+    this.sentText = ''
+    this.heldText = ''
+    this.fieldText = ''
+    this.endedText = ''
+    this.endedAtMs = 0
+  }
+
   resetSession(nowMs: number = Date.now()): void {
     this.endSession(false, nowMs)
   }

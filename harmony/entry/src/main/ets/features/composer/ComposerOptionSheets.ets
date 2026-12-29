@@ -1,4 +1,5 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -163,6 +164,7 @@ export struct AddToMessageSheet {
 export struct ModelEffortSheet {
   @Param sessionOptions: SessionOptionsState | null = null;
   @Param optionsLoading: boolean = false;
+  @Param agentId: string = '';
   @Param currentModelLabel: string = '';
   @Param activeEfforts: string[] = [];
 
@@ -317,9 +319,17 @@ export struct ModelEffortSheet {
           } else if (this.currentModelLabel) {
             OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
               Row({ space: OrcaSpacing.MD }) {
-                SymbolGlyph(OrcaIcons.MODEL)
-                  .fontSize(OrcaIconSize.LG)
-                  .fontColor([$r('app.color.orca_blue')])
+                if (this.agentId.length > 0 && resolveAgentIcon(this.agentId) !== undefined) {
+                  Image(resolveAgentIcon(this.agentId) as Resource)
+                    .width(OrcaIconSize.LG)
+                    .height(OrcaIconSize.LG)
+                    .objectFit(ImageFit.Contain)
+                    .borderRadius(4)
+                } else {
+                  SymbolGlyph(OrcaIcons.MODEL)
+                    .fontSize(OrcaIconSize.LG)
+                    .fontColor([$r('app.color.orca_blue')])
+                }
                 Column({ space: OrcaSpacing.XXS }) {
                   Text(this.currentModelLabel)
                     .fontSize($r('app.float.orca_rowtitle_size'))
