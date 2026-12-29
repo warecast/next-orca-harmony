@@ -2,6 +2,7 @@ import { preferences } from '@kit.ArkData';
 import { common, Want } from '@kit.AbilityKit';
 import { connection } from '@kit.NetworkKit';
 import { appLog } from '../platform/diagnostic-log-service';
+import { isAllowedTailscaleAuthUrl } from '../security/webview-url-guard';
 import tsnetNapi from 'libtsnet_napi.so';
 import { t } from '../i18n/harmony-i18n';
 import {
@@ -106,6 +107,11 @@ export class EmbeddedTailscaleService {
   private activeHostname: string = DEFAULT_HOSTNAME;
   private lifecycleEpoch: number = 0;
   private lifecycleQueue: Promise<void> = Promise.resolve();
+  private readonly activeTunnelPorts: Map<string, number> = new Map();
+
+  getActiveTunnelPorts(): ReadonlySet<number> {
+    return new Set<number>(this.activeTunnelPorts.values());
+  }
 
   isAvailable(): boolean {
     return isNativeAvailable();
@@ -624,6 +630,7 @@ export class EmbeddedTailscaleService {
       }
       try {
         await Promise.resolve(tsnetNapi.stop());
+        this.activeTunnelPorts.clear();
         this.applySnapshot(createInitialTailscaleSnapshot('stopped', this.config.controlUrl, this.config.hostname));
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : String(err);
@@ -642,6 +649,7 @@ export class EmbeddedTailscaleService {
       const opEpoch = this.lifecycleEpoch;
       try {
         const raw = await Promise.resolve(tsnetNapi.logout());
+        this.activeTunnelPorts.clear();
         if (opEpoch !== this.lifecycleEpoch) {
           return this.getSnapshot();
         }
@@ -694,6 +702,7 @@ export class EmbeddedTailscaleService {
       const raw = await Promise.resolve(tsnetNapi.openTunnel(targetHostPort));
       const resp = parseResponse(raw);
       if (resp.ok && resp.tunnelId && resp.localPort && resp.localAddr) {
+        this.activeTunnelPorts.set(resp.tunnelId, resp.localPort);
         return {
           tunnelId: resp.tunnelId,
           localPort: resp.localPort,
@@ -713,6 +722,7 @@ export class EmbeddedTailscaleService {
     if (!this.isAvailable() || !tunnelId) {
       return;
     }
+    this.activeTunnelPorts.delete(tunnelId);
     try {
       await Promise.resolve(tsnetNapi.closeTunnel(tunnelId));
     } catch {
@@ -785,6 +795,11 @@ export class EmbeddedTailscaleService {
     if (!targetUrl || !this.context) {
       return false;
     }
+    const controlUrl = this.activeControlUrl || this.config.controlUrl;
+    if (!isAllowedTailscaleAuthUrl(targetUrl, controlUrl)) {
+      appLog.warn('OrcaTailscale', 'blocked disallowed authUrl scheme or origin');
+      return false;
+    }
     const want: Want = {
       action: 'ohos.want.action.viewData',
       entities: ['entity.system.browsable'],
@@ -820,6 +835,7 @@ export class EmbeddedTailscaleService {
   }
 
   private async stopNativeOnly(nextControlUrl: string, nextHostname: string): Promise<void> {
+    this.activeTunnelPorts.clear();
     try {
       await Promise.resolve(tsnetNapi.stop());
     } catch {

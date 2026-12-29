@@ -83,17 +83,7 @@ jobs:
           go-version-file: harmony/tailscale-go/go.mod
           cache-dependency-path: harmony/tailscale-go/go.sum
 
-      - name: Cache embedded Tailscale native library
-        id: tsnet-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            harmony/entry/libs/arm64-v8a/liborca_tsnet.so
-            harmony/entry/src/main/cpp/include/liborca_tsnet.h
-          key: ohos-tsnet-26.0.1.450-${{ hashFiles('harmony/tailscale-go/**') }}
-
-      - name: Build liborca_tsnet.so
-        if: steps.tsnet-cache.outputs.cache-hit != 'true'
+      - name: Build liborca_tsnet.so from source
         run: OHOS_SDK_NATIVE="${OHOS_NDK_HOME}/native" bash harmony/tailscale-go/build_ohos.sh
 
       - name: Verify embedded Tailscale native library exists

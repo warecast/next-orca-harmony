@@ -58,6 +58,23 @@ export async function saveDismissedRelayedHostNoticeKeys(
   }
 }
 
+export function isWindowPrivacyModeEnabledSync(context?: common.Context | null): boolean {
+  if (!context) {
+    return false;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const raw = store.getSync(SETTINGS_KEY, '') as Object;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return false;
+    }
+    const parsed = JSON.parse(raw) as Record<string, Object>;
+    return parsed['windowPrivacyModeEnabled'] === true;
+  } catch {
+    return false;
+  }
+}
+
 export type DefaultAgentViewPreference = 'chat' | 'terminal';
 export type FontScalePreference = 'system' | 'small' | 'standard' | 'large' | 'xlarge';
 

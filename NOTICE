@@ -7,6 +7,8 @@ under the Apache License, Version 2.0 (`harmony/LICENSE`).
 This product incorporates upstream software from Orca (`stablyai/orca`):
   Copyright (c) 2026 Lovecast Inc.
   Licensed under the MIT License (see repository root `LICENSE`).
+  HarmonyOS HMS push gateway adaptations under `cloud/apps/push/` follow the
+  upstream MIT License (`LICENSE`).
 
 Third-party native and bundled dependencies (including Tailscale, WireGuard Go,
 gVisor, Go Standard Library, and fonts) are attributed in

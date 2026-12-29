@@ -59,19 +59,28 @@ func (t *tunnelEntry) close() {
 	t.connsMu.Unlock()
 }
 
+const (
+	defaultMaxOpenTunnels    = 32
+	defaultMaxConnsPerTunnel = 16
+)
+
 type tunnelManager struct {
-	mu      sync.Mutex
-	tunnels map[string]*tunnelEntry
-	seq     atomic.Uint64
-	stopCh  chan struct{}
-	once    sync.Once
-	onDiag  func(string)
+	mu                sync.Mutex
+	tunnels           map[string]*tunnelEntry
+	maxTunnels        int
+	maxConnsPerTunnel int
+	seq               atomic.Uint64
+	stopCh            chan struct{}
+	once              sync.Once
+	onDiag            func(string)
 }
 
 func newTunnelManager() *tunnelManager {
 	tm := &tunnelManager{
-		tunnels: make(map[string]*tunnelEntry),
-		stopCh:  make(chan struct{}),
+		tunnels:           make(map[string]*tunnelEntry),
+		maxTunnels:        defaultMaxOpenTunnels,
+		maxConnsPerTunnel: defaultMaxConnsPerTunnel,
+		stopCh:            make(chan struct{}),
 	}
 	go tm.reapLoop()
 	return tm
@@ -93,6 +102,21 @@ func (tm *tunnelManager) reapLoop() {
 func (tm *tunnelManager) open(targetHostPort string, dial dialFunc) (*tunnelEntry, error) {
 	if _, _, err := net.SplitHostPort(targetHostPort); err != nil {
 		return nil, fmt.Errorf("invalid target host:port %q: %w", targetHostPort, err)
+	}
+
+	if tm.maxTunnels > 0 {
+		tm.mu.Lock()
+		full := len(tm.tunnels) >= tm.maxTunnels
+		tm.mu.Unlock()
+		if full {
+			tm.pruneIdle(30 * time.Second)
+			tm.mu.Lock()
+			stillFull := len(tm.tunnels) >= tm.maxTunnels
+			tm.mu.Unlock()
+			if stillFull {
+				return nil, errors.New("too many open tunnels")
+			}
+		}
 	}
 
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -120,6 +144,12 @@ func (tm *tunnelManager) open(targetHostPort string, dial dialFunc) (*tunnelEntr
 	entry.touch()
 
 	tm.mu.Lock()
+	if tm.maxTunnels > 0 && len(tm.tunnels) >= tm.maxTunnels {
+		tm.mu.Unlock()
+		cancel()
+		_ = ln.Close()
+		return nil, errors.New("too many open tunnels")
+	}
 	tm.tunnels[id] = entry
 	tm.mu.Unlock()
 
@@ -132,6 +162,10 @@ func (tm *tunnelManager) acceptLoop(ctx context.Context, entry *tunnelEntry, dia
 		localConn, err := entry.listener.Accept()
 		if err != nil {
 			return
+		}
+		if tm.maxConnsPerTunnel > 0 && int(entry.activeConns.Load()) >= tm.maxConnsPerTunnel {
+			_ = localConn.Close()
+			continue
 		}
 		go tm.pipeConnection(ctx, entry, localConn, dial)
 	}

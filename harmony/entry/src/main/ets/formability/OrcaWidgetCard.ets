@@ -115,7 +115,8 @@ struct OrcaWidgetCard {
       action: 'call',
       abilityName: 'EntryAbility',
       params: {
-        method: 'refreshWidget'
+        method: 'refreshWidget',
+        widgetCallToken: this.widgetCallToken
       }
     });
   }

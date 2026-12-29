@@ -1,14 +1,10 @@
 import { PairingOfferSchema, parseOfficialPairingCode } from '../mobile/orca-mobile';
-import { fromUtf8, fromBase64, toBase64 } from './byte-codec';
+import { fromUtf8, fromBase64 } from './byte-codec';
 import { t } from '../i18n/harmony-i18n';
 
 const MAX_INPUT = 132096;
 const MAX_CODE = 131072;
 const MAX_RELAY_URL = 2048;
-const MAX_INVITE_TTL_MS = 10 * 60 * 1000;
-const INVITE_EXPIRY_CLOCK_SKEW_MS = 30 * 1000;
-const BASE64URL_16_PATTERN = /^[A-Za-z0-9_-]{16}$/;
-const BASE64URL_43_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export interface PairingRelay {
   v: number;
@@ -30,19 +26,6 @@ export interface PairingOffer {
   pathHint?: 'lan' | 'tailscale' | 'relay';
 }
 
-function asRecord(value: Object): Record<string, Object> {
-  return value as Record<string, Object>;
-}
-
-function readString(record: Record<string, Object>, key: string, maximum: number): string | null {
-  const value = record[key];
-  return typeof value === 'string' && value.length > 0 && value.length <= maximum ? value : null;
-}
-
-function isSafeNonNegativeInt(value: Object | undefined): boolean {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= Number.MAX_SAFE_INTEGER;
-}
-
 export function isCanonicalHttpsOrigin(value: string): boolean {
   if (value.length === 0 || value.length > MAX_RELAY_URL) {
     return false;
@@ -60,48 +43,6 @@ export function isCanonicalHttpsOrigin(value: string): boolean {
     return false;
   }
   return true;
-}
-
-function parseRelayObject(raw: Object, nowMs: number): PairingRelay | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return null;
-  }
-  const rec = asRecord(raw);
-  if (rec['v'] !== 1 || rec['e2eeFraming'] !== 2) {
-    return null;
-  }
-  const directorUrl = readString(rec, 'directorUrl', MAX_RELAY_URL);
-  const cellUrl = readString(rec, 'cellUrl', MAX_RELAY_URL);
-  const relayHostId = readString(rec, 'relayHostId', 32);
-  const inviteToken = readString(rec, 'inviteToken', 64);
-  const assignmentEpoch = rec['assignmentEpoch'];
-  const inviteExpiresAt = rec['inviteExpiresAt'];
-  if (!directorUrl || !cellUrl || !isCanonicalHttpsOrigin(directorUrl) || !isCanonicalHttpsOrigin(cellUrl)) {
-    return null;
-  }
-  if (!relayHostId || !BASE64URL_16_PATTERN.test(relayHostId)) {
-    return null;
-  }
-  if (!inviteToken || !BASE64URL_43_PATTERN.test(inviteToken)) {
-    return null;
-  }
-  if (!isSafeNonNegativeInt(assignmentEpoch) || !isSafeNonNegativeInt(inviteExpiresAt)) {
-    return null;
-  }
-  const expiresMs = inviteExpiresAt as number;
-  if (expiresMs <= nowMs || expiresMs > nowMs + MAX_INVITE_TTL_MS + INVITE_EXPIRY_CLOCK_SKEW_MS) {
-    return null;
-  }
-  return {
-    v: 1,
-    directorUrl,
-    cellUrl,
-    assignmentEpoch: assignmentEpoch as number,
-    relayHostId,
-    inviteToken,
-    inviteExpiresAt: expiresMs,
-    e2eeFraming: 2
-  };
 }
 
 function extractCode(input: string): string | null {
@@ -188,8 +129,4 @@ function mapValidatedOffer(validated: Record<string, object>): PairingOffer | nu
     };
   }
   return offer;
-}
-
-function toCanonicalKey(value: string): string {
-  return toBase64(fromBase64(value));
 }

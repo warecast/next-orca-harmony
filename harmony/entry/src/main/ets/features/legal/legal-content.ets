@@ -1,4 +1,13 @@
 import { getHarmonyLocale } from '../../i18n/harmony-i18n';
+import { HAS_CONFIGURED_PUSH_GATEWAY, PUSH_GATEWAY_URL } from '../../protocol/build-info';
+
+const CONFIGURED_GATEWAY_HOST_ZH: string = HAS_CONFIGURED_PUSH_GATEWAY
+  ? `如脱敏中继 ${PUSH_GATEWAY_URL.replace(/^https?:\/\//i, '')} 或您自建的推送网关`
+  : '您自建或信任的推送网关';
+
+const CONFIGURED_GATEWAY_HOST_EN: string = HAS_CONFIGURED_PUSH_GATEWAY
+  ? `such as the redacted relay ${PUSH_GATEWAY_URL.replace(/^https?:\/\//i, '')} or your self-hosted gateway`
+  : 'your self-hosted or trusted push gateway';
 
 export type LegalDocumentKind = 'privacy' | 'terms';
 
@@ -107,7 +116,7 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
     },
     {
       heading: '二、系统权限使用清单（共 7 项）',
-      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道或加密中继通道中与您已配对的个人桌面端通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人工作区，不提供公网代理或跨境流量转发服务。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与桌面端的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.PRIVACY_WINDOW（隐私窗口）：仅当您在「设置 → 安全」中手动开启防截屏隐私模式时使用，用于阻止系统截屏、录屏及多任务卡片预览敏感终端与代码画面，不收集任何数据。\n\n6. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n7. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
+      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道或加密中继通道中与您已配对的个人桌面端通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人工作区，不提供公网代理或跨境流量转发服务。当沙箱内系统 DNS 不可用时，该组件可能回退使用公共 DNS（223.5.5.5 / 1.1.1.1 / 8.8.8.8）以解析控制面与中继节点域名。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与桌面端的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.PRIVACY_WINDOW（隐私窗口）：仅当您在「设置 → 安全」中手动开启防截屏隐私模式时使用，用于阻止系统截屏、录屏及多任务卡片预览敏感终端与代码画面，不收集任何数据。\n\n6. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n7. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
     },
     {
       heading: '三、本地诊断日志与故障信息（默认关闭）',
@@ -115,7 +124,7 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
     },
     {
       heading: '四、可选离线推送服务（默认关闭）',
-      body: '离线推送功能默认关闭，仅在您于「设置 → 通知提醒」手动开启通知提醒且在 Orca 桌面端主动配置推送网关地址后生效。\n\n启用后，桌面端仅向您配置的推送网关（如脱敏中继 push.podpilot.cn 或您自建的推送网关）提交本机华为 Push Kit Token、主机公钥摘要（hostFingerprint）及用于通知点击跳转的工作区/会话标识符，以便在应用退至后台时经华为推送服务（HMS Push Kit）发送状态提醒。托管脱敏网关默认丢弃会话标题与正文内容，仅发送通用状态提示，不保存历史消息。您可随时在应用内点击「注销远程推送」或关闭通知开关，立即删除设备注册记录。'
+      body: `离线推送功能默认关闭，仅在您于「设置 → 通知提醒」手动开启通知提醒且在 Orca 桌面端主动配置推送网关地址后生效。\n\n启用后，桌面端仅向您配置的推送网关（${CONFIGURED_GATEWAY_HOST_ZH}）提交本机华为 Push Kit Token、主机公钥摘要（hostFingerprint）及用于通知点击跳转的工作区/会话标识符，以便在应用退至后台时经华为推送服务（HMS Push Kit）发送状态提醒。托管脱敏网关默认丢弃会话标题与正文内容，仅发送通用状态提示，不保存历史消息。您可随时在应用内点击「注销远程推送」或关闭通知开关，立即删除设备注册记录。`
     },
     {
       heading: '五、数据存储、安全与您的权利',
@@ -139,7 +148,7 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
     },
     {
       heading: '2. Permissions Used (7 Permissions Total)',
-      body: '1. ohos.permission.INTERNET: Used to communicate with your paired desktop workspaces over LAN, private mesh, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own paired desktop and does not provide public proxy services.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active desktop connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.PRIVACY_WINDOW: Used only if you manually enable Privacy Screen in Settings -> Security to block screenshots, screen recordings, and app-switcher previews of sensitive terminal or workspace content; collects no data.\n\n6. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n7. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
+      body: '1. ohos.permission.INTERNET: Used to communicate with your paired desktop workspaces over LAN, private mesh, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own paired desktop and does not provide public proxy services. If system DNS is unavailable inside the sandbox, it may fall back to public DNS resolvers (223.5.5.5 / 1.1.1.1 / 8.8.8.8) to resolve control-plane and relay endpoints.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active desktop connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.PRIVACY_WINDOW: Used only if you manually enable Privacy Screen in Settings -> Security to block screenshots, screen recordings, and app-switcher previews of sensitive terminal or workspace content; collects no data.\n\n6. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n7. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
     },
     {
       heading: '3. Local Diagnostic Logs & Fault Capture (Opt-In)',
@@ -147,7 +156,7 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
     },
     {
       heading: '4. Optional Offline Push Notifications (Off by Default)',
-      body: 'Offline push delivery is disabled by default and activates only when you explicitly enable notifications in Settings -> Notifications and configure a push gateway on your Orca Desktop host.\n\nWhen enabled, your desktop submits your Huawei Push Kit token, host public-key fingerprint (hostFingerprint), and routing identifiers to the configured push gateway (such as the redacted relay push.podpilot.cn or your self-hosted gateway) so Huawei Push Kit (HMS) can wake your device in the background. The hosted redacted relay strips conversation titles and bodies by default, sends generic status alerts only, and retains no chat history. You can unregister or disable notifications at any time.'
+      body: `Offline push delivery is disabled by default and activates only when you explicitly enable notifications in Settings -> Notifications and configure a push gateway on your Orca Desktop host.\n\nWhen enabled, your desktop submits your Huawei Push Kit token, host public-key fingerprint (hostFingerprint), and routing identifiers to the configured push gateway (${CONFIGURED_GATEWAY_HOST_EN}) so Huawei Push Kit (HMS) can wake your device in the background. The hosted redacted relay strips conversation titles and bodies by default, sends generic status alerts only, and retains no chat history. You can unregister or disable notifications at any time.`
     },
     {
       heading: '5. Local Storage, Security & Your Rights',

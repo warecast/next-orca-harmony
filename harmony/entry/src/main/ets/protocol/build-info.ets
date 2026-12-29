@@ -1,7 +1,14 @@
 import { bundleManager } from '@kit.AbilityKit';
 import BuildProfile from 'BuildProfile';
 import { BUILD_VERSION_CODE, BUILD_VERSION_NAME } from './build-version.generated';
-export { APP_ICP_FILING } from './local-build-metadata.generated';
+import { APP_ICP_FILING, PUSH_GATEWAY_URL } from './local-build-metadata.generated';
+export { APP_ICP_FILING, PUSH_GATEWAY_URL };
+
+export const DEFAULT_SELF_HOSTED_PUSH_GATEWAY_URL: string = 'https://push.example.com';
+export const HAS_CONFIGURED_PUSH_GATEWAY: boolean = PUSH_GATEWAY_URL.length > 0;
+export const EFFECTIVE_PUSH_GATEWAY_URL: string = HAS_CONFIGURED_PUSH_GATEWAY
+  ? PUSH_GATEWAY_URL
+  : DEFAULT_SELF_HOSTED_PUSH_GATEWAY_URL;
 
 function readSelfBundleInfo(): bundleManager.BundleInfo | undefined {
   try {

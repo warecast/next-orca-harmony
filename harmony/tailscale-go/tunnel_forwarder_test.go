@@ -208,3 +208,75 @@ func TestShouldRebindOnForeground(t *testing.T) {
 		t.Fatal("non-running state should allow rebind on foreground resume")
 	}
 }
+
+func TestTunnelCapsAndLogRedaction(t *testing.T) {
+	tm := newTunnelManager()
+	tm.maxTunnels = 2
+	tm.maxConnsPerTunnel = 1
+	defer func() {
+		close(tm.stopCh)
+		tm.closeAll()
+	}()
+
+	holdStarted := make(chan struct{}, 4)
+	release := make(chan struct{})
+	dial := func(_ context.Context, _, _ string) (net.Conn, error) {
+		c1, c2 := net.Pipe()
+		go func() {
+			holdStarted <- struct{}{}
+			<-release
+			_ = c2.Close()
+		}()
+		return c1, nil
+	}
+
+	t1, err := tm.open("100.64.0.1:1000", dial)
+	if err != nil {
+		t.Fatalf("first tunnel open failed: %v", err)
+	}
+	t2, err := tm.open("100.64.0.2:1000", dial)
+	if err != nil {
+		t.Fatalf("second tunnel open failed: %v", err)
+	}
+	// Mark both active by holding a conn so pruneIdle cannot reclaim them.
+	c1, err := net.DialTimeout("tcp", t1.localAddr, time.Second)
+	if err != nil {
+		t.Fatalf("dial t1 failed: %v", err)
+	}
+	defer c1.Close()
+	c2, err := net.DialTimeout("tcp", t2.localAddr, time.Second)
+	if err != nil {
+		t.Fatalf("dial t2 failed: %v", err)
+	}
+	defer c2.Close()
+	<-holdStarted
+	<-holdStarted
+
+	if _, err := tm.open("100.64.0.3:1000", dial); err == nil {
+		t.Fatal("expected error when maxTunnels limit is reached")
+	}
+
+	// Second concurrent connection on t1 must be dropped because maxConnsPerTunnel == 1.
+	extra, err := net.DialTimeout("tcp", t1.localAddr, time.Second)
+	if err == nil {
+		_ = extra.SetReadDeadline(time.Now().Add(500 * time.Millisecond))
+		buf := make([]byte, 1)
+		n, readErr := extra.Read(buf)
+		_ = extra.Close()
+		if n != 0 || readErr == nil {
+			t.Fatalf("expected rejected extra connection, got n=%d err=%v", n, readErr)
+		}
+	}
+	close(release)
+
+	if got := sanitizeProxyForLog("http://alice:s3cr3t@proxy.internal:8080"); got != "http://proxy.internal:8080" {
+		t.Fatalf("unexpected sanitized proxy: %q", got)
+	}
+	if got := sanitizeProxyForLog("not a url"); got != "<redacted-proxy>" {
+		t.Fatalf("unexpected invalid proxy sanitization: %q", got)
+	}
+	redacted := redactDiagLog("authkey=tskey-auth-secret123 Bearer abc.def.ghi https://u:p@host.example?token=xyz")
+	if strings.Contains(redacted, "secret123") || strings.Contains(redacted, "abc.def.ghi") || strings.Contains(redacted, "u:p@") || strings.Contains(redacted, "=xyz") {
+		t.Fatalf("diag log was not fully redacted: %q", redacted)
+	}
+}

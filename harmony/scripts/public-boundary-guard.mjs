@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { resolve } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { ROOT_DIR } from './deveco-toolchain.mjs'
 
@@ -8,6 +9,8 @@ const FORBIDDEN_PREFIXES = ['harmony/.sign/', 'docs/legal/']
 const FORBIDDEN_EXACT_PATHS = new Set([
   'harmony/entry/src/main/ets/protocol/local-build-metadata.generated.ets'
 ])
+
+const FORBIDDEN_NATIVE_BINARY_RE = /^harmony\/entry\/libs\/.+\.so$/i
 
 const FORBIDDEN_EXTENSIONS = [
   '.p12',
@@ -27,6 +30,28 @@ const ICP_FILING_PATTERN =
 export const ICP_FILING_RE = new RegExp(ICP_FILING_PATTERN)
 
 const PRIVATE_KEY_PATTERN = ['-----BEGIN', '([A-Z0-9]+ )?PRIVATE KEY-----'].join(' ')
+const SECRET_TOKEN_PATTERNS = [
+  {
+    label: 'Tailscale auth/api key',
+    pattern: ['tskey', '-(auth|api|client)-[A-Za-z0-9_-]{10,}'].join('')
+  },
+  {
+    label: 'GitHub token',
+    pattern: ['(ghp|gho|ghu|ghs|ghr)', '_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,}'].join('')
+  },
+  {
+    label: 'AWS access key ID',
+    pattern: ['\\b(AKIA|ASIA)', '[0-9A-Z]{16}\\b'].join('')
+  }
+]
+const IMAGE_METADATA_SCOPES = ['docs/assets', 'harmony']
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp)$/i
+const IMAGE_METADATA_MARKERS = [
+  { label: 'EXIF', bytes: Buffer.from('Exif\0\0', 'latin1') },
+  { label: 'IPTC/Photoshop', bytes: Buffer.from('Photoshop 3.0', 'latin1') },
+  { label: 'XMP', bytes: Buffer.from('x:xmpmeta', 'latin1') }
+]
+
 const MACHINE_HOME_PATH_RE = /\/Users\/([A-Za-z0-9._-]+)(?:\/|["'`\s)]|$)/g
 const ALLOWED_PLACEHOLDER_USERS = new Set([
   'demo',
@@ -45,7 +70,16 @@ const ALLOWED_PLACEHOLDER_USERS = new Set([
   'test'
 ])
 
-const CONTENT_SCAN_SCOPES = ['harmony', 'cloud/apps/push', '.github', 'README.md', 'SPONSOR.md']
+const CONTENT_SCAN_SCOPES = [
+  'harmony',
+  'cloud/apps/push',
+  '.github',
+  'README.md',
+  'SPONSOR.md',
+  'NOTICE',
+  'TRADEMARK.md',
+  'THIRD_PARTY_NOTICES.md'
+]
 
 function normalizeRepoPath(rawPath) {
   return String(rawPath ?? '')
@@ -73,6 +107,9 @@ export function findForbiddenPublicPaths(paths, extraForbiddenPrefixes = []) {
       seen.add(p)
     } else if (FORBIDDEN_EXACT_PATHS.has(lower)) {
       hits.push({ path: p, reason: 'forbidden local generated build metadata' })
+      seen.add(p)
+    } else if (FORBIDDEN_NATIVE_BINARY_RE.test(p)) {
+      hits.push({ path: p, reason: 'forbidden prebuilt native library (.so)' })
       seen.add(p)
     } else if (ENTITLEMENT_SPEC_RE.test(p)) {
       hits.push({ path: p, reason: 'forbidden store entitlement spec asset' })
@@ -151,6 +188,36 @@ export function assertNoPrivateKeysOrLocalLeaks(rootDir = ROOT_DIR, extraForbidd
     throw new Error(`Public repository contains PEM private key header(s): ${keyHits.join('; ')}`)
   }
 
+  for (const tokenRule of SECRET_TOKEN_PATTERNS) {
+    const tracked = runGitGrep(rootDir, [
+      'grep',
+      '-I',
+      '-l',
+      '-E',
+      '-e',
+      tokenRule.pattern,
+      '--',
+      ...CONTENT_SCAN_SCOPES
+    ])
+    const staged = runGitGrep(rootDir, [
+      'grep',
+      '--cached',
+      '-I',
+      '-l',
+      '-E',
+      '-e',
+      tokenRule.pattern,
+      '--',
+      ...CONTENT_SCAN_SCOPES
+    ])
+    const hits = [...new Set([...tracked, ...staged])]
+    if (hits.length > 0) {
+      throw new Error(
+        `Public repository contains ${tokenRule.label} pattern in: ${hits.join(', ')}`
+      )
+    }
+  }
+
   for (const literal of extraForbiddenPatterns) {
     if (!literal) {
       continue
@@ -218,6 +285,39 @@ export function assertNoPrivateKeysOrLocalLeaks(rootDir = ROOT_DIR, extraForbidd
   }
 }
 
+export function findImageMetadataMarkers(buffer) {
+  const found = []
+  for (const marker of IMAGE_METADATA_MARKERS) {
+    if (buffer.includes(marker.bytes)) {
+      found.push(marker.label)
+    }
+  }
+  return found
+}
+
+export function assertNoImageMetadataLeaks(rootDir = ROOT_DIR) {
+  const tracked = listGitPaths(rootDir, ['ls-files', '--', ...IMAGE_METADATA_SCOPES])
+  const violations = []
+  for (const relPath of tracked) {
+    if (!IMAGE_EXT_RE.test(relPath)) {
+      continue
+    }
+    const fullPath = join(rootDir, relPath)
+    if (!existsSync(fullPath)) {
+      continue
+    }
+    const markers = findImageMetadataMarkers(readFileSync(fullPath))
+    if (markers.length > 0) {
+      violations.push(`${relPath} (${markers.join(', ')})`)
+    }
+  }
+  if (violations.length > 0) {
+    throw new Error(
+      `Public repository image(s) contain unstripped metadata: ${violations.join('; ')}`
+    )
+  }
+}
+
 export function assertPublicRepoBoundary(rootDir = ROOT_DIR, options = {}) {
   const extraForbiddenPrefixes = options.extraForbiddenPrefixes ?? []
   const extraForbiddenPatterns = options.extraForbiddenPatterns ?? []
@@ -230,6 +330,7 @@ export function assertPublicRepoBoundary(rootDir = ROOT_DIR, options = {}) {
   }
   assertNoPublicIcpFilingNumbers(rootDir)
   assertNoPrivateKeysOrLocalLeaks(rootDir, extraForbiddenPatterns)
+  assertNoImageMetadataLeaks(rootDir)
   return { ok: true, checked: tracked.length + staged.length }
 }
 

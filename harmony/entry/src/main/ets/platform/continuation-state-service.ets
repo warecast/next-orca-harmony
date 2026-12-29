@@ -1,5 +1,6 @@
 import { AbilityConstant, common, Want } from '@kit.AbilityKit';
 import { ComposerQuote } from '../features/composer/quote-state';
+import { isWindowPrivacyModeEnabledSync } from '../persistence/settings-store';
 import {
   getWindowStorageString,
   setWindowStorageString,
@@ -236,10 +237,11 @@ export class HarmonyContinuationStateService {
       wantParam[KEY_CONTINUE_SCROLL_Y] = snap.scrollOffsetY;
       wantParam[KEY_CONTINUE_FULL_MESSAGES] = snap.alwaysShowFullMessages;
 
-      if (snap.draftText.length > 0) {
+      const privacyMode = isWindowPrivacyModeEnabledSync(context);
+      if (!privacyMode && snap.draftText.length > 0) {
         wantParam[KEY_CONTINUE_DRAFT_TEXT] = clipText(snap.draftText, WANT_PARAM_DRAFT_CAP);
       }
-      if (snap.quote && snap.quote.text.length > 0) {
+      if (!privacyMode && snap.quote && snap.quote.text.length > 0) {
         wantParam[KEY_CONTINUE_QUOTE_TEXT] = clipText(snap.quote.text, WANT_PARAM_QUOTE_CAP);
         wantParam[KEY_CONTINUE_QUOTE_SOURCE] = snap.quote.sourceLabel || '';
         wantParam[KEY_CONTINUE_QUOTE_ROW_ID] = snap.quote.rowId || '';

@@ -127,7 +127,23 @@ export default class EntryAbility extends UIAbility {
     this.syncWindowMetrics(this.mainWin);
     this.scheduleInsetResync();
   };
-  private readonly refreshWidgetCalleeHandler = (_data: rpc.MessageSequence): rpc.Parcelable => {
+  private readonly refreshWidgetCalleeHandler = (data: rpc.MessageSequence): rpc.Parcelable => {
+    let widgetCallToken = '';
+    try {
+      const raw = data.readString();
+      if (raw && raw.length > 0) {
+        const parsed = JSON.parse(raw) as WidgetCancelTurnPayload;
+        if (parsed && typeof parsed === 'object') {
+          widgetCallToken = typeof parsed.widgetCallToken === 'string' ? parsed.widgetCallToken : '';
+        }
+      }
+    } catch {
+      // Ignore malformed widget refresh payload
+    }
+    if (!verifyWidgetCallTokenForContext(this.context, widgetCallToken)) {
+      diagnosticLogService.warn('OrcaWidget', 'rejected unauthorized refreshWidget callee invocation');
+      return new CalleeVoidParcelable();
+    }
     diagnosticLogService.info('OrcaWidget', 'callee refreshWidget invoked');
     void systemKits.triggerSilentWidgetRefresh(this.context);
     return new CalleeVoidParcelable();

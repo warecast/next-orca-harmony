@@ -1,4 +1,6 @@
 import { strict as assert } from 'node:assert'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import {
   consumeReplyNonce,
   registerReplyNonce,
@@ -6,9 +8,16 @@ import {
 } from '../entry/src/main/ets/security/local-action-nonce.ts'
 import {
   isAllowedBrowserNavigationUrl,
+  isAllowedHtmlPreviewRequestUrl,
+  isAllowedMarkdownImageUrl,
+  isAllowedMarkdownSubresourceUrl,
   isAllowedPdfPreviewUrl,
+  isAllowedTailscaleAuthUrl,
+  isBlockedLoopbackPortUrl,
   normalizeBrowserTargetUrl
 } from '../entry/src/main/ets/security/webview-url-guard.ts'
+import { normalizePushGatewayUrl, renderLocalBuildMetadata } from './local-build-metadata.mjs'
+import { findForbiddenPublicPaths, findImageMetadataMarkers } from './public-boundary-guard.mjs'
 
 const target = {
   hostId: 'direct:abc123',
@@ -85,5 +94,91 @@ assert.equal(
   false
 )
 assert.equal(isAllowedPdfPreviewUrl('https://evil.example.com', pdfUri), false)
+
+// HTML preview & Markdown WebView subresource/image allowlists
+assert.equal(isAllowedHtmlPreviewRequestUrl('about:blank'), true)
+assert.equal(isAllowedHtmlPreviewRequestUrl('data:text/html,<h1>ok</h1>'), true)
+assert.equal(isAllowedHtmlPreviewRequestUrl('data:image/png;base64,iVBORw0KGgo='), true)
+assert.equal(isAllowedHtmlPreviewRequestUrl('data:image/svg+xml;base64,PHN2Zz4='), false)
+assert.equal(isAllowedHtmlPreviewRequestUrl('https://tracker.example.com/pixel.png'), false)
+assert.equal(isAllowedHtmlPreviewRequestUrl('file:///etc/passwd'), false)
+
+assert.equal(isAllowedMarkdownSubresourceUrl('resource://rawfile/markdown.html'), true)
+assert.equal(isAllowedMarkdownSubresourceUrl('about:blank'), true)
+assert.equal(isAllowedMarkdownSubresourceUrl('data:image/jpeg;base64,/9j/'), true)
+assert.equal(isAllowedMarkdownSubresourceUrl('file:///data/storage/el2/base/secret'), false)
+assert.equal(isAllowedMarkdownSubresourceUrl('https://evil.example.com/x.png'), false)
+
+assert.equal(isAllowedMarkdownImageUrl('https://example.com/a.png'), true)
+assert.equal(isAllowedMarkdownImageUrl('http://localhost:3000/a.png'), true)
+assert.equal(isAllowedMarkdownImageUrl('data:image/webp;base64,UklGR'), true)
+assert.equal(isAllowedMarkdownImageUrl('data:image/svg+xml;base64,PHN2Zz4='), false)
+assert.equal(isAllowedMarkdownImageUrl('file:///data/storage/el2/base/secret.png'), false)
+assert.equal(isAllowedMarkdownImageUrl('javascript:alert(1)'), false)
+
+// Tailscale auth URL & loopback tunnel port guard
+assert.equal(isAllowedTailscaleAuthUrl('https://login.tailscale.com/a/123'), true)
+assert.equal(isAllowedTailscaleAuthUrl('http://login.example.com/a/123'), false)
+assert.equal(
+  isAllowedTailscaleAuthUrl('http://10.0.0.5:8080/register/abc', 'http://10.0.0.5:8080'),
+  true
+)
+assert.equal(
+  isAllowedTailscaleAuthUrl('http://10.0.0.6:8080/register/abc', 'http://10.0.0.5:8080'),
+  false
+)
+assert.equal(isAllowedTailscaleAuthUrl('orca://pair?code=evil'), false)
+assert.equal(isAllowedTailscaleAuthUrl('tel:123456'), false)
+
+const blockedPorts = new Set([49123, 50456])
+assert.equal(isBlockedLoopbackPortUrl('http://127.0.0.1:49123/', blockedPorts), true)
+assert.equal(isBlockedLoopbackPortUrl('http://localhost:50456/api', blockedPorts), true)
+assert.equal(isBlockedLoopbackPortUrl('http://[::1]:49123/', blockedPorts), true)
+assert.equal(isBlockedLoopbackPortUrl('http://127.0.0.1:3000/', blockedPorts), false)
+assert.equal(isBlockedLoopbackPortUrl('https://example.com:49123/', blockedPorts), false)
+
+// Build-time metadata hook validation
+assert.equal(normalizePushGatewayUrl(''), '')
+assert.equal(normalizePushGatewayUrl('https://push.example.com'), 'https://push.example.com')
+assert.throws(() => normalizePushGatewayUrl('http://push.example.com'))
+assert.throws(() => normalizePushGatewayUrl('https://push.example.com/path'))
+assert.throws(() => normalizePushGatewayUrl('https://push.example.com/'))
+assert.ok(renderLocalBuildMetadata({}).includes('export const PUSH_GATEWAY_URL = "";'))
+
+// Boundary guard static checks for prebuilt .so & EXIF markers
+assert.equal(findForbiddenPublicPaths(['harmony/entry/libs/arm64-v8a/liborca_tsnet.so']).length, 1)
+assert.deepEqual(findImageMetadataMarkers(Buffer.from('abcExif\0\0def', 'latin1')), ['EXIF'])
+assert.deepEqual(findImageMetadataMarkers(Buffer.from('clean-jpeg-bytes', 'latin1')), [])
+
+// Static ArkWeb hardening invariants on source files
+const harmonyRoot = resolve(import.meta.dirname, '..')
+const filePreviewSrc = readFileSync(
+  resolve(harmonyRoot, 'entry/src/main/ets/features/files/FilePreviewSheet.ets'),
+  'utf8'
+)
+assert.ok(filePreviewSrc.includes('isRequestGesture'))
+assert.ok(filePreviewSrc.includes('isAllowedHtmlPreviewRequestUrl'))
+assert.ok(filePreviewSrc.includes('.blockNetwork(true)'))
+
+const mdViewSrc = readFileSync(
+  resolve(harmonyRoot, 'entry/src/main/ets/features/markdown/MarkdownMessageView.ets'),
+  'utf8'
+)
+assert.ok(mdViewSrc.includes('.fileAccess(false)'))
+assert.ok(mdViewSrc.includes('isAllowedMarkdownSubresourceUrl'))
+
+const termViewSrc = readFileSync(
+  resolve(harmonyRoot, 'entry/src/main/ets/features/terminal/TerminalSurfaceView.ets'),
+  'utf8'
+)
+assert.ok(termViewSrc.includes('.fileAccess(false)'))
+assert.ok(termViewSrc.includes('.allowWindowOpenMethod(false)'))
+
+const mdHtmlSrc = readFileSync(
+  resolve(harmonyRoot, 'entry/src/main/resources/rawfile/markdown.html'),
+  'utf8'
+)
+assert.ok(mdHtmlSrc.includes('MAX_RENDER_DEPTH'))
+assert.ok(mdHtmlSrc.includes('isSafeImageUrl'))
 
 console.log('security-guard-regressions: all checks passed')
