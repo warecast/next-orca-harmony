@@ -23,7 +23,15 @@
         "diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab"
       },
       "appearance": {
-        "displayAndLanguage": "Display & Language"
+        "displayAndLanguage": "Display & Language",
+        "filesSection": "Files & Workspaces",
+        "compactFolders": "Compact folders",
+        "compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)"
+      },
+      "defaultAgentView": {
+        "chatUi": "Chat UI",
+        "tui": "TUI",
+        "inlineCaption": "Default view when opening an agent session. Switch anytime from the session header."
       },
       "notifications": {
         "systemPermissions": "System Settings",

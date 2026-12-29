@@ -165,7 +165,9 @@
       "startNewAgent": "New Agent Session",
       "startNewBot": "New Bot",
       "startQuickBots": "Side chat with Bot",
-      "crossHostResults": "Across devices"
+      "crossHostResults": "Across devices",
+      "offlineHostsFooter": "Offline: {{hosts}}",
+      "paused": "Paused"
     },
     "workspaces": {
       "meEntrySubtitle": "Browse and manage workspaces and folders across devices",

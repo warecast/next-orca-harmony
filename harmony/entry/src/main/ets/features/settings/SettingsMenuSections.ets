@@ -2,7 +2,6 @@ import { t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
-  ROUTE_SETTINGS_DEFAULT_AGENT_VIEW,
   ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
@@ -28,7 +27,7 @@ import {
   OrcaSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/OrcaSettingsShell';
-import { OrcaSpacing } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
 
@@ -190,11 +189,50 @@ export struct SettingsMenuSections {
     return `${themeLabel} · ${pct}%`;
   }
 
-  private defaultAgentViewLabel(): string {
-    if (this.store.settingsState.defaultAgentView === 'chat') {
-      return this.isZh() ? '聊天界面' : 'Chat';
+  private isChatDefaultView(): boolean {
+    return this.store.settingsState.defaultAgentView === 'chat';
+  }
+
+  @Builder
+  private defaultAgentViewSegment(isChat: boolean, label: string, symbol: Resource) {
+    Row({ space: OrcaSpacing.XS }) {
+      SymbolGlyph(symbol)
+        .fontSize(OrcaIconSize.SM)
+        .fontColor([
+          this.isChatDefaultView() === isChat
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_muted')
+        ])
+      Text(label)
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(FontWeight.Medium)
+        .maxLines(1)
+        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .fontColor(
+          this.isChatDefaultView() === isChat
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_muted')
+        )
     }
-    return 'TUI';
+    .layoutWeight(1)
+    .height(34)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .backgroundColor(
+      this.isChatDefaultView() === isChat
+        ? $r('app.color.orca_button_primary_bg')
+        : Color.Transparent
+    )
+    .borderRadius(OrcaRadius.PILL)
+    .hoverEffect(HoverEffect.Highlight)
+    .onClick(() => {
+      const target = isChat ? 'chat' : 'terminal';
+      if (this.store.settingsState.defaultAgentView !== target) {
+        this.store.kits?.haptics.impact('selection');
+        this.store.settingsState.setDefaultAgentView(target);
+      }
+    })
   }
 
   build() {
@@ -254,15 +292,26 @@ export struct SettingsMenuSections {
       }
 
       OrcaSettingsSection({ title: t('settings.harmony.menu.general') }) {
-        SettingsDestinationRow({
-          title: this.isZh() ? '智能体默认视图' : 'Default Agent View',
-          trailingValue: this.defaultAgentViewLabel(),
-          leadingSymbol: $r('sys.symbol.rectangle_on_rectangle'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
-          selected: this.isRouteSelected(ROUTE_SETTINGS_DEFAULT_AGENT_VIEW),
-          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEFAULT_AGENT_VIEW)
-        })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        Column({ space: OrcaSpacing.SM }) {
+          Row({ space: OrcaSpacing.XSM }) {
+            this.defaultAgentViewSegment(true, t('settings.harmony.defaultAgentView.chatUi'), OrcaIcons.CHAT)
+            this.defaultAgentViewSegment(false, t('settings.harmony.defaultAgentView.tui'), OrcaIcons.TUI)
+          }
+          .width('100%')
+          .padding(3)
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor($r('app.color.orca_panel'))
+          .border({ width: 0.5, color: $r('app.color.orca_border') })
+
+          Text(t('settings.harmony.defaultAgentView.inlineCaption'))
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .width('100%')
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        OrcaSettingsDivider()
         SettingsDestinationRow({
           title: t('settings.menuItems.appearance'),
           trailingValue: this.appearanceTrailingText(),

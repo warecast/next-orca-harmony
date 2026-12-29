@@ -33,6 +33,9 @@ struct LiveViewCardPage {
   @LocalStorageProp('sessionsJson') private sessionsJson: string = '';
   @LocalStorageProp('totalCount') private totalCountRaw: string = '0';
   @LocalStorageProp('overflowCount') private overflowCountRaw: string = '0';
+  @LocalStorageProp('hiddenCompletedCount') private hiddenCompletedCountRaw: string = '0';
+  @LocalStorageProp('hiddenUnfinishedCount') private hiddenUnfinishedCountRaw: string = '0';
+  @LocalStorageProp('moreLabel') private moreLabelRaw: string = 'More';
 
   @State private sharedColorMode: string = '';
   @State private sharedFontColor: string = '';
@@ -41,8 +44,12 @@ struct LiveViewCardPage {
   @State private sharedSessionsJson: string = '';
   @State private sharedTotalCount: string = '';
   @State private sharedOverflowCount: string = '';
+  @State private sharedHiddenCompletedCount: string = '';
+  @State private sharedHiddenUnfinishedCount: string = '';
+  @State private sharedMoreLabel: string = '';
   @State private sharedStatusText: string = '';
   @State private availableHeightVp: number = 0;
+  @State private availableWidthVp: number = 0;
 
   aboutToAppear(): void {
     try {
@@ -77,6 +84,18 @@ struct LiveViewCardPage {
       const overflowVal = storage.get<string>('overflowCount');
       if (overflowVal && overflowVal.trim().length > 0) {
         this.sharedOverflowCount = overflowVal;
+      }
+      const hiddenCompletedVal = storage.get<string>('hiddenCompletedCount');
+      if (hiddenCompletedVal && hiddenCompletedVal.trim().length > 0) {
+        this.sharedHiddenCompletedCount = hiddenCompletedVal;
+      }
+      const hiddenUnfinishedVal = storage.get<string>('hiddenUnfinishedCount');
+      if (hiddenUnfinishedVal && hiddenUnfinishedVal.trim().length > 0) {
+        this.sharedHiddenUnfinishedCount = hiddenUnfinishedVal;
+      }
+      const moreVal = storage.get<string>('moreLabel');
+      if (moreVal && moreVal.trim().length > 0) {
+        this.sharedMoreLabel = moreVal;
       }
       const statusVal = storage.get<string>('statusText');
       if (statusVal && statusVal.trim().length > 0) {
@@ -349,9 +368,61 @@ struct LiveViewCardPage {
     }
   }
 
+  private parsedHiddenCompletedCount(): number {
+    const raw = (this.sharedHiddenCompletedCount || this.hiddenCompletedCountRaw || '0').trim();
+    const parsed = Number.parseInt(raw, 10);
+    return !isNaN(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  private parsedHiddenUnfinishedCount(): number {
+    const raw = (this.sharedHiddenUnfinishedCount || this.hiddenUnfinishedCountRaw || '0').trim();
+    const parsed = Number.parseInt(raw, 10);
+    return !isNaN(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  private effectiveMoreLabel(): string {
+    const shared = (this.sharedMoreLabel || '').trim();
+    if (shared.length > 0) {
+      return shared;
+    }
+    const local = (this.moreLabelRaw || '').trim();
+    return local.length > 0 ? local : 'More';
+  }
+
+  private effectiveWidthVp(): number {
+    if (this.availableWidthVp > 0) {
+      return this.availableWidthVp;
+    }
+    const parsed = Number.parseFloat(this.effectiveContentWidth());
+    return !isNaN(parsed) && parsed > 0 ? parsed : 0;
+  }
+
+  private miniCardFillForPhase(phase: string): string {
+    if (phase === 'approval') {
+      return this.badgeBgForPhase('approval');
+    }
+    return this.isDark() ? '#1FFFFFFF' : '#0F000000';
+  }
+
+  private miniCardOverflowText(): string {
+    const done = this.parsedHiddenCompletedCount();
+    const active = this.parsedHiddenUnfinishedCount();
+    const parts: string[] = [];
+    if (done > 0) {
+      parts.push(`+${done} ✓`);
+    }
+    if (active > 0) {
+      parts.push(`+${active} ○`);
+    }
+    if (parts.length > 0) {
+      return parts.join('  ');
+    }
+    return `+${this.effectiveOverflowCount()}`;
+  }
+
   private cardDensity(): LiveViewCardDensity {
     const count = Math.max(this.decodedSessionRows().length, this.parsedTotalCount());
-    return resolveLiveViewCardDensity(count, this.availableHeightVp);
+    return resolveLiveViewCardDensity(count, this.availableHeightVp, this.effectiveWidthVp());
   }
 
   private visibleRows(): LiveViewCardSessionRow[] {
@@ -408,7 +479,88 @@ struct LiveViewCardPage {
     // The system Live View shell renders the icon, aggregate summary title, and timer above this slot.
     // Spend the entire custom card height budget on aligned session rows with zero duplicate header.
     Column({ space: this.cardDensity() === 'compactOneLine' ? 3 : 4 }) {
-      if (this.cardDensity() !== 'single') {
+      if (this.cardDensity() === 'miniCards') {
+        Row({ space: 6 }) {
+          ForEach(
+            this.visibleRows(),
+            (row: LiveViewCardSessionRow) => {
+              Column({ space: 2 }) {
+                Row({ space: 4 }) {
+                  Row()
+                    .width(6)
+                    .height(6)
+                    .borderRadius(999)
+                    .backgroundColor(this.dotColorForPhase(row.p))
+                    .flexShrink(0)
+                  Text(row.s)
+                    .fontSize(9)
+                    .fontWeight(FontWeight.Medium)
+                    .maxFontScale(1.1)
+                    .fontColor(this.badgeTextColorForPhase(row.p))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                    .constraintSize({ minWidth: 0 })
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+
+                Text(row.t)
+                  .fontSize(11)
+                  .fontWeight(row.p === 'approval' ? FontWeight.Bold : FontWeight.Medium)
+                  .maxFontScale(1.1)
+                  .fontColor(this.resolvedPrimaryColor())
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+
+                if (this.rowWhoText(row).length > 0) {
+                  Text(this.rowWhoText(row))
+                    .fontSize(9)
+                    .maxFontScale(1.05)
+                    .fontColor(this.resolvedMutedColor())
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .width('100%')
+                }
+              }
+              .layoutWeight(1)
+              .constraintSize({ minWidth: 0 })
+              .alignItems(HorizontalAlign.Start)
+              .padding({ left: 7, right: 7, top: 6, bottom: 6 })
+              .borderRadius(10)
+              .backgroundColor(this.miniCardFillForPhase(row.p))
+            },
+            (row: LiveViewCardSessionRow, idx: number) => `mini:${idx}:${row.t}:${row.p}:${row.s}:${row.a}:${row.h}`
+          )
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+
+        if (this.effectiveOverflowCount() > 0) {
+          Row({ space: 6 }) {
+            Text(this.miniCardOverflowText())
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .maxFontScale(1.1)
+              .fontColor(this.resolvedMutedColor())
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+
+            Text(this.effectiveMoreLabel())
+              .fontSize(10)
+              .fontWeight(FontWeight.Medium)
+              .maxFontScale(1.1)
+              .fontColor(this.resolvedPrimaryColor())
+              .maxLines(1)
+              .flexShrink(0)
+          }
+          .width('100%')
+          .padding({ left: 2, right: 2, top: 1 })
+          .alignItems(VerticalAlign.Center)
+        }
+      } else if (this.cardDensity() !== 'single') {
         ForEach(
           this.visibleRows(),
           (row: LiveViewCardSessionRow, idx: number) => {
@@ -570,6 +722,11 @@ struct LiveViewCardPage {
       if (typeof newArea.height === 'number' && isFinite(newArea.height) && newArea.height > 0) {
         if (Math.abs(this.availableHeightVp - newArea.height) >= 1) {
           this.availableHeightVp = newArea.height;
+        }
+      }
+      if (typeof newArea.width === 'number' && isFinite(newArea.width) && newArea.width > 0) {
+        if (Math.abs(this.availableWidthVp - newArea.width) >= 1) {
+          this.availableWidthVp = newArea.width;
         }
       }
     })

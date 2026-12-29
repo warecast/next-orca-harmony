@@ -291,6 +291,57 @@ export async function readWorkspaceDirectory(
   return parseDirectoryEntries(rawEntries, currentDir);
 }
 
+export async function compactDirectoryEntries(
+  client: DirectTransport,
+  worktreeSelector: string,
+  entries: FileNodeEntry[],
+  maxProbes: number = 8,
+  maxDepth: number = 4
+): Promise<FileNodeEntry[]> {
+  if (entries.length === 0 || maxProbes <= 0 || maxDepth <= 1) {
+    return entries;
+  }
+  const result: FileNodeEntry[] = [];
+  let probesUsed = 0;
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    if (!entry.isDir || probesUsed >= maxProbes) {
+      result.push(entry);
+      continue;
+    }
+    probesUsed++;
+    let displayName = entry.name;
+    let targetPath = entry.path;
+    let depth = 1;
+    while (depth < maxDepth) {
+      let children: FileNodeEntry[];
+      try {
+        children = await readWorkspaceDirectory(client, worktreeSelector, targetPath);
+      } catch {
+        break;
+      }
+      if (children.length !== 1 || !children[0].isDir) {
+        break;
+      }
+      const onlyChild = children[0];
+      displayName = `${displayName}/${onlyChild.name}`;
+      targetPath = onlyChild.path;
+      depth++;
+    }
+    if (targetPath !== entry.path) {
+      result.push({
+        name: displayName,
+        path: targetPath,
+        isDir: true,
+        size: entry.size
+      });
+    } else {
+      result.push(entry);
+    }
+  }
+  return result;
+}
+
 export async function readWorkspaceFilePreview(
   client: DirectTransport,
   worktreeSelector: string,

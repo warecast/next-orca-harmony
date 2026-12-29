@@ -101,6 +101,7 @@ export class SettingsState {
   @Trace liveViewEnabled: boolean = true;
   @Trace liveViewSupported: boolean = false;
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
+  @Trace compactFolders: boolean = true;
   @Trace privacyPolicyAccepted: boolean = true;
   @Trace diagnosticLogsEnabled: boolean = false;
   @Trace onboardingCompleted: boolean = false;
@@ -171,6 +172,7 @@ export class SettingsState {
       this.wideDockExpanded = saved.wideDockExpanded;
       this.wideDockKeys = sanitizeWideDockKeys(saved.wideDockKeys);
       this.liveViewEnabled = saved.liveViewEnabled;
+      this.compactFolders = saved.compactFolders !== false;
       this.privacyPolicyAccepted = true;
       this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled === true;
       this.keepScreenOn = saved.keepScreenOn;
@@ -448,6 +450,12 @@ export class SettingsState {
       void this.refreshLiveViewSupport();
     }
     this.onLiveViewChanged();
+    this.bridge.notify();
+  }
+
+  setCompactFolders(enabled: boolean): void {
+    this.compactFolders = enabled;
+    void this.kits?.settings.patch({ compactFolders: enabled });
     this.bridge.notify();
   }
 

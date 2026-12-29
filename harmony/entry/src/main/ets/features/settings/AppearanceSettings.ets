@@ -20,7 +20,7 @@ import {
   setWindowStorageBoolean,
   WINDOW_STORAGE_KEYS
 } from '../../state/WindowStorageKeys';
-import { OrcaSelectRow } from '../../ui/OrcaFormRows';
+import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import {
   OrcaSettingsDivider,
   OrcaSettingsPage,
@@ -211,6 +211,21 @@ export struct AppearanceSettings {
           right: OrcaSpacing.LG,
           top: OrcaSpacing.MD,
           bottom: OrcaSpacing.MD
+        })
+      }
+
+      OrcaSettingsSection({
+        title: t('settings.harmony.appearance.filesSection')
+      }) {
+        OrcaToggleRow({
+          title: t('settings.harmony.appearance.compactFolders'),
+          subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
+          isOn: this.store.settingsState.compactFolders,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => {
+            this.store.settingsState.setCompactFolders(enabled);
+          }
         })
       }
 

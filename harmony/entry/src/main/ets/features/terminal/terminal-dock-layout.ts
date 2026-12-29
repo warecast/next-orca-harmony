@@ -3,7 +3,7 @@ export const WIDE_DRAWER_MIN_WIDTH_VP: number = 640
 export const WIDE_DRAWER_MAX_WIDTH_VP: number = 720
 export const WIDE_INPUT_MAX_WIDTH_VP: number = 760
 
-export const COMPACT_DOCK_KEYS: string[] = ['ctrl', 'escape', 'tab', 'dpad', 'shift', 'alt']
+export const COMPACT_DOCK_KEYS: string[] = ['ctrl', 'escape', 'tab', 'dpad']
 export const COMPACT_KEYBOARD_KEYS: string[] = ['ctrl', 'escape', 'tab', 'dpad']
 
 // Preserves the compact core keys on the left while surfacing high-frequency

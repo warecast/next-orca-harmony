@@ -179,7 +179,9 @@
       "startNewAgent": "新建 Agent 会话",
       "startNewBot": "新建 Bot",
       "startQuickBots": "直达 Bot 对话",
-      "crossHostResults": "跨设备搜索结果"
+      "crossHostResults": "跨设备搜索结果",
+      "offlineHostsFooter": "离线设备：{{hosts}}",
+      "paused": "已暂停"
     },
     "workspaces": {
       "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",

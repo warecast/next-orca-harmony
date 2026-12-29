@@ -185,18 +185,18 @@ import {
   assert.equal(mixedCounts.runningCount, 1)
   assert.equal(mixedCounts.completedCount, 2)
   assert.equal(mixedCounts.unfinishedCount, 2)
-  assert.equal(formatLiveViewCapsuleTitle(mixedCounts), '2')
+  assert.equal(formatLiveViewCapsuleTitle(mixedCounts), '✓2 ○2')
   assert.equal(resolveLiveViewCapsuleDotAsset(mixedCounts, 'approval'), LIVE_VIEW_DOT_APPROVAL)
   assert.equal(formatLiveViewExpandedTitle(mixedCounts, zhLabels), '完成 2 · 未完成 2')
   assert.equal(formatLiveViewExpandedSubtitle(mixedCounts, zhLabels), '待审批 1 · 进行中 1')
 
   const doneOnly = computeLiveViewHeaderCounts([{ p: 'completed' }], 'completed', 1)
-  assert.equal(formatLiveViewCapsuleTitle(doneOnly), '1')
+  assert.equal(formatLiveViewCapsuleTitle(doneOnly), '✓1')
   assert.equal(resolveLiveViewCapsuleDotAsset(doneOnly, 'completed'), LIVE_VIEW_DOT_DONE)
   assert.equal(formatLiveViewExpandedTitle(doneOnly, zhLabels), '完成 1')
 
   const singleRunning = computeLiveViewHeaderCounts([{ p: 'running' }], 'running', 1)
-  assert.equal(formatLiveViewCapsuleTitle(singleRunning), '1')
+  assert.equal(formatLiveViewCapsuleTitle(singleRunning), '○1')
   assert.equal(resolveLiveViewCapsuleDotAsset(singleRunning, 'running'), LIVE_VIEW_DOT_RUNNING)
   assert.equal(formatLiveViewExpandedTitle(singleRunning, zhLabels), '未完成 1')
   assert.equal(

@@ -1,7 +1,9 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { ConfigurationConstant } from '@kit.AbilityKit';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
   classifyFilePreviewKind,
+  compactDirectoryEntries,
   FileNodeEntry,
   formatByteSize,
   readWorkspaceDirectory
@@ -58,6 +60,17 @@ export struct FilesScreen {
   @Local private previewName: string = '';
   @Local private previewPath: string = '';
   @Local private localWidthVp: number = 0;
+  private loadSeq: number = 0;
+
+  @Computed
+  private get compactFoldersEnabled(): boolean {
+    return this.store.settingsState.compactFolders;
+  }
+
+  @Monitor('compactFoldersEnabled')
+  private onCompactFoldersChanged(): void {
+    void this.loadDirectory();
+  }
 
   aboutToAppear(): void {
     this.currentDir = '';
@@ -107,18 +120,36 @@ export struct FilesScreen {
       this.refreshing = false;
       return;
     }
+    const seq = ++this.loadSeq;
     this.loading = true;
     this.errorText = '';
     const rawWorkspaceId = selector.startsWith('id:') ? selector.slice(3) : selector;
     const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hId, rawWorkspaceId);
     const client = this.store.service.scopedClient(hId, execHost);
     try {
-      this.entries = await readWorkspaceDirectory(client, selector, this.currentDir);
+      const loaded = await readWorkspaceDirectory(client, selector, this.currentDir);
+      if (seq !== this.loadSeq) {
+        return;
+      }
+      if (this.store.settingsState.compactFolders) {
+        const compacted = await compactDirectoryEntries(client, selector, loaded);
+        if (seq !== this.loadSeq) {
+          return;
+        }
+        this.entries = compacted;
+      } else {
+        this.entries = loaded;
+      }
     } catch (err) {
+      if (seq !== this.loadSeq) {
+        return;
+      }
       this.errorText = (err as Error).message;
     } finally {
-      this.loading = false;
-      this.refreshing = false;
+      if (seq === this.loadSeq) {
+        this.loading = false;
+        this.refreshing = false;
+      }
     }
   }
 
@@ -137,6 +168,32 @@ export struct FilesScreen {
 
   private effectiveLanes(): number {
     return gridLanes(this.effectiveBreakpoint(), false, this.localWidthVp);
+  }
+
+  private navigateToDir(dir: string): void {
+    if (dir === this.currentDir) {
+      return;
+    }
+    this.currentDir = dir;
+    this.query = '';
+    void this.loadDirectory();
+  }
+
+  private breadcrumbTargets(): string[] {
+    if (!this.currentDir) {
+      return [];
+    }
+    const parts = this.currentDir.split('/').filter((p: string) => p.length > 0);
+    const targets: string[] = [];
+    for (let i = 0; i < parts.length; i++) {
+      targets.push(parts.slice(0, i + 1).join('/'));
+    }
+    return targets;
+  }
+
+  private breadcrumbLabel(target: string): string {
+    const idx = target.lastIndexOf('/');
+    return idx >= 0 ? target.slice(idx + 1) : target;
   }
 
   private navigateUp(): void {
@@ -291,14 +348,68 @@ export struct FilesScreen {
               onTap: () => this.navigateUp()
             })
           }
-          Text(this.currentDir ? `/${this.currentDir}` : (this.rootPath || '/'))
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
-            .fontColor($r('app.color.orca_text_tertiary'))
+          if (this.currentDir) {
+            Scroll() {
+              Row({ space: 4 }) {
+                Button(t('files.harmony.rootDirectory'), { type: ButtonType.Capsule })
+                  .height(28)
+                  .padding({ left: 10, right: 10 })
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .backgroundColor($r('app.color.orca_composer_control'))
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .onClick(() => {
+                    systemKits.haptics.impact('selection');
+                    this.navigateToDir('');
+                  })
+
+                ForEach(this.breadcrumbTargets(), (target: string, idx: number) => {
+                  Row({ space: 4 }) {
+                    Text('/')
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontColor($r('app.color.orca_text_tertiary'))
+                    Button(this.breadcrumbLabel(target), { type: ButtonType.Capsule })
+                      .height(28)
+                      .padding({ left: 10, right: 10 })
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontWeight(idx === this.breadcrumbTargets().length - 1 ? FontWeight.Medium : FontWeight.Normal)
+                      .fontColor(
+                        idx === this.breadcrumbTargets().length - 1
+                          ? $r('app.color.orca_foreground')
+                          : $r('app.color.orca_muted')
+                      )
+                      .backgroundColor(
+                        idx === this.breadcrumbTargets().length - 1
+                          ? $r('app.color.orca_accent')
+                          : $r('app.color.orca_composer_control')
+                      )
+                      .border({ width: 0.5, color: $r('app.color.orca_border') })
+                      .onClick(() => {
+                        systemKits.haptics.impact('selection');
+                        this.navigateToDir(target);
+                      })
+                  }
+                  .alignItems(VerticalAlign.Center)
+                }, (target: string) => `bc:${target}`)
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .fadingEdge(true)
             .layoutWeight(1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+          } else {
+            Text(this.rootPath ? abbreviateWorkspacePath(this.rootPath, 34) : '/')
+              .fontSize($r('app.float.orca_meta_size'))
+              .lineHeight($r('app.float.orca_meta_line'))
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontColor($r('app.color.orca_text_tertiary'))
+              .layoutWeight(1)
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)

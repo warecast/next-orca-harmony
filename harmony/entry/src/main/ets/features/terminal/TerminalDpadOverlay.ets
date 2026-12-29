@@ -48,9 +48,11 @@ export struct TerminalDpadOverlay {
   @Param breakpoint: BreakpointType = 'sm';
   @Param modifierParam: number = 1;
   @Param open: boolean = true;
+  @Param locked: boolean = false;
 
   @Event onSendSequence: (bytes: string) => void = () => {};
   @Event onHapticTap: () => void = () => {};
+  @Event onToggleLock: () => void = () => {};
 
   @Local private activeDpadAction: string = '';
 
@@ -236,15 +238,23 @@ export struct TerminalDpadOverlay {
   }
 
   @Builder
-  private dpadActionButton(actionId: 'clear' | 'enter', symbol: Resource, a11y: string) {
+  private dpadActionButton(actionId: 'clear' | 'clearScreen' | 'enter', symbol: Resource, a11y: string) {
     Button({ type: ButtonType.Circle }) {
-      SymbolGlyph(symbol)
-        .fontSize(this.dpadIconSize())
-        .fontColor([
-          actionId === 'enter'
-            ? $r('app.color.orca_button_primary_fg')
-            : $r('app.color.orca_foreground')
-        ])
+      if (actionId === 'clearScreen') {
+        Text('^L')
+          .fontFamily('monospace')
+          .fontSize(this.breakpoint === 'sm' ? 11 : 12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+      } else {
+        SymbolGlyph(symbol)
+          .fontSize(this.dpadIconSize())
+          .fontColor([
+            actionId === 'enter'
+              ? $r('app.color.orca_button_primary_fg')
+              : $r('app.color.orca_foreground')
+          ])
+      }
     }
     .width(this.dpadCellSize())
     .height(this.dpadCellSize())
@@ -274,7 +284,57 @@ export struct TerminalDpadOverlay {
         return;
       }
       this.onHapticTap();
-      this.onSendSequence(actionId === 'clear' ? '\x15' : '\r');
+      if (actionId === 'clearScreen') {
+        this.onSendSequence('\x0c');
+      } else {
+        this.onSendSequence(actionId === 'clear' ? '\x15' : '\r');
+      }
+    })
+  }
+
+  @Builder
+  private dpadLockButton() {
+    Button({ type: ButtonType.Circle }) {
+      SymbolGlyph(this.locked ? $r('sys.symbol.pin_fill') : $r('sys.symbol.pin'))
+        .fontSize(this.dpadIconSize() - 1)
+        .fontColor([
+          this.locked
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_foreground')
+        ])
+    }
+    .width(this.dpadCellSize())
+    .height(this.dpadCellSize())
+    .padding(0)
+    .responseRegion({
+      x: -3,
+      y: -3,
+      width: this.dpadCellSize() + 6,
+      height: this.dpadCellSize() + 6
+    })
+    .backgroundColor(
+      this.locked
+        ? $r('app.color.orca_blue')
+        : $r('app.color.orca_dpad_key_bg')
+    )
+    .border({
+      width: this.locked ? 1 : 0.5,
+      color: this.locked ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+    })
+    .stateEffect(false)
+    .stateStyles({
+      normal: { .opacity(1) },
+      pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+    .hoverEffect(HoverEffect.Scale)
+    .accessibilityText(this.locked ? t('terminal.keyDock.dpadUnpin') : t('terminal.keyDock.dpadPin'))
+    .onClick(() => {
+      if (Date.now() - this.dpadSuppressNextClickAt < 250) {
+        return;
+      }
+      this.onHapticTap();
+      this.onToggleLock();
     })
   }
 
@@ -297,13 +357,9 @@ export struct TerminalDpadOverlay {
       .width('100%')
 
       Row({ space: OrcaSpacing.XS }) {
-        Column()
-          .width(this.dpadCellSize())
-          .height(this.dpadCellSize())
+        this.dpadLockButton()
         this.dpadRepeatButton('down', $r('sys.symbol.chevron_down'), t('terminal.keyDock.arrowDown'))
-        Column()
-          .width(this.dpadCellSize())
-          .height(this.dpadCellSize())
+        this.dpadActionButton('clearScreen', $r('sys.symbol.eraser_line'), t('terminal.keyDock.dpadClearScreen'))
       }
       .justifyContent(FlexAlign.Center)
       .width('100%')
