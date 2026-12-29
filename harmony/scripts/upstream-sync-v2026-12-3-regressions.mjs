@@ -50,8 +50,7 @@ const colonNamed = getLinkedWorkItemWorkspaceName({
   number: 7,
   title: 'Fix 16:9 layout https://example.com'
 })
-assert.ok(colonNamed.displayName.includes('16:9'))
-assert.ok(colonNamed.displayName.includes('https://example.com'))
+assert.equal(colonNamed.displayName, 'Fix 16:9 layout https://example.com')
 
 const loadedQuick = loadTerminalQuickCommands({
   terminalQuickCommands: [
