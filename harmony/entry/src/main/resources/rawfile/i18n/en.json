@@ -2295,6 +2295,23 @@
         "tabOrderReset": "Reset to Default",
         "tabOrderTitle": "Bottom Tab Bar"
       },
+      "chat": {
+        "fontLabel": "Font",
+        "fontMono": "Monospace",
+        "fontSerif": "Serif",
+        "fontSystem": "System",
+        "footer": "Pinch in a chat to resize; it saves here.",
+        "lineSpacingLabel": "Line spacing",
+        "previewAssistant": "Updated 3 files with compact line spacing and pinch-to-resize support.",
+        "previewUser": "Summarize the latest diff in this workspace.",
+        "reset": "Reset text settings",
+        "sizeLabel": "Text size",
+        "spacingCompact": "Compact",
+        "spacingDefault": "Default",
+        "spacingRelaxed": "Relaxed",
+        "textHeading": "Text",
+        "title": "Chat"
+      },
       "defaultAgentView": {
         "chatUi": "Chat UI",
         "inlineCaption": "Default view when opening an agent session. Switch anytime from the session header.",
@@ -2734,6 +2751,7 @@
       "chat": "Chat",
       "chooseAgent": "Choose Agent",
       "close": "Close",
+      "closeFinishedTabs": "Close {{count}} finished tabs",
       "closePicker": "Close",
       "closeTab": "Close tab",
       "currentWorkspace": "Current workspace",
@@ -2745,6 +2763,7 @@
       "newTab": "New Tab",
       "noActiveTabs": "No active tabs in this workspace",
       "openTabs": "Open Tabs",
+      "otherWorkspaces": "Other workspaces",
       "sideChatsWith": "Side chats with {{name}}",
       "startsFresh": "Starts fresh",
       "terminal": "Terminal"

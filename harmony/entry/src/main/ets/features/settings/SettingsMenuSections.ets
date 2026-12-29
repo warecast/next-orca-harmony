@@ -2,6 +2,7 @@ import { t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
+  ROUTE_SETTINGS_CHAT,
   ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
@@ -319,6 +320,15 @@ export struct SettingsMenuSections {
           leadingSymbolColor: $r('app.color.orca_blue'),
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_APPEARANCE)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsDestinationRow({
+          title: t('settings.harmony.chat.title'),
+          trailingValue: `${this.store.settingsState.chatFontSize}pt`,
+          leadingSymbol: OrcaIcons.CHAT,
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          selected: this.isRouteSelected(ROUTE_SETTINGS_CHAT),
+          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_CHAT)
         })
         OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({

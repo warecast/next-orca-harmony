@@ -2295,6 +2295,23 @@
         "tabOrderReset": "恢复默认顺序",
         "tabOrderTitle": "底部导航栏"
       },
+      "chat": {
+        "fontLabel": "字体",
+        "fontMono": "等宽字体",
+        "fontSerif": "衬线体",
+        "fontSystem": "系统默认",
+        "footer": "在聊天界面双指捏合也可实时调整字号，并自动保存到此处。",
+        "lineSpacingLabel": "行距",
+        "previewAssistant": "已完成 3 个文件的排版优化，支持自定义行距与双指捏合缩放。",
+        "previewUser": "总结一下当前工作区的最新改动。",
+        "reset": "恢复默认排版",
+        "sizeLabel": "字号",
+        "spacingCompact": "紧凑",
+        "spacingDefault": "标准",
+        "spacingRelaxed": "宽松",
+        "textHeading": "文字",
+        "title": "聊天排版"
+      },
       "defaultAgentView": {
         "chatUi": "聊天界面",
         "inlineCaption": "打开 Agent 会话时的默认视图，可在会话顶栏随时切换。",
@@ -2734,6 +2751,7 @@
       "chat": "对话",
       "chooseAgent": "选择 Agent",
       "close": "关闭",
+      "closeFinishedTabs": "关闭 {{count}} 个已结束标签",
       "closePicker": "收起",
       "closeTab": "关闭标签页",
       "currentWorkspace": "当前工作区",
@@ -2745,6 +2763,7 @@
       "newTab": "新建标签页",
       "noActiveTabs": "当前工作区暂无活跃标签页",
       "openTabs": "打开的标签页",
+      "otherWorkspaces": "其他工作区",
       "sideChatsWith": "与 {{name}} 的支线对话",
       "startsFresh": "重新开始",
       "terminal": "终端"

@@ -171,6 +171,8 @@
       "sideChatsWith": "Side chats with {{name}}",
       "openTabs": "Open Tabs",
       "closeTab": "Close tab",
+      "closeFinishedTabs": "Close {{count}} finished tabs",
+      "otherWorkspaces": "Other workspaces",
       "noActiveTabs": "No active tabs in this workspace",
       "botTabs": "Bot Tabs",
       "currentWorkspace": "Current workspace",

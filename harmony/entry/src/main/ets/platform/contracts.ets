@@ -476,6 +476,9 @@ export interface AppSettings {
   workspacesHideFolders: boolean;
   compactFolders: boolean;
   homeTabOrder: string[];
+  chatFontSize: number;
+  chatFontFamily: string;
+  chatLineSpacing: string;
   tasksProvider: TasksProvider;
   splitLayout: string;
   smartRail: boolean;
@@ -517,6 +520,9 @@ export interface AppSettingsPatch {
   workspacesHideFolders?: boolean;
   compactFolders?: boolean;
   homeTabOrder?: string[];
+  chatFontSize?: number;
+  chatFontFamily?: string;
+  chatLineSpacing?: string;
   tasksProvider?: TasksProvider;
   splitLayout?: string;
   smartRail?: boolean;

@@ -958,7 +958,10 @@ export struct BotsTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48)
+          .contentEndOffset(
+            floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) +
+            (this.effectiveBreakpoint() === 'sm' ? 62 : 48)
+          )
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

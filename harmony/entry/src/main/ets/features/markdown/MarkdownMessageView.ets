@@ -129,6 +129,8 @@ export struct MarkdownMessageView {
   @Param content: string = '';
   @Param isDark: boolean = false;
   @Param fontSize: number = 15;
+  @Param fontFamilyKind: 'system' | 'serif' | 'mono' = 'system';
+  @Param lineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
   @Param role: string = 'assistant';
   @Param forceRich: boolean = false;
   @Param showBubble: boolean = true;
@@ -264,6 +266,26 @@ export struct MarkdownMessageView {
         this.onQuoteText(quoted);
       }
     }
+  }
+
+  private resolvedLineHeightMultiplier(): number {
+    if (this.lineSpacing === 'compact') {
+      return 1.32;
+    }
+    if (this.lineSpacing === 'relaxed') {
+      return 1.66;
+    }
+    return 1.48;
+  }
+
+  private resolvedFontFamily(): string {
+    if (this.fontFamilyKind === 'mono') {
+      return OrcaTypography.MONO_FAMILY;
+    }
+    if (this.fontFamilyKind === 'serif') {
+      return 'serif';
+    }
+    return '';
   }
 
   private headingFontSize(level: number): number {
@@ -417,7 +439,8 @@ export struct MarkdownMessageView {
     .textAlign(textAlign)
     .wordBreak(breakLongRuns ? WordBreak.BREAK_ALL : WordBreak.BREAK_WORD)
     .fontSize(customSize ?? this.fontSize)
-    .lineHeight(Math.round((customSize ?? this.fontSize) * 1.48))
+    .lineHeight(Math.round((customSize ?? this.fontSize) * this.resolvedLineHeightMultiplier()))
+    .fontFamily(this.resolvedFontFamily())
     .fontWeight(customWeight ?? FontWeight.Normal)
     .fontColor(customColor ?? this.baseTextColor())
     .copyOption(CopyOptions.LocalDevice)
@@ -539,7 +562,8 @@ export struct MarkdownMessageView {
     .textAlign(TextAlign.Start)
     .wordBreak(WordBreak.BREAK_WORD)
     .fontSize(this.fontSize)
-    .lineHeight(Math.round(this.fontSize * 1.48))
+    .lineHeight(Math.round(this.fontSize * this.resolvedLineHeightMultiplier()))
+    .fontFamily(this.resolvedFontFamily())
     .fontWeight(FontWeight.Normal)
     .fontColor(this.baseTextColor())
     .copyOption(CopyOptions.LocalDevice)
@@ -823,6 +847,8 @@ export struct MarkdownMessageView {
             content: seg.text,
             isDark: this.isDark,
             fontSize: this.fontSize,
+            fontFamilyKind: this.fontFamilyKind,
+            lineSpacing: this.lineSpacing,
             role: this.role,
             forceRich: this.forceRich,
             showBubble: false,

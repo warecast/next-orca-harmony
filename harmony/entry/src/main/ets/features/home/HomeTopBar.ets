@@ -27,6 +27,7 @@ export struct HomeTopBar {
   @Param sidebarActive: boolean = false;
   @Param showCollapseSplitSidebar: boolean = false;
   @Param searchTrigger: number = 0;
+  @Param compactThumbBarActive: boolean = false;
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
   @Event onCollapseSplitSidebar: () => void = () => {};
@@ -45,6 +46,9 @@ export struct HomeTopBar {
   }
 
   private supportsSearchAndFilter(): boolean {
+    if (this.compactThumbBarActive) {
+      return false;
+    }
     return this.hostCount > 0 && this.activeTab !== HOME_TAB_ME && this.activeTab !== HOME_TAB_USAGE;
   }
 
@@ -53,6 +57,9 @@ export struct HomeTopBar {
   }
 
   private showFeedStartAction(): boolean {
+    if (this.compactThumbBarActive) {
+      return false;
+    }
     return this.activeTab === HOME_TAB_FEED && this.hostCount > 0;
   }
 

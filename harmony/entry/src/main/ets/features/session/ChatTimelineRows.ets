@@ -963,6 +963,9 @@ export struct ChatToolRunRowView {
   @Param messageCategory: ChatMessageCategory | undefined = undefined;
   @Param showSenderHeader: boolean = true;
   @Param isContinuation: boolean = false;
+  @Param chatFontSize: number = 15;
+  @Param chatFontFamily: 'system' | 'serif' | 'mono' = 'system';
+  @Param chatLineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
   @Param isZh: boolean = false;
   @Param maskText: (text: string) => string = (text: string) => text;
   @Event onQuoteReply: (quote: ComposerQuote) => void = () => {};
@@ -1032,6 +1035,9 @@ export struct ChatTimelineRowView {
   @Param compactWidth: boolean = false;
   @Param showSenderHeader: boolean = true;
   @Param isContinuation: boolean = false;
+  @Param chatFontSize: number = 15;
+  @Param chatFontFamily: 'system' | 'serif' | 'mono' = 'system';
+  @Param chatLineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
 
   @Param maskText: (text: string) => string = (text: string) => text;
   @Param visualScopeKey: string = '';
@@ -2330,7 +2336,9 @@ export struct ChatTimelineRowView {
           MarkdownMessageView({
             content: this.assistantMarkdownText(row),
             isDark: this.isDark,
-            fontSize: 15,
+            fontSize: this.chatFontSize,
+            fontFamilyKind: this.chatFontFamily,
+            lineSpacing: this.chatLineSpacing,
             role: row.role,
             showBubble: true,
             isBot: this.activeBot !== null,
@@ -2466,7 +2474,9 @@ export struct ChatTimelineRowView {
             MarkdownMessageView({
               content: this.masked(this.row.text),
               isDark: this.isDark,
-              fontSize: 15,
+              fontSize: this.chatFontSize,
+              fontFamilyKind: this.chatFontFamily,
+              lineSpacing: this.chatLineSpacing,
               role: this.row.role,
               showBubble: true,
               isBot: false,

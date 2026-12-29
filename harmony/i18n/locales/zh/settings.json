@@ -42,6 +42,23 @@
         "tui": "TUI",
         "inlineCaption": "打开 Agent 会话时的默认视图，可在会话顶栏随时切换。"
       },
+      "chat": {
+        "title": "聊天排版",
+        "textHeading": "文字",
+        "sizeLabel": "字号",
+        "fontLabel": "字体",
+        "fontSystem": "系统默认",
+        "fontSerif": "衬线体",
+        "fontMono": "等宽字体",
+        "lineSpacingLabel": "行距",
+        "spacingCompact": "紧凑",
+        "spacingDefault": "标准",
+        "spacingRelaxed": "宽松",
+        "footer": "在聊天界面双指捏合也可实时调整字号，并自动保存到此处。",
+        "reset": "恢复默认排版",
+        "previewUser": "总结一下当前工作区的最新改动。",
+        "previewAssistant": "已完成 3 个文件的排版优化，支持自定义行距与双指捏合缩放。"
+      },
       "notifications": {
         "systemPermissions": "系统权限",
         "enableNotifications": "启用通知提醒",

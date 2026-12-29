@@ -13,7 +13,7 @@ import {
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaMotion } from '../../ui/OrcaMotion';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaShadow, OrcaTypography } from '../../ui/OrcaTheme';
+import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import { NewBotSheet } from '../bots/NewBotSheet';
 import { MeTabView } from '../hosts/MeTabView';
 import { AgentsFilterSheet } from './AgentsFilterSheet';
@@ -114,6 +114,7 @@ export struct HomeScreen {
   @Local private createTargetHostId: string = '';
   @Local private fabBounce: number = 0;
   @Local private searchTrigger: number = 0;
+  @Local private thumbSearchOpen: boolean = false;
   @Local private localWidthVp: number = 0;
   @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 400, 440, 8, true);
 
@@ -281,7 +282,39 @@ export struct HomeScreen {
     return { right: 20, bottom: bottomClearance };
   }
 
+  private shouldShowThumbBar(): boolean {
+    return (
+      this.metrics.windowBreakpoint === 'sm' &&
+      this.store.hosts.length > 0 &&
+      (this.activeTab === HOME_TAB_FEED ||
+        this.activeTab === HOME_TAB_BOTS ||
+        this.activeTab === HOME_TAB_AGENTS)
+    );
+  }
+
+  private thumbBarPlaceholder(): string {
+    if (this.activeTab === HOME_TAB_FEED) {
+      return t('home.harmony.searchFeed');
+    }
+    if (this.activeTab === HOME_TAB_BOTS) {
+      return t('home.bots.search');
+    }
+    return t('agents.search.placeholder');
+  }
+
+  private triggerThumbPrimaryAction(): void {
+    if (this.activeTab === HOME_TAB_FEED) {
+      this.pendingFeedStartTarget = '';
+      this.showFeedStartSheet = true;
+      return;
+    }
+    this.triggerPrimaryFab();
+  }
+
   private shouldShowPrimaryFab(): boolean {
+    if (this.shouldShowThumbBar()) {
+      return false;
+    }
     if (this.activeTab === HOME_TAB_BOTS) {
       return this.store.hosts.length > 0;
     }
@@ -365,6 +398,7 @@ export struct HomeScreen {
       sidebarActive: this.store.deviceSidebarOpen,
       showCollapseSplitSidebar: this.canCollapseSplitSidebar,
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
+      compactThumbBarActive: this.shouldShowThumbBar() && this.activeTab === tabIndex,
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar(),
       onCollapseSplitSidebar: () => this.onCollapseSplitSidebar(),
@@ -666,6 +700,133 @@ export struct HomeScreen {
           this.feedFilterSheetBuilder(),
           orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
+
+        if (this.shouldShowThumbBar()) {
+          Column({ space: OrcaSpacing.XS }) {
+            if (this.thumbSearchOpen) {
+              Row({ space: OrcaSpacing.XS }) {
+                Search({
+                  value: this.store.getSearchQueryForTab(this.activeTab),
+                  placeholder: this.thumbBarPlaceholder()
+                })
+                  .cancelButton({ style: CancelButtonStyle.INPUT })
+                  .layoutWeight(1)
+                  .height(38)
+                  .onChange((q: string) => {
+                    this.store.setSearchQueryForTab(this.activeTab, q);
+                  })
+
+                Button(t('common.cancel'), { type: ButtonType.Capsule })
+                  .height(34)
+                  .padding({ left: 10, right: 10 })
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .backgroundColor(Color.Transparent)
+                  .onClick(() => {
+                    this.thumbSearchOpen = false;
+                  })
+              }
+              .width('100%')
+              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.XS, top: 4, bottom: 4 })
+              .borderRadius(OrcaRadius.FLOATING)
+              .backgroundColor($r('app.color.orca_composer_surface'))
+              .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
+              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+              .shadow(OrcaShadow.RAISED)
+            }
+
+            Row({ space: OrcaSpacing.XS }) {
+              Badge({
+                count: this.store.activeFilterCountForTab(this.activeTab),
+                maxCount: 99,
+                position: BadgePosition.RightTop,
+                style: {
+                  badgeColor: $r('app.color.orca_blue'),
+                  badgeSize: 14,
+                  fontSize: 9,
+                  color: $r('app.color.orca_button_primary_fg')
+                }
+              }) {
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.slider_horizontal_2'))
+                    .fontSize(OrcaIconSize.LG)
+                    .fontColor([$r('app.color.orca_foreground')])
+                }
+                .width(40)
+                .height(40)
+                .padding(0)
+                .backgroundColor(Color.Transparent)
+                .accessibilityText(t('agents.filterSheet.title'))
+                .onClick(() => this.openFilterSheetForTab(this.activeTab))
+              }
+              .width(40)
+              .height(40)
+
+              Button({ type: ButtonType.Capsule }) {
+                Row({ space: OrcaSpacing.XS }) {
+                  SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                    .fontSize(OrcaIconSize.MD)
+                    .fontColor([$r('app.color.orca_muted')])
+                  Text(
+                    this.store.getSearchQueryForTab(this.activeTab).trim().length > 0
+                      ? this.store.getSearchQueryForTab(this.activeTab)
+                      : this.thumbBarPlaceholder()
+                  )
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontColor(
+                      this.store.getSearchQueryForTab(this.activeTab).trim().length > 0
+                        ? $r('app.color.orca_foreground')
+                        : $r('app.color.orca_muted')
+                    )
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+              }
+              .height(40)
+              .layoutWeight(1)
+              .padding({ left: 12, right: 12 })
+              .backgroundColor($r('app.color.orca_composer_control'))
+              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .onClick(() => {
+                this.store.kits?.haptics.impact('selection');
+                this.thumbSearchOpen = !this.thumbSearchOpen;
+              })
+
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph($r('sys.symbol.plus'))
+                  .fontSize(OrcaIconSize.LG)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor([$r('app.color.orca_button_primary_fg')])
+              }
+              .width(40)
+              .height(40)
+              .padding(0)
+              .backgroundColor($r('app.color.orca_button_primary_bg'))
+              .accessibilityText(
+                this.activeTab === HOME_TAB_BOTS
+                  ? t('home.harmony.newBot')
+                  : (this.activeTab === HOME_TAB_FEED
+                    ? t('home.feed.startAction')
+                    : t('home.harmony.newAgentSession'))
+              )
+              .onClick(() => this.triggerThumbPrimaryAction())
+            }
+            .width('100%')
+            .padding({ left: 6, right: 6, top: 6, bottom: 6 })
+            .borderRadius(OrcaRadius.FLOATING)
+            .backgroundColor($r('app.color.orca_composer_surface'))
+            .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
+            .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+            .shadow(OrcaShadow.RAISED)
+            .alignItems(VerticalAlign.Center)
+          }
+          .width('100%')
+          .padding({ left: 12, right: 12 })
+          .margin({ bottom: 64 + Math.max(8, this.metrics.navIndicatorHeightVp) })
+        }
 
         if (this.shouldShowPrimaryFab()) {
           Button({ type: ButtonType.Circle }) {

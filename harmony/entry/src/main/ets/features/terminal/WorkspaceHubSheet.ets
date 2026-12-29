@@ -1,4 +1,5 @@
 import { SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { BotChatEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
@@ -34,6 +35,8 @@ export struct WorkspaceHubSheet {
   @Param availableAgents: ChatAgent[] = chatAgents;
   @Param creatingTerminal: boolean = false;
   @Param embedded: boolean = false;
+  @Param canOpenSourceControl: boolean = false;
+  @Param finishedTabCount: number = 0;
 
   @Event onSelectBotChat: (chat: BotChatEntry) => void = () => {};
   @Event onNewBotChat: () => void = () => {};
@@ -48,6 +51,10 @@ export struct WorkspaceHubSheet {
   @Param onCloseBotChat: ((chat: BotChatEntry) => void) | undefined = undefined;
   @Event onClose: () => void = () => {};
   @Event onHapticTap: () => void = () => {};
+  @Event onOpenFiles: () => void = () => {};
+  @Event onOpenSourceControl: () => void = () => {};
+  @Event onCloseFinishedTabs: () => void = () => {};
+  @Event onSelectWorkspace: (ws: Workspace) => void = () => {};
 
   @Local private newTabExpanded: boolean = false;
   @Local private botPickerExpanded: boolean = false;
@@ -693,9 +700,154 @@ export struct WorkspaceHubSheet {
     .width('100%')
   }
 
+  private otherWorkspaces(): Workspace[] {
+    return this.workspaces
+      .filter((ws: Workspace) => ws.id !== this.currentWorkspaceId)
+      .slice(0, 12);
+  }
+
+  private closeFinishedTabsLabel(): string {
+    const params: I18nParams = {};
+    params['count'] = this.finishedTabCount;
+    return t('terminal.hub.closeFinishedTabs', params);
+  }
+
+  @Builder
+  private workspaceQuickToolsRow() {
+    Row({ space: OrcaSpacing.SM }) {
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: OrcaSpacing.XS }) {
+          SymbolGlyph(OrcaIcons.FILES)
+            .fontSize(OrcaIconSize.MD)
+            .fontColor([$r('app.color.orca_blue')])
+          Text(t('session.screen.files'))
+            .fontSize($r('app.float.orca_footnote_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(1)
+        }
+        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+      }
+      .layoutWeight(1)
+      .height(42)
+      .borderRadius(OrcaRadius.CONTROL)
+      .backgroundColor($r('app.color.orca_sheet_group'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+      .onClick(() => {
+        this.onHapticTap();
+        this.onOpenFiles();
+      })
+
+      if (this.canOpenSourceControl) {
+        Button({ type: ButtonType.Normal }) {
+          Row({ space: OrcaSpacing.XS }) {
+            SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_blue')])
+            Text(t('sourceControl.harmony.title'))
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+          }
+          .alignItems(VerticalAlign.Center)
+          .justifyContent(FlexAlign.Center)
+        }
+        .layoutWeight(1)
+        .height(42)
+        .borderRadius(OrcaRadius.CONTROL)
+        .backgroundColor($r('app.color.orca_sheet_group'))
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onOpenSourceControl();
+        })
+      }
+    }
+    .width('100%')
+  }
+
+  @Builder
+  private otherWorkspacesSection() {
+    Column({ space: OrcaSpacing.SM }) {
+      Text(t('terminal.hub.otherWorkspaces'))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS })
+
+      OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+        ForEach(this.otherWorkspaces(), (ws: Workspace, idx: number) => {
+          Column() {
+            if (idx > 0) {
+              Divider()
+                .color($r('app.color.orca_separator'))
+                .strokeWidth(0.5)
+                .margin({ left: 42 })
+            }
+            Row({ space: OrcaSpacing.SM }) {
+              SymbolGlyph(OrcaIcons.WORKSPACE)
+                .fontSize(OrcaIconSize.MD)
+                .fontColor([$r('app.color.orca_muted')])
+              Column({ space: 2 }) {
+                Text(ws.name)
+                  .fontSize($r('app.float.orca_footnote_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+                if (ws.path) {
+                  Text(abbreviateWorkspacePath(ws.path, 30))
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .width('100%')
+                }
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              if (this.workspaceBranch(ws)) {
+                OrcaStatusPill({
+                  label: this.workspaceBranch(ws),
+                  tone: 'muted'
+                })
+              }
+            }
+            .width('100%')
+            .constraintSize({ minHeight: 48 })
+            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+            .alignItems(VerticalAlign.Center)
+            .stateStyles({
+              normal: { .backgroundColor(Color.Transparent) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+            .onClick(() => {
+              this.onHapticTap();
+              this.onSelectWorkspace(ws);
+            })
+          }
+          .width('100%')
+        }, (ws: Workspace) => `other-ws:${ws.id}`)
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
   @Builder
   private agentTabsSection() {
     Column({ space: OrcaSpacing.SM }) {
+      if (this.currentWorkspaceId) {
+        this.workspaceQuickToolsRow()
+      }
+
       Row({ space: 6 }) {
         Text(`${t('terminal.hub.openTabs')} (${this.openSessions().length})`)
           .fontSize($r('app.float.orca_meta_size'))
@@ -831,6 +983,33 @@ export struct WorkspaceHubSheet {
             .width('100%')
           }, (tab: SessionTab) => `${tab.id}:${tab.terminal}:${tab.status}:${tab.title}`)
         }
+      }
+
+      if (this.finishedTabCount > 0) {
+        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          Row({ space: OrcaSpacing.SM }) {
+            SymbolGlyph(OrcaIcons.CLOSE)
+              .fontSize(OrcaIconSize.MD)
+              .fontColor([$r('app.color.orca_destructive')])
+            Text(this.closeFinishedTabsLabel())
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_destructive'))
+              .layoutWeight(1)
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 46 })
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .alignItems(VerticalAlign.Center)
+          .onClick(() => {
+            this.onHapticTap();
+            this.onCloseFinishedTabs();
+          })
+        }
+      }
+
+      if (this.otherWorkspaces().length > 0) {
+        this.otherWorkspacesSection()
       }
     }
     .width('100%')

@@ -39,6 +39,8 @@ export struct UnifiedPanelSheetView {
   @Param historyScopePaths: string[] = [];
   @Param creatingTerminal: boolean = false;
   @Param availableBots: HomeRow[] = [];
+  @Param canOpenSourceControl: boolean = false;
+  @Param finishedTabCount: number = 0;
 
   @Param panelSwiper: SwiperController = new SwiperController();
 
@@ -59,6 +61,10 @@ export struct UnifiedPanelSheetView {
   @Event onSelectSession: (tab: SessionTab) => void = () => {};
   @Event onCloseSessionTab: (tab: SessionTab) => void = () => {};
   @Event onCloseBotChat: (chat: BotChatEntry) => void = () => {};
+  @Event onOpenFiles: () => void = () => {};
+  @Event onOpenSourceControl: () => void = () => {};
+  @Event onCloseFinishedTabs: () => void = () => {};
+  @Event onSelectWorkspace: (ws: Workspace) => void = () => {};
 
   @Event onHistoryScopeChange: (scope: HistoryScope) => void = () => {};
   @Event onRenameSave: (newName: string) => void = () => {};
@@ -107,6 +113,24 @@ export struct UnifiedPanelSheetView {
       availableBots: this.availableBots,
       availableAgents: this.store.enabledAgentsForHost(this.store.currentHost?.id ?? ''),
       creatingTerminal: this.creatingTerminal,
+      canOpenSourceControl: this.canOpenSourceControl,
+      finishedTabCount: this.finishedTabCount,
+      onOpenFiles: () => {
+        this.onClose();
+        this.onOpenFiles();
+      },
+      onOpenSourceControl: () => {
+        this.onClose();
+        this.onOpenSourceControl();
+      },
+      onCloseFinishedTabs: () => {
+        this.onClose();
+        this.onCloseFinishedTabs();
+      },
+      onSelectWorkspace: (ws: Workspace) => {
+        this.onClose();
+        this.onSelectWorkspace(ws);
+      },
       onSelectBotChat: (chat: BotChatEntry) => {
         this.onClose();
         if (chat.id) {

@@ -42,6 +42,23 @@
         "tui": "TUI",
         "inlineCaption": "Default view when opening an agent session. Switch anytime from the session header."
       },
+      "chat": {
+        "title": "Chat",
+        "textHeading": "Text",
+        "sizeLabel": "Text size",
+        "fontLabel": "Font",
+        "fontSystem": "System",
+        "fontSerif": "Serif",
+        "fontMono": "Monospace",
+        "lineSpacingLabel": "Line spacing",
+        "spacingCompact": "Compact",
+        "spacingDefault": "Default",
+        "spacingRelaxed": "Relaxed",
+        "footer": "Pinch in a chat to resize; it saves here.",
+        "reset": "Reset text settings",
+        "previewUser": "Summarize the latest diff in this workspace.",
+        "previewAssistant": "Updated 3 files with compact line spacing and pinch-to-resize support."
+      },
       "notifications": {
         "systemPermissions": "System Settings",
         "enableNotifications": "Enable Notifications",
