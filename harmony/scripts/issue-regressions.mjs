@@ -542,3 +542,5 @@ console.log('CalVer YYYY.M.N versionName and monotonic versionCode invariants pa
 await import('./upstream-sync-v2026-12-3-regressions.mjs')
 await import('./security-guard-regressions.mjs')
 await import('./terminal-markdown-composer-regressions.mjs')
+await import('./workspace-repo-order-regressions.mjs')
+await import('./upstream-sync-v2026-12-4-regressions.mjs')

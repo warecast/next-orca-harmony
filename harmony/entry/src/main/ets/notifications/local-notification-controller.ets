@@ -15,7 +15,7 @@ import {
   mobilePushAlertContent,
   NotificationDeliveryPreferences,
   readPushNotificationIdentity,
-  reserveNotificationCooldown
+  reservePhoneAlertCooldown
 } from '../mobile/orca-mobile';
 import { WINDOW_STORAGE_KEYS, getWindowStorageBoolean } from '../state/WindowStorageKeys';
 import { PairedHost } from '../persistence/host-store';
@@ -225,8 +225,18 @@ export class LocalNotificationController {
       this.presenting.has(key)) {
       return;
     }
-    const dedupeKey = `${host.id}:${content.source}:${paneKey || worktreeId || id}`;
-    if (!reserveNotificationCooldown(this.recentCooldowns, dedupeKey, Date.now())) {
+    const workspaceKey = `${host.id}:${worktreeId || id}`;
+    const reservedSlots = reservePhoneAlertCooldown(
+      this.recentCooldowns,
+      workspaceKey,
+      {
+        paneKey: paneKey || undefined,
+        source: content.source,
+        agentState: content.agentState ?? undefined
+      },
+      Date.now()
+    );
+    if (!reservedSlots) {
       return;
     }
     this.presenting.add(key);

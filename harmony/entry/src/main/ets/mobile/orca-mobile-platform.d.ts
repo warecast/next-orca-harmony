@@ -272,4 +272,19 @@ export function reserveNotificationCooldown(
   now: number
 ): boolean
 
+export type PhoneAlertCooldownInput = {
+  attentionKey?: string
+  paneKey?: string
+  source?: string
+  agentState?: string
+}
+
+export function reservePhoneAlertCooldown(
+  recent: Map<string, number>,
+  workspaceKey: string,
+  alert: PhoneAlertCooldownInput,
+  now: number,
+  limit?: number
+): string[] | null
+
 export function readPushNotificationIdentity(value: object): PushNotificationIdentity | null

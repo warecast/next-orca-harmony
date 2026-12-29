@@ -5,6 +5,28 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.4] - 2026-12-29
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复打开工作区列表发生闪退的问题
+- 仅未读智能体分组过滤已读子任务
+- 同工作区多窗格待输入提醒不再误合并
+- 支持带下划线的主机地址连接
+- 纯文本预览解码实体并清理波浪线代码围栏
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fix crash when opening the Workspaces list
+- Exclude read workers from grouped Unread-only agent lists
+- Deliver needs-input alerts across sibling panes during cooldown
+- Accept underscores in computer hostnames
+- Decode HTML entities and strip tilde fences in plain-text previews
+
 ## [2026.12.3] - 2026-12-29
 
 ### 中文更新说明
