@@ -153,4 +153,16 @@ assert.deepEqual(computeEffortMeterState(['low', 'high', 'max', 'default'], 'def
 })
 assert.equal(computeEffortMeterState([], 'medium'), null)
 
+// 7-tier models (e.g. Codex) distribute evenly across 4 bars so low/medium/high/max look distinct.
+const sevenTiers = ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent']
+assert.equal(computeEffortMeterState(sevenTiers, 'low')?.activeBars, 1)
+assert.equal(computeEffortMeterState(sevenTiers, 'medium')?.activeBars, 2)
+assert.equal(computeEffortMeterState(sevenTiers, 'xhigh')?.activeBars, 3)
+assert.deepEqual(computeEffortMeterState(sevenTiers, 'persistent'), {
+  activeBars: 4,
+  totalBars: 4,
+  shortLabel: 'Persistent',
+  isMaxTier: true
+})
+
 console.log('Per-model reasoning effort enrichment and ordering invariants passed')

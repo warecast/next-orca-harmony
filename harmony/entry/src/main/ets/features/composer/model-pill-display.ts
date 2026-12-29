@@ -132,7 +132,10 @@ export function computeEffortMeterState(
     const activeBars =
       strengths.length <= 4
         ? idx + 1
-        : Math.min(totalBars, Math.max(1, Math.round(((idx + 1) / strengths.length) * totalBars)))
+        : Math.min(
+            totalBars,
+            Math.max(1, Math.round(1 + (idx / (strengths.length - 1)) * (totalBars - 1)))
+          )
     const isMaxTier = idx === strengths.length - 1 && strengths.length >= 2
     return {
       activeBars: activeBars,

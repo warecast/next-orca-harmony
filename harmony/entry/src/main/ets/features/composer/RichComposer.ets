@@ -417,19 +417,24 @@ export struct RichComposer {
     return computeEffortMeterState(this.activeModelEfforts(), opts.currentEffort || '');
   }
 
-  private effortBarIndices(total: number): number[] {
-    const out: number[] = [];
-    for (let i = 0; i < total; i++) {
-      out.push(i);
-    }
-    return out;
-  }
-
   private effortBarHeight(index: number, total: number): number {
     if (total <= 1) {
-      return 10;
+      return 11;
     }
-    return 5 + index * (7.5 / (total - 1));
+    return 5 + index * (9 / (total - 1));
+  }
+
+  private effortBarLit(index: number): boolean {
+    const state = this.effortMeterState();
+    return state !== null && index < state.activeBars;
+  }
+
+  private effortBarFill(index: number): ResourceColor {
+    const state = this.effortMeterState();
+    if (state !== null && index < state.activeBars) {
+      return state.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_blue');
+    }
+    return $r('app.color.orca_muted');
   }
 
   @Builder
@@ -445,60 +450,6 @@ export struct RichComposer {
           })
       }, (effort: string) => effort)
     }
-  }
-
-  @Builder
-  private effortMeterBars(meter: EffortMeterState) {
-    Row({ space: 2 }) {
-      ForEach(this.effortBarIndices(meter.totalBars), (idx: number) => {
-        Column()
-          .width(2.5)
-          .height(this.effortBarHeight(idx, meter.totalBars))
-          .borderRadius(1.5)
-          .backgroundColor(
-            idx < meter.activeBars
-              ? (meter.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_blue'))
-              : $r('app.color.orca_border')
-          )
-      }, (idx: number) => String(idx))
-    }
-    .alignItems(VerticalAlign.Bottom)
-    .height(14)
-    .flexShrink(0)
-  }
-
-  @Builder
-  private effortPillButton(meter: EffortMeterState) {
-    Button({ type: ButtonType.Capsule }) {
-      Row({ space: 5 }) {
-        this.effortMeterBars(meter)
-        if (this.toolbarBudget().effortPillMode === 'full' && meter.shortLabel.length > 0) {
-          Text(meter.shortLabel)
-            .fontSize(11)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(meter.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_muted'))
-            .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-            .flexShrink(0)
-        }
-      }
-      .alignItems(VerticalAlign.Center)
-    }
-    .height(34)
-    .padding({ left: 9, right: 9 })
-    .flexShrink(0)
-    .backgroundColor($r('app.color.orca_composer_control'))
-    .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
-    .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
-    .stateEffect(false)
-    .stateStyles({
-      normal: { .backgroundColor($r('app.color.orca_composer_control')) },
-      pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-    })
-    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-    .hoverEffect(HoverEffect.Highlight)
-    .accessibilityText(`${t('session.composer.reasoningEffort')}, ${meter.shortLabel || t('session.composer.options')}`)
-    .bindMenu(this.effortMenu())
   }
 
   private optionsPillLabel(): string {
@@ -1366,7 +1317,80 @@ export struct RichComposer {
           }
 
           if (this.effortMeterState() !== null && this.toolbarBudget().effortPillMode !== 'hidden') {
-            this.effortPillButton(this.effortMeterState() as EffortMeterState)
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 5 }) {
+                Row({ space: 2.5 }) {
+                  Column()
+                    .width(3)
+                    .height(this.effortBarHeight(0, this.effortMeterState()?.totalBars ?? 1))
+                    .borderRadius(1.5)
+                    .backgroundColor(this.effortBarFill(0))
+                    .opacity(this.effortBarLit(0) ? 1 : 0.32)
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 2) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(1, this.effortMeterState()?.totalBars ?? 2))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(1))
+                      .opacity(this.effortBarLit(1) ? 1 : 0.32)
+                  }
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 3) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(2, this.effortMeterState()?.totalBars ?? 3))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(2))
+                      .opacity(this.effortBarLit(2) ? 1 : 0.32)
+                  }
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 4) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(3, this.effortMeterState()?.totalBars ?? 4))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(3))
+                      .opacity(this.effortBarLit(3) ? 1 : 0.32)
+                  }
+                }
+                .alignItems(VerticalAlign.Bottom)
+                .height(14)
+                .flexShrink(0)
+
+                if (
+                  this.toolbarBudget().effortPillMode === 'full' &&
+                  (this.effortMeterState()?.shortLabel.length ?? 0) > 0
+                ) {
+                  Text(this.effortMeterState()?.shortLabel ?? '')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(
+                      this.effortMeterState()?.isMaxTier
+                        ? $r('app.color.orca_green')
+                        : $r('app.color.orca_muted')
+                    )
+                    .maxLines(1)
+                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .flexShrink(0)
+                }
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(34)
+            .padding({ left: 9, right: 9 })
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .accessibilityText(
+              `${t('session.composer.reasoningEffort')}, ${this.effortMeterState()?.shortLabel || t('session.composer.options')}`
+            )
+            .bindMenu(this.effortMenu())
           }
 
           if (this.sessionOptions?.contextUsage) {
