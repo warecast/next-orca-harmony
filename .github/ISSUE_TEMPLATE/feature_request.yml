@@ -1,5 +1,5 @@
-name: Feature request
-description: Suggest an improvement for Orca
+name: Feature request / 功能建议
+description: Suggest an improvement for PodPilot (HarmonyOS) / 为 PodPilot 鸿蒙端提出功能建议或体验优化
 title: '[Feature]: '
 type: Feature
 labels:
@@ -8,32 +8,44 @@ body:
   - type: markdown
     attributes:
       value: |
-        Use this form for new features or workflow improvements.
+        感谢为 **PodPilot (HarmonyOS)** 提出建议，中英文均可。请勿粘贴个人 IP、密钥、令牌或配对码。
 
-        Please write your issue in English.
+        Suggest an improvement or workflow idea in Chinese or English. Never paste private IPs, keys, tokens, or pairing codes.
+
+  - type: dropdown
+    id: device_form
+    attributes:
+      label: 适用设备形态 / Target Device Form Factor
+      options:
+        - 通用 / All
+        - 手机 / Phone
+        - 平板分栏 / Tablet
+        - 悬浮窗与分屏 / Floating Window
+    validations:
+      required: true
 
   - type: textarea
     id: problem
     attributes:
-      label: Problem or use case
-      description: What are you trying to do, and what is missing today? Include a short summary here too.
-      placeholder: It is hard to switch between the same few repositories throughout the day.
+      label: 痛点或使用场景 / Problem or Use Case
+      description: 你目前想完成什么操作，遇到了什么缺失或不便？
+      placeholder: 例如：平板分栏下切换终端与聊天时，缺少快捷操作入口。
     validations:
       required: true
 
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed solution
-      description: Describe the change you want to see
-      placeholder: Add a pinned repositories section to the home screen.
+      label: 期望方案 / Proposed Solution
+      description: 描述你期望的交互、界面或能力表现。
+      placeholder: 例如：在输入框旁提供独立的推理强度切换按钮。
     validations:
       required: true
 
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives or additional context
-      description: Workarounds, related tools, mockups, or anything else that helps
+      label: 替代方案或补充上下文 / Alternatives or Additional Context
+      description: 临时替代做法、参考交互、脱敏截图或补充说明。
     validations:
       required: false

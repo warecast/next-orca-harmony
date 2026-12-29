@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability / 安全漏洞私密上报
+    url: https://github.com/warecast/next-orca-harmony/security/advisories/new
+    about: Please report security vulnerabilities privately via GitHub Security Advisories / 请勿公开提交安全漏洞，请通过私密渠道上报。
+  - name: Upstream Orca Desktop & Core / 上游 Orca 桌面端与核心问题
+    url: https://github.com/stablyai/orca/issues/new/choose
+    about: Report Orca desktop app or core protocol issues upstream / 桌面端及核心协议问题请提交至上游仓库 stablyai/orca。
