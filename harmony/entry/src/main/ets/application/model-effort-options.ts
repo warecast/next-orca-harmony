@@ -13,7 +13,7 @@ export type SessionModelOptionPatch = {
   defaultEffort?: string
 }
 
-function effortRank(value: string): number {
+export function effortRank(value: string): number {
   switch (value.toLowerCase()) {
     case 'none':
     case 'off':

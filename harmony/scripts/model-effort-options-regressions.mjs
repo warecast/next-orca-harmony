@@ -8,6 +8,10 @@ import {
   resolveActiveModelEfforts,
   scoreCatalogRichness
 } from '../entry/src/main/ets/application/model-effort-options.ts'
+import {
+  computeEffortMeterState,
+  formatComposerModelDisplay
+} from '../entry/src/main/ets/features/composer/model-pill-display.ts'
 
 // 1. Display ordering matches upstream effort-level-order.ts (weakest first, default last).
 assert.deepEqual(orderEffortLevelStrings(['default', 'max', 'high', 'low', 'medium', 'minimal']), [
@@ -114,5 +118,39 @@ assert.deepEqual(resolveActiveModelEfforts(merged, 'a/active'), ['medium', 'high
 assert.deepEqual(resolveActiveModelEfforts(merged, 'b/reasoning'), ['high', 'max', 'default'])
 assert.deepEqual(resolveActiveModelEfforts(merged, 'c/plain'), [])
 assert.deepEqual(resolveActiveModelEfforts(merged, 'missing/model'), [])
+
+// 6. Composer Go badge formatting strips OpenCode Go prefix while preserving other providers.
+assert.deepEqual(
+  formatComposerModelDisplay(
+    'opencode-go/deepseek-v4.1-flash',
+    'OpenCode Go / DeepSeek V4.1 Flash 1214'
+  ),
+  { badge: 'Go', label: 'DeepSeek V4.1 Flash 1214' }
+)
+assert.deepEqual(
+  formatComposerModelDisplay('anthropic/claude-sonnet-4', 'Anthropic / Claude Sonnet 4'),
+  { badge: '', label: 'Anthropic / Claude Sonnet 4' }
+)
+
+// 7. Stepped effort meter maps real model strengths accurately and hides when empty.
+assert.deepEqual(computeEffortMeterState(['low', 'high', 'max', 'default'], 'max'), {
+  activeBars: 3,
+  totalBars: 3,
+  shortLabel: 'Max',
+  isMaxTier: true
+})
+assert.deepEqual(computeEffortMeterState(['low', 'high', 'max', 'default'], 'low'), {
+  activeBars: 1,
+  totalBars: 3,
+  shortLabel: 'Low',
+  isMaxTier: false
+})
+assert.deepEqual(computeEffortMeterState(['low', 'high', 'max', 'default'], 'default'), {
+  activeBars: 0,
+  totalBars: 3,
+  shortLabel: 'Default',
+  isMaxTier: false
+})
+assert.equal(computeEffortMeterState([], 'medium'), null)
 
 console.log('Per-model reasoning effort enrichment and ordering invariants passed')
