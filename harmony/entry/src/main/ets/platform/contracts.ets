@@ -475,6 +475,7 @@ export interface AppSettings {
   workspacesOnlyActive: boolean;
   workspacesHideFolders: boolean;
   compactFolders: boolean;
+  homeTabOrder: string[];
   tasksProvider: TasksProvider;
   splitLayout: string;
   smartRail: boolean;
@@ -515,6 +516,7 @@ export interface AppSettingsPatch {
   workspacesOnlyActive?: boolean;
   workspacesHideFolders?: boolean;
   compactFolders?: boolean;
+  homeTabOrder?: string[];
   tasksProvider?: TasksProvider;
   splitLayout?: string;
   smartRail?: boolean;

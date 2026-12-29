@@ -12,7 +12,13 @@
       "reload": "Reload",
       "recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",
       "connecting": "Connecting…",
-      "closeSplit": "Close split"
+      "closeSplit": "Close split",
+      "exitImmersive": "Exit full screen",
+      "statusIdle": "Idle",
+      "statusWorking": "Working",
+      "statusNeedsYou": "Needs you",
+      "statusMonitoring": "Monitoring",
+      "statusDisconnected": "Offline"
     },
     "keyDock": {
       "desktopDisconnected": "Desktop disconnected; draft kept",

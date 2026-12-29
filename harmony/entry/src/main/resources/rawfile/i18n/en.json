@@ -2281,10 +2281,19 @@
         "whatsNewTitle": "What's New (v{{version}})"
       },
       "appearance": {
+        "bottomTabOrder": "Bottom Tab Bar",
+        "bottomTabOrderDesc": "Reorder tabs below Feed",
         "compactFolders": "Compact folders",
         "compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
         "displayAndLanguage": "Display & Language",
-        "filesSection": "Files & Workspaces"
+        "filesSection": "Files & Workspaces",
+        "moveDown": "Move down",
+        "moveUp": "Move up",
+        "tabBarSection": "Navigation",
+        "tabOrderFooter": "Feed stays pinned in the first slot for quick triage.",
+        "tabOrderLocked": "Pinned",
+        "tabOrderReset": "Reset to Default",
+        "tabOrderTitle": "Bottom Tab Bar"
       },
       "defaultAgentView": {
         "chatUi": "Chat UI",
@@ -2510,8 +2519,15 @@
         "layoutAuto": "Auto",
         "layoutHorizontal": "Horizontal",
         "layoutVertical": "Vertical",
+        "leaveAppFooter": "Phone size keeps CLI tools from redrawing.",
+        "leaveAppHeading": "When you leave the app",
         "markdownComposer": "Markdown input composer",
         "markdownComposerDesc": "Enabled by default: edit typed or dictated text in a Markdown composer before sending; turn off for direct live keystroke input",
+        "offline": "Offline",
+        "phoneSize": "Phone size",
+        "restoreAfter1m": "After 1 minute",
+        "restoreAfter30m": "After 30 minutes",
+        "restoreAfter5m": "After 5 minutes",
         "splitLayout": "Split layout",
         "typography": "Typography",
         "visibleKeys": "Visible Terminal Keys",
@@ -2845,8 +2861,14 @@
     "pane": {
       "closeSplit": "Close split",
       "connecting": "Connecting…",
+      "exitImmersive": "Exit full screen",
       "recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",
-      "reload": "Reload"
+      "reload": "Reload",
+      "statusDisconnected": "Offline",
+      "statusIdle": "Idle",
+      "statusMonitoring": "Monitoring",
+      "statusNeedsYou": "Needs you",
+      "statusWorking": "Working"
     },
     "panels": {
       "agentPrompt": "Agent Prompt",

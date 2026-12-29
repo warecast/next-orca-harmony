@@ -1923,10 +1923,19 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.versionLabel"
   | "settings.harmony.about.whatsNewEmpty"
   | "settings.harmony.about.whatsNewTitle"
+  | "settings.harmony.appearance.bottomTabOrder"
+  | "settings.harmony.appearance.bottomTabOrderDesc"
   | "settings.harmony.appearance.compactFolders"
   | "settings.harmony.appearance.compactFoldersDesc"
   | "settings.harmony.appearance.displayAndLanguage"
   | "settings.harmony.appearance.filesSection"
+  | "settings.harmony.appearance.moveDown"
+  | "settings.harmony.appearance.moveUp"
+  | "settings.harmony.appearance.tabBarSection"
+  | "settings.harmony.appearance.tabOrderFooter"
+  | "settings.harmony.appearance.tabOrderLocked"
+  | "settings.harmony.appearance.tabOrderReset"
+  | "settings.harmony.appearance.tabOrderTitle"
   | "settings.harmony.defaultAgentView.chatUi"
   | "settings.harmony.defaultAgentView.inlineCaption"
   | "settings.harmony.defaultAgentView.tui"
@@ -2136,8 +2145,15 @@ export type HarmonyI18nKey =
   | "settings.harmony.terminal.layoutAuto"
   | "settings.harmony.terminal.layoutHorizontal"
   | "settings.harmony.terminal.layoutVertical"
+  | "settings.harmony.terminal.leaveAppFooter"
+  | "settings.harmony.terminal.leaveAppHeading"
   | "settings.harmony.terminal.markdownComposer"
   | "settings.harmony.terminal.markdownComposerDesc"
+  | "settings.harmony.terminal.offline"
+  | "settings.harmony.terminal.phoneSize"
+  | "settings.harmony.terminal.restoreAfter1m"
+  | "settings.harmony.terminal.restoreAfter30m"
+  | "settings.harmony.terminal.restoreAfter5m"
   | "settings.harmony.terminal.splitLayout"
   | "settings.harmony.terminal.typography"
   | "settings.harmony.terminal.visibleKeys"
@@ -2428,8 +2444,14 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.writeOnlyA11y"
   | "terminal.pane.closeSplit"
   | "terminal.pane.connecting"
+  | "terminal.pane.exitImmersive"
   | "terminal.pane.recoveringRenderer"
   | "terminal.pane.reload"
+  | "terminal.pane.statusDisconnected"
+  | "terminal.pane.statusIdle"
+  | "terminal.pane.statusMonitoring"
+  | "terminal.pane.statusNeedsYou"
+  | "terminal.pane.statusWorking"
   | "terminal.panels.agentPrompt"
   | "terminal.panels.allAgents"
   | "terminal.panels.appendEnter"
@@ -4502,10 +4524,19 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.versionLabel": "Version",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
   "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
+  "settings.harmony.appearance.bottomTabOrder": "Bottom Tab Bar",
+  "settings.harmony.appearance.bottomTabOrderDesc": "Reorder tabs below Feed",
   "settings.harmony.appearance.compactFolders": "Compact folders",
   "settings.harmony.appearance.compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
   "settings.harmony.appearance.filesSection": "Files & Workspaces",
+  "settings.harmony.appearance.moveDown": "Move down",
+  "settings.harmony.appearance.moveUp": "Move up",
+  "settings.harmony.appearance.tabBarSection": "Navigation",
+  "settings.harmony.appearance.tabOrderFooter": "Feed stays pinned in the first slot for quick triage.",
+  "settings.harmony.appearance.tabOrderLocked": "Pinned",
+  "settings.harmony.appearance.tabOrderReset": "Reset to Default",
+  "settings.harmony.appearance.tabOrderTitle": "Bottom Tab Bar",
   "settings.harmony.defaultAgentView.chatUi": "Chat UI",
   "settings.harmony.defaultAgentView.inlineCaption": "Default view when opening an agent session. Switch anytime from the session header.",
   "settings.harmony.defaultAgentView.tui": "TUI",
@@ -4715,8 +4746,15 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.layoutAuto": "Auto",
   "settings.harmony.terminal.layoutHorizontal": "Horizontal",
   "settings.harmony.terminal.layoutVertical": "Vertical",
+  "settings.harmony.terminal.leaveAppFooter": "Phone size keeps CLI tools from redrawing.",
+  "settings.harmony.terminal.leaveAppHeading": "When you leave the app",
   "settings.harmony.terminal.markdownComposer": "Markdown input composer",
   "settings.harmony.terminal.markdownComposerDesc": "Enabled by default: edit typed or dictated text in a Markdown composer before sending; turn off for direct live keystroke input",
+  "settings.harmony.terminal.offline": "Offline",
+  "settings.harmony.terminal.phoneSize": "Phone size",
+  "settings.harmony.terminal.restoreAfter1m": "After 1 minute",
+  "settings.harmony.terminal.restoreAfter30m": "After 30 minutes",
+  "settings.harmony.terminal.restoreAfter5m": "After 5 minutes",
   "settings.harmony.terminal.splitLayout": "Split layout",
   "settings.harmony.terminal.typography": "Typography",
   "settings.harmony.terminal.visibleKeys": "Visible Terminal Keys",
@@ -5007,8 +5045,14 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.writeOnlyA11y": "Write to terminal without Enter",
   "terminal.pane.closeSplit": "Close split",
   "terminal.pane.connecting": "Connecting…",
+  "terminal.pane.exitImmersive": "Exit full screen",
   "terminal.pane.recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",
   "terminal.pane.reload": "Reload",
+  "terminal.pane.statusDisconnected": "Offline",
+  "terminal.pane.statusIdle": "Idle",
+  "terminal.pane.statusMonitoring": "Monitoring",
+  "terminal.pane.statusNeedsYou": "Needs you",
+  "terminal.pane.statusWorking": "Working",
   "terminal.panels.agentPrompt": "Agent Prompt",
   "terminal.panels.allAgents": "All",
   "terminal.panels.appendEnter": "Append Enter",
