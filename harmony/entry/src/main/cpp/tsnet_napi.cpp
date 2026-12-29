@@ -65,16 +65,16 @@ void StartStderrForwarder() {
                     std::string line = pending.substr(0, pos);
                     pending.erase(0, pos + 1);
                     if (!line.empty()) {
-                        OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", line.c_str());
+                        OH_LOG_DEBUG(LOG_APP, "go-stderr: %{private}s", line.c_str());
                     }
                 }
                 if (pending.size() > 1024) {
-                    OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", pending.c_str());
+                    OH_LOG_DEBUG(LOG_APP, "go-stderr: %{private}s", pending.c_str());
                     pending.clear();
                 }
             }
             if (!pending.empty()) {
-                OH_LOG_ERROR(LOG_APP, "go-stderr: %{private}s", pending.c_str());
+                OH_LOG_DEBUG(LOG_APP, "go-stderr: %{private}s", pending.c_str());
             }
             close(readFd);
         }).detach();

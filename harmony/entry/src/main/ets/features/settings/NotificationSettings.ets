@@ -172,6 +172,18 @@ export struct NotificationSettings {
     }
   }
 
+  private testPushSubtitle(): string {
+    if (this.testingPush) {
+      return t('settings.harmony.notifications.testPushSending');
+    }
+    const targetHost = this.store.resolveTestPushTargetHost();
+    if (targetHost) {
+      const hostName = this.store.displayHostName(targetHost.id, targetHost.name);
+      return t('settings.harmony.notifications.testPushSubtitleWithHost', buildI18nParams('host', hostName));
+    }
+    return t('settings.harmony.notifications.testPushSubtitle');
+  }
+
   private async handleTestPush(): Promise<void> {
     if (this.testingPush) {
       return;
@@ -181,11 +193,10 @@ export struct NotificationSettings {
       const outcome = await this.store.sendTestRemotePush();
       this.refreshPushStatus();
       if (outcome.accepted) {
-        showToastMessage(
-          t('settings.harmony.notifications.testPushSent'),
-          2400,
-          this.getUIContext()
-        );
+        const message = outcome.hostName
+          ? t('settings.harmony.notifications.testPushSentWithHost', buildI18nParams('host', outcome.hostName))
+          : t('settings.harmony.notifications.testPushSent');
+        showToastMessage(message, 2400, this.getUIContext());
         return;
       }
       if (outcome.reason === 'disconnected') {
@@ -495,9 +506,7 @@ export struct NotificationSettings {
         if (this.store.notificationsEnabled) {
           SettingsRowItem({
             title: t('settings.harmony.notifications.testPushTitle'),
-            subtitle: this.testingPush
-              ? t('settings.harmony.notifications.testPushSending')
-              : t('settings.harmony.notifications.testPushSubtitle'),
+            subtitle: this.testPushSubtitle(),
             leadingSymbol: $r('sys.symbol.play_circle'),
             leadingSymbolColor: $r('app.color.orca_green'),
             showChevron: false,

@@ -35,6 +35,8 @@ interface NotificationRegisterPushParams {
 export interface PushTestResult {
   accepted: boolean;
   reason: string;
+  hostId?: string;
+  hostName?: string;
 }
 
 export interface HostNotificationSyncDeps {

@@ -2060,7 +2060,9 @@ export type HarmonyI18nKey =
   | "settings.harmony.notifications.testPushRateLimited"
   | "settings.harmony.notifications.testPushSending"
   | "settings.harmony.notifications.testPushSent"
+  | "settings.harmony.notifications.testPushSentWithHost"
   | "settings.harmony.notifications.testPushSubtitle"
+  | "settings.harmony.notifications.testPushSubtitleWithHost"
   | "settings.harmony.notifications.testPushTitle"
   | "settings.harmony.notifications.unavailable"
   | "settings.harmony.notifications.unregisterPushDone"
@@ -4617,7 +4619,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.testPushRateLimited": "Daily offline push quota reached for this device; resets tomorrow",
   "settings.harmony.notifications.testPushSending": "Sending test push…",
   "settings.harmony.notifications.testPushSent": "Test push accepted; check your notification shade",
+  "settings.harmony.notifications.testPushSentWithHost": "Test push accepted via {{host}}; check your notification shade",
   "settings.harmony.notifications.testPushSubtitle": "Send a test offline alert through your connected Orca Desktop",
+  "settings.harmony.notifications.testPushSubtitleWithHost": "Send a test offline alert through {{host}}",
   "settings.harmony.notifications.testPushTitle": "Send Test Push",
   "settings.harmony.notifications.unavailable": "Unavailable",
   "settings.harmony.notifications.unregisterPushDone": "Remote push unregistered for this device",
