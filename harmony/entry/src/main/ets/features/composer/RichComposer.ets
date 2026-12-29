@@ -122,6 +122,7 @@ export struct RichComposer {
   @Event onCollaborationAttachment: (item: PickedAttachment) => void = () => {};
   @Event onCollaborationError: (message: string) => void = () => {};
   @Event onRemoveAttachment: (uri: string) => void = () => {};
+  @Event onPreviewAttachment: (item: PickedAttachment) => void = () => {};
   @Event onRequestThumbnailRestore: (item: PickedAttachment) => void = () => {};
   @Event onToggleDictation: () => void = () => {};
   @Event onToggleDictationEngine: () => void = () => {};
@@ -789,6 +790,7 @@ export struct RichComposer {
           resolvedThumbnails: this.resolvedThumbnails,
           loadingThumbnailKeys: this.loadingThumbnailKeys,
           onRemove: this.onRemoveAttachment,
+          onPreview: this.onPreviewAttachment,
           onRequestThumbnailRestore: this.onRequestThumbnailRestore
         })
 

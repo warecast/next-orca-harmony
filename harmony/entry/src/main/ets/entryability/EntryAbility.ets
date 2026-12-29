@@ -17,6 +17,7 @@ import {
 } from '../security/local-action-guard';
 import { cancelAgentTurnFromWidget } from '../state/AppStore';
 import { botAvatarRegistry } from '../state/BotAvatarRegistry';
+import { cleanupPreviewCacheTempFiles } from '../features/preview/preview-cache-service';
 import {
   loadFontScalePreference,
   resolveFontSizeScaleValue,
@@ -185,6 +186,7 @@ export default class EntryAbility extends UIAbility {
     this.configureArkWebEngine();
     if (this.context.cacheDir) {
       botAvatarRegistry.init(this.context.cacheDir);
+      cleanupPreviewCacheTempFiles(this.context.cacheDir);
     }
     this.currentColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
     this.currentSystemLanguage = (this.context.config?.language ?? '').trim();
@@ -660,6 +662,9 @@ export default class EntryAbility extends UIAbility {
     networkBoostObserver.setLowPowerMode(true);
     appLifecycleBus.notifyBackground();
     void systemKits.dictation.stopListening().catch(() => {});
+    if (this.context.cacheDir) {
+      cleanupPreviewCacheTempFiles(this.context.cacheDir);
+    }
   }
 
   onDestroy(): void {

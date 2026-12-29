@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, user-scalable=yes" />
+    <title>Orca Code Viewer</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --fg: #18181b;
+        --gutter-bg: #f4f4f5;
+        --gutter-fg: #71717a;
+        --border: #e4e4e7;
+        --kw: #7c3aed;
+        --str: #0369a1;
+        --num: #1d4ed8;
+        --cmt: #71717a;
+        --typ: #b45309;
+        --add-bg: rgba(20, 118, 56, 0.14);
+        --del-bg: rgba(228, 0, 20, 0.14);
+        --match-bg: rgba(250, 204, 21, 0.45);
+        --match-active-bg: #f59e0b;
+        --match-active-fg: #111827;
+      }
+      html[data-theme='dark'] {
+        --bg: #16171d;
+        --fg: #f4f4f5;
+        --gutter-bg: #1c1e26;
+        --gutter-fg: #71717a;
+        --border: #2e303a;
+        --kw: #d2a8ff;
+        --str: #a5d6ff;
+        --num: #79c0ff;
+        --cmt: #8b949e;
+        --typ: #ffa657;
+        --add-bg: rgba(46, 160, 67, 0.22);
+        --del-bg: rgba(248, 81, 73, 0.22);
+        --match-bg: rgba(234, 179, 8, 0.35);
+        --match-active-bg: #eab308;
+        --match-active-fg: #111827;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      #scroller {
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        border-collapse: collapse;
+        min-width: 100%;
+      }
+      tr.diff-add td.code {
+        background: var(--add-bg);
+      }
+      tr.diff-del td.code {
+        background: var(--del-bg);
+      }
+      td.ln {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        min-width: 44px;
+        padding: 0 10px 0 8px;
+        text-align: right;
+        vertical-align: top;
+        user-select: none;
+        background: var(--gutter-bg);
+        color: var(--gutter-fg);
+        border-right: 1px solid var(--border);
+      }
+      td.code {
+        padding: 0 12px;
+        white-space: pre;
+        tab-size: 2;
+      }
+      .tok-kw { color: var(--kw); font-weight: 500; }
+      .tok-str { color: var(--str); }
+      .tok-num { color: var(--num); }
+      .tok-cmt { color: var(--cmt); font-style: italic; }
+      .tok-typ { color: var(--typ); }
+      mark.orca-hit {
+        background: var(--match-bg);
+        color: inherit;
+        border-radius: 2px;
+        padding: 0 1px;
+      }
+      mark.orca-hit.active {
+        background: var(--match-active-bg);
+        color: var(--match-active-fg);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="scroller">
+      <table><tbody id="rows"></tbody></table>
+    </div>
+    <script>
+      (function () {
+        var currentCode = '';
+        var currentLang = 'text';
+        var currentQuery = '';
+        var activeHitIndex = -1;
+        var hitElements = [];
+
+        function post(obj) {
+          try {
+            if (window.OrcaCodeBridge && window.OrcaCodeBridge.postMessage) {
+              window.OrcaCodeBridge.postMessage(JSON.stringify(obj));
+            }
+          } catch (e) {}
+        }
+
+        function esc(s) {
+          return s
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+        }
+
+        var KW_SET = new Set([
+          'async','await','break','case','catch','class','const','continue','default','def',
+          'delete','do','elif','else','enum','export','extends','false','finally','fn','for',
+          'from','func','function','if','impl','import','in','interface','let','match','mut',
+          'namespace','new','nil','none','null','package','private','protected','pub','public',
+          'readonly','return','self','static','struct','super','switch','this','throw','true',
+          'try','type','typeof','undefined','use','var','void','while','yield','select','where',
+          'insert','update','create','table','and','or','not'
+        ]);
+
+        function highlightLine(line, lang) {
+          if (!line) return ' ';
+          if (lang === 'text' || lang === 'diff') {
+            return esc(line);
+          }
+          var out = '';
+          var i = 0;
+          var n = line.length;
+          while (i < n) {
+            var ch = line[i];
+            if ((ch === '/' && line[i + 1] === '/') || (ch === '#' && (lang === 'python' || lang === 'bash' || lang === 'yaml' || lang === 'toml'))) {
+              out += '<span class="tok-cmt">' + esc(line.slice(i)) + '</span>';
+              break;
+            }
+            if (ch === '"' || ch === "'" || ch === '`') {
+              var q = ch;
+              var j = i + 1;
+              while (j < n && line[j] !== q) {
+                if (line[j] === '\\') j++;
+                j++;
+              }
+              if (j < n) j++;
+              out += '<span class="tok-str">' + esc(line.slice(i, j)) + '</span>';
+              i = j;
+              continue;
+            }
+            if (ch >= '0' && ch <= '9' && (i === 0 || !/[A-Za-z0-9_$]/.test(line[i - 1]))) {
+              var k = i + 1;
+              while (k < n && /[0-9a-fA-FxXoObB._]/.test(line[k])) k++;
+              out += '<span class="tok-num">' + esc(line.slice(i, k)) + '</span>';
+              i = k;
+              continue;
+            }
+            if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch === '_' || ch === '$' || ch === '@') {
+              var m = i + 1;
+              while (m < n && /[A-Za-z0-9_$]/.test(line[m])) m++;
+              var word = line.slice(i, m);
+              if (word[0] === '@') {
+                out += '<span class="tok-typ">' + esc(word) + '</span>';
+              } else if (KW_SET.has(word.toLowerCase()) && (lang !== 'json' || word === 'true' || word === 'false' || word === 'null')) {
+                out += '<span class="tok-kw">' + esc(word) + '</span>';
+              } else if (word[0] >= 'A' && word[0] <= 'Z' && /[a-z]/.test(word)) {
+                out += '<span class="tok-typ">' + esc(word) + '</span>';
+              } else {
+                out += esc(word);
+              }
+              i = m;
+              continue;
+            }
+            out += esc(ch);
+            i++;
+          }
+          return out;
+        }
+
+        function renderRows() {
+          var tbody = document.getElementById('rows');
+          var lines = currentCode.replace(/\r\n/g, '\n').split('\n');
+          var parts = [];
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i];
+            var cls = '';
+            if (currentLang === 'diff') {
+              if (line.startsWith('+') && !line.startsWith('+++')) cls = ' class="diff-add"';
+              else if (line.startsWith('-') && !line.startsWith('---')) cls = ' class="diff-del"';
+            }
+            parts.push(
+              '<tr' + cls + '><td class="ln">' + (i + 1) + '</td><td class="code">' + highlightLine(line, currentLang) + '</td></tr>'
+            );
+          }
+          tbody.innerHTML = parts.join('');
+          if (currentQuery) {
+            applySearch(currentQuery);
+          } else {
+            hitElements = [];
+            activeHitIndex = -1;
+          }
+        }
+
+        function clearMarks() {
+          var marks = document.querySelectorAll('mark.orca-hit');
+          for (var i = 0; i < marks.length; i++) {
+            var mk = marks[i];
+            var parent = mk.parentNode;
+            if (parent) {
+              parent.replaceChild(document.createTextNode(mk.textContent || ''), mk);
+              parent.normalize();
+            }
+          }
+          hitElements = [];
+          activeHitIndex = -1;
+        }
+
+        function applySearch(query) {
+          clearMarks();
+          currentQuery = (query || '').trim();
+          if (!currentQuery) {
+            post({ type: 'search', total: 0, activeIndex: -1 });
+            return;
+          }
+          var needle = currentQuery.toLowerCase();
+          var cells = document.querySelectorAll('td.code');
+          var hits = [];
+          for (var c = 0; c < cells.length; c++) {
+            var walker = document.createTreeWalker(cells[c], NodeFilter.SHOW_TEXT, null);
+            var textNodes = [];
+            var node = walker.nextNode();
+            while (node) {
+              textNodes.push(node);
+              node = walker.nextNode();
+            }
+            for (var t = 0; t < textNodes.length; t++) {
+              var tn = textNodes[t];
+              var text = tn.nodeValue || '';
+              var lower = text.toLowerCase();
+              var idx = lower.indexOf(needle);
+              if (idx < 0) continue;
+              var frag = document.createDocumentFragment();
+              var cursor = 0;
+              while (idx >= 0) {
+                if (idx > cursor) {
+                  frag.appendChild(document.createTextNode(text.slice(cursor, idx)));
+                }
+                var mark = document.createElement('mark');
+                mark.className = 'orca-hit';
+                mark.textContent = text.slice(idx, idx + currentQuery.length);
+                frag.appendChild(mark);
+                hits.push(mark);
+                cursor = idx + currentQuery.length;
+                idx = lower.indexOf(needle, cursor);
+              }
+              if (cursor < text.length) {
+                frag.appendChild(document.createTextNode(text.slice(cursor)));
+              }
+              if (tn.parentNode) {
+                tn.parentNode.replaceChild(frag, tn);
+              }
+            }
+          }
+          hitElements = hits;
+          activeHitIndex = hits.length > 0 ? 0 : -1;
+          focusActiveHit();
+        }
+
+        function focusActiveHit() {
+          for (var i = 0; i < hitElements.length; i++) {
+            hitElements[i].classList.remove('active');
+          }
+          if (activeHitIndex >= 0 && activeHitIndex < hitElements.length) {
+            var el = hitElements[activeHitIndex];
+            el.classList.add('active');
+            try {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+            } catch (e) {}
+          }
+          post({ type: 'search', total: hitElements.length, activeIndex: activeHitIndex });
+        }
+
+        window.__orcaRenderCode = function (payload) {
+          if (!payload) return;
+          document.documentElement.setAttribute('data-theme', payload.theme === 'dark' ? 'dark' : 'light');
+          currentCode = typeof payload.content === 'string' ? payload.content : '';
+          currentLang = typeof payload.language === 'string' ? payload.language : 'text';
+          renderRows();
+        };
+
+        window.__orcaSearchCode = function (query) {
+          applySearch(query);
+        };
+
+        window.__orcaStepSearch = function (delta) {
+          if (hitElements.length === 0) {
+            post({ type: 'search', total: 0, activeIndex: -1 });
+            return;
+          }
+          activeHitIndex = (activeHitIndex + delta + hitElements.length) % hitElements.length;
+          focusActiveHit();
+        };
+
+        post({ type: 'ready' });
+      })();
+    </script>
+  </body>
+</html>

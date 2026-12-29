@@ -1,4 +1,12 @@
 import { t, tDynamic } from '../../i18n/harmony-i18n';
+import { systemKits } from '../../platform/system-kits-facade';
+import { buildI18nParams } from '../../state/SettingsState';
+import { showToastMessage } from '../../ui/Feedback';
+import {
+  clearPreviewCache,
+  getPreviewCacheStats
+} from '../preview/preview-cache-service';
+import { formatByteSize } from '../preview/preview-types';
 import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
@@ -74,9 +82,12 @@ export struct SettingsMenuSections {
   @Event onSelectRoute: (route: string) => void = () => {};
 
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
+  @Local private previewCacheBytes: number = 0;
+  @Local private previewCacheFiles: number = 0;
   private unsubscribeTailscale: (() => void) | null = null;
 
   aboutToAppear(): void {
+    this.refreshPreviewCacheStats();
     this.tailscaleSnap = embeddedTailscaleService.getSnapshot();
     this.unsubscribeTailscale = embeddedTailscaleService.onStateChange((next: TailscaleStateSnapshot) => {
       this.tailscaleSnap = next;
@@ -197,6 +208,36 @@ export struct SettingsMenuSections {
     return 'TUI';
   }
 
+  private refreshPreviewCacheStats(): void {
+    const cacheDir = this.store.context?.cacheDir || '';
+    const stats = getPreviewCacheStats(cacheDir);
+    this.previewCacheBytes = stats.totalBytes;
+    this.previewCacheFiles = stats.fileCount;
+  }
+
+  private previewCacheTrailingText(): string {
+    if (this.previewCacheFiles <= 0) {
+      return '0 B';
+    }
+    return `${formatByteSize(this.previewCacheBytes)} · ${this.previewCacheFiles}`;
+  }
+
+  private handleClearPreviewCache(): void {
+    const cacheDir = this.store.context?.cacheDir || '';
+    systemKits.haptics.impact('selection');
+    const freed = this.previewCacheBytes;
+    const after = clearPreviewCache(cacheDir);
+    this.previewCacheBytes = after.totalBytes;
+    this.previewCacheFiles = after.fileCount;
+    showToastMessage(
+      freed > 0
+        ? t('files.harmony.previewCacheCleared', buildI18nParams('size', formatByteSize(freed)))
+        : t('files.harmony.previewCacheEmpty'),
+      1800,
+      this.getUIContext()
+    );
+  }
+
   build() {
     Column({ space: this.sectionGap }) {
       if (this.showDevicesAndWorkspaces) {
@@ -290,6 +331,16 @@ export struct SettingsMenuSections {
           leadingSymbolColor: $r('app.color.orca_blue'),
           selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsDestinationRow({
+          title: t('files.harmony.previewCacheTitle'),
+          subtitle: t('files.harmony.previewCacheSubtitle'),
+          trailingValue: this.previewCacheTrailingText(),
+          leadingSymbol: $r('sys.symbol.externaldrive'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          selected: false,
+          onTap: () => this.handleClearPreviewCache()
         })
       }
 

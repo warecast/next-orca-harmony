@@ -3,6 +3,7 @@ import {
   BotDetailRouteParam,
   BotGroupRouteParam,
   BrowserRouteParam,
+  FilePreviewRouteParam,
   HostRouteParam,
   ROUTE_BOT_DETAIL,
   ROUTE_BOT_GROUP,
@@ -20,6 +21,7 @@ import {
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_TASKS,
   ROUTE_FILES,
+  ROUTE_FILE_PREVIEW,
   ROUTE_SOURCE_CONTROL,
   SessionRouteParam,
   TasksRouteParam,
@@ -76,6 +78,21 @@ export class AppNavigator implements AppRouteDispatcher {
       );
     } else if (command.kind === 'browser') {
       this.push(ROUTE_BROWSER, new BrowserRouteParam(command.initialUrl, command.title ?? ''));
+    } else if (command.kind === 'file-preview') {
+      this.push(
+        ROUTE_FILE_PREVIEW,
+        new FilePreviewRouteParam(
+          command.hostId,
+          command.worktreeSelector,
+          command.filePath,
+          command.fileName,
+          command.sourceKind ?? 'worktree',
+          command.grantId ?? '',
+          command.attachmentPath ?? '',
+          command.localFileUri ?? '',
+          command.fromChatAttachment ?? false
+        )
+      );
     } else if (command.kind === 'settings') {
       this.push(command.route || ROUTE_SETTINGS);
     } else if (command.kind === 'pair' || command.kind === 'confirm' || command.kind === 'mcp') {

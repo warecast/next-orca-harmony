@@ -10,6 +10,7 @@ export const ROUTE_BOT_DETAIL: string = 'bot-detail';
 export const ROUTE_BOT_GROUP: string = 'bot-group';
 export const ROUTE_SOURCE_CONTROL: string = 'source-control';
 export const ROUTE_FILES: string = 'files';
+export const ROUTE_FILE_PREVIEW: string = 'file-preview';
 export const ROUTE_MCP: string = 'mcp';
 export const ROUTE_BROWSER: string = 'browser';
 export const ROUTE_SETTINGS: string = 'settings';
@@ -75,6 +76,19 @@ export interface BrowserRouteCommand {
   title?: string;
 }
 
+export interface FilePreviewRouteCommand {
+  kind: 'file-preview';
+  hostId: string;
+  worktreeSelector: string;
+  filePath: string;
+  fileName: string;
+  sourceKind?: 'worktree' | 'terminal-artifact' | 'attachment' | 'local-uri';
+  grantId?: string;
+  attachmentPath?: string;
+  localFileUri?: string;
+  fromChatAttachment?: boolean;
+}
+
 export interface SettingsRouteCommand {
   kind: 'settings';
   route?: string;
@@ -88,6 +102,7 @@ export type AppRouteCommand =
   | BotDetailRouteCommand
   | BotGroupRouteCommand
   | WorkspaceToolRouteCommand
+  | FilePreviewRouteCommand
   | BrowserRouteCommand
   | SettingsRouteCommand;
 
@@ -173,6 +188,40 @@ export class BrowserRouteParam {
   constructor(initialUrl: string = 'http://localhost:3000', title: string = '') {
     this.initialUrl = initialUrl;
     this.title = title;
+  }
+}
+
+export class FilePreviewRouteParam {
+  hostId: string;
+  worktreeSelector: string;
+  filePath: string;
+  fileName: string;
+  sourceKind: 'worktree' | 'terminal-artifact' | 'attachment' | 'local-uri';
+  grantId: string;
+  attachmentPath: string;
+  localFileUri: string;
+  fromChatAttachment: boolean;
+
+  constructor(
+    hostId: string,
+    worktreeSelector: string,
+    filePath: string,
+    fileName: string,
+    sourceKind: 'worktree' | 'terminal-artifact' | 'attachment' | 'local-uri' = 'worktree',
+    grantId: string = '',
+    attachmentPath: string = '',
+    localFileUri: string = '',
+    fromChatAttachment: boolean = false
+  ) {
+    this.hostId = hostId;
+    this.worktreeSelector = worktreeSelector;
+    this.filePath = filePath;
+    this.fileName = fileName;
+    this.sourceKind = sourceKind;
+    this.grantId = grantId;
+    this.attachmentPath = attachmentPath;
+    this.localFileUri = localFileUri;
+    this.fromChatAttachment = fromChatAttachment;
   }
 }
 

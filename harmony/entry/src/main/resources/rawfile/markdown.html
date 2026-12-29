@@ -887,8 +887,9 @@
           s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_m, alt, url) {
             return stash('<img alt="' + esc(alt) + '" src="' + esc(url) + '" />')
           })
-          // Links [text](url)
-          s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_m, label, url) {
+          // Links [text](url) or [text](<url with spaces>)
+          s = s.replace(/\[([^\]]+)\]\((?:<([^>\n]+)>|([^)\s]+))\)/g, function (_m, label, angleUrl, bareUrl) {
+            var url = angleUrl || bareUrl || ''
             var safeLabel = esc(label).replace(/[ \t]*&lt;br\s*\/?&gt;[ \t]*/gi, '<br/>')
             return stash('<a href="' + esc(url) + '">' + safeLabel + '</a>')
           })

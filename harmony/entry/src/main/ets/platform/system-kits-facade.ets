@@ -21,6 +21,7 @@ import {
 import { OrcaCardSummaryInput, SystemKitsFacade } from './contracts';
 import { HarmonyDictationService } from './dictation-service';
 import { HarmonyFilePickerService } from './file-picker-service';
+import { HarmonyFilePreviewKitService } from './file-preview-kit-service';
 import { HarmonyHapticsService } from './haptics-service';
 import { HarmonyKeepAwakeService } from './keep-awake-service';
 import {
@@ -62,6 +63,7 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
   readonly haptics: HarmonyHapticsService = new HarmonyHapticsService();
   readonly keepAwake: HarmonyKeepAwakeService = new HarmonyKeepAwakeService();
   readonly share: HarmonyShareKitService = new HarmonyShareKitService();
+  readonly preview: HarmonyFilePreviewKitService = new HarmonyFilePreviewKitService();
   readonly pdf: HarmonyPdfExportService;
   readonly appLinking: HarmonyAppLinkingService = new HarmonyAppLinkingService();
   readonly liveView: HarmonyLiveViewService = new HarmonyLiveViewService();
@@ -259,6 +261,7 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
     this.files.setContext(context);
     this.dictation.setContext(context);
     this.share.setContext(context);
+    this.preview.setContext(context);
     this.pdf.setContext(context);
     this.liveView.setContext(context);
     this.continuationState.setContext(context);
