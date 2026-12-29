@@ -39,6 +39,8 @@ export interface AiVaultScopeWorktree {
   priorWorktreeIds?: string[];
 }
 
+const AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY = 'agent-session.model-catalog.model-efforts.v1';
+
 export interface SessionOptionItem {
   id: string;
   label: string;
@@ -71,6 +73,7 @@ export interface SessionOptionsLoadContext {
   fallbackModel: string;
   fallbackPermissionMode: string;
   defaultPermissionModes: SessionOptionItem[];
+  hostCapabilities?: string[];
 }
 
 export interface TerminalDisplayState {
@@ -256,6 +259,16 @@ export async function loadSessionOptions(
       if (agentId) {
         const CATALOG_TIMEOUT_MS = 35000;
         const CATALOG_MAX_WAITS = 3;
+        const supportsModelEffortDiscovery = (context.hostCapabilities ?? []).includes(
+          AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY
+        );
+        const selectedNeedsProbe = (list: SessionOptionItem[]): boolean => {
+          if (!currentModel) {
+            return false;
+          }
+          const row = list.find((m: SessionOptionItem) => m.id === currentModel);
+          return !row || row.effortsKnown === false;
+        };
         const queryCatalogScope = async (
           baseScope: Record<string, Object>,
           scopeLabel: string
@@ -265,7 +278,15 @@ export async function loadSessionOptions(
               await client.request('agentSession.modelCatalog', baseScope, undefined, CATALOG_TIMEOUT_MS)
             );
             let catModels = parseModelOptionsFromRaw(catRaw['models']);
-            for (let wait = 0; wait < CATALOG_MAX_WAITS && catRaw['listingInProgress'] === true; wait++) {
+            for (
+              let wait = 0;
+              wait < CATALOG_MAX_WAITS &&
+              (catRaw['listingInProgress'] === true ||
+                (supportsModelEffortDiscovery && selectedNeedsProbe(catModels)));
+              wait++
+            ) {
+              const prevScore = scoreCatalogRichness(catModels);
+              const prevStillListing = catRaw['listingInProgress'] === true;
               const waitScope: Record<string, Object> = {};
               const keys = Object.keys(baseScope);
               for (let k = 0; k < keys.length; k++) {
@@ -276,6 +297,14 @@ export async function loadSessionOptions(
                 await client.request('agentSession.modelCatalog', waitScope, undefined, CATALOG_TIMEOUT_MS)
               );
               catModels = parseModelOptionsFromRaw(catRaw['models']);
+              const nextScore = scoreCatalogRichness(catModels);
+              const nextStillListing = catRaw['listingInProgress'] === true;
+              if (!nextStillListing && !selectedNeedsProbe(catModels)) {
+                break;
+              }
+              if (!nextStillListing && !prevStillListing && nextScore === prevScore) {
+                break;
+              }
             }
             if (catModels.length <= 1) {
               const origin = typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none';
@@ -295,16 +324,25 @@ export async function loadSessionOptions(
         };
 
         const scopes: CatalogQueryScope[] = [];
+        if (sessionId) {
+          const sessParams: Record<string, Object> = { 'agent': agentId, 'sessionId': sessionId };
+          if (supportsModelEffortDiscovery && currentModel.length > 0) {
+            sessParams['selectedModel'] = currentModel;
+          }
+          scopes.push({ label: 'session', params: sessParams });
+        }
         if (workspaceId) {
           const wtSelector = workspaceId.startsWith('id:') ? workspaceId : ('id:' + workspaceId);
           const wtParams: Record<string, Object> = { 'agent': agentId, 'worktree': wtSelector };
+          if (supportsModelEffortDiscovery && currentModel.length > 0) {
+            wtParams['selectedModel'] = currentModel;
+          }
           scopes.push({ label: 'worktree', params: wtParams });
         }
-        if (sessionId) {
-          const sessParams: Record<string, Object> = { 'agent': agentId, 'sessionId': sessionId };
-          scopes.push({ label: 'session', params: sessParams });
-        }
         const agentOnlyParams: Record<string, Object> = { 'agent': agentId };
+        if (supportsModelEffortDiscovery && currentModel.length > 0) {
+          agentOnlyParams['selectedModel'] = currentModel;
+        }
         scopes.push({ label: 'agent-only', params: agentOnlyParams });
 
         const needsPerModelEfforts = fillsLiveModelsFromCatalog(agentId);
@@ -320,7 +358,10 @@ export async function loadSessionOptions(
           const hasAnyEfforts = bestCatalog.some(
             (item: SessionOptionItem) => item.efforts !== undefined && item.efforts.length > 0
           );
-          if (bestCatalog.length > 1 && (!needsPerModelEfforts || hasAnyEfforts)) {
+          if (
+            bestCatalog.length > 1 &&
+            (!needsPerModelEfforts || (!selectedNeedsProbe(bestCatalog) && hasAnyEfforts))
+          ) {
             break;
           }
         }

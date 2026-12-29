@@ -284,7 +284,7 @@ export struct ModelEffortSheet {
                       if (model.id !== this.sessionOptions?.currentModel) {
                         this.onSelectModel(model.id, undefined);
                       }
-                      if (!model.efforts || model.efforts.length === 0) {
+                      if (model.effortsKnown !== false && (!model.efforts || model.efforts.length === 0)) {
                         this.onClose();
                       }
                     }

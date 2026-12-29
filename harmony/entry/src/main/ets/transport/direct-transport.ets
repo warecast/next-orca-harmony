@@ -45,6 +45,8 @@ const DEFAULT_RPC_TIMEOUT_MS = 30000;
 const STREAM_OPEN_TIMEOUT_MS = 15000;
 const DIRECT_ERROR_CLOSE_GRACE_MS = 250;
 const RELAY_HOST_ROWS_CHANGED_CAPABILITY = 'mobile.relay-host-rows-changed-event.v1';
+const AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY = 'agent-session.coherent-model-catalog.v1';
+const AGENT_SESSION_MODEL_CATALOG_PROGRESS_CAPABILITY = 'agent-session.model-catalog.progress.v1';
 const BINARY_CHANNEL_KIND = 0x6d;
 const BINARY_CHANNEL_VERSION = 1;
 const BINARY_CHANNEL_OPCODE_DATA = 1;
@@ -52,8 +54,15 @@ const BINARY_CHANNEL_HEADER_BYTES = 8;
 
 function buildAdvertisedClientCapabilities(): string[] {
   const out: string[] = chatCapabilities.slice();
-  if (!out.includes(RELAY_HOST_ROWS_CHANGED_CAPABILITY)) {
-    out.push(RELAY_HOST_ROWS_CHANGED_CAPABILITY);
+  const extras: string[] = [
+    RELAY_HOST_ROWS_CHANGED_CAPABILITY,
+    AGENT_SESSION_COHERENT_MODEL_CATALOG_CAPABILITY,
+    AGENT_SESSION_MODEL_CATALOG_PROGRESS_CAPABILITY
+  ];
+  for (let i = 0; i < extras.length; i++) {
+    if (!out.includes(extras[i])) {
+      out.push(extras[i]);
+    }
   }
   return out;
 }
