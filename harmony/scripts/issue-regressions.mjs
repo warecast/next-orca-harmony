@@ -539,5 +539,6 @@ await import('./ui-ergonomics-105-110-regressions.mjs')
   )
 }
 console.log('CalVer YYYY.M.N versionName and monotonic versionCode invariants passed')
+await import('./upstream-sync-v2026-12-3-regressions.mjs')
 await import('./security-guard-regressions.mjs')
 await import('./terminal-markdown-composer-regressions.mjs')

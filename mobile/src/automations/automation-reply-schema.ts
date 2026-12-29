@@ -35,6 +35,9 @@ export const automationSchema = z.looseObject({
   rrule: z.string(),
   dtstart: z.number(),
   nextRunAt: z.number(),
+  bot: salvagedOptional('bot', z.looseObject({ botId: z.string() })),
+  once: salvagedOptional('once', z.looseObject({ by: z.number().optional() })),
+  createdAt: salvagedOptional('createdAt', z.number()),
   baseBranch: z.string().nullable(),
   reuseSession: z.boolean(),
   precheck: z.object({ command: z.string(), timeoutSeconds: z.number() }).nullable(),
@@ -155,7 +158,9 @@ export const sshInventorySchema = z.object({
   )
 })
 export type MobileAutomation = z.output<typeof automationSchema>
-export type MobileAutomationRow = z.output<typeof automationListSchema>[number]
+export type MobileAutomationRow = z.output<typeof automationListSchema>[number] & {
+  pausedBot?: string
+}
 export type MobileAutomationRun = z.output<typeof runSchema>
 export type AutomationSetup = z.output<typeof setupInventorySchema>['setups'][number]
 export type AutomationWorkspace = z.output<typeof workspaceSchema>

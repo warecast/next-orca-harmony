@@ -1,3 +1,4 @@
+import { agentShownMessage } from '../../../src/shared/agent-status/presentation/agent-shown-message'
 import { getAgentRowPrimaryText } from '../../../src/shared/agent-status/presentation/agent-row-primary-text'
 import { formatAgentToolPreviewLine } from '../../../src/shared/agent-status/presentation/agent-tool-preview'
 import { formatAgentTypeLabel } from '../../../src/shared/agent-status/presentation/agent-type-label'
@@ -29,7 +30,7 @@ type AgentPreviewSource = Pick<RuntimeWorktreeAgentRow, 'prompt'> & {
 }
 
 function lastMessage(agent: AgentPreviewSource): string {
-  const message = agent.lastAssistantMessage
+  const message = agentShownMessage(agent.lastAssistantMessage)
   return message ? oneLine(withoutNativeChatVisualDirectiveLines(message)) : ''
 }
 
@@ -61,7 +62,7 @@ export function agentListEntryMatches(entry: HomeAgentEntry, query: string): boo
     agentListTitle(agent),
     agent.activity?.listed === true ? agent.activity.title : null,
     entry.workspaceName,
-    entry.branch,
+    entry.branch?.replace(/^refs\/heads\//, '') ?? null,
     entry.repo,
     formatAgentTypeLabel(agent.agentType),
     agent.prompt,
