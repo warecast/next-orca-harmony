@@ -6,6 +6,7 @@ import {
   createCollaborationServiceMenuItems
 } from '@kit.ServiceCollaborationKit';
 import { getHarmonyLocale, I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
 import { PickedAttachment } from '../../platform/contracts';
@@ -367,11 +368,7 @@ export struct RichComposer {
     if (!opts) {
       return [];
     }
-    const found = opts.models.find((m: SessionOptionItem) => m.id === opts.currentModel);
-    if (found?.efforts && found.efforts.length > 0) {
-      return found.efforts;
-    }
-    return opts.efforts;
+    return resolveActiveModelEfforts(opts.models, opts.currentModel);
   }
 
   private hasOptionsPill(): boolean {

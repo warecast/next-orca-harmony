@@ -282,9 +282,9 @@ export struct ModelEffortSheet {
                     showDivider: idx < (this.sessionOptions?.models.length ?? 0) - 1,
                     onTap: () => {
                       if (model.id !== this.sessionOptions?.currentModel) {
-                        this.onSelectModel(model.id, this.sessionOptions?.currentEffort || undefined);
+                        this.onSelectModel(model.id, undefined);
                       }
-                      if (this.activeEfforts.length === 0) {
+                      if (!model.efforts || model.efforts.length === 0) {
                         this.onClose();
                       }
                     }

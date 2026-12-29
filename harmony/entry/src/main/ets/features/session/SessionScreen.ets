@@ -74,6 +74,7 @@ import {
 } from '../../platform/knock-share-context-service';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore, connectionStateLabel, HostSummary, SessionOptionsState } from '../../state/AppStore';
+import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import { BasicDataSource } from '../../state/DataSource';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import {
@@ -4193,12 +4194,22 @@ export struct SessionScreen {
                       return;
                     }
                     if (this.sessionOptions) {
+                      const nextModel = modelId || this.sessionOptions.currentModel;
+                      const nextEfforts = resolveActiveModelEfforts(this.sessionOptions.models, nextModel);
+                      let nextEffort = this.sessionOptions.currentEffort;
+                      if (effort !== undefined) {
+                        nextEffort = effort;
+                      } else if (modelId && modelId !== this.sessionOptions.currentModel) {
+                        nextEffort = nextEfforts.includes(this.sessionOptions.currentEffort)
+                          ? this.sessionOptions.currentEffort
+                          : '';
+                      }
                       this.sessionOptions = {
                         models: this.sessionOptions.models,
-                        efforts: this.sessionOptions.efforts,
+                        efforts: nextEfforts,
                         permissionModes: this.sessionOptions.permissionModes,
-                        currentModel: modelId || this.sessionOptions.currentModel,
-                        currentEffort: effort !== undefined ? effort : this.sessionOptions.currentEffort,
+                        currentModel: nextModel,
+                        currentEffort: nextEffort,
                         currentPermissionMode: this.sessionOptions.currentPermissionMode,
                         planFirst: this.sessionOptions.planFirst,
                         contextUsage: this.sessionOptions.contextUsage,
