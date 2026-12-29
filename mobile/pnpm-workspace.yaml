@@ -4,6 +4,9 @@ allowBuilds:
   react-native-libsodium: true
 
 minimumReleaseAge: 4320
+minimumReleaseAgeExclude:
+  # node-forge@1.5.0 fixes 7 open Dependabot alerts (GHSA-q5xr-2c22-5qfr, GHSA-9qhm-wq3j-j774, etc.).
+  - 'node-forge@1.5.0'
 
 overrides:
   sprintf-js@<1.1.3: 1.1.3
@@ -16,6 +19,8 @@ overrides:
   'css-what@>=2.0.0 <8.1.0': ^8.1.0
   'semver@>=6.0.0 <6.3.2': ^6.3.2
   'semver@>=7.0.0 <7.8.6': ^7.8.6
+  # Resolve node-forge Dependabot alerts (#45-#51) without pulling unaged 1.6.0.
+  'node-forge@<1.5.0': 1.5.0
 
 patchedDependencies:
   sprintf-js@1.1.3: patches/sprintf-js@1.1.3.patch
