@@ -48,7 +48,7 @@ body:
     attributes:
       label: PodPilot 版本 / App Version
       description: 可在「设置 → 关于」查看（Settings → About）。
-      placeholder: 例如：0.1.40 (1000040)
+      placeholder: 例如：2026.12.4 (202612004)
     validations:
       required: true
 

@@ -1,16 +1,18 @@
-name: Other
-description: Report another Orca issue type
+name: Other / 其他问题与咨询
+description: Ask a question or report another PodPilot (HarmonyOS) topic / 咨询使用问题或其他 PodPilot 鸿蒙端相关事项
 title: '[Other]: '
 body:
   - type: markdown
     attributes:
       value: |
-        Please write your issue in English.
+        欢迎使用中文或英文说明你的问题或建议。**请勿粘贴个人 IP、密钥、令牌、配对码或未脱敏日志。**
+
+        Questions and feedback in Chinese or English are welcome. **Never paste private IPs, keys, tokens, pairing codes, or unredacted logs.**
 
   - type: textarea
     id: details
     attributes:
-      label: Details
-      description: Share the context, request, or issue. Include a short summary here too.
+      label: 详细说明 / Details
+      description: 请补充相关背景、你的诉求或问题现象。
     validations:
       required: true
