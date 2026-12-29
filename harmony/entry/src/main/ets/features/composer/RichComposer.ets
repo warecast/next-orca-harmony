@@ -567,7 +567,6 @@ export struct RichComposer {
         optionsLoading: this.optionsLoading,
         agentId: this.agentId,
         currentModelLabel: this.currentModelLabel(),
-        activeEfforts: this.activeModelEfforts(),
         onClose: () => {
           this.optionSheetOpen = false;
         },
