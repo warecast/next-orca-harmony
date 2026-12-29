@@ -6,6 +6,15 @@ import {
   createCollaborationServiceMenuItems
 } from '@kit.ServiceCollaborationKit';
 import { getHarmonyLocale, I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveActiveModelEfforts } from '../../application/model-effort-options';
+import {
+  ComposerModelBadgeDisplay,
+  computeEffortMeterState,
+  EffortMeterState,
+  formatComposerModelDisplay,
+  formatEffortMenuLabel
+} from './model-pill-display';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
 import { PickedAttachment } from '../../platform/contracts';
 import {
@@ -113,6 +122,7 @@ export struct RichComposer {
   @Param loadingThumbnailKeys: string[] = [];
   @Param paneCompact: boolean = false;
   @Param pendingQuote: ComposerQuote | null = null;
+  @Param agentId: string = '';
 
   @Event onChange: (text: string) => void = () => {};
   @Event onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
@@ -323,7 +333,11 @@ export struct RichComposer {
         (this.sessionOptions.permissionModes.length > 0 || this.sessionOptions.currentPermissionMode.length > 0)
     );
     const hasModel = this.hasOptionsPill();
-    const labelLen = hasModel ? this.optionsPillLabel().length : 0;
+    let labelLen = 0;
+    if (hasModel) {
+      const display = this.composerModelDisplay();
+      labelLen = display.label.length + (display.badge.length > 0 ? display.badge.length + 1 : 0);
+    }
     return computeComposerBarBudget({
       barWidthVp: this.toolbarWidthVp,
       paneCompact: this.paneCompact,
@@ -331,6 +345,7 @@ export struct RichComposer {
       hasPermission: hasPerm,
       hasModelPill: hasModel,
       modelLabelChars: labelLen,
+      hasEffortPill: this.effortMeterState() !== null,
       hasContextRing: Boolean(this.sessionOptions?.contextUsage),
       hasPlanPill: this.planFirst,
       hasRawSend: this.showRawSend,
@@ -365,11 +380,7 @@ export struct RichComposer {
     if (!opts) {
       return [];
     }
-    const found = opts.models.find((m: SessionOptionItem) => m.id === opts.currentModel);
-    if (found?.efforts && found.efforts.length > 0) {
-      return found.efforts;
-    }
-    return opts.efforts;
+    return resolveActiveModelEfforts(opts.models, opts.currentModel);
   }
 
   private hasOptionsPill(): boolean {
@@ -380,9 +391,65 @@ export struct RichComposer {
     return (
       opts.models.length > 0 ||
       opts.currentModel.length > 0 ||
-      opts.permissionModes.length > 0 ||
-      opts.currentPermissionMode.length > 0
+      opts.efforts.length > 0 ||
+      opts.currentEffort.length > 0
     );
+  }
+
+  private composerModelDisplay(): ComposerModelBadgeDisplay {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return { badge: '', label: t('session.composer.model') };
+    }
+    const found = opts.models.find((m: SessionOptionItem) => m.id === opts.currentModel);
+    const base = found?.label || opts.currentModel || '';
+    if (!base) {
+      return { badge: '', label: t('session.composer.model') };
+    }
+    return formatComposerModelDisplay(opts.currentModel, base);
+  }
+
+  private effortMeterState(): EffortMeterState | null {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return null;
+    }
+    return computeEffortMeterState(this.activeModelEfforts(), opts.currentEffort || '');
+  }
+
+  private effortBarHeight(index: number, total: number): number {
+    if (total <= 1) {
+      return 11;
+    }
+    return 5 + index * (9 / (total - 1));
+  }
+
+  private effortBarLit(index: number): boolean {
+    const state = this.effortMeterState();
+    return state !== null && index < state.activeBars;
+  }
+
+  private effortBarFill(index: number): ResourceColor {
+    const state = this.effortMeterState();
+    if (state !== null && index < state.activeBars) {
+      return state.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_blue');
+    }
+    return $r('app.color.orca_muted');
+  }
+
+  @Builder
+  private effortMenu() {
+    Menu() {
+      ForEach(this.activeModelEfforts(), (effort: string) => {
+        MenuItem({ content: formatEffortMenuLabel(effort) })
+          .selected(effort.toLowerCase() === (this.sessionOptions?.currentEffort || '').toLowerCase())
+          .selectIcon(true)
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
+          })
+      }, (effort: string) => effort)
+    }
   }
 
   private optionsPillLabel(): string {
@@ -390,11 +457,19 @@ export struct RichComposer {
     if (model) {
       return model;
     }
-    const perm = this.currentPermissionLabel();
-    if (perm) {
-      return perm;
-    }
-    return t('session.composer.options');
+    const effort = this.sessionOptions?.currentEffort || '';
+    const fallback = t('session.composer.model');
+    return effort ? `${fallback} · ${effort}` : fallback;
+  }
+
+  private isElevatedPermissionMode(): boolean {
+    const mode = (this.sessionOptions?.currentPermissionMode || '').toLowerCase();
+    return (
+      mode.includes('full') ||
+      mode.includes('bypass') ||
+      mode.includes('danger') ||
+      mode.includes('yolo')
+    );
   }
 
   private contextUsageLabel(percent: number): string {
@@ -430,6 +505,27 @@ export struct RichComposer {
         defaultCollaborationServiceFilters(),
         defaultCollaborationReceiveLimit()
       )
+    }
+  }
+
+  private currentAgentIcon(): Resource | undefined {
+    return this.agentId.length > 0 ? resolveAgentIcon(this.agentId) : undefined;
+  }
+
+  @Builder
+  private modelIcon(size: number, fallbackColor: Resource) {
+    if (this.currentAgentIcon() !== undefined) {
+      Image(this.currentAgentIcon() as Resource)
+        .width(size)
+        .height(size)
+        .objectFit(ImageFit.Contain)
+        .borderRadius(3)
+        .flexShrink(0)
+    } else {
+      SymbolGlyph(OrcaIcons.MODEL)
+        .fontSize(size)
+        .fontColor([fallbackColor])
+        .flexShrink(0)
     }
   }
 
@@ -469,8 +565,8 @@ export struct RichComposer {
       ModelEffortSheet({
         sessionOptions: this.sessionOptions,
         optionsLoading: this.optionsLoading,
+        agentId: this.agentId,
         currentModelLabel: this.currentModelLabel(),
-        activeEfforts: this.activeModelEfforts(),
         onClose: () => {
           this.optionSheetOpen = false;
         },
@@ -747,9 +843,7 @@ export struct RichComposer {
           if (this.hasOptionsPill()) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
-                SymbolGlyph(OrcaIcons.MODEL)
-                  .fontSize(OrcaIconSize.MD)
-                  .fontColor([$r('app.color.orca_muted')])
+                this.modelIcon(OrcaIconSize.MD, $r('app.color.orca_muted'))
               }
               .width('100%')
               .height('100%')
@@ -1086,10 +1180,12 @@ export struct RichComposer {
                 SymbolGlyph(OrcaIcons.PERMISSION)
                   .fontSize(OrcaIconSize.MD)
                   .fontColor([
-                    this.sessionOptions.currentPermissionMode &&
-                    this.sessionOptions.currentPermissionMode !== 'default'
-                      ? $r('app.color.orca_blue')
-                      : $r('app.color.orca_muted')
+                    this.isElevatedPermissionMode()
+                      ? $r('app.color.orca_question_text')
+                      : this.sessionOptions.currentPermissionMode &&
+                        this.sessionOptions.currentPermissionMode !== 'default'
+                        ? $r('app.color.orca_blue')
+                        : $r('app.color.orca_muted')
                   ])
               }
               .width('100%')
@@ -1099,17 +1195,32 @@ export struct RichComposer {
             .height(34)
             .padding(0)
             .flexShrink(0)
-            .backgroundColor($r('app.color.orca_composer_control'))
-            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .backgroundColor(
+              this.isElevatedPermissionMode()
+                ? $r('app.color.orca_question_tint')
+                : $r('app.color.orca_composer_control')
+            )
+            .border({
+              width: 0.5,
+              color: this.isElevatedPermissionMode()
+                ? $r('app.color.orca_question')
+                : $r('app.color.orca_composer_border')
+            })
             .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
-              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              normal: {
+                .backgroundColor(
+                  this.isElevatedPermissionMode()
+                    ? $r('app.color.orca_question_tint')
+                    : $r('app.color.orca_composer_control')
+                )
+              },
               pressed: { .backgroundColor($r('app.color.orca_pressed')) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .hoverEffect(HoverEffect.Scale)
-            .accessibilityText(t('session.composer.permissionMode'))
+            .accessibilityText(this.currentPermissionLabel() || t('session.composer.permissionMode'))
             .onClick(() => {
               systemKits.haptics.impact('light');
               this.onRefreshOptions();
@@ -1122,9 +1233,7 @@ export struct RichComposer {
             if (this.toolbarBudget().modelPillMode === 'icon') {
               Button({ type: ButtonType.Circle }) {
                 Stack({ alignContent: Alignment.Center }) {
-                  SymbolGlyph(OrcaIcons.MODEL)
-                    .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_foreground')])
+                  this.modelIcon(OrcaIconSize.MD, $r('app.color.orca_foreground'))
                 }
                 .width('100%')
                 .height('100%')
@@ -1157,11 +1266,19 @@ export struct RichComposer {
                   alignItems: ItemAlign.Center,
                   space: { main: LengthMetrics.vp(OrcaSpacing.XS) }
                 }) {
-                  SymbolGlyph(OrcaIcons.MODEL)
-                    .fontSize(OrcaIconSize.SM)
-                    .fontColor([$r('app.color.orca_muted')])
-                    .flexShrink(0)
-                  Text(this.optionsPillLabel())
+                  this.modelIcon(OrcaIconSize.SM, $r('app.color.orca_muted'))
+                  if (this.composerModelDisplay().badge.length > 0) {
+                    Text(this.composerModelDisplay().badge)
+                      .fontSize(10)
+                      .fontWeight(FontWeight.Bold)
+                      .fontColor($r('app.color.orca_blue'))
+                      .backgroundColor($r('app.color.orca_skill_token_bg'))
+                      .borderRadius(4)
+                      .padding({ left: 4, right: 4, top: 1, bottom: 1 })
+                      .maxLines(1)
+                      .flexShrink(0)
+                  }
+                  Text(this.composerModelDisplay().label)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
@@ -1178,6 +1295,7 @@ export struct RichComposer {
               .padding({ left: 10, right: 10 })
               .constraintSize({ minWidth: 0 })
               .flexShrink(1)
+              .accessibilityText(this.composerModelDisplay().label)
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
               .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
@@ -1195,6 +1313,83 @@ export struct RichComposer {
                 this.optionSheetOpen = true;
               })
             }
+          }
+
+          if (this.effortMeterState() !== null && this.toolbarBudget().effortPillMode !== 'hidden') {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 5 }) {
+                Row({ space: 2.5 }) {
+                  Column()
+                    .width(3)
+                    .height(this.effortBarHeight(0, this.effortMeterState()?.totalBars ?? 1))
+                    .borderRadius(1.5)
+                    .backgroundColor(this.effortBarFill(0))
+                    .opacity(this.effortBarLit(0) ? 1 : 0.32)
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 2) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(1, this.effortMeterState()?.totalBars ?? 2))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(1))
+                      .opacity(this.effortBarLit(1) ? 1 : 0.32)
+                  }
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 3) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(2, this.effortMeterState()?.totalBars ?? 3))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(2))
+                      .opacity(this.effortBarLit(2) ? 1 : 0.32)
+                  }
+                  if ((this.effortMeterState()?.totalBars ?? 0) >= 4) {
+                    Column()
+                      .width(3)
+                      .height(this.effortBarHeight(3, this.effortMeterState()?.totalBars ?? 4))
+                      .borderRadius(1.5)
+                      .backgroundColor(this.effortBarFill(3))
+                      .opacity(this.effortBarLit(3) ? 1 : 0.32)
+                  }
+                }
+                .alignItems(VerticalAlign.Bottom)
+                .height(14)
+                .flexShrink(0)
+
+                if (
+                  this.toolbarBudget().effortPillMode === 'full' &&
+                  (this.effortMeterState()?.shortLabel.length ?? 0) > 0
+                ) {
+                  Text(this.effortMeterState()?.shortLabel ?? '')
+                    .fontSize(11)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(
+                      this.effortMeterState()?.isMaxTier
+                        ? $r('app.color.orca_green')
+                        : $r('app.color.orca_muted')
+                    )
+                    .maxLines(1)
+                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .flexShrink(0)
+                }
+              }
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(34)
+            .padding({ left: 9, right: 9 })
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .accessibilityText(
+              `${t('session.composer.reasoningEffort')}, ${this.effortMeterState()?.shortLabel || t('session.composer.options')}`
+            )
+            .bindMenu(this.effortMenu())
           }
 
           if (this.sessionOptions?.contextUsage) {

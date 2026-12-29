@@ -19,6 +19,15 @@ import {
 } from '../mobile/orca-mobile';
 import { readResult, RpcRefusal } from '../protocol/reply-readers';
 import { DirectTransport } from '../transport/direct-transport';
+import {
+  fillsLiveModelsFromCatalog,
+  mergeCatalogIntoSessionModels,
+  mergeEffortLists,
+  needsCatalogEnrichment,
+  resolveActiveModelEfforts,
+  scoreCatalogRichness,
+  SessionModelOptionPatch
+} from './model-effort-options';
 import { loadSessions, SessionTab, Workspace } from './agent-catalog-service';
 import { sendChat } from './chat-transcript';
 import { SessionCommandService } from './session-command-service';
@@ -30,10 +39,14 @@ export interface AiVaultScopeWorktree {
   priorWorktreeIds?: string[];
 }
 
+const AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY = 'agent-session.model-catalog.model-efforts.v1';
+
 export interface SessionOptionItem {
   id: string;
   label: string;
   efforts?: string[];
+  effortsKnown?: boolean;
+  defaultEffort?: string;
 }
 
 export interface SessionContextUsage {
@@ -60,6 +73,7 @@ export interface SessionOptionsLoadContext {
   fallbackModel: string;
   fallbackPermissionMode: string;
   defaultPermissionModes: SessionOptionItem[];
+  hostCapabilities?: string[];
 }
 
 export interface TerminalDisplayState {
@@ -92,6 +106,29 @@ interface CatalogQueryScope {
   params: Record<string, Object>;
 }
 
+function readRawEffortStrings(raw: Object | undefined): string[] {
+  const out: string[] = [];
+  if (!Array.isArray(raw)) {
+    return out;
+  }
+  const items = raw as Object[];
+  for (let i = 0; i < items.length; i++) {
+    const ef = items[i];
+    if (typeof ef === 'string' && ef.trim()) {
+      out.push(ef.trim());
+    } else if (ef && typeof ef === 'object') {
+      const rec = ef as Record<string, Object>;
+      const val = typeof rec['value'] === 'string'
+        ? (rec['value'] as string).trim()
+        : (typeof rec['id'] === 'string' ? (rec['id'] as string).trim() : '');
+      if (val) {
+        out.push(val);
+      }
+    }
+  }
+  return out;
+}
+
 function parseModelOptionsFromRaw(rawModels: Object | undefined): SessionOptionItem[] {
   const models: SessionOptionItem[] = [];
   if (!Array.isArray(rawModels)) {
@@ -109,25 +146,21 @@ function parseModelOptionsFromRaw(rawModels: Object | undefined): SessionOptionI
     const label = typeof m['label'] === 'string' && (m['label'] as string).trim()
       ? (m['label'] as string).trim()
       : (typeof m['name'] === 'string' && (m['name'] as string).trim() ? (m['name'] as string).trim() : id);
-    const effortsRaw = m['efforts'] ?? m['chatEfforts'] ?? m['reasoningEfforts'];
-    const modelEfforts: string[] = [];
-    if (Array.isArray(effortsRaw)) {
-      for (let j = 0; j < (effortsRaw as Object[]).length; j++) {
-        const ef = (effortsRaw as Object[])[j];
-        if (typeof ef === 'string' && ef.trim()) {
-          modelEfforts.push(ef.trim());
-        } else if (ef && typeof ef === 'object') {
-          const efId = (ef as Record<string, Object>)['id'] ?? (ef as Record<string, Object>)['value'];
-          if (typeof efId === 'string' && efId.trim()) {
-            modelEfforts.push(efId.trim());
-          }
-        }
-      }
-    }
+    const modelEfforts = mergeEffortLists(
+      readRawEffortStrings(m['efforts']),
+      readRawEffortStrings(m['chatEfforts']),
+      readRawEffortStrings(m['reasoningEfforts'])
+    );
+    const rawDefaultEffort = typeof m['defaultEffort'] === 'string' && (m['defaultEffort'] as string).trim()
+      ? (m['defaultEffort'] as string).trim()
+      : (typeof m['declaredDefaultEffort'] === 'string' ? (m['declaredDefaultEffort'] as string).trim() : '');
+    const effortsKnown = m['effortsKnown'] !== false;
     models.push({
       id: id,
       label: label,
-      efforts: modelEfforts.length > 0 ? modelEfforts : undefined
+      efforts: modelEfforts,
+      effortsKnown: effortsKnown,
+      defaultEffort: rawDefaultEffort || undefined
     });
   }
   return models;
@@ -220,12 +253,22 @@ export async function loadSessionOptions(
       // Fall through to modelCatalog / bot fallback
     }
 
-    if (models.length <= 1 || !modelsKnown || listedModelCount === 0) {
-      const agentId = context.agentId.trim().toLowerCase();
+    const agentId = context.agentId.trim().toLowerCase();
+    if (needsCatalogEnrichment(agentId, models, modelsKnown, listedModelCount)) {
       const workspaceId = context.workspaceId.trim();
       if (agentId) {
         const CATALOG_TIMEOUT_MS = 35000;
         const CATALOG_MAX_WAITS = 3;
+        const supportsModelEffortDiscovery = (context.hostCapabilities ?? []).includes(
+          AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY
+        );
+        const selectedNeedsProbe = (list: SessionOptionItem[]): boolean => {
+          if (!currentModel) {
+            return false;
+          }
+          const row = list.find((m: SessionOptionItem) => m.id === currentModel);
+          return !row || row.effortsKnown === false;
+        };
         const queryCatalogScope = async (
           baseScope: Record<string, Object>,
           scopeLabel: string
@@ -235,7 +278,15 @@ export async function loadSessionOptions(
               await client.request('agentSession.modelCatalog', baseScope, undefined, CATALOG_TIMEOUT_MS)
             );
             let catModels = parseModelOptionsFromRaw(catRaw['models']);
-            for (let wait = 0; wait < CATALOG_MAX_WAITS && catRaw['listingInProgress'] === true; wait++) {
+            for (
+              let wait = 0;
+              wait < CATALOG_MAX_WAITS &&
+              (catRaw['listingInProgress'] === true ||
+                (supportsModelEffortDiscovery && selectedNeedsProbe(catModels)));
+              wait++
+            ) {
+              const prevScore = scoreCatalogRichness(catModels);
+              const prevStillListing = catRaw['listingInProgress'] === true;
               const waitScope: Record<string, Object> = {};
               const keys = Object.keys(baseScope);
               for (let k = 0; k < keys.length; k++) {
@@ -246,6 +297,14 @@ export async function loadSessionOptions(
                 await client.request('agentSession.modelCatalog', waitScope, undefined, CATALOG_TIMEOUT_MS)
               );
               catModels = parseModelOptionsFromRaw(catRaw['models']);
+              const nextScore = scoreCatalogRichness(catModels);
+              const nextStillListing = catRaw['listingInProgress'] === true;
+              if (!nextStillListing && !selectedNeedsProbe(catModels)) {
+                break;
+              }
+              if (!nextStillListing && !prevStillListing && nextScore === prevScore) {
+                break;
+              }
             }
             if (catModels.length <= 1) {
               const origin = typeof catRaw['origin'] === 'string' ? (catRaw['origin'] as string) : 'none';
@@ -265,45 +324,60 @@ export async function loadSessionOptions(
         };
 
         const scopes: CatalogQueryScope[] = [];
+        if (sessionId) {
+          const sessParams: Record<string, Object> = { 'agent': agentId, 'sessionId': sessionId };
+          if (supportsModelEffortDiscovery && currentModel.length > 0) {
+            sessParams['selectedModel'] = currentModel;
+          }
+          scopes.push({ label: 'session', params: sessParams });
+        }
         if (workspaceId) {
           const wtSelector = workspaceId.startsWith('id:') ? workspaceId : ('id:' + workspaceId);
           const wtParams: Record<string, Object> = { 'agent': agentId, 'worktree': wtSelector };
+          if (supportsModelEffortDiscovery && currentModel.length > 0) {
+            wtParams['selectedModel'] = currentModel;
+          }
           scopes.push({ label: 'worktree', params: wtParams });
         }
-        if (sessionId) {
-          const sessParams: Record<string, Object> = { 'agent': agentId, 'sessionId': sessionId };
-          scopes.push({ label: 'session', params: sessParams });
-        }
         const agentOnlyParams: Record<string, Object> = { 'agent': agentId };
+        if (supportsModelEffortDiscovery && currentModel.length > 0) {
+          agentOnlyParams['selectedModel'] = currentModel;
+        }
         scopes.push({ label: 'agent-only', params: agentOnlyParams });
 
+        const needsPerModelEfforts = fillsLiveModelsFromCatalog(agentId);
         let bestCatalog: SessionOptionItem[] = [];
+        let bestScore = 0;
         for (let s = 0; s < scopes.length; s++) {
           const candidate = await queryCatalogScope(scopes[s].params, scopes[s].label);
-          if (candidate.length > bestCatalog.length) {
+          const candidateScore = scoreCatalogRichness(candidate);
+          if (candidateScore > bestScore) {
             bestCatalog = candidate;
+            bestScore = candidateScore;
           }
-          if (bestCatalog.length > 1) {
+          const hasAnyEfforts = bestCatalog.some(
+            (item: SessionOptionItem) => item.efforts !== undefined && item.efforts.length > 0
+          );
+          if (
+            bestCatalog.length > 1 &&
+            (!needsPerModelEfforts || (!selectedNeedsProbe(bestCatalog) && hasAnyEfforts))
+          ) {
             break;
           }
         }
 
         if (bestCatalog.length > 0) {
-          const merged: SessionOptionItem[] = [];
-          const seenIds = new Set<string>();
-          for (let i = 0; i < bestCatalog.length; i++) {
-            if (!seenIds.has(bestCatalog[i].id)) {
-              seenIds.add(bestCatalog[i].id);
-              merged.push(bestCatalog[i]);
-            }
-          }
-          for (let i = 0; i < models.length; i++) {
-            if (!seenIds.has(models[i].id)) {
-              seenIds.add(models[i].id);
-              merged.push(models[i]);
-            }
-          }
-          models = merged;
+          models = mergeCatalogIntoSessionModels(
+            models,
+            bestCatalog,
+            (base: SessionOptionItem, patch: SessionModelOptionPatch): SessionOptionItem => ({
+              id: base.id,
+              label: patch.label,
+              efforts: patch.efforts,
+              effortsKnown: patch.effortsKnown,
+              defaultEffort: patch.defaultEffort
+            })
+          );
         }
       } else {
         appLog.warn('OrcaModelCatalog', `skipping modelCatalog: empty agentId for session=${sessionId}`);
@@ -317,10 +391,7 @@ export async function loadSessionOptions(
   if (currentPermissionMode && !permissionModes.some((p: SessionOptionItem) => p.id === currentPermissionMode)) {
     permissionModes.push({ id: currentPermissionMode, label: currentPermissionMode });
   }
-  const selectedModelItem = models.find((item: SessionOptionItem) => item.id === currentModel);
-  const efforts: string[] = selectedModelItem?.efforts && selectedModelItem.efforts.length > 0
-    ? selectedModelItem.efforts.slice()
-    : ['low', 'medium', 'high'];
+  const efforts: string[] = resolveActiveModelEfforts(models, currentModel);
 
   return {
     models: models,

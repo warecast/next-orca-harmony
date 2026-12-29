@@ -25,12 +25,10 @@ export struct HomeTopBar {
   @Param showSidebarButton: boolean = false;
   @Param sidebarButtonOverlay: boolean = false;
   @Param sidebarActive: boolean = false;
-  @Param showCollapseSplitSidebar: boolean = false;
   @Param searchTrigger: number = 0;
   @Param compactThumbBarActive: boolean = false;
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
-  @Event onCollapseSplitSidebar: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
   @Event onOpenFeedStart: () => void = () => {};
 
@@ -38,7 +36,6 @@ export struct HomeTopBar {
   @Local private resetTrigger: number = 0;
   @Local private addDeviceBounce: number = 0;
   @Local private feedStartBounce: number = 0;
-  @Local private collapseSidebarBounce: number = 0;
 
   @Monitor('activeTab')
   onTabChanged(): void {
@@ -100,22 +97,6 @@ export struct HomeTopBar {
             this.onOpenFeedStart();
           }
         })
-      }
-      if (this.showCollapseSplitSidebar) {
-        OrcaIconButton({
-          symbol: $r('sys.symbol.open_sidebar'),
-          iconSize: OrcaIconSize.XL,
-          buttonSize: OrcaTouch.ICON_BUTTON,
-          active: true,
-          glass: true,
-          bounceTrigger: this.collapseSidebarBounce,
-          a11yLabel: t('home.sidebar.closeSidebar'),
-          onTap: () => {
-            this.collapseSidebarBounce++;
-            this.onCollapseSplitSidebar();
-          }
-        })
-          .transition(OrcaMotion.CONTROL_SWAP_TRANSITION)
       }
     }
     .alignItems(VerticalAlign.Center)

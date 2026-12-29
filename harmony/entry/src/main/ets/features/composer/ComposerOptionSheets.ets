@@ -1,10 +1,11 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaLoadingBanner, OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
+import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 
@@ -163,8 +164,8 @@ export struct AddToMessageSheet {
 export struct ModelEffortSheet {
   @Param sessionOptions: SessionOptionsState | null = null;
   @Param optionsLoading: boolean = false;
+  @Param agentId: string = '';
   @Param currentModelLabel: string = '';
-  @Param activeEfforts: string[] = [];
 
   @Event onClose: () => void = () => {};
   @Event onSelectModel: (modelId: string, effort?: string) => void = () => {};
@@ -172,7 +173,7 @@ export struct ModelEffortSheet {
   build() {
     Column({ space: OrcaSpacing.MD }) {
       OrcaSheetHeader({
-        title: t('session.composer.modelAndEffort'),
+        title: t('session.composer.model'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
@@ -181,23 +182,18 @@ export struct ModelEffortSheet {
         Column({ space: OrcaSpacing.MD }) {
           if (this.sessionOptions && this.sessionOptions.models.length > 0) {
             Column({ space: OrcaSpacing.XS }) {
-              Row({ space: OrcaSpacing.SM }) {
-                Text(t('session.composer.model'))
-                  .fontSize($r('app.float.orca_meta_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_text_tertiary'))
-                  .layoutWeight(1)
-                if (this.optionsLoading) {
+              if (this.optionsLoading) {
+                Row({ space: OrcaSpacing.SM }) {
                   OrcaLoadingBanner({
                     message: t('session.composer.loadingModels'),
                     compact: true,
                     inline: true
                   })
                 }
+                .width('100%')
+                .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+                .alignItems(VerticalAlign.Center)
               }
-              .width('100%')
-              .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
-              .alignItems(VerticalAlign.Center)
 
               OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
                 ForEach(this.sessionOptions.models, (model: SessionOptionItem, idx: number) => {
@@ -208,7 +204,7 @@ export struct ModelEffortSheet {
                     showDivider: idx < (this.sessionOptions?.models.length ?? 0) - 1,
                     onTap: () => {
                       if (model.id !== this.sessionOptions?.currentModel) {
-                        this.onSelectModel(model.id, this.sessionOptions?.currentEffort || undefined);
+                        this.onSelectModel(model.id, undefined);
                       }
                       this.onClose();
                     }
@@ -243,9 +239,17 @@ export struct ModelEffortSheet {
           } else if (this.currentModelLabel) {
             OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
               Row({ space: OrcaSpacing.MD }) {
-                SymbolGlyph(OrcaIcons.MODEL)
-                  .fontSize(OrcaIconSize.LG)
-                  .fontColor([$r('app.color.orca_blue')])
+                if (this.agentId.length > 0 && resolveAgentIcon(this.agentId) !== undefined) {
+                  Image(resolveAgentIcon(this.agentId) as Resource)
+                    .width(OrcaIconSize.LG)
+                    .height(OrcaIconSize.LG)
+                    .objectFit(ImageFit.Contain)
+                    .borderRadius(4)
+                } else {
+                  SymbolGlyph(OrcaIcons.MODEL)
+                    .fontSize(OrcaIconSize.LG)
+                    .fontColor([$r('app.color.orca_blue')])
+                }
                 Column({ space: OrcaSpacing.XXS }) {
                   Text(this.currentModelLabel)
                     .fontSize($r('app.float.orca_rowtitle_size'))
@@ -261,36 +265,6 @@ export struct ModelEffortSheet {
               .width('100%')
               .alignItems(VerticalAlign.Center)
             }
-          }
-
-          if (this.activeEfforts.length > 0) {
-            Column({ space: OrcaSpacing.SM }) {
-              Text(t('session.composer.reasoningEffort'))
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_text_tertiary'))
-                .padding({ left: OrcaSpacing.XS })
-              Scroll() {
-                Row({ space: OrcaSpacing.SM }) {
-                  ForEach(this.activeEfforts, (effort: string) => {
-                    OrcaFilterChip({
-                      label: effort,
-                      selected: effort === this.sessionOptions?.currentEffort,
-                      chipHeight: 36,
-                      onTap: () => {
-                        this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
-                        this.onClose();
-                      }
-                    })
-                  }, (effort: string) => effort)
-                }
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
         }
         .width('100%')

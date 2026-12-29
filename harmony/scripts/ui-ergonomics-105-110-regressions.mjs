@@ -101,6 +101,38 @@ import {
   })
   assert.equal(ultraNarrow.showCameraInline, false)
   assert.equal(ultraNarrow.modelPillMode, 'icon')
+
+  // Standalone Reasoning Effort pill stays full on wide screens and collapses to bars-only on tight phones.
+  const wideWithEffort = computeComposerBarBudget({
+    barWidthVp: 560,
+    paneCompact: false,
+    hasCamera: true,
+    hasPermission: true,
+    hasModelPill: true,
+    modelLabelChars: 16,
+    hasEffortPill: true,
+    hasContextRing: true,
+    hasPlanPill: false,
+    hasRawSend: false,
+    hasDictation: true
+  })
+  assert.equal(wideWithEffort.effortPillMode, 'full')
+  assert.equal(wideWithEffort.modelPillMode, 'full')
+
+  const tightWithEffort = computeComposerBarBudget({
+    barWidthVp: 356,
+    paneCompact: true,
+    hasCamera: false,
+    hasPermission: true,
+    hasModelPill: true,
+    modelLabelChars: 16,
+    hasEffortPill: true,
+    hasContextRing: true,
+    hasPlanPill: false,
+    hasRawSend: false,
+    hasDictation: true
+  })
+  assert.equal(tightWithEffort.effortPillMode, 'icon')
 }
 
 // #106: Approval dock state transitions

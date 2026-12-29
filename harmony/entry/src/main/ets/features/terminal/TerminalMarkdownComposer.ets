@@ -82,6 +82,12 @@ export struct TerminalMarkdownComposer {
   private suppressEchoText: string = '';
   private suppressEchoUntilMs: number = 0;
 
+  aboutToAppear(): void {
+    if (this.editorOpen && !this.previewMode && !this.sheetOpen) {
+      this.requestInlineFocus();
+    }
+  }
+
   aboutToDisappear(): void {
     clearTimeout(this.focusTimer);
     clearTimeout(this.caretTimer);

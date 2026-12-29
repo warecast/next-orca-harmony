@@ -7,6 +7,7 @@ export type ComposerBarBudgetInput = {
   hasPermission: boolean
   hasModelPill: boolean
   modelLabelChars: number
+  hasEffortPill?: boolean
   hasContextRing: boolean
   hasPlanPill: boolean
   hasRawSend: boolean
@@ -18,6 +19,7 @@ export type ComposerBarBudget = {
   showCameraInline: boolean
   showRawSend: boolean
   planPillMode: ComposerPillDisplayMode
+  effortPillMode: ComposerPillDisplayMode
   modelPillMode: 'full' | 'icon'
   modelMaxWidthVp: number
 }
@@ -26,10 +28,12 @@ const PLUS_BTN_VP = 38
 const ACTION_BTN_VP = 38
 const SECONDARY_CIRCLE_VP = 34
 const PLAN_FULL_VP = 72
+const EFFORT_FULL_VP = 68
+const EFFORT_ICON_VP = 38
 const RAW_SEND_VP = 72
 const MODEL_MIN_FULL_VP = 72
 const MODEL_MAX_COMPACT_VP = 136
-const MODEL_MAX_REGULAR_VP = 200
+const MODEL_MAX_REGULAR_VP = 240
 const MODEL_CHROME_VP = 38
 const MODEL_CHAR_WIDTH_VP = 7
 
@@ -115,6 +119,19 @@ export function computeComposerBarBudget(input: ComposerBarBudgetInput): Compose
     }
   }
 
+  // Effort pill (YIELDS tier): full pill (bars + short label) -> icon-only bars -> hidden if cramped.
+  let effortPillMode: ComposerPillDisplayMode = 'hidden'
+  if (input.hasEffortPill) {
+    const reserveForModel = input.hasModelPill ? slotCost(MODEL_MIN_FULL_VP, gapVp) : 0
+    if (!input.paneCompact && width - usedVp - reserveForModel >= slotCost(EFFORT_FULL_VP, gapVp)) {
+      effortPillMode = 'full'
+      usedVp += slotCost(EFFORT_FULL_VP, gapVp)
+    } else if (width - usedVp >= slotCost(EFFORT_ICON_VP, gapVp)) {
+      effortPillMode = 'icon'
+      usedVp += slotCost(EFFORT_ICON_VP, gapVp)
+    }
+  }
+
   // Model pill (FLEXIBLE tier): claim leftover room up to cap, or degrade to icon if < 72vp.
   let modelPillMode: 'full' | 'icon' = 'full'
   let modelMaxWidthVp = 0
@@ -135,6 +152,7 @@ export function computeComposerBarBudget(input: ComposerBarBudgetInput): Compose
     showCameraInline,
     showRawSend,
     planPillMode,
+    effortPillMode,
     modelPillMode,
     modelMaxWidthVp
   }
