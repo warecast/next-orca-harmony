@@ -65,6 +65,37 @@ export function formatShortEffortLabel(effort: string): string {
   }
 }
 
+export function formatEffortMenuLabel(effort: string): string {
+  const trimmed = effort.trim()
+  if (!trimmed) {
+    return ''
+  }
+  switch (trimmed.toLowerCase()) {
+    case 'none':
+      return 'None'
+    case 'off':
+      return 'Off'
+    case 'minimal':
+      return 'Minimal'
+    case 'low':
+      return 'Low'
+    case 'medium':
+      return 'Medium'
+    case 'high':
+      return 'High'
+    case 'xhigh':
+      return 'Extra High'
+    case 'max':
+      return 'Max'
+    case 'ultra':
+      return 'Ultra'
+    case 'default':
+      return 'Default'
+    default:
+      return trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
+  }
+}
+
 export function computeEffortMeterState(
   efforts: readonly string[],
   currentEffort: string

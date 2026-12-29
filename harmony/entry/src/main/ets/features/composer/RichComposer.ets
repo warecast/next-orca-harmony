@@ -11,7 +11,8 @@ import {
   ComposerModelBadgeDisplay,
   computeEffortMeterState,
   EffortMeterState,
-  formatComposerModelDisplay
+  formatComposerModelDisplay,
+  formatEffortMenuLabel
 } from './model-pill-display';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
@@ -332,7 +333,11 @@ export struct RichComposer {
         (this.sessionOptions.permissionModes.length > 0 || this.sessionOptions.currentPermissionMode.length > 0)
     );
     const hasModel = this.hasOptionsPill();
-    const labelLen = hasModel ? this.optionsPillLabel().length : 0;
+    let labelLen = 0;
+    if (hasModel) {
+      const display = this.composerModelDisplay();
+      labelLen = display.label.length + (display.badge.length > 0 ? display.badge.length + 1 : 0);
+    }
     return computeComposerBarBudget({
       barWidthVp: this.toolbarWidthVp,
       paneCompact: this.paneCompact,
@@ -340,6 +345,7 @@ export struct RichComposer {
       hasPermission: hasPerm,
       hasModelPill: hasModel,
       modelLabelChars: labelLen,
+      hasEffortPill: this.effortMeterState() !== null,
       hasContextRing: Boolean(this.sessionOptions?.contextUsage),
       hasPlanPill: this.planFirst,
       hasRawSend: this.showRawSend,
@@ -426,12 +432,23 @@ export struct RichComposer {
     return 5 + index * (7.5 / (total - 1));
   }
 
-  private showEffortShortLabel(): boolean {
-    return !this.paneCompact && this.toolbarBudget().modelMaxWidthVp >= 140;
+  @Builder
+  private effortMenu() {
+    Menu() {
+      ForEach(this.activeModelEfforts(), (effort: string) => {
+        MenuItem({ content: formatEffortMenuLabel(effort) })
+          .selected(effort.toLowerCase() === (this.sessionOptions?.currentEffort || '').toLowerCase())
+          .selectIcon(true)
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
+          })
+      }, (effort: string) => effort)
+    }
   }
 
   @Builder
-  private effortMeter(meter: EffortMeterState) {
+  private effortMeterBars(meter: EffortMeterState) {
     Row({ space: 2 }) {
       ForEach(this.effortBarIndices(meter.totalBars), (idx: number) => {
         Column()
@@ -448,17 +465,40 @@ export struct RichComposer {
     .alignItems(VerticalAlign.Bottom)
     .height(14)
     .flexShrink(0)
-    .margin({ left: 2 })
+  }
 
-    if (this.showEffortShortLabel() && meter.shortLabel.length > 0) {
-      Text(meter.shortLabel)
-        .fontSize(11)
-        .fontWeight(FontWeight.Medium)
-        .fontColor(meter.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_muted'))
-        .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-        .flexShrink(0)
+  @Builder
+  private effortPillButton(meter: EffortMeterState) {
+    Button({ type: ButtonType.Capsule }) {
+      Row({ space: 5 }) {
+        this.effortMeterBars(meter)
+        if (this.toolbarBudget().effortPillMode === 'full' && meter.shortLabel.length > 0) {
+          Text(meter.shortLabel)
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(meter.isMaxTier ? $r('app.color.orca_green') : $r('app.color.orca_muted'))
+            .maxLines(1)
+            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .flexShrink(0)
+        }
+      }
+      .alignItems(VerticalAlign.Center)
     }
+    .height(34)
+    .padding({ left: 9, right: 9 })
+    .flexShrink(0)
+    .backgroundColor($r('app.color.orca_composer_control'))
+    .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+    .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+    .stateEffect(false)
+    .stateStyles({
+      normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+      pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .hoverEffect(HoverEffect.Highlight)
+    .accessibilityText(`${t('session.composer.reasoningEffort')}, ${meter.shortLabel || t('session.composer.options')}`)
+    .bindMenu(this.effortMenu())
   }
 
   private optionsPillLabel(): string {
@@ -1297,9 +1337,6 @@ export struct RichComposer {
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                     .constraintSize({ minWidth: 0, maxWidth: this.toolbarBudget().modelMaxWidthVp })
                     .flexShrink(1)
-                  if (this.effortMeterState() !== null) {
-                    this.effortMeter(this.effortMeterState() as EffortMeterState)
-                  }
                 }
                 .width('auto')
                 .clip(true)
@@ -1308,7 +1345,7 @@ export struct RichComposer {
               .padding({ left: 10, right: 10 })
               .constraintSize({ minWidth: 0 })
               .flexShrink(1)
-              .accessibilityText(this.optionsPillLabel())
+              .accessibilityText(this.composerModelDisplay().label)
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
               .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
@@ -1326,6 +1363,10 @@ export struct RichComposer {
                 this.optionSheetOpen = true;
               })
             }
+          }
+
+          if (this.effortMeterState() !== null && this.toolbarBudget().effortPillMode !== 'hidden') {
+            this.effortPillButton(this.effortMeterState() as EffortMeterState)
           }
 
           if (this.sessionOptions?.contextUsage) {
