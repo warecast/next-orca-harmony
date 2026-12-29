@@ -258,6 +258,8 @@ export struct SessionScreen {
   @Local private approvalDockForceExpanded: boolean = false;
   @Local private composerKeyboardHeightVp: number = 0;
   @Local private terminalImmersive: boolean = false;
+  @Local private terminalRttMs: number | null = null;
+  @Local private terminalActivePath: string = '';
   @Local private terminalDraftText: string = '';
   private lastTerminalDraftKey: string = '';
   private terminalDraftSelStart: number = -1;
@@ -347,6 +349,7 @@ export struct SessionScreen {
   private phoneRows: number = 24;
   private terminalRevision: number = 0;
   private railTimer: number = -1;
+  private rttTimer: number = -1;
   private tabReadRevision: number = 0;
   private displayReadRevision: number = 0;
   private railRevision: number = 0;
@@ -447,6 +450,7 @@ export struct SessionScreen {
     this.tryConsumePendingContinuation();
     this.syncRichContinuationState();
     void this.probeDesktopSpeechAvailability();
+    this.startTerminalRttPolling();
   }
 
   @Monitor('isAppForeground')
@@ -472,6 +476,10 @@ export struct SessionScreen {
     this.displayReadRevision++;
     this.railRevision++;
     clearTimeout(this.railTimer);
+    if (this.rttTimer >= 0) {
+      clearInterval(this.rttTimer);
+      this.rttTimer = -1;
+    }
     if (this.unregisterKnockShare) {
       this.unregisterKnockShare();
       this.unregisterKnockShare = null;
@@ -1334,6 +1342,10 @@ export struct SessionScreen {
     this.terminalPanelVisible = false;
     this.railRevision++;
     clearTimeout(this.railTimer);
+    if (this.rttTimer >= 0) {
+      clearInterval(this.rttTimer);
+      this.rttTimer = -1;
+    }
     this.store.stopChat();
     this.store.currentSession = null;
     this.store.notify();
@@ -1673,6 +1685,58 @@ export struct SessionScreen {
       this.store.activeBotId = botId;
     }
     this.store.prepareSession(nextTab);
+  }
+
+  private currentWorkspaceBranchName(): string {
+    const ws = this.store.workspaces.find((w: Workspace) => w.id === this.store.selectedWorkspace);
+    if (!ws) {
+      return '';
+    }
+    const rawBranch = ws.raw['branch'];
+    if (typeof rawBranch === 'string' && rawBranch.trim().length > 0) {
+      return rawBranch.trim();
+    }
+    const gitBranch = ws.raw['gitBranch'];
+    if (typeof gitBranch === 'string' && gitBranch.trim().length > 0) {
+      return gitBranch.trim();
+    }
+    return '';
+  }
+
+  private refreshTerminalTelemetry(): void {
+    const hostId = this.store.currentHost?.id ?? '';
+    if (!hostId || !this.store.service) {
+      this.terminalRttMs = null;
+      this.terminalActivePath = '';
+      return;
+    }
+    const path = this.store.service.activePaths.get(hostId) ?? '';
+    let rtt: number | null = null;
+    if (this.store.connectedIds.includes(hostId)) {
+      try {
+        rtt = this.store.service.client(hostId).ewmaRttMs;
+      } catch {
+        rtt = null;
+      }
+    }
+    if (this.terminalActivePath !== path) {
+      this.terminalActivePath = path;
+    }
+    if (this.terminalRttMs !== rtt) {
+      this.terminalRttMs = rtt;
+    }
+  }
+
+  private startTerminalRttPolling(): void {
+    this.refreshTerminalTelemetry();
+    if (this.rttTimer >= 0) {
+      return;
+    }
+    this.rttTimer = setInterval(() => {
+      if (!this.store.chatMode && this.store.currentSession?.terminal) {
+        this.refreshTerminalTelemetry();
+      }
+    }, 3000);
   }
 
   private resolvedHostPlatform(): string {
@@ -3494,6 +3558,12 @@ export struct SessionScreen {
               attaching: this.store.attachingTerminal,
               immersive: this.terminalImmersive,
               externalPanelOpen: this.panelSheetOpen || this.terminalPanelVisible || this.newAgentSheetOpen || this.filePreviewOpen || this.leaveSheetOpen,
+              liveState: this.activeLiveState(),
+              branchName: this.currentWorkspaceBranchName(),
+              activePath: this.terminalActivePath,
+              rttMs: this.terminalRttMs,
+              canOpenSourceControl: !!this.store.selectedWorkspace && !isFolderWorkspaceId(this.store.selectedWorkspace) && !this.resolvedActiveBot(),
+              canSwitchToChat: !!this.pairedTab() || (this.chatAction === 'toggle' && !!this.store.currentSession?.providerId),
               isDictating: this.isDictating,
               isDictationTranscribing: this.isDictationTranscribing,
               supportsDictation: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable,
@@ -3502,6 +3572,10 @@ export struct SessionScreen {
               onToggleImmersive: () => {
                 this.terminalImmersive = !this.terminalImmersive;
               },
+              onOpenHub: () => this.openPanelSheet(this.resolvedActiveBot() ? 3 : 1),
+              onOpenFiles: () => this.openCurrentWorkspaceTool(ROUTE_FILES),
+              onOpenSourceControl: () => this.openCurrentWorkspaceTool(ROUTE_SOURCE_CONTROL),
+              onSwitchToChat: () => this.switchChatSurface(),
               onMode: (mode: string) => {
                 this.terminalMode = mode;
               },

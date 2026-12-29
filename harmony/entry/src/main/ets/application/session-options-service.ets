@@ -1280,3 +1280,31 @@ export async function resumeHistorySessionOnClient(
     allWorkspaces.map((item: Workspace): Record<string, object> => item.raw as Record<string, object>)
   );
 }
+
+interface SetAutoRestoreFitParams {
+  ms: number | null;
+}
+
+export async function readTerminalAutoRestoreFitMs(
+  client: DirectTransport
+): Promise<number | null> {
+  const res = readResult(await client.request('terminal.getAutoRestoreFit', undefined));
+  const ms = res['ms'];
+  return typeof ms === 'number' && isFinite(ms) ? ms : null;
+}
+
+export async function saveTerminalAutoRestoreFitMs(
+  client: DirectTransport,
+  ms: number | null
+): Promise<number | null> {
+  const params: SetAutoRestoreFitParams = { ms: ms };
+  const res = readResult(await client.request('terminal.setAutoRestoreFit', params as Object));
+  const saved = res['ms'];
+  if (saved === null) {
+    return null;
+  }
+  if (typeof saved === 'number' && isFinite(saved)) {
+    return saved;
+  }
+  return await readTerminalAutoRestoreFitMs(client);
+}

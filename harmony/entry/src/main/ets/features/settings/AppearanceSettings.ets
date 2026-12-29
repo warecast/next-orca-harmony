@@ -21,11 +21,10 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../../state/WindowStorageKeys';
 import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
-import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection
-} from '../../ui/OrcaSettingsShell';
+import { OrcaSettingsDivider, OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
+import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import { SettingsRowItem } from '../../ui/SwipeRows';
+import { TabOrderSheet } from '../home/TabOrderSheet';
 import { OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 
 function buildLocaleOptions(): string[] {
@@ -56,6 +55,7 @@ export struct AppearanceSettings {
   @Event onBack: () => void = () => {};
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  @Local private tabOrderSheetOpen: boolean = false;
 
   private selectedThemeIndex(): number {
     return Math.max(0, Math.min(2, this.store.themeIndex));
@@ -132,11 +132,12 @@ export struct AppearanceSettings {
   }
 
   build() {
-    OrcaSettingsPage({
-      title: t('settings.menuItems.appearance'),
-      breakpoint: this.breakpoint,
-      onBack: () => this.onBack()
-    }) {
+    Column() {
+      OrcaSettingsPage({
+        title: t('settings.menuItems.appearance'),
+        breakpoint: this.breakpoint,
+        onBack: () => this.onBack()
+      }) {
       OrcaSettingsSection({
         title: t('settings.appearance.theme.heading')
       }) {
@@ -230,6 +231,21 @@ export struct AppearanceSettings {
       }
 
       OrcaSettingsSection({
+        title: t('settings.harmony.appearance.tabBarSection')
+      }) {
+        SettingsRowItem({
+          title: t('settings.harmony.appearance.bottomTabOrder'),
+          subtitle: t('settings.harmony.appearance.bottomTabOrderDesc'),
+          leadingSymbol: $r('sys.symbol.line_3_horizontal'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => {
+            this.tabOrderSheetOpen = true;
+          }
+        })
+      }
+
+      OrcaSettingsSection({
         title: t('settings.appearance.language.heading'),
         footer: t('settings.appearance.language.footer')
       }) {
@@ -252,7 +268,27 @@ export struct AppearanceSettings {
             .width('100%')
           })
           .key((option: string) => `lang:${option}`)
+        }
       }
     }
+    .width('100%')
+    .height('100%')
+    .bindSheet(
+      this.tabOrderSheetOpen!!,
+      this.tabOrderSheetBuilder(),
+      orcaSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
+        this.tabOrderSheetOpen = false;
+      })
+    )
+  }
+
+  @Builder
+  private tabOrderSheetBuilder() {
+    TabOrderSheet({
+      store: this.store,
+      onClose: () => {
+        this.tabOrderSheetOpen = false;
+      }
+    })
   }
 }

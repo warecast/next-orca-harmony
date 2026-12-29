@@ -11,6 +11,8 @@ import { DirectTransport } from '../../transport/direct-transport';
 import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
+import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { StatusDot } from '../../ui/StatusViews';
 import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { TerminalSurfaceController } from './terminal-bridge';
 import { TerminalKeyDock } from './TerminalKeyDock';
@@ -59,10 +61,20 @@ export struct TerminalPane {
   @Param supportsDictation: boolean = false;
   @Param dictationEngine: 'local' | 'desktop' = 'local';
   @Param externalPanelOpen: boolean = false;
+  @Param liveState: OrcaLiveState = 'idle';
+  @Param branchName: string = '';
+  @Param activePath: string = '';
+  @Param rttMs: number | null = null;
+  @Param canOpenSourceControl: boolean = false;
+  @Param canSwitchToChat: boolean = false;
 
   @Event onMode: (mode: string) => void = () => {};
   @Event onFontSizeChange: (fontSize: number) => void = () => {};
   @Event onToggleImmersive: () => void = () => {};
+  @Event onOpenHub: () => void = () => {};
+  @Event onOpenFiles: () => void = () => {};
+  @Event onOpenSourceControl: () => void = () => {};
+  @Event onSwitchToChat: () => void = () => {};
   @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
@@ -159,6 +171,69 @@ export struct TerminalPane {
 
   private requestKeyboard(): void {
     this.keyboardTrigger++;
+  }
+
+  private statusLabel(): string {
+    if (this.liveState === 'needs_you') {
+      return t('terminal.pane.statusNeedsYou');
+    }
+    if (this.liveState === 'working') {
+      return t('terminal.pane.statusWorking');
+    }
+    if (this.liveState === 'monitoring') {
+      return t('terminal.pane.statusMonitoring');
+    }
+    if (this.liveState === 'offline') {
+      return t('terminal.pane.statusDisconnected');
+    }
+    return t('terminal.pane.statusIdle');
+  }
+
+  private pathBadgeLabel(): string {
+    if (this.activePath === 'lan') {
+      return 'LAN';
+    }
+    if (this.activePath === 'tailscale') {
+      return 'TS';
+    }
+    if (this.activePath === 'relay') {
+      return 'Relay';
+    }
+    return '';
+  }
+
+  private rttColor(): Resource {
+    const ms = this.rttMs;
+    if (ms === null) {
+      return $r('app.color.orca_muted');
+    }
+    if (ms < 80) {
+      return $r('app.color.orca_done');
+    }
+    if (ms <= 200) {
+      return $r('app.color.orca_question');
+    }
+    return $r('app.color.orca_destructive');
+  }
+
+  @Builder
+  private immersiveActionsMenu() {
+    Menu() {
+      MenuItem({ content: t('session.screen.tabsAndWorkspaces') })
+        .onClick(() => this.onOpenHub())
+      MenuItem({ content: t('session.screen.files') })
+        .onClick(() => this.onOpenFiles())
+      if (this.canOpenSourceControl) {
+        MenuItem({ content: t('sourceControl.harmony.title') })
+          .onClick(() => this.onOpenSourceControl())
+      }
+      if (this.canSwitchToChat) {
+        MenuItem({ content: t('session.screen.switchToChat') })
+          .onClick(() => this.onSwitchToChat())
+      }
+      MenuItem({ content: t('terminal.pane.exitImmersive') })
+        .onClick(() => this.onToggleImmersive())
+    }
   }
 
   build() {
@@ -320,6 +395,24 @@ export struct TerminalPane {
               .onClick(() => {
                 this.toggleWidthMode();
               })
+
+            if (this.immersive) {
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+                  .fontSize(13)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .width(26)
+              .height(26)
+              .padding(0)
+              .backgroundColor($r('app.color.orca_composer_surface'))
+              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+              .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .bindMenu(this.immersiveActionsMenu())
+            }
 
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph(
@@ -525,6 +618,67 @@ export struct TerminalPane {
       })
 
       if (this.showKeyDock) {
+        if (!this.selecting) {
+          Row({ space: OrcaSpacing.SM }) {
+            Row({ space: 5 }) {
+              StatusDot({
+                state: this.liveState === 'needs_you'
+                  ? 'waiting'
+                  : (this.liveState === 'working' ? 'working' : (this.liveState === 'offline' ? 'inactive' : 'ready')),
+                dotSize: 6
+              })
+              Text(this.statusLabel())
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+              if (this.branchName.length > 0) {
+                Text('·')
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_text_tertiary'))
+                Text(`⎇ ${this.branchName}`)
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .constraintSize({ maxWidth: 160 })
+              }
+            }
+            .layoutWeight(1)
+            .alignItems(VerticalAlign.Center)
+
+            if (this.pathBadgeLabel().length > 0 || this.rttMs !== null) {
+              Row({ space: 4 }) {
+                if (this.pathBadgeLabel().length > 0) {
+                  Text(this.pathBadgeLabel())
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.orca_text_tertiary'))
+                    .maxLines(1)
+                }
+                if (this.rttMs !== null) {
+                  Text(`${Math.round(this.rttMs)}ms`)
+                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontSize($r('app.float.orca_badge_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(this.rttColor())
+                    .fontFeature('"tnum" on')
+                    .maxLines(1)
+                }
+              }
+              .alignItems(VerticalAlign.Center)
+              .flexShrink(0)
+            }
+          }
+          .width('100%')
+          .height(24)
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .backgroundColor($r('app.color.orca_background'))
+          .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
+          .alignItems(VerticalAlign.Center)
+        }
+
         TerminalKeyDock({
           hostId: this.hostId,
           terminalHandle: this.handle,

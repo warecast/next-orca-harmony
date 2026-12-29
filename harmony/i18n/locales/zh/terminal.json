@@ -12,7 +12,13 @@
       "reload": "刷新",
       "recoveringRenderer": "终端渲染进程正在自动恢复（第 {{attempt}} 次）…",
       "connecting": "连接终端中…",
-      "closeSplit": "关闭分屏"
+      "closeSplit": "关闭分屏",
+      "exitImmersive": "退出全屏",
+      "statusIdle": "空闲",
+      "statusWorking": "运行中",
+      "statusNeedsYou": "待处理",
+      "statusMonitoring": "监控中",
+      "statusDisconnected": "离线"
     },
     "keyDock": {
       "desktopDisconnected": "桌面未连接，草稿已保留",

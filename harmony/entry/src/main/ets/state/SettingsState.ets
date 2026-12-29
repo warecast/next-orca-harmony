@@ -102,6 +102,7 @@ export class SettingsState {
   @Trace liveViewSupported: boolean = false;
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
   @Trace compactFolders: boolean = true;
+  @Trace homeTabOrder: string[] = [];
   @Trace privacyPolicyAccepted: boolean = true;
   @Trace diagnosticLogsEnabled: boolean = false;
   @Trace onboardingCompleted: boolean = false;
@@ -173,6 +174,7 @@ export class SettingsState {
       this.wideDockKeys = sanitizeWideDockKeys(saved.wideDockKeys);
       this.liveViewEnabled = saved.liveViewEnabled;
       this.compactFolders = saved.compactFolders !== false;
+      this.homeTabOrder = saved.homeTabOrder.slice();
       this.privacyPolicyAccepted = true;
       this.diagnosticLogsEnabled = saved.diagnosticLogsEnabled === true;
       this.keepScreenOn = saved.keepScreenOn;
@@ -456,6 +458,19 @@ export class SettingsState {
   setCompactFolders(enabled: boolean): void {
     this.compactFolders = enabled;
     void this.kits?.settings.patch({ compactFolders: enabled });
+    this.bridge.notify();
+  }
+
+  setHomeTabOrder(order: string[]): void {
+    const clean = order.slice();
+    this.homeTabOrder = clean;
+    void this.kits?.settings.patch({ homeTabOrder: clean });
+    this.bridge.notify();
+  }
+
+  resetHomeTabOrder(): void {
+    this.homeTabOrder = [];
+    void this.kits?.settings.patch({ homeTabOrder: [] });
     this.bridge.notify();
   }
 

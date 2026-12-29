@@ -968,37 +968,40 @@ export struct UsageTabView {
 
       OrcaGroupedCard() {
         Row() {
-          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'))
+          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'), OrcaIcons.AGENT)
 
           Divider()
             .vertical(true)
-            .height(34)
+            .height(42)
             .alignSelf(ItemAlign.Center)
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
 
-          this.statCell(summary.agentTimeText, t('home.stats.agentTime'))
+          this.statCell(summary.agentTimeText, t('home.stats.agentTime'), $r('sys.symbol.clock'))
 
           Divider()
             .vertical(true)
-            .height(34)
+            .height(42)
             .alignSelf(ItemAlign.Center)
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
 
-          this.statCell(summary.prsCreatedText, t('home.stats.prsCreated'))
+          this.statCell(summary.prsCreatedText, t('home.stats.prsCreated'), $r('sys.symbol.arrow_triangle_merge'))
         }
         .width('100%')
         .alignItems(VerticalAlign.Top)
-        .padding({ top: 14, bottom: 13 })
+        .padding({ top: 16, bottom: 15 })
       }
     }
     .width('100%')
   }
 
   @Builder
-  private statCell(value: string, label: string) {
-    Column({ space: OrcaSpacing.XXS }) {
+  private statCell(value: string, label: string, symbol: Resource) {
+    Column({ space: OrcaSpacing.XS }) {
+      SymbolGlyph(symbol)
+        .fontSize(OrcaIconSize.SM)
+        .fontColor([$r('app.color.orca_muted')])
       Text(value)
         .fontSize($r('app.float.orca_detailtitle_size'))
         .fontWeight(FontWeight.Bold)
