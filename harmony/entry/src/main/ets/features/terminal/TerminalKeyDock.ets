@@ -43,6 +43,31 @@ interface DpadPopupStateEvent {
   isVisible: boolean;
 }
 
+interface SemanticShortcutSpec {
+  id: string;
+  keyCap: string;
+  labelKey: 'shortcutInterrupt' | 'shortcutClearScreen' | 'shortcutSearchHistory' | 'shortcutEndInput' | 'shortcutSuspend' | 'shortcutDeleteWord' | 'shortcutLineStart' | 'shortcutLineEnd';
+}
+
+const SEMANTIC_SHORTCUT_ROWS: SemanticShortcutSpec[][] = [
+  [
+    { id: 'ctrlC', keyCap: '^C', labelKey: 'shortcutInterrupt' },
+    { id: 'ctrlL', keyCap: '^L', labelKey: 'shortcutClearScreen' }
+  ],
+  [
+    { id: 'ctrlR', keyCap: '^R', labelKey: 'shortcutSearchHistory' },
+    { id: 'ctrlD', keyCap: '^D', labelKey: 'shortcutEndInput' }
+  ],
+  [
+    { id: 'ctrlZ', keyCap: '^Z', labelKey: 'shortcutSuspend' },
+    { id: 'ctrlW', keyCap: '^W', labelKey: 'shortcutDeleteWord' }
+  ],
+  [
+    { id: 'ctrlA', keyCap: '^A', labelKey: 'shortcutLineStart' },
+    { id: 'ctrlE', keyCap: '^E', labelKey: 'shortcutLineEnd' }
+  ]
+];
+
 const DPAD_POPUP_NO_SHADOW: ShadowOptions = { radius: -1, color: Color.Transparent };
 const MODIFIER_GLOW_SHADOW: ShadowOptions = {
   radius: 8,
@@ -130,6 +155,7 @@ export struct TerminalKeyDock {
   @Param isDictationTranscribing: boolean = false;
   @Param supportsDictation: boolean = false;
   @Param dictationEngine: 'local' | 'desktop' = 'local';
+  @Param externalPanelOpen: boolean = false;
 
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
@@ -159,6 +185,7 @@ export struct TerminalKeyDock {
   private readonly drawerScroll: Scroller = new Scroller();
   @Local private moreOpen: boolean = false;
   @Local private dpadOpen: boolean = false;
+  @Local private dpadLocked: boolean = false;
   @Local private ctrlActive: boolean = false;
   @Local private shiftActive: boolean = false;
   @Local private altActive: boolean = false;
@@ -277,8 +304,17 @@ export struct TerminalKeyDock {
     this.resetLiveInputSession(false);
     this.clearModifiers();
     this.dpadOpen = false;
+    this.dpadLocked = false;
     if (this.keyboardOpen) {
       this.closeKeyboard();
+    }
+  }
+
+  @Monitor('externalPanelOpen')
+  private onExternalPanelOpenChanged(): void {
+    if (this.externalPanelOpen && (this.dpadOpen || this.dpadLocked)) {
+      this.dpadOpen = false;
+      this.dpadLocked = false;
     }
   }
 
@@ -737,6 +773,7 @@ export struct TerminalKeyDock {
     this.getUIContext().animateTo({ curve: SPRING_SNAPPY }, () => {
       if (nextOpen) {
         this.dpadOpen = false;
+        this.dpadLocked = false;
         this.drawerTab = 0;
         this.customFormOpen = false;
       }
@@ -759,12 +796,131 @@ export struct TerminalKeyDock {
     this.dpadOpen = nextOpen;
   }
 
+  private semanticShortcutLabel(spec: SemanticShortcutSpec): string {
+    return t(`terminal.keyDock.${spec.labelKey}`);
+  }
+
+  @Builder
+  private semanticShortcutsGrid() {
+    Column({ space: OrcaSpacing.XSM }) {
+      Text(t('terminal.keyDock.shortcuts'))
+        .fontSize($r('app.float.orca_code_size'))
+        .fontColor($r('app.color.orca_muted'))
+        .margin({ top: OrcaSpacing.XS })
+
+      ForEach(SEMANTIC_SHORTCUT_ROWS, (row: SemanticShortcutSpec[], rowIdx: number) => {
+        Row({ space: OrcaSpacing.XSM }) {
+          ForEach(row, (spec: SemanticShortcutSpec) => {
+            Button({ type: ButtonType.Normal }) {
+              Row({ space: OrcaSpacing.XS }) {
+                Text(this.semanticShortcutLabel(spec))
+                  .fontSize($r('app.float.orca_code_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+                Text(spec.keyCap)
+                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_muted'))
+                  .padding({ left: 6, right: 6, top: 2, bottom: 2 })
+                  .borderRadius(OrcaRadius.MARK)
+                  .backgroundColor($r('app.color.orca_panel'))
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }
+            .height(OrcaTouch.MIN_TARGET)
+            .layoutWeight(1)
+            .borderRadius(OrcaRadius.CONTROL)
+            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .opacity(1) },
+              pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .hoverEffect(HoverEffect.Highlight)
+            .focusable(false)
+            .onClick(() => this.pressDockKey(spec.id))
+          }, (spec: SemanticShortcutSpec) => spec.id)
+        }
+        .width('100%')
+      }, (_row: SemanticShortcutSpec[], rowIdx: number) => `sc-row-${rowIdx}`)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  private drawerQuickAttachRow() {
+    Row({ space: OrcaSpacing.XSM }) {
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: OrcaSpacing.XS }) {
+          SymbolGlyph($r('sys.symbol.picture'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_foreground')])
+          Text(t('terminal.keyDock.attachImage'))
+            .fontSize($r('app.float.orca_code_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+        }
+        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+      }
+      .height(OrcaTouch.MIN_TARGET)
+      .layoutWeight(1)
+      .borderRadius(OrcaRadius.CONTROL)
+      .enabled(!this.sending && !this.attaching)
+      .opacity(this.sending || this.attaching ? 0.45 : 1)
+      .backgroundColor($r('app.color.orca_composer_control'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .focusable(false)
+      .onClick(() => this.triggerDrawerAttach('photos'))
+
+      Button({ type: ButtonType.Normal }) {
+        Row({ space: OrcaSpacing.XS }) {
+          SymbolGlyph($r('sys.symbol.doc_text'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([$r('app.color.orca_foreground')])
+          Text(t('terminal.keyDock.attachFile'))
+            .fontSize($r('app.float.orca_code_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+        }
+        .alignItems(VerticalAlign.Center)
+        .justifyContent(FlexAlign.Center)
+      }
+      .height(OrcaTouch.MIN_TARGET)
+      .layoutWeight(1)
+      .borderRadius(OrcaRadius.CONTROL)
+      .enabled(!this.sending && !this.attaching)
+      .opacity(this.sending || this.attaching ? 0.45 : 1)
+      .backgroundColor($r('app.color.orca_composer_control'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .focusable(false)
+      .onClick(() => this.triggerDrawerAttach('files'))
+    }
+    .width('100%')
+    .padding({ top: OrcaSpacing.XS })
+  }
+
   @Builder
   private dpadPopupBuilder() {
     TerminalDpadOverlay({
       breakpoint: this.breakpoint,
       modifierParam: this.modifierParam(),
       open: this.dpadOpen,
+      locked: this.dpadLocked,
+      onToggleLock: () => {
+        this.dpadLocked = !this.dpadLocked;
+      },
       onSendSequence: (bytes: string) => this.onSendSequence(bytes),
       onHapticTap: () => this.onHapticTap()
     })
@@ -1374,8 +1530,9 @@ export struct TerminalKeyDock {
                   this.recommendations()
                   this.terminalActions()
                 } else if (this.drawerTab === 1) {
-                  this.keyGroup(t('terminal.keyDock.shortcuts'), phoneKeyRows.shortcuts, this.dockLayout().shortcutColumns)
+                  this.semanticShortcutsGrid()
                   this.keyGroup(t('terminal.keyDock.keys'), phoneKeyRows.keys, this.dockLayout().keyColumns)
+                  this.drawerQuickAttachRow()
                 } else if (this.drawerTab === 2) {
                   this.keyGroup(
                     t('terminal.keyDock.functionKeys'),
@@ -1498,7 +1655,7 @@ export struct TerminalKeyDock {
                   },
                   placement: Placement.Top,
                   enableArrow: false,
-                  autoCancel: true,
+                  autoCancel: !this.dpadLocked,
                   mask: false,
                   targetSpace: 22,
                   radius: OrcaRadius.FLOATING,

@@ -874,6 +874,7 @@
       "readFailed": "读取文件失败",
       "resetZoom": "重置缩放",
       "retryPreview": "重试",
+      "rootDirectory": "根目录",
       "saveCancelled": "已取消保存",
       "saveFailed": "保存文件失败",
       "saveFile": "保存",
@@ -1063,7 +1064,9 @@
       "needsYourActionDesc": "仅显示等待审批、提问或访问请求的项目",
       "noMatchingSubtitle": "尝试调整筛选条件或清除搜索关键词",
       "noMatchingTitle": "没有匹配的动态",
+      "offlineHostsFooter": "离线设备：{{hosts}}",
       "other": "其他…",
+      "paused": "已暂停",
       "question": "提问",
       "recommended": "推荐",
       "replyFailed": "发送回复失败，请重试",
@@ -2278,7 +2281,15 @@
         "whatsNewTitle": "本版更新说明（v{{version}}）"
       },
       "appearance": {
-        "displayAndLanguage": "显示与语言"
+        "compactFolders": "折叠单级目录",
+        "compactFoldersDesc": "将连续仅含单个子目录的空文件夹合并显示为一行（如 src/main/ets）",
+        "displayAndLanguage": "显示与语言",
+        "filesSection": "文件与工作区"
+      },
+      "defaultAgentView": {
+        "chatUi": "聊天界面",
+        "inlineCaption": "打开 Agent 会话时的默认视图，可在会话顶栏随时切换。",
+        "tui": "TUI"
       },
       "demoMode": {
         "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。",
@@ -2772,7 +2783,10 @@
       "deleteShortcut": "删除快捷键 {{label}}",
       "desktopDisconnected": "桌面未连接，草稿已保留",
       "done": "取消",
+      "dpadClearScreen": "清屏 (^L)",
       "dpadController": "方向控制面板",
+      "dpadPin": "锁定方向盘",
+      "dpadUnpin": "取消锁定方向盘",
       "draftBadge": "草稿",
       "draftLabel": "名称（可选）",
       "draftResume": "继续编辑未发送草稿",
@@ -2809,6 +2823,14 @@
       "sendEnter": "发送回车",
       "sendToTerminal": "发送到终端",
       "sendWithEnter": "发送",
+      "shortcutClearScreen": "清屏",
+      "shortcutDeleteWord": "删除单词",
+      "shortcutEndInput": "结束输入",
+      "shortcutInterrupt": "中断",
+      "shortcutLineEnd": "行尾",
+      "shortcutLineStart": "行首",
+      "shortcutSearchHistory": "搜索历史",
+      "shortcutSuspend": "挂起进程",
       "shortcuts": "常用组合键",
       "sideReturn": "旁问返回 Ctrl+C",
       "singleLetter": "输入一个英文字母",

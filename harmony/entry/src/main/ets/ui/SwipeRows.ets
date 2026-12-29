@@ -8,6 +8,7 @@ export struct SettingsRowItem {
   @Param trailingValue: string = '';
   @Param trailingDotColor: Resource | null = null;
   @Param showChevron: boolean = true;
+  @Param externalLink: boolean = false;
   @Param destructive: boolean = false;
   @Param grouped: boolean = false;
   @Param cornerRadius: number = 16;
@@ -77,8 +78,8 @@ export struct SettingsRowItem {
         }
       }
       if (this.showChevron) {
-        SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(OrcaIconSize.MD)
+        SymbolGlyph(this.externalLink ? $r('sys.symbol.arrow_up_right') : $r('sys.symbol.chevron_right'))
+          .fontSize(this.externalLink ? OrcaIconSize.SM : OrcaIconSize.MD)
           .fontColor([$r('app.color.orca_muted')])
       }
     }

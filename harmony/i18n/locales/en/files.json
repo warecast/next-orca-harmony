@@ -10,6 +10,7 @@
       "copiedContent": "Copied file content",
       "shareFile": "Share file",
       "parentDirectory": "Parent directory",
+      "rootDirectory": "Root",
       "filterPlaceholder": "Filter files in directory",
       "emptyTitle": "No files found",
       "emptySubtitle": "Pull to refresh or clear filter",

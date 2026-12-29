@@ -1,4 +1,4 @@
-export type LiveViewCardDensity = 'single' | 'twoLine' | 'compactOneLine'
+export type LiveViewCardDensity = 'single' | 'miniCards' | 'twoLine' | 'compactOneLine'
 
 export type LiveViewPhaseKind = 'running' | 'approval' | 'completed' | 'error'
 
@@ -23,6 +23,12 @@ export type LiveViewExpandedLabels = {
   error: string
 }
 
+export type LiveViewOverflowBreakdown = {
+  hiddenCompleted: number
+  hiddenUnfinished: number
+  totalHidden: number
+}
+
 export const LIVE_VIEW_DOT_APPROVAL = 'live_view_dot_approval.png'
 export const LIVE_VIEW_DOT_RUNNING = 'live_view_dot_running.png'
 export const LIVE_VIEW_DOT_DONE = 'live_view_dot_done.png'
@@ -36,10 +42,18 @@ export const LIVE_VIEW_DOT_ERROR = 'live_view_dot_error.png'
  */
 export function resolveLiveViewCardDensity(
   sessionCount: number,
-  availableHeightVp: number
+  availableHeightVp: number,
+  availableWidthVp: number = 0
 ): LiveViewCardDensity {
   if (sessionCount <= 1) {
     return 'single'
+  }
+  if (
+    sessionCount >= 2 &&
+    availableWidthVp >= 240 &&
+    (availableHeightVp <= 0 || availableHeightVp >= 58)
+  ) {
+    return 'miniCards'
   }
   if (sessionCount === 2 && (availableHeightVp <= 0 || availableHeightVp >= 68)) {
     return 'twoLine'
@@ -54,10 +68,35 @@ export function resolveLiveViewMaxRows(
   if (density === 'single') {
     return 1
   }
+  if (density === 'miniCards') {
+    return 3
+  }
   if (density === 'twoLine') {
     return 2
   }
   return availableHeightVp > 0 && availableHeightVp < 52 ? 2 : 3
+}
+
+export function computeLiveViewOverflowBreakdown(
+  visibleRows: LiveViewRowBrief[],
+  counts: LiveViewHeaderCounts
+): LiveViewOverflowBreakdown {
+  let shownCompleted = 0
+  let shownUnfinished = 0
+  for (let i = 0; i < visibleRows.length; i++) {
+    if (visibleRows[i].p === 'completed') {
+      shownCompleted++
+    } else {
+      shownUnfinished++
+    }
+  }
+  const hiddenCompleted = Math.max(0, counts.completedCount - shownCompleted)
+  const hiddenUnfinished = Math.max(0, counts.unfinishedCount - shownUnfinished)
+  return {
+    hiddenCompleted,
+    hiddenUnfinished,
+    totalHidden: hiddenCompleted + hiddenUnfinished
+  }
 }
 
 export function computeLiveViewHeaderCounts(
@@ -122,11 +161,17 @@ export function computeLiveViewHeaderCounts(
  * Displays active/unfinished count while work is in progress, or completed count once done.
  */
 export function formatLiveViewCapsuleTitle(counts: LiveViewHeaderCounts): string {
+  if (counts.completedCount > 0 && counts.unfinishedCount > 0) {
+    return `✓${counts.completedCount} ○${counts.unfinishedCount}`
+  }
+  if (counts.approvalCount > 0) {
+    return `!${counts.unfinishedCount}`
+  }
   if (counts.unfinishedCount > 0) {
-    return String(counts.unfinishedCount)
+    return `○${counts.unfinishedCount}`
   }
   if (counts.completedCount > 0) {
-    return String(counts.completedCount)
+    return `✓${counts.completedCount}`
   }
   return String(Math.max(1, counts.totalCount))
 }

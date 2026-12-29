@@ -3493,6 +3493,7 @@ export struct SessionScreen {
               sending: this.store.sending,
               attaching: this.store.attachingTerminal,
               immersive: this.terminalImmersive,
+              externalPanelOpen: this.panelSheetOpen || this.terminalPanelVisible || this.newAgentSheetOpen || this.filePreviewOpen || this.leaveSheetOpen,
               isDictating: this.isDictating,
               isDictationTranscribing: this.isDictationTranscribing,
               supportsDictation: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable,

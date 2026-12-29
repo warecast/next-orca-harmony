@@ -23,7 +23,15 @@
         "diagnosticsSubtitle": "问题反馈、日志导出、连接诊断与实况窗测试"
       },
       "appearance": {
-        "displayAndLanguage": "显示与语言"
+        "displayAndLanguage": "显示与语言",
+        "filesSection": "文件与工作区",
+        "compactFolders": "折叠单级目录",
+        "compactFoldersDesc": "将连续仅含单个子目录的空文件夹合并显示为一行（如 src/main/ets）"
+      },
+      "defaultAgentView": {
+        "chatUi": "聊天界面",
+        "tui": "TUI",
+        "inlineCaption": "打开 Agent 会话时的默认视图，可在会话顶栏随时切换。"
       },
       "notifications": {
         "systemPermissions": "系统权限",

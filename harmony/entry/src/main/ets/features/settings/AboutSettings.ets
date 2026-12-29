@@ -270,24 +270,19 @@ export struct AboutSettings {
           title: t('settings.harmony.about.projectInfo'),
           footer: t('settings.harmony.about.communityNotice')
         }) {
-          Row({ space: OrcaSpacing.SM }) {
-            Text(t('settings.harmony.about.repositoryLabel'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .layoutWeight(1)
-            Text('warecast/next-orca-harmony')
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
-              .fontColor($r('app.color.orca_muted'))
-              .constraintSize({ maxWidth: '55%' })
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-          .width('100%')
-          .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
-          .accessibilityGroup(true)
+          SettingsRowItem({
+            title: t('settings.harmony.about.repositoryLabel'),
+            trailingValue: 'warecast/next-orca-harmony',
+            externalLink: true,
+            grouped: true,
+            onTap: () => {
+              this.store.openRoute({
+                kind: 'browser',
+                initialUrl: 'https://github.com/warecast/next-orca-harmony',
+                title: 'PodPilot Repository'
+              });
+            }
+          })
 
           OrcaSettingsDivider()
 
@@ -308,21 +303,19 @@ export struct AboutSettings {
 
           OrcaSettingsDivider()
 
-          Row() {
-            Text(t('settings.harmony.about.upstreamLabel'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .layoutWeight(1)
-            Text('stablyai/orca')
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
-              .fontColor($r('app.color.orca_muted'))
-          }
-          .width('100%')
-          .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
-          .accessibilityGroup(true)
+          SettingsRowItem({
+            title: t('settings.harmony.about.upstreamLabel'),
+            trailingValue: 'stablyai/orca',
+            externalLink: true,
+            grouped: true,
+            onTap: () => {
+              this.store.openRoute({
+                kind: 'browser',
+                initialUrl: 'https://github.com/stablyai/orca',
+                title: 'stablyai/orca'
+              });
+            }
+          })
 
           if (APP_ICP_FILING.length > 0) {
             OrcaSettingsDivider()

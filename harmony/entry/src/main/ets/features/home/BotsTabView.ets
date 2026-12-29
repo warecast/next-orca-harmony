@@ -798,6 +798,47 @@ export struct BotsTabView {
     });
   }
 
+  private offlineHostNames(): string[] {
+    if (this.store.demoModeEnabled || this.store.catalogStore.connectedIds.length === 0) {
+      return [];
+    }
+    const names: string[] = [];
+    for (let i = 0; i < this.store.catalogStore.hosts.length; i++) {
+      const host = this.store.catalogStore.hosts[i];
+      if (!this.store.catalogStore.connectedIds.includes(host.id)) {
+        names.push(this.store.displayHostName(host.id, host.name));
+      }
+    }
+    return names;
+  }
+
+  @Builder
+  private offlineHostsFooter() {
+    ListItem() {
+      Row({ space: OrcaSpacing.SM }) {
+        Text(t('home.feed.offlineHostsFooter', buildI18nParams('hosts', this.offlineHostNames().join(' · '))))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor($r('app.color.orca_text_tertiary'))
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .flexShrink(1)
+        Text(t('home.harmony.retry'))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_muted'))
+          .onClick(() => {
+            void this.store.refreshAllHosts();
+          })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+      .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.MD, left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+    }
+    .width('100%')
+  }
+
   @Builder
   private botGroupHeader(hostId: string, hostName: string) {
     BotGroupSectionHeader({
@@ -911,6 +952,9 @@ export struct BotsTabView {
                 },
                 (group: BotComputerGroup) => `bot-group:${group.hostId}:${group.connected ? 1 : 0}:${this.store.catalogStore.catalogHost === '' ? 1 : 0}`
               )
+            }
+            if (this.offlineHostNames().length > 0) {
+              this.offlineHostsFooter()
             }
           }
           .cachedCount(6)

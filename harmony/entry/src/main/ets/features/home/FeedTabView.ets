@@ -1,11 +1,14 @@
 import { FeedItemModel } from '../../application/feed-action-service';
 import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/feed-quick-search';
+import { BotGroupRecord } from '../../application/bot-group-service';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
+import { PairedHost } from '../../persistence/host-store';
 import { FeedCardActionStrip, FeedQuickActionOption } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective, maskDemoHostName, maskDemoText } from '../../state/demo-mode-mask';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
@@ -25,7 +28,7 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
-import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
+import { BotAvatarView, EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID, stripMarkdownPreview } from './FeedActionCard';
 
 let lastNeedsYouSkeletonRows: number = 2;
@@ -36,6 +39,19 @@ function clampSkeletonRows(count: number, fallback: number): number {
     return fallback;
   }
   return Math.max(1, Math.min(4, count));
+}
+
+interface QuickStripEntry {
+  kind: 'bot' | 'group';
+  key: string;
+  hostId: string;
+  title: string;
+  botRow?: HomeRow;
+  group?: BotGroupRecord;
+  needsYou: boolean;
+  active: boolean;
+  paused: boolean;
+  offline: boolean;
 }
 
 function feedItemRenderKey(item: FeedItemModel, idx: number): string {
@@ -584,6 +600,251 @@ export struct FeedTabView {
     .width('100%')
   }
 
+  private offlineHostNames(): string[] {
+    if (this.store.demoModeEnabled || this.store.connectedIds.length === 0) {
+      return [];
+    }
+    const names: string[] = [];
+    for (let i = 0; i < this.store.hosts.length; i++) {
+      const host = this.store.hosts[i];
+      if (!this.store.connectedIds.includes(host.id)) {
+        names.push(this.store.displayHostName(host.id, host.name));
+      }
+    }
+    return names;
+  }
+
+  private quickStripEntries(): QuickStripEntry[] {
+    const entries: QuickStripEntry[] = [];
+    const seen = new Set<string>();
+    const hosts = this.store.hosts;
+    for (let h = 0; h < hosts.length; h++) {
+      const host = hosts[h];
+      const hostOffline = !this.store.connectedIds.includes(host.id);
+      const groups = this.store.botGroupStore.groupsForHost(host.id);
+      for (let g = 0; g < groups.length; g++) {
+        const group = groups[g];
+        const key = `group:${host.id}:${group.executionHostId}:${group.id}`;
+        if (seen.has(key)) {
+          continue;
+        }
+        seen.add(key);
+        entries.push({
+          kind: 'group',
+          key: key,
+          hostId: host.id,
+          title: group.name,
+          group: group,
+          needsYou: false,
+          active: false,
+          paused: false,
+          offline: hostOffline
+        });
+      }
+    }
+    const bots = this.store.botsCatalog();
+    for (let i = 0; i < bots.length; i++) {
+      const row = bots[i];
+      const hostId = row.hostId ?? '';
+      const key = `bot:${hostId}:${row.botId || row.pane || row.title}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      entries.push({
+        kind: 'bot',
+        key: key,
+        hostId: hostId,
+        title: row.title,
+        botRow: row,
+        needsYou: (row.needsYou ?? 0) > 0,
+        active: row.state === 'working' || row.state === 'running',
+        paused: row.paused === true,
+        offline: row.offline === true
+      });
+    }
+    entries.sort((a: QuickStripEntry, b: QuickStripEntry) => {
+      const rank = (e: QuickStripEntry): number => {
+        if (e.needsYou) {
+          return 0;
+        }
+        if (e.active) {
+          return 1;
+        }
+        if (e.kind === 'group' && !e.offline) {
+          return 2;
+        }
+        if (!e.paused && !e.offline) {
+          return 3;
+        }
+        if (e.paused) {
+          return 4;
+        }
+        return 5;
+      };
+      return rank(a) - rank(b);
+    });
+    return entries.slice(0, 16);
+  }
+
+  private async openQuickStripEntry(entry: QuickStripEntry): Promise<void> {
+    systemKits.haptics.impact('selection');
+    if (entry.kind === 'group' && entry.group) {
+      this.store.openRoute({
+        kind: 'bot-group',
+        hostId: entry.group.hostId,
+        groupId: entry.group.id,
+        executionHostId: entry.group.executionHostId
+      });
+      return;
+    }
+    if (entry.botRow) {
+      const row = entry.botRow;
+      if (await this.store.openCatalogRow(row)) {
+        this.store.openRoute({
+          kind: 'session',
+          hostId: this.store.currentHost?.id ?? (row.hostId ?? ''),
+          worktreeId: this.store.selectedWorkspace,
+          sessionKey: this.store.currentSession?.id ?? ''
+        });
+      }
+    }
+  }
+
+  @Builder
+  private quickBotAvatarStrip() {
+    ListItem() {
+      Scroll() {
+        Row({ space: OrcaSpacing.MD }) {
+          ForEach(this.quickStripEntries(), (entry: QuickStripEntry) => {
+            Column({ space: 5 }) {
+              Stack({ alignContent: Alignment.BottomEnd }) {
+                if (entry.kind === 'group') {
+                  Stack({ alignContent: Alignment.Center }) {
+                    Row() {
+                      SymbolGlyph(OrcaIcons.BOT)
+                        .fontSize(15)
+                        .fontColor([$r('app.color.orca_foreground')])
+                    }
+                    .width(30)
+                    .height(30)
+                    .justifyContent(FlexAlign.Center)
+                    .borderRadius(15)
+                    .backgroundColor($r('app.color.orca_accent'))
+                    .border({ width: 1.5, color: $r('app.color.orca_grouped') })
+                    .translate({ x: -7, y: -3 })
+
+                    Row() {
+                      SymbolGlyph(OrcaIcons.BOT)
+                        .fontSize(15)
+                        .fontColor([$r('app.color.orca_blue')])
+                    }
+                    .width(30)
+                    .height(30)
+                    .justifyContent(FlexAlign.Center)
+                    .borderRadius(15)
+                    .backgroundColor($r('app.color.orca_card'))
+                    .border({ width: 1.5, color: $r('app.color.orca_grouped') })
+                    .translate({ x: 7, y: 3 })
+                  }
+                  .width(52)
+                  .height(52)
+                  .borderRadius(26)
+                  .backgroundColor($r('app.color.orca_panel'))
+                  .border({ width: 1.5, color: $r('app.color.orca_border') })
+                } else {
+                  Stack({ alignContent: Alignment.Center }) {
+                    BotAvatarView({
+                      avatarUri: entry.botRow?.avatarUri ?? '',
+                      mascot: entry.botRow?.mascot ?? '',
+                      avatarColor: entry.botRow?.avatarColor ?? '',
+                      avatarText: entry.botRow?.avatarText ?? '',
+                      avatarSize: 44
+                    })
+                  }
+                  .width(52)
+                  .height(52)
+                  .borderRadius(26)
+                  .border({
+                    width: entry.needsYou || entry.active ? 2 : 1,
+                    color: entry.needsYou
+                      ? $r('app.color.orca_question')
+                      : (entry.active ? $r('app.color.orca_done') : $r('app.color.orca_border'))
+                  })
+                }
+
+                if (entry.paused || entry.offline) {
+                  Stack({ alignContent: Alignment.Center }) {
+                    SymbolGlyph(entry.paused ? $r('sys.symbol.moon_fill') : $r('sys.symbol.wifi_slash'))
+                      .fontSize(9)
+                      .fontColor([$r('app.color.orca_muted')])
+                  }
+                  .width(16)
+                  .height(16)
+                  .borderRadius(8)
+                  .backgroundColor($r('app.color.orca_card'))
+                  .border({ width: 1, color: $r('app.color.orca_grouped') })
+                }
+              }
+              .width(52)
+              .height(52)
+              .opacity(entry.paused || entry.offline ? 0.58 : 1)
+
+              Text(this.store.maskText(entry.title))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(entry.needsYou ? FontWeight.Medium : FontWeight.Normal)
+                .fontColor(entry.paused || entry.offline ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .textAlign(TextAlign.Center)
+                .constraintSize({ maxWidth: 64 })
+            }
+            .alignItems(HorizontalAlign.Center)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .onClick(() => {
+              void this.openQuickStripEntry(entry);
+            })
+          }, (entry: QuickStripEntry) => `${entry.key}:${entry.needsYou ? 1 : 0}:${entry.active ? 1 : 0}:${entry.paused ? 1 : 0}:${entry.offline ? 1 : 0}`)
+        }
+        .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+      }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .fadingEdge(true)
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+  }
+
+  @Builder
+  private offlineHostsFooter() {
+    ListItem() {
+      Row({ space: OrcaSpacing.SM }) {
+        Text(t('home.feed.offlineHostsFooter', buildI18nParams('hosts', this.offlineHostNames().join(' · '))))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor($r('app.color.orca_text_tertiary'))
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .flexShrink(1)
+        Text(t('home.harmony.retry'))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_muted'))
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            void this.store.refreshAllHosts();
+          })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+      .justifyContent(FlexAlign.Center)
+      .alignItems(VerticalAlign.Center)
+      .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.MD, left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+    }
+    .width('100%')
+  }
+
   private sectionItems(section: string): FeedItemModel[] {
     if (section === 'needs-you') {
       return this.needsYouItems;
@@ -683,6 +944,10 @@ export struct FeedTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+            if (!this.hasActiveFilterOrSearch && this.quickStripEntries().length > 0) {
+              this.quickBotAvatarStrip()
+            }
+
             if (!this.hasFeedItems && this.crossHostSearchResults().length === 0) {
               if (this.store.feedLoading && !this.hasActiveFilterOrSearch) {
                 ListItemGroup({
@@ -836,6 +1101,9 @@ export struct FeedTabView {
                   }
                   .width('100%')
                 }
+              }
+              if (this.offlineHostNames().length > 0) {
+                this.offlineHostsFooter()
               }
             }
           }

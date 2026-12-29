@@ -58,6 +58,7 @@ export struct TerminalPane {
   @Param isDictationTranscribing: boolean = false;
   @Param supportsDictation: boolean = false;
   @Param dictationEngine: 'local' | 'desktop' = 'local';
+  @Param externalPanelOpen: boolean = false;
 
   @Event onMode: (mode: string) => void = () => {};
   @Event onFontSizeChange: (fontSize: number) => void = () => {};
@@ -549,6 +550,7 @@ export struct TerminalPane {
           isDictationTranscribing: this.isDictationTranscribing,
           supportsDictation: this.supportsDictation,
           dictationEngine: this.dictationEngine,
+          externalPanelOpen: this.externalPanelOpen,
           onSendText: this.onSendText,
           onSendSequence: (bytes: string) => {
             const encoded = encodeTerminalKeyForModes(bytes, this.terminalModes, this.hostPlatform || undefined);

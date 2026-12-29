@@ -1,5 +1,6 @@
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import { Workspace } from '../../application/agent-catalog-service';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
   AtRiskLocalFilesResult,
   buildAtRiskDetailText,
@@ -257,7 +258,7 @@ struct WorkspaceCardItemView {
       parts.push(this.card.repo);
     }
     if (this.card.path) {
-      parts.push(this.store.maskText(this.card.path));
+      parts.push(abbreviateWorkspacePath(this.store.maskText(this.card.path)));
     } else if (this.card.meta && this.card.meta !== this.card.branch) {
       parts.push(this.store.maskText(this.card.meta));
     }

@@ -5,6 +5,7 @@ import { appLog } from './diagnostic-log-service';
 import { t } from '../i18n/harmony-i18n';
 import {
   computeLiveViewHeaderCounts,
+  computeLiveViewOverflowBreakdown,
   formatLiveViewCapsuleTitle,
   formatLiveViewExpandedSubtitle,
   formatLiveViewExpandedTitle,
@@ -709,6 +710,14 @@ export class HarmonyLiveViewService implements LiveViewService {
     const totalCount = Math.max(sessions.length, payload.totalSessionCount ?? (sessions.length > 0 ? sessions.length : 1));
     const visibleSessions = sessions.slice(0, 3);
     const overflowCount = Math.max(0, totalCount - visibleSessions.length);
+    const allRowBriefs: LiveViewRowBrief[] = sessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
+      p: item.phase
+    }));
+    const visibleRowBriefs: LiveViewRowBrief[] = visibleSessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
+      p: item.phase
+    }));
+    const counts = computeLiveViewHeaderCounts(allRowBriefs, payload.phase, totalCount);
+    const overflow = computeLiveViewOverflowBreakdown(visibleRowBriefs, counts);
     const compactSessions: CompactCustomSessionItem[] = visibleSessions.map((item: LiveViewSessionItem): CompactCustomSessionItem => ({
       t: this.sanitizeText(item.title, item.agentName || 'PodPilot', 36),
       s: this.capsuleLabelFor(item.phase),
@@ -735,6 +744,9 @@ export class HarmonyLiveViewService implements LiveViewService {
     params['sessionsJson'] = compactSessions.length > 0 ? JSON.stringify(compactSessions) : '';
     params['totalCount'] = String(totalCount);
     params['overflowCount'] = String(overflowCount);
+    params['hiddenCompletedCount'] = String(overflow.hiddenCompleted);
+    params['hiddenUnfinishedCount'] = String(overflow.hiddenUnfinished);
+    params['moreLabel'] = sanitizeCapsuleTag(t('common.more'), 'More', 8);
     return params;
   }
 

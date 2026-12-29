@@ -474,6 +474,7 @@ export interface AppSettings {
   workspacesGroupBy: WorkspacesGroupBy;
   workspacesOnlyActive: boolean;
   workspacesHideFolders: boolean;
+  compactFolders: boolean;
   tasksProvider: TasksProvider;
   splitLayout: string;
   smartRail: boolean;
@@ -513,6 +514,7 @@ export interface AppSettingsPatch {
   workspacesGroupBy?: WorkspacesGroupBy;
   workspacesOnlyActive?: boolean;
   workspacesHideFolders?: boolean;
+  compactFolders?: boolean;
   tasksProvider?: TasksProvider;
   splitLayout?: string;
   smartRail?: boolean;

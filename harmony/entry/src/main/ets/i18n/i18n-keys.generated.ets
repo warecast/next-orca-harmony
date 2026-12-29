@@ -693,6 +693,7 @@ export type HarmonyI18nKey =
   | "files.harmony.readFailed"
   | "files.harmony.resetZoom"
   | "files.harmony.retryPreview"
+  | "files.harmony.rootDirectory"
   | "files.harmony.saveCancelled"
   | "files.harmony.saveFailed"
   | "files.harmony.saveFile"
@@ -848,7 +849,9 @@ export type HarmonyI18nKey =
   | "home.feed.needsYourActionDesc"
   | "home.feed.noMatchingSubtitle"
   | "home.feed.noMatchingTitle"
+  | "home.feed.offlineHostsFooter"
   | "home.feed.other"
+  | "home.feed.paused"
   | "home.feed.question"
   | "home.feed.recommended"
   | "home.feed.replyFailed"
@@ -1920,7 +1923,13 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.versionLabel"
   | "settings.harmony.about.whatsNewEmpty"
   | "settings.harmony.about.whatsNewTitle"
+  | "settings.harmony.appearance.compactFolders"
+  | "settings.harmony.appearance.compactFoldersDesc"
   | "settings.harmony.appearance.displayAndLanguage"
+  | "settings.harmony.appearance.filesSection"
+  | "settings.harmony.defaultAgentView.chatUi"
+  | "settings.harmony.defaultAgentView.inlineCaption"
+  | "settings.harmony.defaultAgentView.tui"
   | "settings.harmony.demoMode.bannersBody"
   | "settings.harmony.demoMode.clearFilter"
   | "settings.harmony.demoMode.effectsSection"
@@ -2359,7 +2368,10 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.deleteShortcut"
   | "terminal.keyDock.desktopDisconnected"
   | "terminal.keyDock.done"
+  | "terminal.keyDock.dpadClearScreen"
   | "terminal.keyDock.dpadController"
+  | "terminal.keyDock.dpadPin"
+  | "terminal.keyDock.dpadUnpin"
   | "terminal.keyDock.draftBadge"
   | "terminal.keyDock.draftLabel"
   | "terminal.keyDock.draftResume"
@@ -2396,6 +2408,14 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.sendEnter"
   | "terminal.keyDock.sendToTerminal"
   | "terminal.keyDock.sendWithEnter"
+  | "terminal.keyDock.shortcutClearScreen"
+  | "terminal.keyDock.shortcutDeleteWord"
+  | "terminal.keyDock.shortcutEndInput"
+  | "terminal.keyDock.shortcutInterrupt"
+  | "terminal.keyDock.shortcutLineEnd"
+  | "terminal.keyDock.shortcutLineStart"
+  | "terminal.keyDock.shortcutSearchHistory"
+  | "terminal.keyDock.shortcutSuspend"
   | "terminal.keyDock.shortcuts"
   | "terminal.keyDock.sideReturn"
   | "terminal.keyDock.singleLetter"
@@ -3252,6 +3272,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "files.harmony.readFailed": "Failed to read file",
   "files.harmony.resetZoom": "Reset zoom",
   "files.harmony.retryPreview": "Retry",
+  "files.harmony.rootDirectory": "Root",
   "files.harmony.saveCancelled": "Save cancelled",
   "files.harmony.saveFailed": "Failed to save file",
   "files.harmony.saveFile": "Save",
@@ -3407,7 +3428,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.feed.needsYourActionDesc": "Only show approvals, questions, and access requests",
   "home.feed.noMatchingSubtitle": "Try adjusting your filters or clearing search.",
   "home.feed.noMatchingTitle": "No matching activity",
+  "home.feed.offlineHostsFooter": "Offline: {{hosts}}",
   "home.feed.other": "Other…",
+  "home.feed.paused": "Paused",
   "home.feed.question": "Question",
   "home.feed.recommended": "Recommended",
   "home.feed.replyFailed": "Failed to send reply; please retry.",
@@ -4479,7 +4502,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.versionLabel": "Version",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
   "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
+  "settings.harmony.appearance.compactFolders": "Compact folders",
+  "settings.harmony.appearance.compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
+  "settings.harmony.appearance.filesSection": "Files & Workspaces",
+  "settings.harmony.defaultAgentView.chatUi": "Chat UI",
+  "settings.harmony.defaultAgentView.inlineCaption": "Default view when opening an agent session. Switch anytime from the session header.",
+  "settings.harmony.defaultAgentView.tui": "TUI",
   "settings.harmony.demoMode.bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active.",
   "settings.harmony.demoMode.clearFilter": "Clear",
   "settings.harmony.demoMode.effectsSection": "What Gets Masked",
@@ -4918,7 +4947,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.deleteShortcut": "Delete {{label}}",
   "terminal.keyDock.desktopDisconnected": "Desktop disconnected; draft kept",
   "terminal.keyDock.done": "Done",
+  "terminal.keyDock.dpadClearScreen": "Clear screen (^L)",
   "terminal.keyDock.dpadController": "D-Pad controller",
+  "terminal.keyDock.dpadPin": "Pin D-Pad",
+  "terminal.keyDock.dpadUnpin": "Unpin D-Pad",
   "terminal.keyDock.draftBadge": "Draft",
   "terminal.keyDock.draftLabel": "Label (optional)",
   "terminal.keyDock.draftResume": "Resume unsent draft",
@@ -4955,6 +4987,14 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.sendEnter": "Send Enter",
   "terminal.keyDock.sendToTerminal": "Send to terminal",
   "terminal.keyDock.sendWithEnter": "Send",
+  "terminal.keyDock.shortcutClearScreen": "Clear screen",
+  "terminal.keyDock.shortcutDeleteWord": "Delete word",
+  "terminal.keyDock.shortcutEndInput": "End input",
+  "terminal.keyDock.shortcutInterrupt": "Interrupt",
+  "terminal.keyDock.shortcutLineEnd": "Line end",
+  "terminal.keyDock.shortcutLineStart": "Line start",
+  "terminal.keyDock.shortcutSearchHistory": "Search history",
+  "terminal.keyDock.shortcutSuspend": "Suspend",
   "terminal.keyDock.shortcuts": "Shortcuts",
   "terminal.keyDock.sideReturn": "Side chat Ctrl+C",
   "terminal.keyDock.singleLetter": "Enter a single letter",

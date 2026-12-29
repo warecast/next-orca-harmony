@@ -10,6 +10,7 @@
       "copiedContent": "已复制文件内容",
       "shareFile": "分享文件",
       "parentDirectory": "返回上级目录",
+      "rootDirectory": "根目录",
       "filterPlaceholder": "筛选当前目录文件",
       "emptyTitle": "目录为空",
       "emptySubtitle": "下拉刷新或清除筛选关键词",

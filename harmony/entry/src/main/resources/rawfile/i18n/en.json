@@ -874,6 +874,7 @@
       "readFailed": "Failed to read file",
       "resetZoom": "Reset zoom",
       "retryPreview": "Retry",
+      "rootDirectory": "Root",
       "saveCancelled": "Save cancelled",
       "saveFailed": "Failed to save file",
       "saveFile": "Save",
@@ -1063,7 +1064,9 @@
       "needsYourActionDesc": "Only show approvals, questions, and access requests",
       "noMatchingSubtitle": "Try adjusting your filters or clearing search.",
       "noMatchingTitle": "No matching activity",
+      "offlineHostsFooter": "Offline: {{hosts}}",
       "other": "Other…",
+      "paused": "Paused",
       "question": "Question",
       "recommended": "Recommended",
       "replyFailed": "Failed to send reply; please retry.",
@@ -2278,7 +2281,15 @@
         "whatsNewTitle": "What's New (v{{version}})"
       },
       "appearance": {
-        "displayAndLanguage": "Display & Language"
+        "compactFolders": "Compact folders",
+        "compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
+        "displayAndLanguage": "Display & Language",
+        "filesSection": "Files & Workspaces"
+      },
+      "defaultAgentView": {
+        "chatUi": "Chat UI",
+        "inlineCaption": "Default view when opening an agent session. Switch anytime from the session header.",
+        "tui": "TUI"
       },
       "demoMode": {
         "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active.",
@@ -2772,7 +2783,10 @@
       "deleteShortcut": "Delete {{label}}",
       "desktopDisconnected": "Desktop disconnected; draft kept",
       "done": "Done",
+      "dpadClearScreen": "Clear screen (^L)",
       "dpadController": "D-Pad controller",
+      "dpadPin": "Pin D-Pad",
+      "dpadUnpin": "Unpin D-Pad",
       "draftBadge": "Draft",
       "draftLabel": "Label (optional)",
       "draftResume": "Resume unsent draft",
@@ -2809,6 +2823,14 @@
       "sendEnter": "Send Enter",
       "sendToTerminal": "Send to terminal",
       "sendWithEnter": "Send",
+      "shortcutClearScreen": "Clear screen",
+      "shortcutDeleteWord": "Delete word",
+      "shortcutEndInput": "End input",
+      "shortcutInterrupt": "Interrupt",
+      "shortcutLineEnd": "Line end",
+      "shortcutLineStart": "Line start",
+      "shortcutSearchHistory": "Search history",
+      "shortcutSuspend": "Suspend",
       "shortcuts": "Shortcuts",
       "sideReturn": "Side chat Ctrl+C",
       "singleLetter": "Enter a single letter",
