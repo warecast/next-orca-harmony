@@ -380,8 +380,8 @@ export struct RichComposer {
     return (
       opts.models.length > 0 ||
       opts.currentModel.length > 0 ||
-      opts.permissionModes.length > 0 ||
-      opts.currentPermissionMode.length > 0
+      opts.efforts.length > 0 ||
+      opts.currentEffort.length > 0
     );
   }
 
@@ -390,11 +390,19 @@ export struct RichComposer {
     if (model) {
       return model;
     }
-    const perm = this.currentPermissionLabel();
-    if (perm) {
-      return perm;
-    }
-    return t('session.composer.options');
+    const effort = this.sessionOptions?.currentEffort || '';
+    const fallback = t('session.composer.model');
+    return effort ? `${fallback} · ${effort}` : fallback;
+  }
+
+  private isElevatedPermissionMode(): boolean {
+    const mode = (this.sessionOptions?.currentPermissionMode || '').toLowerCase();
+    return (
+      mode.includes('full') ||
+      mode.includes('bypass') ||
+      mode.includes('danger') ||
+      mode.includes('yolo')
+    );
   }
 
   private contextUsageLabel(percent: number): string {
@@ -1086,10 +1094,12 @@ export struct RichComposer {
                 SymbolGlyph(OrcaIcons.PERMISSION)
                   .fontSize(OrcaIconSize.MD)
                   .fontColor([
-                    this.sessionOptions.currentPermissionMode &&
-                    this.sessionOptions.currentPermissionMode !== 'default'
-                      ? $r('app.color.orca_blue')
-                      : $r('app.color.orca_muted')
+                    this.isElevatedPermissionMode()
+                      ? $r('app.color.orca_question_text')
+                      : this.sessionOptions.currentPermissionMode &&
+                        this.sessionOptions.currentPermissionMode !== 'default'
+                        ? $r('app.color.orca_blue')
+                        : $r('app.color.orca_muted')
                   ])
               }
               .width('100%')
@@ -1099,17 +1109,32 @@ export struct RichComposer {
             .height(34)
             .padding(0)
             .flexShrink(0)
-            .backgroundColor($r('app.color.orca_composer_control'))
-            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .backgroundColor(
+              this.isElevatedPermissionMode()
+                ? $r('app.color.orca_question_tint')
+                : $r('app.color.orca_composer_control')
+            )
+            .border({
+              width: 0.5,
+              color: this.isElevatedPermissionMode()
+                ? $r('app.color.orca_question')
+                : $r('app.color.orca_composer_border')
+            })
             .responseRegion({ x: -5, y: -5, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
-              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              normal: {
+                .backgroundColor(
+                  this.isElevatedPermissionMode()
+                    ? $r('app.color.orca_question_tint')
+                    : $r('app.color.orca_composer_control')
+                )
+              },
               pressed: { .backgroundColor($r('app.color.orca_pressed')) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .hoverEffect(HoverEffect.Scale)
-            .accessibilityText(t('session.composer.permissionMode'))
+            .accessibilityText(this.currentPermissionLabel() || t('session.composer.permissionMode'))
             .onClick(() => {
               systemKits.haptics.impact('light');
               this.onRefreshOptions();

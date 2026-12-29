@@ -4,7 +4,7 @@ import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaLoadingBanner, OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
+import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 
@@ -169,6 +169,37 @@ export struct ModelEffortSheet {
   @Event onClose: () => void = () => {};
   @Event onSelectModel: (modelId: string, effort?: string) => void = () => {};
 
+  @Builder
+  private effortSegmentButton(effort: string, expand: boolean) {
+    Button({ type: ButtonType.Normal }) {
+      Text(effort)
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(effort === this.sessionOptions?.currentEffort ? FontWeight.Medium : FontWeight.Normal)
+        .fontColor(
+          effort === this.sessionOptions?.currentEffort
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_foreground')
+        )
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    }
+    .height(34)
+    .layoutWeight(expand ? 1 : 0)
+    .constraintSize(expand ? { minWidth: 0 } : { minWidth: 56 })
+    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+    .borderRadius(9)
+    .backgroundColor(
+      effort === this.sessionOptions?.currentEffort
+        ? $r('app.color.orca_blue')
+        : Color.Transparent
+    )
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+    .onClick(() => {
+      systemKits.haptics.impact('selection');
+      this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
+    })
+  }
+
   build() {
     Column({ space: OrcaSpacing.MD }) {
       OrcaSheetHeader({
@@ -176,6 +207,47 @@ export struct ModelEffortSheet {
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
+
+      if (this.activeEfforts.length > 0) {
+        Column({ space: OrcaSpacing.XS }) {
+          Text(t('session.composer.reasoningEffort'))
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_text_tertiary'))
+            .padding({ left: OrcaSpacing.XS })
+
+          if (this.activeEfforts.length <= 5) {
+            Row({ space: 2 }) {
+              ForEach(this.activeEfforts, (effort: string) => {
+                this.effortSegmentButton(effort, true)
+              }, (effort: string) => effort)
+            }
+            .width('100%')
+            .padding(3)
+            .borderRadius(OrcaRadius.CONTROL)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+          } else {
+            Scroll() {
+              Row({ space: 2 }) {
+                ForEach(this.activeEfforts, (effort: string) => {
+                  this.effortSegmentButton(effort, false)
+                }, (effort: string) => effort)
+              }
+            }
+            .scrollable(ScrollDirection.Horizontal)
+            .scrollBar(BarState.Off)
+            .width('100%')
+            .padding(3)
+            .borderRadius(OrcaRadius.CONTROL)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+          }
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .alignItems(HorizontalAlign.Start)
+      }
 
       Scroll() {
         Column({ space: OrcaSpacing.MD }) {
@@ -210,7 +282,9 @@ export struct ModelEffortSheet {
                       if (model.id !== this.sessionOptions?.currentModel) {
                         this.onSelectModel(model.id, this.sessionOptions?.currentEffort || undefined);
                       }
-                      this.onClose();
+                      if (this.activeEfforts.length === 0) {
+                        this.onClose();
+                      }
                     }
                   })
                 }, (model: SessionOptionItem) => model.id)
@@ -261,36 +335,6 @@ export struct ModelEffortSheet {
               .width('100%')
               .alignItems(VerticalAlign.Center)
             }
-          }
-
-          if (this.activeEfforts.length > 0) {
-            Column({ space: OrcaSpacing.SM }) {
-              Text(t('session.composer.reasoningEffort'))
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_text_tertiary'))
-                .padding({ left: OrcaSpacing.XS })
-              Scroll() {
-                Row({ space: OrcaSpacing.SM }) {
-                  ForEach(this.activeEfforts, (effort: string) => {
-                    OrcaFilterChip({
-                      label: effort,
-                      selected: effort === this.sessionOptions?.currentEffort,
-                      chipHeight: 36,
-                      onTap: () => {
-                        this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
-                        this.onClose();
-                      }
-                    })
-                  }, (effort: string) => effort)
-                }
-              }
-              .scrollable(ScrollDirection.Horizontal)
-              .scrollBar(BarState.Off)
-              .width('100%')
-            }
-            .width('100%')
-            .alignItems(HorizontalAlign.Start)
           }
         }
         .width('100%')
