@@ -2315,6 +2315,18 @@ export class AppStore {
     return granted;
   }
 
+  resolveTestPushTargetHost(): PairedHost | null {
+    if (this.currentHost && this.connectedIds.includes(this.currentHost.id)) {
+      return this.currentHost;
+    }
+    for (let i = 0; i < this.hosts.length; i += 1) {
+      if (this.connectedIds.includes(this.hosts[i].id)) {
+        return this.hosts[i];
+      }
+    }
+    return null;
+  }
+
   async sendTestRemotePush(): Promise<PushTestResult> {
     if (!this.service) {
       return { accepted: false, reason: 'disconnected' };
@@ -2322,21 +2334,17 @@ export class AppStore {
     if (!this.settingsState.notificationsEnabled) {
       return { accepted: false, reason: 'notifications_disabled' };
     }
-    let targetHostId = '';
-    if (this.currentHost && this.connectedIds.includes(this.currentHost.id)) {
-      targetHostId = this.currentHost.id;
-    } else {
-      for (let i = 0; i < this.hosts.length; i += 1) {
-        if (this.connectedIds.includes(this.hosts[i].id)) {
-          targetHostId = this.hosts[i].id;
-          break;
-        }
-      }
-    }
-    if (!targetHostId) {
+    const targetHost = this.resolveTestPushTargetHost();
+    if (!targetHost) {
       return { accepted: false, reason: 'disconnected' };
     }
-    return await this.service.testPushForHost(targetHostId);
+    const outcome = await this.service.testPushForHost(targetHost.id);
+    return {
+      accepted: outcome.accepted,
+      reason: outcome.reason,
+      hostId: targetHost.id,
+      hostName: this.displayHostName(targetHost.id, targetHost.name)
+    };
   }
 
   async unregisterRemotePush(): Promise<boolean> {
