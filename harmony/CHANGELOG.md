@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.3] - 2026-12-29
+
+### 中文更新说明
+
+#### 体验优化
+
+- 优化工作区命名与中文任务标题识别
+- 同步升级依赖并修复安全告警
+
+#### 问题修复
+
+- 过滤智能体列表与预览中的静默标记词
+- 修复分支搜索误匹配前缀的问题
+- 保留跨版本暂不支持的快捷命令配置
+- 兼容新版主机自动化与助手字段
+
+### English Release Notes
+
+#### Improvements
+
+- Improve workspace naming for non-Latin task titles
+- Upgrade dependencies and resolve security alerts
+
+#### Bug Fixes
+
+- Filter raw silent markers from agent list previews
+- Strip branch ref prefixes during agent search
+- Preserve quick commands for unsupported agents
+- Support new host automation and assistant fields
+
 ## [2026.12.2] - 2026-12-28
 
 ### 中文更新说明

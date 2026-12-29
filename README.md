@@ -22,12 +22,12 @@ _HarmonyOS client for Orca — remote AI agents & terminals_
 
 ## 下载渠道
 
-| 渠道                                  | 当前版本                | 适用人群          | 更新方式 | 入口                                                                                    |
-| :------------------------------------ | :---------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
-| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准） | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
-| **应用尝鲜（AppTest 邀测）**          | `v2026.12.2` 已开放     | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23) |
-| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.2`            | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
-| **源码构建（DevEco Studio）**         | `main`                  | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
+| 渠道                                  | 当前版本                                   | 适用人群          | 更新方式 | 入口                                                                                    |
+| :------------------------------------ | :----------------------------------------- | :---------------- | :------- | :-------------------------------------------------------------------------------------- |
+| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（以商店为准）                    | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca)     |
+| **应用尝鲜（AppTest 邀测）**          | `v2026.12.2` 已开放（`v2026.12.3` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/join/5518166366cd93f58abb43ba58b1bd23) |
+| **GitHub Releases（未签名 `.hap`）**  | `v2026.12.3`                               | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                      |
+| **源码构建（DevEco Studio）**         | `main`                                     | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                         |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
 - **官方商店签名核验**：AppGallery 正式版与邀测版发布证书公钥 SHA-256 指纹为 `CA:E1:FC:15:0D:70:73:95:60:CF:71:4F:B6:7F:F2:E0:95:5D:82:D4:02:EA:D7:E7:AD:EE:02:7A:3D:8F:73:A3`，请优先通过上方官方入口获取。
