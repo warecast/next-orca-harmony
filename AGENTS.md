@@ -2,6 +2,8 @@
 
 - Primary surfaces in this repository are `harmony/` (ArkTS/ArkUI client, `harmony/mobile-adapter/`, `harmony/tailscale-go/`, `harmony/i18n/`, `harmony/scripts/`) and `cloud/apps/push/` (HMS push gateway).
 - `src/`, `mobile/`, `docs/` (outside `harmony/`), and root `package.json` are upstream `stablyai/orca` baseline — avoid unnecessary edits there.
+- Product boundaries, non-goals, and release cadence: [PRODUCT.md](PRODUCT.md).
+- Core vs. adapter architecture and trade-off priorities: [DESIGN.md](DESIGN.md).
 
 # Checks
 
