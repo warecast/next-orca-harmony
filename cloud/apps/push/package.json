@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.6",
+    "@hono/node-server": "^2.1.13",
     "@orca-cloud/cloud-database": "workspace:*",
     "@orca-cloud/push-contract": "workspace:*",
     "google-auth-library": "^11.4.1",
