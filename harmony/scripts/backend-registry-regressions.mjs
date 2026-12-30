@@ -27,12 +27,13 @@ import {
   validateSshHostDraft
 } from '../entry/src/main/ets/backends/core/ssh-host-config.ts'
 
-// 1. Static isolation gate: backends/core/ and backends/herdr/ must never import orca-mobile or direct-transport.
+// 1. Static isolation gate: backends/core/, backends/herdr/, and backends/tmux/ must never import orca-mobile or direct-transport.
 {
   const forbiddenImportRe = /(?:mobile\/orca-mobile|transport\/direct-transport)/
   for (const relDir of [
     'harmony/entry/src/main/ets/backends/core',
-    'harmony/entry/src/main/ets/backends/herdr'
+    'harmony/entry/src/main/ets/backends/herdr',
+    'harmony/entry/src/main/ets/backends/tmux'
   ]) {
     const absDir = path.resolve(relDir)
     const files = readdirSync(absDir).filter((f) => f.endsWith('.ts') || f.endsWith('.ets'))
