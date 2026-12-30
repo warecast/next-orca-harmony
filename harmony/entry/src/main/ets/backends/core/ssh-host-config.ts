@@ -1,4 +1,5 @@
 export type SshDialVia = 'direct' | 'tailscale'
+export type SshAuthMethod = 'key' | 'password'
 
 export type SshHostRecord = {
   id: string
@@ -7,6 +8,7 @@ export type SshHostRecord = {
   port: number
   username: string
   dialVia: SshDialVia
+  authMethod: SshAuthMethod
   hostKeyFingerprint: string
   hostKeyType: string
   remoteCommand: string
@@ -21,6 +23,9 @@ export type SshHostDraft = {
   portText: string
   username: string
   dialVia: SshDialVia
+  authMethod?: SshAuthMethod
+  password?: string
+  bootstrapDeviceKey?: boolean
   remoteCommand: string
 }
 
@@ -32,6 +37,7 @@ export type SshHostDraftValidation = {
   port: number
   username: string
   dialVia: SshDialVia
+  authMethod: SshAuthMethod
   remoteCommand: string
 }
 
@@ -56,6 +62,7 @@ export function validateSshHostDraft(
   const portRaw = draft.portText.trim()
   const remoteCommand = draft.remoteCommand.trim()
   const dialVia: SshDialVia = draft.dialVia === 'tailscale' ? 'tailscale' : 'direct'
+  const authMethod: SshAuthMethod = draft.authMethod === 'password' ? 'password' : 'key'
 
   if (!host) {
     return {
@@ -66,6 +73,7 @@ export function validateSshHostDraft(
       port: 22,
       username,
       dialVia,
+      authMethod,
       remoteCommand
     }
   }
@@ -78,6 +86,7 @@ export function validateSshHostDraft(
       port: 22,
       username: '',
       dialVia,
+      authMethod,
       remoteCommand
     }
   }
@@ -94,6 +103,7 @@ export function validateSshHostDraft(
         port: 22,
         username,
         dialVia,
+        authMethod,
         remoteCommand
       }
     }
@@ -109,6 +119,7 @@ export function validateSshHostDraft(
     port,
     username,
     dialVia,
+    authMethod,
     remoteCommand
   }
 }
@@ -133,6 +144,7 @@ export function parseSshHostRecord(raw: SshJsonRecord): SshHostRecord | null {
   const rawPort = readNum(raw, 'port', 22)
   const port = Number.isInteger(rawPort) && rawPort >= 1 && rawPort <= 65535 ? rawPort : 22
   const dialVia: SshDialVia = raw['dialVia'] === 'tailscale' ? 'tailscale' : 'direct'
+  const authMethod: SshAuthMethod = raw['authMethod'] === 'password' ? 'password' : 'key'
   const rawName = readStr(raw, 'name').trim()
   return {
     id,
@@ -141,6 +153,7 @@ export function parseSshHostRecord(raw: SshJsonRecord): SshHostRecord | null {
     port,
     username,
     dialVia,
+    authMethod,
     hostKeyFingerprint: readStr(raw, 'hostKeyFingerprint'),
     hostKeyType: readStr(raw, 'hostKeyType'),
     remoteCommand: readStr(raw, 'remoteCommand'),

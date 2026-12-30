@@ -616,3 +616,224 @@ func TestHerdrLiveLocalHcConnectSmoke(t *testing.T) {
 	}
 	t.Logf("live hc terminal.list ok (%d bytes)", len(rpcResp.Result))
 }
+
+func startCustomMockSSHServer(t *testing.T, srvCfg *ssh.ServerConfig, onExec func(ch ssh.Channel, command string)) *mockSSHServer {
+	t.Helper()
+	_, hostPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("generate host key: %v", err)
+	}
+	hostSigner, err := ssh.NewSignerFromKey(hostPriv)
+	if err != nil {
+		t.Fatalf("host signer: %v", err)
+	}
+	srvCfg.AddHostKey(hostSigner)
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen mock ssh: %v", err)
+	}
+	s := &mockSSHServer{
+		addr:     ln.Addr().String(),
+		hostFP:   ssh.FingerprintSHA256(hostSigner.PublicKey()),
+		listener: ln,
+		cfg:      srvCfg,
+		done:     make(chan struct{}),
+	}
+
+	go func() {
+		defer close(s.done)
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go func(raw net.Conn) {
+				defer raw.Close()
+				sshConn, chans, reqs, err := ssh.NewServerConn(raw, srvCfg)
+				if err != nil {
+					return
+				}
+				defer sshConn.Close()
+				go func() {
+					for req := range reqs {
+						if req.WantReply {
+							_ = req.Reply(true, nil)
+						}
+					}
+				}()
+				for newChan := range chans {
+					if newChan.ChannelType() != "session" {
+						_ = newChan.Reject(ssh.UnknownChannelType, "unsupported")
+						continue
+					}
+					ch, chReqs, err := newChan.Accept()
+					if err != nil {
+						continue
+					}
+					go func(c ssh.Channel, r <-chan *ssh.Request) {
+						defer c.Close()
+						for req := range r {
+							if req.Type != "exec" {
+								if req.WantReply {
+									_ = req.Reply(false, nil)
+								}
+								continue
+							}
+							var payload struct {
+								Command string
+							}
+							_ = ssh.Unmarshal(req.Payload, &payload)
+							if req.WantReply {
+								_ = req.Reply(true, nil)
+							}
+							onExec(c, payload.Command)
+							return
+						}
+					}(ch, chReqs)
+				}
+			}(conn)
+		}
+	}()
+	t.Cleanup(func() {
+		_ = ln.Close()
+		<-s.done
+	})
+	return s
+}
+
+func TestHerdrPasswordAndKeyBootstrap(t *testing.T) {
+	t.Run("password auth succeeds and wrong password fails", func(t *testing.T) {
+		srvCfg := &ssh.ServerConfig{
+			PasswordCallback: func(_ ssh.ConnMetadata, pass []byte) (*ssh.Permissions, error) {
+				if string(pass) == "s3cr3t" {
+					return &ssh.Permissions{}, nil
+				}
+				return nil, errors.New("bad password")
+			},
+		}
+		var s *mockSSHServer
+		s = startCustomMockSSHServer(t, srvCfg, func(ch ssh.Channel, _ string) {
+			s.serveFramedHc(ch)
+		})
+		host, port := s.hostPort(t)
+		mgr := newHerdrBridgeManager()
+		dial := (&net.Dialer{}).DialContext
+
+		bad := mgr.open(herdrOpenConfig{
+			Host:                       host,
+			Port:                       port,
+			Username:                   "dev",
+			Password:                   "wrong",
+			ExpectedHostKeyFingerprint: s.hostFP,
+			KeepaliveIntervalMs:        intPtr(0),
+		}, dial)
+		if bad.OK || bad.ErrorCode != herdrErrorAuthFailed {
+			t.Fatalf("expected auth_failed, got %+v", bad)
+		}
+
+		ok := mgr.open(herdrOpenConfig{
+			Host:                       host,
+			Port:                       port,
+			Username:                   "dev",
+			Password:                   "s3cr3t",
+			ExpectedHostKeyFingerprint: s.hostFP,
+			KeepaliveIntervalMs:        intPtr(0),
+		}, dial)
+		if !ok.OK || ok.BridgeID == "" {
+			t.Fatalf("expected password bridge open ok, got %+v", ok)
+		}
+		mgr.closeBridge(ok.BridgeID)
+	})
+
+	t.Run("keyboard interactive auth succeeds and installs authorized key", func(t *testing.T) {
+		keypair := generateHerdrKeypair()
+		if !keypair.OK {
+			t.Fatalf("generateHerdrKeypair failed: %s", keypair.Error)
+		}
+		var installedKey string
+		srvCfg := &ssh.ServerConfig{
+			KeyboardInteractiveCallback: func(_ ssh.ConnMetadata, challenge ssh.KeyboardInteractiveChallenge) (*ssh.Permissions, error) {
+				answers, err := challenge("", "", []string{"Password:"}, []bool{false})
+				if err != nil || len(answers) != 1 || answers[0] != "mac-pass" {
+					return nil, errors.New("kbd-interactive rejected")
+				}
+				return &ssh.Permissions{}, nil
+			},
+		}
+		var s *mockSSHServer
+		s = startCustomMockSSHServer(t, srvCfg, func(ch ssh.Channel, command string) {
+			if strings.Contains(command, "authorized_keys") {
+				data, _ := io.ReadAll(ch)
+				installedKey = strings.TrimSpace(string(data))
+				_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: 0}))
+				return
+			}
+			s.serveFramedHc(ch)
+		})
+		host, port := s.hostPort(t)
+		mgr := newHerdrBridgeManager()
+		dial := (&net.Dialer{}).DialContext
+
+		res := mgr.open(herdrOpenConfig{
+			Host:                       host,
+			Port:                       port,
+			Username:                   "macdev",
+			Password:                   "mac-pass",
+			InstallAuthorizedKey:       keypair.AuthorizedKey,
+			ExpectedHostKeyFingerprint: s.hostFP,
+			KeepaliveIntervalMs:        intPtr(0),
+		}, dial)
+		if !res.OK {
+			t.Fatalf("expected kbd-interactive ok, got %+v", res)
+		}
+		defer mgr.closeBridge(res.BridgeID)
+		if !res.AuthorizedKeyInstalled || res.AuthorizedKeyError != "" {
+			t.Fatalf("expected authorized key installed cleanly, got installed=%v err=%q", res.AuthorizedKeyInstalled, res.AuthorizedKeyError)
+		}
+		if installedKey != keypair.AuthorizedKey {
+			t.Fatalf("installed key mismatch: got %q want %q", installedKey, keypair.AuthorizedKey)
+		}
+	})
+
+	t.Run("key install failure is non-fatal", func(t *testing.T) {
+		keypair := generateHerdrKeypair()
+		srvCfg := &ssh.ServerConfig{
+			PasswordCallback: func(_ ssh.ConnMetadata, pass []byte) (*ssh.Permissions, error) {
+				if string(pass) == "pw" {
+					return &ssh.Permissions{}, nil
+				}
+				return nil, errors.New("denied")
+			},
+		}
+		var s *mockSSHServer
+		s = startCustomMockSSHServer(t, srvCfg, func(ch ssh.Channel, command string) {
+			if strings.Contains(command, "authorized_keys") {
+				_, _ = io.WriteString(ch.Stderr(), "read-only filesystem\n")
+				_, _ = ch.SendRequest("exit-status", false, ssh.Marshal(struct{ Status uint32 }{Status: 1}))
+				return
+			}
+			s.serveFramedHc(ch)
+		})
+		host, port := s.hostPort(t)
+		mgr := newHerdrBridgeManager()
+		dial := (&net.Dialer{}).DialContext
+
+		res := mgr.open(herdrOpenConfig{
+			Host:                       host,
+			Port:                       port,
+			Username:                   "ro",
+			Password:                   "pw",
+			InstallAuthorizedKey:       keypair.AuthorizedKey,
+			ExpectedHostKeyFingerprint: s.hostFP,
+			KeepaliveIntervalMs:        intPtr(0),
+		}, dial)
+		if !res.OK {
+			t.Fatalf("expected non-fatal open ok, got %+v", res)
+		}
+		defer mgr.closeBridge(res.BridgeID)
+		if res.AuthorizedKeyInstalled || !strings.Contains(res.AuthorizedKeyError, "read-only") {
+			t.Fatalf("expected install error recorded, got installed=%v err=%q", res.AuthorizedKeyInstalled, res.AuthorizedKeyError)
+		}
+	})
+}

@@ -1,6 +1,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import {
   buildAuthorizedKeysInstallCommand,
+  HerdrAuthMethod,
   HerdrDialVia,
   HerdrHostDraft
 } from '../../backends/herdr/herdr-host-config';
@@ -11,6 +12,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { TailscalePeer } from '../../tailscale/tailscale-types';
 import { showToastMessage } from '../../ui/Feedback';
+import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import {
   OrcaFilterChip,
   OrcaGroupedCard,
@@ -43,6 +45,9 @@ export struct HerdrPairScreen {
   @Local private portText: string = '22';
   @Local private username: string = '';
   @Local private dialVia: HerdrDialVia = 'direct';
+  @Local private authMethod: HerdrAuthMethod = 'password';
+  @Local private password: string = '';
+  @Local private bootstrapDeviceKey: boolean = true;
   @Local private remoteCommand: string = '';
   @Local private authorizedKey: string = '';
   @Local private deviceFingerprint: string = '';
@@ -67,6 +72,8 @@ export struct HerdrPairScreen {
         this.portText = String(existing.port);
         this.username = existing.username;
         this.dialVia = existing.dialVia;
+        this.authMethod = existing.authMethod;
+        this.bootstrapDeviceKey = existing.authMethod !== 'password';
         this.remoteCommand = existing.remoteCommand;
       }
     }
@@ -161,9 +168,14 @@ export struct HerdrPairScreen {
       if (fallback === 'herdr.pair.errorInvalidPort') {
         return t('herdr.pair.errorInvalidPort');
       }
+      if (fallback === 'herdr.pair.errorPasswordRequired') {
+        return t('herdr.pair.errorPasswordRequired');
+      }
     }
     if (errorCode === 'auth_failed') {
-      return t('herdr.pair.errorAuthFailed');
+      return this.authMethod === 'password'
+        ? t('herdr.pair.errorAuthFailedPassword')
+        : t('herdr.pair.errorAuthFailed');
     }
     if (errorCode === 'hc_missing') {
       return t('herdr.pair.errorHcMissing');
@@ -187,12 +199,18 @@ export struct HerdrPairScreen {
       portText: this.portText,
       username: this.username,
       dialVia: this.dialVia,
+      authMethod: this.authMethod,
+      password: this.authMethod === 'password' ? this.password : undefined,
+      bootstrapDeviceKey: this.authMethod === 'password' ? this.bootstrapDeviceKey : false,
       remoteCommand: this.remoteCommand
     };
     try {
       const res = await herdrStore.testAndTrustHost(draft, expectedFP, acceptUnknown);
       if (res.ok) {
         this.pendingChallenge = null;
+        if (res.keyBootstrapped) {
+          showToastMessage(t('herdr.pair.keyBootstrappedToast'), 2600, this.getUIContext());
+        }
         this.onPaired(res.hostId);
         return;
       }
@@ -251,63 +269,6 @@ export struct HerdrPairScreen {
       Scroll() {
         Column() {
           Column({ space: OrcaSpacing.MD }) {
-            // Device Ed25519 key card
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-              Column({ space: OrcaSpacing.SM }) {
-                Row({ space: OrcaSpacing.SM }) {
-                  SymbolGlyph($r('sys.symbol.key'))
-                    .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
-                  Text(t('herdr.pair.deviceKeyTitle'))
-                    .fontSize($r('app.float.orca_rowtitle_size'))
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_foreground'))
-                }
-                .width('100%')
-                .alignItems(VerticalAlign.Center)
-
-                if (this.keyLoading) {
-                  Text(t('herdr.pair.deviceKeyGenerating'))
-                    .fontSize($r('app.float.orca_footnote_size'))
-                    .fontColor($r('app.color.orca_muted'))
-                } else {
-                  if (this.deviceFingerprint.length > 0) {
-                    Text(this.deviceFingerprint)
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
-                      .fontSize($r('app.float.orca_badge_size'))
-                      .fontColor($r('app.color.orca_foreground'))
-                      .copyOption(CopyOptions.LocalDevice)
-                      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                      .borderRadius(OrcaRadius.CONTROL)
-                      .backgroundColor($r('app.color.orca_composer_control'))
-                      .width('100%')
-                  }
-                  if (this.authorizedKey.length > 0) {
-                    Text(this.authorizedKey)
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
-                      .fontSize(11)
-                      .fontColor($r('app.color.orca_muted'))
-                      .copyOption(CopyOptions.LocalDevice)
-                      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                      .borderRadius(OrcaRadius.CONTROL)
-                      .backgroundColor($r('app.color.orca_composer_control'))
-                      .width('100%')
-                  }
-                  Text(t('herdr.pair.deviceKeyHint'))
-                    .fontSize($r('app.float.orca_footnote_size'))
-                    .fontColor($r('app.color.orca_muted'))
-                  OrcaSecondaryButton({
-                    label: t('herdr.pair.copyInstallCommand'),
-                    leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
-                    isEnabled: this.authorizedKey.length > 0,
-                    onTap: () => this.copyInstallCommand()
-                  })
-                }
-              }
-              .width('100%')
-              .alignItems(HorizontalAlign.Start)
-            }
-
             // Optional Tailscale quick-pick peers
             if (this.peers.length > 0) {
               OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
@@ -337,7 +298,7 @@ export struct HerdrPairScreen {
               }
             }
 
-            // Connection form
+            // Connection & authentication form
             OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
               Column({ space: OrcaSpacing.MD }) {
                 Text(t('herdr.pair.hostDetailsTitle'))
@@ -406,6 +367,49 @@ export struct HerdrPairScreen {
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
 
+                Column({ space: OrcaSpacing.XS }) {
+                  Text(t('herdr.pair.labelAuthMethod'))
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                  Row({ space: OrcaSpacing.SM }) {
+                    OrcaFilterChip({
+                      label: t('herdr.pair.authPassword'),
+                      selected: this.authMethod === 'password',
+                      onTap: () => { this.authMethod = 'password'; }
+                    })
+                    OrcaFilterChip({
+                      label: t('herdr.pair.authKey'),
+                      selected: this.authMethod === 'key',
+                      onTap: () => { this.authMethod = 'key'; }
+                    })
+                  }
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+
+                if (this.authMethod === 'password') {
+                  OrcaTextField({
+                    label: t('herdr.pair.labelPassword'),
+                    value: this.password,
+                    placeholder: this.editHostId.length > 0
+                      ? t('herdr.pair.placeholderPasswordKeep')
+                      : t('herdr.pair.placeholderPassword'),
+                    inputType: InputType.Password,
+                    onChange: (val: string) => { this.password = val; }
+                  })
+
+                  OrcaToggleRow({
+                    title: t('herdr.pair.bootstrapKeyTitle'),
+                    subtitle: this.bootstrapDeviceKey
+                      ? t('herdr.pair.bootstrapKeyDescOn')
+                      : t('herdr.pair.bootstrapKeyDescOff'),
+                    isOn: this.bootstrapDeviceKey,
+                    grouped: false,
+                    showDivider: false,
+                    onChange: (val: boolean) => { this.bootstrapDeviceKey = val; }
+                  })
+                }
+
                 OrcaTextField({
                   label: t('herdr.pair.labelRemoteCommand'),
                   value: this.remoteCommand,
@@ -416,6 +420,65 @@ export struct HerdrPairScreen {
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
+            }
+
+            // Device Ed25519 key card (shown only in SSH Key mode)
+            if (this.authMethod === 'key') {
+              OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+                Column({ space: OrcaSpacing.SM }) {
+                  Row({ space: OrcaSpacing.SM }) {
+                    SymbolGlyph($r('sys.symbol.key'))
+                      .fontSize(OrcaIconSize.MD)
+                      .fontColor([$r('app.color.orca_blue')])
+                    Text(t('herdr.pair.deviceKeyTitle'))
+                      .fontSize($r('app.float.orca_rowtitle_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_foreground'))
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
+
+                  if (this.keyLoading) {
+                    Text(t('herdr.pair.deviceKeyGenerating'))
+                      .fontSize($r('app.float.orca_footnote_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                  } else {
+                    if (this.deviceFingerprint.length > 0) {
+                      Text(this.deviceFingerprint)
+                        .fontFamily(OrcaTypography.MONO_FAMILY)
+                        .fontSize($r('app.float.orca_badge_size'))
+                        .fontColor($r('app.color.orca_foreground'))
+                        .copyOption(CopyOptions.LocalDevice)
+                        .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                        .borderRadius(OrcaRadius.CONTROL)
+                        .backgroundColor($r('app.color.orca_composer_control'))
+                        .width('100%')
+                    }
+                    if (this.authorizedKey.length > 0) {
+                      Text(this.authorizedKey)
+                        .fontFamily(OrcaTypography.MONO_FAMILY)
+                        .fontSize(11)
+                        .fontColor($r('app.color.orca_muted'))
+                        .copyOption(CopyOptions.LocalDevice)
+                        .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                        .borderRadius(OrcaRadius.CONTROL)
+                        .backgroundColor($r('app.color.orca_composer_control'))
+                        .width('100%')
+                    }
+                    Text(t('herdr.pair.deviceKeyHint'))
+                      .fontSize($r('app.float.orca_footnote_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                    OrcaSecondaryButton({
+                      label: t('herdr.pair.copyInstallCommand'),
+                      leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
+                      isEnabled: this.authorizedKey.length > 0,
+                      onTap: () => this.copyInstallCommand()
+                    })
+                  }
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
             }
 
             if (this.errorText.length > 0) {

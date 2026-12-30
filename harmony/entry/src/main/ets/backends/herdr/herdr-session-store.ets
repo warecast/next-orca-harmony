@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { HerdrClient, HerdrRunTerminalParams } from './herdr-client';
 import {
   buildHerdrHostId,
+  HerdrAuthMethod,
   HerdrHostDraft,
   HerdrHostRecord,
   validateHerdrHostDraft
@@ -39,6 +40,7 @@ export interface HerdrTrustAndSaveResult {
   error: string;
   errorCode: string;
   challenge: HerdrHostKeyChallenge | null;
+  keyBootstrapped: boolean;
 }
 
 export interface HerdrAttentionCounts {
@@ -255,23 +257,48 @@ export class HerdrSessionStore {
     acceptUnknownHostKey: boolean
   ): Promise<HerdrTrustAndSaveResult> {
     if (!this.hostStore) {
-      return { ok: false, hostId: '', error: 'Herdr store not initialized.', errorCode: 'dial_failed', challenge: null };
+      return { ok: false, hostId: '', error: 'Herdr store not initialized.', errorCode: 'dial_failed', challenge: null, keyBootstrapped: false };
     }
     const validation = validateHerdrHostDraft(draft);
     if (!validation.ok) {
-      return { ok: false, hostId: '', error: validation.error, errorCode: 'invalid_config', challenge: null };
+      return { ok: false, hostId: '', error: validation.error, errorCode: 'invalid_config', challenge: null, keyBootstrapped: false };
     }
-    await this.hostStore.getOrCreateDeviceKeypair();
+    const keyMeta = await this.hostStore.getOrCreateDeviceKeypair();
     const privateKey = await this.hostStore.readDevicePrivateKey();
-    if (!privateKey) {
-      return { ok: false, hostId: '', error: 'Device SSH private key unavailable.', errorCode: 'invalid_config', challenge: null };
+    const requestedMethod: HerdrAuthMethod = draft.authMethod === 'password' ? 'password' : 'key';
+    let password = '';
+    let installAuthorizedKey = '';
+    const wantBootstrap = requestedMethod === 'password' && draft.bootstrapDeviceKey !== false;
+
+    if (requestedMethod === 'password') {
+      password = draft.password ?? '';
+      if (!password && draft.id && draft.id.length > 0) {
+        password = await this.hostStore.readHostPassword(draft.id);
+      }
+      if (!password) {
+        return {
+          ok: false,
+          hostId: '',
+          error: 'herdr.pair.errorPasswordRequired',
+          errorCode: 'invalid_config',
+          challenge: null,
+          keyBootstrapped: false
+        };
+      }
+      if (wantBootstrap && keyMeta.authorizedKey.length > 0) {
+        installAuthorizedKey = keyMeta.authorizedKey;
+      }
+    } else if (!privateKey) {
+      return { ok: false, hostId: '', error: 'Device SSH private key unavailable.', errorCode: 'invalid_config', challenge: null, keyBootstrapped: false };
     }
 
     const openRes = await herdrNativeOpenBridge({
       host: validation.host,
       port: validation.port,
       username: validation.username,
-      privateKey,
+      privateKey: privateKey || undefined,
+      password: password || undefined,
+      installAuthorizedKey: installAuthorizedKey || undefined,
       dialVia: validation.dialVia,
       expectedHostKeyFingerprint: expectedHostKeyFingerprint.trim(),
       acceptUnknownHostKey,
@@ -290,7 +317,8 @@ export class HerdrSessionStore {
           hostId: '',
           error: openRes.error,
           errorCode: openRes.errorCode,
-          challenge
+          challenge,
+          keyBootstrapped: false
         };
       }
       return {
@@ -298,9 +326,14 @@ export class HerdrSessionStore {
         hostId: '',
         error: openRes.error,
         errorCode: openRes.errorCode,
-        challenge: null
+        challenge: null,
+        keyBootstrapped: false
       };
     }
+
+    const keyBootstrapped = wantBootstrap && openRes.authorizedKeyInstalled;
+    const savedAuthMethod: HerdrAuthMethod =
+      requestedMethod === 'password' && !keyBootstrapped ? 'password' : 'key';
 
     const hostId = draft.id && draft.id.length > 0
       ? draft.id
@@ -312,6 +345,7 @@ export class HerdrSessionStore {
       port: validation.port,
       username: validation.username,
       dialVia: validation.dialVia,
+      authMethod: savedAuthMethod,
       hostKeyFingerprint: openRes.hostKeyFingerprint,
       hostKeyType: openRes.hostKeyType,
       remoteCommand: validation.remoteCommand,
@@ -322,18 +356,23 @@ export class HerdrSessionStore {
     await this.disconnectHost(hostId);
     this.userDisconnected.delete(hostId);
     await this.hostStore.saveHost(record);
+    if (savedAuthMethod === 'password') {
+      await this.hostStore.saveHostPassword(hostId, password);
+    } else {
+      await this.hostStore.deleteHostPassword(hostId);
+    }
 
     const client = new HerdrClient(openRes.bridgeId, openRes.wsUrl, openRes.wsToken);
     try {
       await this.attachAndBootstrapClient(hostId, client, openRes.coreVersion);
-      return { ok: true, hostId, error: '', errorCode: '', challenge: null };
+      return { ok: true, hostId, error: '', errorCode: '', challenge: null, keyBootstrapped };
     } catch (err) {
       await client.close();
       const message = err instanceof Error ? err.message : String(err);
       this.statuses.set(hostId, 'error');
       this.errors.set(hostId, message);
       this.bump();
-      return { ok: false, hostId, error: message, errorCode: 'handshake_failed', challenge: null };
+      return { ok: false, hostId, error: message, errorCode: 'handshake_failed', challenge: null, keyBootstrapped };
     }
   }
 
@@ -357,9 +396,12 @@ export class HerdrSessionStore {
     this.bump();
 
     const privateKey = await this.hostStore.readDevicePrivateKey();
-    if (!privateKey) {
+    const password = host.authMethod === 'password'
+      ? await this.hostStore.readHostPassword(hostId)
+      : '';
+    if (!privateKey && !password) {
       this.statuses.set(hostId, 'auth-failed');
-      this.errors.set(hostId, 'Device SSH key missing.');
+      this.errors.set(hostId, 'SSH credentials missing.');
       this.bump();
       return null;
     }
@@ -368,7 +410,8 @@ export class HerdrSessionStore {
       host: host.host,
       port: host.port,
       username: host.username,
-      privateKey,
+      privateKey: privateKey || undefined,
+      password: password || undefined,
       dialVia: host.dialVia,
       expectedHostKeyFingerprint: host.hostKeyFingerprint,
       acceptUnknownHostKey: false,

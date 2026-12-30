@@ -4,6 +4,7 @@ import {
   buildSshHostId,
   escapePosixSingleQuoted,
   parseSshHostRecord,
+  type SshAuthMethod,
   type SshDialVia,
   type SshHostDraft,
   type SshHostDraftValidation,
@@ -13,6 +14,7 @@ import {
 } from '../core/ssh-host-config'
 
 export type HerdrDialVia = SshDialVia
+export type HerdrAuthMethod = SshAuthMethod
 export type HerdrHostRecord = SshHostRecord
 export type HerdrHostDraft = SshHostDraft
 export type HerdrHostDraftValidation = SshHostDraftValidation

@@ -275,6 +275,19 @@ import {
     hostKeyType: 'ssh-ed25519'
   })
   assert.ok(parsed && parsed.port === 2222 && parsed.dialVia === 'tailscale')
+  assert.equal(parsed.authMethod, 'key')
+
+  const parsedPassword = parseHerdrHostRecord({
+    id: 'herdr:bob@100.64.0.10:22',
+    host: '100.64.0.10',
+    username: 'bob',
+    port: 22,
+    dialVia: 'direct',
+    authMethod: 'password',
+    password: 'must-never-be-persisted'
+  })
+  assert.ok(parsedPassword && parsedPassword.authMethod === 'password')
+  assert.equal('password' in parsedPassword, false)
 
   assert.equal(escapePosixSingleQuoted("a'b"), "a'\\''b")
   const cmd = buildAuthorizedKeysInstallCommand("ssh-ed25519 AAAAC3 user's-phone")

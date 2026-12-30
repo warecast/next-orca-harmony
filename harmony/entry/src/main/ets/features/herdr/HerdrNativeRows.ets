@@ -41,6 +41,7 @@ const EMPTY_HERDR_HOST: HerdrHostRecord = {
   port: 22,
   username: '',
   dialVia: 'direct',
+  authMethod: 'key',
   hostKeyFingerprint: '',
   hostKeyType: '',
   remoteCommand: '',

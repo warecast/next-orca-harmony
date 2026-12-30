@@ -14,8 +14,10 @@ export interface SshNativeOpenConfig {
   host: string;
   port: number;
   username: string;
-  privateKey: string;
+  privateKey?: string;
   passphrase?: string;
+  password?: string;
+  installAuthorizedKey?: string;
   dialVia: SshDialVia;
   expectedHostKeyFingerprint?: string;
   acceptUnknownHostKey?: boolean;
@@ -36,6 +38,8 @@ export interface SshNativeBridgeOpenResult {
   wsToken: string;
   hostKeyFingerprint: string;
   hostKeyType: string;
+  authorizedKeyInstalled: boolean;
+  authorizedKeyError: string;
   hello: Record<string, Object> | null;
 }
 
@@ -128,6 +132,8 @@ export async function sshNativeOpenBridge(
       wsToken: '',
       hostKeyFingerprint: '',
       hostKeyType: '',
+      authorizedKeyInstalled: false,
+      authorizedKeyError: '',
       hello: null
     };
   }
@@ -154,6 +160,8 @@ export async function sshNativeOpenBridge(
       wsToken: readStringField(rec, 'wsToken'),
       hostKeyFingerprint: readStringField(rec, 'hostKeyFingerprint'),
       hostKeyType: readStringField(rec, 'hostKeyType'),
+      authorizedKeyInstalled: rec['authorizedKeyInstalled'] === true,
+      authorizedKeyError: readStringField(rec, 'authorizedKeyError'),
       hello
     };
   } catch (err) {
@@ -169,6 +177,8 @@ export async function sshNativeOpenBridge(
       wsToken: '',
       hostKeyFingerprint: '',
       hostKeyType: '',
+      authorizedKeyInstalled: false,
+      authorizedKeyError: '',
       hello: null
     };
   }

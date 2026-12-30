@@ -93,6 +93,59 @@ export class HerdrHostStore {
       const store = this.requireStore();
       const nextList = this.listHosts().filter((item: HerdrHostRecord) => item.id !== hostId);
       store.putSync(HOSTS_KEY, JSON.stringify(nextList));
+      try {
+        store.deleteSync(`host_pwd:${hostId}`);
+      } catch {
+        // Ignore missing password entry
+      }
+      await store.flush();
+    });
+  }
+
+  async saveHostPassword(hostId: string, password: string): Promise<void> {
+    if (!this.store || !hostId || !password) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      const store = this.requireStore();
+      const aad = `podpilot-herdr-host-password:${hostId}`;
+      const encrypted = await this.encryptString(aad, password);
+      store.putSync(`host_pwd:${hostId}`, encrypted);
+      await store.flush();
+    });
+  }
+
+  async readHostPassword(hostId: string): Promise<string> {
+    if (!this.store || !hostId) {
+      return '';
+    }
+    let encrypted = '';
+    try {
+      encrypted = this.store.getSync(`host_pwd:${hostId}`, '') as string;
+    } catch {
+      return '';
+    }
+    if (!encrypted) {
+      return '';
+    }
+    try {
+      return await this.decryptString(`podpilot-herdr-host-password:${hostId}`, encrypted);
+    } catch {
+      return '';
+    }
+  }
+
+  async deleteHostPassword(hostId: string): Promise<void> {
+    if (!this.store || !hostId) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      const store = this.requireStore();
+      try {
+        store.deleteSync(`host_pwd:${hostId}`);
+      } catch {
+        // Ignore missing password entry
+      }
       await store.flush();
     });
   }
@@ -116,6 +169,7 @@ export class HerdrHostStore {
         port: prev.port,
         username: prev.username,
         dialVia: prev.dialVia,
+        authMethod: prev.authMethod,
         hostKeyFingerprint: fingerprint,
         hostKeyType: keyType,
         remoteCommand: prev.remoteCommand,
@@ -146,6 +200,7 @@ export class HerdrHostStore {
         port: prev.port,
         username: prev.username,
         dialVia: prev.dialVia,
+        authMethod: prev.authMethod,
         hostKeyFingerprint: prev.hostKeyFingerprint,
         hostKeyType: prev.hostKeyType,
         remoteCommand: prev.remoteCommand,

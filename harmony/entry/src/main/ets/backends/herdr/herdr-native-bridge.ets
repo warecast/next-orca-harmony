@@ -14,8 +14,10 @@ export interface HerdrNativeOpenConfig {
   host: string;
   port: number;
   username: string;
-  privateKey: string;
+  privateKey?: string;
   passphrase?: string;
+  password?: string;
+  installAuthorizedKey?: string;
   dialVia: HerdrDialVia;
   expectedHostKeyFingerprint?: string;
   acceptUnknownHostKey?: boolean;
@@ -35,6 +37,8 @@ export interface HerdrNativeBridgeOpenResult {
   wsToken: string;
   hostKeyFingerprint: string;
   hostKeyType: string;
+  authorizedKeyInstalled: boolean;
+  authorizedKeyError: string;
   coreVersion: string;
   coreName: string;
   coreId: string;
@@ -63,6 +67,8 @@ export async function herdrNativeOpenBridge(
     username: config.username,
     privateKey: config.privateKey,
     passphrase: config.passphrase,
+    password: config.password,
+    installAuthorizedKey: config.installAuthorizedKey,
     dialVia: config.dialVia,
     expectedHostKeyFingerprint: config.expectedHostKeyFingerprint,
     acceptUnknownHostKey: config.acceptUnknownHostKey,
@@ -93,6 +99,8 @@ export async function herdrNativeOpenBridge(
     wsToken: res.wsToken,
     hostKeyFingerprint: res.hostKeyFingerprint,
     hostKeyType: res.hostKeyType,
+    authorizedKeyInstalled: res.authorizedKeyInstalled,
+    authorizedKeyError: res.authorizedKeyError,
     coreVersion,
     coreName,
     coreId

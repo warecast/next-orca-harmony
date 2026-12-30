@@ -771,6 +771,11 @@ export type HarmonyI18nKey =
   | "herdr.host.statusReconnecting"
   | "herdr.host.terminalsCount"
   | "herdr.host.workingCount"
+  | "herdr.pair.authKey"
+  | "herdr.pair.authPassword"
+  | "herdr.pair.bootstrapKeyDescOff"
+  | "herdr.pair.bootstrapKeyDescOn"
+  | "herdr.pair.bootstrapKeyTitle"
   | "herdr.pair.connectAndSave"
   | "herdr.pair.connecting"
   | "herdr.pair.copyInstallCommand"
@@ -781,9 +786,11 @@ export type HarmonyI18nKey =
   | "herdr.pair.entrySubtitle"
   | "herdr.pair.entryTitle"
   | "herdr.pair.errorAuthFailed"
+  | "herdr.pair.errorAuthFailedPassword"
   | "herdr.pair.errorHcMissing"
   | "herdr.pair.errorHostRequired"
   | "herdr.pair.errorInvalidPort"
+  | "herdr.pair.errorPasswordRequired"
   | "herdr.pair.errorTailscaleNotRunning"
   | "herdr.pair.errorUsernameRequired"
   | "herdr.pair.hostDetailsTitle"
@@ -792,9 +799,12 @@ export type HarmonyI18nKey =
   | "herdr.pair.hostKeyUnknownBody"
   | "herdr.pair.hostKeyUnknownTitle"
   | "herdr.pair.installCommandCopied"
+  | "herdr.pair.keyBootstrappedToast"
+  | "herdr.pair.labelAuthMethod"
   | "herdr.pair.labelDialVia"
   | "herdr.pair.labelHost"
   | "herdr.pair.labelName"
+  | "herdr.pair.labelPassword"
   | "herdr.pair.labelPort"
   | "herdr.pair.labelRemoteCommand"
   | "herdr.pair.labelUsername"
@@ -802,6 +812,8 @@ export type HarmonyI18nKey =
   | "herdr.pair.pathTailscale"
   | "herdr.pair.placeholderHost"
   | "herdr.pair.placeholderName"
+  | "herdr.pair.placeholderPassword"
+  | "herdr.pair.placeholderPasswordKeep"
   | "herdr.pair.placeholderRemoteCommand"
   | "herdr.pair.placeholderUsername"
   | "herdr.pair.tailscalePeersTitle"
@@ -3492,6 +3504,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.host.statusReconnecting": "Reconnecting…",
   "herdr.host.terminalsCount": "{{count}} live",
   "herdr.host.workingCount": "{{count}} working",
+  "herdr.pair.authKey": "SSH Key",
+  "herdr.pair.authPassword": "Password",
+  "herdr.pair.bootstrapKeyDescOff": "Keep password authentication. Password is stored locally encrypted with HarmonyOS HUKS.",
+  "herdr.pair.bootstrapKeyDescOn": "Use password once to install this device's Ed25519 key into authorized_keys, then switch to key-only auth without saving the password.",
+  "herdr.pair.bootstrapKeyTitle": "Auto-install device key",
   "herdr.pair.connectAndSave": "Connect & Save",
   "herdr.pair.connecting": "Connecting…",
   "herdr.pair.copyInstallCommand": "Copy install command",
@@ -3502,9 +3519,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.pair.entrySubtitle": "Direct SSH or Tailscale · Local Ed25519 key",
   "herdr.pair.entryTitle": "Connect Herdr (hc) host",
   "herdr.pair.errorAuthFailed": "SSH authentication failed. Ensure this device key is in authorized_keys.",
+  "herdr.pair.errorAuthFailedPassword": "SSH authentication failed. Check your username and password (or switch to SSH Key if password login is disabled on this server).",
   "herdr.pair.errorHcMissing": "hc was not found on the remote host. Install herdr-core (hc) and retry.",
   "herdr.pair.errorHostRequired": "Enter a host or IP address.",
   "herdr.pair.errorInvalidPort": "SSH port must be between 1 and 65535.",
+  "herdr.pair.errorPasswordRequired": "Enter the SSH password.",
   "herdr.pair.errorTailscaleNotRunning": "Embedded Tailscale is not running. Start Tailscale in Settings first.",
   "herdr.pair.errorUsernameRequired": "Enter an SSH username.",
   "herdr.pair.hostDetailsTitle": "Host connection",
@@ -3513,9 +3532,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.pair.hostKeyUnknownBody": "First connection to this host. Verify the fingerprint matches your server before trusting it.",
   "herdr.pair.hostKeyUnknownTitle": "Trust SSH host key?",
   "herdr.pair.installCommandCopied": "authorized_keys command copied",
+  "herdr.pair.keyBootstrappedToast": "Device SSH key installed — future logins are passwordless",
+  "herdr.pair.labelAuthMethod": "Authentication",
   "herdr.pair.labelDialVia": "Network path",
   "herdr.pair.labelHost": "Host or IP",
   "herdr.pair.labelName": "Display name",
+  "herdr.pair.labelPassword": "SSH password",
   "herdr.pair.labelPort": "SSH port",
   "herdr.pair.labelRemoteCommand": "Remote command (optional)",
   "herdr.pair.labelUsername": "Username",
@@ -3523,6 +3545,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.pair.pathTailscale": "Tailscale",
   "herdr.pair.placeholderHost": "100.x.y.z or dev.local",
   "herdr.pair.placeholderName": "e.g. Mac Studio",
+  "herdr.pair.placeholderPassword": "Enter login password",
+  "herdr.pair.placeholderPasswordKeep": "Leave blank to keep saved password",
   "herdr.pair.placeholderRemoteCommand": "Leave empty for hc connect",
   "herdr.pair.placeholderUsername": "e.g. developer",
   "herdr.pair.tailscalePeersTitle": "Tailscale nodes",

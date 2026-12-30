@@ -60,8 +60,10 @@ type sshOpenConfig struct {
 	Host                       string `json:"host"`
 	Port                       int    `json:"port,omitempty"`
 	Username                   string `json:"username"`
-	PrivateKey                 string `json:"privateKey"`
+	PrivateKey                 string `json:"privateKey,omitempty"`
 	Passphrase                 string `json:"passphrase,omitempty"`
+	Password                   string `json:"password,omitempty"`
+	InstallAuthorizedKey       string `json:"installAuthorizedKey,omitempty"`
 	DialVia                    string `json:"dialVia,omitempty"`
 	ExpectedHostKeyFingerprint string `json:"expectedHostKeyFingerprint,omitempty"`
 	AcceptUnknownHostKey       bool   `json:"acceptUnknownHostKey,omitempty"`
@@ -71,18 +73,20 @@ type sshOpenConfig struct {
 }
 
 type sshBridgeResponse struct {
-	OK                 bool            `json:"ok"`
-	Error              string          `json:"error,omitempty"`
-	ErrorCode          string          `json:"errorCode,omitempty"`
-	Mode               string          `json:"mode,omitempty"`
-	BridgeID           string          `json:"bridgeId,omitempty"`
-	LocalPort          int             `json:"localPort,omitempty"`
-	LocalAddr          string          `json:"localAddr,omitempty"`
-	WSUrl              string          `json:"wsUrl,omitempty"`
-	WSToken            string          `json:"wsToken,omitempty"`
-	HostKeyFingerprint string          `json:"hostKeyFingerprint,omitempty"`
-	HostKeyType        string          `json:"hostKeyType,omitempty"`
-	Hello              json.RawMessage `json:"hello,omitempty"`
+	OK                     bool            `json:"ok"`
+	Error                  string          `json:"error,omitempty"`
+	ErrorCode              string          `json:"errorCode,omitempty"`
+	Mode                   string          `json:"mode,omitempty"`
+	BridgeID               string          `json:"bridgeId,omitempty"`
+	LocalPort              int             `json:"localPort,omitempty"`
+	LocalAddr              string          `json:"localAddr,omitempty"`
+	WSUrl                  string          `json:"wsUrl,omitempty"`
+	WSToken                string          `json:"wsToken,omitempty"`
+	HostKeyFingerprint     string          `json:"hostKeyFingerprint,omitempty"`
+	HostKeyType            string          `json:"hostKeyType,omitempty"`
+	AuthorizedKeyInstalled bool            `json:"authorizedKeyInstalled,omitempty"`
+	AuthorizedKeyError     string          `json:"authorizedKeyError,omitempty"`
+	Hello                  json.RawMessage `json:"hello,omitempty"`
 }
 
 type sshModeHandler interface {
@@ -389,12 +393,12 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 
 	host := strings.TrimSpace(cfg.Host)
 	username := strings.TrimSpace(cfg.Username)
-	if host == "" || username == "" || strings.TrimSpace(cfg.PrivateKey) == "" {
+	if host == "" || username == "" || (strings.TrimSpace(cfg.PrivateKey) == "" && cfg.Password == "") {
 		return sshBridgeResponse{
 			OK:        false,
 			ErrorCode: sshErrorInvalidConfig,
 			Mode:      modeName,
-			Error:     "host, username, and privateKey are required",
+			Error:     "host, username, and either privateKey or password are required",
 		}
 	}
 	port := cfg.Port
@@ -430,13 +434,13 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 		}
 	}
 
-	signer, err := parseSSHSigner(cfg.PrivateKey, cfg.Passphrase)
+	authMethods, err := buildSSHAuthMethods(cfg)
 	if err != nil {
 		return sshBridgeResponse{
 			OK:        false,
 			ErrorCode: sshErrorInvalidConfig,
 			Mode:      modeName,
-			Error:     "invalid private key: " + err.Error(),
+			Error:     err.Error(),
 		}
 	}
 
@@ -444,7 +448,7 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 	var hostKey capturedHostKey
 	sshConfig := &ssh.ClientConfig{
 		User:    username,
-		Auth:    []ssh.AuthMethod{ssh.PublicKeys(signer)},
+		Auth:    authMethods,
 		Timeout: dialTimeout,
 		HostKeyCallback: func(_ string, _ net.Addr, key ssh.PublicKey) error {
 			fp, _ := hostKey.record(key)
@@ -523,6 +527,16 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 	sshClient := ssh.NewClient(sshConn, chans, reqs)
 	cleanupSSH := func() {
 		_ = sshClient.Close()
+	}
+
+	keyInstalled := false
+	keyInstallErr := ""
+	if strings.TrimSpace(cfg.InstallAuthorizedKey) != "" {
+		if installErr := installRemoteAuthorizedKey(sshClient, cfg.InstallAuthorizedKey, dialTimeout); installErr != nil {
+			keyInstallErr = installErr.Error()
+		} else {
+			keyInstalled = true
+		}
 	}
 
 	session, err := sshClient.NewSession()
@@ -671,15 +685,93 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 
 	fp, kt := hostKey.get()
 	return sshBridgeResponse{
-		OK:                 true,
-		Mode:               modeName,
-		BridgeID:           bridgeID,
-		LocalPort:          tcpAddr.Port,
-		LocalAddr:          localAddr,
-		WSUrl:              fmt.Sprintf("ws://%s/ws", localAddr),
-		WSToken:            wsTokenStr,
-		HostKeyFingerprint: fp,
-		HostKeyType:        kt,
-		Hello:              helloRaw,
+		OK:                     true,
+		Mode:                   modeName,
+		BridgeID:               bridgeID,
+		LocalPort:              tcpAddr.Port,
+		LocalAddr:              localAddr,
+		WSUrl:                  fmt.Sprintf("ws://%s/ws", localAddr),
+		WSToken:                wsTokenStr,
+		HostKeyFingerprint:     fp,
+		HostKeyType:            kt,
+		AuthorizedKeyInstalled: keyInstalled,
+		AuthorizedKeyError:     keyInstallErr,
+		Hello:                  helloRaw,
+	}
+}
+
+func buildSSHAuthMethods(cfg sshOpenConfig) ([]ssh.AuthMethod, error) {
+	var methods []ssh.AuthMethod
+	if strings.TrimSpace(cfg.PrivateKey) != "" {
+		signer, err := parseSSHSigner(cfg.PrivateKey, cfg.Passphrase)
+		if err != nil {
+			return nil, errors.New("invalid private key: " + err.Error())
+		}
+		methods = append(methods, ssh.PublicKeys(signer))
+	}
+	if cfg.Password != "" {
+		pw := cfg.Password
+		methods = append(methods, ssh.Password(pw))
+		// macOS OpenSSH and many Linux PAM configs use keyboard-interactive for password prompts.
+		methods = append(methods, ssh.KeyboardInteractive(func(_ string, _ string, questions []string, _ []bool) ([]string, error) {
+			answers := make([]string, len(questions))
+			for i := range questions {
+				answers[i] = pw
+			}
+			return answers, nil
+		}))
+	}
+	if len(methods) == 0 {
+		return nil, errors.New("either privateKey or password is required")
+	}
+	return methods, nil
+}
+
+func isValidAuthorizedKeyLine(key string) bool {
+	if key == "" || strings.ContainsAny(key, "\r\n") {
+		return false
+	}
+	return strings.HasPrefix(key, "ssh-ed25519 ") ||
+		strings.HasPrefix(key, "ssh-rsa ") ||
+		strings.HasPrefix(key, "ecdsa-sha2-")
+}
+
+func installRemoteAuthorizedKey(client *ssh.Client, rawKey string, timeout time.Duration) error {
+	key := strings.TrimSpace(rawKey)
+	if !isValidAuthorizedKeyLine(key) {
+		return errors.New("invalid authorized_keys public key format")
+	}
+	session, err := client.NewSession()
+	if err != nil {
+		return fmt.Errorf("open key-install session: %w", err)
+	}
+	defer func() {
+		_ = session.Close()
+	}()
+
+	stderrBuf := &boundedBuffer{max: 1024}
+	session.Stderr = stderrBuf
+	session.Stdin = strings.NewReader(key + "\n")
+	cmd := `sh -c 'umask 077; mkdir -p "$HOME/.ssh" && chmod 700 "$HOME/.ssh" && touch "$HOME/.ssh/authorized_keys" && chmod 600 "$HOME/.ssh/authorized_keys" && IFS= read -r k && (grep -qxF "$k" "$HOME/.ssh/authorized_keys" 2>/dev/null || printf "%s\n" "$k" >> "$HOME/.ssh/authorized_keys")'`
+
+	done := make(chan error, 1)
+	go func() {
+		done <- session.Run(cmd)
+	}()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case err := <-done:
+		if err != nil {
+			stderrText := strings.TrimSpace(stderrBuf.String())
+			if stderrText != "" {
+				return fmt.Errorf("install authorized key: %s", stderrText)
+			}
+			return fmt.Errorf("install authorized key: %w", err)
+		}
+		return nil
+	case <-timer.C:
+		_ = session.Close()
+		return errors.New("install authorized key timed out")
 	}
 }
