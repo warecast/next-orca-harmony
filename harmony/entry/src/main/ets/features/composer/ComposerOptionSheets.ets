@@ -1,3 +1,4 @@
+import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -8,6 +9,7 @@ import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+import { formatEffortMenuLabel } from './model-pill-display';
 
 function formatTokenCount(tokens: number): string {
   if (tokens >= 1000000) {
@@ -265,6 +267,69 @@ export struct ModelEffortSheet {
               .width('100%')
               .alignItems(VerticalAlign.Center)
             }
+          }
+        }
+        .width('100%')
+        .padding({
+          left: OrcaSpacing.LG,
+          right: OrcaSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+        })
+      }
+      .layoutWeight(1)
+      .width('100%')
+    }
+    .width('100%')
+    .height('100%')
+  }
+}
+
+@ComponentV2
+export struct EffortPickerSheet {
+  @Param sessionOptions: SessionOptionsState | null = null;
+  @Param optionsLoading: boolean = false;
+
+  @Event onClose: () => void = () => {};
+  @Event onSelectEffort: (effort: string) => void = () => {};
+
+  private activeEfforts(): string[] {
+    const opts = this.sessionOptions;
+    if (!opts) {
+      return [];
+    }
+    return resolveActiveModelEfforts(opts.models, opts.currentModel);
+  }
+
+  build() {
+    Column({ space: OrcaSpacing.MD }) {
+      OrcaSheetHeader({
+        title: t('session.composer.reasoningEffort'),
+        cancelLabel: t('session.composer.close'),
+        onCancel: () => this.onClose()
+      })
+
+      Scroll() {
+        Column({ space: OrcaSpacing.MD }) {
+          if (this.activeEfforts().length > 0) {
+            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+              ForEach(this.activeEfforts(), (effort: string, idx: number) => {
+                OrcaSelectRow({
+                  title: formatEffortMenuLabel(effort),
+                  selected: effort.toLowerCase() === (this.sessionOptions?.currentEffort || '').toLowerCase(),
+                  grouped: true,
+                  showDivider: idx < this.activeEfforts().length - 1,
+                  onTap: () => {
+                    this.onSelectEffort(effort);
+                    this.onClose();
+                  }
+                })
+              }, (effort: string) => effort)
+            }
+          } else if (this.optionsLoading) {
+            OrcaLoadingBanner({
+              message: t('session.composer.loadingModels'),
+              cardRadius: OrcaRadius.CARD
+            })
           }
         }
         .width('100%')
