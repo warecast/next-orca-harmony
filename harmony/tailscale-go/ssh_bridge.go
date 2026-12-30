@@ -314,6 +314,7 @@ func newSSHBridgeManager() *sshBridgeManager {
 		maxBridges: defaultSSHMaxBridges,
 	}
 	m.registerMode(herdrModeHandler{})
+	m.registerMode(tmuxModeHandler{})
 	return m
 }
 
@@ -327,6 +328,8 @@ func (m *sshBridgeManager) lookupMode(raw string) (sshModeHandler, string) {
 	modeName := strings.ToLower(strings.TrimSpace(raw))
 	if modeName == "" {
 		modeName = sshModeHerdr
+	} else if modeName == sshModeTmuxCC {
+		modeName = sshModeTmux
 	}
 	m.mu.Lock()
 	handler := m.modes[modeName]

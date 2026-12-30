@@ -58,9 +58,9 @@ func TestSSHBridgeModeDispatchAndRejection(t *testing.T) {
 		}
 	})
 
-	t.Run("reject reserved unimplemented tmux_cc mode", func(t *testing.T) {
+	t.Run("reject reserved unimplemented rex mode", func(t *testing.T) {
 		resp := mgr.open(sshOpenConfig{
-			Mode:                       "tmux_cc",
+			Mode:                       "rex",
 			Host:                       host,
 			Port:                       port,
 			Username:                   "tester",
@@ -68,8 +68,8 @@ func TestSSHBridgeModeDispatchAndRejection(t *testing.T) {
 			ExpectedHostKeyFingerprint: srv.hostFP,
 			KeepaliveIntervalMs:        intPtr(0),
 		}, dial)
-		if resp.OK || resp.ErrorCode != sshErrorInvalidConfig || resp.Mode != "tmux_cc" {
-			t.Fatalf("expected tmux_cc invalid_config before Stage 2, got %+v", resp)
+		if resp.OK || resp.ErrorCode != sshErrorInvalidConfig || resp.Mode != "rex" {
+			t.Fatalf("expected rex invalid_config before Stage 3, got %+v", resp)
 		}
 	})
 
