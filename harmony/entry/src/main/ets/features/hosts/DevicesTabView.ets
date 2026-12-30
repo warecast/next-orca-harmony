@@ -1,6 +1,8 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
+import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -59,6 +61,8 @@ export struct DevicesTabView {
   @Event onOpenPairSheet: () => void = () => {};
   @Event onOpenHerdrHost: (hostId: string) => void = () => {};
   @Event onOpenHerdrPair: () => void = () => {};
+  @Event onOpenTmuxHost: (hostId: string) => void = () => {};
+  @Event onOpenTmuxPair: () => void = () => {};
 
   private readonly listScroller: Scroller = new Scroller();
 
@@ -66,6 +70,74 @@ export struct DevicesTabView {
     const _rev = herdrStore.rev;
     void _rev;
     return herdrStore.listHosts();
+  }
+
+  private get tmuxHosts(): TmuxHostRecord[] {
+    const _rev = tmuxStore.rev;
+    void _rev;
+    return tmuxStore.listHosts();
+  }
+
+  @Builder
+  private tmuxSectionHeader() {
+    Row({ space: OrcaSpacing.SM }) {
+      Text(t('tmux.sectionTitle'))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .layoutWeight(1)
+      Text(t('tmux.pair.title'))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontColor($r('app.color.orca_blue'))
+        .onClick(() => this.onOpenTmuxPair())
+    }
+    .width('100%')
+    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XXS })
+    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+  }
+
+  @Builder
+  private tmuxHostItem(host: TmuxHostRecord) {
+    Column() {
+      OrcaGroupedCard({ cardPadding: OrcaSpacing.MD }) {
+        Row({ space: OrcaSpacing.SM }) {
+          StatusDot({
+            state: tmuxStore.getStatus(host.id) === 'ready'
+              ? 'ready'
+              : (tmuxStore.getStatus(host.id) === 'connecting' || tmuxStore.getStatus(host.id) === 'reconnecting'
+                ? 'working'
+                : 'inactive'),
+            dotSize: 8
+          })
+          Column({ space: 2 }) {
+            Text(host.name)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(`${host.username}@${host.host}:${host.port} · tmux`)
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          if (tmuxStore.getAttentionCounts(host.id).needsYou > 0) {
+            OrcaStatusPill({
+              label: t('tmux.host.blockedCount', buildI18nParams('count', tmuxStore.getAttentionCounts(host.id).needsYou)),
+              tone: 'question'
+            })
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+    }
+    .width('100%')
+    .onClick(() => this.onOpenTmuxHost(host.id))
   }
 
   @Local private refreshing: boolean = false;
@@ -355,7 +427,7 @@ export struct DevicesTabView {
         }
       })
 
-      if (this.store.hosts.length === 0 && this.herdrHosts.length === 0) {
+      if (this.store.hosts.length === 0 && this.herdrHosts.length === 0 && this.tmuxHosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -504,6 +576,20 @@ export struct DevicesTabView {
                   }
                   .width('100%')
                 }, (hHost: HerdrHostRecord) => `${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
+              }
+            }
+            if (this.tmuxHosts.length > 0) {
+              ListItemGroup({ header: this.tmuxSectionHeader(), space: OrcaSpacing.SM }) {
+                ForEach(this.tmuxHosts, (tHost: TmuxHostRecord) => {
+                  ListItem() {
+                    Column() {
+                      this.tmuxHostItem(tHost)
+                    }
+                    .width('100%')
+                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                  }
+                  .width('100%')
+                }, (tHost: TmuxHostRecord) => `${tHost.id}:${tmuxStore.getStatus(tHost.id)}:${tmuxStore.getAttentionCounts(tHost.id).needsYou}`)
               }
             }
           }

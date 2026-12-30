@@ -50,7 +50,11 @@ import {
 
 // 2. BackendRegistry defaults, capabilities, and Opt-in & Invisible reserved protocols.
 {
-  assert.deepEqual(defaultBackendRegistry.enabledKinds().sort(), [BACKEND_HERDR, BACKEND_ORCA])
+  assert.deepEqual(defaultBackendRegistry.enabledKinds().sort(), [
+    BACKEND_HERDR,
+    BACKEND_ORCA,
+    BACKEND_TMUX
+  ])
   assert.equal(defaultBackendRegistry.supports(BACKEND_ORCA, 'structuredChat'), true)
   assert.equal(defaultBackendRegistry.supports(BACKEND_ORCA, 'approvals'), true)
   assert.equal(defaultBackendRegistry.supports(BACKEND_ORCA, 'offlinePush'), true)
@@ -59,25 +63,26 @@ import {
   assert.equal(defaultBackendRegistry.supports(BACKEND_HERDR, 'osc7501Status'), true)
   assert.equal(defaultBackendRegistry.supports(BACKEND_HERDR, 'structuredChat'), false)
   assert.equal(defaultBackendRegistry.supports(BACKEND_HERDR, 'offlinePush'), false)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'terminal'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'paneTopology'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'osc7501Status'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'structuredChat'), false)
+  assert.equal(TMUX_BACKEND_DESCRIPTOR.enabled, true)
 
-  // Reserved protocols are not enabled/visible in default registry.
-  assert.equal(defaultBackendRegistry.has(BACKEND_TMUX), false)
+  // Reserved Rex protocol stays disabled/invisible in default registry until Stage 3 spike.
   assert.equal(defaultBackendRegistry.has(BACKEND_REX), false)
-  assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'terminal'), false)
   assert.equal(defaultBackendRegistry.supports(BACKEND_REX, 'terminal'), false)
-  assert.equal(TMUX_BACKEND_DESCRIPTOR.enabled, false)
   assert.equal(REX_BACKEND_DESCRIPTOR.enabled, false)
 
   // Dynamic registration works without mutating default registry.
   const custom = createDefaultBackendRegistry()
   custom.register({
-    ...TMUX_BACKEND_DESCRIPTOR,
+    ...REX_BACKEND_DESCRIPTOR,
     enabled: true
   })
-  assert.equal(custom.supports(BACKEND_TMUX, 'paneTopology'), true)
-  assert.equal(custom.supports(BACKEND_TMUX, 'osc7501Status'), true)
-  assert.equal(custom.supports(BACKEND_TMUX, 'structuredChat'), false)
-  assert.equal(defaultBackendRegistry.has(BACKEND_TMUX), false)
+  assert.equal(custom.supports(BACKEND_REX, 'paneTopology'), true)
+  assert.equal(custom.supports(BACKEND_REX, 'osc7501Status'), true)
+  assert.equal(defaultBackendRegistry.has(BACKEND_REX), false)
 }
 
 // 3. UnifiedInbox handles a synthetic 3rd backend ('tmux') without modifying unified-inbox.ts.

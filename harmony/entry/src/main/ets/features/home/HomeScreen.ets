@@ -102,6 +102,7 @@ export struct HomeScreen {
   @Event onOpenTasks: () => void = () => {};
   @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
   @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
+  @Event onOpenTmuxTerminal: (hostId: string, paneId: string) => void = () => {};
 
   private readonly tabsController: HdsTabsController = new HdsTabsController();
   private readonly metrics: WindowMetricsState = getWindowMetrics();
@@ -632,6 +633,9 @@ export struct HomeScreen {
           inSplitPane: this.isInSplitPane(),
           onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
             this.onOpenHerdrTerminal(hostId, terminalAddress);
+          },
+          onOpenTmuxTerminal: (hostId: string, paneId: string) => {
+            this.onOpenTmuxTerminal(hostId, paneId);
           }
         })
           .layoutWeight(1)

@@ -32,6 +32,7 @@ export struct PairingScreen {
   @Event onOfferReady: () => void = () => {};
   @Event onOpenTailscaleSettings: (() => void) | undefined = undefined;
   @Event onOpenHerdrPair: (() => void) | undefined = undefined;
+  @Event onOpenTmuxPair: (() => void) | undefined = undefined;
 
   @Local private code: string = '';
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
@@ -257,6 +258,24 @@ export struct PairingScreen {
                   onTap: () => {
                     if (this.onOpenHerdrPair) {
                       this.onOpenHerdrPair();
+                    }
+                  }
+                })
+              }
+            }
+
+            if (this.onOpenTmuxPair) {
+              OrcaGroupedCard() {
+                SettingsRowItem({
+                  title: t('tmux.pair.entryTitle'),
+                  subtitle: t('tmux.pair.entrySubtitle'),
+                  trailingValue: 'SSH',
+                  leadingSymbol: $r('sys.symbol.rectangle_split_2x1'),
+                  leadingSymbolColor: $r('app.color.orca_blue'),
+                  grouped: true,
+                  onTap: () => {
+                    if (this.onOpenTmuxPair) {
+                      this.onOpenTmuxPair();
                     }
                   }
                 })

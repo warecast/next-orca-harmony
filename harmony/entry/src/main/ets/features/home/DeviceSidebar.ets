@@ -19,6 +19,8 @@ import {
 } from '../../ui/OrcaTheme';
 import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
+import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { SidebarHerdrHostRow } from '../herdr/HerdrNativeRows';
 import { StatusDot } from '../../ui/StatusViews';
 
@@ -124,6 +126,8 @@ export struct DeviceSidebar {
   @Event onOpenHost: (host: PairedHost) => void = () => {};
   @Event onOpenHerdrHost: (hostId: string) => void = () => {};
   @Event onOpenHerdrPair: () => void = () => {};
+  @Event onOpenTmuxHost: (hostId: string) => void = () => {};
+  @Event onOpenTmuxPair: () => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
@@ -180,6 +184,12 @@ export struct DeviceSidebar {
     return herdrStore.listHosts();
   }
 
+  private tmuxHosts(): TmuxHostRecord[] {
+    const _rev = tmuxStore.rev;
+    void _rev;
+    return tmuxStore.listHosts();
+  }
+
   private openAddDeviceSheet(): void {
     this.store.kits?.haptics.impact('light');
     const options: ActionSheetOption[] = [
@@ -202,6 +212,13 @@ export struct DeviceSidebar {
         action: () => {
           this.closeOverlayIfNeeded();
           this.onOpenHerdrPair();
+        }
+      },
+      {
+        title: t('tmux.sidebar.addHost'),
+        action: () => {
+          this.closeOverlayIfNeeded();
+          this.onOpenTmuxPair();
         }
       }
     ];
@@ -456,7 +473,7 @@ export struct DeviceSidebar {
 
       // Paired Hosts List
       List({ space: OrcaSpacing.XS, scroller: this.listScroller }) {
-        if (this.store.hosts.length === 0 && this.herdrHosts().length === 0) {
+        if (this.store.hosts.length === 0 && this.herdrHosts().length === 0 && this.tmuxHosts().length === 0) {
           ListItem() {
             Text(t('home.sidebar.noPairedDevices'))
               .fontSize($r('app.float.orca_footnote_size'))
@@ -514,6 +531,69 @@ export struct DeviceSidebar {
               }
               .padding({ left: 10, right: 10 })
             }, (hHost: HerdrHostRecord) => `sidebar-herdr:${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).total}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
+          }
+          if (this.tmuxHosts().length > 0) {
+            ListItem() {
+              Text(t('tmux.sectionTitle'))
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .padding({
+                  left: OrcaSpacing.MD + 4,
+                  right: OrcaSpacing.MD,
+                  top: OrcaSpacing.SM,
+                  bottom: OrcaSpacing.XXS
+                })
+                .width('100%')
+            }
+
+            ForEach(this.tmuxHosts(), (tHost: TmuxHostRecord) => {
+              ListItem() {
+                Row({ space: 10 }) {
+                  StatusDot({
+                    state: tmuxStore.getStatus(tHost.id) === 'ready'
+                      ? 'connected'
+                      : (tmuxStore.getStatus(tHost.id) === 'connecting' || tmuxStore.getStatus(tHost.id) === 'reconnecting'
+                        ? 'working'
+                        : 'inactive'),
+                    dotSize: 8
+                  })
+                  Column({ space: 2 }) {
+                    Text(tHost.name)
+                      .fontSize($r('app.float.orca_code_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_foreground'))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    Text(`tmux · ${tHost.host}`)
+                      .fontSize($r('app.float.orca_badge_size'))
+                      .fontColor($r('app.color.orca_muted'))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Start)
+
+                  if (tmuxStore.getAttentionCounts(tHost.id).needsYou > 0) {
+                    OrcaStatusPill({
+                      label: String(tmuxStore.getAttentionCounts(tHost.id).needsYou),
+                      tone: 'question',
+                      solid: true
+                    })
+                  }
+                }
+                .width('100%')
+                .constraintSize({ minHeight: 50 })
+                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                .borderRadius(OrcaRadius.SURFACE)
+                .alignItems(VerticalAlign.Center)
+                .onClick(() => {
+                  this.store.kits?.haptics.impact('selection');
+                  this.closeOverlayIfNeeded();
+                  this.onOpenTmuxHost(tHost.id);
+                })
+              }
+              .padding({ left: 10, right: 10 })
+            }, (tHost: TmuxHostRecord) => `sidebar-tmux:${tHost.id}:${tmuxStore.getStatus(tHost.id)}:${tmuxStore.getAttentionCounts(tHost.id).total}:${tmuxStore.getAttentionCounts(tHost.id).needsYou}`)
           }
         }
       }

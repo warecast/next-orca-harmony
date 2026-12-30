@@ -2628,6 +2628,73 @@ export type HarmonyI18nKey =
   | "terminal.panels.today"
   | "terminal.panels.toggleSort"
   | "terminal.panels.yesterday"
+  | "tmux.host.blockedCount"
+  | "tmux.host.edit"
+  | "tmux.host.emptyPanes"
+  | "tmux.host.killPane"
+  | "tmux.host.killPaneConfirm"
+  | "tmux.host.newWindow"
+  | "tmux.host.paneMap"
+  | "tmux.host.panesCount"
+  | "tmux.host.passwordReconnectHint"
+  | "tmux.host.reconnect"
+  | "tmux.host.refresh"
+  | "tmux.host.removeHost"
+  | "tmux.host.removeHostConfirm"
+  | "tmux.host.splitH"
+  | "tmux.host.splitV"
+  | "tmux.host.statusAuthFailed"
+  | "tmux.host.statusConnecting"
+  | "tmux.host.statusError"
+  | "tmux.host.statusIdle"
+  | "tmux.host.statusMissing"
+  | "tmux.host.statusReady"
+  | "tmux.host.statusReconnecting"
+  | "tmux.pair.authKey"
+  | "tmux.pair.authMethod"
+  | "tmux.pair.authPassword"
+  | "tmux.pair.bootstrapKey"
+  | "tmux.pair.bootstrapKeyHint"
+  | "tmux.pair.copyKey"
+  | "tmux.pair.dialDirect"
+  | "tmux.pair.dialTailscale"
+  | "tmux.pair.dialVia"
+  | "tmux.pair.editTitle"
+  | "tmux.pair.entrySubtitle"
+  | "tmux.pair.entryTitle"
+  | "tmux.pair.errorHostRequired"
+  | "tmux.pair.errorInvalidPort"
+  | "tmux.pair.errorKeyMissing"
+  | "tmux.pair.errorPasswordRequired"
+  | "tmux.pair.errorUsernameRequired"
+  | "tmux.pair.host"
+  | "tmux.pair.hostKeyCancel"
+  | "tmux.pair.hostKeyMismatchTitle"
+  | "tmux.pair.hostKeyTrust"
+  | "tmux.pair.hostKeyUnknownTitle"
+  | "tmux.pair.hostPlaceholder"
+  | "tmux.pair.keyCopied"
+  | "tmux.pair.name"
+  | "tmux.pair.namePlaceholder"
+  | "tmux.pair.password"
+  | "tmux.pair.passwordPlaceholder"
+  | "tmux.pair.port"
+  | "tmux.pair.remoteCommand"
+  | "tmux.pair.remoteCommandPlaceholder"
+  | "tmux.pair.saving"
+  | "tmux.pair.tailnetPeers"
+  | "tmux.pair.testAndSave"
+  | "tmux.pair.title"
+  | "tmux.pair.username"
+  | "tmux.pair.usernamePlaceholder"
+  | "tmux.sectionTitle"
+  | "tmux.sidebar.addHost"
+  | "tmux.terminal.copySuccess"
+  | "tmux.terminal.interrupt"
+  | "tmux.terminal.kill"
+  | "tmux.terminal.shiftEnter"
+  | "tmux.terminal.splitH"
+  | "tmux.terminal.title"
   | "transport.connection.authDecryptFailed"
   | "transport.connection.cancelled"
   | "transport.connection.closed"
@@ -5361,6 +5428,73 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.panels.today": "Today",
   "terminal.panels.toggleSort": "Toggle sort order",
   "terminal.panels.yesterday": "Yesterday",
+  "tmux.host.blockedCount": "{{count}} needs you",
+  "tmux.host.edit": "Edit",
+  "tmux.host.emptyPanes": "No tmux panes found yet.",
+  "tmux.host.killPane": "Kill Pane",
+  "tmux.host.killPaneConfirm": "Close pane {{pane}}?",
+  "tmux.host.newWindow": "New Window",
+  "tmux.host.paneMap": "Pane Map",
+  "tmux.host.panesCount": "{{count}} panes",
+  "tmux.host.passwordReconnectHint": "Password-only host: re-open Edit to reconnect.",
+  "tmux.host.reconnect": "Reconnect",
+  "tmux.host.refresh": "Refresh",
+  "tmux.host.removeHost": "Remove Host",
+  "tmux.host.removeHostConfirm": "Remove {{name}} from PodPilot?",
+  "tmux.host.splitH": "Split →",
+  "tmux.host.splitV": "Split ↓",
+  "tmux.host.statusAuthFailed": "Auth Failed",
+  "tmux.host.statusConnecting": "Connecting...",
+  "tmux.host.statusError": "Error",
+  "tmux.host.statusIdle": "Offline",
+  "tmux.host.statusMissing": "tmux Not Found",
+  "tmux.host.statusReady": "Connected",
+  "tmux.host.statusReconnecting": "Reconnecting...",
+  "tmux.pair.authKey": "Device Key",
+  "tmux.pair.authMethod": "Authentication",
+  "tmux.pair.authPassword": "Password",
+  "tmux.pair.bootstrapKey": "Auto-install device key",
+  "tmux.pair.bootstrapKeyHint": "Appends this device's Ed25519 key to ~/.ssh/authorized_keys for future reconnects.",
+  "tmux.pair.copyKey": "Copy Key Install Command",
+  "tmux.pair.dialDirect": "Direct / LAN",
+  "tmux.pair.dialTailscale": "Tailscale",
+  "tmux.pair.dialVia": "Connection Path",
+  "tmux.pair.editTitle": "Edit tmux Host",
+  "tmux.pair.entrySubtitle": "Attach to remote tmux sessions, windows, and panes",
+  "tmux.pair.entryTitle": "Connect tmux (SSH)",
+  "tmux.pair.errorHostRequired": "Host is required.",
+  "tmux.pair.errorInvalidPort": "Port must be between 1 and 65535.",
+  "tmux.pair.errorKeyMissing": "Device SSH key is unavailable.",
+  "tmux.pair.errorPasswordRequired": "SSH password is required.",
+  "tmux.pair.errorUsernameRequired": "Username is required.",
+  "tmux.pair.host": "Host / IP",
+  "tmux.pair.hostKeyCancel": "Cancel",
+  "tmux.pair.hostKeyMismatchTitle": "SSH Host Key Changed!",
+  "tmux.pair.hostKeyTrust": "Trust & Connect",
+  "tmux.pair.hostKeyUnknownTitle": "Trust SSH Host Key?",
+  "tmux.pair.hostPlaceholder": "devbox.local or 100.x.y.z",
+  "tmux.pair.keyCopied": "Install command copied",
+  "tmux.pair.name": "Display Name",
+  "tmux.pair.namePlaceholder": "Optional label",
+  "tmux.pair.password": "SSH Password",
+  "tmux.pair.passwordPlaceholder": "Used only for this connection (not saved)",
+  "tmux.pair.port": "Port",
+  "tmux.pair.remoteCommand": "Custom Remote Command",
+  "tmux.pair.remoteCommandPlaceholder": "Default: tmux -C new-session -A",
+  "tmux.pair.saving": "Connecting...",
+  "tmux.pair.tailnetPeers": "Tailscale Peers",
+  "tmux.pair.testAndSave": "Test & Save",
+  "tmux.pair.title": "Add tmux Host",
+  "tmux.pair.username": "Username",
+  "tmux.pair.usernamePlaceholder": "your-user",
+  "tmux.sectionTitle": "tmux Hosts",
+  "tmux.sidebar.addHost": "Add tmux Host (SSH)",
+  "tmux.terminal.copySuccess": "Copied to clipboard",
+  "tmux.terminal.interrupt": "Ctrl+C",
+  "tmux.terminal.kill": "Kill Pane",
+  "tmux.terminal.shiftEnter": "S-RET",
+  "tmux.terminal.splitH": "Split →",
+  "tmux.terminal.title": "tmux Terminal",
   "transport.connection.authDecryptFailed": "Failed to decrypt desktop authentication response",
   "transport.connection.cancelled": "Connection cancelled",
   "transport.connection.closed": "Connection closed",

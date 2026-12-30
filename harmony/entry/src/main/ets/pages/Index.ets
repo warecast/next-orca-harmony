@@ -8,7 +8,7 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HerdrHostRouteParam, HerdrPairRouteParam, HerdrTerminalRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HERDR_HOST, ROUTE_HERDR_PAIR, ROUTE_HERDR_TERMINAL, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HerdrHostRouteParam, HerdrPairRouteParam, HerdrTerminalRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HERDR_HOST, ROUTE_HERDR_PAIR, ROUTE_HERDR_TERMINAL, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, ROUTE_TMUX_HOST, ROUTE_TMUX_PAIR, ROUTE_TMUX_TERMINAL, SessionRouteParam, TasksRouteParam, TmuxHostRouteParam, TmuxPairRouteParam, TmuxTerminalRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -70,6 +70,10 @@ import { herdrStore } from '../backends/herdr/herdr-session-store';
 import { HerdrPairScreen } from '../features/herdr/HerdrPairScreen';
 import { HerdrHostScreen } from '../features/herdr/HerdrHostScreen';
 import { HerdrTerminalScreen } from '../features/herdr/HerdrTerminalScreen';
+import { tmuxStore } from '../backends/tmux/tmux-session-store';
+import { TmuxPairScreen } from '../features/tmux/TmuxPairScreen';
+import { TmuxHostScreen } from '../features/tmux/TmuxHostScreen';
+import { TmuxTerminalScreen } from '../features/tmux/TmuxTerminalScreen';
 
 interface QuickResumeEntry {
   key: string;
@@ -322,10 +326,12 @@ struct Index {
 
     herdrStore.init(context);
     herdrStore.connectAllIdleHosts();
+    tmuxStore.init(context);
+    tmuxStore.connectAllIdleHosts();
     void this.store.init(context, systemKits).then(() => {
       this.storeInitialized = true;
       this.lastActiveTab = this.store.activeTab;
-      this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0 && herdrStore.listHosts().length === 0;
+      this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0 && herdrStore.listHosts().length === 0 && tmuxStore.listHosts().length === 0;
       this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
@@ -1190,6 +1196,9 @@ struct Index {
           },
           onOpenHerdrPair: () => {
             this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+          },
+          onOpenTmuxPair: () => {
+            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
           }
         })
       } else if (name === ROUTE_HERDR_PAIR) {
@@ -1232,6 +1241,58 @@ struct Index {
         HerdrTerminalScreen({
           hostId: (param as HerdrTerminalRouteParam | null)?.hostId ?? '',
           terminalAddress: (param as HerdrTerminalRouteParam | null)?.terminalAddress ?? '',
+          fontSize: this.store.terminalFont,
+          fontFamily: this.store.terminalFontFamily,
+          isDark: this.isEffectiveDark(),
+          onBack: () => {
+            this.nav.pop();
+          },
+          onFontSizeChange: (size: number) => {
+            this.store.setTerminalFont(size);
+          },
+          onOpenLink: (url: string) => {
+            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
+          }
+        })
+      } else if (name === ROUTE_TMUX_PAIR) {
+        TmuxPairScreen({
+          editHostId: (param as TmuxPairRouteParam | null)?.hostId ?? '',
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onPaired: (hostId: string) => {
+            this.showOnboarding = false;
+            this.nav.replace(ROUTE_TMUX_HOST, new TmuxHostRouteParam(hostId));
+          }
+        })
+      } else if (name === ROUTE_TMUX_HOST) {
+        TmuxHostScreen({
+          hostId: (param as TmuxHostRouteParam | null)?.hostId ?? '',
+          fontSize: this.store.terminalFont,
+          fontFamily: this.store.terminalFontFamily,
+          isDark: this.isEffectiveDark(),
+          disableInnerSplit: !this.splitSidebarCollapsed && (this.isXlSplit() || this.isSplitEligible()),
+          onBack: () => {
+            this.nav.pop();
+          },
+          onEditHost: (hostId: string) => {
+            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam(hostId));
+          },
+          onOpenTerminal: (hostId: string, paneId: string) => {
+            this.nav.push(ROUTE_TMUX_TERMINAL, new TmuxTerminalRouteParam(hostId, paneId));
+          },
+          onFontSizeChange: (size: number) => {
+            this.store.setTerminalFont(size);
+          },
+          onOpenLink: (url: string) => {
+            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
+          }
+        })
+      } else if (name === ROUTE_TMUX_TERMINAL) {
+        TmuxTerminalScreen({
+          hostId: (param as TmuxTerminalRouteParam | null)?.hostId ?? '',
+          paneId: (param as TmuxTerminalRouteParam | null)?.paneId ?? '',
           fontSize: this.store.terminalFont,
           fontFamily: this.store.terminalFontFamily,
           isDark: this.isEffectiveDark(),
@@ -1434,6 +1495,12 @@ struct Index {
           },
           onOpenHerdrPair: () => {
             this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+          },
+          onOpenTmuxHost: (hostId: string) => {
+            this.nav.push(ROUTE_TMUX_HOST, new TmuxHostRouteParam(hostId));
+          },
+          onOpenTmuxPair: () => {
+            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
           }
         })
       } else if (name === ROUTE_SETTINGS_WORKSPACES) {
@@ -1566,6 +1633,17 @@ struct Index {
                   },
                   onOpenHerdrPair: () => {
                     this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+                  },
+                  onOpenTmuxHost: (hostId: string) => {
+                    const param = new TmuxHostRouteParam(hostId);
+                    if (this.isXlSplit() && this.nav.depth() > 0) {
+                      this.nav.replace(ROUTE_TMUX_HOST, param);
+                    } else {
+                      this.nav.push(ROUTE_TMUX_HOST, param);
+                    }
+                  },
+                  onOpenTmuxPair: () => {
+                    this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
                   }
                 })
               }
@@ -1621,6 +1699,14 @@ struct Index {
                       this.nav.replace(ROUTE_HERDR_TERMINAL, param);
                     } else {
                       this.nav.push(ROUTE_HERDR_TERMINAL, param);
+                    }
+                  },
+                  onOpenTmuxTerminal: (hostId: string, paneId: string) => {
+                    const param = new TmuxTerminalRouteParam(hostId, paneId);
+                    if (this.isXlSplit() && this.nav.depth() > 0) {
+                      this.nav.replace(ROUTE_TMUX_TERMINAL, param);
+                    } else {
+                      this.nav.push(ROUTE_TMUX_TERMINAL, param);
                     }
                   }
                 })

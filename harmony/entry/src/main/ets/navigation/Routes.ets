@@ -29,6 +29,9 @@ export const ROUTE_SETTINGS_USAGE: string = 'settings/usage';
 export const ROUTE_HERDR_PAIR: string = 'herdr-pair';
 export const ROUTE_HERDR_HOST: string = 'herdr-host';
 export const ROUTE_HERDR_TERMINAL: string = 'herdr-terminal';
+export const ROUTE_TMUX_PAIR: string = 'tmux-pair';
+export const ROUTE_TMUX_HOST: string = 'tmux-host';
+export const ROUTE_TMUX_TERMINAL: string = 'tmux-terminal';
 
 export interface HostRouteCommand {
   kind: 'host';
@@ -101,6 +104,22 @@ export interface HerdrTerminalRouteCommand {
   terminalAddress: string;
 }
 
+export interface TmuxPairRouteCommand {
+  kind: 'tmux-pair';
+  hostId?: string;
+}
+
+export interface TmuxHostRouteCommand {
+  kind: 'tmux-host';
+  hostId: string;
+}
+
+export interface TmuxTerminalRouteCommand {
+  kind: 'tmux-terminal';
+  hostId: string;
+  paneId: string;
+}
+
 export type AppRouteCommand =
   | HostRouteCommand
   | SessionRouteCommand
@@ -113,7 +132,10 @@ export type AppRouteCommand =
   | SettingsRouteCommand
   | HerdrPairRouteCommand
   | HerdrHostRouteCommand
-  | HerdrTerminalRouteCommand;
+  | HerdrTerminalRouteCommand
+  | TmuxPairRouteCommand
+  | TmuxHostRouteCommand
+  | TmuxTerminalRouteCommand;
 
 export function legacyRouteNameForCommand(command: AppRouteCommand): string {
   if (command.kind === 'settings') {
@@ -225,6 +247,32 @@ export class HerdrTerminalRouteParam {
   constructor(hostId: string, terminalAddress: string) {
     this.hostId = hostId;
     this.terminalAddress = terminalAddress;
+  }
+}
+
+export class TmuxPairRouteParam {
+  hostId: string;
+
+  constructor(hostId: string = '') {
+    this.hostId = hostId;
+  }
+}
+
+export class TmuxHostRouteParam {
+  hostId: string;
+
+  constructor(hostId: string) {
+    this.hostId = hostId;
+  }
+}
+
+export class TmuxTerminalRouteParam {
+  hostId: string;
+  paneId: string;
+
+  constructor(hostId: string, paneId: string) {
+    this.hostId = hostId;
+    this.paneId = paneId;
   }
 }
 

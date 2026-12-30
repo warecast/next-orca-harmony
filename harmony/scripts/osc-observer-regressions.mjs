@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import {
+  osc7501StateToAttention,
+  parseOsc7501Payload,
+  TerminalOscObserver,
+  unwrapTmuxDcsPassthrough
+} from '../entry/src/main/ets/backends/core/terminal-osc-observer.ts'
+
+// 1. Payload parsing & normalization across all states.
+{
+  const w = parseOsc7501Payload('state=working;msg=Compiling', 100)
+  assert.deepEqual(w, { state: 'working', kind: '', msg: 'Compiling', observedAt: 100 })
+  assert.equal(osc7501StateToAttention('working'), 'working')
+
+  const b = parseOsc7501Payload('state=blocked;kind=permission;msg=Allow rm?', 200)
+  assert.deepEqual(b, { state: 'blocked', kind: 'permission', msg: 'Allow rm?', observedAt: 200 })
+  assert.equal(osc7501StateToAttention('blocked'), 'needs_you')
+
+  assert.equal(parseOsc7501Payload('state=done')?.state, 'finished')
+  assert.equal(osc7501StateToAttention('finished'), 'done')
+
+  assert.equal(parseOsc7501Payload('state=error')?.state, 'failed')
+  assert.equal(osc7501StateToAttention('failed'), 'error')
+
+  assert.equal(parseOsc7501Payload('state=waiting')?.state, 'blocked')
+  assert.equal(parseOsc7501Payload('idle')?.state, 'idle')
+  assert.equal(parseOsc7501Payload('state=unknown'), null)
+  assert.equal(parseOsc7501Payload(''), null)
+}
+
+// 2. DCS passthrough unwrapping (doubled ESC inside \x1bPtmux;...\x1b\\).
+{
+  const wrapped = 'before\x1bPtmux;\x1b\x1b]7501;state=working;msg=Hi\x07\x1b\\after'
+  assert.equal(unwrapTmuxDcsPassthrough(wrapped), 'before\x1b]7501;state=working;msg=Hi\x07after')
+}
+
+// 3. Streaming observer: BEL, ST, arbitrary chunk splits, OSC 7577, OSC 52 (skip '?').
+{
+  const statuses = []
+  const resumes = []
+  const clips = []
+  const obs = new TerminalOscObserver({
+    onStatus: (ev) => statuses.push(ev),
+    onResume: (ev) => resumes.push(ev),
+    onClipboard: (ev) => clips.push(ev)
+  })
+
+  // BEL-terminated split mid-payload.
+  obs.feed('hello \x1b]7501;state=work', 1)
+  obs.feed('ing;msg=Tests\x07 world', 2)
+
+  // ST-terminated split right between ESC and backslash.
+  obs.feed('\x1b]7501;state=blocked;kind=question;msg=Pick?\x1b', 3)
+  obs.feed('\\done', 4)
+
+  // Split right inside "\x1bPtmux;..." DCS passthrough.
+  obs.feed('\x1bPtm', 5)
+  obs.feed('ux;\x1b\x1b]7501;state=finished;msg=OK\x07\x1b\\', 6)
+
+  // OSC 7577 resume.
+  obs.feed('\x1b]7577;resume=codex:abc\x07', 7)
+
+  // OSC 52 query ignored, write emitted.
+  obs.feed('\x1b]52;c;?\x07', 8)
+  obs.feed('\x1b]52;c;aGVsbG8=\x07', 9)
+
+  assert.equal(statuses.length, 3)
+  assert.deepEqual(statuses[0], { state: 'working', kind: '', msg: 'Tests', observedAt: 2 })
+  assert.deepEqual(statuses[1], { state: 'blocked', kind: 'question', msg: 'Pick?', observedAt: 4 })
+  assert.deepEqual(statuses[2], { state: 'finished', kind: '', msg: 'OK', observedAt: 6 })
+  assert.deepEqual(resumes, [{ payload: 'resume=codex:abc', observedAt: 7 }])
+  assert.deepEqual(clips, [{ selection: 'c', base64: 'aGVsbG8=', observedAt: 9 }])
+
+  // Unterminated oversized OSC must be dropped safely and recover.
+  obs.feed(`\x1b]7501;${'x'.repeat(300 * 1024)}`, 10)
+  obs.feed('\x1b]7501;state=idle\x07', 11)
+  assert.equal(statuses.length, 4)
+  assert.equal(statuses[3].state, 'idle')
+}
+
+console.log('Universal OSC 7501/7577/52 observer invariants passed')

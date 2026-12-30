@@ -7,7 +7,9 @@ import {
   splitHerdrFeedBuckets,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
+import { BACKEND_TMUX } from '../../backends/core/backend-types';
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -109,6 +111,7 @@ export struct FeedTabView {
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
+  @Event onOpenTmuxTerminal: (hostId: string, paneId: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
   private refreshInFlight: boolean = false;
@@ -142,13 +145,17 @@ export struct FeedTabView {
 
   private herdrHostsCount(): number {
     const _rev = herdrStore.rev;
+    const _tmuxRev = tmuxStore.rev;
     void _rev;
-    return herdrStore.listHosts().length;
+    void _tmuxRev;
+    return herdrStore.listHosts().length + tmuxStore.listHosts().length;
   }
 
   private herdrFeedBuckets(): HerdrFeedBuckets {
     const _rev = herdrStore.rev;
+    const _tmuxRev = tmuxStore.rev;
     void _rev;
+    void _tmuxRev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return { needsYou: [], running: [] };
     }
@@ -160,6 +167,10 @@ export struct FeedTabView {
       for (let j = 0; j < terms.length; j++) {
         items.push(projectHerdrTerminalToUnified(host.id, host.name, terms[j]));
       }
+    }
+    const tmuxItems = tmuxStore.getUnifiedInboxItems();
+    for (let k = 0; k < tmuxItems.length; k++) {
+      items.push(tmuxItems[k]);
     }
     const filtered = filterUnifiedByQuery(items, this.store.feedFilterState.searchQuery);
     return splitHerdrFeedBuckets(filtered);
@@ -753,7 +764,11 @@ export struct FeedTabView {
                 HerdrFeedRow({
                   item: hItem,
                   onOpen: () => {
-                    this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                    if (hItem.backend === BACKEND_TMUX) {
+                      this.onOpenTmuxTerminal(hItem.hostId, hItem.terminalAddress);
+                    } else {
+                      this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                    }
                   }
                 })
               }
