@@ -1,10 +1,33 @@
 {
   app: {
     bundleName: 'io.github.warecast.nextorca',
+    bundleType: 'app',
     vendor: 'warecast',
     versionCode: 202612006,
     versionName: '2026.12.6',
     icon: '$media:layered_image',
+    alternateIcons: [
+      {
+        name: 'daylight',
+        icon: '$media:app_icon_daylight'
+      },
+      {
+        name: 'lagoon',
+        icon: '$media:app_icon_lagoon'
+      },
+      {
+        name: 'aurora',
+        icon: '$media:app_icon_aurora'
+      },
+      {
+        name: 'sunrise',
+        icon: '$media:app_icon_sunrise'
+      },
+      {
+        name: 'graphite',
+        icon: '$media:app_icon_graphite'
+      }
+    ],
     label: '$string:app_name',
     configuration: '$profile:configuration'
   }

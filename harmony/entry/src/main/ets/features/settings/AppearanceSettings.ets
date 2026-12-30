@@ -20,6 +20,17 @@ import {
   setWindowStorageBoolean,
   WINDOW_STORAGE_KEYS
 } from '../../state/WindowStorageKeys';
+import {
+  APP_ICON_CATALOG,
+  APP_ICON_DEFAULT_ID,
+  AppIconOption
+} from '../../platform/app-icon-catalog';
+import {
+  applyAppIcon,
+  getActiveAppIconId,
+  isAlternateIconSupported
+} from '../../platform/app-icon-service';
+import { showToastMessage } from '../../ui/Feedback';
 import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaSettingsDivider, OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
@@ -46,6 +57,44 @@ function buildFontScaleOptions(): FontScalePreference[] {
 const LANGUAGE_PICKER_OPTIONS: string[] = buildLocaleOptions();
 const FONT_SCALE_PICKER_OPTIONS: FontScalePreference[] = buildFontScaleOptions();
 const THEME_INDICES: number[] = [0, 1, 2];
+const APP_ICON_ROWS: AppIconOption[][] = [
+  APP_ICON_CATALOG.slice(0, 3),
+  APP_ICON_CATALOG.slice(3, 6)
+];
+
+function iconPreviewResource(iconId: string): Resource {
+  switch (iconId) {
+    case 'daylight':
+      return $r('app.media.app_icon_daylight');
+    case 'lagoon':
+      return $r('app.media.app_icon_lagoon');
+    case 'aurora':
+      return $r('app.media.app_icon_aurora');
+    case 'sunrise':
+      return $r('app.media.app_icon_sunrise');
+    case 'graphite':
+      return $r('app.media.app_icon_graphite');
+    default:
+      return $r('app.media.app_icon_midnight');
+  }
+}
+
+function appIconLabel(iconId: string): string {
+  switch (iconId) {
+    case 'daylight':
+      return t('settings.harmony.appearance.appIcon.names.daylight');
+    case 'lagoon':
+      return t('settings.harmony.appearance.appIcon.names.lagoon');
+    case 'aurora':
+      return t('settings.harmony.appearance.appIcon.names.aurora');
+    case 'sunrise':
+      return t('settings.harmony.appearance.appIcon.names.sunrise');
+    case 'graphite':
+      return t('settings.harmony.appearance.appIcon.names.graphite');
+    default:
+      return t('settings.harmony.appearance.appIcon.names.midnight');
+  }
+}
 
 @ComponentV2
 export struct AppearanceSettings {
@@ -56,6 +105,40 @@ export struct AppearanceSettings {
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   @Local private tabOrderSheetOpen: boolean = false;
+  @Local private alternateIconSupported: boolean = false;
+  @Local private activeIconId: string = APP_ICON_DEFAULT_ID;
+  @Local private iconBusy: boolean = false;
+
+  aboutToAppear(): void {
+    this.alternateIconSupported = isAlternateIconSupported();
+    if (this.alternateIconSupported) {
+      void getActiveAppIconId().then((id: string) => {
+        this.activeIconId = id;
+      });
+    }
+  }
+
+  private async selectAppIcon(iconId: string): Promise<void> {
+    if (this.iconBusy || iconId === this.activeIconId) {
+      return;
+    }
+    this.iconBusy = true;
+    try {
+      const res = await applyAppIcon(iconId);
+      if (res.ok) {
+        this.activeIconId = res.activeId;
+        showToastMessage(t('settings.harmony.appearance.appIcon.switched'), 1800, this.getUIContext());
+      } else {
+        showToastMessage(
+          t('settings.harmony.appearance.appIcon.switchFailed'),
+          2200,
+          this.getUIContext()
+        );
+      }
+    } finally {
+      this.iconBusy = false;
+    }
+  }
 
   private selectedThemeIndex(): number {
     return Math.max(0, Math.min(2, this.store.themeIndex));
@@ -138,6 +221,78 @@ export struct AppearanceSettings {
         breakpoint: this.breakpoint,
         onBack: () => this.onBack()
       }) {
+      if (this.alternateIconSupported) {
+        OrcaSettingsSection({
+          title: t('settings.harmony.appearance.appIcon.sectionTitle'),
+          footer: t('settings.harmony.appearance.appIcon.footer')
+        }) {
+          Column({ space: OrcaSpacing.MD }) {
+            ForEach(APP_ICON_ROWS, (row: AppIconOption[], rowIdx: number) => {
+              Row({ space: OrcaSpacing.SM }) {
+                ForEach(row, (opt: AppIconOption) => {
+                  Column({ space: OrcaSpacing.XS }) {
+                    Stack({ alignContent: Alignment.TopEnd }) {
+                      Image(iconPreviewResource(opt.id))
+                        .width(56)
+                        .height(56)
+                        .borderRadius(14)
+                        .objectFit(ImageFit.Cover)
+                        .border({
+                          width: this.activeIconId === opt.id ? 2 : 0.5,
+                          color: this.activeIconId === opt.id
+                            ? $r('app.color.orca_blue')
+                            : $r('app.color.orca_border')
+                        })
+                      if (this.activeIconId === opt.id) {
+                        Stack({ alignContent: Alignment.Center }) {
+                          SymbolGlyph($r('sys.symbol.checkmark'))
+                            .fontSize(10)
+                            .fontColor([Color.White])
+                        }
+                        .width(18)
+                        .height(18)
+                        .borderRadius(9)
+                        .backgroundColor($r('app.color.orca_blue'))
+                        .margin({ top: -4, right: -4 })
+                      }
+                    }
+                    .width(56)
+                    .height(56)
+
+                    Text(appIconLabel(opt.id))
+                      .fontSize(OrcaTypography.META)
+                      .fontWeight(this.activeIconId === opt.id ? FontWeight.Medium : FontWeight.Regular)
+                      .fontColor(
+                        this.activeIconId === opt.id
+                          ? $r('app.color.orca_blue')
+                          : $r('app.color.orca_foreground')
+                      )
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                  .layoutWeight(1)
+                  .alignItems(HorizontalAlign.Center)
+                  .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                  .opacity(this.iconBusy ? 0.6 : 1)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                  .onClick(() => {
+                    void this.selectAppIcon(opt.id);
+                  })
+                }, (opt: AppIconOption) => `appicon:${opt.id}:${this.activeIconId === opt.id ? 1 : 0}`)
+              }
+              .width('100%')
+            }, (row: AppIconOption[], rowIdx: number) => `appicon-row:${rowIdx}:${this.activeIconId}`)
+          }
+          .width('100%')
+          .padding({
+            left: OrcaSpacing.MD,
+            right: OrcaSpacing.MD,
+            top: OrcaSpacing.MD,
+            bottom: OrcaSpacing.MD
+          })
+        }
+      }
+
       OrcaSettingsSection({
         title: t('settings.appearance.theme.heading')
       }) {

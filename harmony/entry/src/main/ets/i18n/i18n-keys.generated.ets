@@ -2036,6 +2036,16 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.versionLabel"
   | "settings.harmony.about.whatsNewEmpty"
   | "settings.harmony.about.whatsNewTitle"
+  | "settings.harmony.appearance.appIcon.footer"
+  | "settings.harmony.appearance.appIcon.names.aurora"
+  | "settings.harmony.appearance.appIcon.names.daylight"
+  | "settings.harmony.appearance.appIcon.names.graphite"
+  | "settings.harmony.appearance.appIcon.names.lagoon"
+  | "settings.harmony.appearance.appIcon.names.midnight"
+  | "settings.harmony.appearance.appIcon.names.sunrise"
+  | "settings.harmony.appearance.appIcon.sectionTitle"
+  | "settings.harmony.appearance.appIcon.switchFailed"
+  | "settings.harmony.appearance.appIcon.switched"
   | "settings.harmony.appearance.bottomTabOrder"
   | "settings.harmony.appearance.bottomTabOrderDesc"
   | "settings.harmony.appearance.compactFolders"
@@ -4836,6 +4846,16 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.versionLabel": "Version",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
   "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
+  "settings.harmony.appearance.appIcon.footer": "Choose a desktop icon style for PodPilot. Changes apply immediately on HarmonyOS 7+.",
+  "settings.harmony.appearance.appIcon.names.aurora": "Aurora",
+  "settings.harmony.appearance.appIcon.names.daylight": "Daylight",
+  "settings.harmony.appearance.appIcon.names.graphite": "Graphite",
+  "settings.harmony.appearance.appIcon.names.lagoon": "Lagoon",
+  "settings.harmony.appearance.appIcon.names.midnight": "Midnight",
+  "settings.harmony.appearance.appIcon.names.sunrise": "Sunrise",
+  "settings.harmony.appearance.appIcon.sectionTitle": "App Icon",
+  "settings.harmony.appearance.appIcon.switchFailed": "Could not update app icon",
+  "settings.harmony.appearance.appIcon.switched": "App icon updated",
   "settings.harmony.appearance.bottomTabOrder": "Bottom Tab Bar",
   "settings.harmony.appearance.bottomTabOrderDesc": "Reorder tabs below Feed",
   "settings.harmony.appearance.compactFolders": "Compact folders",

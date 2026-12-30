@@ -2412,6 +2412,20 @@
         "whatsNewTitle": "本版更新说明（v{{version}}）"
       },
       "appearance": {
+        "appIcon": {
+          "footer": "选择 PodPilot 的桌面图标风格，切换后立即生效。",
+          "names": {
+            "aurora": "极光紫",
+            "daylight": "日光白",
+            "graphite": "石墨黑",
+            "lagoon": "湖光青",
+            "midnight": "午夜蓝",
+            "sunrise": "晨曦橙"
+          },
+          "sectionTitle": "应用图标",
+          "switchFailed": "切换应用图标失败",
+          "switched": "已切换应用图标"
+        },
         "bottomTabOrder": "底部导航栏顺序",
         "bottomTabOrderDesc": "自定义「动态」右侧的标签顺序",
         "compactFolders": "折叠单级目录",

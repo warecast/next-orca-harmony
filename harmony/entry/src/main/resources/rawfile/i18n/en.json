@@ -2412,6 +2412,20 @@
         "whatsNewTitle": "What's New (v{{version}})"
       },
       "appearance": {
+        "appIcon": {
+          "footer": "Choose a desktop icon style for PodPilot. Changes apply immediately on HarmonyOS 7+.",
+          "names": {
+            "aurora": "Aurora",
+            "daylight": "Daylight",
+            "graphite": "Graphite",
+            "lagoon": "Lagoon",
+            "midnight": "Midnight",
+            "sunrise": "Sunrise"
+          },
+          "sectionTitle": "App Icon",
+          "switchFailed": "Could not update app icon",
+          "switched": "App icon updated"
+        },
         "bottomTabOrder": "Bottom Tab Bar",
         "bottomTabOrderDesc": "Reorder tabs below Feed",
         "compactFolders": "Compact folders",

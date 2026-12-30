@@ -35,7 +35,21 @@
         "tabOrderLocked": "固定",
         "tabOrderReset": "恢复默认顺序",
         "moveUp": "上移",
-        "moveDown": "下移"
+        "moveDown": "下移",
+        "appIcon": {
+          "sectionTitle": "应用图标",
+          "footer": "选择 PodPilot 的桌面图标风格，切换后立即生效。",
+          "switched": "已切换应用图标",
+          "switchFailed": "切换应用图标失败",
+          "names": {
+            "midnight": "午夜蓝",
+            "daylight": "日光白",
+            "lagoon": "湖光青",
+            "aurora": "极光紫",
+            "sunrise": "晨曦橙",
+            "graphite": "石墨黑"
+          }
+        }
       },
       "defaultAgentView": {
         "chatUi": "聊天界面",

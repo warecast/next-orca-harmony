@@ -35,7 +35,21 @@
         "tabOrderLocked": "Pinned",
         "tabOrderReset": "Reset to Default",
         "moveUp": "Move up",
-        "moveDown": "Move down"
+        "moveDown": "Move down",
+        "appIcon": {
+          "sectionTitle": "App Icon",
+          "footer": "Choose a desktop icon style for PodPilot. Changes apply immediately on HarmonyOS 7+.",
+          "switched": "App icon updated",
+          "switchFailed": "Could not update app icon",
+          "names": {
+            "midnight": "Midnight",
+            "daylight": "Daylight",
+            "lagoon": "Lagoon",
+            "aurora": "Aurora",
+            "sunrise": "Sunrise",
+            "graphite": "Graphite"
+          }
+        }
       },
       "defaultAgentView": {
         "chatUi": "Chat UI",
