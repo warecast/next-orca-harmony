@@ -247,8 +247,9 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(orcaSrc.includes('ROUTE_SETTINGS_WORKSPACES'), true)
   assert.equal(orcaSrc.includes('ROUTE_SETTINGS_USAGE'), true)
 
-  assert.equal(meTabSrc.includes('herdrStore'), true)
-  assert.equal(meTabSrc.includes('tmuxStore'), true)
+  assert.equal(meTabSrc.includes('this.shell.totalHostCount()'), true)
+  assert.equal(meTabSrc.includes('herdrStore'), false)
+  assert.equal(meTabSrc.includes('tmuxStore'), false)
   assert.equal(terminalSrc.includes('if (this.store.hosts.length > 0)'), true)
 
   const zhSettings = readFileSync(path.resolve('harmony/i18n/locales/zh/settings.json'), 'utf8')
@@ -330,8 +331,9 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(sshCardSrc.includes('export struct SshHostCard'), true)
   assert.equal(devicesSrc.includes('SshHostCard('), true)
   assert.equal(devicesSrc.includes('totalHostCount()'), true)
-  assert.equal(devicesSrc.includes('herdrStore.refreshAllHosts()'), true)
-  assert.equal(devicesSrc.includes('tmuxStore.onNetworkAvailable()'), true)
+  assert.equal(devicesSrc.includes("this.shell.onNetworkAvailable('orca')"), true)
+  assert.equal(devicesSrc.includes('herdrStore'), false)
+  assert.equal(devicesSrc.includes('tmuxStore'), false)
   assert.equal(orcaCardSrc.includes("label: 'Orca'"), true)
 }
 

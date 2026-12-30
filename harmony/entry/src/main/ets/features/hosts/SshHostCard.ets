@@ -1,4 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { BackendKind } from '../../backends/core/backend-types';
 import { SshHostRecord } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
@@ -20,7 +21,7 @@ import { StatusDot } from '../../ui/StatusViews';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { appAccent } from '../../ui/AppAccentTheme';
 
-export type SshProtocolKind = 'herdr' | 'tmux';
+export type SshProtocolKind = BackendKind;
 
 const EMPTY_SSH_HOST: SshHostRecord = {
   id: '',
@@ -194,7 +195,9 @@ export struct SshHostCardUpper {
   @Event onRemove: () => void = () => {};
 
   private displayName(): string {
-    return this.demoMode ? (this.protocol === 'herdr' ? 'Herdr Host' : 'tmux Host') : this.host.name;
+    return this.demoMode
+      ? (this.protocol === 'herdr' ? 'Herdr Host' : (this.protocol === 'tmux' ? 'tmux Host' : `${this.protocol.toUpperCase()} Host`))
+      : this.host.name;
   }
 
   private fingerprintLine(): string {
@@ -331,7 +334,7 @@ export struct SshHostCardUpper {
         })
 
         OrcaStatusPill({
-          label: this.protocol === 'herdr' ? 'Herdr' : 'tmux',
+          label: this.protocol === 'herdr' ? 'Herdr' : (this.protocol === 'tmux' ? 'tmux' : this.protocol.toUpperCase()),
           tone: 'accent'
         })
 

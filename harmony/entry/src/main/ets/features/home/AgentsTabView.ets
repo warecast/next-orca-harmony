@@ -44,16 +44,11 @@ import {
   sortUnifiedInbox,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
-import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
-import { projectHerdrTerminalToUnified } from '../../backends/herdr/herdr-protocol';
-import {
-  groupHerdrTerminalsByProject,
-  HerdrProjectGroup,
-  HerdrProjectTerminalInput
-} from '../../backends/herdr/herdr-projects';
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
+import { BackendKind } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
 import { stripMarkdownPreview } from './FeedActionCard';
-import { HerdrAgentRow, HerdrProjectSectionHeader } from '../herdr/HerdrNativeRows';
+import { UnifiedAgentRow } from './UnifiedInboxRows';
 import { HOME_TAB_AGENTS } from './HomeTabConfig';
 import {
   HomeTabControlStrip,
@@ -634,22 +629,35 @@ struct AgentRowItem {
   }
 }
 
+interface ExternalProjectGroup {
+  key: string;
+  backend: BackendKind;
+  hostId: string;
+  hostName: string;
+  name: string;
+  path: string;
+  items: UnifiedInboxItem[];
+  needsYouCount: number;
+  workingCount: number;
+}
+
 @ComponentV2
 export struct AgentsTabView {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Event onOpenSession: () => void = () => {};
-  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
-  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
+  @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
   private refreshInFlight: boolean = false;
   @Local private focusedIndex: number = -1;
   @Local private idleToggleHovered: boolean = false;
-  @Local private herdrGroupMode: 'project' | 'host' = 'project';
-  @Local private collapsedHerdrProjects: string[] = [];
+  @Local private externalGroupMode: 'project' | 'host' = 'project';
+  @Local private collapsedExternalProjects: string[] = [];
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
@@ -665,10 +673,8 @@ export struct AgentsTabView {
     this.refreshInFlight = true;
     this.refreshing = true;
     try {
-      await Promise.all([
-        this.store.refreshAllHosts(),
-        herdrStore.refreshAllHosts()
-      ]);
+      this.shell.onNetworkAvailable('orca');
+      await this.store.refreshAllHosts();
     } finally {
       this.refreshInFlight = false;
       this.refreshing = false;
@@ -807,83 +813,112 @@ export struct AgentsTabView {
     this.onOpenSession();
   }
 
-  private visibleHerdrHosts(): HerdrHostRecord[] {
+  private visibleExternalHosts(): UnifiedHostSummary[] {
     if (isDemoModeEffective(this.store.demoModeEnabled)) {
       return [];
     }
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
-    return herdrStore.listHosts();
+    return this.shell.listAllHosts().filter((h: UnifiedHostSummary) => h.backend !== 'orca');
   }
 
-  private herdrItemsForHost(host: HerdrHostRecord): UnifiedInboxItem[] {
-    const _rev = herdrStore.rev;
+  private externalItemsForHost(host: UnifiedHostSummary): UnifiedInboxItem[] {
+    const _rev = this.shell.rev;
     void _rev;
-    const rawTerms = herdrStore.getInboxTerminals(host.id);
-    const items: UnifiedInboxItem[] = [];
-    for (let i = 0; i < rawTerms.length; i++) {
-      items.push(projectHerdrTerminalToUnified(host.id, host.name, rawTerms[i]));
-    }
+    const all = this.shell.collectUnifiedInbox('orca').filter(
+      (item: UnifiedInboxItem) => item.backend === host.backend && item.hostId === host.hostId
+    );
     const query = this.store.catalogStore.agentQuery.trim();
-    const filtered = filterUnifiedByQuery(items, query);
+    const filtered = filterUnifiedByQuery(all, query);
     const activeOnly = query.length > 0
       ? filtered
       : filtered.filter((item: UnifiedInboxItem) => !item.isFinished);
     return sortUnifiedInbox(activeOnly);
   }
 
-  private effectiveHerdrGroupMode(): 'project' | 'host' {
+  private effectiveExternalGroupMode(): 'project' | 'host' {
     if (this.store.groupBy === 'desktop') {
       return 'host';
     }
-    return this.herdrGroupMode;
+    return this.externalGroupMode;
   }
 
-  private herdrProjectGroups(): HerdrProjectGroup[] {
-    const _rev = herdrStore.rev;
+  private externalProjectGroups(): ExternalProjectGroup[] {
+    const _rev = this.shell.rev;
     void _rev;
-    const hosts = this.visibleHerdrHosts();
-    const entries: HerdrProjectTerminalInput[] = [];
-    for (let i = 0; i < hosts.length; i++) {
-      const host = hosts[i];
-      const terms = herdrStore.getInboxTerminals(host.id);
-      for (let j = 0; j < terms.length; j++) {
-        entries.push({ hostId: host.id, hostName: host.name, term: terms[j] });
+    if (isDemoModeEffective(this.store.demoModeEnabled) || this.store.catalogStore.catalogHost.length > 0) {
+      return [];
+    }
+    const query = this.store.catalogStore.agentQuery.trim();
+    const filtered = filterUnifiedByQuery(this.shell.collectUnifiedInbox('orca'), query);
+    const items = query.length > 0
+      ? filtered
+      : filtered.filter((item: UnifiedInboxItem) => !item.isFinished);
+    const map = new Map<string, ExternalProjectGroup>();
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const projectPath = item.workspace || '';
+      const rawName = projectPath.length > 0
+        ? (projectPath.split('/').pop() || projectPath)
+        : (item.hostName || item.backend);
+      const key = `${item.backend}:${item.hostId}:${projectPath || item.hostName}`;
+      let grp = map.get(key);
+      if (!grp) {
+        grp = {
+          key,
+          backend: item.backend,
+          hostId: item.hostId,
+          hostName: item.hostName,
+          name: rawName,
+          path: projectPath,
+          items: [],
+          needsYouCount: 0,
+          workingCount: 0
+        };
+        map.set(key, grp);
+      }
+      grp.items.push(item);
+      if (item.attention === 'needs_you') {
+        grp.needsYouCount += 1;
+      } else if (item.attention === 'working') {
+        grp.workingCount += 1;
       }
     }
-    return groupHerdrTerminalsByProject(entries, this.store.catalogStore.agentQuery, true);
+    const groups: ExternalProjectGroup[] = [];
+    map.forEach((grp: ExternalProjectGroup) => {
+      grp.items = sortUnifiedInbox(grp.items);
+      groups.push(grp);
+    });
+    return groups;
   }
 
-  private isHerdrProjectCollapsed(key: string): boolean {
-    return this.collapsedHerdrProjects.indexOf(key) >= 0;
+  private isExternalProjectCollapsed(key: string): boolean {
+    return this.collapsedExternalProjects.indexOf(key) >= 0;
   }
 
-  private toggleHerdrProjectCollapsed(key: string): void {
-    const idx = this.collapsedHerdrProjects.indexOf(key);
-    const next = this.collapsedHerdrProjects.slice();
+  private toggleExternalProjectCollapsed(key: string): void {
+    const idx = this.collapsedExternalProjects.indexOf(key);
+    const next = this.collapsedExternalProjects.slice();
     if (idx >= 0) {
       next.splice(idx, 1);
     } else {
       next.push(key);
     }
-    this.collapsedHerdrProjects = next;
+    this.collapsedExternalProjects = next;
   }
 
   @Builder
-  private herdrProjectHeader(group: HerdrProjectGroup) {
+  private externalProjectHeader(group: ExternalProjectGroup) {
     Column() {
       Column() {
-        HerdrProjectSectionHeader({
-          name: group.name,
-          hostName: group.hostName,
-          showHostName: true,
-          count: group.items.length,
-          collapsed: this.isHerdrProjectCollapsed(group.key),
-          onToggle: () => this.toggleHerdrProjectCollapsed(group.key),
-          onNewInProject: () => this.onOpenHerdrHost(group.hostId, group.path)
+        SectionHeaderView({
+          title: group.hostName ? `${group.name} · ${group.hostName}` : group.name,
+          countText: String(group.items.length),
+          actionLabel: this.isExternalProjectCollapsed(group.key) ? '▸' : '▾',
+          onAction: () => this.toggleExternalProjectCollapsed(group.key)
         })
       }
       .width('100%')
@@ -894,17 +929,17 @@ export struct AgentsTabView {
   }
 
   @Builder
-  private herdrHostHeader(host: HerdrHostRecord) {
+  private externalHostHeader(host: UnifiedHostSummary) {
     Column() {
       Column() {
         SectionHeaderView({
-          title: herdrStore.getStatus(host.id) === 'ready'
-            ? `${host.name} · ${t('herdr.home.badgeSource')}`
-            : `${host.name} · ${t('herdr.home.badgeSource')} · ${t('home.harmony.offline')}`,
-          countText: String(this.herdrItemsForHost(host).length),
+          title: host.connected
+            ? `${host.name} · ${host.backend.toUpperCase()}`
+            : `${host.name} · ${host.backend.toUpperCase()} · ${t('home.harmony.offline')}`,
+          countText: String(this.externalItemsForHost(host).length),
           actionLabel: t('herdr.home.manageHost'),
           onAction: () => {
-            this.onOpenHerdrHost(host.id);
+            this.onOpenProtocolHost(host.backend, host.hostId);
           }
         })
       }
@@ -940,7 +975,7 @@ export struct AgentsTabView {
         onRetry: () => void this.handleRefresh()
       })
 
-      if (this.store.catalogStore.hosts.length === 0 && this.visibleHerdrHosts().length === 0) {
+      if (this.store.catalogStore.hosts.length === 0 && this.visibleExternalHosts().length === 0) {
         Column() {
           EmptyStateView({
             symbolIcon: OrcaIcons.AGENT,
@@ -1037,7 +1072,7 @@ export struct AgentsTabView {
                   top: OrcaSpacing.MD
                 })
               }
-            } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0 && this.visibleHerdrHosts().length === 0) {
+            } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0 && this.visibleExternalHosts().length === 0) {
               ListItem() {
                 EmptyStateView({
                   title: this.store.emptyTitle(HOME_TAB_AGENTS),
@@ -1141,19 +1176,19 @@ export struct AgentsTabView {
                 .width('100%')
               }
 
-              if (this.visibleHerdrHosts().length > 0) {
+              if (this.visibleExternalHosts().length > 0) {
                 ListItem() {
                   Row({ space: OrcaSpacing.XS }) {
-                    Text(t('herdr.home.badgeSource'))
+                    Text(t('settings.harmony.protocols.title'))
                       .fontSize($r('app.float.orca_meta_size'))
                       .fontWeight(FontWeight.Medium)
                       .fontColor($r('app.color.orca_muted'))
                       .layoutWeight(1)
                     OrcaFilterChip({
                       label: t('herdr.group.byProject'),
-                      selected: this.effectiveHerdrGroupMode() === 'project',
+                      selected: this.effectiveExternalGroupMode() === 'project',
                       onTap: () => {
-                        this.herdrGroupMode = 'project';
+                        this.externalGroupMode = 'project';
                         if (this.store.groupBy === 'desktop') {
                           this.store.setAgentGroupBy('project');
                         }
@@ -1161,9 +1196,9 @@ export struct AgentsTabView {
                     })
                     OrcaFilterChip({
                       label: t('herdr.group.byHost'),
-                      selected: this.effectiveHerdrGroupMode() === 'host',
+                      selected: this.effectiveExternalGroupMode() === 'host',
                       onTap: () => {
-                        this.herdrGroupMode = 'host';
+                        this.externalGroupMode = 'host';
                       }
                     })
                   }
@@ -1175,14 +1210,14 @@ export struct AgentsTabView {
                 .width('100%')
               }
 
-              if (this.effectiveHerdrGroupMode() === 'project') {
+              if (this.effectiveExternalGroupMode() === 'project') {
                 ForEach(
-                  this.herdrProjectGroups(),
-                  (pGroup: HerdrProjectGroup) => {
+                  this.externalProjectGroups(),
+                  (pGroup: ExternalProjectGroup) => {
                     ListItemGroup({
-                      header: this.herdrProjectHeader(pGroup)
+                      header: this.externalProjectHeader(pGroup)
                     }) {
-                      if (!this.isHerdrProjectCollapsed(pGroup.key)) {
+                      if (!this.isExternalProjectCollapsed(pGroup.key)) {
                         ListItem() {
                           Column() {
                             Column() {
@@ -1193,11 +1228,15 @@ export struct AgentsTabView {
                                     if (hIdx > 0) {
                                       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                                     }
-                                    HerdrAgentRow({
+                                    UnifiedAgentRow({
                                       item: hItem,
-                                      compact: this.inSplitPane,
+                                      grouped: true,
                                       onOpen: () => {
-                                        this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                                        this.onOpenProtocolTerminal(
+                                          hItem.backend,
+                                          hItem.hostId,
+                                          hItem.terminalAddress || hItem.pane
+                                        );
                                       }
                                     })
                                   }
@@ -1219,80 +1258,84 @@ export struct AgentsTabView {
                       }
                     }
                   },
-                  (pGroup: HerdrProjectGroup) => `agent-herdr-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${this.isHerdrProjectCollapsed(pGroup.key) ? 1 : 0}`
+                  (pGroup: ExternalProjectGroup) => `agent-ext-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${this.isExternalProjectCollapsed(pGroup.key) ? 1 : 0}`
                 )
               } else {
-              ForEach(
-                this.visibleHerdrHosts(),
-                (hHost: HerdrHostRecord) => {
-                  ListItemGroup({
-                    header: this.herdrHostHeader(hHost)
-                  }) {
-                    ListItem() {
-                      Column() {
+                ForEach(
+                  this.visibleExternalHosts(),
+                  (hHost: UnifiedHostSummary) => {
+                    ListItemGroup({
+                      header: this.externalHostHeader(hHost)
+                    }) {
+                      ListItem() {
                         Column() {
-                          if (this.herdrItemsForHost(hHost).length > 0) {
-                            ForEach(
-                              this.herdrItemsForHost(hHost),
-                              (hItem: UnifiedInboxItem, hIdx: number) => {
-                                Column() {
-                                  if (hIdx > 0) {
-                                    Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
-                                  }
-                                  HerdrAgentRow({
-                                    item: hItem,
-                                    compact: this.inSplitPane,
-                                    onOpen: () => {
-                                      this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                          Column() {
+                            if (this.externalItemsForHost(hHost).length > 0) {
+                              ForEach(
+                                this.externalItemsForHost(hHost),
+                                (hItem: UnifiedInboxItem, hIdx: number) => {
+                                  Column() {
+                                    if (hIdx > 0) {
+                                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                                     }
-                                  })
-                                }
-                                .width('100%')
-                              },
-                              (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
-                            )
-                          } else {
-                            Row({ space: OrcaSpacing.SM }) {
-                              SymbolGlyph($r('sys.symbol.desktop'))
-                                .fontSize(OrcaIconSize.MD)
-                                .fontColor([$r('app.color.orca_muted')])
-                              Text(t('herdr.home.openHostHint'))
-                                .fontSize($r('app.float.orca_meta_size'))
-                                .fontColor($r('app.color.orca_muted'))
-                                .layoutWeight(1)
-                                .maxLines(1)
-                                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                              SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                                .fontSize(OrcaIconSize.SM)
-                                .fontColor([$r('app.color.orca_muted')])
+                                    UnifiedAgentRow({
+                                      item: hItem,
+                                      grouped: true,
+                                      onOpen: () => {
+                                        this.onOpenProtocolTerminal(
+                                          hItem.backend,
+                                          hItem.hostId,
+                                          hItem.terminalAddress || hItem.pane
+                                        );
+                                      }
+                                    })
+                                  }
+                                  .width('100%')
+                                },
+                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
+                              )
+                            } else {
+                              Row({ space: OrcaSpacing.SM }) {
+                                SymbolGlyph($r('sys.symbol.desktop'))
+                                  .fontSize(OrcaIconSize.MD)
+                                  .fontColor([$r('app.color.orca_muted')])
+                                Text(t('herdr.home.openHostHint'))
+                                  .fontSize($r('app.float.orca_meta_size'))
+                                  .fontColor($r('app.color.orca_muted'))
+                                  .layoutWeight(1)
+                                  .maxLines(1)
+                                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
+                                  .fontSize(OrcaIconSize.SM)
+                                  .fontColor([$r('app.color.orca_muted')])
+                              }
+                              .width('100%')
+                              .constraintSize({ minHeight: 52 })
+                              .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+                              .alignItems(VerticalAlign.Center)
+                              .stateStyles({
+                                normal: { .backgroundColor(Color.Transparent) },
+                                pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                              })
+                              .onClick(() => {
+                                this.onOpenProtocolHost(hHost.backend, hHost.hostId);
+                              })
                             }
-                            .width('100%')
-                            .constraintSize({ minHeight: 52 })
-                            .padding({ left: 14, right: 14, top: 10, bottom: 10 })
-                            .alignItems(VerticalAlign.Center)
-                            .stateStyles({
-                              normal: { .backgroundColor(Color.Transparent) },
-                              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-                            })
-                            .onClick(() => {
-                              this.onOpenHerdrHost(hHost.id);
-                            })
                           }
+                          .width('100%')
+                          .backgroundColor($r('app.color.orca_card'))
+                          .borderRadius(OrcaRadius.CARD)
+                          .border({ width: 0.5, color: $r('app.color.orca_border') })
+                          .clip(true)
                         }
                         .width('100%')
-                        .backgroundColor($r('app.color.orca_card'))
-                        .borderRadius(OrcaRadius.CARD)
-                        .border({ width: 0.5, color: $r('app.color.orca_border') })
-                        .clip(true)
+                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                       }
                       .width('100%')
-                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                     }
-                    .width('100%')
-                  }
-                },
-                (hHost: HerdrHostRecord) => `herdr-host-group:${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).total}:${this.herdrItemsForHost(hHost).length}`
-              )
+                  },
+                  (hHost: UnifiedHostSummary) => `ext-host-group:${hHost.backend}:${hHost.hostId}:${hHost.status}:${hHost.needsYouCount}:${this.externalItemsForHost(hHost).length}`
+                )
               }
             }
           }

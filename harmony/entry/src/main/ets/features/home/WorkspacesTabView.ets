@@ -51,12 +51,13 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import {
-  groupHerdrTerminalsByProject,
-  HerdrProjectGroup,
-  HerdrProjectTerminalInput
-} from '../../backends/herdr/herdr-projects';
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
-import { HerdrWorkspaceProjectCard } from '../herdr/HerdrNativeRows';
+  filterUnifiedByQuery,
+  sortUnifiedInbox,
+  UnifiedInboxItem
+} from '../../application/unified-inbox';
+import { BackendKind } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
+import { UnifiedHostSectionCard } from './UnifiedInboxRows';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -677,8 +678,18 @@ struct WorkspaceCardItemView {
   }
 }
 
+interface ExternalWorkspaceGroup {
+  key: string;
+  title: string;
+  items: UnifiedInboxItem[];
+  needsYouCount: number;
+  workingCount: number;
+  latestActivityAt: number;
+}
+
 @ComponentV2
 export struct WorkspacesTabView {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -686,8 +697,8 @@ export struct WorkspacesTabView {
   @Param embeddedInTab: boolean = true;
   @Event onOpenNewWorkspace: () => void = () => {};
   @Event onOpenSession: () => void = () => {};
-  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
-  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
+  @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
   @Local private emptySheetOpen: boolean = false;
@@ -846,45 +857,73 @@ export struct WorkspacesTabView {
   private async handleRefresh(): Promise<void> {
     this.refreshing = true;
     try {
-      await Promise.all([
-        this.store.refreshAllHosts(),
-        herdrStore.refreshAllHosts()
-      ]);
+      this.shell.onNetworkAvailable('orca');
+      await this.store.refreshAllHosts();
       this.store.refreshWorkspacesTab();
     } finally {
       this.refreshing = false;
     }
   }
 
-  private herdrProjectGroups(): HerdrProjectGroup[] {
+  private externalWorkspaceGroups(): ExternalWorkspaceGroup[] {
     if (isDemoModeEffective(this.store.demoModeEnabled)) {
       return [];
     }
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
-    const hosts = herdrStore.listHosts();
-    const entries: HerdrProjectTerminalInput[] = [];
-    for (let i = 0; i < hosts.length; i++) {
-      const host = hosts[i];
-      const terms = herdrStore.getInboxTerminals(host.id);
-      for (let j = 0; j < terms.length; j++) {
-        entries.push({ hostId: host.id, hostName: host.name, term: terms[j] });
+    const filterState = this.store.catalogStore.workspacesFilterState;
+    const filtered = filterUnifiedByQuery(this.shell.collectUnifiedInbox('orca'), filterState.searchQuery);
+    const items = filterState.onlyActive
+      ? filtered.filter((item: UnifiedInboxItem) => !item.isFinished)
+      : filtered;
+    const map = new Map<string, ExternalWorkspaceGroup>();
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const projectPath = item.workspace || '';
+      const rawName = projectPath.length > 0
+        ? (projectPath.split('/').pop() || projectPath)
+        : (item.hostName || item.backend);
+      const key = `${item.backend}:${item.hostId}:${projectPath || item.hostName}`;
+      let grp = map.get(key);
+      if (!grp) {
+        grp = {
+          key,
+          title: item.hostName ? `${rawName} · ${item.hostName}` : rawName,
+          items: [],
+          needsYouCount: 0,
+          workingCount: 0,
+          latestActivityAt: 0
+        };
+        map.set(key, grp);
+      }
+      grp.items.push(item);
+      if (item.attention === 'needs_you') {
+        grp.needsYouCount += 1;
+      } else if (item.attention === 'working') {
+        grp.workingCount += 1;
+      }
+      if (item.activityAt > grp.latestActivityAt) {
+        grp.latestActivityAt = item.activityAt;
       }
     }
-    const filterState = this.store.catalogStore.workspacesFilterState;
-    return groupHerdrTerminalsByProject(entries, filterState.searchQuery, filterState.onlyActive);
+    const groups: ExternalWorkspaceGroup[] = [];
+    map.forEach((grp: ExternalWorkspaceGroup) => {
+      grp.items = sortUnifiedInbox(grp.items);
+      groups.push(grp);
+    });
+    return groups;
   }
 
   @Builder
-  private herdrProjectsSectionHeader() {
+  private externalProjectsSectionHeader() {
     Column() {
       Column() {
         SectionHeaderView({
-          title: t('herdr.workspaces.sectionTitle'),
-          countText: String(this.herdrProjectGroups().length)
+          title: t('settings.harmony.protocols.title'),
+          countText: String(this.externalWorkspaceGroups().length)
         })
       }
       .width('100%')
@@ -912,7 +951,7 @@ export struct WorkspacesTabView {
 
   @Computed
   get hasAnyCards(): boolean {
-    if (this.herdrProjectGroups().length > 0) {
+    if (this.externalWorkspaceGroups().length > 0) {
       return true;
     }
     if (this.useFlatRecentList) {
@@ -1523,22 +1562,24 @@ export struct WorkspacesTabView {
                 .key((group: WorkspaceHostGroup) => `ws-group:${group.hostId}:${group.connected ? 1 : 0}`)
             }
 
-            if (this.herdrProjectGroups().length > 0) {
+            if (this.externalWorkspaceGroups().length > 0) {
               ListItemGroup({
-                header: this.herdrProjectsSectionHeader()
+                header: this.externalProjectsSectionHeader()
               }) {
                 ForEach(
-                  this.herdrProjectGroups(),
-                  (pGroup: HerdrProjectGroup) => {
+                  this.externalWorkspaceGroups(),
+                  (pGroup: ExternalWorkspaceGroup) => {
                     ListItem() {
                       Column() {
-                        HerdrWorkspaceProjectCard({
-                          group: pGroup,
-                          onOpenTerminal: (hostId: string, terminalAddress: string) => {
-                            this.onOpenHerdrTerminal(hostId, terminalAddress);
-                          },
-                          onNewInProject: (hostId: string, cwd: string) => {
-                            this.onOpenHerdrHost(hostId, cwd);
+                        UnifiedHostSectionCard({
+                          title: pGroup.title,
+                          items: pGroup.items,
+                          onOpenItem: (item: UnifiedInboxItem) => {
+                            this.onOpenProtocolTerminal(
+                              item.backend,
+                              item.hostId,
+                              item.terminalAddress || item.pane
+                            );
                           }
                         })
                       }
@@ -1547,7 +1588,7 @@ export struct WorkspacesTabView {
                     }
                     .width('100%')
                   },
-                  (pGroup: HerdrProjectGroup) => `ws-herdr-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${pGroup.latestActivityAt}`
+                  (pGroup: ExternalWorkspaceGroup) => `ws-ext-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${pGroup.latestActivityAt}`
                 )
               }
             }

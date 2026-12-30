@@ -1,4 +1,4 @@
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
@@ -29,6 +29,7 @@ function findHomeTabItem(tabId: string): HomeTabItem | undefined {
 
 @ComponentV2
 export struct TabOrderSheet {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Event onClose: () => void = () => {};
 
@@ -37,12 +38,12 @@ export struct TabOrderSheet {
   }
 
   private effectiveHidden(): string[] {
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
     return resolveEffectiveHiddenHomeTabs(
       this.store.settingsState.hiddenHomeTabs,
       this.store.hosts.length,
-      herdrStore.listHosts().length
+      this.shell.nonBackendHostCount('orca')
     );
   }
 

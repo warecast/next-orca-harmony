@@ -12,6 +12,7 @@ import {
   FontScalePreference,
   resolveFontSizeScaleValue
 } from '../../persistence/settings-store';
+import { ShellStore } from '../../state/ShellStore';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -102,6 +103,7 @@ function appIconLabel(iconId: string): string {
 
 @ComponentV2
 export struct AppearanceSettings {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -683,6 +685,7 @@ export struct AppearanceSettings {
   @Builder
   private tabOrderSheetBuilder() {
     TabOrderSheet({
+      shell: this.shell,
       store: this.store,
       onClose: () => {
         this.tabOrderSheetOpen = false;

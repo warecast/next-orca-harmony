@@ -4,6 +4,9 @@ import {
   BotGroupRouteParam,
   BrowserRouteParam,
   HostRouteParam,
+  ProtocolHostRouteParam,
+  ProtocolPairRouteParam,
+  ProtocolTerminalRouteParam,
   ROUTE_BOT_DETAIL,
   ROUTE_BOT_GROUP,
   ROUTE_BROWSER,
@@ -12,6 +15,9 @@ import {
   ROUTE_MCP,
   ROUTE_ONBOARDING,
   ROUTE_PAIR,
+  ROUTE_PROTOCOL_HOST,
+  ROUTE_PROTOCOL_PAIR,
+  ROUTE_PROTOCOL_TERMINAL,
   ROUTE_SESSION,
   ROUTE_SETTINGS,
   ROUTE_SETTINGS_ABOUT,
@@ -102,6 +108,18 @@ export class AppNavigator implements AppRouteDispatcher {
       this.push(command.route || ROUTE_SETTINGS);
     } else if (command.kind === 'pair' || command.kind === 'confirm' || command.kind === 'mcp') {
       this.push(command.kind);
+    } else if (command.kind === 'protocol-pair') {
+      this.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(command.backend, command.hostId ?? ''));
+    } else if (command.kind === 'protocol-host') {
+      this.push(
+        ROUTE_PROTOCOL_HOST,
+        new ProtocolHostRouteParam(command.backend, command.hostId, command.initialNewCwd ?? '')
+      );
+    } else if (command.kind === 'protocol-terminal') {
+      this.push(
+        ROUTE_PROTOCOL_TERMINAL,
+        new ProtocolTerminalRouteParam(command.backend, command.hostId, command.targetId)
+      );
     }
   }
 

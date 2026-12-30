@@ -1,6 +1,8 @@
+import { BackendKind } from '../../backends/core/backend-types';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
+import { ShellStore } from '../../state/ShellStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
@@ -13,12 +15,13 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct WorkspacesScreen {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
-  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
-  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
+  @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   @Local private showFilterSheet: boolean = false;
@@ -133,17 +136,18 @@ export struct WorkspacesScreen {
       })
 
       WorkspacesTabView({
+        shell: this.shell,
         store: this.store,
         rev: this.rev,
         breakpoint: this.metrics.windowBreakpoint,
         inSplitPane: false,
         embeddedInTab: false,
         onOpenNewWorkspace: () => this.openNewWorkspace(),
-        onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
-          this.onOpenHerdrHost(hostId, initialNewCwd);
+        onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
+          this.onOpenProtocolHost(backend, hostId, initialNewCwd);
         },
-        onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-          this.onOpenHerdrTerminal(hostId, terminalAddress);
+        onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+          this.onOpenProtocolTerminal(backend, hostId, targetId);
         }
       })
         .layoutWeight(1)

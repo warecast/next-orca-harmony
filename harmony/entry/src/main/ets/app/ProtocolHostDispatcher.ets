@@ -1,0 +1,57 @@
+import { BACKEND_HERDR, BACKEND_TMUX, BackendKind } from '../backends/core/backend-types';
+import { HerdrHostScreen } from '../features/herdr/HerdrHostScreen';
+import { TmuxHostScreen } from '../features/tmux/TmuxHostScreen';
+import { BreakpointType } from '../navigation/Routes';
+import { ShellStore } from '../state/ShellStore';
+
+/**
+ * Composition-root host detail dispatcher so Index.ets stays free of concrete
+ * Herdr/tmux screen imports.
+ */
+@ComponentV2
+export struct ProtocolHostDispatcher {
+  @Param shell: ShellStore = new ShellStore();
+  @Param backend: BackendKind = '';
+  @Param hostId: string = '';
+  @Param fontSize: number = 13;
+  @Param fontFamily: string = 'system';
+  @Param isDark: boolean = true;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Param initialNewCwd: string = '';
+  @Event onBack: () => void = () => {};
+  @Event onEditHost: (backend: BackendKind, hostId: string) => void = () => {};
+  @Event onOpenTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
+  @Event onFontSizeChange: (size: number) => void = () => {};
+  @Event onOpenLink: (url: string) => void = () => {};
+
+  build() {
+    if (this.backend === BACKEND_HERDR) {
+      HerdrHostScreen({
+        shell: this.shell,
+        hostId: this.hostId,
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        isDark: this.isDark,
+        initialNewCwd: this.initialNewCwd,
+        onBack: () => this.onBack(),
+        onEditHost: (id: string) => this.onEditHost(BACKEND_HERDR, id),
+        onOpenTerminal: (id: string, address: string) => this.onOpenTerminal(BACKEND_HERDR, id, address),
+        onFontSizeChange: (size: number) => this.onFontSizeChange(size),
+        onOpenLink: (url: string) => this.onOpenLink(url)
+      })
+    } else if (this.backend === BACKEND_TMUX) {
+      TmuxHostScreen({
+        shell: this.shell,
+        hostId: this.hostId,
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        isDark: this.isDark,
+        onBack: () => this.onBack(),
+        onEditHost: (id: string) => this.onEditHost(BACKEND_TMUX, id),
+        onOpenTerminal: (id: string, paneId: string) => this.onOpenTerminal(BACKEND_TMUX, id, paneId),
+        onFontSizeChange: (size: number) => this.onFontSizeChange(size),
+        onOpenLink: (url: string) => this.onOpenLink(url)
+      })
+    }
+  }
+}

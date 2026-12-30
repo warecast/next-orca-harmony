@@ -26,8 +26,10 @@ import {
   OrcaSpacing,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { BACKEND_TMUX } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
-import { TmuxTerminalContent } from './TmuxTerminalScreen';
+import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 function tmuxStatusLabel(status: TmuxConnectionStatus): string {
@@ -54,6 +56,7 @@ function tmuxStatusLabel(status: TmuxConnectionStatus): string {
 
 @ComponentV2
 export struct TmuxHostScreen {
+  @Param shell: ShellStore = new ShellStore();
   @Param hostId: string = '';
   @Param fontSize: number = 13;
   @Param fontFamily: string = 'system';
@@ -587,9 +590,11 @@ export struct TmuxHostScreen {
 
           Column() {
             if (this.resolvedSplitPaneId().length > 0) {
-              TmuxTerminalContent({
+              SshTerminalContent({
+                shell: this.shell,
+                backend: BACKEND_TMUX,
                 hostId: this.hostId,
-                paneId: this.resolvedSplitPaneId(),
+                targetId: this.resolvedSplitPaneId(),
                 fontSize: this.fontSize,
                 fontFamily: this.fontFamily,
                 isDark: this.isDark,

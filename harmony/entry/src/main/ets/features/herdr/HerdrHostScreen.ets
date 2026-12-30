@@ -41,8 +41,10 @@ import {
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
+import { BACKEND_HERDR } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
 import { HerdrAgentRow, HerdrProjectSectionHeader } from './HerdrNativeRows';
-import { HerdrTerminalContent } from './HerdrTerminalScreen';
+import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 function statusLabelForHost(status: HerdrConnectionStatus): string {
@@ -132,6 +134,7 @@ function statusDotForTerm(term: HerdrTerminalInfo): string {
 
 @ComponentV2
 export struct HerdrHostScreen {
+  @Param shell: ShellStore = new ShellStore();
   @Param hostId: string = '';
   @Param fontSize: number = 13;
   @Param fontFamily: string = 'system';
@@ -808,9 +811,11 @@ export struct HerdrHostScreen {
 
           Column() {
             if (this.selectedAddress.length > 0) {
-              HerdrTerminalContent({
+              SshTerminalContent({
+                shell: this.shell,
+                backend: BACKEND_HERDR,
                 hostId: this.hostId,
-                terminalAddress: this.selectedAddress,
+                targetId: this.selectedAddress,
                 fontSize: this.fontSize,
                 fontFamily: this.fontFamily,
                 lineHeight: this.lineHeight,

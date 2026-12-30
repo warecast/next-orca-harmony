@@ -10,7 +10,9 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HerdrHostRouteParam, HerdrPairRouteParam, HerdrTerminalRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HERDR_HOST, ROUTE_HERDR_PAIR, ROUTE_HERDR_TERMINAL, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, ROUTE_TMUX_HOST, ROUTE_TMUX_PAIR, ROUTE_TMUX_TERMINAL, SessionRouteParam, TasksRouteParam, TmuxHostRouteParam, TmuxPairRouteParam, TmuxTerminalRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { BackendKind } from '../backends/core/backend-types';
+import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -72,14 +74,8 @@ import { DiagnosticsSettings } from '../features/settings/DiagnosticsSettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
-import { herdrStore } from '../backends/herdr/herdr-session-store';
-import { HerdrPairScreen } from '../features/herdr/HerdrPairScreen';
-import { HerdrHostScreen } from '../features/herdr/HerdrHostScreen';
-import { HerdrTerminalScreen } from '../features/herdr/HerdrTerminalScreen';
-import { tmuxStore } from '../backends/tmux/tmux-session-store';
-import { TmuxPairScreen } from '../features/tmux/TmuxPairScreen';
-import { TmuxHostScreen } from '../features/tmux/TmuxHostScreen';
-import { TmuxTerminalScreen } from '../features/tmux/TmuxTerminalScreen';
+import { SshPairScreen } from '../features/ssh/SshPairScreen';
+import { SshTerminalScreen } from '../features/ssh/SshTerminalScreen';
 
 interface QuickResumeEntry {
   key: string;
@@ -1203,6 +1199,7 @@ struct Index {
         })
       } else if (name === ROUTE_PAIR) {
         PairingScreen({
+          shell: this.shell,
           store: this.store,
           onBack: () => {
             this.nav.pop();
@@ -1210,93 +1207,43 @@ struct Index {
           onOfferReady: () => {
             this.nav.push(ROUTE_CONFIRM);
           },
-          onOpenHerdrPair: () => {
-            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
-          },
-          onOpenTmuxPair: () => {
-            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+          onOpenProtocolPair: (backend: BackendKind) => {
+            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
           }
         })
-      } else if (name === ROUTE_HERDR_PAIR) {
-        HerdrPairScreen({
-          editHostId: (param as HerdrPairRouteParam | null)?.hostId ?? '',
+      } else if (name === ROUTE_PROTOCOL_PAIR) {
+        SshPairScreen({
+          shell: this.shell,
+          backend: (param as ProtocolPairRouteParam | null)?.backend ?? '',
+          editHostId: (param as ProtocolPairRouteParam | null)?.hostId ?? '',
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           },
           onPaired: (hostId: string) => {
+            const backend = (param as ProtocolPairRouteParam | null)?.backend ?? '';
             this.showOnboarding = false;
-            this.nav.replace(ROUTE_HERDR_HOST, new HerdrHostRouteParam(hostId));
+            this.nav.replace(ROUTE_PROTOCOL_HOST, new ProtocolHostRouteParam(backend, hostId));
           }
         })
-      } else if (name === ROUTE_HERDR_HOST) {
-        HerdrHostScreen({
-          hostId: (param as HerdrHostRouteParam | null)?.hostId ?? '',
+      } else if (name === ROUTE_PROTOCOL_HOST) {
+        ProtocolHostDispatcher({
+          shell: this.shell,
+          backend: (param as ProtocolHostRouteParam | null)?.backend ?? '',
+          hostId: (param as ProtocolHostRouteParam | null)?.hostId ?? '',
           fontSize: this.store.terminalFont,
           fontFamily: this.store.terminalFontFamily,
           isDark: this.isEffectiveDark(),
-          disableInnerSplit: !this.splitSidebarCollapsed && (this.isXlSplit() || this.isSplitEligible()),
-          initialNewCwd: (param as HerdrHostRouteParam | null)?.initialNewCwd ?? '',
-          onBack: () => {
-            this.nav.pop();
-          },
-          onEditHost: (hostId: string) => {
-            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam(hostId));
-          },
-          onOpenTerminal: (hostId: string, address: string) => {
-            this.nav.push(ROUTE_HERDR_TERMINAL, new HerdrTerminalRouteParam(hostId, address));
-          },
-          onFontSizeChange: (size: number) => {
-            this.store.setTerminalFont(size);
-          },
-          onOpenLink: (url: string) => {
-            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
-          }
-        })
-      } else if (name === ROUTE_HERDR_TERMINAL) {
-        HerdrTerminalScreen({
-          hostId: (param as HerdrTerminalRouteParam | null)?.hostId ?? '',
-          terminalAddress: (param as HerdrTerminalRouteParam | null)?.terminalAddress ?? '',
-          fontSize: this.store.terminalFont,
-          fontFamily: this.store.terminalFontFamily,
-          isDark: this.isEffectiveDark(),
-          onBack: () => {
-            this.nav.pop();
-          },
-          onFontSizeChange: (size: number) => {
-            this.store.setTerminalFont(size);
-          },
-          onOpenLink: (url: string) => {
-            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
-          }
-        })
-      } else if (name === ROUTE_TMUX_PAIR) {
-        TmuxPairScreen({
-          editHostId: (param as TmuxPairRouteParam | null)?.hostId ?? '',
           breakpoint: this.breakpoint,
+          initialNewCwd: (param as ProtocolHostRouteParam | null)?.initialNewCwd ?? '',
           onBack: () => {
             this.nav.pop();
           },
-          onPaired: (hostId: string) => {
-            this.showOnboarding = false;
-            this.nav.replace(ROUTE_TMUX_HOST, new TmuxHostRouteParam(hostId));
-          }
-        })
-      } else if (name === ROUTE_TMUX_HOST) {
-        TmuxHostScreen({
-          hostId: (param as TmuxHostRouteParam | null)?.hostId ?? '',
-          fontSize: this.store.terminalFont,
-          fontFamily: this.store.terminalFontFamily,
-          isDark: this.isEffectiveDark(),
-          disableInnerSplit: !this.splitSidebarCollapsed && (this.isXlSplit() || this.isSplitEligible()),
-          onBack: () => {
-            this.nav.pop();
+          onEditHost: (backend: BackendKind, hostId: string) => {
+            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend, hostId));
           },
-          onEditHost: (hostId: string) => {
-            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam(hostId));
-          },
-          onOpenTerminal: (hostId: string, paneId: string) => {
-            this.nav.push(ROUTE_TMUX_TERMINAL, new TmuxTerminalRouteParam(hostId, paneId));
+          onOpenTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+            this.nav.push(ROUTE_PROTOCOL_TERMINAL, new ProtocolTerminalRouteParam(backend, hostId, targetId));
           },
           onFontSizeChange: (size: number) => {
             this.store.setTerminalFont(size);
@@ -1305,10 +1252,12 @@ struct Index {
             this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
           }
         })
-      } else if (name === ROUTE_TMUX_TERMINAL) {
-        TmuxTerminalScreen({
-          hostId: (param as TmuxTerminalRouteParam | null)?.hostId ?? '',
-          paneId: (param as TmuxTerminalRouteParam | null)?.paneId ?? '',
+      } else if (name === ROUTE_PROTOCOL_TERMINAL) {
+        SshTerminalScreen({
+          shell: this.shell,
+          backend: (param as ProtocolTerminalRouteParam | null)?.backend ?? '',
+          hostId: (param as ProtocolTerminalRouteParam | null)?.hostId ?? '',
+          targetId: (param as ProtocolTerminalRouteParam | null)?.targetId ?? '',
           fontSize: this.store.terminalFont,
           fontFamily: this.store.terminalFontFamily,
           isDark: this.isEffectiveDark(),
@@ -1414,6 +1363,7 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS) {
         SettingsScreen({
+          shell: this.shell,
           store: this.store,
           onBack: () => {
             this.nav.pop();
@@ -1431,6 +1381,7 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
+          shell: this.shell,
           store: this.store,
           onBack: () => {
             this.nav.pop();
@@ -1498,6 +1449,7 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_DEVICES) {
         DevicesTabView({
+          shell: this.shell,
           store: this.store,
           breakpoint: this.breakpoint,
           onBack: () => {
@@ -1506,21 +1458,16 @@ struct Index {
           onOpenPairSheet: () => {
             this.store.openPairingSheet();
           },
-          onOpenHerdrHost: (hostId: string) => {
-            this.nav.push(ROUTE_HERDR_HOST, new HerdrHostRouteParam(hostId));
+          onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
+            this.nav.push(ROUTE_PROTOCOL_HOST, new ProtocolHostRouteParam(backend, hostId));
           },
-          onOpenHerdrPair: (hostId?: string) => {
-            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam(hostId ?? ''));
-          },
-          onOpenTmuxHost: (hostId: string) => {
-            this.nav.push(ROUTE_TMUX_HOST, new TmuxHostRouteParam(hostId));
-          },
-          onOpenTmuxPair: (hostId?: string) => {
-            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam(hostId ?? ''));
+          onOpenProtocolPair: (backend: BackendKind, hostId?: string) => {
+            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend, hostId ?? ''));
           }
         })
       } else if (name === ROUTE_SETTINGS_PROTOCOLS) {
         ProtocolsSettings({
+          shell: this.shell,
           store: this.store,
           rev: this.store.rev,
           breakpoint: this.breakpoint,
@@ -1533,11 +1480,8 @@ struct Index {
           onOpenPairSheet: () => {
             this.store.openPairingSheet();
           },
-          onOpenHerdrPair: () => {
-            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
-          },
-          onOpenTmuxPair: () => {
-            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+          onOpenProtocolPair: (backend: BackendKind) => {
+            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
           }
         })
       } else if (name === ROUTE_SETTINGS_ORCA) {
@@ -1557,25 +1501,26 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_WORKSPACES) {
         WorkspacesScreen({
+          shell: this.shell,
           store: this.store,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           },
-          onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
-            const param = new HerdrHostRouteParam(hostId, initialNewCwd ?? '');
+          onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
+            const nextParam = new ProtocolHostRouteParam(backend, hostId, initialNewCwd ?? '');
             if (this.isXlSplit() && this.nav.depth() > 0) {
-              this.nav.replace(ROUTE_HERDR_HOST, param);
+              this.nav.replace(ROUTE_PROTOCOL_HOST, nextParam);
             } else {
-              this.nav.push(ROUTE_HERDR_HOST, param);
+              this.nav.push(ROUTE_PROTOCOL_HOST, nextParam);
             }
           },
-          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-            const param = new HerdrTerminalRouteParam(hostId, terminalAddress);
+          onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+            const nextParam = new ProtocolTerminalRouteParam(backend, hostId, targetId);
             if (this.isXlSplit() && this.nav.depth() > 0) {
-              this.nav.replace(ROUTE_HERDR_TERMINAL, param);
+              this.nav.replace(ROUTE_PROTOCOL_TERMINAL, nextParam);
             } else {
-              this.nav.push(ROUTE_HERDR_TERMINAL, param);
+              this.nav.push(ROUTE_PROTOCOL_TERMINAL, nextParam);
             }
           }
         })
@@ -1662,6 +1607,7 @@ struct Index {
             Column() {
               if (this.showEmbeddedXlSidebar()) {
                 DeviceSidebar({
+                  shell: this.shell,
                   store: this.store,
                   breakpoint: this.breakpoint,
                   embedded: true,
@@ -1675,27 +1621,16 @@ struct Index {
                     void this.store.openHost(host);
                     this.nav.openHost(host.id);
                   },
-                  onOpenHerdrHost: (hostId: string) => {
-                    const param = new HerdrHostRouteParam(hostId);
+                  onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
+                    const param = new ProtocolHostRouteParam(backend, hostId);
                     if (this.isXlSplit() && this.nav.depth() > 0) {
-                      this.nav.replace(ROUTE_HERDR_HOST, param);
+                      this.nav.replace(ROUTE_PROTOCOL_HOST, param);
                     } else {
-                      this.nav.push(ROUTE_HERDR_HOST, param);
+                      this.nav.push(ROUTE_PROTOCOL_HOST, param);
                     }
                   },
-                  onOpenHerdrPair: () => {
-                    this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
-                  },
-                  onOpenTmuxHost: (hostId: string) => {
-                    const param = new TmuxHostRouteParam(hostId);
-                    if (this.isXlSplit() && this.nav.depth() > 0) {
-                      this.nav.replace(ROUTE_TMUX_HOST, param);
-                    } else {
-                      this.nav.push(ROUTE_TMUX_HOST, param);
-                    }
-                  },
-                  onOpenTmuxPair: () => {
-                    this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+                  onOpenProtocolPair: (backend: BackendKind) => {
+                    this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
                   }
                 })
               }
@@ -1707,6 +1642,7 @@ struct Index {
             Stack() {
               Navigation(this.nav.pathStack) {
                 HomeScreen({
+                  shell: this.shell,
                   store: this.store,
                   breakpoint: this.breakpoint,
                   navDepth: this.navDepth,
@@ -1737,28 +1673,20 @@ struct Index {
                     }
                     this.nav.openTasks(targetHostId);
                   },
-                  onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
-                    const param = new HerdrHostRouteParam(hostId, initialNewCwd ?? '');
+                  onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
+                    const param = new ProtocolHostRouteParam(backend, hostId, initialNewCwd ?? '');
                     if (this.isXlSplit() && this.nav.depth() > 0) {
-                      this.nav.replace(ROUTE_HERDR_HOST, param);
+                      this.nav.replace(ROUTE_PROTOCOL_HOST, param);
                     } else {
-                      this.nav.push(ROUTE_HERDR_HOST, param);
+                      this.nav.push(ROUTE_PROTOCOL_HOST, param);
                     }
                   },
-                  onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-                    const param = new HerdrTerminalRouteParam(hostId, terminalAddress);
+                  onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+                    const param = new ProtocolTerminalRouteParam(backend, hostId, targetId);
                     if (this.isXlSplit() && this.nav.depth() > 0) {
-                      this.nav.replace(ROUTE_HERDR_TERMINAL, param);
+                      this.nav.replace(ROUTE_PROTOCOL_TERMINAL, param);
                     } else {
-                      this.nav.push(ROUTE_HERDR_TERMINAL, param);
-                    }
-                  },
-                  onOpenTmuxTerminal: (hostId: string, paneId: string) => {
-                    const param = new TmuxTerminalRouteParam(hostId, paneId);
-                    if (this.isXlSplit() && this.nav.depth() > 0) {
-                      this.nav.replace(ROUTE_TMUX_TERMINAL, param);
-                    } else {
-                      this.nav.push(ROUTE_TMUX_TERMINAL, param);
+                      this.nav.push(ROUTE_PROTOCOL_TERMINAL, param);
                     }
                   }
                 })
@@ -1800,6 +1728,7 @@ struct Index {
 
             Column() {
               DeviceSidebar({
+                shell: this.shell,
                 store: this.store,
                 breakpoint: this.breakpoint,
                 embedded: false,
@@ -1813,16 +1742,16 @@ struct Index {
                   void this.store.openHost(host);
                   this.nav.openHost(host.id);
                 },
-                onOpenHerdrHost: (hostId: string) => {
-                  const param = new HerdrHostRouteParam(hostId);
+                onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
+                  const param = new ProtocolHostRouteParam(backend, hostId);
                   if (this.isXlSplit() && this.nav.depth() > 0) {
-                    this.nav.replace(ROUTE_HERDR_HOST, param);
+                    this.nav.replace(ROUTE_PROTOCOL_HOST, param);
                   } else {
-                    this.nav.push(ROUTE_HERDR_HOST, param);
+                    this.nav.push(ROUTE_PROTOCOL_HOST, param);
                   }
                 },
-                onOpenHerdrPair: () => {
-                  this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+                onOpenProtocolPair: (backend: BackendKind) => {
+                  this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
                 }
               })
             }

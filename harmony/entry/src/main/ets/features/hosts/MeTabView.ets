@@ -1,5 +1,4 @@
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
-import { tmuxStore } from '../../backends/tmux/tmux-session-store';
+import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
@@ -24,6 +23,7 @@ import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 
 @ComponentV2
 export struct MeTabView {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -56,11 +56,9 @@ export struct MeTabView {
   }
 
   private hasAnyPairedHost(): boolean {
-    const _hRev = herdrStore.rev;
-    const _tRev = tmuxStore.rev;
-    void _hRev;
-    void _tRev;
-    return this.store.hosts.length + herdrStore.listHosts().length + tmuxStore.listHosts().length > 0;
+    const _rev = this.shell.rev;
+    void _rev;
+    return this.shell.totalHostCount() > 0;
   }
 
   private async handleRefreshAll(): Promise<void> {
@@ -71,8 +69,7 @@ export struct MeTabView {
     this.refreshing = true;
     try {
       await this.store.refreshAllHosts();
-      herdrStore.onNetworkAvailable();
-      tmuxStore.onNetworkAvailable();
+      this.shell.onNetworkAvailable('orca');
       if (embeddedTailscaleService.isAvailable()) {
         void embeddedTailscaleService.refreshStatus();
       }
@@ -170,6 +167,7 @@ export struct MeTabView {
               }
 
               SettingsMenuSections({
+                shell: this.shell,
                 store: this.store,
                 rev: this.rev,
                 showDevicesAndWorkspaces: true,

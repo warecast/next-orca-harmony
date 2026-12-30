@@ -1,6 +1,9 @@
 import { common } from '@kit.AbilityKit';
 import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
 import { scanBarcode, scanCore } from '@kit.ScanKit';
+import { BackendKind } from '../../backends/core/backend-types';
+import { BackendPlugin } from '../../backends/core/backend-plugin-runtime';
+import { ShellStore } from '../../state/ShellStore';
 import { BreakpointType, ROUTE_SETTINGS_TAILSCALE } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -33,9 +36,9 @@ export struct PairingScreen {
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
   @Event onOfferReady: () => void = () => {};
+  @Param shell: ShellStore = new ShellStore();
   @Event onOpenTailscaleSettings: (() => void) | undefined = undefined;
-  @Event onOpenHerdrPair: (() => void) | undefined = undefined;
-  @Event onOpenTmuxPair: (() => void) | undefined = undefined;
+  @Event onOpenProtocolPair: ((backend: BackendKind) => void) | undefined = undefined;
 
   @Local private code: string = '';
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
@@ -175,43 +178,37 @@ export struct PairingScreen {
               }
             })
 
-            if (this.onOpenHerdrPair || this.onOpenTmuxPair) {
+            if (this.onOpenProtocolPair && this.shell.listEnabledPlugins().some((p: BackendPlugin) => p.descriptor.kind !== 'orca' && !!p.getSshPairConfig)) {
               OrcaGroupedCard() {
-                if (this.onOpenHerdrPair) {
-                  SettingsRowItem({
-                    title: t('herdr.pair.entryTitle'),
-                    subtitle: t('herdr.pair.entrySubtitle'),
-                    trailingValue: 'SSH',
-                    leadingSymbol: OrcaIcons.TUI,
-                    leadingSymbolColor: appAccent.accent,
-                    leadingVariant: 'vivid',
-                    grouped: true,
-                    onTap: () => {
-                      if (this.onOpenHerdrPair) {
-                        this.onOpenHerdrPair();
+                ForEach(
+                  this.shell.listEnabledPlugins().filter((p: BackendPlugin) => p.descriptor.kind !== 'orca' && !!p.getSshPairConfig),
+                  (plugin: BackendPlugin, idx: number) => {
+                    Column() {
+                      if (idx > 0) {
+                        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
                       }
+                      SettingsRowItem({
+                        title: plugin.descriptor.kind === 'herdr'
+                          ? t('herdr.pair.entryTitle')
+                          : (plugin.descriptor.kind === 'tmux' ? t('tmux.pair.entryTitle') : plugin.descriptor.displayName),
+                        subtitle: plugin.descriptor.kind === 'herdr'
+                          ? t('herdr.pair.entrySubtitle')
+                          : (plugin.descriptor.kind === 'tmux' ? t('tmux.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase()),
+                        trailingValue: plugin.descriptor.transport.toUpperCase(),
+                        leadingSymbol: plugin.descriptor.kind === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL,
+                        leadingSymbolColor: appAccent.accent,
+                        leadingVariant: 'vivid',
+                        grouped: true,
+                        onTap: () => {
+                          if (this.onOpenProtocolPair) {
+                            this.onOpenProtocolPair(plugin.descriptor.kind);
+                          }
+                        }
+                      })
                     }
-                  })
-                }
-                if (this.onOpenHerdrPair && this.onOpenTmuxPair) {
-                  OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-                }
-                if (this.onOpenTmuxPair) {
-                  SettingsRowItem({
-                    title: t('tmux.pair.entryTitle'),
-                    subtitle: t('tmux.pair.entrySubtitle'),
-                    trailingValue: 'SSH',
-                    leadingSymbol: OrcaIcons.TERMINAL,
-                    leadingSymbolColor: appAccent.accent,
-                    leadingVariant: 'vivid',
-                    grouped: true,
-                    onTap: () => {
-                      if (this.onOpenTmuxPair) {
-                        this.onOpenTmuxPair();
-                      }
-                    }
-                  })
-                }
+                  },
+                  (plugin: BackendPlugin) => `pair-plugin:${plugin.descriptor.kind}`
+                )
               }
             }
 

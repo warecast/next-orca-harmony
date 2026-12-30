@@ -18,11 +18,11 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
-import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
-import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
-import { tmuxStore } from '../../backends/tmux/tmux-session-store';
-import { SidebarHerdrHostRow } from '../herdr/HerdrNativeRows';
+import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
+import { BackendPlugin } from '../../backends/core/backend-plugin-runtime';
+import { BackendKind } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
+import { UnifiedSidebarHostRow } from './UnifiedInboxRows';
 import { StatusDot } from '../../ui/StatusViews';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -120,6 +120,7 @@ struct SidebarHostRow {
 
 @ComponentV2
 export struct DeviceSidebar {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -127,10 +128,8 @@ export struct DeviceSidebar {
   @Event onOpenPair: () => void = () => {};
   @Event onScanPair: () => void = () => {};
   @Event onOpenHost: (host: PairedHost) => void = () => {};
-  @Event onOpenHerdrHost: (hostId: string) => void = () => {};
-  @Event onOpenHerdrPair: () => void = () => {};
-  @Event onOpenTmuxHost: (hostId: string) => void = () => {};
-  @Event onOpenTmuxPair: () => void = () => {};
+  @Event onOpenProtocolHost: (backend: BackendKind, hostId: string) => void = () => {};
+  @Event onOpenProtocolPair: (backend: BackendKind) => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
@@ -181,22 +180,33 @@ export struct DeviceSidebar {
     return false;
   }
 
-  private herdrHosts(): HerdrHostRecord[] {
+  private externalHosts(): UnifiedHostSummary[] {
     if (isDemoModeEffective(this.store.demoModeEnabled)) {
       return [];
     }
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
-    return herdrStore.listHosts();
+    return this.shell.listAllHosts().filter((h: UnifiedHostSummary) => h.backend !== 'orca');
   }
 
-  private tmuxHosts(): TmuxHostRecord[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
+  private externalOnlineCount(): number {
+    const hosts = this.externalHosts();
+    let count = 0;
+    for (let i = 0; i < hosts.length; i++) {
+      if (hosts[i].connected) {
+        count += 1;
+      }
     }
-    const _rev = tmuxStore.rev;
-    void _rev;
-    return tmuxStore.listHosts();
+    return count;
+  }
+
+  private externalNeedsYouCount(): number {
+    const hosts = this.externalHosts();
+    let count = 0;
+    for (let i = 0; i < hosts.length; i++) {
+      count += hosts[i].needsYouCount;
+    }
+    return count;
   }
 
   private openAddDeviceSheet(): void {
@@ -215,22 +225,26 @@ export struct DeviceSidebar {
           this.closeOverlayIfNeeded();
           this.onOpenPair();
         }
-      },
-      {
-        title: t('herdr.sidebar.addHost'),
-        action: () => {
-          this.closeOverlayIfNeeded();
-          this.onOpenHerdrPair();
-        }
-      },
-      {
-        title: t('tmux.sidebar.addHost'),
-        action: () => {
-          this.closeOverlayIfNeeded();
-          this.onOpenTmuxPair();
-        }
       }
     ];
+    const plugins: BackendPlugin[] = this.shell.listEnabledPlugins();
+    for (let i = 0; i < plugins.length; i++) {
+      const p = plugins[i];
+      if (p.descriptor.kind === 'orca' || !p.getSshPairConfig) {
+        continue;
+      }
+      const kind = p.descriptor.kind;
+      const label = kind === 'herdr'
+        ? t('herdr.sidebar.addHost')
+        : (kind === 'tmux' ? t('tmux.sidebar.addHost') : p.descriptor.displayName);
+      options.push({
+        title: label,
+        action: () => {
+          this.closeOverlayIfNeeded();
+          this.onOpenProtocolPair(kind);
+        }
+      });
+    }
     showNativeActionSheet(
       t('home.sidebar.addNewDevice'),
       t('home.sidebar.addDeviceSubtitle'),
@@ -273,34 +287,36 @@ export struct DeviceSidebar {
     );
   }
 
-  private showHerdrHostActionSheet(host: HerdrHostRecord): void {
+  private showExternalHostActionSheet(host: UnifiedHostSummary): void {
     this.store.kits?.haptics.impact('medium');
     const options: ActionSheetOption[] = [
       {
         title: t('home.sidebar.openDetails'),
         action: () => {
           this.closeOverlayIfNeeded();
-          this.onOpenHerdrHost(host.id);
+          this.onOpenProtocolHost(host.backend, host.hostId);
         }
       },
       {
         title: t('home.sidebar.reconnect'),
         action: () => {
           this.store.kits?.haptics.impact('light');
-          void herdrStore.connectHost(host.id);
+          void this.shell.connectHost(host.backend, host.hostId);
         }
       },
       {
         title: t('home.screen.removeComputerTitle'),
         action: () => {
           showConfirmDialog({
-            title: t('herdr.host.deleteConfirmTitle'),
-            message: t('herdr.host.deleteConfirmBody'),
+            title: host.backend === 'herdr' ? t('herdr.host.deleteConfirmTitle') : t('tmux.host.removeHost'),
+            message: host.backend === 'herdr'
+              ? t('herdr.host.deleteConfirmBody')
+              : t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name)),
             confirmLabel: t('common.remove'),
             cancelLabel: t('common.cancel'),
             destructive: true,
             onConfirm: () => {
-              void herdrStore.removeHost(host.id);
+              void this.shell.removeHost(host.backend, host.hostId);
             }
           }, this.getUIContext());
         }
@@ -308,7 +324,7 @@ export struct DeviceSidebar {
     ];
     showNativeActionSheet(
       host.name,
-      `Herdr · ${host.username}@${host.host}:${host.port}`,
+      `${host.backend.toUpperCase()} · ${host.endpoint}`,
       options,
       t('common.cancel'),
       this.getUIContext()
@@ -377,15 +393,15 @@ export struct DeviceSidebar {
               .fontSize($r('app.float.orca_detailtitle_size'))
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.orca_foreground'))
-            if (this.store.hosts.length > 0 || this.herdrHosts().length > 0) {
+            if (this.store.hosts.length > 0 || this.externalHosts().length > 0) {
               Text(
                 t(
                   'home.sidebar.onlineProgress',
                   buildI18nParams(
                     'online',
-                    this.store.onlineDeviceCount() + herdrStore.getOnlineHostCount(),
+                    this.store.onlineDeviceCount() + this.externalOnlineCount(),
                     'total',
-                    this.store.hosts.length + this.herdrHosts().length
+                    this.store.hosts.length + this.externalHosts().length
                   )
                 )
               )
@@ -425,9 +441,9 @@ export struct DeviceSidebar {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          if (this.store.totalNeedsYouCount() + herdrStore.getTotalAttentionCounts().needsYou > 0) {
+          if (this.store.totalNeedsYouCount() + this.externalNeedsYouCount() > 0) {
             OrcaStatusPill({
-              label: String(this.store.totalNeedsYouCount() + herdrStore.getTotalAttentionCounts().needsYou),
+              label: String(this.store.totalNeedsYouCount() + this.externalNeedsYouCount()),
               tone: 'question',
               solid: true
             })
@@ -478,7 +494,7 @@ export struct DeviceSidebar {
 
       // Paired Hosts List
       List({ space: OrcaSpacing.XS, scroller: this.listScroller }) {
-        if (this.store.hosts.length === 0 && this.herdrHosts().length === 0 && this.tmuxHosts().length === 0) {
+        if (this.store.hosts.length === 0 && this.externalHosts().length === 0) {
           ListItem() {
             Text(t('home.sidebar.noPairedDevices'))
               .fontSize($r('app.float.orca_footnote_size'))
@@ -504,9 +520,9 @@ export struct DeviceSidebar {
             .padding({ left: 10, right: 10 })
           }, (host: PairedHost) => `sidebar-host:${host.id}`)
 
-          if (this.herdrHosts().length > 0) {
+          if (this.externalHosts().length > 0) {
             ListItem() {
-              Text(t('herdr.sidebar.sectionTitle'))
+              Text(t('settings.harmony.protocols.title'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
@@ -519,86 +535,23 @@ export struct DeviceSidebar {
                 .width('100%')
             }
 
-            ForEach(this.herdrHosts(), (hHost: HerdrHostRecord) => {
+            ForEach(this.externalHosts(), (eHost: UnifiedHostSummary) => {
               ListItem() {
-                SidebarHerdrHostRow({
-                  host: hHost,
-                  status: herdrStore.getStatus(hHost.id),
-                  activeCount: herdrStore.getAttentionCounts(hHost.id).total,
-                  needsYouCount: herdrStore.getAttentionCounts(hHost.id).needsYou,
+                UnifiedSidebarHostRow({
+                  host: eHost,
                   onSelect: () => {
                     this.store.kits?.haptics.impact('selection');
                     this.closeOverlayIfNeeded();
-                    this.onOpenHerdrHost(hHost.id);
-                  },
-                  onLongPress: () => this.showHerdrHostActionSheet(hHost)
+                    this.onOpenProtocolHost(eHost.backend, eHost.hostId);
+                  }
                 })
+                .gesture(
+                  LongPressGesture({ repeat: false, duration: 420 })
+                    .onAction(() => this.showExternalHostActionSheet(eHost))
+                )
               }
               .padding({ left: 10, right: 10 })
-            }, (hHost: HerdrHostRecord) => `sidebar-herdr:${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).total}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
-          }
-          if (this.tmuxHosts().length > 0) {
-            ListItem() {
-              Text(t('tmux.sectionTitle'))
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontColor($r('app.color.orca_muted'))
-                .padding({
-                  left: OrcaSpacing.MD + 4,
-                  right: OrcaSpacing.MD,
-                  top: OrcaSpacing.SM,
-                  bottom: OrcaSpacing.XXS
-                })
-                .width('100%')
-            }
-
-            ForEach(this.tmuxHosts(), (tHost: TmuxHostRecord) => {
-              ListItem() {
-                Row({ space: 10 }) {
-                  StatusDot({
-                    state: tmuxStore.getStatus(tHost.id) === 'ready'
-                      ? 'connected'
-                      : (tmuxStore.getStatus(tHost.id) === 'connecting' || tmuxStore.getStatus(tHost.id) === 'reconnecting'
-                        ? 'working'
-                        : 'inactive'),
-                    dotSize: 8
-                  })
-                  Column({ space: 2 }) {
-                    Text(tHost.name)
-                      .fontSize($r('app.float.orca_code_size'))
-                      .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.orca_foreground'))
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    Text(`tmux · ${tHost.host}`)
-                      .fontSize($r('app.float.orca_badge_size'))
-                      .fontColor($r('app.color.orca_muted'))
-                      .maxLines(1)
-                      .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  }
-                  .layoutWeight(1)
-                  .alignItems(HorizontalAlign.Start)
-
-                  if (tmuxStore.getAttentionCounts(tHost.id).needsYou > 0) {
-                    OrcaStatusPill({
-                      label: String(tmuxStore.getAttentionCounts(tHost.id).needsYou),
-                      tone: 'question',
-                      solid: true
-                    })
-                  }
-                }
-                .width('100%')
-                .constraintSize({ minHeight: 50 })
-                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-                .borderRadius(OrcaRadius.SURFACE)
-                .alignItems(VerticalAlign.Center)
-                .onClick(() => {
-                  this.store.kits?.haptics.impact('selection');
-                  this.closeOverlayIfNeeded();
-                  this.onOpenTmuxHost(tHost.id);
-                })
-              }
-              .padding({ left: 10, right: 10 })
-            }, (tHost: TmuxHostRecord) => `sidebar-tmux:${tHost.id}:${tmuxStore.getStatus(tHost.id)}:${tmuxStore.getAttentionCounts(tHost.id).total}:${tmuxStore.getAttentionCounts(tHost.id).needsYou}`)
+            }, (eHost: UnifiedHostSummary) => `sidebar-ext:${eHost.backend}:${eHost.hostId}:${eHost.status}:${eHost.needsYouCount}:${eHost.workingCount}`)
           }
         }
       }

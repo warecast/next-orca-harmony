@@ -1,6 +1,7 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { BackendKind } from '../../backends/core/backend-types';
+import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -91,6 +92,7 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
 
 @ComponentV2
 export struct HomeScreen {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -101,9 +103,8 @@ export struct HomeScreen {
   @Event onOpenHost: (host: PairedHost) => void = () => {};
   @Event onOpenSession: () => void = () => {};
   @Event onOpenTasks: () => void = () => {};
-  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
-  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
-  @Event onOpenTmuxTerminal: (hostId: string, paneId: string) => void = () => {};
+  @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
 
   private readonly tabsController: HdsTabsController = new HdsTabsController();
   private readonly metrics: WindowMetricsState = getWindowMetrics();
@@ -153,13 +154,13 @@ export struct HomeScreen {
   }
 
   private visibleTabIds(): string[] {
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
     return resolveVisibleHomeTabIds(
       this.store.settingsState.homeTabOrder,
       this.store.settingsState.hiddenHomeTabs,
       this.store.hosts.length,
-      herdrStore.listHosts().length
+      this.shell.nonBackendHostCount('orca')
     );
   }
 
@@ -313,9 +314,9 @@ export struct HomeScreen {
   }
 
   private shouldShowThumbBar(): boolean {
-    const _rev = herdrStore.rev;
+    const _rev = this.shell.rev;
     void _rev;
-    const totalHosts = this.store.hosts.length + herdrStore.listHosts().length;
+    const totalHosts = this.shell.totalHostCount();
     return (
       this.metrics.windowBreakpoint === 'sm' &&
       totalHosts > 0 &&
@@ -423,8 +424,8 @@ export struct HomeScreen {
       breakpoint: this.metrics.windowBreakpoint,
       activeTab: tabIndex,
       title: this.store.tabLabel(tabIndex),
-      hostCount: this.store.hosts.length + herdrStore.listHosts().length,
-      connectedCount: this.store.connectedIds.length + herdrStore.getOnlineHostCount(),
+      hostCount: this.shell.totalHostCount(),
+      connectedCount: this.shell.totalOnlineHostCount(),
       showSidebarButton: (this.metrics.windowBreakpoint !== 'xl' || this.metrics.isFloatingWindow) &&
         this.store.isSidebarVisibleTab(tabIndex) &&
         (
@@ -454,9 +455,9 @@ export struct HomeScreen {
       return this.store.botsNeedsYou;
     }
     if (index === HOME_TAB_AGENTS) {
-      const _rev = herdrStore.rev;
+      const _rev = this.shell.rev;
       void _rev;
-      return this.store.agentsNeedsYou + herdrStore.getTotalAttentionCounts().needsYou;
+      return this.shell.aggregateHostStats().pendingCount;
     }
     return 0;
   }
@@ -646,15 +647,13 @@ export struct HomeScreen {
       Column() {
         this.tabPageHeader(HOME_TAB_FEED)
         FeedTabView({
+          shell: this.shell,
           store: this.store,
           rev: this.activeTab === HOME_TAB_FEED ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
-          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-            this.onOpenHerdrTerminal(hostId, terminalAddress);
-          },
-          onOpenTmuxTerminal: (hostId: string, paneId: string) => {
-            this.onOpenTmuxTerminal(hostId, paneId);
+          onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+            this.onOpenProtocolTerminal(backend, hostId, targetId);
           }
         })
           .layoutWeight(1)
@@ -681,16 +680,17 @@ export struct HomeScreen {
       Column() {
         this.tabPageHeader(HOME_TAB_AGENTS)
         AgentsTabView({
+          shell: this.shell,
           store: this.store,
           rev: this.activeTab === HOME_TAB_AGENTS ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
           onOpenSession: () => this.onOpenSession(),
-          onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
-            this.onOpenHerdrHost(hostId, initialNewCwd);
+          onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
+            this.onOpenProtocolHost(backend, hostId, initialNewCwd);
           },
-          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-            this.onOpenHerdrTerminal(hostId, terminalAddress);
+          onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+            this.onOpenProtocolTerminal(backend, hostId, targetId);
           }
         })
           .layoutWeight(1)
@@ -702,6 +702,7 @@ export struct HomeScreen {
       Column() {
         this.tabPageHeader(HOME_TAB_WORKSPACES)
         WorkspacesTabView({
+          shell: this.shell,
           store: this.store,
           rev: this.activeTab === HOME_TAB_WORKSPACES ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
@@ -711,11 +712,11 @@ export struct HomeScreen {
             this.showNewWorkspaceSheet = true;
           },
           onOpenSession: () => this.onOpenSession(),
-          onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
-            this.onOpenHerdrHost(hostId, initialNewCwd);
+          onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
+            this.onOpenProtocolHost(backend, hostId, initialNewCwd);
           },
-          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
-            this.onOpenHerdrTerminal(hostId, terminalAddress);
+          onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
+            this.onOpenProtocolTerminal(backend, hostId, targetId);
           }
         })
           .layoutWeight(1)
@@ -745,6 +746,7 @@ export struct HomeScreen {
       Column() {
         this.tabPageHeader(HOME_TAB_ME)
         MeTabView({
+          shell: this.shell,
           store: this.store,
           rev: this.activeTab === HOME_TAB_ME ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,

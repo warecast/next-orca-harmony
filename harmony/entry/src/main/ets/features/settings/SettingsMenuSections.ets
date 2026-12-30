@@ -1,5 +1,4 @@
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
-import { tmuxStore } from '../../backends/tmux/tmux-session-store';
+import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import {
   ROUTE_SETTINGS_ABOUT,
@@ -14,7 +13,6 @@ import {
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
-import { PairedHost } from '../../persistence/host-store';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
@@ -33,7 +31,6 @@ import {
 import { OrcaSpacing } from '../../ui/OrcaTheme';
 import { GlassIconVariant } from '../../ui/PodPilotGlassIcon';
 import { SettingsRowItem } from '../../ui/SwipeRows';
-import { countConnectedHosts } from '../hosts/host-device-actions';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -69,6 +66,7 @@ struct SettingsDestinationRow {
 
 @ComponentV2
 export struct SettingsMenuSections {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param showDevicesAndWorkspaces: boolean = true;
@@ -101,33 +99,16 @@ export struct SettingsMenuSections {
 
   @Computed
   get totalHostCount(): number {
-    const _hRev = herdrStore.rev;
-    const _tRev = tmuxStore.rev;
-    void _hRev;
-    void _tRev;
-    return this.store.hosts.length + herdrStore.listHosts().length + tmuxStore.listHosts().length;
+    const _rev = this.shell.rev;
+    void _rev;
+    return this.shell.totalHostCount();
   }
 
   @Computed
   get totalConnectedCount(): number {
-    const _hRev = herdrStore.rev;
-    const _tRev = tmuxStore.rev;
-    void _hRev;
-    void _tRev;
-    let count = countConnectedHosts(this.store.hosts, this.store.connectedIds);
-    const herdrHosts = herdrStore.listHosts();
-    for (let i = 0; i < herdrHosts.length; i++) {
-      if (herdrStore.getStatus(herdrHosts[i].id) === 'ready') {
-        count += 1;
-      }
-    }
-    const tmuxHosts = tmuxStore.listHosts();
-    for (let i = 0; i < tmuxHosts.length; i++) {
-      if (tmuxStore.getStatus(tmuxHosts[i].id) === 'ready') {
-        count += 1;
-      }
-    }
-    return count;
+    const _rev = this.shell.rev;
+    void _rev;
+    return this.shell.totalOnlineHostCount();
   }
 
   private isRouteSelected(route: string): boolean {
@@ -135,21 +116,12 @@ export struct SettingsMenuSections {
   }
 
   private hostsPreviewLine(): string {
-    const _hRev = herdrStore.rev;
-    const _tRev = tmuxStore.rev;
-    void _hRev;
-    void _tRev;
+    const _rev = this.shell.rev;
+    void _rev;
+    const allHosts = this.shell.listAllHosts();
     const allNames: string[] = [];
-    this.store.hosts.forEach((host: PairedHost) => {
-      allNames.push(this.store.displayHostName(host.id, host.name));
-    });
-    const herdrHosts = herdrStore.listHosts();
-    for (let i = 0; i < herdrHosts.length; i++) {
-      allNames.push(herdrHosts[i].name);
-    }
-    const tmuxHosts = tmuxStore.listHosts();
-    for (let i = 0; i < tmuxHosts.length; i++) {
-      allNames.push(tmuxHosts[i].name);
+    for (let i = 0; i < allHosts.length; i++) {
+      allNames.push(allHosts[i].name);
     }
     if (allNames.length === 0) {
       return '';
@@ -182,21 +154,16 @@ export struct SettingsMenuSections {
   }
 
   private protocolsTrailingText(): string {
-    const _hRev = herdrStore.rev;
-    const _tRev = tmuxStore.rev;
-    void _hRev;
-    void _tRev;
+    const _rev = this.shell.rev;
+    void _rev;
+    const plugins = this.shell.listEnabledPlugins();
     let configured = 0;
-    if (this.store.hosts.length > 0) {
-      configured += 1;
+    for (let i = 0; i < plugins.length; i++) {
+      if (plugins[i].getHostStats().hostCount > 0) {
+        configured += 1;
+      }
     }
-    if (herdrStore.listHosts().length > 0) {
-      configured += 1;
-    }
-    if (tmuxStore.listHosts().length > 0) {
-      configured += 1;
-    }
-    return `${configured}/3`;
+    return `${configured}/${plugins.length}`;
   }
 
   private orcaTrailingText(): string {

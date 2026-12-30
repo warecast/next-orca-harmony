@@ -1,7 +1,7 @@
+import { BackendKind } from '../../backends/core/backend-types';
+import { BackendPlugin } from '../../backends/core/backend-plugin-runtime';
 import { buildAuthorizedKeysInstallCommand } from '../../backends/core/ssh-host-config';
 import { isSshNativeAvailable } from '../../backends/core/ssh-native-bridge';
-import { herdrStore } from '../../backends/herdr/herdr-session-store';
-import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import {
   BreakpointType,
@@ -10,6 +10,7 @@ import {
 } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
+import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
@@ -21,80 +22,59 @@ import {
 } from '../../ui/OrcaSettingsShell';
 import { OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
-import { countConnectedHosts } from '../hosts/host-device-actions';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct ProtocolsSettings {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
   @Event onNavigate: (route: string) => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
-  @Event onOpenHerdrPair: () => void = () => {};
-  @Event onOpenTmuxPair: () => void = () => {};
+  @Event onOpenProtocolPair: (backend: BackendKind) => void = () => {};
 
-  @Local private herdrKeyFingerprint: string = '';
-  @Local private herdrAuthorizedKey: string = '';
-  @Local private tmuxKeyFingerprint: string = '';
-  @Local private tmuxAuthorizedKey: string = '';
-  @Local private herdrKeyBusy: boolean = false;
-  @Local private tmuxKeyBusy: boolean = false;
+  @Local private keyFingerprints: Record<string, string> = {};
+  @Local private keyBusyByBackend: Record<string, boolean> = {};
 
   aboutToAppear(): void {
-    this.refreshDeviceKeyMeta();
+    this.refreshDeviceKeys();
   }
 
-  private refreshDeviceKeyMeta(): void {
-    const herdrMeta = herdrStore.readDeviceKeyMeta();
-    this.herdrKeyFingerprint = herdrMeta ? herdrMeta.fingerprint : '';
-    this.herdrAuthorizedKey = herdrMeta ? herdrMeta.authorizedKey : '';
-    const tmuxMeta = tmuxStore.readDeviceKeyMeta();
-    this.tmuxKeyFingerprint = tmuxMeta ? tmuxMeta.fingerprint : '';
-    this.tmuxAuthorizedKey = tmuxMeta ? tmuxMeta.authorizedKey : '';
-  }
-
-  private get herdrHostCount(): number {
-    const _rev = herdrStore.rev;
-    void _rev;
-    return herdrStore.listHosts().length;
-  }
-
-  private get herdrReadyCount(): number {
-    const _rev = herdrStore.rev;
-    void _rev;
-    let count = 0;
-    const hosts = herdrStore.listHosts();
-    for (let i = 0; i < hosts.length; i++) {
-      if (herdrStore.getStatus(hosts[i].id) === 'ready') {
-        count += 1;
+  private refreshDeviceKeys(): void {
+    const next: Record<string, string> = {};
+    const plugins = this.shell.listEnabledPlugins();
+    for (let i = 0; i < plugins.length; i++) {
+      const p = plugins[i];
+      if (!p.readDeviceKeyMeta) {
+        continue;
+      }
+      const meta = p.readDeviceKeyMeta();
+      if (meta) {
+        next[p.descriptor.kind] = meta.fingerprint;
       }
     }
-    return count;
+    this.keyFingerprints = next;
   }
 
-  private get tmuxHostCount(): number {
-    const _rev = tmuxStore.rev;
+  private enabledPlugins(): BackendPlugin[] {
+    const _rev = this.shell.rev;
     void _rev;
-    return tmuxStore.listHosts().length;
+    return this.shell.listEnabledPlugins();
   }
 
-  private get tmuxReadyCount(): number {
-    const _rev = tmuxStore.rev;
+  private sshKeyPlugins(): BackendPlugin[] {
+    const _rev = this.shell.rev;
     void _rev;
-    let count = 0;
-    const hosts = tmuxStore.listHosts();
-    for (let i = 0; i < hosts.length; i++) {
-      if (tmuxStore.getStatus(hosts[i].id) === 'ready') {
-        count += 1;
+    const out: BackendPlugin[] = [];
+    const plugins = this.shell.listEnabledPlugins();
+    for (let i = 0; i < plugins.length; i++) {
+      if (plugins[i].descriptor.transport === 'ssh' && plugins[i].ensureDeviceKeypair) {
+        out.push(plugins[i]);
       }
     }
-    return count;
-  }
-
-  private get orcaConnectedCount(): number {
-    return countConnectedHosts(this.store.hosts, this.store.connectedIds);
+    return out;
   }
 
   private countDotColor(total: number, ready: number): Resource | null {
@@ -111,6 +91,57 @@ export struct ProtocolsSettings {
     return `${ready}/${total}`;
   }
 
+  private subtitleForBackend(kind: BackendKind): string {
+    if (kind === 'herdr') {
+      return t('settings.harmony.protocols.herdrSubtitle');
+    }
+    if (kind === 'tmux') {
+      return t('settings.harmony.protocols.tmuxSubtitle');
+    }
+    if (kind === 'orca') {
+      return t('settings.harmony.protocols.orcaSubtitle');
+    }
+    return '';
+  }
+
+  private iconForBackend(kind: BackendKind): Resource {
+    if (kind === 'herdr') {
+      return OrcaIcons.TUI;
+    }
+    if (kind === 'tmux') {
+      return OrcaIcons.TERMINAL;
+    }
+    return $r('sys.symbol.computer_host_fill');
+  }
+
+  private keyTitleForBackend(plugin: BackendPlugin): string {
+    if (plugin.descriptor.kind === 'herdr') {
+      return t('settings.harmony.protocols.herdrKeyTitle');
+    }
+    if (plugin.descriptor.kind === 'tmux') {
+      return t('settings.harmony.protocols.tmuxKeyTitle');
+    }
+    return `${plugin.descriptor.displayName} SSH Key`;
+  }
+
+  private fingerprintFor(kind: BackendKind): string {
+    return this.keyFingerprints[kind] ?? this.shell.readDeviceKeyMeta(kind)?.fingerprint ?? '';
+  }
+
+  private isKeyBusy(kind: BackendKind): boolean {
+    return this.keyBusyByBackend[kind] === true;
+  }
+
+  private setKeyBusy(kind: BackendKind, busy: boolean): void {
+    const next: Record<string, boolean> = {};
+    const keys = Object.keys(this.keyBusyByBackend);
+    for (let i = 0; i < keys.length; i++) {
+      next[keys[i]] = this.keyBusyByBackend[keys[i]];
+    }
+    next[kind] = busy;
+    this.keyBusyByBackend = next;
+  }
+
   private async copyInstallCommandForKey(authorizedKey: string): Promise<void> {
     const cmd = buildAuthorizedKeysInstallCommand(authorizedKey);
     const copied = this.store.kits ? await this.store.kits.pasteboard.copyText(cmd) : false;
@@ -119,20 +150,19 @@ export struct ProtocolsSettings {
     }
   }
 
-  private async handleHerdrKeyAction(): Promise<void> {
-    if (this.herdrKeyBusy) {
+  private async handleSshKeyAction(plugin: BackendPlugin): Promise<void> {
+    const kind = plugin.descriptor.kind;
+    if (this.isKeyBusy(kind)) {
       return;
     }
-    this.herdrKeyBusy = true;
+    this.setKeyBusy(kind, true);
     try {
-      let authorizedKey = this.herdrAuthorizedKey;
-      if (!authorizedKey) {
-        const meta = await herdrStore.ensureDeviceKeypair();
-        this.herdrKeyFingerprint = meta.fingerprint;
-        this.herdrAuthorizedKey = meta.authorizedKey;
-        authorizedKey = meta.authorizedKey;
+      let meta = this.shell.readDeviceKeyMeta(kind);
+      if (!meta || !meta.authorizedKey) {
+        meta = await this.shell.ensureDeviceKeypair(kind);
+        this.refreshDeviceKeys();
       }
-      await this.copyInstallCommandForKey(authorizedKey);
+      await this.copyInstallCommandForKey(meta.authorizedKey);
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       showToastMessage(
@@ -141,53 +171,26 @@ export struct ProtocolsSettings {
         this.getUIContext()
       );
     } finally {
-      this.herdrKeyBusy = false;
-    }
-  }
-
-  private async handleTmuxKeyAction(): Promise<void> {
-    if (this.tmuxKeyBusy) {
-      return;
-    }
-    this.tmuxKeyBusy = true;
-    try {
-      let authorizedKey = this.tmuxAuthorizedKey;
-      if (!authorizedKey) {
-        const meta = await tmuxStore.ensureDeviceKeypair();
-        this.tmuxKeyFingerprint = meta.fingerprint;
-        this.tmuxAuthorizedKey = meta.authorizedKey;
-        authorizedKey = meta.authorizedKey;
-      }
-      await this.copyInstallCommandForKey(authorizedKey);
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
-      showToastMessage(
-        t('settings.harmony.protocols.keyGenerateFailed', buildI18nParams('reason', reason)),
-        2600,
-        this.getUIContext()
-      );
-    } finally {
-      this.tmuxKeyBusy = false;
+      this.setKeyBusy(kind, false);
     }
   }
 
   @Builder
-  private sshKeyCardRow(
-    title: string,
-    fingerprint: string,
-    busy: boolean,
-    onAction: () => void
-  ) {
+  private sshKeyCardRow(plugin: BackendPlugin) {
     Column({ space: OrcaSpacing.SM }) {
       Column({ space: 2 }) {
-        Text(title)
+        Text(this.keyTitleForBackend(plugin))
           .fontSize($r('app.float.orca_rowtitle_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_foreground'))
           .width('100%')
-        Text(fingerprint.length > 0 ? fingerprint : t('settings.harmony.protocols.keyNotGenerated'))
+        Text(
+          this.fingerprintFor(plugin.descriptor.kind).length > 0
+            ? this.fingerprintFor(plugin.descriptor.kind)
+            : t('settings.harmony.protocols.keyNotGenerated')
+        )
           .fontSize($r('app.float.orca_meta_size'))
-          .fontFamily(fingerprint.length > 0 ? OrcaTypography.MONO_FAMILY : '')
+          .fontFamily(this.fingerprintFor(plugin.descriptor.kind).length > 0 ? OrcaTypography.MONO_FAMILY : '')
           .fontColor($r('app.color.orca_muted'))
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -198,13 +201,15 @@ export struct ProtocolsSettings {
 
       Row() {
         OrcaSecondaryButton({
-          label: fingerprint.length > 0
+          label: this.fingerprintFor(plugin.descriptor.kind).length > 0
             ? t('settings.harmony.protocols.copyInstallCmd')
             : t('settings.harmony.protocols.generateAndCopy'),
           fullWidth: false,
-          isEnabled: !busy,
+          isEnabled: !this.isKeyBusy(plugin.descriptor.kind),
           buttonHeight: OrcaTouch.COMPACT_CHIP,
-          onTap: () => onAction()
+          onTap: () => {
+            void this.handleSshKeyAction(plugin);
+          }
         })
       }
       .width('100%')
@@ -224,53 +229,46 @@ export struct ProtocolsSettings {
         title: t('settings.harmony.protocols.backendsSection'),
         footer: t('settings.harmony.protocols.backendsFooter')
       }) {
-        SettingsRowItem({
-          title: 'Herdr',
-          subtitle: t('settings.harmony.protocols.herdrSubtitle'),
-          trailingValue: this.countTrailing(this.herdrHostCount, this.herdrReadyCount),
-          trailingDotColor: this.countDotColor(this.herdrHostCount, this.herdrReadyCount),
-          leadingSymbol: OrcaIcons.TUI,
-          leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
-          grouped: true,
-          onTap: () => {
-            if (this.herdrHostCount === 0) {
-              this.onOpenHerdrPair();
-            } else {
-              this.onNavigate(ROUTE_SETTINGS_DEVICES);
+        ForEach(
+          this.enabledPlugins(),
+          (plugin: BackendPlugin, idx: number) => {
+            Column() {
+              if (idx > 0) {
+                OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+              }
+              SettingsRowItem({
+                title: plugin.descriptor.kind === 'orca'
+                  ? t('settings.harmony.orca.title')
+                  : plugin.descriptor.displayName,
+                subtitle: this.subtitleForBackend(plugin.descriptor.kind),
+                trailingValue: this.countTrailing(
+                  plugin.getHostStats().hostCount,
+                  plugin.getHostStats().onlineHostCount
+                ),
+                trailingDotColor: this.countDotColor(
+                  plugin.getHostStats().hostCount,
+                  plugin.getHostStats().onlineHostCount
+                ),
+                leadingSymbol: this.iconForBackend(plugin.descriptor.kind),
+                leadingSymbolColor: appAccent.accent,
+                leadingVariant: 'vivid',
+                grouped: true,
+                onTap: () => {
+                  if (plugin.descriptor.kind === 'orca') {
+                    this.onNavigate(ROUTE_SETTINGS_ORCA);
+                  } else if (plugin.getHostStats().hostCount === 0) {
+                    this.onOpenProtocolPair(plugin.descriptor.kind);
+                  } else {
+                    this.onNavigate(ROUTE_SETTINGS_DEVICES);
+                  }
+                }
+              })
             }
-          }
-        })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-        SettingsRowItem({
-          title: 'tmux',
-          subtitle: t('settings.harmony.protocols.tmuxSubtitle'),
-          trailingValue: this.countTrailing(this.tmuxHostCount, this.tmuxReadyCount),
-          trailingDotColor: this.countDotColor(this.tmuxHostCount, this.tmuxReadyCount),
-          leadingSymbol: OrcaIcons.TERMINAL,
-          leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
-          grouped: true,
-          onTap: () => {
-            if (this.tmuxHostCount === 0) {
-              this.onOpenTmuxPair();
-            } else {
-              this.onNavigate(ROUTE_SETTINGS_DEVICES);
-            }
-          }
-        })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-        SettingsRowItem({
-          title: t('settings.harmony.orca.title'),
-          subtitle: t('settings.harmony.protocols.orcaSubtitle'),
-          trailingValue: this.countTrailing(this.store.hosts.length, this.orcaConnectedCount),
-          trailingDotColor: this.countDotColor(this.store.hosts.length, this.orcaConnectedCount),
-          leadingSymbol: $r('sys.symbol.computer_host_fill'),
-          leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
-          grouped: true,
-          onTap: () => this.onNavigate(ROUTE_SETTINGS_ORCA)
-        })
+            .width('100%')
+          },
+          (plugin: BackendPlugin) =>
+            `${plugin.descriptor.kind}:${plugin.getHostStats().hostCount}:${plugin.getHostStats().onlineHostCount}`
+        )
         OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('settings.harmony.protocols.rexTitle'),
@@ -286,27 +284,25 @@ export struct ProtocolsSettings {
         })
       }
 
-      OrcaSettingsSection({
-        title: t('settings.harmony.protocols.sshKeysSection'),
-        footer: t('settings.harmony.protocols.sshKeysFooter')
-      }) {
-        this.sshKeyCardRow(
-          t('settings.harmony.protocols.herdrKeyTitle'),
-          this.herdrKeyFingerprint,
-          this.herdrKeyBusy,
-          () => {
-            void this.handleHerdrKeyAction();
-          }
-        )
-        OrcaSettingsDivider()
-        this.sshKeyCardRow(
-          t('settings.harmony.protocols.tmuxKeyTitle'),
-          this.tmuxKeyFingerprint,
-          this.tmuxKeyBusy,
-          () => {
-            void this.handleTmuxKeyAction();
-          }
-        )
+      if (this.sshKeyPlugins().length > 0) {
+        OrcaSettingsSection({
+          title: t('settings.harmony.protocols.sshKeysSection'),
+          footer: t('settings.harmony.protocols.sshKeysFooter')
+        }) {
+          ForEach(
+            this.sshKeyPlugins(),
+            (plugin: BackendPlugin, idx: number) => {
+              Column() {
+                if (idx > 0) {
+                  OrcaSettingsDivider()
+                }
+                this.sshKeyCardRow(plugin)
+              }
+              .width('100%')
+            },
+            (plugin: BackendPlugin) => `key:${plugin.descriptor.kind}:${this.fingerprintFor(plugin.descriptor.kind)}`
+          )
+        }
       }
 
       OrcaSettingsSection({ title: t('settings.harmony.protocols.capabilitiesSection') }) {

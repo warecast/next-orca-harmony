@@ -34,12 +34,6 @@ export const ROUTE_SETTINGS_ORCA: string = 'settings/orca';
 export const ROUTE_PROTOCOL_PAIR: string = 'protocol-pair';
 export const ROUTE_PROTOCOL_HOST: string = 'protocol-host';
 export const ROUTE_PROTOCOL_TERMINAL: string = 'protocol-terminal';
-export const ROUTE_HERDR_PAIR: string = 'herdr-pair';
-export const ROUTE_HERDR_HOST: string = 'herdr-host';
-export const ROUTE_HERDR_TERMINAL: string = 'herdr-terminal';
-export const ROUTE_TMUX_PAIR: string = 'tmux-pair';
-export const ROUTE_TMUX_HOST: string = 'tmux-host';
-export const ROUTE_TMUX_TERMINAL: string = 'tmux-terminal';
 
 export interface HostRouteCommand {
   kind: 'host';
@@ -116,38 +110,6 @@ export interface ProtocolTerminalRouteCommand {
   targetId: string;
 }
 
-export interface HerdrPairRouteCommand {
-  kind: 'herdr-pair';
-  hostId?: string;
-}
-
-export interface HerdrHostRouteCommand {
-  kind: 'herdr-host';
-  hostId: string;
-}
-
-export interface HerdrTerminalRouteCommand {
-  kind: 'herdr-terminal';
-  hostId: string;
-  terminalAddress: string;
-}
-
-export interface TmuxPairRouteCommand {
-  kind: 'tmux-pair';
-  hostId?: string;
-}
-
-export interface TmuxHostRouteCommand {
-  kind: 'tmux-host';
-  hostId: string;
-}
-
-export interface TmuxTerminalRouteCommand {
-  kind: 'tmux-terminal';
-  hostId: string;
-  paneId: string;
-}
-
 export type AppRouteCommand =
   | HostRouteCommand
   | SessionRouteCommand
@@ -160,13 +122,7 @@ export type AppRouteCommand =
   | SettingsRouteCommand
   | ProtocolPairRouteCommand
   | ProtocolHostRouteCommand
-  | ProtocolTerminalRouteCommand
-  | HerdrPairRouteCommand
-  | HerdrHostRouteCommand
-  | HerdrTerminalRouteCommand
-  | TmuxPairRouteCommand
-  | TmuxHostRouteCommand
-  | TmuxTerminalRouteCommand;
+  | ProtocolTerminalRouteCommand;
 
 export function legacyRouteNameForCommand(command: AppRouteCommand): string {
   if (command.kind === 'settings') {
@@ -318,60 +274,6 @@ export class ProtocolTerminalRouteParam {
     this.backend = backend;
     this.hostId = hostId;
     this.targetId = targetId;
-  }
-}
-
-export class HerdrPairRouteParam {
-  hostId: string;
-
-  constructor(hostId: string = '') {
-    this.hostId = hostId;
-  }
-}
-
-export class HerdrHostRouteParam {
-  hostId: string;
-  initialNewCwd: string;
-
-  constructor(hostId: string, initialNewCwd: string = '') {
-    this.hostId = hostId;
-    this.initialNewCwd = initialNewCwd;
-  }
-}
-
-export class HerdrTerminalRouteParam {
-  hostId: string;
-  terminalAddress: string;
-
-  constructor(hostId: string, terminalAddress: string) {
-    this.hostId = hostId;
-    this.terminalAddress = terminalAddress;
-  }
-}
-
-export class TmuxPairRouteParam {
-  hostId: string;
-
-  constructor(hostId: string = '') {
-    this.hostId = hostId;
-  }
-}
-
-export class TmuxHostRouteParam {
-  hostId: string;
-
-  constructor(hostId: string) {
-    this.hostId = hostId;
-  }
-}
-
-export class TmuxTerminalRouteParam {
-  hostId: string;
-  paneId: string;
-
-  constructor(hostId: string, paneId: string) {
-    this.hostId = hostId;
-    this.paneId = paneId;
   }
 }
 
