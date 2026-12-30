@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.8] - 2026-12-31
+
+### 中文更新说明
+
+#### 体验优化
+
+- 升级通知、实况窗与桌面卡片层级展示
+- 重构外观与终端为统一三级设置菜单
+- 修复卡片信息预览切换并加粗头像状态环
+- 新增多协议自定义图标、密钥脱敏与对接摘要
+
+#### 问题修复
+
+- 消除通知与卡片中终端内部编号标题显示
+- 统一底部导航与全局组件图标配色风格
+
+### English Release Notes
+
+#### Improvements
+
+- Upgrade notifications, Live View, and widget hierarchy
+- Unify Appearance and Terminal into three-level settings
+- Fix card metadata preview updates and thicken status rings
+- Add protocol icons, key masking, and compatibility summary
+
+#### Bug Fixes
+
+- Replace opaque terminal IDs in alerts and cards
+- Unify bottom tab and component icon styling
+
 ## [2026.12.7] - 2026-12-30
 
 ### 中文更新说明
