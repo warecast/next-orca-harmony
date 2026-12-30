@@ -26,6 +26,13 @@ import {
   mergeMultiBackendWidgetSummary,
   WidgetFocusItemLike
 } from '../../application/multi-backend-widget-summary';
+import { UnifiedInboxItem } from '../../application/unified-inbox';
+import { BACKEND_ORCA } from '../core/backend-types';
+import {
+  ExternalLiveViewCandidate,
+  mergeLiveViewCandidates,
+  projectUnifiedItemsToLiveViewCandidates
+} from '../../liveview/multi-backend-live-view';
 import { HostConnectionService } from '../../application/host-connection-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
@@ -191,9 +198,14 @@ export class FeedStore {
   private readonly bridge: StoreBridge;
   private hooks: FeedActionHooks | null = null;
   private externalWidgetProvider: (() => ExternalWidgetContributions) | null = null;
+  private externalLiveViewProvider: (() => UnifiedInboxItem[]) | null = null;
 
   setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
     this.externalWidgetProvider = provider;
+  }
+
+  setExternalLiveViewProvider(provider: (() => UnifiedInboxItem[]) | null): void {
+    this.externalLiveViewProvider = provider;
   }
 
   constructor(settingsState: SettingsState, catalogStore: CatalogStore, bridge: StoreBridge) {
@@ -860,6 +872,7 @@ export class FeedStore {
   private selectLiveViewCandidate(): LiveViewAgentPayload | null {
     interface LiveViewCandidateEntry {
       key: string;
+      backend: string;
       priority: number;
       activityAt: number;
       hostId: string;
@@ -902,6 +915,7 @@ export class FeedStore {
         : ((row?.workspace || tracked.worktreeId || '').trim() || t('settings.harmony.about.appName'));
       addCandidate({
         key: `${tracked.hostId}:${tracked.paneKey || tracked.worktreeId}`,
+        backend: BACKEND_ORCA,
         priority: waiting ? 0 : 1,
         activityAt: Date.now(),
         hostId: tracked.hostId,
@@ -951,6 +965,7 @@ export class FeedStore {
           : ((row.workspace || '').trim() || t('settings.harmony.about.appName'));
         addCandidate({
           key: dedupKey,
+          backend: BACKEND_ORCA,
           priority: priority,
           activityAt: row.activityAt ?? 0,
           hostId: hostId,
@@ -983,20 +998,53 @@ export class FeedStore {
     collectRows(this.feedBots, true);
     collectRows(this.feedAgents, false);
 
-    const hasActiveWork = collected.some((item: LiveViewCandidateEntry) =>
+    const externalRaw: UnifiedInboxItem[] = this.externalLiveViewProvider
+      ? this.externalLiveViewProvider()
+      : [];
+    const externalProjected: ExternalLiveViewCandidate[] =
+      projectUnifiedItemsToLiveViewCandidates(externalRaw);
+    const externalEntries: LiveViewCandidateEntry[] = [];
+    for (let i = 0; i < externalProjected.length; i++) {
+      const ext = externalProjected[i];
+      externalEntries.push({
+        key: ext.key,
+        backend: ext.backend,
+        priority: ext.priority,
+        activityAt: ext.activityAt,
+        hostId: ext.hostId,
+        hostName: ext.hostName,
+        worktreeId: ext.worktreeId,
+        paneKey: ext.paneKey,
+        agentName: ext.agentName,
+        agentType: ext.agentType,
+        isBot: ext.isBot,
+        title: ext.title,
+        phase: ext.phase,
+        startedAtMs: ext.activityAt > 0 ? ext.activityAt : now
+      });
+    }
+    const mergedCandidates = mergeLiveViewCandidates(collected, externalEntries);
+
+    const hasActiveWork = mergedCandidates.some((item: LiveViewCandidateEntry) =>
       item.phase === 'approval' || item.phase === 'running'
     );
-    if (!hasActiveWork || collected.length === 0) {
+    if (!hasActiveWork || mergedCandidates.length === 0) {
       return null;
     }
 
+    const recentCompletedEntries: LiveViewCandidateEntry[] = [];
+    const mergedSeenKeys: Set<string> = new Set();
+    for (let i = 0; i < mergedCandidates.length; i++) {
+      mergedSeenKeys.add(mergedCandidates[i].key);
+    }
     this.liveViewRecentCompleted.forEach((recent: RecentCompletedLiveViewEntry) => {
-      if (seenKeys.has(recent.key)) {
+      if (mergedSeenKeys.has(recent.key)) {
         return;
       }
-      seenKeys.add(recent.key);
-      collected.push({
+      mergedSeenKeys.add(recent.key);
+      recentCompletedEntries.push({
         key: recent.key,
+        backend: BACKEND_ORCA,
         priority: 3,
         activityAt: recent.completedAt,
         hostId: '',
@@ -1012,15 +1060,9 @@ export class FeedStore {
       });
     });
 
-    collected.sort((a: LiveViewCandidateEntry, b: LiveViewCandidateEntry) => {
-      if (a.priority !== b.priority) {
-        return a.priority - b.priority;
-      }
-      return b.activityAt - a.activityAt;
-    });
-
-    const primary = collected[0];
-    const sessions: LiveViewSessionItem[] = collected.slice(0, 16).map((entry: LiveViewCandidateEntry): LiveViewSessionItem => ({
+    const finalCandidates = mergeLiveViewCandidates(mergedCandidates, recentCompletedEntries);
+    const primary = finalCandidates[0];
+    const sessions: LiveViewSessionItem[] = finalCandidates.slice(0, 16).map((entry: LiveViewCandidateEntry): LiveViewSessionItem => ({
       title: entry.title,
       agentName: entry.agentName,
       hostName: entry.hostName,
@@ -1029,6 +1071,7 @@ export class FeedStore {
     }));
 
     return {
+      backend: primary.backend,
       hostId: primary.hostId,
       hostName: primary.hostName,
       worktreeId: primary.worktreeId,
@@ -1046,7 +1089,7 @@ export class FeedStore {
       startedAtMs: primary.startedAtMs,
       sound: this.settingsState.notifySound,
       sessions: sessions,
-      totalSessionCount: collected.length
+      totalSessionCount: finalCandidates.length
     };
   }
 

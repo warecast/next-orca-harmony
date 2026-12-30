@@ -259,6 +259,7 @@ export interface LiveViewSessionItem {
 
 export interface LiveViewAgentPayload {
   liveViewId?: number;
+  backend?: string;
   hostId: string;
   hostName: string;
   worktreeId: string;

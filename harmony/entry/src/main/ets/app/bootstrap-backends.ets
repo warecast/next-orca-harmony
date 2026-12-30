@@ -63,6 +63,7 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   shell.registerPlugin(sshPtyBackendPlugin);
 
   orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
+  orca.setExternalLiveViewProvider(() => shell.collectExternalLiveViewItems(BACKEND_ORCA));
   orca.setDemoModeHook((enabled: boolean, language: string) => {
     shell.setDemoMode(enabled, language);
   });
@@ -74,6 +75,7 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
 
   shell.onAnyBackendStateChanged = () => {
     void orca.feedStore.syncFormWidgetStatus(false);
+    void orca.feedStore.syncLiveViewStatus(false);
   };
   shell.onAttentionEvent = (event: BackendAttentionEvent) => {
     const notifications = orca.service?.notifications;

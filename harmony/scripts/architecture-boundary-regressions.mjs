@@ -63,6 +63,7 @@ const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
   'notifications/notification-route.ets',
   'entryability/EntryAbility.ets',
   'formability/OrcaFormAbility.ets',
+  'liveview/multi-backend-live-view.ts',
   'widget/pages/OrcaWidgetCard.ets'
 ])
 

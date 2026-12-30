@@ -1,4 +1,5 @@
 import { AgentHostCounts } from '../../application/feed-activity';
+import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { WorkspaceCardItem, WorkspaceHostGroup } from '../../application/workspace-projection';
 import { common } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
@@ -302,6 +303,10 @@ export class OrcaBackendStore {
 
   setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
     this.feedStore.setExternalWidgetProvider(provider);
+  }
+
+  setExternalLiveViewProvider(provider: (() => UnifiedInboxItem[]) | null): void {
+    this.feedStore.setExternalLiveViewProvider(provider);
   }
   readonly botDetailStore: BotDetailStore = new BotDetailStore(
     this.settingsState,

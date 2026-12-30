@@ -262,6 +262,10 @@ export class ShellStore {
     return out;
   }
 
+  collectExternalLiveViewItems(excludeBackend: BackendKind): UnifiedInboxItem[] {
+    return this.collectUnifiedInbox(excludeBackend);
+  }
+
   collectExternalWidgetContributions(excludeBackend: BackendKind): ExternalWidgetContributions {
     const normalizedExclude = excludeBackend.trim().toLowerCase();
     const plugins = this.backends.listEnabledPlugins();

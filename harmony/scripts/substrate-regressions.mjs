@@ -23,6 +23,10 @@ import {
   encodeSecretEnvelope,
   parseSecretEnvelope
 } from '../entry/src/main/ets/security/secret-envelope.ts'
+import {
+  mergeLiveViewCandidates,
+  projectUnifiedItemsToLiveViewCandidates
+} from '../entry/src/main/ets/liveview/multi-backend-live-view.ts'
 
 // 1. Secret envelope backward compatibility: dot (Orca/Herdr) and v1-colon (tmux).
 {
@@ -301,6 +305,142 @@ import {
   assert.equal(terminalTextScaleForPx(13), 1)
   assert.equal(pinchedTerminalTextScale(1, 1.03), 1)
   assert.equal(terminalFontPxForScale(pinchedTerminalTextScale(1, 1.2)), 16)
+}
+
+// 9. Multi-backend unified LiveView candidate projection & merge invariants.
+{
+  const projected = projectUnifiedItemsToLiveViewCandidates([
+    {
+      key: 'herdr:h1:t1',
+      backend: 'herdr',
+      hostId: 'h1',
+      hostName: 'DevBox',
+      title: 'Approve rm',
+      subtitle: 't1',
+      preview: '',
+      attention: 'needs_you',
+      blockedKind: 'permission',
+      activityAt: 200,
+      isFinished: false,
+      workspace: '',
+      pane: '',
+      terminalAddress: 't1',
+      orcaFeedId: ''
+    },
+    {
+      key: 'tmux:t1:%0',
+      backend: 'tmux',
+      hostId: 't1',
+      hostName: 'Linux',
+      title: 'cargo build',
+      subtitle: '%0',
+      preview: '',
+      attention: 'working',
+      blockedKind: '',
+      activityAt: 300,
+      isFinished: false,
+      workspace: '',
+      pane: '%0',
+      terminalAddress: '%0',
+      orcaFeedId: ''
+    },
+    {
+      key: 'ssh:s1:pty',
+      backend: 'ssh',
+      hostId: 's1',
+      hostName: 'Bastion',
+      title: 'Deploy failed',
+      subtitle: 'pty',
+      preview: '',
+      attention: 'error',
+      blockedKind: '',
+      activityAt: 400,
+      isFinished: false,
+      workspace: '',
+      pane: 'pty',
+      terminalAddress: 'pty',
+      orcaFeedId: ''
+    },
+    {
+      key: 'ssh:s2:pty',
+      backend: 'ssh',
+      hostId: 's2',
+      hostName: 'IdleBox',
+      title: 'Shell',
+      subtitle: 'pty',
+      preview: '',
+      attention: 'idle',
+      blockedKind: '',
+      activityAt: 999,
+      isFinished: true,
+      workspace: '',
+      pane: 'pty',
+      terminalAddress: 'pty',
+      orcaFeedId: ''
+    },
+    {
+      key: 'herdr:h2:t2',
+      backend: 'herdr',
+      hostId: 'h2',
+      hostName: 'DoneBox',
+      title: 'Done',
+      subtitle: 't2',
+      preview: '',
+      attention: 'done',
+      blockedKind: '',
+      activityAt: 888,
+      isFinished: true,
+      workspace: '',
+      pane: '',
+      terminalAddress: 't2',
+      orcaFeedId: ''
+    }
+  ])
+  assert.equal(projected.length, 3, 'idle/done items must be filtered out of LiveView')
+  assert.equal(projected[0].agentName, 'Herdr')
+  assert.equal(projected[0].phase, 'approval')
+  assert.equal(projected[1].agentName, 'tmux')
+  assert.equal(projected[2].agentName, 'SSH')
+
+  const merged = mergeLiveViewCandidates(
+    [
+      {
+        key: 'orca:o1',
+        backend: 'orca',
+        priority: 1,
+        activityAt: 500,
+        hostId: 'o1',
+        hostName: 'Mac',
+        worktreeId: 'w1',
+        paneKey: 'p1',
+        agentName: 'claude',
+        agentType: 'claude',
+        isBot: false,
+        title: 'Orca running',
+        phase: 'running'
+      },
+      {
+        key: 'herdr:h1:t1',
+        backend: 'herdr',
+        priority: 0,
+        activityAt: 100,
+        hostId: 'h1',
+        hostName: 'DevBox',
+        worktreeId: '',
+        paneKey: 't1',
+        agentName: 'Herdr',
+        agentType: 'Herdr',
+        isBot: false,
+        title: 'Duplicate',
+        phase: 'approval'
+      }
+    ],
+    projected
+  )
+  assert.deepEqual(
+    merged.map((m) => m.key),
+    ['herdr:h1:t1', 'orca:o1', 'tmux:t1:%0', 'ssh:s1:pty']
+  )
 }
 
 console.log(

@@ -279,6 +279,9 @@ export class HarmonyLiveViewService implements LiveViewService {
     if (isMultiNonApproval) {
       wantParams['targetTab'] = 'feed';
     } else if (payload.hostId && (payload.paneKey || payload.worktreeId || payload.botId)) {
+      if (payload.backend) {
+        wantParams['backend'] = payload.backend;
+      }
       wantParams['hostId'] = payload.hostId;
       wantParams['worktreeId'] = payload.worktreeId;
       wantParams['paneKey'] = payload.paneKey;
