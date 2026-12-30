@@ -11,8 +11,7 @@ import {
   ComposerModelBadgeDisplay,
   computeEffortMeterState,
   EffortMeterState,
-  formatComposerModelDisplay,
-  formatEffortMenuLabel
+  formatComposerModelDisplay
 } from './model-pill-display';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
@@ -47,6 +46,7 @@ import { AttachmentStrip } from './AttachmentStrip';
 import {
   AddToMessageSheet,
   ContextUsageSheet,
+  EffortPickerSheet,
   ModelEffortSheet,
   PermissionModeSheet
 } from './ComposerOptionSheets';
@@ -151,7 +151,7 @@ export struct RichComposer {
   @Local private mentionTrayOpen: boolean = false;
   @Local private mentionFilter: string = '';
   @Local private optionSheetOpen: boolean = false;
-  @Local private optionSheetKind: 'model' | 'permission' | 'context' | 'add' = 'model';
+  @Local private optionSheetKind: 'model' | 'effort' | 'permission' | 'context' | 'add' = 'model';
   @Local private dragOver: boolean = false;
   @Local private sendBounceTrigger: number = 0;
   @Local private keyboardHeightVp: number = 0;
@@ -437,21 +437,6 @@ export struct RichComposer {
     return $r('app.color.orca_muted');
   }
 
-  @Builder
-  private effortMenu() {
-    Menu() {
-      ForEach(this.activeModelEfforts(), (effort: string) => {
-        MenuItem({ content: formatEffortMenuLabel(effort) })
-          .selected(effort.toLowerCase() === (this.sessionOptions?.currentEffort || '').toLowerCase())
-          .selectIcon(true)
-          .onClick(() => {
-            systemKits.haptics.impact('selection');
-            this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
-          })
-      }, (effort: string) => effort)
-    }
-  }
-
   private optionsPillLabel(): string {
     const model = this.currentModelLabel();
     if (model) {
@@ -508,6 +493,23 @@ export struct RichComposer {
     }
   }
 
+  private openOptionSheet(
+    kind: 'model' | 'effort' | 'permission' | 'context' | 'add',
+    refreshOptions: boolean = false
+  ): void {
+    systemKits.haptics.impact('light');
+    try {
+      this.textController.stopEditing();
+    } catch {
+      // Ignore if TextArea is not mounted (e.g. minimal resting bar)
+    }
+    if (refreshOptions) {
+      this.onRefreshOptions();
+    }
+    this.optionSheetKind = kind;
+    this.optionSheetOpen = true;
+  }
+
   private currentAgentIcon(): Resource | undefined {
     return this.agentId.length > 0 ? resolveAgentIcon(this.agentId) : undefined;
   }
@@ -543,6 +545,17 @@ export struct RichComposer {
         onOpenMentions: () => this.setMentionTray(true),
         onOpenSlashMenu: () => this.setSlashMenu(true),
         onTogglePlanFirst: (next: boolean) => this.onTogglePlanFirst(next)
+      })
+    } else if (this.optionSheetKind === 'effort') {
+      EffortPickerSheet({
+        sessionOptions: this.sessionOptions,
+        optionsLoading: this.optionsLoading,
+        onClose: () => {
+          this.optionSheetOpen = false;
+        },
+        onSelectEffort: (effort: string) => {
+          this.onSelectModel(this.sessionOptions?.currentModel || '', effort);
+        }
       })
     } else if (this.optionSheetKind === 'permission') {
       PermissionModeSheet({
@@ -586,6 +599,7 @@ export struct RichComposer {
       !this.planFirst &&
       !this.slashMenuForced &&
       !this.mentionTrayOpen &&
+      !this.optionSheetOpen &&
       !this.showRawSend &&
       !this.isDictating &&
       !this.isDictationTranscribing &&
@@ -823,9 +837,7 @@ export struct RichComposer {
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
           .accessibilityText(t('session.composer.addToMessage'))
           .onClick(() => {
-            systemKits.haptics.impact('light');
-            this.optionSheetKind = 'add';
-            this.optionSheetOpen = true;
+            this.openOptionSheet('add');
           })
 
           Text(this.effectivePlaceholder())
@@ -856,10 +868,64 @@ export struct RichComposer {
             .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
             .accessibilityText(this.optionsPillLabel())
             .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.onRefreshOptions();
-              this.optionSheetKind = 'model';
-              this.optionSheetOpen = true;
+              this.openOptionSheet('model', true);
+            })
+          }
+
+          if (this.effortMeterState() !== null) {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 2.5 }) {
+                Column()
+                  .width(3)
+                  .height(this.effortBarHeight(0, this.effortMeterState()?.totalBars ?? 1))
+                  .borderRadius(1.5)
+                  .backgroundColor(this.effortBarFill(0))
+                  .opacity(this.effortBarLit(0) ? 1 : 0.32)
+                if ((this.effortMeterState()?.totalBars ?? 0) >= 2) {
+                  Column()
+                    .width(3)
+                    .height(this.effortBarHeight(1, this.effortMeterState()?.totalBars ?? 2))
+                    .borderRadius(1.5)
+                    .backgroundColor(this.effortBarFill(1))
+                    .opacity(this.effortBarLit(1) ? 1 : 0.32)
+                }
+                if ((this.effortMeterState()?.totalBars ?? 0) >= 3) {
+                  Column()
+                    .width(3)
+                    .height(this.effortBarHeight(2, this.effortMeterState()?.totalBars ?? 3))
+                    .borderRadius(1.5)
+                    .backgroundColor(this.effortBarFill(2))
+                    .opacity(this.effortBarLit(2) ? 1 : 0.32)
+                }
+                if ((this.effortMeterState()?.totalBars ?? 0) >= 4) {
+                  Column()
+                    .width(3)
+                    .height(this.effortBarHeight(3, this.effortMeterState()?.totalBars ?? 4))
+                    .borderRadius(1.5)
+                    .backgroundColor(this.effortBarFill(3))
+                    .opacity(this.effortBarLit(3) ? 1 : 0.32)
+                }
+              }
+              .alignItems(VerticalAlign.Bottom)
+              .height(14)
+            }
+            .height(34)
+            .padding({ left: 8, right: 8 })
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .accessibilityText(
+              `${t('session.composer.reasoningEffort')}, ${this.effortMeterState()?.shortLabel || t('session.composer.options')}`
+            )
+            .onClick(() => {
+              this.openOptionSheet('effort', true);
             })
           }
 
@@ -1139,9 +1205,7 @@ export struct RichComposer {
           .hoverEffect(HoverEffect.Scale)
           .accessibilityText(t('session.composer.addToMessage'))
           .onClick(() => {
-            systemKits.haptics.impact('light');
-            this.optionSheetKind = 'add';
-            this.optionSheetOpen = true;
+            this.openOptionSheet('add');
           })
 
           if (this.toolbarBudget().showCameraInline) {
@@ -1222,10 +1286,7 @@ export struct RichComposer {
             .hoverEffect(HoverEffect.Scale)
             .accessibilityText(this.currentPermissionLabel() || t('session.composer.permissionMode'))
             .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.onRefreshOptions();
-              this.optionSheetKind = 'permission';
-              this.optionSheetOpen = true;
+              this.openOptionSheet('permission', true);
             })
           }
 
@@ -1254,10 +1315,7 @@ export struct RichComposer {
               .hoverEffect(HoverEffect.Scale)
               .accessibilityText(this.optionsPillLabel())
               .onClick(() => {
-                systemKits.haptics.impact('light');
-                this.onRefreshOptions();
-                this.optionSheetKind = 'model';
-                this.optionSheetOpen = true;
+                this.openOptionSheet('model', true);
               })
             } else {
               Button({ type: ButtonType.Capsule }) {
@@ -1307,10 +1365,7 @@ export struct RichComposer {
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
               .hoverEffect(HoverEffect.Highlight)
               .onClick(() => {
-                systemKits.haptics.impact('light');
-                this.onRefreshOptions();
-                this.optionSheetKind = 'model';
-                this.optionSheetOpen = true;
+                this.openOptionSheet('model', true);
               })
             }
           }
@@ -1389,7 +1444,9 @@ export struct RichComposer {
             .accessibilityText(
               `${t('session.composer.reasoningEffort')}, ${this.effortMeterState()?.shortLabel || t('session.composer.options')}`
             )
-            .bindMenu(this.effortMenu())
+            .onClick(() => {
+              this.openOptionSheet('effort', true);
+            })
           }
 
           if (this.sessionOptions?.contextUsage) {
@@ -1429,10 +1486,7 @@ export struct RichComposer {
             .hoverEffect(HoverEffect.Scale)
             .accessibilityText(this.contextUsageLabel(this.sessionOptions.contextUsage.percent))
             .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.onRefreshOptions();
-              this.optionSheetKind = 'context';
-              this.optionSheetOpen = true;
+              this.openOptionSheet('context', true);
             })
           }
 
