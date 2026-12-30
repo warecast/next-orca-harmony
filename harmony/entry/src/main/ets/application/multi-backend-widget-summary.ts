@@ -5,6 +5,11 @@ export type ExtraBackendHostStats = {
   pendingCount: number
 }
 
+export type ExternalWidgetContributions = {
+  extras: ExtraBackendHostStats[]
+  items: WidgetFocusItemLike[]
+}
+
 export type WidgetFocusItemLike = {
   backend?: string
   title: string

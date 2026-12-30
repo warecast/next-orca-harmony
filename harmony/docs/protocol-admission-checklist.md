@@ -25,7 +25,7 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 - Add a `BackendKind` constant and `BackendDescriptor` with explicit `BackendCapabilities` in `harmony/entry/src/main/ets/backends/core/backend-types.ts`.
 - Implement `BackendPlugin` (`harmony/entry/src/main/ets/backends/core/backend-plugin-runtime.ets`) wrapping your backend store, exposing `listHosts()`, `getHostStats()`, `collectInboxItems()`, `collectWidgetFocusItems()`, `getTerminalDriver()`, and (for SSH modes) `getSshPairConfig()`, `getSshPairActions()`, and `getSshTerminalActions()`.
 - Register the plugin in `harmony/entry/src/main/ets/app/bootstrap-backends.ets` (composition root) and keep `enabled: false` until the driver, UI wiring, and automated regressions pass (`Opt-in & Invisible`).
-- For SSH-backed modes, reuse `SshHostStore`, `SshSessionStoreBase` helpers, `features/ssh/SshPairScreen.ets`, and `features/ssh/SshTerminalScreen.ets` instead of cloning pair/terminal screens; route via `ROUTE_PROTOCOL_PAIR` / `ROUTE_PROTOCOL_HOST` / `ROUTE_PROTOCOL_TERMINAL` (`ProtocolHostDispatcher.ets`).
+- For SSH-backed modes, reuse `SshHostStore`, `SshSessionStoreBase` helpers, `features/ssh/SshHostShell.ets` (`SshHostSplitShell`), `features/ssh/SshPairScreen.ets` (declare explicit verified `titleKey` / `editTitleKey` / `submitKey` / `keyCopiedKey` / `connectFailedKey` in `getSshPairConfig()`), and `features/ssh/SshTerminalScreen.ets` instead of cloning pair/terminal screens; route via `ROUTE_PROTOCOL_PAIR` / `ROUTE_PROTOCOL_HOST` / `ROUTE_PROTOCOL_TERMINAL` (`ProtocolHostDispatcher.ets`).
 
 ## 4. Narrow Domain Port Compliance
 
@@ -49,7 +49,7 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 ## 6. Required Regressions & Verification Gates
 
 - Go tests (when `harmony/tailscale-go/` changes): `mise exec go@1.27.3 -- go test ./...`
-- Static architecture boundary check (`harmony/scripts/architecture-boundary-regressions.mjs`, auto-run by `pnpm harmony:regression`) covering backend isolation, zero sentinel strings, single HUKS vault, terminal single-track, pure `ui/`, and no `state/AppStore.ets` resurrection.
+- Static architecture boundary check (`harmony/scripts/architecture-boundary-regressions.mjs`, auto-run by `pnpm harmony:regression`) covering backend isolation, zero sentinel strings, single HUKS vault, terminal single-track, pure `ui/` & `notifications/`, and keeping `state/ShellStore.ets` as the sole `*Store.ets` under `state/` (backend stores live under `backends/<proto>/`).
 - Protocol codec/parser, framing limits, attention sorting, and `UnifiedInbox` projection regression script in `harmony/scripts/<proto>-backend-regressions.mjs`, wired into `harmony/scripts/issue-regressions.mjs`.
 - Repository gates (run in foreground):
   - `node harmony/i18n/generate-i18n.mjs --check`

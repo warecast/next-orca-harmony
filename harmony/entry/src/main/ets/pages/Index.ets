@@ -207,7 +207,7 @@ struct Index {
   private shouldShowFloatingSidebarButton(): boolean {
     return !this.isXlSplit() &&
       !this.splitSidebarCollapsed &&
-      this.store.isSidebarVisibleTab(this.activeTab) &&
+      this.shell.isSidebarVisibleTab(this.activeTab) &&
       (this.navDepth === 0 || this.deviceSidebarOpen || this.isSplitEligible());
   }
 
@@ -238,12 +238,12 @@ struct Index {
     this.nav.setListener(() => {
       const prevDepth = this.navDepth;
       this.navDepth = this.nav.depth();
-      this.store.setNavDepth(this.navDepth);
+      this.shell.setNavDepth(this.navDepth);
       if (this.navDepth === 0 || this.nav.currentRoute() !== ROUTE_SESSION) {
         this.splitSidebarCollapsed = false;
       }
-      if (this.navDepth > prevDepth && !this.isSplitEligible() && this.store.deviceSidebarOpen) {
-        this.store.setDeviceSidebarOpen(false);
+      if (this.navDepth > prevDepth && !this.isSplitEligible() && this.shell.deviceSidebarOpen) {
+        this.shell.setDeviceSidebarOpen(false);
       }
       if (!this.syncingSplitDetailRoot && this.isXlSplit() && !this.showOnboarding && this.navDepth === 0) {
         this.ensureSplitDetailRoot();
@@ -351,8 +351,8 @@ struct Index {
         this.shell.onNetworkAvailable('orca');
       });
       this.storeInitialized = true;
-      this.lastActiveTab = this.store.activeTab;
-      this.showOnboarding = !this.store.onboardingCompleted && this.shell.totalHostCount() === 0;
+      this.lastActiveTab = this.shell.activeTab;
+      this.showOnboarding = !this.shell.onboardingCompleted && this.shell.totalHostCount() === 0;
       this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
@@ -404,7 +404,7 @@ struct Index {
   private onStoreToastSequenceChanged(): void {
     if (this.storeToastSequence !== this.lastToastSequence) {
       this.lastToastSequence = this.storeToastSequence;
-      if (this.store.toastMessage && !this.store.demoModeEnabled) {
+      if (this.store.toastMessage && !this.shell.demoModeEnabled) {
         try {
           showToastMessage(this.store.toastMessage, 2200, this.getUIContext());
         } catch {
@@ -673,8 +673,8 @@ struct Index {
   private onBreakpointChange(): void {
     if (!this.isSplitEligible()) {
       this.splitSidebarCollapsed = false;
-      if (this.navDepth > 0 && this.store.deviceSidebarOpen) {
-        this.store.setDeviceSidebarOpen(false);
+      if (this.navDepth > 0 && this.shell.deviceSidebarOpen) {
+        this.shell.setDeviceSidebarOpen(false);
       }
     }
     this.ensureSplitDetailRoot();
@@ -698,7 +698,7 @@ struct Index {
       try {
         this.nav.pathStack.removeByName(ROUTE_DETAIL_HOME);
         this.navDepth = this.nav.depth();
-        this.store.setNavDepth(this.navDepth);
+        this.shell.setNavDepth(this.navDepth);
       } finally {
         this.syncingSplitDetailRoot = false;
       }
@@ -725,13 +725,13 @@ struct Index {
 
   onBackPress(): boolean {
     if (this.showOnboarding) {
-      this.store.completeOnboarding();
+      this.shell.completeOnboarding();
       this.showOnboarding = false;
       this.ensureSplitDetailRoot();
       return true;
     }
-    if (!this.isXlSplit() && this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
-      this.store.setDeviceSidebarOpen(false);
+    if (!this.isXlSplit() && this.deviceSidebarOpen && this.shell.isSidebarVisibleTab(this.activeTab)) {
+      this.shell.setDeviceSidebarOpen(false);
       return true;
     }
     if (this.isXlSplit() && this.navDepth <= 1 && this.nav.currentRoute() === ROUTE_DETAIL_HOME) {
@@ -1231,8 +1231,8 @@ struct Index {
           shell: this.shell,
           backend: (param as ProtocolHostRouteParam | null)?.backend ?? '',
           hostId: (param as ProtocolHostRouteParam | null)?.hostId ?? '',
-          fontSize: this.store.terminalFont,
-          fontFamily: this.store.terminalFontFamily,
+          fontSize: this.shell.terminalFont,
+          fontFamily: this.shell.terminalFontFamily,
           isDark: this.isEffectiveDark(),
           breakpoint: this.breakpoint,
           initialNewCwd: (param as ProtocolHostRouteParam | null)?.initialNewCwd ?? '',
@@ -1246,7 +1246,7 @@ struct Index {
             this.nav.push(ROUTE_PROTOCOL_TERMINAL, new ProtocolTerminalRouteParam(backend, hostId, targetId));
           },
           onFontSizeChange: (size: number) => {
-            this.store.setTerminalFont(size);
+            this.shell.setTerminalFont(size);
           },
           onOpenLink: (url: string) => {
             this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
@@ -1258,14 +1258,14 @@ struct Index {
           backend: (param as ProtocolTerminalRouteParam | null)?.backend ?? '',
           hostId: (param as ProtocolTerminalRouteParam | null)?.hostId ?? '',
           targetId: (param as ProtocolTerminalRouteParam | null)?.targetId ?? '',
-          fontSize: this.store.terminalFont,
-          fontFamily: this.store.terminalFontFamily,
+          fontSize: this.shell.terminalFont,
+          fontFamily: this.shell.terminalFontFamily,
           isDark: this.isEffectiveDark(),
           onBack: () => {
             this.nav.pop();
           },
           onFontSizeChange: (size: number) => {
-            this.store.setTerminalFont(size);
+            this.shell.setTerminalFont(size);
           },
           onOpenLink: (url: string) => {
             this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
@@ -1714,7 +1714,7 @@ struct Index {
           .height('100%')
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
 
-          if (!this.isXlSplit() && this.deviceSidebarOpen && this.store.isSidebarVisibleTab(this.activeTab)) {
+          if (!this.isXlSplit() && this.deviceSidebarOpen && this.shell.isSidebarVisibleTab(this.activeTab)) {
             Column()
               .width('100%')
               .height('100%')
@@ -1723,7 +1723,7 @@ struct Index {
               .transition(TransitionEffect.OPACITY.animation({ duration: 200, curve: Curve.EaseOut }))
               .onClick(() => {
                 this.store.kits?.haptics.impact('light');
-                this.store.setDeviceSidebarOpen(false);
+                this.shell.setDeviceSidebarOpen(false);
               })
 
             Column() {
@@ -1771,7 +1771,7 @@ struct Index {
               a11yLabel: this.deviceSidebarOpen ? t('home.sidebar.closeSidebar') : t('home.harmony.toggleSidebar'),
               onTap: () => {
                 this.sidebarBounce++;
-                this.store.toggleDeviceSidebar();
+                this.shell.toggleDeviceSidebar();
               }
             })
               .margin({
@@ -1801,7 +1801,7 @@ struct Index {
         !(
           !this.isXlSplit() &&
           this.deviceSidebarOpen &&
-          this.store.isSidebarVisibleTab(this.activeTab)
+          this.shell.isSidebarVisibleTab(this.activeTab)
         ) &&
         this.nav.currentRoute() === ROUTE_SESSION &&
         this.store.onSessionEscapeKey
@@ -1813,9 +1813,9 @@ struct Index {
       this.onBackPress();
     })
     .keyboardShortcut('b', [ModifierKey.CTRL], () => {
-      if (!this.showOnboarding && !this.isXlSplit() && this.store.isSidebarVisibleTab(this.activeTab)) {
+      if (!this.showOnboarding && !this.isXlSplit() && this.shell.isSidebarVisibleTab(this.activeTab)) {
         this.store.kits?.haptics.impact('light');
-        this.store.toggleDeviceSidebar();
+        this.shell.toggleDeviceSidebar();
       }
     })
     .keyboardShortcut('r', [ModifierKey.CTRL], () => {

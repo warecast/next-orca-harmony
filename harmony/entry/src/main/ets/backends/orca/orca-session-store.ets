@@ -1,4 +1,4 @@
-import { DirectTransport } from '../transport/direct-transport';
+import { DirectTransport } from '../../transport/direct-transport';
 import {
   fillsLiveModelsFromCatalog,
   mergeCatalogIntoSessionModels,
@@ -7,13 +7,13 @@ import {
   resolveActiveModelEfforts,
   scoreCatalogRichness,
   SessionModelOptionPatch
-} from '../application/model-effort-options';
-import { extractSessionIdFromPaneKey } from '../application/relayed-route-extract';
+} from '../../application/model-effort-options';
+import { extractSessionIdFromPaneKey } from '../../application/relayed-route-extract';
 import { util } from '@kit.ArkTS';
-import { appLog } from '../platform/diagnostic-log-service';
-import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
-import { BotGroupRoomMatch, isBotGroupMemberSession } from '../application/bot-group-service';
-import { readSessionPromptSnapshot } from '../application/feed-action-service';
+import { appLog } from '../../platform/diagnostic-log-service';
+import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { BotGroupRoomMatch, isBotGroupMemberSession } from '../../application/bot-group-service';
+import { readSessionPromptSnapshot } from '../../application/feed-action-service';
 import {
   cancelChatTurn,
   ChatMessageCategory,
@@ -26,7 +26,7 @@ import {
   sendChat,
   UploadedSessionAttachment,
   uploadSessionAttachment
-} from '../application/chat-transcript';
+} from '../../application/chat-transcript';
 import {
   filterOpenBotChats,
   loadBotChats,
@@ -34,26 +34,26 @@ import {
   resetBotHomeChat as resetBotHomeChatOnHost,
   startBotHomeChat,
   startBotSession
-} from '../application/home-catalog';
-import { HostConnectionService } from '../application/host-connection-service';
+} from '../../application/home-catalog';
+import { HostConnectionService } from '../../application/host-connection-service';
 import {
   resolveWorkspaceConnectionId,
   uploadTerminalClipboardAttachment
-} from '../application/terminal-attachment-service';
+} from '../../application/terminal-attachment-service';
 import {
   buildTerminalAttachmentPasteWrites,
   TERMINAL_CLIPBOARD_UPLOAD_MAX_BYTES
-} from '../features/terminal/terminal-attachment-paste';
-import { SendOutcome, SessionCommandService } from '../application/session-command-service';
+} from '../../features/terminal/terminal-attachment-paste';
+import { SendOutcome, SessionCommandService } from '../../application/session-command-service';
 import {
   formatClientOperationId,
   OfflineSendItem,
   OfflineSendReplayOutcome,
   SessionOfflineSendQueue
-} from '../application/session-offline-send-queue';
-import { conversationKey, livePrompt, SessionTurnStops } from '../application/session-turn-handoff';
-import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../application/workspace-create-service';
-import { t, tDynamic } from '../i18n/harmony-i18n';
+} from '../../application/session-offline-send-queue';
+import { conversationKey, livePrompt, SessionTurnStops } from '../../application/session-turn-handoff';
+import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../../application/workspace-create-service';
+import { t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
@@ -111,44 +111,44 @@ import {
   workerCapability,
   workerFrame,
   workerParty
-} from '../mobile/orca-mobile';
-import { DraftStore } from '../persistence/draft-store';
+} from '../../mobile/orca-mobile';
+import { DraftStore } from '../../persistence/draft-store';
 import {
   buildTranscriptCacheKey,
   SessionTranscriptCache
-} from '../persistence/session-transcript-cache';
+} from '../../persistence/session-transcript-cache';
 import {
   CachedTranscriptRow,
   compactTranscriptRowsForCache
-} from '../persistence/session-transcript-snapshot';
-import { findNotificationPaneTab } from '../notifications/notification-route';
-import { PairedHost } from '../persistence/host-store';
-import { executeWithReconnectRetry } from '../transport/logical-transport';
-import { appLifecycleBus } from '../transport/network-monitor';
-import { AgentSessionCreateRequest, PickedAttachment, SystemKitsFacade } from '../platform/contracts';
-import { BotSettingsPatch } from '../application/home-catalog';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
-import { BotDetailStore } from './BotDetailStore';
-import { CatalogStore } from './CatalogStore';
+} from '../../persistence/session-transcript-snapshot';
+import { findNotificationPaneTab } from '../../notifications/notification-route';
+import { PairedHost } from '../../persistence/host-store';
+import { executeWithReconnectRetry } from '../../transport/logical-transport';
+import { appLifecycleBus } from '../../transport/network-monitor';
+import { AgentSessionCreateRequest, PickedAttachment, SystemKitsFacade } from '../../platform/contracts';
+import { BotSettingsPatch } from '../../application/home-catalog';
+import { readResult, RpcRefusal } from '../../protocol/reply-readers';
+import { toRpcClientPort } from '../../transport/rpc-client-port-adapter';
+import { BotDetailStore } from './orca-bot-detail-store';
+import { CatalogStore } from './orca-catalog-store';
 import {
   HarnessSwitchAgentOption,
   HarnessSwitchModelOption,
   HarnessSwitchTarget,
   HarnessSwitchUnavailableReason
-} from '../features/session/HarnessSwitchSheet';
+} from '../../features/session/HarnessSwitchSheet';
 import {
   QueuedMessageItem,
   QueuedMessageState
-} from '../features/session/QueuedMessagesCard';
-import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
+} from '../../features/session/QueuedMessagesCard';
+import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
 import {
   getDemoShowcaseChatPage,
   getDemoShowcaseSessionOptions,
   getDemoShowcaseSessions
-} from './demo-showcase-data';
-import { FeedStore } from './FeedStore';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../state/demo-showcase-data';
+import { FeedStore } from './orca-feed-store';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
 const AGENT_SESSION_MODEL_EFFORT_DISCOVERY_CAPABILITY = 'agent-session.model-catalog.model-efforts.v1';
 

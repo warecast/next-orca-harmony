@@ -16,18 +16,18 @@ import {
   setBotAutomationEnabled,
   triggerBotAutomationNow,
   updateHostBot
-} from '../application/home-catalog';
+} from '../../application/home-catalog';
 import {
   addBotChatAppMember,
   BotChatAppSearchResult,
   loadBotChatAppSnapshot,
   removeBotChatAppMember,
   searchBotChatAppPeople
-} from '../application/bot-chat-app-people-service';
-import { botChatsCacheKey } from '../application/bot-chat-tree';
-import { BotItemResolutionGuard } from '../application/bot-item-resolution-guard';
-import { HostConnectionService } from '../application/host-connection-service';
-import { t } from '../i18n/harmony-i18n';
+} from '../../application/bot-chat-app-people-service';
+import { botChatsCacheKey } from '../../application/bot-chat-tree';
+import { BotItemResolutionGuard } from '../../application/bot-item-resolution-guard';
+import { HostConnectionService } from '../../application/host-connection-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   BotChatEntry,
   BotItemEntry,
@@ -35,16 +35,16 @@ import {
   ChatAppConnectorSummary,
   ChatAppPersonCandidate,
   HomeRow
-} from '../mobile/orca-mobile';
-import { PairedHost } from '../persistence/host-store';
-import { SystemKitsFacade } from '../platform/contracts';
-import { RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { CatalogStore } from './CatalogStore';
-import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
-import { getDemoShowcaseBotDetail } from './demo-showcase-data';
-import { FeedStore } from './FeedStore';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../mobile/orca-mobile';
+import { PairedHost } from '../../persistence/host-store';
+import { SystemKitsFacade } from '../../platform/contracts';
+import { RpcRefusal } from '../../protocol/reply-readers';
+import { DirectTransport } from '../../transport/direct-transport';
+import { CatalogStore } from './orca-catalog-store';
+import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
+import { getDemoShowcaseBotDetail } from '../../state/demo-showcase-data';
+import { FeedStore } from './orca-feed-store';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
 @ObservedV2
 export class BotDetailStore {

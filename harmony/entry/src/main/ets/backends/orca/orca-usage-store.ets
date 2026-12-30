@@ -1,6 +1,6 @@
-import { appLog } from '../platform/diagnostic-log-service';
-import { HostConnectionService } from '../application/host-connection-service';
-import { t } from '../i18n/harmony-i18n';
+import { appLog } from '../../platform/diagnostic-log-service';
+import { HostConnectionService } from '../../application/host-connection-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   aggregateHomeStats,
   applyAccountsUsageStreamEvent,
@@ -14,12 +14,12 @@ import {
   UsageDisplayMode,
   UsageSectionView,
   UsageWindowView
-} from '../mobile/orca-mobile';
-import { PairedHost } from '../persistence/host-store';
-import { readResult } from '../protocol/reply-readers';
-import { CatalogStore } from './CatalogStore';
-import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../mobile/orca-mobile';
+import { PairedHost } from '../../persistence/host-store';
+import { readResult } from '../../protocol/reply-readers';
+import { CatalogStore } from './orca-catalog-store';
+import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
 interface AccountsRefreshParams {
   refreshUsage: boolean;

@@ -15,7 +15,7 @@ import { FeedCardActionStrip, FeedQuickActionOption } from '../platform/contract
 import { ConnectionState } from '../transport/direct-transport';
 import { ConnectionPath } from '../transport/transport-types';
 import { DEMO_SHOWCASE_HOST_PREFIX } from './demo-mode-mask';
-import { SessionOptionsState } from './SessionStore';
+import { SessionOptionsState } from '../backends/orca/orca-session-store';
 
 export const DEMO_HOST_MAC_ID: string = `${DEMO_SHOWCASE_HOST_PREFIX}1`;
 export const DEMO_HOST_LINUX_ID: string = `${DEMO_SHOWCASE_HOST_PREFIX}2`;

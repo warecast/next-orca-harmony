@@ -1,19 +1,19 @@
-import { workspaceCatalogs } from '../application/workspace-ownership';
-import { AgentHostCounts } from '../application/feed-activity';
+import { workspaceCatalogs } from '../../application/workspace-ownership';
+import { AgentHostCounts } from '../../application/feed-activity';
 import {
   WorkspaceCardItem,
   WorkspaceHostGroup,
   WorkspaceHostInput,
   WorkspaceProjection
-} from '../application/workspace-projection';
-import { HostConnectionService } from '../application/host-connection-service';
+} from '../../application/workspace-projection';
+import { HostConnectionService } from '../../application/host-connection-service';
 import {
   mergePairedServerAskEntries,
   PairedServerAskCard,
   PairedServerAskDecision,
   PairedServerAskEntry
-} from '../application/host-paired-server-asks-service';
-import { RelayedServerInfo, RelayedServerTooLargeEntry } from '../application/host-relay-servers-service';
+} from '../../application/host-paired-server-asks-service';
+import { RelayedServerInfo, RelayedServerTooLargeEntry } from '../../application/host-relay-servers-service';
 import {
   classifyRelayedHostUnavailableReason,
   collectUnavailableRelayedHosts,
@@ -21,9 +21,9 @@ import {
   RelayedHostNoticeInput,
   RelayedHostUnavailableReason,
   UnavailableRelayedHostNotice
-} from '../application/relayed-host-notice';
-import { pickWorkspaceExecutionHost } from '../application/relayed-route-extract';
-import { HostViewMetadata, loadHostViewMetadata, Workspace } from '../application/agent-catalog-service';
+} from '../../application/relayed-host-notice';
+import { pickWorkspaceExecutionHost } from '../../application/relayed-route-extract';
+import { HostViewMetadata, loadHostViewMetadata, Workspace } from '../../application/agent-catalog-service';
 import {
   createWorkspaceOnHost,
   loadRepoHooksSummary,
@@ -31,7 +31,7 @@ import {
   RepoHooksSummary,
   suggestWorkspaceNameForHost,
   WorkspaceCreateOutcome
-} from '../application/workspace-create-service';
+} from '../../application/workspace-create-service';
 import {
   AtRiskLocalFilesResult,
   checkAtRiskLocalFilesOnClient,
@@ -42,8 +42,8 @@ import {
   readNotificationMutesFromUi,
   renameWorkspaceOnClient,
   setWorkspaceNotificationMutedOnClient
-} from '../application/workspace-actions-service';
-import { t } from '../i18n/harmony-i18n';
+} from '../../application/workspace-actions-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   agentSections,
   ChatAgent,
@@ -54,10 +54,10 @@ import {
   HomeRow,
   PendingAgentActivity,
   RepoCatalogOption
-} from '../mobile/orca-mobile';
-import { CachedHostSummary, CatalogCacheStore, hydrateCachedWorkspace } from '../persistence/catalog-cache-store';
-import { PairedHost } from '../persistence/host-store';
-import { filterRemovedHostNoticeKeys } from '../persistence/host-disconnect-state';
+} from '../../mobile/orca-mobile';
+import { CachedHostSummary, CatalogCacheStore, hydrateCachedWorkspace } from '../../persistence/catalog-cache-store';
+import { PairedHost } from '../../persistence/host-store';
+import { filterRemovedHostNoticeKeys } from '../../persistence/host-disconnect-state';
 import {
   AgentGroupByPreference,
   AgentsFilterPreference,
@@ -67,11 +67,11 @@ import {
   WorkspaceCreateRequest,
   WorkspacesFilterState,
   WorkspacesGroupBy
-} from '../platform/contracts';
-import { readResult } from '../protocol/reply-readers';
-import { PairingOffer, parsePairingCode } from '../security/pairing-codec';
-import { ConnectionState } from '../transport/direct-transport';
-import { ConnectionPath, ConnectionPreference } from '../transport/transport-types';
+} from '../../platform/contracts';
+import { readResult } from '../../protocol/reply-readers';
+import { PairingOffer, parsePairingCode } from '../../security/pairing-codec';
+import { ConnectionState } from '../../transport/direct-transport';
+import { ConnectionPath, ConnectionPreference } from '../../transport/transport-types';
 import {
   findHostIndex,
   homeRowMatchesDemoFilter,
@@ -85,9 +85,9 @@ import {
   maskDemoText,
   parseDemoFilterTokens,
   workspaceMatchesDemoFilter
-} from './demo-mode-mask';
-import { DemoShowcaseDataset } from './demo-showcase-data';
-import { buildI18nParams, SettingsState, StoreBridge } from './SettingsState';
+} from '../../state/demo-mode-mask';
+import { DemoShowcaseDataset } from '../../state/demo-showcase-data';
+import { buildI18nParams, SettingsState, StoreBridge } from '../../state/SettingsState';
 
 interface DesktopHostNoticeRef {
   id: string;

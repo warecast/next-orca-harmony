@@ -1,4 +1,4 @@
-import { HostConnectionService } from '../application/host-connection-service';
+import { HostConnectionService } from '../../application/host-connection-service';
 import {
   addTaskCommentOnClient,
   createWorkspaceFromTaskOnClient,
@@ -7,9 +7,9 @@ import {
   hydrateTasksForHost,
   loadTaskDetailOnClient,
   loadTasksForHost
-} from '../application/tasks-service';
-import { WorkspaceCreateOutcome } from '../application/workspace-create-service';
-import { t } from '../i18n/harmony-i18n';
+} from '../../application/tasks-service';
+import { WorkspaceCreateOutcome } from '../../application/workspace-create-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   classifyRecordedHostedRepoChange,
   combineHostedSyncAction,
@@ -26,8 +26,8 @@ import {
   TaskItemEntry,
   taskRows,
   TaskSectionGroup
-} from '../mobile/orca-mobile';
-import { PairedHost } from '../persistence/host-store';
+} from '../../mobile/orca-mobile';
+import { PairedHost } from '../../persistence/host-store';
 import {
   GitHubTaskKind,
   GitHubTaskPreset,
@@ -43,9 +43,9 @@ import {
   TasksFilterState,
   TasksProvider,
   TasksSortBy
-} from '../platform/contracts';
-import { CatalogStore } from './CatalogStore';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../platform/contracts';
+import { CatalogStore } from './orca-catalog-store';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
 export interface TasksFilterPatch {
   provider?: TasksProvider;

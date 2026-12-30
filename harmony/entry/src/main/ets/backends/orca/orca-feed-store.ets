@@ -1,9 +1,9 @@
-import { AgentActivityBatch, AgentFeedSnapshot } from '../application/feed-activity';
-import { BotItemResolutionGuard } from '../application/bot-item-resolution-guard';
+import { AgentActivityBatch, AgentFeedSnapshot } from '../../application/feed-activity';
+import { BotItemResolutionGuard } from '../../application/bot-item-resolution-guard';
 import { util } from '@kit.ArkTS';
 import { notificationManager } from '@kit.NotificationKit';
-import { widgetPriority, compareActivityRows, isWorkingActivityRow, isNeedsYouActivityRow } from '../application/activity-ranking';
-import { SessionTab, Workspace } from '../application/agent-catalog-service';
+import { widgetPriority, compareActivityRows, isWorkingActivityRow, isNeedsYouActivityRow } from '../../application/activity-ranking';
+import { SessionTab, Workspace } from '../../application/agent-catalog-service';
 import {
   buildFeedItems,
   executeFeedQuickActionOnClient,
@@ -13,27 +13,28 @@ import {
   loadAllHostAccessRequests,
   setStripBusy,
   toggleQuestionOptionInStrip
-} from '../application/feed-action-service';
+} from '../../application/feed-action-service';
 import {
   applyCachedBotPictures,
   cloneHomeRowWithAvatarUri,
   loadBotPictures,
   loadHostBots
-} from '../application/home-catalog';
+} from '../../application/home-catalog';
 import {
+  ExternalWidgetContributions,
   ExtraBackendHostStats,
   mergeMultiBackendWidgetSummary,
   WidgetFocusItemLike
-} from '../application/multi-backend-widget-summary';
-import { HostConnectionService } from '../application/host-connection-service';
-import { t } from '../i18n/harmony-i18n';
+} from '../../application/multi-backend-widget-summary';
+import { HostConnectionService } from '../../application/host-connection-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   activeFeedRows,
   BotAccessRequestEntry,
   HomeRow,
   sendAgentActivity
-} from '../mobile/orca-mobile';
-import { PairedHost } from '../persistence/host-store';
+} from '../../mobile/orca-mobile';
+import { PairedHost } from '../../persistence/host-store';
 import {
   FeedCardActionStrip,
   FeedFilterPreference,
@@ -45,24 +46,21 @@ import {
   OrcaWidgetFocusItem,
   OrcaWidgetItemTone,
   SystemKitsFacade
-} from '../platform/contracts';
-import { appLog } from '../platform/diagnostic-log-service';
-import { RpcRefusal } from '../protocol/reply-readers';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
-import { CatalogStore } from './CatalogStore';
+} from '../../platform/contracts';
+import { appLog } from '../../platform/diagnostic-log-service';
+import { RpcRefusal } from '../../protocol/reply-readers';
+import { toRpcClientPort } from '../../transport/rpc-client-port-adapter';
+import { CatalogStore } from './orca-catalog-store';
 import {
   feedItemMatchesDemoFilter,
   isDemoFilterActive,
   isDemoModeEffective,
   isDemoShowcaseHostId,
   maskDemoHostName
-} from './demo-mode-mask';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../state/demo-mode-mask';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
-export interface ExternalWidgetContributions {
-  extras: ExtraBackendHostStats[];
-  items: WidgetFocusItemLike[];
-}
+export { ExternalWidgetContributions };
 
 export interface FeedActionHooks {
   openFeedItem(item: FeedItemModel): Promise<boolean>;

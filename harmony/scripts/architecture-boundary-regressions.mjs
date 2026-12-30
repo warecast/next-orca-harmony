@@ -49,9 +49,16 @@ function isAllowedConcreteBackendImporter(relPath) {
 
 const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
   'state/ShellStore.ets',
+  'state/SettingsState.ets',
+  'state/WindowMetricsState.ets',
+  'state/WindowStorageKeys.ets',
+  'state/DataSource.ets',
+  'application/terminal-font-scale.ts',
   'navigation/Routes.ets',
   'navigation/AppNavigator.ets',
   'application/unified-inbox.ts',
+  'notifications/local-notification-controller.ets',
+  'notifications/notification-delivery-policy.ts',
   'notifications/notification-route.ets',
   'entryability/EntryAbility.ets',
   'formability/OrcaFormAbility.ets',
@@ -172,6 +179,13 @@ function checkRule6NoAppStoreResurrection(files) {
       'state/AppStore.ets must not be resurrected (split into ShellStore + OrcaBackendStore)'
     )
   }
+  for (const relPath of Object.keys(files)) {
+    if (/^state\/[^/]*Store\.ets$/.test(relPath) && relPath !== 'state/ShellStore.ets') {
+      violations.push(
+        `${relPath}: only ShellStore.ets may live in state/*Store.ets (move backend stores under backends/<proto>/)`
+      )
+    }
+  }
   return violations
 }
 
@@ -252,8 +266,16 @@ function checkRule7BackendIsolation(files) {
     checkRule6NoAppStoreResurrection({
       'state/AppStore.ets': 'export class AppStore {}'
     }).length,
+    2,
+    'Rule 6 must reject state/AppStore.ets resurrection and non-Shell *Store.ets in state/'
+  )
+  assert.equal(
+    checkRule6NoAppStoreResurrection({
+      'state/FeedStore.ets': 'export class FeedStore {}',
+      'state/ShellStore.ets': 'export class ShellStore {}'
+    }).length,
     1,
-    'Rule 6 must reject state/AppStore.ets resurrection'
+    'Rule 6 must allow state/ShellStore.ets and reject Orca sub-stores in state/'
   )
   assert.equal(
     checkRule7BackendIsolation({

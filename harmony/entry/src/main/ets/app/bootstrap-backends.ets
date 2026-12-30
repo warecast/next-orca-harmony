@@ -6,12 +6,48 @@ import { OrcaBackendPlugin } from '../backends/orca/orca-backend-plugin';
 import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
 import { tmuxBackendPlugin } from '../backends/tmux/tmux-backend-plugin';
 import { SystemKitsFacade } from '../platform/contracts';
-import { registerWidgetCancelTurnHandler, ShellStore } from '../state/ShellStore';
+import {
+  registerWidgetCancelTurnHandler,
+  ShellChromeBridge,
+  ShellStore
+} from '../state/ShellStore';
 
 export interface BootstrappedApp {
   shell: ShellStore;
   orca: OrcaBackendStore;
   orcaPlugin: OrcaBackendPlugin;
+}
+
+class OrcaShellChromeBridge implements ShellChromeBridge {
+  private readonly orca: OrcaBackendStore;
+
+  constructor(orca: OrcaBackendStore) {
+    this.orca = orca;
+  }
+
+  getActiveTab(): number {
+    return this.orca.activeTab;
+  }
+
+  getDeviceSidebarOpen(): boolean {
+    return this.orca.deviceSidebarOpen;
+  }
+
+  setDeviceSidebarOpen(open: boolean): void {
+    this.orca.setDeviceSidebarOpen(open);
+  }
+
+  toggleDeviceSidebar(): void {
+    this.orca.toggleDeviceSidebar();
+  }
+
+  setNavDepth(depth: number): void {
+    this.orca.setNavDepth(depth);
+  }
+
+  isSidebarVisibleTab(tabIndex?: number): boolean {
+    return this.orca.isSidebarVisibleTab(tabIndex);
+  }
 }
 
 /**
@@ -28,6 +64,8 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   orca.setDemoModeHook((enabled: boolean, language: string) => {
     shell.setDemoMode(enabled, language);
   });
+  shell.attachSettingsState(orca.settingsState);
+  shell.attachChromeBridge(new OrcaShellChromeBridge(orca));
   registerWidgetCancelTurnHandler((hostId: string, worktreeId: string, paneKey: string) =>
     orca.cancelAgentTurnForWidget(hostId, worktreeId, paneKey)
   );

@@ -127,7 +127,7 @@ assert.equal(selectedClosed.hasClosedOnly, true)
 
 // Issue #73: explicit bot side chats must not be overwritten by openBotHomeChat
 const sessionStoreSrc = readFileSync(
-  new URL('../entry/src/main/ets/state/SessionStore.ets', import.meta.url),
+  new URL('../entry/src/main/ets/backends/orca/orca-session-store.ets', import.meta.url),
   'utf8'
 )
 assert.match(

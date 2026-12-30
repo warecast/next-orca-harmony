@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import {
+  ExternalWidgetContributions,
   ExtraBackendHostStats,
   WidgetFocusItemLike
 } from '../application/multi-backend-widget-summary';
@@ -23,7 +24,16 @@ import {
   routeCommandForUnifiedTarget
 } from '../navigation/Routes';
 import { SystemKitsFacade } from '../platform/contracts';
-import { ExternalWidgetContributions } from './FeedStore';
+import { SettingsState } from './SettingsState';
+
+export interface ShellChromeBridge {
+  getActiveTab(): number;
+  getDeviceSidebarOpen(): boolean;
+  setDeviceSidebarOpen(open: boolean): void;
+  toggleDeviceSidebar(): void;
+  setNavDepth(depth: number): void;
+  isSidebarVisibleTab(tabIndex?: number): boolean;
+}
 
 export type WidgetCancelTurnHandler = (
   hostId: string,
@@ -74,6 +84,69 @@ export class ShellStore {
   onAttentionEvent: ((event: BackendAttentionEvent) => void) | null = null;
   onAnyBackendStateChanged: (() => void) | null = null;
   onClipboardText: ((text: string) => void) | null = null;
+
+  private settings: SettingsState | null = null;
+  private chromeBridge: ShellChromeBridge | null = null;
+
+  attachSettingsState(settings: SettingsState): void {
+    this.settings = settings;
+  }
+
+  attachChromeBridge(bridge: ShellChromeBridge): void {
+    this.chromeBridge = bridge;
+  }
+
+  get language(): string {
+    return this.settings?.language ?? 'en';
+  }
+
+  get terminalFont(): number {
+    return this.settings?.terminalFont ?? 13;
+  }
+
+  get terminalFontFamily(): string {
+    return this.settings?.terminalFontFamily ?? 'monospace';
+  }
+
+  get demoModeEnabled(): boolean {
+    return this.settings?.demoModeEnabled ?? false;
+  }
+
+  get onboardingCompleted(): boolean {
+    return this.settings?.onboardingCompleted ?? false;
+  }
+
+  get activeTab(): number {
+    return this.chromeBridge?.getActiveTab() ?? 0;
+  }
+
+  get deviceSidebarOpen(): boolean {
+    return this.chromeBridge?.getDeviceSidebarOpen() ?? false;
+  }
+
+  setTerminalFont(size: number): void {
+    this.settings?.setTerminalFont(size);
+  }
+
+  completeOnboarding(): void {
+    this.settings?.completeOnboarding();
+  }
+
+  setDeviceSidebarOpen(open: boolean): void {
+    this.chromeBridge?.setDeviceSidebarOpen(open);
+  }
+
+  toggleDeviceSidebar(): void {
+    this.chromeBridge?.toggleDeviceSidebar();
+  }
+
+  setNavDepth(depth: number): void {
+    this.chromeBridge?.setNavDepth(depth);
+  }
+
+  isSidebarVisibleTab(tabIndex?: number): boolean {
+    return this.chromeBridge ? this.chromeBridge.isSidebarVisibleTab(tabIndex) : true;
+  }
 
   bump(): void {
     this.rev += 1;

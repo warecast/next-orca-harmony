@@ -96,22 +96,22 @@ import { CalmConnectionStateTracker, needsConnectionUpdate } from '../../transpo
 import { ConnectionState } from '../../transport/direct-transport';
 import { appLifecycleBus } from '../../transport/network-monitor';
 import { ConnectionPath, ConnectionPreference } from '../../transport/transport-types';
-import { BotDetailStore } from '../../state/BotDetailStore';
-import { BotGroupStore } from '../../state/BotGroupStore';
+import { BotDetailStore } from './orca-bot-detail-store';
+import { BotGroupStore } from './orca-bot-group-store';
 import {
   BotComputerGroup,
   CatalogProjectionHooks,
   CatalogStore,
   connectionStateLabel,
   HostSummary
-} from '../../state/CatalogStore';
+} from './orca-catalog-store';
 import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
 import { buildDemoShowcaseDataset } from '../../state/demo-showcase-data';
-import { ExternalWidgetContributions, FeedActionHooks, FeedStore } from '../../state/FeedStore';
-import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from '../../state/SessionStore';
+import { ExternalWidgetContributions, FeedActionHooks, FeedStore } from './orca-feed-store';
+import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from './orca-session-store';
 import { SettingsState, StoreBridge, StoreNotifyScope } from '../../state/SettingsState';
-import { TasksFilterPatch, TasksStore } from '../../state/TasksStore';
-import { UsageStore } from '../../state/UsageStore';
+import { TasksFilterPatch, TasksStore } from './orca-tasks-store';
+import { UsageStore } from './orca-usage-store';
 
 export { CreateBotInput, BotSettingsData, BotSettingsPatch, BotDetailSnapshot };
 export { BotItemEntry, BotChatEntry, BotAccessRequestEntry };

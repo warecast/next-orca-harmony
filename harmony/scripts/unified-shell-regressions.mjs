@@ -467,7 +467,7 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   const herdrDemoSrc = read('harmony/entry/src/main/ets/backends/herdr/herdr-demo-showcase.ets')
   const demoDataSrc = read('harmony/entry/src/main/ets/state/demo-showcase-data.ets')
   const tailscaleSrc = read('harmony/entry/src/main/ets/features/hosts/TailscaleSection.ets')
-  const sessionStoreSrc = read('harmony/entry/src/main/ets/state/SessionStore.ets')
+  const sessionStoreSrc = read('harmony/entry/src/main/ets/backends/orca/orca-session-store.ets')
   assert.equal(demoDataSrc.includes('podpilot-core'), true)
   assert.equal(herdrDemoSrc.includes('Herdr Dev Box'), true)
   for (const [label, src] of [

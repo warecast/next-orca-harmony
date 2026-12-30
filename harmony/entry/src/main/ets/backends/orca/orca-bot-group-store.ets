@@ -23,18 +23,18 @@ import {
   sendBotGroupMessage,
   stopBotGroupRoom,
   updateBotGroup
-} from '../application/bot-group-service';
-import { uploadSessionAttachment } from '../application/chat-transcript';
-import { HostConnectionService } from '../application/host-connection-service';
-import { RelayedServerInfo } from '../application/host-relay-servers-service';
-import { t } from '../i18n/harmony-i18n';
-import { AGENT_SESSION_ATTACHMENT_MAX_BYTES, HomeRow } from '../mobile/orca-mobile';
-import { PickedAttachment, SystemKitsFacade } from '../platform/contracts';
-import { RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { CatalogStore } from './CatalogStore';
-import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
-import { SettingsState, StoreBridge } from './SettingsState';
+} from '../../application/bot-group-service';
+import { uploadSessionAttachment } from '../../application/chat-transcript';
+import { HostConnectionService } from '../../application/host-connection-service';
+import { RelayedServerInfo } from '../../application/host-relay-servers-service';
+import { t } from '../../i18n/harmony-i18n';
+import { AGENT_SESSION_ATTACHMENT_MAX_BYTES, HomeRow } from '../../mobile/orca-mobile';
+import { PickedAttachment, SystemKitsFacade } from '../../platform/contracts';
+import { RpcRefusal } from '../../protocol/reply-readers';
+import { DirectTransport } from '../../transport/direct-transport';
+import { CatalogStore } from './orca-catalog-store';
+import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
+import { SettingsState, StoreBridge } from '../../state/SettingsState';
 
 const GROUP_POLL_INTERVAL_MS = 2500;
 const POST_SEND_POLL_WINDOW_MS = 15000;
