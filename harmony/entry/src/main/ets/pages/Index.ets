@@ -13,7 +13,7 @@ import { AppNavigator } from '../navigation/AppNavigator';
 import { BackendKind } from '../backends/core/backend-types';
 import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
 import { isOrcaManagedRoute, OrcaRouteDispatcher } from '../app/OrcaRouteDispatcher';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -50,12 +50,22 @@ import { PairingScreen } from '../features/pairing/PairingScreen';
 import { BrowserScreen } from '../features/browser/BrowserScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ProtocolsSettings } from '../features/settings/ProtocolsSettings';
-import { AppearanceSettings } from '../features/settings/AppearanceSettings';
+import {
+  AppearanceCardMetaSettings,
+  AppearanceLanguageSettings,
+  AppearanceSettings,
+  AppearanceTextSettings,
+  AppearanceThemeSettings
+} from '../features/settings/AppearanceSettings';
 import { SecuritySettings } from '../features/settings/SecuritySettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
-import { TerminalSettings } from '../features/settings/TerminalSettings';
+import {
+  TerminalKeysSettings,
+  TerminalSettings,
+  TerminalThemeSettings
+} from '../features/settings/TerminalSettings';
 import { SshPairScreen } from '../features/ssh/SshPairScreen';
 import { SshTerminalScreen } from '../features/ssh/SshTerminalScreen';
 
@@ -279,9 +289,15 @@ struct Index {
         route === 'settings' ||
         route === ROUTE_SETTINGS_DEFAULT_AGENT_VIEW ||
         route === ROUTE_SETTINGS_APPEARANCE ||
+        route === ROUTE_SETTINGS_APPEARANCE_THEME ||
+        route === ROUTE_SETTINGS_APPEARANCE_TEXT ||
+        route === ROUTE_SETTINGS_APPEARANCE_CARD_META ||
+        route === ROUTE_SETTINGS_APPEARANCE_LANGUAGE ||
         route === ROUTE_SETTINGS_CHAT ||
         route === ROUTE_SETTINGS_NOTIFICATIONS ||
         route === ROUTE_SETTINGS_TERMINAL ||
+        route === ROUTE_SETTINGS_TERMINAL_THEME ||
+        route === ROUTE_SETTINGS_TERMINAL_KEYS ||
         route === ROUTE_SETTINGS_SECURITY ||
         route === ROUTE_SETTINGS_DIAGNOSTICS ||
         route === ROUTE_SETTINGS_ABOUT ||
@@ -1238,10 +1254,70 @@ struct Index {
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
+          },
+          onNavigate: (route: string) => {
+            this.nav.push(route);
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_APPEARANCE_THEME) {
+        AppearanceThemeSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_APPEARANCE_TEXT) {
+        AppearanceTextSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_APPEARANCE_CARD_META) {
+        AppearanceCardMetaSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_APPEARANCE_LANGUAGE) {
+        AppearanceLanguageSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
           }
         })
       } else if (name === ROUTE_SETTINGS_TERMINAL) {
         TerminalSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onNavigate: (route: string) => {
+            this.nav.push(route);
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_TERMINAL_THEME) {
+        TerminalThemeSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_TERMINAL_KEYS) {
+        TerminalKeysSettings({
           shell: this.shell,
           rev: this.shell.rev,
           breakpoint: this.breakpoint,

@@ -30,7 +30,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppSkeletonCard } from '../../ui/AppPrimitives';
-import { AppActivityGlyph } from '../../ui/AppStatusIndicator';
+import { AppActivityGlyph, defaultLiveStateLabel, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
   contentMaxWidth,
   AppIconSize,
@@ -240,7 +240,7 @@ function chatAssistantSenderHeader(
         .fontSize(AppIconSize.MD)
         .fontColor([appAccent.accent])
     } else {
-      SymbolGlyph($r('sys.symbol.AI_message'))
+      SymbolGlyph(AppIcons.BOT)
         .fontSize(AppIconSize.MD)
         .fontColor([appAccent.accent])
     }
@@ -1686,15 +1686,10 @@ export struct ChatTimelineRowView {
       ForEach(tasks, (task: ChatBackgroundTaskItem, idx: number) => {
         Column({ space: AppSpacing.XS }) {
           Row({ space: AppSpacing.SM }) {
-            if (task.state === 'running') {
-              AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
-            } else {
-              SymbolGlyph($r('sys.symbol.bolt_circle'))
-                .fontSize(AppIconSize.MD)
-                .fontColor([
-                  task.state === 'failed' ? $r('app.color.orca_destructive') : appAccent.accent
-                ])
-            }
+            AppActivityGlyph({
+              state: normalizeAppLiveState(task.state),
+              glyphSize: AppIconSize.SM
+            })
             Text(task.label)
               .layoutWeight(1)
               .fontSize($r('app.float.orca_footnote_size'))
@@ -1702,7 +1697,7 @@ export struct ChatTimelineRowView {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(task.state)
+            Text(defaultLiveStateLabel(normalizeAppLiveState(task.state)))
               .fontSize($r('app.float.orca_badge_size'))
               .fontColor(task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_accent'))

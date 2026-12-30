@@ -135,3 +135,33 @@ flowchart TD
 | **Rex (`1.0.1`)**       | SSH Unix-socket + WS (`rex.control.v1` / `rex.data.terminal.v1`) | `RexTerminalStreamDriver`    | session / window / block | 是（`TerminalOscObserver`） | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/rex/`（MVP，无 Ghostty WASM）         |
 | **ACP**                 | JSON-RPC 2.0                                                     | 可选                         | session                  | —                           | 窄端口已定义               | 可选                      | `backends/core/structured-agent-port.ts`               |
 | **Paseo**               | WS + E2EE relay                                                  | 可选                         | daemon / workspace       | —                           | 参考 `StructuredAgentPort` | 可选                      | 规划参考                                               |
+
+---
+
+## 6. PodPilot 功能模块与上游协议适配规范
+
+PodPilot 不再全量追平 `stablyai/orca` 移动端 UI，而是围绕自身核心功能抽象窄端口，通过能力位（`BackendCapabilities`）驱动界面自适应与上游协议兼容。
+
+### 6.1 功能模块 ↔ 上游协议映射矩阵
+
+| PodPilot 功能模块                            | 抽象端口 / 数据契约                                                              | Orca 上游协议                               | Herdr (`hc 0.1.23`)                                        | Rex (`1.0.1`)                                                         | tmux / Pure SSH                    | 未来协议（ACP / Paseo）                             |
+| -------------------------------------------- | -------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------- |
+| **主机发现与传输**                           | `BackendPluginCore` + 共享 Go SSH 桥 / `tsnet`                                   | LAN / Tailscale / Relay E2EE WS             | SSH + `hc connect` Framed JSON-RPC                         | SSH Unix-socket + `rex.control.v1` WS                                 | SSH + `tmux -C` / SSH PTY          | JSON-RPC stdio/WS / Paseo E2EE Relay                |
+| **动态 / 收件箱 / 通知 / 实况窗 / 桌面卡片** | `UnifiedInboxItem` + `BackendAttentionEvent` + `notification-content-builder.ts` | `notifications.subscribe` + Feed / HMS Push | `events.subscribe` + OSC 7501                              | `session.bootstrap` + `program_status`（OSC 7501）                    | DCS unwrap OSC 7501 / PTY OSC 7501 | ACP `session/update` + `state_update`               |
+| **交互终端与剪贴板/恢复**                    | `TerminalStreamDriver` + `TerminalOscObserver`（OSC 7501/7577/52）               | Orca Terminal RPC                           | `terminal.attach` / `send` / `keys` / `read` / `interrupt` | `rex.data.terminal.v1` + `terminal.format` + `program_resume_records` | `tmux -C` pane 流 / PTY 原始流     | 可选终端通道                                        |
+| **结构化对话与审批/提问**                    | `StructuredAgentPort`（端口已定义，待接 UI）                                     | Orca Native Chat + Approval RPC             | 暂缺（走终端交互）                                         | 暂缺（走终端交互）                                                    | 暂缺                               | ACP `session/prompt` + `session/request_permission` |
+| **工作区文件与 Diff**                        | `WorkspaceFilePort`（规划中）                                                    | Orca Workspace / Files / Git RPC            | `file.read` / `file.write` / `file.edit`                   | `list_dir` + `com.superlogical.fs.*`                                  | 可选 SFTP / 命令                   | 文件资源 RPC                                        |
+| **终端附件与传输**                           | `TerminalAttachmentPort`（规划中）                                               | Orca Attachment Upload                      | `terminal.put` / `put_begin..finish`                       | `upload_begin` / `download_begin`（`rex.data.bytes.v1`）              | 可选 SFTP                          | 附件 RPC                                            |
+
+### 6.2 四级选择性上游同步规则（`stablyai/orca`）
+
+1. **Tier A — 必跟（Orca 兼容底线）**：只跟影响新版 Orca 桌面端连通性的协议变更——握手/E2EE、RPC `reply-readers`、Push/Notification payload 契约、终端按键与输入编码修复、`harmony/mobile-adapter/` ABI 校验。
+2. **Tier B — 择优抽取（反哺通用底座）**：从上游 `agent-session` / `terminal` 中筛选协议无关改进（如输入归属防冲突、错误分级文案、Markdown 与沙箱安全修复），下沉到 `harmony/` 通用层供全部后端复用。
+3. **Tier C — 显式跳过（不再追踪）**：Orca 专属 UI 重构、账户/订阅/用量卡片、React Native 组件重构及 Tab 膨胀。
+4. **Tier D — 协议文档驱动接入（非 Orca 优先）**：新增外部协议统一按 [protocol-admission-checklist.md](./protocol-admission-checklist.md) 完成 6 维只读 Spike → 实现窄端口 Adapter → 补齐编解码与架构边界回归。
+
+### 6.3 后续窄端口收口路线
+
+- **P1**：将 `FeedActionCard` 审批与 `SessionScreen` 结构化对话接入 `StructuredAgentPort`（先由 `OrcaBackendStore` 实现该端口验证零回归，再接入 ACP / Paseo）。
+- **P2**：抽象 `WorkspaceFilePort` 与 `TerminalAttachmentPort`，优先打通 Herdr `file.*` / `terminal.put` 与 Rex `list_dir` / `upload_begin`。
+- **P3**：为上游差异对比脚本增加 Tier A/B/C 分类过滤规则，避免每次面对大规模无关 UI 差异。

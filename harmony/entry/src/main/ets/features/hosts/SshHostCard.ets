@@ -287,7 +287,10 @@ export struct SshHostCardUpper {
         Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
-              symbol: resolveProtocolVisualMeta(this.protocol).symbol,
+              symbol: resolveProtocolVisualMeta(this.protocol).image !== undefined
+                ? null
+                : resolveProtocolVisualMeta(this.protocol).symbol,
+              image: resolveProtocolVisualMeta(this.protocol).image ?? null,
               badgeSize: 42,
               glyphSize: AppIconSize.XL,
               variant: this.status === 'ready' ? 'vivid' : 'muted',

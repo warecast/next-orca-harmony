@@ -22,6 +22,7 @@ import {
   tailscaleStatusLabel
 } from '../../tailscale/tailscale-types';
 import { AppIcons } from '../../ui/AppIcons';
+import { TAILSCALE_ICON_IMAGE } from '../../ui/AppProtocolMeta';
 import {
   AppSettingsDivider,
   AppSettingsSection,
@@ -38,6 +39,7 @@ struct SettingsDestinationRow {
   @Param subtitle: string = '';
   @Param trailingValue: string = '';
   @Param leadingSymbol: Resource = $r('sys.symbol.gearshape');
+  @Param leadingImage: Resource | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param leadingVariant: GlassIconVariant | null = null;
   @Param trailingDotColor: Resource | null = null;
@@ -52,6 +54,7 @@ struct SettingsDestinationRow {
         trailingValue: this.trailingValue,
         trailingDotColor: this.trailingDotColor,
         leadingSymbol: this.leadingSymbol,
+        leadingImage: this.leadingImage,
         leadingSymbolColor: this.leadingSymbolColor,
         leadingVariant: this.leadingVariant,
         grouped: true,
@@ -226,7 +229,7 @@ export struct SettingsMenuSections {
           trailingDotColor: this.totalHostCount > 0 ? this.deviceStatusDotColor() : null,
           leadingSymbol: $r('sys.symbol.computer_host_fill'),
           leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
         })
@@ -237,7 +240,7 @@ export struct SettingsMenuSections {
           trailingValue: `${this.shell.terminalFont}pt`,
           leadingSymbol: AppIcons.TUI,
           leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
         })
@@ -248,7 +251,7 @@ export struct SettingsMenuSections {
           trailingValue: this.protocolsTrailingText(),
           leadingSymbol: $r('sys.symbol.key_shield_fill'),
           leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_PROTOCOLS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_PROTOCOLS)
         })
@@ -258,9 +261,9 @@ export struct SettingsMenuSections {
           subtitle: this.tailscaleSubtitleText(),
           trailingValue: this.tailscaleTrailingText(),
           trailingDotColor: this.tailscaleStatusDotColor(),
-          leadingSymbol: $r('sys.symbol.network_acceleration'),
+          leadingImage: TAILSCALE_ICON_IMAGE,
           leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'vivid',
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TAILSCALE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TAILSCALE)
         })
@@ -272,6 +275,7 @@ export struct SettingsMenuSections {
           trailingValue: this.appearanceTrailingText(),
           leadingSymbol: $r('sys.symbol.paintpalette_fill'),
           leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_APPEARANCE)
         })
@@ -283,6 +287,7 @@ export struct SettingsMenuSections {
             : t('settings.harmony.menu.off'),
           leadingSymbol: $r('sys.symbol.bell_fill'),
           leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_NOTIFICATIONS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_NOTIFICATIONS)
         })
@@ -293,6 +298,8 @@ export struct SettingsMenuSections {
             ? t('settings.harmony.menu.on')
             : t('settings.harmony.menu.off'),
           leadingSymbol: $r('sys.symbol.checkmark_shield_fill'),
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_SECURITY),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_SECURITY)
         })
@@ -304,7 +311,8 @@ export struct SettingsMenuSections {
           subtitle: t('settings.harmony.menu.orcaDesktopSubtitle'),
           trailingValue: this.orcaTrailingText(),
           leadingSymbol: $r('sys.symbol.square_fill_grid_2x2'),
-          leadingVariant: 'muted',
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_ORCA),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_ORCA)
         })
@@ -318,7 +326,8 @@ export struct SettingsMenuSections {
               ? t('settings.harmony.menu.on')
               : t('settings.harmony.menu.off'),
             leadingSymbol: $r('sys.symbol.eye_slash'),
-            leadingVariant: 'muted',
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
             selected: this.isRouteSelected(ROUTE_SETTINGS_DEMO_MODE),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEMO_MODE)
           })
@@ -327,7 +336,8 @@ export struct SettingsMenuSections {
         SettingsDestinationRow({
           title: t('settings.harmony.menu.diagnosticsTitle'),
           leadingSymbol: $r('sys.symbol.wrench_and_screwdriver_fill'),
-          leadingVariant: 'muted',
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_DIAGNOSTICS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DIAGNOSTICS)
         })
@@ -336,7 +346,8 @@ export struct SettingsMenuSections {
           title: t('settings.menuItems.about'),
           trailingValue: `v${APP_VERSION}`,
           leadingSymbol: $r('sys.symbol.info_circle_fill'),
-          leadingVariant: 'muted',
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_ABOUT),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_ABOUT)
         })

@@ -68,7 +68,9 @@
         "osc52Active": "已启用",
         "sshBridgeTitle": "内置 SSH 与组网引擎",
         "sshBridgeReady": "就绪",
-        "sshBridgeUnavailable": "不可用"
+        "sshBridgeUnavailable": "不可用",
+        "compatSection": "协议对接与能力摘要",
+        "compatFooter": "PodPilot 通过统一能力端口适配上游协议；当前协议未支持的能力会自动隐藏。"
       },
       "appearance": {
         "displayAndLanguage": "显示与语言",

@@ -8,7 +8,7 @@ import {
   issueNotificationReplyNonce,
   QUICK_REPLY_NONCE_PARAM
 } from '../security/local-action-guard';
-import { t } from '../i18n/harmony-i18n';
+import { t, getHarmonyLocale } from '../i18n/harmony-i18n';
 import {
   AlertEventLike,
   allowsMobilePushDelivery,
@@ -25,9 +25,13 @@ import {
   NotificationSubjectMeta
 } from './notification-avatar-composer';
 import {
+  buildStructuredNotificationContent,
+  StructuredNotificationState
+} from './notification-content-builder';
+import {
   formatNotificationExpandedBody,
   formatNotificationPreview,
-  formatNotificationTitle
+  stripMarkdownForNotification
 } from './notification-text-formatter';
 import { isSameNotificationPaneTarget } from './notification-route';
 
@@ -82,6 +86,10 @@ export interface ExternalAttentionNotificationInput {
   targetId: string;
   title: string;
   body: string;
+  agentType?: string;
+  cwd?: string;
+  blockedKind?: string;
+  options?: string[];
 }
 
 export class LocalNotificationController {
@@ -333,30 +341,41 @@ export class LocalNotificationController {
       const notificationIcon: image.PixelMap | null = (this.appContext && subject)
         ? await this.avatarComposer.compose(this.appContext, subject)
         : null;
-      const safeTitle = formatNotificationTitle(content.title, subject?.name ?? 'PodPilot', 40);
-      const previewText = formatNotificationPreview(content.body || safeTitle, 48);
-      const expandedText = formatNotificationExpandedBody(content.body || safeTitle, 4, 160);
-      const isLongText = expandedText.length > 42 || expandedText.includes('\n');
-      const notificationContent: notificationManager.NotificationContent = isLongText
-        ? {
-          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
-          longText: {
-            title: safeTitle,
-            text: previewText,
-            additionalText: host.name || 'PodPilot',
-            briefText: host.name || 'PodPilot',
-            expandedTitle: safeTitle,
-            longText: expandedText
-          }
+      const isZh = getHarmonyLocale().toLowerCase().startsWith('zh');
+      const notifState: StructuredNotificationState = content.agentState === 'needs-input'
+        ? (content.source.includes('approval') ? 'approval' : 'needs-input')
+        : (content.agentState === 'finished' ? 'completed' : 'info');
+      const rawOptions = this.extractEventOptions(event);
+      const rawCwd = this.readFirstString(event, ['cwd', 'worktreePath', 'workspacePath']);
+      const rawAgentType = subject?.agentType ?? this.readFirstString(event, ['agentType', 'agent', 'provider']);
+      const cleanedBody = stripMarkdownForNotification(content.body || '');
+      const structured = buildStructuredNotificationContent({
+        rawTitle: content.title,
+        rawBody: cleanedBody,
+        agentName: subject?.name ?? '',
+        agentType: rawAgentType,
+        hostName: host.name || 'PodPilot',
+        backendLabel: 'Orca',
+        cwd: rawCwd,
+        state: notifState,
+        blockedKind: this.readFirstString(event, ['blockedKind', 'kind']),
+        options: rawOptions,
+        isZh
+      });
+      const safeTitle = structured.title;
+      const previewText = formatNotificationPreview(structured.preview, 56);
+      const expandedText = formatNotificationExpandedBody(structured.expandedBody, 6, 200);
+      const notificationContent: notificationManager.NotificationContent = {
+        notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
+        longText: {
+          title: safeTitle,
+          text: previewText,
+          additionalText: structured.additionalText,
+          briefText: structured.briefText,
+          expandedTitle: safeTitle,
+          longText: expandedText
         }
-        : {
-          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-          normal: {
-            title: safeTitle,
-            text: previewText,
-            additionalText: host.name || 'PodPilot'
-          }
-        };
+      };
       const slotType = (content.agentState === 'needs-input' || this.deliveryPrefs.sound)
         ? notificationManager.SlotType.SOCIAL_COMMUNICATION
         : notificationManager.SlotType.SERVICE_INFORMATION;
@@ -546,6 +565,44 @@ export class LocalNotificationController {
     return '';
   }
 
+  private extractEventOptions(record: Record<string, Object>): string[] {
+    const raw = record['options'];
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+    const out: string[] = [];
+    for (let i = 0; i < raw.length && out.length < 4; i++) {
+      const entry = raw[i] as Object;
+      if (typeof entry === 'string' && entry.trim().length > 0) {
+        out.push(entry.trim());
+      } else if (entry && typeof entry === 'object' && !Array.isArray(entry)) {
+        const rec = entry as Record<string, Object>;
+        const label = rec['label'];
+        if (typeof label === 'string' && label.trim().length > 0) {
+          out.push(label.trim());
+        }
+      }
+    }
+    return out;
+  }
+
+  private backendDisplayLabel(backend: string): string {
+    const norm = backend.trim().toLowerCase();
+    if (norm === 'herdr') {
+      return 'Herdr';
+    }
+    if (norm === 'tmux') {
+      return 'tmux';
+    }
+    if (norm === 'rex') {
+      return 'Rex';
+    }
+    if (norm === 'ssh') {
+      return 'SSH';
+    }
+    return backend.trim() || 'PodPilot';
+  }
+
   async publishExternalAttention(input: ExternalAttentionNotificationInput): Promise<void> {
     if (!this.enabled || this.demoModeSuppressed || !input.hostId || !input.targetId) {
       return;
@@ -574,8 +631,41 @@ export class LocalNotificationController {
         requestCode: systemId % 2147483646,
         actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
       });
-      const safeTitle = formatNotificationTitle(input.title, input.hostName || input.backend, 40);
-      const previewText = formatNotificationPreview(input.body || safeTitle, 64);
+      const isZh = getHarmonyLocale().toLowerCase().startsWith('zh');
+      const backendLabel = this.backendDisplayLabel(input.backend);
+      const lowerKind = (input.blockedKind ?? '').trim().toLowerCase();
+      const notifState: StructuredNotificationState =
+        (lowerKind === 'permission' || lowerKind === 'approval')
+          ? 'approval'
+          : (lowerKind === 'error' ? 'error' : 'needs-input');
+      const cleanedBody = stripMarkdownForNotification(input.body || '');
+      const structured = buildStructuredNotificationContent({
+        rawTitle: input.title,
+        rawBody: cleanedBody,
+        agentName: '',
+        agentType: input.agentType ?? '',
+        hostName: input.hostName || backendLabel,
+        backendLabel,
+        cwd: input.cwd ?? '',
+        state: notifState,
+        blockedKind: input.blockedKind ?? '',
+        options: input.options,
+        isZh
+      });
+      const subject: NotificationSubjectMeta = {
+        kind: 'agent',
+        name: structured.title,
+        agentType: input.agentType || undefined
+      };
+      const notificationIcon: image.PixelMap | null = this.appContext
+        ? await this.avatarComposer.compose(this.appContext, subject)
+        : null;
+      const actionButtons: Array<notificationManager.NotificationActionButton> = [
+        {
+          title: t('application.feedAction.viewChat'),
+          wantAgent: openAgent
+        }
+      ];
       const request: notificationManager.NotificationRequest = {
         id: systemId,
         notificationSlotType: this.deliveryPrefs.sound
@@ -584,15 +674,22 @@ export class LocalNotificationController {
         isAlertOnce: false,
         groupName: `${input.backend}:${input.hostId}`,
         content: {
-          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
-          normal: {
-            title: safeTitle,
-            text: previewText,
-            additionalText: input.hostName || input.backend
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_LONG_TEXT,
+          longText: {
+            title: structured.title,
+            text: formatNotificationPreview(structured.preview, 56),
+            additionalText: structured.additionalText,
+            briefText: structured.briefText,
+            expandedTitle: structured.title,
+            longText: formatNotificationExpandedBody(structured.expandedBody, 6, 200)
           }
         },
-        wantAgent: openAgent
+        wantAgent: openAgent,
+        actionButtons
       };
+      if (notificationIcon !== null) {
+        request.largeIcon = notificationIcon;
+      }
       await notificationManager.publish(request);
     } catch (err) {
       const bizErr = err as BusinessError;

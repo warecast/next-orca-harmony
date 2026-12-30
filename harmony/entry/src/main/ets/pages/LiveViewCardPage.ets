@@ -418,7 +418,7 @@ struct LiveViewCardPage {
           .width(size - 1)
           .height(size - 1)
           .borderRadius(999)
-          .border({ width: 1.4, color: this.dotColorForPhase('completed') })
+          .border({ width: 1.8, color: this.dotColorForPhase('completed') })
         Row()
           .width(Math.max(5, Math.round(size * 0.4)))
           .height(Math.max(5, Math.round(size * 0.4)))
@@ -434,7 +434,7 @@ struct LiveViewCardPage {
           .width(size - 1)
           .height(size - 1)
           .borderRadius(999)
-          .border({ width: 1.4, color: this.dotColorForPhase(phase === 'error' ? 'error' : 'approval') })
+          .border({ width: 1.8, color: this.dotColorForPhase(phase === 'error' ? 'error' : 'approval') })
         Text('!')
           .fontSize(Math.max(8, Math.round(size * 0.62)))
           .fontWeight(FontWeight.Bolder)
@@ -529,7 +529,21 @@ struct LiveViewCardPage {
                 .alignItems(VerticalAlign.Center)
 
                 Row({ space: 4 }) {
-                  Text(row.l || this.rowWhoText(row))
+                  Text(row.d || row.l || this.rowWhoText(row))
+                    .fontSize(9.5)
+                    .maxFontScale(1.05)
+                    .fontColor(row.d ? this.resolvedPrimaryColor() : this.resolvedMutedColor())
+                    .opacity(row.d ? 0.88 : 1)
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                    .constraintSize({ minWidth: 0 })
+                }
+                .width('100%')
+                .alignItems(VerticalAlign.Center)
+
+                Row({ space: 4 }) {
+                  Text(this.rowWhoText(row) || row.l)
                     .fontSize(9)
                     .maxFontScale(1.05)
                     .fontColor(this.resolvedMutedColor())
@@ -610,8 +624,10 @@ struct LiveViewCardPage {
                   .width('100%')
                   .alignItems(VerticalAlign.Center)
 
-                  if (row.l || this.rowWhoText(row)) {
-                    Text(row.r ? `${row.l || this.rowWhoText(row)} · ${row.r}` : (row.l || this.rowWhoText(row)))
+                  if (row.d || row.l || this.rowWhoText(row)) {
+                    Text(row.d
+                      ? (this.rowWhoText(row) ? `${this.rowWhoText(row)} · ${row.d}` : row.d)
+                      : (row.r ? `${row.l || this.rowWhoText(row)} · ${row.r}` : (row.l || this.rowWhoText(row))))
                       .fontSize(10)
                       .maxFontScale(1.1)
                       .fontColor(this.resolvedMutedColor())
@@ -642,14 +658,14 @@ struct LiveViewCardPage {
                   .layoutWeight(1)
                   .constraintSize({ minWidth: 0 })
 
-                if (this.isWideCard() && (row.l || this.rowWhoText(row))) {
-                  Text(row.l || this.rowWhoText(row))
+                if (this.isWideCard() && (row.d || row.l || this.rowWhoText(row))) {
+                  Text(row.d || row.l || this.rowWhoText(row))
                     .fontSize(10)
                     .maxFontScale(1.1)
                     .fontColor(this.resolvedMutedColor())
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .constraintSize({ maxWidth: '30%' })
+                    .constraintSize({ maxWidth: '34%' })
                     .flexShrink(1)
                 }
 
@@ -704,7 +720,7 @@ struct LiveViewCardPage {
                 .fontSize(11)
                 .maxFontScale(1.1)
                 .fontColor(this.resolvedMutedColor())
-                .maxLines(1)
+                .maxLines(this.hasExplicitProgress() ? 1 : 2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
           }

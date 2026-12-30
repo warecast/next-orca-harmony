@@ -8,6 +8,11 @@ import {
   summarizeCardMetaSlots
 } from '../application/card-meta-slots';
 import { formatHostSummary } from '../liveview/live-view-card-layout';
+import {
+  formatAgentDisplayName,
+  resolveReadableSessionTitle
+} from '../notifications/notification-content-builder';
+import { stripMarkdownForNotification } from '../notifications/notification-text-formatter';
 import { getHarmonyLocale, setHarmonyLocaleSync, t } from '../i18n/harmony-i18n';
 import { loadCardMetaSlots, SettingsStore } from '../persistence/settings-store';
 import {
@@ -489,12 +494,40 @@ function precomputeWidgetItemMeta(
   const statusSide = summary.statusSide === 'left'
     ? 'l'
     : (summary.statusSide === 'right' ? 'r' : 'h');
+  const agentLabel = formatAgentDisplayName(item.agentType || '');
+  let left = summary.leftText;
+  if (!left) {
+    const parts: string[] = [];
+    if (agentLabel) {
+      parts.push(agentLabel);
+    }
+    if (item.hostName) {
+      parts.push(item.hostName);
+    }
+    left = parts.join(' · ');
+  }
+  const cleanDetail = stripMarkdownForNotification(item.detail || '').replace(/\s+/g, ' ').trim();
+  const detail = cleanDetail.length > 100
+    ? `${cleanDetail.slice(0, 99).trimEnd()}…`
+    : cleanDetail;
   return {
-    left: summary.leftText,
+    left,
     right: summary.rightText,
     statusSide,
-    detail: (item.detail || '').trim()
+    detail
   };
+}
+
+function formatWidgetItemTitle(item: OrcaWidgetFocusItem | null): string {
+  if (!item) {
+    return '';
+  }
+  return resolveReadableSessionTitle(
+    item.title,
+    item.agentType || '',
+    item.cwd || item.subtitle || '',
+    item.hostName || 'PodPilot'
+  );
 }
 
 function toCardFormData(
@@ -607,7 +640,7 @@ function toCardFormData(
     updatedAt: summary.updatedAt,
     dimension,
     itemCount: Math.min(MAX_FOCUS_ITEMS, summary.items.length),
-    item0Title: item0 ? item0.title : '',
+    item0Title: formatWidgetItemTitle(item0),
     item0Subtitle: item0 ? item0.subtitle : '',
     item0Tone: item0 ? item0.tone : 'idle',
     item0Badge: item0 ? (item0.badge || defaultBadgeForTone(item0.tone)) : '',
@@ -622,7 +655,7 @@ function toCardFormData(
     item0RightMeta: meta0.right,
     item0StatusSide: meta0.statusSide,
     item0Detail: meta0.detail,
-    item1Title: item1 ? item1.title : '',
+    item1Title: formatWidgetItemTitle(item1),
     item1Subtitle: item1 ? item1.subtitle : '',
     item1Tone: item1 ? item1.tone : 'idle',
     item1Badge: item1 ? (item1.badge || defaultBadgeForTone(item1.tone)) : '',
@@ -637,7 +670,7 @@ function toCardFormData(
     item1RightMeta: meta1.right,
     item1StatusSide: meta1.statusSide,
     item1Detail: meta1.detail,
-    item2Title: item2 ? item2.title : '',
+    item2Title: formatWidgetItemTitle(item2),
     item2Subtitle: item2 ? item2.subtitle : '',
     item2Tone: item2 ? item2.tone : 'idle',
     item2Badge: item2 ? (item2.badge || defaultBadgeForTone(item2.tone)) : '',
@@ -652,7 +685,7 @@ function toCardFormData(
     item2RightMeta: meta2.right,
     item2StatusSide: meta2.statusSide,
     item2Detail: meta2.detail,
-    item3Title: item3 ? item3.title : '',
+    item3Title: formatWidgetItemTitle(item3),
     item3Subtitle: item3 ? item3.subtitle : '',
     item3Tone: item3 ? item3.tone : 'idle',
     item3Badge: item3 ? (item3.badge || defaultBadgeForTone(item3.tone)) : '',

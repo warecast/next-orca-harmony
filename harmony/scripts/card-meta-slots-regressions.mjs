@@ -1,6 +1,18 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { maskSshFingerprint } from '../entry/src/main/ets/backends/core/ssh-host-config.ts'
+import {
+  HERDR_BACKEND_DESCRIPTOR,
+  ORCA_BACKEND_DESCRIPTOR,
+  REX_BACKEND_DESCRIPTOR,
+  SSH_BACKEND_DESCRIPTOR,
+  TMUX_BACKEND_DESCRIPTOR
+} from '../entry/src/main/ets/backends/core/backend-types.ts'
+import {
+  resolveProtocolCapabilityLabels,
+  resolveProtocolWireSummary
+} from '../entry/src/main/ets/backends/core/protocol-compatibility-summary.ts'
 import {
   ALL_CARD_META_FIELDS,
   assignCardMetaFieldSlot,
@@ -108,6 +120,116 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
       `${rel} must adopt AgentStatusAvatar or AgentStatusRingWrapper`
     )
     assert.equal(src.includes('CardMetaSlotRow'), true, `${rel} must adopt CardMetaSlotRow`)
+  }
+
+  // ArkUI V2 reactivity guard: CardMetaSlotRow must not pass reactive data to parameterized @Builder.
+  assert.equal(
+    /@Builder[\s\S]{0,80}\([^)\s][^)]*\)/.test(slotRowSrc),
+    false,
+    'CardMetaSlotRow.ets must not use parameterized @Builder (ArkUI V2 captures args by value)'
+  )
+  assert.equal(
+    slotRowSrc.includes('@Computed'),
+    true,
+    'CardMetaSlotRow.ets must derive left/right tokens via @Computed'
+  )
+
+  // Status ring legibility floor for idle/offline/active states.
+  const ringWidthMatch = avatarSrc.match(/@Param\s+ringWidth:\s*number\s*=\s*([0-9.]+)/)
+  assert.ok(ringWidthMatch && Number(ringWidthMatch[1]) >= 2.2, 'ringWidth default must be >= 2.2')
+  const staticBorderMatch = avatarSrc.match(
+    /width:\s*this\.liveState\(\)\s*===\s*'idle'\s*\|\|\s*this\.liveState\(\)\s*===\s*'offline'\s*\?\s*([0-9.]+)\s*:\s*([0-9.]+)/
+  )
+  assert.ok(
+    staticBorderMatch && Number(staticBorderMatch[1]) >= 1.8 && Number(staticBorderMatch[2]) >= 2,
+    'non-spinning status rings must be >= 1.8 (idle/offline) and >= 2.0 (semantic)'
+  )
+  assert.equal(
+    avatarSrc.includes('this.avatarSize + 8'),
+    true,
+    'AgentStatusRingWrapper outerSize must reserve avatarSize + 8 spacing'
+  )
+
+  // 5. SSH fingerprint privacy masking
+  assert.equal(maskSshFingerprint(''), '')
+  assert.equal(
+    maskSshFingerprint('SHA256:abcdefghijklmnopqrstuvwxyz1234567890'),
+    'SHA256:abcd••••••••7890'
+  )
+  assert.equal(maskSshFingerprint('SHA256:abcd'), 'SHA256:••••')
+  assert.equal(maskSshFingerprint('SHA256:abcdefgh'), 'SHA256:ab••••gh')
+
+  // 6. Protocol & Tailscale monochrome fill-only SVGs
+  const mediaRoot = 'harmony/entry/src/main/resources/base/media'
+  for (const svgName of [
+    'protocol_herdr.svg',
+    'protocol_rex.svg',
+    'protocol_tmux.svg',
+    'protocol_ssh.svg',
+    'protocol_tailscale.svg'
+  ]) {
+    const svgPath = path.resolve(`${mediaRoot}/${svgName}`)
+    assert.equal(existsSync(svgPath), true, `${svgName} must exist`)
+    const svgText = readFileSync(svgPath, 'utf8')
+    assert.equal(svgText.includes('fill="#000000"'), true, `${svgName} must use fill="#000000"`)
+    assert.equal(svgText.includes('stroke='), false, `${svgName} must avoid stroke-only paths`)
+  }
+  const tsSvg = read(`${mediaRoot}/protocol_tailscale.svg`)
+  assert.equal((tsSvg.match(/<circle\b/g) || []).length, 9, 'Tailscale SVG must contain 9 dots')
+
+  // 7. ProtocolsSettings fingerprint masking & unified 3-level Settings IA
+  const protocolsSrc = read('harmony/entry/src/main/ets/features/settings/ProtocolsSettings.ets')
+  assert.equal(protocolsSrc.includes('maskSshFingerprint'), true)
+  assert.equal(protocolsSrc.includes('ProtocolSshKeyRow'), true)
+  assert.equal(protocolsSrc.includes('ProtocolCompatibilityRow'), true)
+  assert.equal(protocolsSrc.includes('resolveProtocolWireSummary'), true)
+
+  // 8. Protocol compatibility summary mapping accuracy
+  assert.equal(resolveProtocolWireSummary('orca'), 'E2EE WS · Orca RPC')
+  assert.equal(resolveProtocolWireSummary('herdr'), 'SSH · OpenRPC (hc framed)')
+  assert.equal(resolveProtocolWireSummary('rex'), 'SSH · rex.control.v1 + terminal.v1')
+  assert.equal(resolveProtocolWireSummary('tmux'), 'SSH · tmux -C control mode')
+  assert.equal(resolveProtocolWireSummary('ssh'), 'SSH · interactive PTY')
+  assert.equal(resolveProtocolWireSummary('unknown'), 'Custom protocol')
+  const orcaZhCaps = resolveProtocolCapabilityLabels(ORCA_BACKEND_DESCRIPTOR.capabilities, true)
+  assert.equal(orcaZhCaps.includes('结构化对话'), true)
+  assert.equal(orcaZhCaps.includes('快捷审批'), true)
+  assert.equal(orcaZhCaps.includes('离线推送'), true)
+  const herdrZhCaps = resolveProtocolCapabilityLabels(HERDR_BACKEND_DESCRIPTOR.capabilities, true)
+  assert.equal(herdrZhCaps.includes('终端'), true)
+  assert.equal(herdrZhCaps.includes('Agent 状态'), true)
+  assert.equal(herdrZhCaps.includes('OSC 7501'), true)
+  const rexZhCaps = resolveProtocolCapabilityLabels(REX_BACKEND_DESCRIPTOR.capabilities, true)
+  assert.equal(rexZhCaps.includes('窗格拓扑'), true)
+  assert.equal(rexZhCaps.includes('OSC 7501'), true)
+  const tmuxEnCaps = resolveProtocolCapabilityLabels(TMUX_BACKEND_DESCRIPTOR.capabilities, false)
+  assert.equal(tmuxEnCaps.includes('Panes'), true)
+  assert.equal(tmuxEnCaps.includes('Terminal'), true)
+  const sshEnCaps = resolveProtocolCapabilityLabels(SSH_BACKEND_DESCRIPTOR.capabilities, false)
+  assert.equal(sshEnCaps.includes('Terminal'), true)
+  assert.equal(sshEnCaps.includes('OSC 7501'), true)
+
+  const appearanceIa = read('harmony/entry/src/main/ets/features/settings/AppearanceSettings.ets')
+  for (const sym of [
+    'ROUTE_SETTINGS_APPEARANCE_THEME',
+    'ROUTE_SETTINGS_APPEARANCE_TEXT',
+    'ROUTE_SETTINGS_APPEARANCE_CARD_META',
+    'ROUTE_SETTINGS_APPEARANCE_LANGUAGE',
+    'export struct AppearanceThemeSettings',
+    'export struct AppearanceTextSettings',
+    'export struct AppearanceCardMetaSettings',
+    'export struct AppearanceLanguageSettings'
+  ]) {
+    assert.equal(appearanceIa.includes(sym), true, `AppearanceSettings.ets must contain ${sym}`)
+  }
+  const terminalIa = read('harmony/entry/src/main/ets/features/settings/TerminalSettings.ets')
+  for (const sym of [
+    'ROUTE_SETTINGS_TERMINAL_THEME',
+    'ROUTE_SETTINGS_TERMINAL_KEYS',
+    'export struct TerminalThemeSettings',
+    'export struct TerminalKeysSettings'
+  ]) {
+    assert.equal(terminalIa.includes(sym), true, `TerminalSettings.ets must contain ${sym}`)
   }
 }
 

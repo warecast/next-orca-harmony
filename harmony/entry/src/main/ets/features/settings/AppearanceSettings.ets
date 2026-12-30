@@ -6,7 +6,13 @@ import {
   resolveHarmonySystemLocale,
   t
 } from '../../i18n/harmony-i18n';
-import { BreakpointType } from '../../navigation/Routes';
+import {
+  BreakpointType,
+  ROUTE_SETTINGS_APPEARANCE_CARD_META,
+  ROUTE_SETTINGS_APPEARANCE_LANGUAGE,
+  ROUTE_SETTINGS_APPEARANCE_TEXT,
+  ROUTE_SETTINGS_APPEARANCE_THEME
+} from '../../navigation/Routes';
 import {
   FONT_SCALE_OPTIONS,
   FontScalePreference,
@@ -36,22 +42,30 @@ import {
   CardMetaField,
   CardMetaSlotTarget,
   CardMetaValues,
+  DEFAULT_CARD_META_SLOTS,
+  cardMetaSlotsKey,
   getCardMetaFieldSlot
 } from '../../application/card-meta-slots';
 import { showToastMessage } from '../../ui/Feedback';
 import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
-import { AppSettingsDivider, AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
+import {
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
+  SETTINGS_DIVIDER_INSET_ICON
+} from '../../ui/AppSettingsShell';
 import { appSheetOptions } from '../../ui/AppSheet';
 import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { TabOrderSheet } from '../home/TabOrderSheet';
-import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 import {
   APP_ACCENT_THEMES,
   AppAccentThemeSpec,
   AppAccentTokens,
+  findAppAccentTheme,
   resolveAppAccentTokens
 } from '../../ui/app-accent-themes';
 
@@ -110,98 +124,115 @@ function appIconLabel(iconId: string): string {
   }
 }
 
+function fontScaleShortTitle(shell: ShellStore, option: FontScalePreference): string {
+  const zh = shell.language.toLowerCase().startsWith('zh');
+  if (option === 'system') {
+    const stored = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
+    const scale = stored !== undefined ? stored : shell.settingsState.systemFontScale;
+    const pct = Math.round(resolveFontSizeScaleValue('system', scale) * 100);
+    return zh ? `跟随系统（${pct}%）` : `Follow System (${pct}%)`;
+  }
+  if (option === 'small') {
+    return zh ? '紧凑（90%）' : 'Compact (90%)';
+  }
+  if (option === 'standard') {
+    return zh ? '标准（100%）' : 'Standard (100%)';
+  }
+  if (option === 'large') {
+    return zh ? '大（115%）' : 'Large (115%)';
+  }
+  return zh ? '特大（130%）' : 'Extra Large (130%)';
+}
+
+function languageOptionDisplayTitle(option: string): string {
+  if (option === 'system') {
+    const currentSystem = getHarmonyLocaleNativeName(resolveHarmonySystemLocale());
+    return t('settings.appearance.language.systemWithCurrent', buildI18nParams('language', currentSystem));
+  }
+  return getHarmonyLocaleNativeName(option);
+}
+
+@ComponentV2
+struct CardMetaFieldControlRow {
+  @Param fieldLabel: string = '';
+  @Param activeTarget: CardMetaSlotTarget = 'hidden';
+  @Param leftLabel: string = '';
+  @Param rightLabel: string = '';
+  @Param hiddenLabel: string = '';
+  @Event onSelect: (target: CardMetaSlotTarget) => void = () => {};
+
+  private labelFor(target: CardMetaSlotTarget): string {
+    if (target === 'left') {
+      return this.leftLabel;
+    }
+    if (target === 'right') {
+      return this.rightLabel;
+    }
+    return this.hiddenLabel;
+  }
+
+  build() {
+    Row({ space: AppSpacing.SM }) {
+      Text(this.fieldLabel)
+        .layoutWeight(1)
+        .fontSize($r('app.float.orca_rowtitle_size'))
+        .fontColor($r('app.color.orca_foreground'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Row({ space: 4 }) {
+        ForEach(
+          CARD_META_SLOT_TARGETS.slice(),
+          (target: CardMetaSlotTarget) => {
+            Text(this.labelFor(target))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(this.activeTarget === target ? FontWeight.Medium : FontWeight.Regular)
+              .fontColor(this.activeTarget === target ? appAccent.accent : $r('app.color.orca_muted'))
+              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+              .borderRadius(AppRadius.PILL)
+              .backgroundColor(this.activeTarget === target ? appAccent.selectedBg : appAccent.panelBg)
+              .border({
+                width: 0.5,
+                color: this.activeTarget === target ? appAccent.accent : appAccent.cardBorder
+              })
+              .animation({ duration: 150, curve: Curve.EaseOut })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+              .onClick(() => this.onSelect(target))
+          },
+          (target: CardMetaSlotTarget) => target
+        )
+      }
+      .flexShrink(0)
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 46 })
+    .padding({
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: AppSpacing.XS,
+      bottom: AppSpacing.XS
+    })
+    .alignItems(VerticalAlign.Center)
+  }
+}
+
 @ComponentV2
 export struct AppearanceSettings {
   @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
+  @Event onNavigate: (route: string) => void = () => {};
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   @Local private tabOrderSheetOpen: boolean = false;
-  @Local private alternateIconSupported: boolean = false;
-  @Local private activeIconId: string = APP_ICON_DEFAULT_ID;
-  @Local private iconBusy: boolean = false;
-  @Local private themeSelectBounce: number = -1;
-
-  aboutToAppear(): void {
-    this.alternateIconSupported = isAlternateIconSupported();
-    if (this.alternateIconSupported) {
-      void getActiveAppIconId().then((id: string) => {
-        this.activeIconId = id;
-      });
-    }
-  }
-
-  private async selectAppIcon(iconId: string): Promise<void> {
-    if (this.iconBusy || iconId === this.activeIconId) {
-      return;
-    }
-    this.iconBusy = true;
-    try {
-      const res = await applyAppIcon(iconId);
-      if (res.ok) {
-        this.activeIconId = res.activeId;
-        appAccent.onAppIconChanged(res.activeId);
-        showToastMessage(t('settings.harmony.appearance.appIcon.switched'), 1800, this.getUIContext());
-      } else {
-        showToastMessage(
-          t('settings.harmony.appearance.appIcon.switchFailed'),
-          2200,
-          this.getUIContext()
-        );
-      }
-    } finally {
-      this.iconBusy = false;
-    }
-  }
-
-  private selectedThemeIndex(): number {
-    return Math.max(0, Math.min(2, this.shell.themeIndex));
-  }
 
   private isZh(): boolean {
     return this.shell.language.toLowerCase().startsWith('zh');
   }
 
-  private selectedFontScale(): FontScalePreference {
-    return this.shell.settingsState.fontScalePreference;
-  }
-
-  private systemScalePercent(): number {
-    const stored = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
-    const scale = stored !== undefined ? stored : this.shell.settingsState.systemFontScale;
-    return Math.round(resolveFontSizeScaleValue('system', scale) * 100);
-  }
-
-  private fontScaleOptionTitle(option: FontScalePreference): string {
-    const zh = this.isZh();
-    if (option === 'system') {
-      const pct = this.systemScalePercent();
-      return zh ? `跟随系统（${pct}%）` : `Follow System (${pct}%)`;
-    }
-    if (option === 'small') {
-      return zh ? '紧凑（90%）' : 'Compact (90%)';
-    }
-    if (option === 'standard') {
-      return zh ? '标准（100%）' : 'Standard (100%)';
-    }
-    if (option === 'large') {
-      return zh ? '大（115%）' : 'Large (115%)';
-    }
-    return zh ? '特大（130%）' : 'Extra Large (130%)';
-  }
-
-  private selectedLanguagePreference(): string {
-    return this.shell.languagePreference || 'system';
-  }
-
-  private languageOptionTitle(option: string): string {
-    if (option === 'system') {
-      const currentSystem = getHarmonyLocaleNativeName(resolveHarmonySystemLocale());
-      return t('settings.appearance.language.systemWithCurrent', buildI18nParams('language', currentSystem));
-    }
-    return getHarmonyLocaleNativeName(option);
+  private selectedThemeIndex(): number {
+    return Math.max(0, Math.min(2, this.shell.themeIndex));
   }
 
   private syncSystemBarContrast(themeIndex: number): void {
@@ -230,164 +261,237 @@ export struct AppearanceSettings {
     }
   }
 
-  private accentLabel(spec: AppAccentThemeSpec): string {
+  private accentSummary(): string {
+    const spec = findAppAccentTheme(appAccent.themeId);
     return this.isZh() ? spec.nameZh : spec.nameEn;
   }
 
-  private cardMetaFieldLabel(field: CardMetaField): string {
-    return t(`settings.harmony.appearance.cardMeta.fields.${field}`);
-  }
-
-  private cardMetaTargetLabel(target: CardMetaSlotTarget): string {
-    if (target === 'left') {
-      return t('settings.harmony.appearance.cardMeta.slotLeft');
+  private textSizeSummary(): string {
+    const pref = this.shell.settingsState.fontScalePreference;
+    if (pref === 'system') {
+      return this.isZh() ? '跟随系统' : 'System';
     }
-    if (target === 'right') {
-      return t('settings.harmony.appearance.cardMeta.slotRight');
+    const pct = Math.round(this.shell.settingsState.effectiveFontScale() * 100);
+    return `${pct}%`;
+  }
+
+  private cardMetaSummary(): string {
+    const slots = this.shell.settingsState.cardMetaSlots;
+    const leftCount = slots.left.length;
+    const rightCount = slots.right.length;
+    if (leftCount === 0 && rightCount === 0) {
+      return this.isZh() ? '全部隐藏' : 'Hidden';
     }
-    return t('settings.harmony.appearance.cardMeta.slotHidden');
+    return this.isZh() ? `左 ${leftCount} · 右 ${rightCount}` : `L${leftCount} · R${rightCount}`;
   }
 
-  private previewCardMetaValues(): CardMetaValues {
-    return {
-      host: 'Demo Box',
-      cwd: '…/podpilot-core',
-      statusLabel: t('common.status.working'),
-      statusState: 'working',
-      statusSolid: false,
-      worktree: 'feat/sync',
-      diffCount: 3,
-      pr: '#142'
-    };
+  private languageSummary(): string {
+    const pref = this.shell.languagePreference || 'system';
+    if (pref === 'system') {
+      return this.isZh() ? '跟随系统' : 'System';
+    }
+    return getHarmonyLocaleNativeName(pref);
   }
 
-  @Builder
-  private cardMetaPreviewCard() {
-    Column({ space: AppSpacing.XS }) {
-      Text(t('settings.harmony.appearance.cardMeta.previewTitle'))
-        .fontSize(AppTypography.META)
-        .fontColor($r('app.color.orca_muted'))
-        .width('100%')
-
-      Column({ space: AppSpacing.XS }) {
-        Row({ space: AppSpacing.MD }) {
-          AgentStatusAvatar({
-            state: 'working',
-            fallbackSymbol: $r('sys.symbol.AI_square_stack_fill'),
-            avatarSize: 32,
-            cutoutColor: $r('app.color.orca_panel')
-          })
-
-          Column({ space: 3 }) {
-            Row({ space: AppSpacing.SM }) {
-              Text(this.isZh() ? '优化多协议状态同步' : 'Refine multi-protocol sync')
-                .layoutWeight(1)
-                .fontSize($r('app.float.orca_rowtitle_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_foreground'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text('2m')
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontColor($r('app.color.orca_text_tertiary'))
+  build() {
+    Column() {
+      AppSettingsPage({
+        title: t('settings.menuItems.appearance'),
+        breakpoint: this.breakpoint,
+        onBack: () => this.onBack()
+      }) {
+        AppSettingsSection({
+          title: t('settings.appearance.theme.heading')
+        }) {
+          Column({ space: 10 }) {
+            Row({ space: 2 }) {
+              Repeat(THEME_INDICES)
+                .each((itemWrap: RepeatItem<number>) => {
+                  Text(this.shell.themeName(itemWrap.item))
+                    .layoutWeight(1)
+                    .height(34)
+                    .textAlign(TextAlign.Center)
+                    .fontSize($r('app.float.orca_buttoncompact_size'))
+                    .fontWeight(FontWeight.Medium)
+                    .maxLines(1)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .fontColor(
+                      this.selectedThemeIndex() === itemWrap.item
+                        ? $r('app.color.orca_button_primary_fg')
+                        : $r('app.color.orca_muted')
+                    )
+                    .backgroundColor(
+                      this.selectedThemeIndex() === itemWrap.item
+                        ? appAccent.primaryBg
+                        : Color.Transparent
+                    )
+                    .borderRadius(AppRadius.PILL)
+                    .hoverEffect(HoverEffect.Highlight)
+                    .onClick(() => {
+                      this.shell.kits?.haptics.impact('selection');
+                      this.shell.setThemeIndex(itemWrap.item);
+                      this.syncSystemBarContrast(itemWrap.item);
+                    })
+                })
+                .key((idx: number) => `theme-seg:${idx}`)
             }
             .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            CardMetaSlotRow({
-              config: this.shell.settingsState.cardMetaSlots,
-              values: this.previewCardMetaValues(),
-              compact: true
-            })
+            .padding(3)
+            .borderRadius(AppRadius.PILL)
+            .backgroundColor(appAccent.panelBg)
+            .border({ width: 0.5, color: appAccent.cardBorder })
           }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-
-        Text(this.isZh() ? '已完成 3 个文件校验，等待确认合并。' : 'Checked 3 files, ready to review.')
-          .fontSize($r('app.float.orca_meta_size'))
-          .lineHeight($r('app.float.orca_meta_line'))
-          .fontColor($r('app.color.orca_muted'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
+
+          AppSettingsDivider()
+
+          SettingsRowItem({
+            title: this.isZh() ? '应用图标与主题配色' : 'App Icon & Accent Theme',
+            trailingValue: this.accentSummary(),
+            leadingSymbol: $r('sys.symbol.paintpalette_fill'),
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
+            grouped: true,
+            onTap: () => this.onNavigate(ROUTE_SETTINGS_APPEARANCE_THEME)
+          })
+        }
+
+        AppSettingsSection({
+          title: this.isZh() ? '排版与信息展示' : 'Typography & Layout'
+        }) {
+          SettingsRowItem({
+            title: this.isZh() ? '字号与缩放' : 'Text Size',
+            trailingValue: this.textSizeSummary(),
+            leadingSymbol: $r('sys.symbol.textformat_size_square'),
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
+            grouped: true,
+            onTap: () => this.onNavigate(ROUTE_SETTINGS_APPEARANCE_TEXT)
+          })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          SettingsRowItem({
+            title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
+            trailingValue: this.cardMetaSummary(),
+            leadingSymbol: $r('sys.symbol.list_bullet_square'),
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
+            grouped: true,
+            onTap: () => this.onNavigate(ROUTE_SETTINGS_APPEARANCE_CARD_META)
+          })
+        }
+
+        AppSettingsSection({
+          title: this.isZh() ? '导航与语言' : 'Navigation & Language'
+        }) {
+          SettingsRowItem({
+            title: t('settings.harmony.appearance.bottomTabOrder'),
+            subtitle: t('settings.harmony.appearance.bottomTabOrderDesc'),
+            leadingSymbol: $r('sys.symbol.line_3_horizontal'),
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
+            grouped: true,
+            onTap: () => {
+              this.tabOrderSheetOpen = true;
+            }
+          })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppToggleRow({
+            title: t('settings.harmony.appearance.compactFolders'),
+            subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
+            isOn: this.shell.settingsState.compactFolders,
+            grouped: true,
+            showDivider: false,
+            onChange: (enabled: boolean) => {
+              this.shell.settingsState.setCompactFolders(enabled);
+            }
+          })
+          AppSettingsDivider()
+          SettingsRowItem({
+            title: t('settings.appearance.language.heading'),
+            trailingValue: this.languageSummary(),
+            leadingSymbol: $r('sys.symbol.translate'),
+            leadingSymbolColor: appAccent.accent,
+            leadingVariant: 'tinted',
+            grouped: true,
+            onTap: () => this.onNavigate(ROUTE_SETTINGS_APPEARANCE_LANGUAGE)
+          })
+        }
       }
-      .width('100%')
-      .padding(AppSpacing.MD)
-      .borderRadius(AppRadius.SURFACE)
-      .backgroundColor($r('app.color.orca_panel'))
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
     }
     .width('100%')
-    .padding({
-      left: AppSpacing.LG,
-      right: AppSpacing.LG,
-      top: AppSpacing.MD,
-      bottom: AppSpacing.MD
-    })
+    .height('100%')
+    .bindSheet(
+      this.tabOrderSheetOpen!!,
+      this.tabOrderSheetBuilder(),
+      appSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
+        this.tabOrderSheetOpen = false;
+      })
+    )
   }
 
   @Builder
-  private cardMetaFieldRow(field: CardMetaField) {
-    Row({ space: AppSpacing.SM }) {
-      Text(this.cardMetaFieldLabel(field))
-        .layoutWeight(1)
-        .fontSize($r('app.float.orca_rowtitle_size'))
-        .fontColor($r('app.color.orca_foreground'))
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-      Row({ space: 4 }) {
-        ForEach(
-          CARD_META_SLOT_TARGETS.slice(),
-          (target: CardMetaSlotTarget) => {
-            Text(this.cardMetaTargetLabel(target))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(
-                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
-                  ? FontWeight.Medium
-                  : FontWeight.Regular
-              )
-              .fontColor(
-                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
-                  ? appAccent.accent
-                  : $r('app.color.orca_muted')
-              )
-              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-              .borderRadius(AppRadius.PILL)
-              .backgroundColor(
-                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
-                  ? appAccent.selectedBg
-                  : $r('app.color.orca_panel')
-              )
-              .border({
-                width: 0.5,
-                color: getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
-                  ? appAccent.accent
-                  : $r('app.color.orca_border')
-              })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-              .onClick(() => {
-                this.shell.kits?.haptics.impact('selection');
-                this.shell.settingsState.setCardMetaFieldSlot(field, target);
-              })
-          },
-          (target: CardMetaSlotTarget) => `${field}:${target}:${getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field)}`
-        )
+  private tabOrderSheetBuilder() {
+    TabOrderSheet({
+      shell: this.shell,
+      onClose: () => {
+        this.tabOrderSheetOpen = false;
       }
-      .flexShrink(0)
-    }
-    .width('100%')
-    .constraintSize({ minHeight: 46 })
-    .padding({
-      left: AppSpacing.LG,
-      right: AppSpacing.LG,
-      top: AppSpacing.XS,
-      bottom: AppSpacing.XS
     })
-    .alignItems(VerticalAlign.Center)
+  }
+}
+
+@ComponentV2
+export struct AppearanceThemeSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+
+  @Local private alternateIconSupported: boolean = false;
+  @Local private activeIconId: string = APP_ICON_DEFAULT_ID;
+  @Local private iconBusy: boolean = false;
+  @Local private themeSelectBounce: number = -1;
+
+  aboutToAppear(): void {
+    this.alternateIconSupported = isAlternateIconSupported();
+    if (this.alternateIconSupported) {
+      void getActiveAppIconId().then((id: string) => {
+        this.activeIconId = id;
+      });
+    }
+  }
+
+  private isZh(): boolean {
+    return this.shell.language.toLowerCase().startsWith('zh');
+  }
+
+  private async selectAppIcon(iconId: string): Promise<void> {
+    if (this.iconBusy || iconId === this.activeIconId) {
+      return;
+    }
+    this.iconBusy = true;
+    try {
+      const res = await applyAppIcon(iconId);
+      if (res.ok) {
+        this.activeIconId = res.activeId;
+        appAccent.onAppIconChanged(res.activeId);
+        showToastMessage(t('settings.harmony.appearance.appIcon.switched'), 1800, this.getUIContext());
+      } else {
+        showToastMessage(
+          t('settings.harmony.appearance.appIcon.switchFailed'),
+          2200,
+          this.getUIContext()
+        );
+      }
+    } finally {
+      this.iconBusy = false;
+    }
+  }
+
+  private accentLabel(spec: AppAccentThemeSpec): string {
+    return this.isZh() ? spec.nameZh : spec.nameEn;
   }
 
   private previewTokens(spec: AppAccentThemeSpec): AppAccentTokens {
@@ -439,7 +543,7 @@ export struct AppearanceSettings {
 
       if (appAccent.themeId === 'follow-icon') {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(18)
+          .fontSize(AppIconSize.LG)
           .fontColor([appAccent.accent])
           .symbolEffect(
             new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
@@ -447,8 +551,8 @@ export struct AppearanceSettings {
           )
       } else {
         SymbolGlyph($r('sys.symbol.circle'))
-          .fontSize(18)
-          .fontColor([$r('app.color.orca_border')])
+          .fontSize(AppIconSize.LG)
+          .fontColor([appAccent.cardBorder])
       }
     }
     .width('100%')
@@ -471,7 +575,6 @@ export struct AppearanceSettings {
   @Builder
   private accentThemeCard(spec: AppAccentThemeSpec) {
     Column({ space: 8 }) {
-      // Miniature UI window preview representing this theme's real surfaces and accent
       Column({ space: 5 }) {
         Column({ space: 5 }) {
           Row({ space: 6 }) {
@@ -556,7 +659,7 @@ export struct AppearanceSettings {
 
         if (appAccent.themeId === spec.id) {
           SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-            .fontSize(15)
+            .fontSize(AppIconSize.MD)
             .fontColor([appAccent.accent])
             .symbolEffect(
               new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
@@ -590,12 +693,11 @@ export struct AppearanceSettings {
   }
 
   build() {
-    Column() {
-      AppSettingsPage({
-        title: t('settings.menuItems.appearance'),
-        breakpoint: this.breakpoint,
-        onBack: () => this.onBack()
-      }) {
+    AppSettingsPage({
+      title: this.isZh() ? '应用图标与主题配色' : 'App Icon & Accent Theme',
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
       if (this.alternateIconSupported) {
         AppSettingsSection({
           title: t('settings.harmony.appearance.appIcon.sectionTitle'),
@@ -622,12 +724,12 @@ export struct AppearanceSettings {
                           width: this.activeIconId === opt.id ? 2 : 0.5,
                           color: this.activeIconId === opt.id
                             ? appAccent.accent
-                            : $r('app.color.orca_border')
+                            : appAccent.cardBorder
                         })
                       if (this.activeIconId === opt.id) {
                         Stack({ alignContent: Alignment.Center }) {
                           SymbolGlyph($r('sys.symbol.checkmark'))
-                            .fontSize(10)
+                            .fontSize(AppIconSize.XS)
                             .fontColor([Color.White])
                         }
                         .width(18)
@@ -701,34 +803,51 @@ export struct AppearanceSettings {
         }
         .width('100%')
       }
+    }
+  }
+}
 
+@ComponentV2
+export struct AppearanceTextSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+
+  private isZh(): boolean {
+    return this.shell.language.toLowerCase().startsWith('zh');
+  }
+
+  private selectedFontScale(): FontScalePreference {
+    return this.shell.settingsState.fontScalePreference;
+  }
+
+  build() {
+    AppSettingsPage({
+      title: this.isZh() ? '字号与缩放' : 'Text Size',
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
       AppSettingsSection({
-        title: t('settings.appearance.theme.heading')
+        title: this.isZh() ? '效果预览' : 'Preview',
+        cardPadding: AppSpacing.LG
       }) {
-        Repeat(THEME_INDICES)
-          .each((itemWrap: RepeatItem<number>) => {
-            Column() {
-              AppSelectRow({
-                title: this.shell.themeName(itemWrap.item),
-                selected: this.selectedThemeIndex() === itemWrap.item,
-                grouped: true,
-                showDivider: false,
-                onTap: () => {
-                  this.shell.setThemeIndex(itemWrap.item);
-                  this.syncSystemBarContrast(itemWrap.item);
-                }
-              })
-              if (itemWrap.index < THEME_INDICES.length - 1) {
-                AppSettingsDivider()
-              }
-            }
-            .width('100%')
-          })
-          .key((idx: number) => `theme:${idx}`)
+        Column({ space: AppSpacing.XS }) {
+          Text(this.isZh() ? '已连接到工作区，正在运行测试。' : 'Connected to workspace. Running checks.')
+            .fontSize(AppTypography.BODY)
+            .lineHeight(AppTypography.BODY_LINE)
+            .fontColor($r('app.color.orca_foreground'))
+          Text(this.isZh() ? '聊天消息、列表标题与弹窗说明将按所选比例显示。' : 'Chat messages, list rows, and sheet copy scale together.')
+            .fontSize(AppTypography.SECONDARY)
+            .lineHeight(AppTypography.SECONDARY_LINE)
+            .fontColor($r('app.color.orca_muted'))
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
       }
 
       AppSettingsSection({
-        title: this.isZh() ? '字号与缩放' : 'Text Size',
+        title: this.isZh() ? '文字比例' : 'Scale',
         footer: this.isZh()
           ? '调整聊天、列表、卡片与弹窗的全局文字比例。顶部标题与按钮会自动限制最大缩放以避免裁切，终端字号可在「终端」设置中单独调整。'
           : 'Scales text across chat, lists, cards, and sheets. Navigation chrome is capped to prevent clipping; terminal font size is configured separately in Terminal settings.'
@@ -737,7 +856,7 @@ export struct AppearanceSettings {
           .each((scaleWrap: RepeatItem<FontScalePreference>) => {
             Column() {
               AppSelectRow({
-                title: this.fontScaleOptionTitle(scaleWrap.item),
+                title: fontScaleShortTitle(this.shell, scaleWrap.item),
                 selected: this.selectedFontScale() === scaleWrap.item,
                 grouped: true,
                 showDivider: false,
@@ -752,35 +871,140 @@ export struct AppearanceSettings {
             .width('100%')
           })
           .key((option: FontScalePreference) => `fontscale:${option}`)
+      }
+    }
+  }
+}
 
-        AppSettingsDivider()
+@ComponentV2
+export struct AppearanceCardMetaSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-        Column({ space: AppSpacing.XS }) {
-          Text(this.isZh() ? '效果预览' : 'Preview')
-            .fontSize(AppTypography.META)
-            .lineHeight(AppTypography.META_LINE)
-            .fontColor($r('app.color.orca_muted'))
-          Text(this.isZh() ? '已连接到工作区，正在运行测试。' : 'Connected to workspace. Running checks.')
-            .fontSize(AppTypography.BODY)
-            .lineHeight(AppTypography.BODY_LINE)
-            .fontColor($r('app.color.orca_foreground'))
-          Text(this.isZh() ? '聊天消息、列表标题与弹窗说明将按所选比例显示。' : 'Chat messages, list rows, and sheet copy scale together.')
-            .fontSize(AppTypography.SECONDARY)
-            .lineHeight(AppTypography.SECONDARY_LINE)
-            .fontColor($r('app.color.orca_muted'))
+  private isZh(): boolean {
+    return this.shell.language.toLowerCase().startsWith('zh');
+  }
+
+  private cardMetaFieldLabel(field: CardMetaField): string {
+    return t(`settings.harmony.appearance.cardMeta.fields.${field}`);
+  }
+
+  private cardMetaTargetLabel(target: CardMetaSlotTarget): string {
+    if (target === 'left') {
+      return t('settings.harmony.appearance.cardMeta.slotLeft');
+    }
+    if (target === 'right') {
+      return t('settings.harmony.appearance.cardMeta.slotRight');
+    }
+    return t('settings.harmony.appearance.cardMeta.slotHidden');
+  }
+
+  private previewCardMetaValues(): CardMetaValues {
+    return {
+      host: 'Demo Box',
+      cwd: '…/podpilot-core',
+      statusLabel: t('common.status.working'),
+      statusState: 'working',
+      statusSolid: false,
+      worktree: 'feat/sync',
+      diffCount: 3,
+      pr: '#142'
+    };
+  }
+
+  private isCardMetaDefault(): boolean {
+    return cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots) === cardMetaSlotsKey(DEFAULT_CARD_META_SLOTS);
+  }
+
+  private isAllCardMetaHidden(): boolean {
+    const slots = this.shell.settingsState.cardMetaSlots;
+    return slots.left.length === 0 && slots.right.length === 0;
+  }
+
+  @Builder
+  private cardMetaPreviewCard() {
+    Column({ space: AppSpacing.XS }) {
+      Text(t('settings.harmony.appearance.cardMeta.previewTitle'))
+        .fontSize(AppTypography.META)
+        .fontColor($r('app.color.orca_muted'))
+        .width('100%')
+
+      Column({ space: AppSpacing.XS }) {
+        Row({ space: AppSpacing.MD }) {
+          AgentStatusAvatar({
+            state: 'working',
+            avatarSize: 32,
+            cutoutColor: appAccent.panelBg
+          })
+
+          Column({ space: 3 }) {
+            Row({ space: AppSpacing.SM }) {
+              Text(this.isZh() ? '优化多协议状态同步' : 'Refine multi-protocol sync')
+                .layoutWeight(1)
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text('2m')
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_text_tertiary'))
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            if (this.isAllCardMetaHidden()) {
+              Text(this.isZh() ? '已隐藏所有信息位' : 'All metadata slots hidden')
+                .fontSize($r('app.float.orca_meta_size'))
+                .lineHeight($r('app.float.orca_meta_line'))
+                .fontColor($r('app.color.orca_text_tertiary'))
+                .maxLines(1)
+            } else {
+              CardMetaSlotRow({
+                config: this.shell.settingsState.cardMetaSlots,
+                values: this.previewCardMetaValues(),
+                compact: true
+              })
+            }
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
-        .alignItems(HorizontalAlign.Start)
-        .padding({
-          left: AppSpacing.LG,
-          right: AppSpacing.LG,
-          top: AppSpacing.MD,
-          bottom: AppSpacing.MD
-        })
-      }
+        .alignItems(VerticalAlign.Center)
 
+        Text(this.isZh() ? '已完成 3 个文件校验，等待确认合并。' : 'Checked 3 files, ready to review.')
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
+          .fontColor($r('app.color.orca_muted'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .width('100%')
+      .padding(AppSpacing.MD)
+      .borderRadius(AppRadius.SURFACE)
+      .backgroundColor(appAccent.panelBg)
+      .border({ width: 0.5, color: appAccent.cardBorder })
+    }
+    .width('100%')
+    .padding({
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: AppSpacing.MD,
+      bottom: AppSpacing.MD
+    })
+  }
+
+  build() {
+    AppSettingsPage({
+      title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
       AppSettingsSection({
-        title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
         footer: t('settings.harmony.appearance.cardMeta.footer')
       }) {
         this.cardMetaPreviewCard()
@@ -793,11 +1017,21 @@ export struct AppearanceSettings {
               if (idx > 0) {
                 AppSettingsDivider()
               }
-              this.cardMetaFieldRow(field)
+              CardMetaFieldControlRow({
+                fieldLabel: this.cardMetaFieldLabel(field),
+                activeTarget: getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field),
+                leftLabel: this.cardMetaTargetLabel('left'),
+                rightLabel: this.cardMetaTargetLabel('right'),
+                hiddenLabel: this.cardMetaTargetLabel('hidden'),
+                onSelect: (target: CardMetaSlotTarget) => {
+                  this.shell.kits?.haptics.impact('selection');
+                  this.shell.settingsState.setCardMetaFieldSlot(field, target);
+                }
+              })
             }
             .width('100%')
           },
-          (field: CardMetaField) => `card-meta-field:${field}:${getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field)}`
+          (field: CardMetaField) => `card-meta-field:${field}`
         )
 
         AppSettingsDivider()
@@ -806,58 +1040,52 @@ export struct AppearanceSettings {
           Text(t('settings.harmony.appearance.cardMeta.reset'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor(appAccent.accent)
+            .fontColor(this.isCardMetaDefault() ? $r('app.color.orca_muted') : appAccent.accent)
         }
         .width('100%')
         .constraintSize({ minHeight: 46 })
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
+        .opacity(this.isCardMetaDefault() ? 0.45 : 1)
+        .enabled(!this.isCardMetaDefault())
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
         .onClick(() => {
+          if (this.isCardMetaDefault()) {
+            return;
+          }
           this.shell.kits?.haptics.impact('selection');
           this.shell.settingsState.resetCardMetaSlots();
         })
       }
+    }
+  }
+}
 
-      AppSettingsSection({
-        title: t('settings.harmony.appearance.filesSection')
-      }) {
-        AppToggleRow({
-          title: t('settings.harmony.appearance.compactFolders'),
-          subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
-          isOn: this.shell.settingsState.compactFolders,
-          grouped: true,
-          showDivider: false,
-          onChange: (enabled: boolean) => {
-            this.shell.settingsState.setCompactFolders(enabled);
-          }
-        })
-      }
+@ComponentV2
+export struct AppearanceLanguageSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-      AppSettingsSection({
-        title: t('settings.harmony.appearance.tabBarSection')
-      }) {
-        SettingsRowItem({
-          title: t('settings.harmony.appearance.bottomTabOrder'),
-          subtitle: t('settings.harmony.appearance.bottomTabOrderDesc'),
-          leadingSymbol: $r('sys.symbol.line_3_horizontal'),
-          leadingSymbolColor: appAccent.accent,
-          grouped: true,
-          onTap: () => {
-            this.tabOrderSheetOpen = true;
-          }
-        })
-      }
+  private selectedLanguagePreference(): string {
+    return this.shell.languagePreference || 'system';
+  }
 
+  build() {
+    AppSettingsPage({
+      title: t('settings.appearance.language.heading'),
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
       AppSettingsSection({
-        title: t('settings.appearance.language.heading'),
         footer: t('settings.appearance.language.footer')
       }) {
         Repeat(LANGUAGE_PICKER_OPTIONS)
           .each((optWrap: RepeatItem<string>) => {
             Column() {
               AppSelectRow({
-                title: this.languageOptionTitle(optWrap.item),
+                title: languageOptionDisplayTitle(optWrap.item),
                 selected: this.selectedLanguagePreference() === optWrap.item,
                 grouped: true,
                 showDivider: false,
@@ -872,27 +1100,7 @@ export struct AppearanceSettings {
             .width('100%')
           })
           .key((option: string) => `lang:${option}`)
-        }
       }
     }
-    .width('100%')
-    .height('100%')
-    .bindSheet(
-      this.tabOrderSheetOpen!!,
-      this.tabOrderSheetBuilder(),
-      appSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
-        this.tabOrderSheetOpen = false;
-      })
-    )
-  }
-
-  @Builder
-  private tabOrderSheetBuilder() {
-    TabOrderSheet({
-      shell: this.shell,
-      onClose: () => {
-        this.tabOrderSheetOpen = false;
-      }
-    })
   }
 }

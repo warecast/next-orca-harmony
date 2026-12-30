@@ -5,6 +5,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { AppMotion } from '../../ui/AppMotion';
 import { AppIconButton } from '../../ui/AppPrimitives';
 import { AppIconSize, AppSpacing, AppTouch } from '../../ui/AppTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 import { AppSearchHeader } from '../../ui/StatusViews';
 import {
   HOME_TAB_BOTS,
@@ -141,7 +142,7 @@ export struct HomeTopBar {
       sidebarActive: this.sidebarActive,
       sidebarA11yLabel: t('home.harmony.toggleSidebar'),
       includeStatusBarInset: true,
-      backgroundColorToken: $r('app.color.orca_grouped'),
+      backgroundColorToken: appAccent.pageBg,
       searchInputIdPrefix: `orca_home_top_search_${this.activeTab}`,
       searchTrigger: this.searchTrigger,
       resetTrigger: this.resetTrigger,

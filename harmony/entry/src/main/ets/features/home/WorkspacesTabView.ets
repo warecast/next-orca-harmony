@@ -492,7 +492,7 @@ struct WorkspaceCardItemView {
             if (this.showDeviceBadge && this.store.catalogStore.hosts.length > 1) {
               Row({ space: AppSpacing.XS }) {
                 SymbolGlyph($r('sys.symbol.desktop'))
-                  .fontSize(11)
+                  .fontSize(AppIconSize.XS)
                   .fontColor([$r('app.color.orca_muted')])
                 Text(this.hostName)
                   .fontSize($r('app.float.orca_badge_size'))
@@ -504,8 +504,8 @@ struct WorkspaceCardItemView {
               }
               .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
               .borderRadius(AppRadius.PILL)
-              .backgroundColor($r('app.color.orca_panel'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .backgroundColor(appAccent.panelBg)
+              .border({ width: 0.5, color: appAccent.cardBorder })
             }
           }
           .width('100%')
@@ -631,7 +631,7 @@ struct WorkspaceCardItemView {
           .padding(0)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
           .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .border({ width: 0.5, color: appAccent.cardBorder })
           .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
           .accessibilityText(t('home.workspaces.workspaceActions'))
           .bindMenu(this.workspaceMenu())
@@ -1438,7 +1438,7 @@ export struct WorkspacesTabView {
                           })
                         }
                         .width('100%')
-                        .backgroundColor($r('app.color.orca_card'))
+                        .backgroundColor(appAccent.cardBg)
                         .border({
                           width: {
                             left: 0.5,
@@ -1446,7 +1446,7 @@ export struct WorkspacesTabView {
                             top: entryItem.index === 0 ? 0.5 : 0,
                             bottom: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? 0.5 : 0
                           },
-                          color: $r('app.color.orca_border'),
+                          color: appAccent.cardBorder,
                           radius: {
                             topLeft: entryItem.index === 0 ? AppRadius.CARD : 0,
                             topRight: entryItem.index === 0 ? AppRadius.CARD : 0,
@@ -1534,7 +1534,7 @@ export struct WorkspacesTabView {
                                 })
                               }
                               .width('100%')
-                              .backgroundColor($r('app.color.orca_card'))
+                              .backgroundColor(appAccent.cardBg)
                               .border({
                                 width: {
                                   left: 0.5,
@@ -1542,7 +1542,7 @@ export struct WorkspacesTabView {
                                   top: cardItem.index === 0 ? 0.5 : 0,
                                   bottom: cardItem.index === groupItem.item.flatCards.length - 1 ? 0.5 : 0
                                 },
-                                color: $r('app.color.orca_border'),
+                                color: appAccent.cardBorder,
                                 radius: {
                                   topLeft: cardItem.index === 0 ? AppRadius.CARD : 0,
                                   topRight: cardItem.index === 0 ? AppRadius.CARD : 0,
@@ -1653,7 +1653,7 @@ export struct WorkspacesTabView {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+    .backgroundColor(appAccent.pageBg)
     .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), appSheetOptions(this.effectiveBreakpoint()))
   }
 

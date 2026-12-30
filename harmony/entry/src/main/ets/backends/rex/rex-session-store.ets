@@ -8,7 +8,7 @@ import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
 import { SingleFlightGenerationGuard } from '../core/single-flight-guard';
 import { SshHostDraft, SshHostRecord } from '../core/ssh-host-config';
 import { sshNativeOpenBridge } from '../core/ssh-native-bridge';
-import { SshExternalHooks, SshReconnectScheduler } from '../core/ssh-session-store-base';
+import { SshAttentionMeta, SshExternalHooks, SshReconnectScheduler } from '../core/ssh-session-store-base';
 import {
   AttentionEdgeTracker,
   extractSshHostKeyChallenge,
@@ -385,12 +385,18 @@ export class RexSessionStore {
         const att = classifyRexAttention(blocks[i]);
         if (this.attentionEdges.observe(`${hostId}:${sessionId}/${blockId}`, att)) {
           const hostName = this.getHost(hostId)?.name ?? 'Rex';
+          const meta: SshAttentionMeta = {
+            agentType: ev.app || '',
+            cwd: blocks[i].cwd || '',
+            blockedKind: ev.kind || ''
+          };
           this.externalHooks.onAttention?.(
             hostId,
             hostName,
             `${sessionId}/${blockId}`,
             blocks[i].title || blockId,
-            ev.msg || ev.state
+            ev.msg || '',
+            meta
           );
         }
         break;

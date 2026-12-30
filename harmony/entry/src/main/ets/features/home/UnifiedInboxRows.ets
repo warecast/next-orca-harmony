@@ -10,10 +10,12 @@ import {
   UNIFIED_RECENT_DONE_WINDOW_MS,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
-import { t } from '../../i18n/harmony-i18n';
+import { t, getHarmonyLocale } from '../../i18n/harmony-i18n';
+import { localizeBlockedKind } from '../../notifications/notification-content-builder';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
+import { appAccent } from '../../ui/AppAccentTheme';
 import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
 import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
@@ -88,7 +90,8 @@ function attentionLiveState(attention: string): AppLiveState {
 
 function blockedBadgeLabel(item: UnifiedInboxItem): string {
   if (item.blockedKind.length > 0) {
-    return `${t('herdr.host.badgeNeedsYou')} · ${item.blockedKind}`;
+    const isZh = getHarmonyLocale().toLowerCase().startsWith('zh');
+    return `${t('herdr.host.badgeNeedsYou')} · ${localizeBlockedKind(item.blockedKind, isZh)}`;
   }
   return t('herdr.host.badgeNeedsYou');
 }
@@ -202,8 +205,9 @@ export struct UnifiedFeedRow {
           state: attentionLiveState(this.item.attention),
           agentIcon: unifiedAvatarIcon(this.item),
           fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
+          fallbackImage: resolveProtocolVisualMeta(this.item.backend).image,
           avatarSize: 34,
-          cutoutColor: $r('app.color.orca_card')
+          cutoutColor: appAccent.cardBg
         })
 
         Column({ space: AppSpacing.XS }) {
@@ -265,7 +269,7 @@ export struct UnifiedFeedRow {
     .backgroundColor(
       this.embedded
         ? (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
-        : (this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
+        : (this.hovered ? $r('app.color.orca_accent') : appAccent.cardBg)
     )
     .border(
       this.embedded
@@ -274,7 +278,7 @@ export struct UnifiedFeedRow {
           width: this.item.attention === 'needs_you' ? 1 : 0.5,
           color: this.item.attention === 'needs_you'
             ? $r('app.color.orca_question')
-            : $r('app.color.orca_border')
+            : appAccent.cardBorder
         }
     )
     .stateStyles({
@@ -282,7 +286,7 @@ export struct UnifiedFeedRow {
         .backgroundColor(
           this.embedded
             ? (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
-            : (this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
+            : (this.hovered ? $r('app.color.orca_accent') : appAccent.cardBg)
         )
       },
       pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -338,8 +342,9 @@ export struct UnifiedAgentRow {
           state: this.isStaleDone() ? 'idle' : attentionLiveState(this.item.attention),
           agentIcon: unifiedAvatarIcon(this.item),
           fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
+          fallbackImage: resolveProtocolVisualMeta(this.item.backend).image,
           avatarSize: 32,
-          cutoutColor: $r('app.color.orca_card')
+          cutoutColor: appAccent.cardBg
         })
 
         Column({ space: 3 }) {
@@ -402,7 +407,7 @@ export struct UnifiedAgentRow {
     .backgroundColor(
       this.hovered
         ? $r('app.color.orca_accent')
-        : (this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+        : (this.grouped ? Color.Transparent : appAccent.cardBg)
     )
     .stateStyles({
       pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -519,8 +524,13 @@ export struct UnifiedHostSectionCard {
         Row({ space: AppSpacing.SM }) {
           PodPilotGlassIcon({
             symbol: this.backend.length > 0
-              ? resolveProtocolVisualMeta(this.backend).symbol
+              ? (resolveProtocolVisualMeta(this.backend).image !== undefined
+                ? null
+                : resolveProtocolVisualMeta(this.backend).symbol)
               : $r('sys.symbol.folder_fill'),
+            image: this.backend.length > 0
+              ? (resolveProtocolVisualMeta(this.backend).image ?? null)
+              : null,
             badgeSize: 34,
             glyphSize: AppIconSize.MD,
             variant: this.needsYouCount > 0 ? 'vivid' : 'tinted',

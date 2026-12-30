@@ -12,6 +12,12 @@ import {
   resolveLiveViewVisualMode
 } from '../entry/src/main/ets/liveview/live-view-card-layout.ts'
 import { projectUnifiedItemsToLiveViewCandidates } from '../entry/src/main/ets/liveview/multi-backend-live-view.ts'
+import {
+  buildStructuredNotificationContent,
+  isOpaqueTerminalTitle,
+  localizeBlockedKind,
+  resolveReadableSessionTitle
+} from '../entry/src/main/ets/notifications/notification-content-builder.ts'
 
 const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
 
@@ -205,6 +211,58 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
     true,
     'handleHostActivitySignal must queue concurrent refresh signals via activityRefreshPending'
   )
+}
+
+// 5. Notification content builder eliminates opaque titles like "T18 N" and covers WHO/WHERE/WHAT/OPTIONS.
+{
+  assert.equal(isOpaqueTerminalTitle('T18 N'), true)
+  assert.equal(isOpaqueTerminalTitle('t18'), true)
+  assert.equal(isOpaqueTerminalTitle('%12'), true)
+  assert.equal(isOpaqueTerminalTitle('bash'), true)
+  assert.equal(isOpaqueTerminalTitle('podpilot-core'), false)
+  assert.equal(
+    resolveReadableSessionTitle('T18 N', 'claude', '/work/orca-harmony', 'PodPilot'),
+    'orca-harmony'
+  )
+  assert.equal(localizeBlockedKind('permission', true), '待审批')
+  assert.equal(localizeBlockedKind('question', true), '待回答')
+  assert.equal(localizeBlockedKind('permission', false), 'Approval')
+
+  const notif = buildStructuredNotificationContent({
+    rawTitle: 'T18 N',
+    rawBody: 'Allow running pnpm test?',
+    agentType: 'claude',
+    hostName: 'Mac Studio',
+    backendLabel: 'Herdr',
+    cwd: '/work/orca-harmony',
+    state: 'approval',
+    blockedKind: 'permission',
+    options: ['Allow once', 'Always allow', 'Deny'],
+    isZh: true
+  })
+  assert.equal(notif.title.includes('T18'), false)
+  assert.equal(notif.title.includes('Claude'), true)
+  assert.equal(notif.title.includes('Mac Studio'), true)
+  assert.equal(notif.preview.includes('pnpm test'), true)
+  assert.equal(notif.expandedBody.includes('Allow once'), true)
+  assert.equal(notif.additionalText.includes('待审批'), true)
+
+  const homeTabCfg = read('harmony/entry/src/main/ets/features/home/HomeTabConfig.ets')
+  assert.equal(homeTabCfg.includes("sys.symbol.robot'"), false, 'BOT tab must unify on robots_fill')
+  assert.equal(
+    (homeTabCfg.match(/robots_fill/g) || []).length,
+    2,
+    'BOT tab unselected & selected icons must both use robots_fill'
+  )
+
+  const lvPage = read('harmony/entry/src/main/ets/pages/LiveViewCardPage.ets')
+  assert.equal(lvPage.includes('row.d || row.l'), true, 'LiveView miniCards must prioritize row.d')
+
+  const notifCtrl = read(
+    'harmony/entry/src/main/ets/notifications/local-notification-controller.ets'
+  )
+  assert.equal(notifCtrl.includes('buildStructuredNotificationContent'), true)
+  assert.equal(notifCtrl.includes('NOTIFICATION_CONTENT_LONG_TEXT'), true)
 }
 
 console.log('Live View and Home Widget unified card design invariants passed')

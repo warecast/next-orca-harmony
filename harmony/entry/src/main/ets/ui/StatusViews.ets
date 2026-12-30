@@ -233,10 +233,10 @@ export struct OfflineBanner {
         right: this.inset ? AppSpacing.LG : 0,
         bottom: AppSpacing.MD
       })
-      .backgroundColor($r('app.color.orca_card'))
+      .backgroundColor(appAccent.cardBg)
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
       .borderRadius(AppRadius.CARD)
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .border({ width: 0.5, color: appAccent.cardBorder })
       .alignItems(VerticalAlign.Center)
       .transition(BANNER_TRANSITION)
     }
@@ -588,7 +588,7 @@ export struct AppSearchHeader {
                 .width(this.inlineSearchWidth)
                 .height(36)
                 .borderRadius(18)
-                .backgroundColor($r('app.color.orca_card'))
+                .backgroundColor(appAccent.cardBg)
                 .cancelButton({ style: CancelButtonStyle.INPUT })
                 .onChange((q: string) => {
                   this.onSearchChange(q);
@@ -607,7 +607,7 @@ export struct AppSearchHeader {
                 .layoutWeight(1)
                 .height(38)
                 .borderRadius(19)
-                .backgroundColor($r('app.color.orca_card'))
+                .backgroundColor(appAccent.cardBg)
                 .cancelButton({ style: CancelButtonStyle.INPUT })
                 .onChange((q: string) => {
                   this.onSearchChange(q);
@@ -673,7 +673,7 @@ export struct AppSearchHeader {
             .height(38)
             .borderRadius(19)
             .layoutWeight(1)
-            .backgroundColor($r('app.color.orca_card'))
+            .backgroundColor(appAccent.cardBg)
             .cancelButton({ style: CancelButtonStyle.INPUT })
             .onChange((q: string) => {
               this.onSearchChange(q);
@@ -688,7 +688,7 @@ export struct AppSearchHeader {
             .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .stateEffect(false)
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
-            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .border({ width: 0.5, color: appAccent.cardBorder })
             .fontColor(appAccent.accent)
             .fontSize(AppTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)

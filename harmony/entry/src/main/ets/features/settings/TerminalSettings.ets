@@ -6,13 +6,18 @@ import {
   TERMINAL_MIN_FONT_PX
 } from '../../application/terminal-font-scale';
 import { t } from '../../i18n/harmony-i18n';
-import { BreakpointType } from '../../navigation/Routes';
+import {
+  BreakpointType,
+  ROUTE_SETTINGS_TERMINAL_KEYS,
+  ROUTE_SETTINGS_TERMINAL_THEME
+} from '../../navigation/Routes';
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
 import { KeyEntry, terminalKeys } from '../terminal/terminal-accessory-keys';
 import {
   DEFAULT_TERMINAL_COLOR_THEME_ID,
+  findTerminalColorTheme,
   resolveTerminalColorPalette,
   TERMINAL_COLOR_THEMES,
   TerminalColorPalette,
@@ -32,7 +37,8 @@ import {
   AppSettingsPage,
   AppSettingsSection
 } from '../../ui/AppSettingsShell';
-import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
+import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const FONT_FAMILIES: string[] = [AppTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
@@ -52,6 +58,247 @@ function chunkThemeRows(
 
 @ComponentV2
 export struct TerminalSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+  @Event onNavigate: (route: string) => void = () => {};
+
+  @Local private selectedColorTheme: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
+  private hostContext: common.UIAbilityContext | undefined = undefined;
+  private unsubColorTheme: (() => void) | null = null;
+
+  aboutToAppear(): void {
+    try {
+      this.hostContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    } catch {
+      this.hostContext = undefined;
+    }
+    this.selectedColorTheme = terminalColorThemeStore.ensureLoaded(this.hostContext);
+    this.unsubColorTheme = terminalColorThemeStore.subscribe((next: TerminalColorThemeId) => {
+      this.selectedColorTheme = next;
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.unsubColorTheme) {
+      this.unsubColorTheme();
+      this.unsubColorTheme = null;
+    }
+  }
+
+  private isZh(): boolean {
+    return this.shell.settingsState.language.toLowerCase().startsWith('zh');
+  }
+
+  private colorThemeSummary(): string {
+    const spec = findTerminalColorTheme(this.selectedColorTheme);
+    return this.isZh() ? spec.nameZh : spec.nameEn;
+  }
+
+  private keysSummary(): string {
+    const pinnedCount = resolveWideDockKeys(this.shell.settingsState.wideDockKeys).length;
+    const hiddenCount = this.shell.settingsState.hiddenKeys.length;
+    if (this.isZh()) {
+      return hiddenCount > 0 ? `固定 ${pinnedCount} · 隐藏 ${hiddenCount}` : `固定 ${pinnedCount}`;
+    }
+    return hiddenCount > 0 ? `${pinnedCount} pinned · ${hiddenCount} hidden` : `${pinnedCount} pinned`;
+  }
+
+  private splitLayoutLabel(layout: string): string {
+    if (layout === 'horizontal') {
+      return t('settings.harmony.terminal.layoutHorizontal');
+    }
+    if (layout === 'vertical') {
+      return t('settings.harmony.terminal.layoutVertical');
+    }
+    return t('settings.harmony.terminal.layoutAuto');
+  }
+
+  build() {
+    AppSettingsPage({
+      title: t('settings.menuItems.terminal'),
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
+      AppSettingsSection({
+        title: this.isZh() ? '视觉与排版' : 'Visual & Typography'
+      }) {
+        SettingsRowItem({
+          title: t('settings.harmony.terminal.themeSection'),
+          trailingValue: this.colorThemeSummary(),
+          leadingSymbol: $r('sys.symbol.paintpalette_fill'),
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_TERMINAL_THEME)
+        })
+
+        AppSettingsDivider()
+
+        Column({ space: AppSpacing.XSM }) {
+          Row() {
+            Text(t('settings.harmony.terminal.fontSize', buildI18nParams('size', this.shell.settingsState.terminalFont)))
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .layoutWeight(1)
+            Text('Aa 123')
+              .fontFamily(this.shell.settingsState.terminalFontFamily)
+              .fontSize(this.shell.settingsState.terminalFont)
+              .fontColor($r('app.color.orca_muted'))
+          }
+          .width('100%')
+
+          Slider({
+            value: this.shell.settingsState.terminalFont,
+            min: TERMINAL_MIN_FONT_PX,
+            max: TERMINAL_MAX_FONT_PX,
+            step: 1
+          })
+            .width('100%')
+            .selectedColor(appAccent.accent)
+            .onChange((value: number, mode: SliderChangeMode) => {
+              if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click || mode === SliderChangeMode.Moving) {
+                this.shell.settingsState.setTerminalFont(Math.round(value));
+              }
+            })
+        }
+        .width('100%')
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 10 })
+        .hoverEffect(HoverEffect.Highlight)
+
+        AppSettingsDivider()
+
+        Row({ space: AppSpacing.SM }) {
+          Text(t('settings.harmony.terminal.fontFamily'))
+            .fontSize($r('app.float.orca_rowtitle_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .layoutWeight(1)
+          Select(FONT_FAMILIES.map((f: string): SelectOption => ({ value: f })))
+            .constraintSize({ maxWidth: '55%' })
+            .selected(Math.max(0, FONT_FAMILIES.indexOf(this.shell.settingsState.terminalFontFamily)))
+            .value(this.shell.settingsState.terminalFontFamily)
+            .onSelect((idx: number) => {
+              this.shell.kits?.haptics.impact('selection');
+              this.shell.settingsState.setTerminalFontFamily(FONT_FAMILIES[idx] ?? AppTypography.MONO_FAMILY);
+            })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 54 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 8, bottom: 8 })
+        .hoverEffect(HoverEffect.Highlight)
+
+        AppSettingsDivider()
+
+        Column({ space: 10 }) {
+          Row() {
+            Text(t('settings.harmony.terminal.splitLayout'))
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .layoutWeight(1)
+          }
+          .width('100%')
+
+          Row({ space: 2 }) {
+            Repeat(SPLIT_LAYOUTS)
+              .each((itemWrap: RepeatItem<string>) => {
+                Text(this.splitLayoutLabel(itemWrap.item))
+                  .layoutWeight(1)
+                  .height(34)
+                  .textAlign(TextAlign.Center)
+                  .fontSize($r('app.float.orca_buttoncompact_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .maxLines(1)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .fontColor(
+                    (this.shell.settingsState.splitLayout || 'auto') === itemWrap.item
+                      ? $r('app.color.orca_button_primary_fg')
+                      : $r('app.color.orca_muted')
+                  )
+                  .backgroundColor(
+                    (this.shell.settingsState.splitLayout || 'auto') === itemWrap.item
+                      ? appAccent.primaryBg
+                      : Color.Transparent
+                  )
+                  .borderRadius(AppRadius.PILL)
+                  .hoverEffect(HoverEffect.Highlight)
+                  .onClick(() => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.shell.settingsState.setSplitLayout(itemWrap.item);
+                  })
+              })
+              .key((layout: string) => layout)
+          }
+          .width('100%')
+          .padding(3)
+          .borderRadius(AppRadius.PILL)
+          .backgroundColor(appAccent.panelBg)
+          .border({ width: 0.5, color: appAccent.cardBorder })
+        }
+        .width('100%')
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 14 })
+      }
+
+      AppSettingsSection({
+        title: t('settings.harmony.terminal.behavior')
+      }) {
+        AppToggleRow({
+          title: t('settings.harmony.terminal.markdownComposer'),
+          subtitle: t('settings.harmony.terminal.markdownComposerDesc'),
+          isOn: this.shell.settingsState.terminalMarkdownComposer,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.shell.settingsState.setTerminalMarkdownComposer(enabled)
+        })
+        AppSettingsDivider()
+        AppToggleRow({
+          title: t('components.smartRailRow.title'),
+          isOn: this.shell.settingsState.smartRail,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.shell.settingsState.setSmartRail(enabled)
+        })
+        AppSettingsDivider()
+        AppToggleRow({
+          title: t('settings.harmony.terminal.keepScreenAwake'),
+          isOn: this.shell.settingsState.keepScreenOn,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.shell.settingsState.setKeepScreenOn(enabled)
+        })
+        AppSettingsDivider()
+        AppToggleRow({
+          title: t('settings.harmony.terminal.haptics'),
+          isOn: this.shell.settingsState.hapticsEnabled,
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => this.shell.settingsState.setHapticsEnabled(enabled)
+        })
+      }
+
+      AppSettingsSection({
+        title: this.isZh() ? '工具栏与快捷键' : 'Toolbar & Keys'
+      }) {
+        SettingsRowItem({
+          title: this.isZh() ? '宽屏工具栏与快捷键' : 'Wide Dock & Visible Keys',
+          trailingValue: this.keysSummary(),
+          leadingSymbol: $r('sys.symbol.keyboard'),
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_TERMINAL_KEYS)
+        })
+      }
+    }
+  }
+}
+
+@ComponentV2
+export struct TerminalThemeSettings {
   @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -195,7 +442,7 @@ export struct TerminalSettings {
         .layoutWeight(1)
       if (this.selectedColorTheme === spec.id) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(16)
+          .fontSize(AppIconSize.MD)
           .fontColor([appAccent.accent])
       }
     }
@@ -203,16 +450,10 @@ export struct TerminalSettings {
     .height(48)
     .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
     .borderRadius(AppRadius.CONTROL)
-    .backgroundColor(
-      this.selectedColorTheme === spec.id
-        ? appAccent.selectedBg
-        : $r('app.color.orca_panel')
-    )
+    .backgroundColor(this.selectedColorTheme === spec.id ? appAccent.selectedBg : appAccent.panelBg)
     .border({
       width: this.selectedColorTheme === spec.id ? 1.5 : 0.5,
-      color: this.selectedColorTheme === spec.id
-        ? appAccent.accent
-        : $r('app.color.orca_border')
+      color: this.selectedColorTheme === spec.id ? appAccent.accent : appAccent.cardBorder
     })
     .alignItems(VerticalAlign.Center)
     .hoverEffect(HoverEffect.Highlight)
@@ -220,32 +461,13 @@ export struct TerminalSettings {
     .onClick(() => this.selectColorTheme(spec))
   }
 
-  private splitLayoutLabel(layout: string): string {
-    if (layout === 'horizontal') {
-      return t('settings.harmony.terminal.layoutHorizontal');
-    }
-    if (layout === 'vertical') {
-      return t('settings.harmony.terminal.layoutVertical');
-    }
-    return t('settings.harmony.terminal.layoutAuto');
-  }
-
-  private activeWideDockKeys(): string[] {
-    return resolveWideDockKeys(this.shell.settingsState.wideDockKeys);
-  }
-
-  private wideDockKeyLabel(id: string): string {
-    return dockShortKeyLabel(id) ?? id;
-  }
-
   build() {
     AppSettingsPage({
-      title: t('settings.menuItems.terminal'),
+      title: t('settings.harmony.terminal.themeSection'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
       AppSettingsSection({
-        title: t('settings.harmony.terminal.themeSection'),
         footer: t('settings.harmony.terminal.themeFooter'),
         cardPadding: AppSpacing.MD
       }) {
@@ -254,15 +476,15 @@ export struct TerminalSettings {
             Row({ space: 6 }) {
               Text('~/podpilot')
                 .fontFamily(this.shell.settingsState.terminalFontFamily)
-                .fontSize(12)
+                .fontSize(AppTypography.CODE_DENSE)
                 .fontColor(this.previewPalette().blue)
               Text('main')
                 .fontFamily(this.shell.settingsState.terminalFontFamily)
-                .fontSize(12)
+                .fontSize(AppTypography.CODE_DENSE)
                 .fontColor(this.previewPalette().magenta)
               Text('$ git status')
                 .fontFamily(this.shell.settingsState.terminalFontFamily)
-                .fontSize(12)
+                .fontSize(AppTypography.CODE_DENSE)
                 .fontColor(this.previewPalette().foreground)
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -273,11 +495,11 @@ export struct TerminalSettings {
             Row({ space: 6 }) {
               Text('✓')
                 .fontFamily(this.shell.settingsState.terminalFontFamily)
-                .fontSize(12)
+                .fontSize(AppTypography.CODE_DENSE)
                 .fontColor(this.previewPalette().green)
               Text('3 hosts online · ready')
                 .fontFamily(this.shell.settingsState.terminalFontFamily)
-                .fontSize(12)
+                .fontSize(AppTypography.CODE_DENSE)
                 .fontColor(this.previewPalette().foreground)
                 .opacity(0.88)
                 .maxLines(1)
@@ -303,154 +525,35 @@ export struct TerminalSettings {
         }
         .width('100%')
       }
+    }
+  }
+}
 
-      AppSettingsSection({
-        title: t('settings.harmony.terminal.typography')
-      }) {
-        Column({ space: AppSpacing.XSM }) {
-          Row() {
-            Text(t('settings.harmony.terminal.fontSize', buildI18nParams('size', this.shell.settingsState.terminalFont)))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .layoutWeight(1)
-            Text('Aa 123')
-              .fontFamily(this.shell.settingsState.terminalFontFamily)
-              .fontSize(this.shell.settingsState.terminalFont)
-              .fontColor($r('app.color.orca_muted'))
-          }
-          .width('100%')
+@ComponentV2
+export struct TerminalKeysSettings {
+  @Param shell: ShellStore = new ShellStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
 
-          Slider({
-            value: this.shell.settingsState.terminalFont,
-            min: TERMINAL_MIN_FONT_PX,
-            max: TERMINAL_MAX_FONT_PX,
-            step: 1
-          })
-            .width('100%')
-            .selectedColor(appAccent.accent)
-            .onChange((value: number, mode: SliderChangeMode) => {
-              if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click || mode === SliderChangeMode.Moving) {
-                this.shell.settingsState.setTerminalFont(Math.round(value));
-              }
-            })
-        }
-        .width('100%')
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 10 })
-        .hoverEffect(HoverEffect.Highlight)
+  private isZh(): boolean {
+    return this.shell.settingsState.language.toLowerCase().startsWith('zh');
+  }
 
-        AppSettingsDivider()
+  private activeWideDockKeys(): string[] {
+    return resolveWideDockKeys(this.shell.settingsState.wideDockKeys);
+  }
 
-        Row({ space: AppSpacing.SM }) {
-          Text(t('settings.harmony.terminal.fontFamily'))
-            .fontSize($r('app.float.orca_rowtitle_size'))
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_foreground'))
-            .layoutWeight(1)
-          Select(FONT_FAMILIES.map((f: string): SelectOption => ({ value: f })))
-            .constraintSize({ maxWidth: '55%' })
-            .selected(Math.max(0, FONT_FAMILIES.indexOf(this.shell.settingsState.terminalFontFamily)))
-            .value(this.shell.settingsState.terminalFontFamily)
-            .onSelect((idx: number) => {
-              this.shell.kits?.haptics.impact('selection');
-              this.shell.settingsState.setTerminalFontFamily(FONT_FAMILIES[idx] ?? AppTypography.MONO_FAMILY);
-            })
-        }
-        .width('100%')
-        .constraintSize({ minHeight: 56 })
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
-        .hoverEffect(HoverEffect.Highlight)
+  private wideDockKeyLabel(id: string): string {
+    return dockShortKeyLabel(id) ?? id;
+  }
 
-        AppSettingsDivider()
-
-        Column({ space: 10 }) {
-          Row() {
-            Text(t('settings.harmony.terminal.splitLayout'))
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .layoutWeight(1)
-          }
-          .width('100%')
-
-          Row({ space: 2 }) {
-            Repeat(SPLIT_LAYOUTS)
-              .each((itemWrap: RepeatItem<string>) => {
-                Text(this.splitLayoutLabel(itemWrap.item))
-                  .layoutWeight(1)
-                  .height(34)
-                  .textAlign(TextAlign.Center)
-                  .fontSize($r('app.float.orca_buttoncompact_size'))
-                  .fontWeight(FontWeight.Medium)
-                  .maxLines(1)
-                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .fontColor(
-                    (this.shell.settingsState.splitLayout || 'auto') === itemWrap.item
-                      ? $r('app.color.orca_button_primary_fg')
-                      : $r('app.color.orca_muted')
-                  )
-                  .backgroundColor(
-                    (this.shell.settingsState.splitLayout || 'auto') === itemWrap.item
-                      ? appAccent.primaryBg
-                      : Color.Transparent
-                  )
-                  .borderRadius(AppRadius.PILL)
-                  .hoverEffect(HoverEffect.Highlight)
-                  .onClick(() => {
-                    this.shell.kits?.haptics.impact('selection');
-                    this.shell.settingsState.setSplitLayout(itemWrap.item);
-                  })
-              })
-              .key((layout: string) => layout)
-          }
-          .width('100%')
-          .padding(3)
-          .borderRadius(AppRadius.PILL)
-          .backgroundColor($r('app.color.orca_panel'))
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
-        }
-        .width('100%')
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 14 })
-      }
-
-      AppSettingsSection({
-        title: t('settings.harmony.terminal.behavior')
-      }) {
-        AppToggleRow({
-          title: t('settings.harmony.terminal.markdownComposer'),
-          subtitle: t('settings.harmony.terminal.markdownComposerDesc'),
-          isOn: this.shell.settingsState.terminalMarkdownComposer,
-          grouped: true,
-          showDivider: false,
-          onChange: (enabled: boolean) => this.shell.settingsState.setTerminalMarkdownComposer(enabled)
-        })
-        AppSettingsDivider()
-        AppToggleRow({
-          title: t('components.smartRailRow.title'),
-          isOn: this.shell.settingsState.smartRail,
-          grouped: true,
-          showDivider: false,
-          onChange: (enabled: boolean) => this.shell.settingsState.setSmartRail(enabled)
-        })
-        AppSettingsDivider()
-        AppToggleRow({
-          title: t('settings.harmony.terminal.keepScreenAwake'),
-          isOn: this.shell.settingsState.keepScreenOn,
-          grouped: true,
-          showDivider: false,
-          onChange: (enabled: boolean) => this.shell.settingsState.setKeepScreenOn(enabled)
-        })
-        AppSettingsDivider()
-        AppToggleRow({
-          title: t('settings.harmony.terminal.haptics'),
-          isOn: this.shell.settingsState.hapticsEnabled,
-          grouped: true,
-          showDivider: false,
-          onChange: (enabled: boolean) => this.shell.settingsState.setHapticsEnabled(enabled)
-        })
-      }
-
+  build() {
+    AppSettingsPage({
+      title: this.isZh() ? '宽屏工具栏与快捷键' : 'Wide Dock & Visible Keys',
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
       AppSettingsSection({
         title: t('settings.harmony.terminal.wideDockSection'),
         footer: t('settings.harmony.terminal.wideDockFooter')
@@ -489,8 +592,8 @@ export struct TerminalSettings {
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontWeight(FontWeight.Medium)
                   .fontColor(appAccent.accent)
-                  .backgroundColor($r('app.color.orca_composer_control'))
-                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .backgroundColor(appAccent.panelBg)
+                  .border({ width: 0.5, color: appAccent.cardBorder })
                   .hoverEffect(HoverEffect.Highlight)
                   .onClick(() => {
                     this.shell.kits?.haptics.impact('selection');

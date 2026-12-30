@@ -1,5 +1,12 @@
 import { computeSshReconnectDelayMs, SSH_MAX_RECONNECT_DELAY_MS } from './ssh-session-store-helpers';
 
+export interface SshAttentionMeta {
+  agentType?: string;
+  cwd?: string;
+  blockedKind?: string;
+  options?: string[];
+}
+
 export interface SshExternalHooks {
   onStateChanged?: () => void;
   onAttention?: (
@@ -7,7 +14,8 @@ export interface SshExternalHooks {
     hostName: string,
     targetId: string,
     title: string,
-    detail: string
+    detail: string,
+    meta?: SshAttentionMeta
   ) => void;
 }
 

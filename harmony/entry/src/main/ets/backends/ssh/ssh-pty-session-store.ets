@@ -8,7 +8,7 @@ import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
 import { SingleFlightGenerationGuard } from '../core/single-flight-guard';
 import { SshHostDraft, SshHostRecord } from '../core/ssh-host-config';
 import { sshNativeOpenBridge } from '../core/ssh-native-bridge';
-import { SshExternalHooks, SshReconnectScheduler } from '../core/ssh-session-store-base';
+import { SshAttentionMeta, SshExternalHooks, SshReconnectScheduler } from '../core/ssh-session-store-base';
 import {
   AttentionEdgeTracker,
   extractSshHostKeyChallenge,
@@ -342,12 +342,17 @@ export class SshPtySessionStore {
         const att = mapOscState(ev.state);
         if (this.attentionEdges.observe(`${hostId}:pty`, att)) {
           const hostName = this.getHost(hostId)?.name ?? hostId;
+          const meta: SshAttentionMeta = {
+            agentType: ev.app || '',
+            blockedKind: ev.kind || ''
+          };
           this.externalHooks.onAttention?.(
             hostId,
             hostName,
             'pty',
             ev.title || hostName,
-            ev.msg || ''
+            ev.msg || '',
+            meta
           );
         }
         this.bump();

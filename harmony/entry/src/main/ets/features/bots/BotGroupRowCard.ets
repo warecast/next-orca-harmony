@@ -75,8 +75,8 @@ export struct BotGroupRowCard {
         .width(GROUP_AVATAR_SIZE)
         .height(GROUP_AVATAR_SIZE)
         .borderRadius(GROUP_AVATAR_RADIUS)
-        .backgroundColor($r('app.color.orca_accent'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .backgroundColor(appAccent.tokenBg)
+        .border({ width: 0.5, color: appAccent.cardBorder })
         .opacity(this.dimmed ? 0.55 : 1)
       }
       .width(34)

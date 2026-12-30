@@ -44,6 +44,7 @@ import {
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/AppSettingsShell';
 import {
+  AppIconSize,
   AppRadius,
   AppSpacing,
   AppTouch,
@@ -635,7 +636,7 @@ export struct DiagnosticsSettings {
           title: t('settings.harmony.diagnostics.submitFeedbackTitle'),
           subtitle: t('settings.harmony.diagnostics.submitFeedbackSubtitle'),
           leadingSymbol: $r('sys.symbol.ellipsis_bubble'),
-          leadingSymbolColor: $r('app.color.orca_done'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             void this.submitFeedbackIssue();
@@ -649,6 +650,7 @@ export struct DiagnosticsSettings {
           subtitle: t('settings.harmony.diagnostics.clearLogsSubtitle'),
           leadingSymbol: $r('sys.symbol.trash'),
           leadingSymbolColor: $r('app.color.orca_muted'),
+          leadingVariant: 'muted',
           grouped: true,
           onTap: () => {
             void this.clearCollectedLogs();
@@ -675,7 +677,7 @@ export struct DiagnosticsSettings {
           .alignItems(HorizontalAlign.Start)
 
           SymbolGlyph($r(this.logViewerExpanded ? 'sys.symbol.chevron_up' : 'sys.symbol.chevron_down'))
-            .fontSize(16)
+            .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_muted')])
         }
         .width('100%')
@@ -729,8 +731,8 @@ export struct DiagnosticsSettings {
                   Column({ space: AppSpacing.XS }) {
                     ForEach(this.previewEntries, (line: string, idx: number) => {
                       Text(line)
-                        .fontSize(11)
-                        .lineHeight(16)
+                        .fontSize(AppTypography.CODE_DENSE)
+                        .lineHeight(AppTypography.CODE_DENSE_LINE)
                         .fontFamily(AppTypography.MONO_FAMILY)
                         .fontColor($r('app.color.orca_foreground'))
                         .width('100%')
@@ -877,7 +879,7 @@ export struct DiagnosticsSettings {
             title: t('settings.harmony.notifications.liveViewOpenSystemSettings'),
             subtitle: t('settings.harmony.notifications.liveViewOpenSystemSettingsHint'),
             leadingSymbol: $r('sys.symbol.gearshape'),
-            leadingSymbolColor: $r('app.color.orca_question'),
+            leadingSymbolColor: appAccent.accent,
             grouped: true,
             onTap: () => this.openSystemNotificationSettings()
           })

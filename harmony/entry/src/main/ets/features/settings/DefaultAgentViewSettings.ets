@@ -61,7 +61,7 @@ export struct DefaultAgentViewSettings {
             ? '在终端中操控智能体。'
             : 'Control the agent in the terminal.',
           leadingSymbol: AppIcons.TUI,
-          leadingSymbolColor: $r('app.color.orca_foreground'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.selectedView() === 'terminal',
           grouped: true,
           showDivider: false,

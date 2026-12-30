@@ -78,11 +78,11 @@ export struct HomeTabControlStrip {
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
         .margin({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.SM })
         .borderRadius(AppRadius.PILL)
-        .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : appAccent.cardBg)
+        .border({ width: 0.5, color: appAccent.cardBorder })
         .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
         .stateStyles({
-          normal: { .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card')) },
+          normal: { .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : appAccent.cardBg) },
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }
         })
         .hoverEffect(HoverEffect.Highlight)

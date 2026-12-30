@@ -592,9 +592,9 @@ export struct FeedTabView {
           }
           .width('100%')
           .padding(AppSpacing.MD)
-          .backgroundColor($r('app.color.orca_sheet_group'))
+          .backgroundColor(appAccent.cardBg)
           .borderRadius(AppRadius.SURFACE)
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .border({ width: 0.5, color: appAccent.cardBorder })
         }
 
         if (this.customReplyError.length > 0) {

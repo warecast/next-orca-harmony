@@ -105,6 +105,7 @@ export struct PodPilotGlassIcon {
       Image(this.image)
         .width(this.effectiveGlyphSize())
         .height(this.effectiveGlyphSize())
+        .objectFit(ImageFit.Contain)
         .fillColor(color)
     }
   }
@@ -207,7 +208,7 @@ export struct PodPilotGlassIcon {
       .borderRadius(this.cornerRadius())
       .clip(true)
       .backgroundColor(appAccent.tokenBg)
-      .border({ width: 0.5, color: appAccent.isDark ? '#14FFFFFF' : '#100F172A' })
+      .border({ width: 0.5, color: appAccent.cardBorder })
     }
   }
 }

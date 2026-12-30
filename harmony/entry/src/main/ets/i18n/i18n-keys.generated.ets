@@ -2327,6 +2327,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.protocols.backendsFooter"
   | "settings.harmony.protocols.backendsSection"
   | "settings.harmony.protocols.capabilitiesSection"
+  | "settings.harmony.protocols.compatFooter"
+  | "settings.harmony.protocols.compatSection"
   | "settings.harmony.protocols.copyInstallCmd"
   | "settings.harmony.protocols.generateAndCopy"
   | "settings.harmony.protocols.herdrKeyTitle"
@@ -5329,6 +5331,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.protocols.backendsFooter": "Tap an unconfigured protocol to add a host, or manage existing hosts.",
   "settings.harmony.protocols.backendsSection": "Supported Protocols",
   "settings.harmony.protocols.capabilitiesSection": "Terminal Capabilities",
+  "settings.harmony.protocols.compatFooter": "PodPilot adapts upstream protocols through narrow capability ports; unsupported features stay hidden.",
+  "settings.harmony.protocols.compatSection": "Protocol Compatibility",
   "settings.harmony.protocols.copyInstallCmd": "Copy Install Command",
   "settings.harmony.protocols.generateAndCopy": "Generate & Copy",
   "settings.harmony.protocols.herdrKeyTitle": "Herdr Ed25519 Key",

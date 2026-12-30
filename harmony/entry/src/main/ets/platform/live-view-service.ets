@@ -16,6 +16,10 @@ import {
   LiveViewRowBrief,
   resolveLiveViewCapsuleDotAsset
 } from '../liveview/live-view-card-layout';
+import {
+  formatAgentDisplayName,
+  resolveReadableSessionTitle
+} from '../notifications/notification-content-builder';
 import { stripMarkdownForNotification } from '../notifications/notification-text-formatter';
 import { loadCardMetaSlots } from '../persistence/settings-store';
 import {
@@ -755,18 +759,25 @@ export class HarmonyLiveViewService implements LiveViewService {
         pr: (item.pr || '').trim()
       });
       const ss = meta.statusSide === 'left' ? 'l' : (meta.statusSide === 'right' ? 'r' : 'h');
+      const displayAgent = formatAgentDisplayName(item.agentType || '') || item.agentName || 'PodPilot';
+      const readableTitle = resolveReadableSessionTitle(
+        item.title,
+        item.agentType || item.agentName,
+        item.cwd || '',
+        displayAgent
+      );
       return {
-        t: this.sanitizeText(item.title, item.agentName || 'PodPilot', 36),
+        t: this.sanitizeText(readableTitle, displayAgent, 36),
         s: statusLabel,
         p: item.phase,
-        a: this.sanitizeText(item.agentName, 'PodPilot', 20),
+        a: this.sanitizeText(displayAgent, 'PodPilot', 20),
         at: (item.agentType || item.agentName || '').trim().slice(0, 24),
         b: (item.backend || payload.backend || '').trim().slice(0, 12),
         h: (item.hostName || '').trim().slice(0, 20),
         l: meta.leftText.slice(0, 32),
         r: meta.rightText.slice(0, 24),
         ss,
-        d: item.detail ? this.sanitizeText(item.detail, '', 64) : ''
+        d: item.detail ? this.sanitizeText(item.detail, '', 84) : ''
       };
     });
 

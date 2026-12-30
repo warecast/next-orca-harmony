@@ -1,6 +1,10 @@
 import type { UnifiedInboxItem } from '../../application/unified-inbox'
 import { BACKEND_HERDR } from '../core/backend-types'
 import { abbreviatePath } from '../core/ssh-host-config'
+import {
+  formatAgentDisplayName,
+  isOpaqueTerminalTitle
+} from '../../notifications/notification-content-builder'
 
 export type HerdrStatusState = 'idle' | 'working' | 'done' | 'blocked' | 'error'
 export type HerdrBlockedKind = 'permission' | 'question' | 'auth' | ''
@@ -240,28 +244,17 @@ export function herdrLiveStateForTerminal(term: HerdrTerminalInfo): HerdrLiveBad
 }
 
 export function herdrDisplayTitle(term: HerdrTerminalInfo): string {
-  if (term.name.length > 0) {
-    return term.name
-  }
-  if (term.title.length > 0) {
-    return term.title
-  }
-  const statusTitle = term.status?.title ?? ''
-  if (statusTitle.length > 0) {
-    return statusTitle
-  }
-  if (term.template.length > 0) {
-    return term.template
-  }
   const cwd = herdrDisplayCwd(term).trim()
-  if (cwd.length > 0) {
-    const segments = cwd.split(/[\\/]+/).filter((part: string) => part.length > 0)
-    const last = segments.pop()
-    if (last) {
-      return last
+  const dirMatch = cwd.match(/([^\\/]+)[\\/]*$/)
+  const dir = dirMatch ? dirMatch[1] : ''
+  const candidates = [term.name, term.title, term.status?.title ?? '', term.template, dir]
+  for (let i = 0; i < candidates.length; i++) {
+    const val = candidates[i]
+    if (val.length > 0 && !isOpaqueTerminalTitle(val)) {
+      return val
     }
   }
-  return term.address
+  return formatAgentDisplayName(term.status?.app ?? '') || term.name || term.title || term.address
 }
 
 export function herdrDisplayCwd(term: HerdrTerminalInfo): string {

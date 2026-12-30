@@ -174,7 +174,11 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
       hostName: event.hostName,
       targetId: event.targetId,
       title: event.title,
-      body: event.detail
+      body: event.detail,
+      agentType: event.agentType,
+      cwd: event.cwd,
+      blockedKind: event.blockedKind,
+      options: event.options
     });
   };
   shell.onClipboardText = null;

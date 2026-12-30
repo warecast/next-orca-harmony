@@ -349,7 +349,7 @@ struct OrcaWidgetCard {
           .width(size - 1)
           .height(size - 1)
           .borderRadius(99)
-          .border({ width: 1.5, color: $r('app.color.orca_done') })
+          .border({ width: 2, color: $r('app.color.orca_done') })
         Row()
           .width(Math.max(5, Math.round(size * 0.4)))
           .height(Math.max(5, Math.round(size * 0.4)))
@@ -365,7 +365,7 @@ struct OrcaWidgetCard {
           .width(size - 1)
           .height(size - 1)
           .borderRadius(99)
-          .border({ width: 1.5, color: $r('app.color.orca_question') })
+          .border({ width: 2, color: $r('app.color.orca_question') })
         Text('!')
           .fontSize(Math.max(9, Math.round(size * 0.6)))
           .fontWeight(FontWeight.Bolder)
@@ -505,11 +505,11 @@ struct OrcaWidgetCard {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      if ((large || this.itemCount === 1) && this.focusDetail(index).length > 0) {
+      if (this.focusDetail(index).length > 0) {
         Text(this.focusDetail(index))
           .fontSize(WIDGET_BODY_FP)
           .fontColor($r('app.color.orca_muted'))
-          .maxLines(1)
+          .maxLines(large && this.itemCount <= 2 ? 2 : 1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
       }
@@ -551,6 +551,12 @@ struct OrcaWidgetCard {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .flexShrink(1)
         if (this.updatedAt) {
+          if (this.isLarge()) {
+            Text(this.updatedAt)
+              .fontSize(WIDGET_MICRO_FP)
+              .fontColor($r('app.color.orca_text_tertiary'))
+              .maxLines(1)
+          }
           SymbolGlyph($r('sys.symbol.arrow_clockwise'))
             .fontSize(10)
             .fontColor([$r('app.color.orca_text_tertiary')])

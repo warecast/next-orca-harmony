@@ -6,7 +6,7 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { t } from '../../i18n/harmony-i18n';
 import { PairedHost } from '../../persistence/host-store';
 import { AppSettingsDivider, AppSettingsSection } from '../../ui/AppSettingsShell';
-import { AppSpacing } from '../../ui/AppTheme';
+import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 
 interface AutoRestorePreset {
   ms: number | null;
@@ -167,7 +167,7 @@ export struct OrcaTerminalAutoRestoreSection {
 
             if (this.isHostOnline(host.id) && !this.unsupportedHostIds.includes(host.id)) {
               SymbolGlyph($r('sys.symbol.chevron_right'))
-                .fontSize(14)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_muted')])
             }
           }

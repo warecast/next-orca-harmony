@@ -230,9 +230,9 @@ struct AgentBucketCardList {
         )
       }
       .width('100%')
-      .backgroundColor($r('app.color.orca_card'))
+      .backgroundColor(appAccent.cardBg)
       .borderRadius(AppRadius.CARD)
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .border({ width: 0.5, color: appAccent.cardBorder })
       .clip(true)
     }
     .width('100%')
@@ -539,7 +539,7 @@ struct AgentRowItem {
               .width(2)
               .height(34)
               .borderRadius(1)
-              .backgroundColor($r('app.color.orca_border'))
+              .backgroundColor(appAccent.cardBorder)
               .margin({ left: 10, right: 2 })
           }
 
@@ -547,7 +547,7 @@ struct AgentRowItem {
             AgentStatusRingWrapper({
               state: this.resolvedAvatarState(),
               avatarSize: this.isChild ? 26 : 32,
-              cutoutColor: $r('app.color.orca_card'),
+              cutoutColor: appAccent.cardBg,
               dimmed: this.rowOffline()
             }) {
               this.agentBotAvatarInner()
@@ -558,7 +558,7 @@ struct AgentRowItem {
               agentIcon: this.row.agentType ? resolveAgentIcon(this.row.agentType) : undefined,
               fallbackSymbol: AppIcons.AGENT,
               avatarSize: this.isChild ? 26 : 32,
-              cutoutColor: $r('app.color.orca_card'),
+              cutoutColor: appAccent.cardBg,
               dimmed: this.rowOffline()
             })
           }
@@ -690,7 +690,7 @@ struct AgentRowItem {
             this.row.workers,
             (worker: HomeRow) => {
               Column() {
-                Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: 42 })
+                Divider().color(appAccent.cardBorder).strokeWidth(0.5).margin({ left: 42 })
                 AgentRowItem({
                   compact: this.compact,
                   store: this.store,
@@ -1128,9 +1128,9 @@ export struct AgentsTabView {
                       }
                       .width('100%')
                       .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
-                      .backgroundColor($r('app.color.orca_card'))
+                      .backgroundColor(appAccent.cardBg)
                       .borderRadius(AppRadius.SURFACE)
-                      .border({ width: 0.5, color: $r('app.color.orca_border') })
+                      .border({ width: 0.5, color: appAccent.cardBorder })
                       .onClick(() => {
                         void this.store.catalogStore.retryTooLargeRelayedServers(entry.desktopHostId);
                       })

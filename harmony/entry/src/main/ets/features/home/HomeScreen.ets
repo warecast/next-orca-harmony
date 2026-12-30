@@ -820,7 +820,7 @@ export struct HomeScreen {
         })
         .width('100%')
         .height('100%')
-        .backgroundColor($r('app.color.orca_grouped'))
+        .backgroundColor(appAccent.pageBg)
         .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
         .bindSheet(
           this.showFeedFilterSheet!!,
@@ -915,8 +915,8 @@ export struct HomeScreen {
               .height(40)
               .layoutWeight(1)
               .padding({ left: 12, right: 12 })
-              .backgroundColor($r('app.color.orca_composer_control'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .backgroundColor(appAccent.panelBg)
+              .border({ width: 0.5, color: appAccent.cardBorder })
               .onClick(() => {
                 this.store.kits?.haptics.impact('selection');
                 this.thumbSearchOpen = !this.thumbSearchOpen;

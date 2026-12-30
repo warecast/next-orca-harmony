@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { SshReconnectScheduler } from '../core/ssh-session-store-base';
+import { SshAttentionMeta, SshReconnectScheduler } from '../core/ssh-session-store-base';
 import {
   AttentionEdgeTracker,
   extractSshHostKeyChallenge
@@ -17,6 +17,8 @@ import { herdrNativeOpenBridge } from './herdr-native-bridge';
 import {
   applyHerdrEvent,
   classifyHerdrAttention,
+  herdrDisplayCwd,
+  herdrDisplayTitle,
   HerdrMachineInfo,
   HerdrTemplateInfo,
   HerdrTerminalInfo,
@@ -64,7 +66,8 @@ export interface HerdrExternalHooks {
     hostName: string,
     terminalAddress: string,
     title: string,
-    detail: string
+    detail: string,
+    meta?: SshAttentionMeta
   ) => void;
 }
 
@@ -146,9 +149,14 @@ export class HerdrSessionStore {
     if (this.attentionEdges.observe(key, next) && this.externalHooks.onAttention) {
       const host = this.getHost(hostId);
       const hostName = host ? host.name : 'Herdr';
-      const title = term.name || term.template || term.address;
-      const detail = term.status?.msg || term.status?.kind || term.cwd || term.address;
-      this.externalHooks.onAttention(hostId, hostName, term.address, title, detail);
+      const title = herdrDisplayTitle(term);
+      const detail = term.status?.msg || '';
+      const meta: SshAttentionMeta = {
+        agentType: term.status?.app || term.template || '',
+        cwd: herdrDisplayCwd(term),
+        blockedKind: term.status?.kind || ''
+      };
+      this.externalHooks.onAttention(hostId, hostName, term.address, title, detail, meta);
     }
   }
 

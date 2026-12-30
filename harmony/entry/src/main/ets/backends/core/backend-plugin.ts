@@ -50,6 +50,10 @@ export type BackendAttentionEvent = {
   targetId: string
   title: string
   detail: string
+  agentType?: string
+  cwd?: string
+  blockedKind?: string
+  options?: string[]
 }
 
 export type BackendSshKeyMeta = {

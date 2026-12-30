@@ -217,7 +217,10 @@ export struct SshPairScreen {
             AppGroupedCard({ cardPadding: AppSpacing.MD }) {
               Row({ space: AppSpacing.MD }) {
                 PodPilotGlassIcon({
-                  symbol: resolveProtocolVisualMeta(this.backend).symbol,
+                  symbol: resolveProtocolVisualMeta(this.backend).image !== undefined
+                    ? null
+                    : resolveProtocolVisualMeta(this.backend).symbol,
+                  image: resolveProtocolVisualMeta(this.backend).image ?? null,
                   badgeSize: 40,
                   glyphSize: AppIconSize.LG,
                   variant: 'vivid',

@@ -54,7 +54,7 @@
       "sessionsCount": "{{count}} 个会话",
       "blocksCount": "{{count}} 个终端块",
       "blockedCount": "{{count}} 个待处理",
-      "badgeNeedsYou": "待处理",
+      "badgeNeedsYou": "待你处理",
       "badgeWorking": "运行中",
       "badgeDone": "已完成",
       "actionInterrupt": "中断",

@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { countUnifiedAttention, UnifiedInboxItem } from '../../application/unified-inbox';
 import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
-import { SshReconnectScheduler } from '../core/ssh-session-store-base';
+import { SshAttentionMeta, SshReconnectScheduler } from '../core/ssh-session-store-base';
 import {
   AttentionEdgeTracker,
   extractSshHostKeyChallenge
@@ -65,7 +65,14 @@ export interface TmuxAttentionCounts {
 
 export interface TmuxExternalHooks {
   onStateChanged?: () => void;
-  onAttention?: (hostId: string, hostName: string, paneId: string, title: string, detail: string) => void;
+  onAttention?: (
+    hostId: string,
+    hostName: string,
+    paneId: string,
+    title: string,
+    detail: string,
+    meta?: SshAttentionMeta
+  ) => void;
 }
 
 const MAX_RECONNECT_DELAY_MS = 30000;
@@ -131,8 +138,13 @@ export class TmuxSessionStore {
       const host = this.getHost(hostId);
       const hostName = host ? host.name : 'tmux';
       const title = pane.currentCommand || pane.title || pane.paneId;
-      const detail = pane.status?.msg || pane.currentPath || pane.paneId;
-      this.externalHooks.onAttention(hostId, hostName, pane.paneId, title, detail);
+      const detail = pane.status?.msg || '';
+      const meta: SshAttentionMeta = {
+        agentType: pane.status?.app || '',
+        cwd: pane.currentPath || '',
+        blockedKind: pane.status?.kind || ''
+      };
+      this.externalHooks.onAttention(hostId, hostName, pane.paneId, title, detail, meta);
     }
   }
 

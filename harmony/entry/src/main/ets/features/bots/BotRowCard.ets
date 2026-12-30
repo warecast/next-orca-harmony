@@ -275,7 +275,7 @@ export struct BotRowCard {
         AgentStatusRingWrapper({
           state: this.resolvedAvatarState(),
           avatarSize: 32,
-          cutoutColor: $r('app.color.orca_card'),
+          cutoutColor: appAccent.cardBg,
           dimmed: this.isRowDimmed()
         }) {
           this.botAvatarInner()
@@ -387,7 +387,7 @@ export struct BotRowCard {
     .backgroundColor(
       this.isSelected
         ? appAccent.selectedBg
-        : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
+        : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : appAccent.cardBg))
     )
     .borderRadius(this.embedded ? 0 : {
       topLeft: this.first ? AppRadius.CARD : 0,
@@ -401,7 +401,7 @@ export struct BotRowCard {
         .backgroundColor(
           this.isSelected
             ? appAccent.selectedBg
-            : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
+            : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : appAccent.cardBg))
         )
       },
       pressed: {

@@ -378,7 +378,7 @@ export struct FeedActionCard {
     if (opt.recommended || opt.tone === 'recommended') {
       return appAccent.accent;
     }
-    return $r('app.color.orca_border');
+    return appAccent.cardBorder;
   }
 
   private accessibilitySummary(): string {
@@ -477,7 +477,7 @@ export struct FeedActionCard {
       AgentStatusRingWrapper({
         state: this.resolvedAvatarState(),
         avatarSize: 34,
-        cutoutColor: $r('app.color.orca_card'),
+        cutoutColor: appAccent.cardBg,
         dimmed: this.item.offline || this.item.paused
       }) {
         this.botAvatarInner()
@@ -488,7 +488,7 @@ export struct FeedActionCard {
         agentIcon: this.item.agentType ? resolveAgentIcon(this.item.agentType) : undefined,
         fallbackSymbol: AppIcons.AGENT,
         avatarSize: 34,
-        cutoutColor: $r('app.color.orca_card'),
+        cutoutColor: appAccent.cardBg,
         dimmed: this.item.offline
       })
     }
@@ -501,7 +501,7 @@ export struct FeedActionCard {
       .lineHeight($r('app.float.orca_badge_line'))
       .fontWeight(FontWeight.Medium)
       .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : appAccent.accent)
-      .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : $r('app.color.orca_card'))
+      .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : appAccent.cardBg)
       .borderRadius(AppRadius.PILL)
       .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
       .maxLines(1)
@@ -587,10 +587,10 @@ export struct FeedActionCard {
         .width(20)
         .height(20)
         .borderRadius(AppRadius.TILE)
-        .backgroundColor(opt.selected ? appAccent.primaryBg : $r('app.color.orca_card'))
+        .backgroundColor(opt.selected ? appAccent.primaryBg : appAccent.cardBg)
         .border({
           width: opt.selected ? 0 : 1,
-          color: $r('app.color.orca_border')
+          color: appAccent.cardBorder
         })
       }
 
@@ -634,7 +634,7 @@ export struct FeedActionCard {
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({
       width: (opt.selected || opt.recommended) ? 1 : 0.5,
-      color: (opt.selected || opt.recommended) ? appAccent.accent : $r('app.color.orca_border')
+      color: (opt.selected || opt.recommended) ? appAccent.accent : appAccent.cardBorder
     })
     .enabled(!this.isBusy())
     .opacity(this.isBusy() ? 0.6 : 1)
@@ -682,7 +682,7 @@ export struct FeedActionCard {
     .constraintSize({ minHeight: AppTouch.COMPACT_CHIP, maxWidth: '100%' })
     .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
-    .border({ width: 0.6, color: $r('app.color.orca_border') })
+    .border({ width: 0.6, color: appAccent.cardBorder })
     .enabled(!this.isBusy())
     .opacity(this.isBusy() ? 0.6 : 1)
     .stateEffect(false)
@@ -879,7 +879,7 @@ export struct FeedActionCard {
       .alignItems(HorizontalAlign.Start)
       .stateStyles({
         normal: {
-          .backgroundColor(this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
+          .backgroundColor(this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : appAccent.cardBg))
         },
         pressed: {
           .backgroundColor($r('app.color.orca_pressed'))
@@ -961,9 +961,9 @@ export struct FeedActionCard {
       }
     }
     .width('100%')
-    .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+    .backgroundColor(this.embedded ? Color.Transparent : appAccent.cardBg)
     .borderRadius(this.embedded ? 0 : $r('app.float.orca_radius_card'))
-    .border(this.embedded ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .border(this.embedded ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
     .clip(!this.embedded)
   }
 }

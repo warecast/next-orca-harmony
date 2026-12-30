@@ -470,7 +470,7 @@ struct BotHostCardList {
     }
     .width('100%')
     .padding({ left: 32, top: AppSpacing.XXS, bottom: AppSpacing.XS })
-    .backgroundColor($r('app.color.orca_panel'))
+    .backgroundColor(appAccent.panelBg)
   }
 
   @Builder
@@ -595,9 +595,9 @@ struct BotHostCardList {
           }
         }
         .width('100%')
-        .backgroundColor($r('app.color.orca_card'))
+        .backgroundColor(appAccent.cardBg)
         .borderRadius(AppRadius.CARD)
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .border({ width: 0.5, color: appAccent.cardBorder })
         .clip(true)
       }
     }

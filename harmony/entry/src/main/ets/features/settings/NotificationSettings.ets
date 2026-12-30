@@ -382,7 +382,7 @@ export struct NotificationSettings {
           title: t('settings.harmony.notifications.systemTitle'),
           subtitle: t('settings.harmony.notifications.systemSubtitle'),
           leadingSymbol: $r('sys.symbol.bell_fill'),
-          leadingSymbolColor: $r('app.color.orca_question'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.openSystemNotificationSettings()
         })
@@ -509,7 +509,7 @@ export struct NotificationSettings {
             title: t('settings.harmony.notifications.testPushTitle'),
             subtitle: this.testPushSubtitle(),
             leadingSymbol: $r('sys.symbol.play_circle'),
-            leadingSymbolColor: $r('app.color.orca_green'),
+            leadingSymbolColor: appAccent.accent,
             showChevron: false,
             grouped: true,
             onTap: () => {

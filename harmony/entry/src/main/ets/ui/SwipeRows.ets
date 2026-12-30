@@ -15,6 +15,7 @@ export struct SettingsRowItem {
   @Param grouped: boolean = false;
   @Param cornerRadius: number = 16;
   @Param leadingSymbol: Resource | null = null;
+  @Param leadingImage: Resource | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param leadingVariant: GlassIconVariant | null = null;
   @Param a11yLabel: string = '';
@@ -23,9 +24,10 @@ export struct SettingsRowItem {
 
   build() {
     Row({ space: 12 }) {
-      if (this.leadingSymbol !== null) {
+      if (this.leadingSymbol !== null || this.leadingImage !== null) {
         PodPilotGlassIcon({
-          symbol: this.leadingSymbol,
+          symbol: this.leadingImage !== null ? null : this.leadingSymbol,
+          image: this.leadingImage,
           badgeSize: 30,
           glyphSize: AppIconSize.MD,
           variant: this.destructive ? 'destructive' : (this.leadingVariant ?? 'tinted'),

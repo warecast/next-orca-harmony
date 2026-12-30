@@ -1,4 +1,5 @@
 import { appAccent } from './AppAccentTheme';
+import { AppIcons } from './AppIcons';
 import { AppLiveState, normalizeAppLiveState } from './AppStatusIndicator';
 import { AppIconSize } from './AppTheme';
 
@@ -22,7 +23,7 @@ function ringColorForState(state: AppLiveState): ResourceColor {
   if (state === 'error') {
     return $r('app.color.orca_destructive');
   }
-  return $r('app.color.orca_border');
+  return $r('app.color.orca_input_border');
 }
 
 function ringOpacityForState(state: AppLiveState): number {
@@ -30,19 +31,22 @@ function ringOpacityForState(state: AppLiveState): number {
     return 1;
   }
   if (state === 'needs_you' || state === 'error') {
-    return 0.72;
+    return 0.92;
   }
   if (state === 'completed') {
-    return 0.55;
+    return 0.85;
   }
-  return 0.75;
+  if (state === 'offline') {
+    return 0.42;
+  }
+  return 0.48;
 }
 
 @ComponentV2
 export struct AvatarStatusBadge {
   @Param state: string = 'idle';
   @Param badgeSize: number = 14;
-  @Param cutoutColor: ResourceColor = $r('app.color.orca_card');
+  @Param cutoutColor: ResourceColor = appAccent.cardBg;
 
   private liveState(): AppLiveState {
     return normalizeAppLiveState(this.state);
@@ -112,8 +116,8 @@ export struct AvatarStatusBadge {
 export struct AgentStatusRingWrapper {
   @Param state: string = 'idle';
   @Param avatarSize: number = 36;
-  @Param ringWidth: number = 2;
-  @Param cutoutColor: ResourceColor = $r('app.color.orca_card');
+  @Param ringWidth: number = 2.5;
+  @Param cutoutColor: ResourceColor = appAccent.cardBg;
   @Param dimmed: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
 
@@ -128,7 +132,7 @@ export struct AgentStatusRingWrapper {
   }
 
   private outerSize(): number {
-    return this.avatarSize + 6;
+    return this.avatarSize + 8;
   }
 
   private badgeSize(): number {
@@ -191,10 +195,10 @@ export struct AgentStatusRingWrapper {
             .height(this.outerSize())
             .borderRadius(99)
             .border({
-              width: this.liveState() === 'idle' || this.liveState() === 'offline' ? 1 : 1.4,
-              color: ringColorForState(this.liveState())
+              width: this.liveState() === 'idle' || this.liveState() === 'offline' ? 1.8 : 2.2,
+              color: this.dimmed ? $r('app.color.orca_muted') : ringColorForState(this.liveState())
             })
-            .opacity(this.dimmed ? 0.45 : ringOpacityForState(this.liveState()))
+            .opacity(this.dimmed ? 0.42 : ringOpacityForState(this.liveState()))
         }
 
         Stack({ alignContent: Alignment.Center }) {
@@ -227,23 +231,21 @@ export struct AgentStatusRingWrapper {
 export struct AgentStatusAvatar {
   @Param state: string = 'idle';
   @Param agentIcon: Resource | undefined = undefined;
-  @Param fallbackSymbol: Resource = $r('sys.symbol.AI_square_stack_fill');
+  @Param fallbackSymbol: Resource = AppIcons.AGENT;
+  @Param fallbackImage: Resource | undefined = undefined;
   @Param avatarSize: number = 34;
-  @Param cutoutColor: ResourceColor = $r('app.color.orca_card');
+  @Param cutoutColor: ResourceColor = appAccent.cardBg;
   @Param dimmed: boolean = false;
 
   private iconTintSurface(): ResourceColor {
     const s = normalizeAppLiveState(this.state);
     if (this.dimmed) {
-      return $r('app.color.orca_grouped');
+      return appAccent.panelBg;
     }
     if (s === 'needs_you') {
       return $r('app.color.orca_question_tint');
     }
-    if (s === 'completed') {
-      return $r('app.color.orca_accent');
-    }
-    return $r('app.color.orca_accent');
+    return appAccent.tokenBg;
   }
 
   private fallbackGlyphColor(): ResourceColor {
@@ -275,6 +277,12 @@ export struct AgentStatusAvatar {
           .width(this.innerIconSize())
           .height(this.innerIconSize())
           .objectFit(ImageFit.Contain)
+      } else if (this.fallbackImage !== undefined) {
+        Image(this.fallbackImage)
+          .width(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)
+          .height(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)
+          .objectFit(ImageFit.Contain)
+          .fillColor(this.fallbackGlyphColor())
       } else {
         SymbolGlyph(this.fallbackSymbol)
           .fontSize(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)

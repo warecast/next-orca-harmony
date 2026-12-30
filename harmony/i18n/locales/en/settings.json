@@ -68,7 +68,9 @@
         "osc52Active": "Active",
         "sshBridgeTitle": "Built-in SSH & Mesh Engine",
         "sshBridgeReady": "Ready",
-        "sshBridgeUnavailable": "Unavailable"
+        "sshBridgeUnavailable": "Unavailable",
+        "compatSection": "Protocol Compatibility",
+        "compatFooter": "PodPilot adapts upstream protocols through narrow capability ports; unsupported features stay hidden."
       },
       "appearance": {
         "displayAndLanguage": "Display & Language",

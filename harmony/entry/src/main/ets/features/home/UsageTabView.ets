@@ -651,9 +651,9 @@ struct UsageSectionBlock {
           }, (card: UsageCardView) => `${this.sectionId}:${card.key}`)
         }
         .width('100%')
-        .backgroundColor($r('app.color.orca_card'))
+        .backgroundColor(appAccent.cardBg)
         .borderRadius(AppRadius.CARD)
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .border({ width: 0.5, color: appAccent.cardBorder })
         .clip(true)
       }
       .width('100%')
@@ -874,8 +874,8 @@ export struct UsageTabView {
             .constraintSize({ maxWidth: '100%' })
             .padding({ left: AppSpacing.MD, right: AppSpacing.SM })
             .borderRadius(AppRadius.PILL)
-            .backgroundColor($r('app.color.orca_card'))
-            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .backgroundColor(appAccent.cardBg)
+            .border({ width: 0.5, color: appAccent.cardBorder })
             .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
             .alignItems(VerticalAlign.Center)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
@@ -899,8 +899,8 @@ export struct UsageTabView {
             .constraintSize({ maxWidth: '100%' })
             .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .borderRadius(AppRadius.PILL)
-            .backgroundColor($r('app.color.orca_card'))
-            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .backgroundColor(appAccent.cardBg)
+            .border({ width: 0.5, color: appAccent.cardBorder })
             .alignItems(VerticalAlign.Center)
           }
         }
@@ -916,8 +916,8 @@ export struct UsageTabView {
       }
       .padding(2)
       .borderRadius(AppRadius.PILL)
-      .backgroundColor($r('app.color.orca_card'))
-      .border({ width: 0.5, color: $r('app.color.orca_border') })
+      .backgroundColor(appAccent.cardBg)
+      .border({ width: 0.5, color: appAccent.cardBorder })
 
       if (this.activeHost() !== null) {
         AppIconButton({
@@ -1144,6 +1144,6 @@ export struct UsageTabView {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+    .backgroundColor(appAccent.pageBg)
   }
 }

@@ -2743,6 +2743,8 @@
         "backendsFooter": "Tap an unconfigured protocol to add a host, or manage existing hosts.",
         "backendsSection": "Supported Protocols",
         "capabilitiesSection": "Terminal Capabilities",
+        "compatFooter": "PodPilot adapts upstream protocols through narrow capability ports; unsupported features stay hidden.",
+        "compatSection": "Protocol Compatibility",
         "copyInstallCmd": "Copy Install Command",
         "generateAndCopy": "Generate & Copy",
         "herdrKeyTitle": "Herdr Ed25519 Key",

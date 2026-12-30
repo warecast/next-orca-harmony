@@ -6,6 +6,7 @@ import { AppGroupedCard, AppIconButton, AppSecondaryButton, AppStatusPill } from
 import { AppSettingsDivider } from '../../ui/AppSettingsShell';
 import { AppSheetHeader } from '../../ui/AppSheet';
 import { AppIconSize, AppRadius, AppSpacing, safeBottomInset } from '../../ui/AppTheme';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { HOME_TABS, HomeTabItem } from './HomeTabConfig';
 import {
   isDefaultHomeTabOrder,
@@ -80,9 +81,15 @@ export struct TabOrderSheet {
   @Builder
   private tabIcon(tabId: string) {
     if (findHomeTabItem(tabId)?.symbolIcon !== undefined) {
-      SymbolGlyph(findHomeTabItem(tabId)!.symbolIcon!)
-        .fontSize(AppIconSize.LG)
-        .fontColor([$r('app.color.orca_foreground')])
+      PodPilotGlassIcon({
+        symbol: findHomeTabItem(tabId)!.symbolIcon!,
+        badgeSize: 28,
+        glyphSize: AppIconSize.MD,
+        variant: (tabId === LOCKED_HOME_TAB_ID || this.isTabVisible(tabId)) ? 'tinted' : 'muted',
+        iconColor: (tabId === LOCKED_HOME_TAB_ID || this.isTabVisible(tabId))
+          ? appAccent.accent
+          : $r('app.color.orca_muted')
+      })
     } else if (findHomeTabItem(tabId)?.icon !== undefined) {
       Image(findHomeTabItem(tabId)!.icon!)
         .width(AppIconSize.LG)

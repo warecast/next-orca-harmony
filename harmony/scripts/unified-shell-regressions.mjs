@@ -466,9 +466,18 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(glassIconSrc.includes('PulseSymbolEffect'), true)
 
   const homeTabCfg = read('harmony/entry/src/main/ets/features/home/HomeTabConfig.ets')
-  assert.equal(homeTabCfg.includes('bolt_circle_fill'), true)
-  assert.equal(homeTabCfg.includes('AI_square_stack_fill'), true)
-  assert.equal(homeTabCfg.includes('wand_and_stars_fill'), true)
+  assert.equal(homeTabCfg.includes('dot_radiowaves_message_fill'), true)
+  assert.equal(homeTabCfg.includes('robots_fill'), true)
+  assert.equal(homeTabCfg.includes('star_hexagon_fill'), true)
+
+  const settingsMenuSrc = read(
+    'harmony/entry/src/main/ets/features/settings/SettingsMenuSections.ets'
+  )
+  assert.equal(
+    settingsMenuSrc.includes("leadingVariant: 'vivid'"),
+    false,
+    'SettingsMenuSections must use uniform tinted leadingVariant across sections'
+  )
 
   const homeScreenSrc = read('harmony/entry/src/main/ets/features/home/HomeScreen.ets')
   assert.equal(homeScreenSrc.includes('BounceSymbolEffect'), true)

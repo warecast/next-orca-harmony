@@ -51,7 +51,7 @@
       "statusAuthFailed": "认证失败",
       "statusError": "连接异常",
       "statusOffline": "离线",
-      "badgeNeedsYou": "待处理",
+      "badgeNeedsYou": "待你处理",
       "badgeWorking": "运行中",
       "badgeDone": "已完成",
       "removeHost": "移除主机",

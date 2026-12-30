@@ -199,7 +199,7 @@ export struct AppSecondaryButton {
     .height(this.buttonHeight)
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
-    .border({ width: 0.5, color: $r('app.color.orca_border') })
+    .border({ width: 0.5, color: appAccent.cardBorder })
     .enabled(this.isEnabled)
     .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
     .stateEffect(false)

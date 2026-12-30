@@ -11,6 +11,7 @@ import {
   UnifiedHostStatus,
   UnifiedHostSummary
 } from '../core/backend-plugin';
+import { SshAttentionMeta } from '../core/ssh-session-store-base';
 import {
   BackendPlugin,
   SshPairActionsPort,
@@ -171,14 +172,25 @@ export class TmuxBackendPlugin implements BackendPlugin {
       onStateChanged: () => {
         hooks.onStateChanged?.();
       },
-      onAttention: (hostId: string, hostName: string, paneId: string, title: string, detail: string) => {
+      onAttention: (
+        hostId: string,
+        hostName: string,
+        paneId: string,
+        title: string,
+        detail: string,
+        meta?: SshAttentionMeta
+      ) => {
         hooks.onAttention?.({
           backend: BACKEND_TMUX,
           hostId,
           hostName,
           targetId: paneId,
           title,
-          detail
+          detail,
+          agentType: meta?.agentType,
+          cwd: meta?.cwd,
+          blockedKind: meta?.blockedKind,
+          options: meta?.options
         });
       }
     });

@@ -22,6 +22,21 @@
 - **Agent Protocol Reference & Admission Gate**: collected agent-oriented/remote-terminal protocol interfaces (`herdr`, `rex`, `OSC 7501/7577/52`, `ACP`, `Paseo`, `tmux -C`, `SSH PTY`) live in [harmony/docs/agent-protocol-interfaces.md](harmony/docs/agent-protocol-interfaces.md); every new protocol requires a read-only protocol spike before adding production code per [harmony/docs/protocol-admission-checklist.md](harmony/docs/protocol-admission-checklist.md).
 - When a proposed feature is a volatile surface experiment rather than durable protocol/UX substrate, default to **Defer** instead of expanding core.
 
+## Selective Upstream Sync & Protocol Port Contract
+
+- **4-Tier Selective Upstream Sync Policy (`stablyai/orca`)**:
+  - **Tier A — Must-Follow (Orca Wire Compatibility)**: handshake/E2EE, RPC `reply-readers`, push/notification payloads, terminal key/input encoding fixes, and `harmony/mobile-adapter/` ABI checks that keep paired Orca desktop hosts compatible.
+  - **Tier B — Selective Extraction (Shared Substrate)**: protocol-agnostic engineering improvements (e.g., terminal input ownership, structured failure copy, Markdown/sandbox fixes) ported into `harmony/` shared layers so all backends benefit.
+  - **Tier C — Explicit Skip**: Orca-only UI redesigns, account/usage cards, React Native component refactors, and tab proliferation.
+  - **Tier D — Protocol-First Admission**: new protocols enter via [harmony/docs/protocol-admission-checklist.md](harmony/docs/protocol-admission-checklist.md) 6-dimension read-only spike → adapter implementing narrow ports → codec & boundary regressions.
+- **6 Narrow Capability Ports** mapping PodPilot user features to upstream protocols:
+  1. `BackendPluginCore` (host discovery, stats, lifecycle, inbox & widget aggregation) — **ready**.
+  2. `TerminalStreamDriver` + `TerminalOscObserver` (OSC `7501`/`7577`/`52`, single-track terminal rendering) — **ready**.
+  3. `BackendAttentionEvent` + `UnifiedInboxItem` + `notification-content-builder.ts` (Feed, notifications, LiveView, widgets) — **ready**.
+  4. `StructuredAgentPort` (ACP-aligned chat & permission requests) — **defined, UI wiring planned P1**.
+  5. `WorkspaceFilePort` (workspace files & diffs) — **planned P2**.
+  6. `TerminalAttachmentPort` (remote file/attachment transfer) — **planned P2**.
+
 ## Trade-off Priorities
 
 - **Local-First > Cloud Convenience**: never add a hosted service for capabilities that can run directly between client and user host daemon.

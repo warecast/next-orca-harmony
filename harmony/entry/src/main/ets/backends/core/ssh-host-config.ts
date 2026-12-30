@@ -186,3 +186,20 @@ export function abbreviatePath(rawPath: string): string {
   }
   return `…/${parts.slice(-2).join('/')}`
 }
+
+export function maskSshFingerprint(fingerprint: string): string {
+  const trimmed = fingerprint.trim()
+  if (!trimmed) {
+    return ''
+  }
+  const colonIdx = trimmed.indexOf(':')
+  const prefix = colonIdx !== -1 ? trimmed.slice(0, colonIdx + 1) : ''
+  const body = colonIdx !== -1 ? trimmed.slice(colonIdx + 1) : trimmed
+  if (body.length <= 4) {
+    return `${prefix}••••`
+  }
+  if (body.length <= 10) {
+    return `${prefix}${body.slice(0, 2)}••••${body.slice(-2)}`
+  }
+  return `${prefix}${body.slice(0, 4)}••••••••${body.slice(-4)}`
+}

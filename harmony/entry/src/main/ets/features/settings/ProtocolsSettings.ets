@@ -1,6 +1,10 @@
 import { BackendKind } from '../../backends/core/backend-types';
 import { BackendPlugin } from '../../backends/core/backend-plugin-runtime';
-import { buildAuthorizedKeysInstallCommand } from '../../backends/core/ssh-host-config';
+import {
+  resolveProtocolCapabilityLabels,
+  resolveProtocolWireSummary
+} from '../../backends/core/protocol-compatibility-summary';
+import { buildAuthorizedKeysInstallCommand, maskSshFingerprint } from '../../backends/core/ssh-host-config';
 import { isSshNativeAvailable } from '../../backends/core/ssh-native-bridge';
 import { t } from '../../i18n/harmony-i18n';
 import {
@@ -11,7 +15,7 @@ import {
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
-import { AppSecondaryButton } from '../../ui/AppPrimitives';
+import { AppIconButton, AppSecondaryButton } from '../../ui/AppPrimitives';
 import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import {
   AppSettingsDivider,
@@ -19,9 +23,133 @@ import {
   AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/AppSettingsShell';
-import { AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
+import { AppIconSize, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
+
+@ComponentV2
+struct ProtocolSshKeyRow {
+  @Param title: string = '';
+  @Param fingerprint: string = '';
+  @Param revealed: boolean = false;
+  @Param busy: boolean = false;
+  @Param copyLabel: string = '';
+  @Param generateLabel: string = '';
+  @Param notGeneratedLabel: string = '';
+  @Param toggleRevealA11y: string = '';
+  @Event onToggleReveal: () => void = () => {};
+  @Event onAction: () => void = () => {};
+
+  private hasFingerprint(): boolean {
+    return this.fingerprint.length > 0;
+  }
+
+  private displayFingerprint(): string {
+    if (!this.hasFingerprint()) {
+      return this.notGeneratedLabel;
+    }
+    return this.revealed ? this.fingerprint : maskSshFingerprint(this.fingerprint);
+  }
+
+  build() {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
+        Column({ space: 2 }) {
+          Text(this.title)
+            .fontSize($r('app.float.orca_rowtitle_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_foreground'))
+            .width('100%')
+          Text(this.displayFingerprint())
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontFamily(this.hasFingerprint() ? AppTypography.MONO_FAMILY : undefined)
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(this.revealed ? 2 : 1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        if (this.hasFingerprint()) {
+          AppIconButton({
+            symbol: this.revealed ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'),
+            iconSize: AppIconSize.MD,
+            buttonSize: 36,
+            a11yLabel: this.toggleRevealA11y,
+            onTap: () => this.onToggleReveal()
+          })
+        }
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Row() {
+        AppSecondaryButton({
+          label: this.hasFingerprint() ? this.copyLabel : this.generateLabel,
+          fullWidth: false,
+          isEnabled: !this.busy,
+          buttonHeight: AppTouch.COMPACT_CHIP,
+          onTap: () => this.onAction()
+        })
+      }
+      .width('100%')
+      .justifyContent(FlexAlign.Start)
+    }
+    .width('100%')
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
+  }
+}
+
+@ComponentV2
+struct ProtocolCompatibilityRow {
+  @Param name: string = '';
+  @Param wireProtocol: string = '';
+  @Param capabilities: string[] = [];
+
+  build() {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
+        Text(this.name)
+          .fontSize($r('app.float.orca_rowtitle_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+        Text(this.wireProtocol)
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontFamily(AppTypography.MONO_FAMILY)
+          .fontColor($r('app.color.orca_muted'))
+          .layoutWeight(1)
+          .textAlign(TextAlign.End)
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.capabilities.length > 0) {
+        Flex({ wrap: FlexWrap.Wrap }) {
+          ForEach(
+            this.capabilities,
+            (cap: string) => {
+              Text(cap)
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(appAccent.accent)
+                .backgroundColor(appAccent.tokenBg)
+                .borderRadius(6)
+                .padding({ left: 7, right: 7, top: 3, bottom: 3 })
+                .margin({ right: 6, bottom: 6 })
+            },
+            (cap: string) => `${this.name}:${cap}`
+          )
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.SM })
+  }
+}
 
 @ComponentV2
 export struct ProtocolsSettings {
@@ -35,9 +163,32 @@ export struct ProtocolsSettings {
 
   @Local private keyFingerprints: Record<string, string> = {};
   @Local private keyBusyByBackend: Record<string, boolean> = {};
+  @Local private revealedKeyBackends: Record<string, boolean> = {};
 
   aboutToAppear(): void {
     this.refreshDeviceKeys();
+  }
+
+  aboutToDisappear(): void {
+    this.revealedKeyBackends = {};
+  }
+
+  private isKeyRevealed(kind: BackendKind): boolean {
+    return this.revealedKeyBackends[kind] === true;
+  }
+
+  private toggleKeyReveal(kind: BackendKind): void {
+    const next: Record<string, boolean> = {};
+    const keys = Object.keys(this.revealedKeyBackends);
+    for (let i = 0; i < keys.length; i++) {
+      next[keys[i]] = this.revealedKeyBackends[keys[i]];
+    }
+    next[kind] = !this.isKeyRevealed(kind);
+    this.revealedKeyBackends = next;
+  }
+
+  private isZh(): boolean {
+    return this.shell.language.toLowerCase().startsWith('zh');
   }
 
   private refreshDeviceKeys(): void {
@@ -108,8 +259,8 @@ export struct ProtocolsSettings {
     return '';
   }
 
-  private iconForBackend(kind: BackendKind): Resource {
-    return resolveProtocolVisualMeta(kind).symbol;
+  private imageForBackend(kind: BackendKind): Resource | null {
+    return resolveProtocolVisualMeta(kind).image ?? null;
   }
 
   private keyTitleForBackend(plugin: BackendPlugin): string {
@@ -179,50 +330,6 @@ export struct ProtocolsSettings {
     }
   }
 
-  @Builder
-  private sshKeyCardRow(plugin: BackendPlugin) {
-    Column({ space: AppSpacing.SM }) {
-      Column({ space: 2 }) {
-        Text(this.keyTitleForBackend(plugin))
-          .fontSize($r('app.float.orca_rowtitle_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_foreground'))
-          .width('100%')
-        Text(
-          this.fingerprintFor(plugin.descriptor.kind).length > 0
-            ? this.fingerprintFor(plugin.descriptor.kind)
-            : t('settings.harmony.protocols.keyNotGenerated')
-        )
-          .fontSize($r('app.float.orca_meta_size'))
-          .fontFamily(this.fingerprintFor(plugin.descriptor.kind).length > 0 ? AppTypography.MONO_FAMILY : '')
-          .fontColor($r('app.color.orca_muted'))
-          .maxLines(2)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
-      }
-      .width('100%')
-      .alignItems(HorizontalAlign.Start)
-
-      Row() {
-        AppSecondaryButton({
-          label: this.fingerprintFor(plugin.descriptor.kind).length > 0
-            ? t('settings.harmony.protocols.copyInstallCmd')
-            : t('settings.harmony.protocols.generateAndCopy'),
-          fullWidth: false,
-          isEnabled: !this.isKeyBusy(plugin.descriptor.kind),
-          buttonHeight: AppTouch.COMPACT_CHIP,
-          onTap: () => {
-            void this.handleSshKeyAction(plugin);
-          }
-        })
-      }
-      .width('100%')
-      .justifyContent(FlexAlign.Start)
-    }
-    .width('100%')
-    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
-  }
-
   build() {
     AppSettingsPage({
       title: t('settings.harmony.protocols.title'),
@@ -253,9 +360,10 @@ export struct ProtocolsSettings {
                   plugin.getHostStats().hostCount,
                   plugin.getHostStats().onlineHostCount
                 ),
-                leadingSymbol: this.iconForBackend(plugin.descriptor.kind),
+                leadingSymbol: resolveProtocolVisualMeta(plugin.descriptor.kind).symbol,
+                leadingImage: this.imageForBackend(plugin.descriptor.kind),
                 leadingSymbolColor: appAccent.accent,
-                leadingVariant: 'vivid',
+                leadingVariant: 'tinted',
                 grouped: true,
                 onTap: () => {
                   if (plugin.descriptor.kind === 'orca') {
@@ -287,11 +395,26 @@ export struct ProtocolsSettings {
                 if (idx > 0) {
                   AppSettingsDivider()
                 }
-                this.sshKeyCardRow(plugin)
+                ProtocolSshKeyRow({
+                  title: this.keyTitleForBackend(plugin),
+                  fingerprint: this.fingerprintFor(plugin.descriptor.kind),
+                  revealed: this.isKeyRevealed(plugin.descriptor.kind),
+                  busy: this.isKeyBusy(plugin.descriptor.kind),
+                  copyLabel: t('settings.harmony.protocols.copyInstallCmd'),
+                  generateLabel: t('settings.harmony.protocols.generateAndCopy'),
+                  notGeneratedLabel: t('settings.harmony.protocols.keyNotGenerated'),
+                  toggleRevealA11y: this.isKeyRevealed(plugin.descriptor.kind)
+                    ? (this.isZh() ? '隐藏密钥指纹' : 'Hide key fingerprint')
+                    : (this.isZh() ? '显示密钥指纹' : 'Show key fingerprint'),
+                  onToggleReveal: () => this.toggleKeyReveal(plugin.descriptor.kind),
+                  onAction: () => {
+                    void this.handleSshKeyAction(plugin);
+                  }
+                })
               }
               .width('100%')
             },
-            (plugin: BackendPlugin) => `key:${plugin.descriptor.kind}:${this.fingerprintFor(plugin.descriptor.kind)}`
+            (plugin: BackendPlugin) => `key:${plugin.descriptor.kind}:${this.fingerprintFor(plugin.descriptor.kind)}:${this.isKeyRevealed(plugin.descriptor.kind) ? 1 : 0}`
           )
         }
       }
@@ -318,13 +441,43 @@ export struct ProtocolsSettings {
             ? $r('app.color.orca_done')
             : $r('app.color.orca_muted'),
           showChevron: false,
-          leadingSymbol: $r('sys.symbol.network_acceleration'),
+          leadingSymbol: resolveProtocolVisualMeta('ssh').symbol,
+          leadingImage: this.imageForBackend('ssh'),
           leadingSymbolColor: isSshNativeAvailable()
-            ? $r('app.color.orca_foreground')
+            ? appAccent.accent
             : $r('app.color.orca_muted'),
+          leadingVariant: isSshNativeAvailable() ? 'tinted' : 'muted',
           grouped: true,
           onTap: () => {}
         })
+      }
+
+      AppSettingsSection({
+        title: t('settings.harmony.protocols.compatSection'),
+        footer: t('settings.harmony.protocols.compatFooter')
+      }) {
+        ForEach(
+          this.enabledPlugins(),
+          (plugin: BackendPlugin, idx: number) => {
+            Column() {
+              if (idx > 0) {
+                AppSettingsDivider()
+              }
+              ProtocolCompatibilityRow({
+                name: plugin.descriptor.kind === 'orca'
+                  ? t('settings.harmony.orca.title')
+                  : plugin.descriptor.displayName,
+                wireProtocol: resolveProtocolWireSummary(plugin.descriptor.kind),
+                capabilities: resolveProtocolCapabilityLabels(
+                  plugin.descriptor.capabilities,
+                  this.isZh()
+                )
+              })
+            }
+            .width('100%')
+          },
+          (plugin: BackendPlugin) => `compat:${plugin.descriptor.kind}:${this.shell.language}`
+        )
       }
     }
   }

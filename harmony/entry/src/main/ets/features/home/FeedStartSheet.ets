@@ -158,7 +158,10 @@ export struct FeedStartSheet {
                         Row({ space: AppSpacing.MD }) {
                           Stack({ alignContent: Alignment.BottomEnd }) {
                             PodPilotGlassIcon({
-                              symbol: resolveProtocolVisualMeta(host.backend).symbol,
+                              symbol: resolveProtocolVisualMeta(host.backend).image !== undefined
+                                ? null
+                                : resolveProtocolVisualMeta(host.backend).symbol,
+                              image: resolveProtocolVisualMeta(host.backend).image ?? null,
                               badgeSize: 32,
                               glyphSize: AppIconSize.MD,
                               variant: host.connected ? 'vivid' : 'muted'
