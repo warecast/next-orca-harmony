@@ -3,6 +3,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
+import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ActionSheetOption, showAlertMessage, showConfirmDialog, showNativeActionSheet } from '../../ui/Feedback';
@@ -23,6 +24,7 @@ import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
 import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { SidebarHerdrHostRow } from '../herdr/HerdrNativeRows';
 import { StatusDot } from '../../ui/StatusViews';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -180,12 +182,18 @@ export struct DeviceSidebar {
   }
 
   private herdrHosts(): HerdrHostRecord[] {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return [];
+    }
     const _rev = herdrStore.rev;
     void _rev;
     return herdrStore.listHosts();
   }
 
   private tmuxHosts(): TmuxHostRecord[] {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return [];
+    }
     const _rev = tmuxStore.rev;
     void _rev;
     return tmuxStore.listHosts();
@@ -402,16 +410,12 @@ export struct DeviceSidebar {
       // "Show All Devices" row
       Column() {
         Row({ space: 10 }) {
-          Stack({ alignContent: Alignment.Center }) {
-            Image($r('app.media.orca_desktop'))
-              .width(OrcaIconSize.MD)
-              .height(OrcaIconSize.MD)
-              .opacity(this.store.catalogHost === '' ? 1 : 0.72)
-          }
-          .width(28)
-          .height(28)
-          .borderRadius(14)
-          .backgroundColor(this.store.catalogHost === '' ? $r('app.color.orca_card') : $r('app.color.orca_accent'))
+          PodPilotGlassIcon({
+            symbol: $r('sys.symbol.desktop'),
+            badgeSize: 30,
+            glyphSize: OrcaIconSize.MD,
+            variant: this.store.catalogHost === '' ? 'vivid' : 'muted'
+          })
 
           Text(t('home.sidebar.allDevices'))
             .fontSize($r('app.float.orca_code_size'))

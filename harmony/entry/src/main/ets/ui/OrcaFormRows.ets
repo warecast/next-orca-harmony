@@ -4,6 +4,7 @@ import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
 import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
 import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
+import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 export type OrcaBannerTone = 'info' | 'warning' | 'error' | 'success';
 
@@ -13,16 +14,13 @@ struct FormRowLeadingBadge {
   @Param iconColor: ResourceColor | null = null;
 
   build() {
-    Stack({ alignContent: Alignment.Center }) {
-      SymbolGlyph(this.symbol)
-        .fontSize(OrcaIconSize.LG)
-        .fontColor([this.iconColor ?? appAccent.accent])
-    }
-    .width(32)
-    .height(32)
-    .borderRadius(OrcaRadius.TILE)
-    .backgroundColor(appAccent.tokenBg)
-    .border({ width: 0.5, color: appAccent.cardBorder })
+    PodPilotGlassIcon({
+      symbol: this.symbol,
+      badgeSize: 32,
+      glyphSize: OrcaIconSize.LG,
+      variant: 'tinted',
+      iconColor: this.iconColor
+    })
   }
 }
 

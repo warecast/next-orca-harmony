@@ -1,7 +1,7 @@
 export class OrcaIcons {
   static readonly CHAT: Resource = $r('sys.symbol.ellipsis_bubble');
-  static readonly TUI: Resource = $r('sys.symbol.keyboard');
-  static readonly TERMINAL: Resource = $r('sys.symbol.rectangle_on_rectangle');
+  static readonly TUI: Resource = $r('sys.symbol.code_square');
+  static readonly TERMINAL: Resource = $r('sys.symbol.rectangle_split_2x1');
   static readonly BOT: Resource = $r('sys.symbol.AI_message');
   static readonly AGENT: Resource = $r('sys.symbol.wand_and_stars');
   static readonly WORKSPACE: Resource = $r('sys.symbol.square_grid_2x2');

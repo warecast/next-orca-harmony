@@ -20,6 +20,7 @@ import {
   responsiveSectionGap
 } from '../../ui/OrcaTheme';
 import { SettingsMenuSections } from '../settings/SettingsMenuSections';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 
 @ComponentV2
 export struct MeTabView {
@@ -93,15 +94,12 @@ export struct MeTabView {
     OrcaGroupedCard() {
       Column({ space: 0 }) {
         Row({ space: OrcaSpacing.MD }) {
-          Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph($r('sys.symbol.computer'))
-              .fontSize(OrcaIconSize.XXL)
-              .fontColor([$r('app.color.orca_muted')])
-          }
-          .width(46)
-          .height(46)
-          .borderRadius(OrcaRadius.SURFACE)
-          .backgroundColor($r('app.color.orca_accent'))
+          PodPilotGlassIcon({
+            symbol: $r('sys.symbol.computer'),
+            badgeSize: 46,
+            glyphSize: OrcaIconSize.XXL,
+            variant: 'tinted'
+          })
 
           Column({ space: OrcaSpacing.XXS }) {
             Text(t('hosts.tab.noPairedDevices'))

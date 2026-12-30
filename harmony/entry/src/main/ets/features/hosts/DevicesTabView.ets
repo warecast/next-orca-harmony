@@ -36,6 +36,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import {
   buildHostDeviceOverflowMenu,
@@ -438,15 +439,15 @@ export struct DevicesTabView {
         OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
           Column({ space: OrcaSpacing.MD }) {
             Row({ space: OrcaSpacing.MD }) {
-              Stack({ alignContent: Alignment.Center }) {
-                SymbolGlyph($r('sys.symbol.computer'))
-                  .fontSize(OrcaIconSize.XXL)
-                  .fontColor([this.totalConnectedCount() > 0 ? appAccent.accent : $r('app.color.orca_muted')])
-              }
-              .width(44)
-              .height(44)
-              .borderRadius(14)
-              .backgroundColor($r('app.color.orca_accent'))
+              PodPilotGlassIcon({
+                symbol: $r('sys.symbol.computer_host_fill'),
+                badgeSize: 46,
+                glyphSize: OrcaIconSize.XXL,
+                variant: this.totalConnectedCount() > 0 ? 'vivid' : 'tinted',
+                showGlow: this.totalConnectedCount() > 0,
+                effect: 'hierarchical',
+                effectActive: this.refreshing
+              })
 
               Column({ space: OrcaSpacing.XXS }) {
                 Text(
@@ -697,7 +698,7 @@ export struct DevicesTabView {
       if (this.totalHostCount() === 0) {
         Column() {
           EmptyStateView({
-            icon: $r('app.media.orca_laptop'),
+            symbolIcon: $r('sys.symbol.desktop'),
             title: t('hosts.tab.noPairedDevices'),
             subtitle: t('home.emptyState.openSettingsMobile'),
             actionLabel: t('hosts.tab.addDevice'),

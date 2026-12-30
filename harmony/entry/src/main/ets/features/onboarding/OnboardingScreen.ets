@@ -4,10 +4,10 @@ import { AppStore } from '../../state/AppStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaPrimaryButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { PodPilotBrandEmblem, PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
   OrcaFeedback,
   OrcaRadius,
-  OrcaShadow,
   OrcaSpacing,
   OrcaTouch,
   OrcaTypography,
@@ -82,14 +82,7 @@ export struct OnboardingScreen {
         Column({ space: 14 }) {
           if (this.step === 0) {
             Column({ space: 14 }) {
-              Image($r('app.media.app_icon_midnight'))
-                .width(72)
-                .height(72)
-                .objectFit(ImageFit.Cover)
-                .borderRadius(OrcaRadius.CARD)
-                .clip(true)
-                .border({ width: 0.5, color: $r('app.color.orca_border') })
-                .shadow(OrcaShadow.HAIRLINE)
+              PodPilotBrandEmblem({ emblemSize: 80 })
                 .margin({ bottom: OrcaSpacing.SM })
 
               Text(t('home.onboarding.welcomeTitle'))
@@ -109,18 +102,15 @@ export struct OnboardingScreen {
             .transition(STEP_SLIDE_TRANSITION)
           } else if (this.step === 1) {
             Column({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Image($r('app.media.orca_laptop'))
-                  .width(38)
-                  .height(38)
-              }
-              .width(80)
-              .height(80)
-              .borderRadius(OrcaRadius.CARD)
-              .backgroundColor($r('app.color.orca_card'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .shadow(OrcaShadow.HAIRLINE)
-              .margin({ bottom: OrcaSpacing.SM })
+              PodPilotGlassIcon({
+                symbol: $r('sys.symbol.computer_host_fill'),
+                badgeSize: 80,
+                glyphSize: 32,
+                variant: 'hero',
+                showGlow: true,
+                effect: 'appear'
+              })
+                .margin({ bottom: OrcaSpacing.SM })
 
               Text(t('home.onboarding.pairingTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))
@@ -139,18 +129,15 @@ export struct OnboardingScreen {
             .transition(STEP_SLIDE_TRANSITION)
           } else {
             Column({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Image($r('app.media.orca_bell'))
-                  .width(38)
-                  .height(38)
-              }
-              .width(80)
-              .height(80)
-              .borderRadius(OrcaRadius.CARD)
-              .backgroundColor($r('app.color.orca_card'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .shadow(OrcaShadow.HAIRLINE)
-              .margin({ bottom: OrcaSpacing.SM })
+              PodPilotGlassIcon({
+                symbol: $r('sys.symbol.bell_fill'),
+                badgeSize: 80,
+                glyphSize: 32,
+                variant: 'hero',
+                showGlow: true,
+                effect: 'appear'
+              })
+                .margin({ bottom: OrcaSpacing.SM })
 
               Text(t('home.onboarding.notifyTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))

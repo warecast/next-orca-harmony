@@ -124,14 +124,15 @@ export struct OrcaPrimaryButton {
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
     .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : Color.Transparent)
     .linearGradient(this.destructive ? undefined : {
-      angle: 135,
+      angle: 150,
       colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
     })
+    .border(this.destructive ? { width: 0 } : { width: 0.5, color: '#26FFFFFF' })
     .shadow(this.destructive ? { radius: 0, color: Color.Transparent } : {
-      radius: 14,
+      radius: 10,
       color: appAccent.glowColor,
       offsetX: 0,
-      offsetY: 4
+      offsetY: 3
     })
     .clip(true)
     .enabled(this.isEnabled && !this.loading)
@@ -541,11 +542,7 @@ export struct OrcaFilterChip {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.chipHeight)
     .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-    .backgroundColor(this.selected ? Color.Transparent : this.bgColor())
-    .linearGradient(this.selected ? {
-      angle: 135,
-      colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
-    } : undefined)
+    .backgroundColor(this.bgColor())
     .clip(true)
     .border(this.selected ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
     .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })

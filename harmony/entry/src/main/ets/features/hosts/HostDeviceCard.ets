@@ -19,6 +19,7 @@ import {
   responsiveCardPadding
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
   hostLiveState,
   hostOfflineDiagnosticText,
@@ -152,16 +153,15 @@ export struct HostDeviceCardUpper {
       Row({ space: OrcaSpacing.MD }) {
         Row({ space: OrcaSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
-            Stack({ alignContent: Alignment.Center }) {
-              SymbolGlyph($r('sys.symbol.desktop'))
-                .fontSize(OrcaIconSize.XL)
-                .fontColor([this.effectiveSummary.connected ? appAccent.accent : $r('app.color.orca_muted')])
-            }
-            .width(40)
-            .height(40)
-            .borderRadius(14)
-            .backgroundColor(this.effectiveSummary.connected ? appAccent.tokenBg : $r('app.color.orca_accent'))
-            .border(this.effectiveSummary.connected ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
+            PodPilotGlassIcon({
+              symbol: $r('sys.symbol.computer_host_fill'),
+              badgeSize: 42,
+              glyphSize: OrcaIconSize.XL,
+              variant: this.effectiveSummary.connected ? 'vivid' : 'muted',
+              showGlow: this.effectiveSummary.connected,
+              effect: 'hierarchical',
+              effectActive: this.reconnecting || this.effectiveSummary.state === 'connecting'
+            })
 
             Stack({ alignContent: Alignment.Center }) {
               StatusDot({
@@ -175,8 +175,8 @@ export struct HostDeviceCardUpper {
             .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
-          .width(40)
-          .height(40)
+          .width(42)
+          .height(42)
 
           Column({ space: 3 }) {
             Text(this.store.displayHostName(this.host.id, this.host.name))
@@ -396,10 +396,10 @@ export struct HostDeviceCardActions {
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
       .backgroundColor(Color.Transparent)
       .linearGradient({
-        angle: 135,
+        angle: 150,
         colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
       })
-      .shadow({ radius: 10, color: appAccent.glowColor, offsetX: 0, offsetY: 3 })
+      .shadow({ radius: 6, color: appAccent.glowColor, offsetX: 0, offsetY: 2 })
       .clip(true)
       .stateEffect(false)
       .stateStyles({

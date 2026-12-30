@@ -23,6 +23,7 @@ import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '.
 import { OrcaMotion } from '../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
 import { appAccent } from '../ui/AppAccentTheme';
+import { PodPilotBrandEmblem } from '../ui/PodPilotGlassIcon';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -903,17 +904,7 @@ struct Index {
     Scroll() {
       Column() {
         Column({ space: 20 }) {
-        Stack() {
-          Image($r('app.media.orca_laptop'))
-            .width(34)
-            .height(34)
-            .opacity(0.85)
-        }
-        .width(72)
-        .height(72)
-        .borderRadius(OrcaRadius.CARD)
-        .backgroundColor(appAccent.cardBg)
-        .border({ width: 0.5, color: appAccent.cardBorder })
+        PodPilotBrandEmblem({ emblemSize: 76 })
 
         Column({ space: OrcaSpacing.XSM }) {
           Text(t('settings.harmony.about.appName'))

@@ -23,8 +23,8 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_FEED,
     id: 'feed',
-    icon: $r('app.media.tab_feed'),
-    selectedIcon: $r('app.media.tab_feed_selected'),
+    symbolIcon: $r('sys.symbol.bolt_circle'),
+    symbolSelectedIcon: $r('sys.symbol.bolt_circle_fill'),
     labelKey: 'home.tabs.feed',
     hasSidebar: false,
     showFab: false
@@ -32,8 +32,8 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_BOTS,
     id: 'bots',
-    icon: $r('app.media.tab_bots'),
-    selectedIcon: $r('app.media.tab_bots_selected'),
+    symbolIcon: $r('sys.symbol.AI_square_stack'),
+    symbolSelectedIcon: $r('sys.symbol.AI_square_stack_fill'),
     labelKey: 'home.tabs.bots',
     hasSidebar: true,
     showFab: true
@@ -41,8 +41,8 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_AGENTS,
     id: 'agents',
-    icon: $r('app.media.tab_agents'),
-    selectedIcon: $r('app.media.tab_agents_selected'),
+    symbolIcon: $r('sys.symbol.wand_and_stars'),
+    symbolSelectedIcon: $r('sys.symbol.wand_and_stars_fill'),
     labelKey: 'home.tabs.agents',
     hasSidebar: true,
     showFab: true

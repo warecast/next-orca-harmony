@@ -145,6 +145,9 @@ export struct FeedTabView {
   }
 
   private herdrHostsCount(): number {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return 0;
+    }
     const _rev = herdrStore.rev;
     const _tmuxRev = tmuxStore.rev;
     void _rev;
@@ -153,6 +156,9 @@ export struct FeedTabView {
   }
 
   private herdrFeedBuckets(): HerdrFeedBuckets {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return { needsYou: [], running: [] };
+    }
     const _rev = herdrStore.rev;
     const _tmuxRev = tmuxStore.rev;
     void _rev;
@@ -800,7 +806,7 @@ export struct FeedTabView {
       if (this.store.hosts.length === 0 && this.herdrHostsCount() === 0) {
         Column() {
           EmptyStateView({
-            icon: $r('app.media.orca_laptop'),
+            symbolIcon: $r('sys.symbol.desktop'),
             title: t('home.emptyState.connectComputer'),
             subtitle: t('home.emptyState.openSettingsMobile'),
             actionLabel: t('home.computers.pairComputer'),
@@ -850,7 +856,7 @@ export struct FeedTabView {
                   Column() {
                     if (this.hasActiveFilterOrSearch) {
                       EmptyStateView({
-                        icon: $r('app.media.orca_bell'),
+                        symbolIcon: $r('sys.symbol.bell_fill'),
                         title: t('home.feed.noMatchingTitle'),
                         subtitle: t('home.feed.noMatchingSubtitle'),
                         actionLabel: t('home.feed.resetFilters'),
@@ -861,7 +867,7 @@ export struct FeedTabView {
                       })
                     } else {
                       EmptyStateView({
-                        icon: $r('app.media.orca_bell'),
+                        symbolIcon: $r('sys.symbol.bell_fill'),
                         title: t('home.feed.allCaughtUpTitle'),
                         subtitle: t('home.feed.allCaughtUpSubtitle')
                       })

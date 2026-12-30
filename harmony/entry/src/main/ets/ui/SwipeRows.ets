@@ -1,6 +1,7 @@
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
+import { GlassIconVariant, PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 @ComponentV2
 export struct SettingsRowItem {
@@ -15,22 +16,23 @@ export struct SettingsRowItem {
   @Param cornerRadius: number = 16;
   @Param leadingSymbol: Resource | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
+  @Param leadingVariant: GlassIconVariant | null = null;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
+  @Local private tapBounce: number = -1;
 
   build() {
     Row({ space: 12 }) {
       if (this.leadingSymbol !== null) {
-        Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(this.leadingSymbol)
-            .fontSize(OrcaIconSize.MD)
-            .fontColor([this.destructive ? $r('app.color.orca_destructive') : (this.leadingSymbolColor ?? appAccent.accent)])
-        }
-        .width(28)
-        .height(28)
-        .borderRadius(8)
-        .backgroundColor(this.destructive ? $r('app.color.orca_diff_deleted_bg') : appAccent.tokenBg)
-        .border(this.destructive ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
+        PodPilotGlassIcon({
+          symbol: this.leadingSymbol,
+          badgeSize: 30,
+          glyphSize: OrcaIconSize.MD,
+          variant: this.destructive ? 'destructive' : (this.leadingVariant ?? 'tinted'),
+          iconColor: this.leadingSymbolColor,
+          effect: 'bounce',
+          effectTrigger: this.tapBounce
+        })
       }
       Column({ space: 2 }) {
         Text(this.title)
@@ -104,6 +106,7 @@ export struct SettingsRowItem {
     .accessibilityGroup(true)
     .accessibilityText(this.a11yLabel || this.title)
     .onClick(() => {
+      this.tapBounce = this.tapBounce < 0 ? 1 : this.tapBounce + 1;
       systemKits.haptics.impact('selection');
       this.onTap();
     })

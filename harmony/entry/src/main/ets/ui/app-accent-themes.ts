@@ -1,11 +1,11 @@
 export type AppAccentThemeId =
   | 'follow-icon'
   | 'midnight'
+  | 'daylight'
   | 'lagoon'
   | 'aurora'
   | 'sunrise'
   | 'graphite'
-  | 'ocean'
 
 export type AppAccentTokens = {
   accent: string
@@ -25,6 +25,7 @@ export type AppAccentTokens = {
 
 export type AppAccentThemeSpec = {
   id: AppAccentThemeId
+  iconId: string
   nameZh: string
   nameEn: string
   swatchLight: string
@@ -61,122 +62,132 @@ function parseTokens(spec: string): AppAccentTokens {
 export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
   {
     id: 'follow-icon',
+    iconId: 'midnight',
     nameZh: '跟随图标',
     nameEn: 'Follow Icon',
-    swatchLight: '#3452E6',
-    swatchDark: '#6E85FF',
-    swatchStart: '#3B6CFF',
-    swatchEnd: '#A855F7',
-    swatchBgLight: '#F1F4FF',
-    swatchBgDark: '#05091A',
+    swatchLight: '#2C52E8',
+    swatchDark: '#6E8BFF',
+    swatchStart: '#2452F0',
+    swatchEnd: '#7E46F0',
+    swatchBgLight: '#F2F5FC',
+    swatchBgDark: '#050816',
     light: null,
     dark: null
   },
   {
     id: 'midnight',
+    iconId: 'midnight',
     nameZh: '午夜蓝',
     nameEn: 'Midnight',
-    swatchLight: '#3452E6',
-    swatchDark: '#6E85FF',
-    swatchStart: '#3B6CFF',
-    swatchEnd: '#A855F7',
-    swatchBgLight: '#F1F4FF',
-    swatchBgDark: '#05091A',
+    swatchLight: '#2C52E8',
+    swatchDark: '#6E8BFF',
+    swatchStart: '#2D5EF8',
+    swatchEnd: '#8B4CF7',
+    swatchBgLight: '#F2F5FC',
+    swatchBgDark: '#050816',
     light: parseTokens(
-      '#3452E6 #8B3DFF #2E5BFF #8B3DFF #403452E6 #1F3452E6 #2B45CC #243452E6 #F1F4FF #FFFFFF #E9EEFF #243452E6'
+      '#2C52E8 #7846EA #2452F0 #7E46F0 #2E2C52E8 #1A2C52E8 #2342C4 #1C2C52E8 #F2F5FC #FFFFFF #E8EEF9 #140F172A'
     ),
     dark: parseTokens(
-      '#6E85FF #B87DFF #3B6CFF #A855F7 #525B73FF #336E85FF #A8B8FF #336E85FF #05091A #101733 #0B1126 #336E85FF'
+      '#6E8BFF #A87BFF #2D5EF8 #8B4CF7 #383B6CFF #266E8BFF #AEC0FF #246E8BFF #050816 #0E142A #0A0F21 #1EFFFFFF'
+    )
+  },
+  {
+    id: 'daylight',
+    iconId: 'daylight',
+    nameZh: '日光白',
+    nameEn: 'Daylight',
+    swatchLight: '#1261E8',
+    swatchDark: '#5CA4FF',
+    swatchStart: '#0E6CF5',
+    swatchEnd: '#8E44F2',
+    swatchBgLight: '#F6F9FF',
+    swatchBgDark: '#070E1C',
+    light: parseTokens(
+      '#1261E8 #8442EE #0E6CF5 #8E44F2 #2B1261E8 #181261E8 #0D4EC2 #1A1261E8 #F6F9FF #FFFFFF #ECF2FE #140F172A'
+    ),
+    dark: parseTokens(
+      '#5CA4FF #B07CFF #2278FA #9552F5 #362278FA #245CA4FF #A2CCFF #225CA4FF #070E1C #101A30 #0C1426 #1EFFFFFF'
     )
   },
   {
     id: 'lagoon',
+    iconId: 'lagoon',
     nameZh: '湖光青',
     nameEn: 'Lagoon',
-    swatchLight: '#0B8579',
-    swatchDark: '#28E0B9',
-    swatchStart: '#00C6E0',
-    swatchEnd: '#2EE89E',
-    swatchBgLight: '#EDFBF8',
-    swatchBgDark: '#02141E',
+    swatchLight: '#08857D',
+    swatchDark: '#32DFBE',
+    swatchStart: '#00B8D4',
+    swatchEnd: '#32DE9B',
+    swatchBgLight: '#F1FAF8',
+    swatchBgDark: '#03131B',
     light: parseTokens(
-      '#0B8579 #00A8C6 #009BB8 #10B981 #3D0B8579 #1F0B8579 #08695F #240B8579 #EDFBF8 #FFFFFF #E0F6F1 #260B8579'
+      '#08857D #18A986 #009AB5 #22B888 #2B08857D #1808857D #066B64 #1A08857D #F1FAF8 #FFFFFF #E4F4F1 #140F172A'
     ),
     dark: parseTokens(
-      '#28E0B9 #38D9F5 #00C6E0 #2EE89E #5200C6E0 #3328E0B9 #7AF0D8 #3328E0B9 #02141E #0A222E #061A24 #3328E0B9'
+      '#32DFBE #4BE8A6 #00B8D4 #32DE9B #3800B8D4 #2432DFBE #88F0DC #2232DFBE #03131B #0A202B #071923 #1EFFFFFF'
     )
   },
   {
     id: 'aurora',
+    iconId: 'aurora',
     nameZh: '极光紫',
     nameEn: 'Aurora',
-    swatchLight: '#7636E8',
-    swatchDark: '#B585FF',
-    swatchStart: '#5B6BFF',
-    swatchEnd: '#D95BFF',
-    swatchBgLight: '#F7F1FF',
-    swatchBgDark: '#130422',
+    swatchLight: '#683CE8',
+    swatchDark: '#AF85FF',
+    swatchStart: '#4C58F8',
+    swatchEnd: '#B562FF',
+    swatchBgLight: '#F6F2FC',
+    swatchBgDark: '#110421',
     light: parseTokens(
-      '#7636E8 #C026D3 #5B3DF5 #C026D3 #407636E8 #1F7636E8 #5F24C7 #247636E8 #F7F1FF #FFFFFF #EFE5FF #267636E8'
+      '#683CE8 #A644EA #3F4CF0 #A246EE #2E683CE8 #1A683CE8 #532CC4 #1C683CE8 #F6F2FC #FFFFFF #ECE6F8 #140F172A'
     ),
     dark: parseTokens(
-      '#B585FF #E47BFF #5B6BFF #D95BFF #52A855F7 #38B585FF #D4B8FF #38B585FF #130422 #220E38 #1A0A2B #38B585FF'
+      '#AF85FF #D48BFF #4C58F8 #B562FF #3A8C55FF #26AF85FF #D8C2FF #24AF85FF #110421 #1C0D33 #160929 #1EFFFFFF'
     )
   },
   {
     id: 'sunrise',
+    iconId: 'sunrise',
     nameZh: '晨曦橙',
     nameEn: 'Sunrise',
-    swatchLight: '#DF3D52',
-    swatchDark: '#FF7D70',
-    swatchStart: '#FF8524',
-    swatchEnd: '#F43F7A',
-    swatchBgLight: '#FFF5EE',
-    swatchBgDark: '#1A090D',
+    swatchLight: '#DC4558',
+    swatchDark: '#FF8272',
+    swatchStart: '#F57A22',
+    swatchEnd: '#E63E76',
+    swatchBgLight: '#FDF7F2',
+    swatchBgDark: '#170A0D',
     light: parseTokens(
-      '#DF3D52 #FF7018 #FF7018 #E12D6A #40EC3B7A #1FDF3D52 #B82B3E #24DF3D52 #FFF5EE #FFFFFF #FFEAE0 #26DF3D52'
+      '#DC4558 #F06E22 #F5761A #E0346C #2EDC4558 #18DC4558 #B63245 #1ADC4558 #FDF7F2 #FFFFFF #F6EBE2 #141C1410'
     ),
     dark: parseTokens(
-      '#FF7D70 #FF9E44 #FF8524 #F43F7A #52F43F7A #38FF7D70 #FFB3A8 #38FF7D70 #1A090D #2C1219 #220D13 #38FF7D70'
+      '#FF8272 #FF9A4C #F57A22 #E63E76 #38E63E76 #26FF8272 #FFBCB3 #24FF8272 #170A0D #251318 #1E0E13 #1EFFFFFF'
     )
   },
   {
     id: 'graphite',
+    iconId: 'graphite',
     nameZh: '石墨黑',
     nameEn: 'Graphite',
-    swatchLight: '#343B46',
-    swatchDark: '#C2CBD6',
-    swatchStart: '#4E5663',
-    swatchEnd: '#86909E',
-    swatchBgLight: '#F2F3F6',
-    swatchBgDark: '#030406',
+    swatchLight: '#2E343F',
+    swatchDark: '#D2D9E3',
+    swatchStart: '#565F6D',
+    swatchEnd: '#818B9A',
+    swatchBgLight: '#F4F5F7',
+    swatchBgDark: '#040507',
     light: parseTokens(
-      '#343B46 #646E7D #2C323B #5B6470 #33343B46 #1A343B46 #282E38 #1F343B46 #F2F3F6 #FFFFFF #E7E9EE #24343B46'
+      '#2E343F #626B7A #3A414E #596271 #242E343F #142E343F #242933 #162E343F #F4F5F7 #FFFFFF #E9ECEF #140F172A'
     ),
     dark: parseTokens(
-      '#C2CBD6 #8B95A3 #4E5663 #86909E #47687382 #2EC2CBD6 #DCE3EC #2EC2CBD6 #030406 #14171D #0D0F14 #2EFFFFFF'
-    )
-  },
-  {
-    id: 'ocean',
-    nameZh: '晴空蓝',
-    nameEn: 'Ocean',
-    swatchLight: '#156CE0',
-    swatchDark: '#4FB8FF',
-    swatchStart: '#22B8FF',
-    swatchEnd: '#4B7BFF',
-    swatchBgLight: '#EEF6FF',
-    swatchBgDark: '#051221',
-    light: parseTokens(
-      '#156CE0 #0284C7 #0284C7 #2563EB #3D156CE0 #1F156CE0 #0F54B5 #24156CE0 #EEF6FF #FFFFFF #E2F0FF #24156CE0'
-    ),
-    dark: parseTokens(
-      '#4FB8FF #7098FF #22B8FF #4B7BFF #5222B8FF #334FB8FF #99D6FF #334FB8FF #051221 #0E2138 #09182B #334FB8FF'
+      '#D2D9E3 #939DAC #565F6D #818B9A #306E7887 #24D2D9E3 #E6EBF2 #20D2D9E3 #040507 #121419 #0C0E12 #22FFFFFF'
     )
   }
 ]
 
 export function normalizeAppAccentThemeId(value: unknown): AppAccentThemeId {
+  if (value === 'ocean') {
+    return 'daylight'
+  }
   if (typeof value === 'string') {
     for (let i = 0; i < APP_ACCENT_THEMES.length; i++) {
       if (APP_ACCENT_THEMES[i].id === value) {
@@ -188,6 +199,9 @@ export function normalizeAppAccentThemeId(value: unknown): AppAccentThemeId {
 }
 
 export function accentThemeIdForAppIcon(iconId: string): AppAccentThemeId {
+  if (iconId === 'daylight') {
+    return 'daylight'
+  }
   if (iconId === 'lagoon') {
     return 'lagoon'
   }

@@ -231,6 +231,7 @@ export struct ProtocolsSettings {
           trailingDotColor: this.countDotColor(this.herdrHostCount, this.herdrReadyCount),
           leadingSymbol: OrcaIcons.TUI,
           leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'vivid',
           grouped: true,
           onTap: () => {
             if (this.herdrHostCount === 0) {
@@ -248,6 +249,7 @@ export struct ProtocolsSettings {
           trailingDotColor: this.countDotColor(this.tmuxHostCount, this.tmuxReadyCount),
           leadingSymbol: OrcaIcons.TERMINAL,
           leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'vivid',
           grouped: true,
           onTap: () => {
             if (this.tmuxHostCount === 0) {
@@ -263,8 +265,9 @@ export struct ProtocolsSettings {
           subtitle: t('settings.harmony.protocols.orcaSubtitle'),
           trailingValue: this.countTrailing(this.store.hosts.length, this.orcaConnectedCount),
           trailingDotColor: this.countDotColor(this.store.hosts.length, this.orcaConnectedCount),
-          leadingSymbol: $r('sys.symbol.desktop'),
+          leadingSymbol: $r('sys.symbol.computer_host_fill'),
           leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'vivid',
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_ORCA)
         })
@@ -274,8 +277,8 @@ export struct ProtocolsSettings {
           subtitle: t('settings.harmony.protocols.rexSubtitle'),
           trailingValue: t('settings.harmony.protocols.rexBadge'),
           showChevron: false,
-          leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
-          leadingSymbolColor: $r('app.color.orca_muted'),
+          leadingSymbol: $r('sys.symbol.slider_horizontal_2_square_fill'),
+          leadingVariant: 'muted',
           grouped: true,
           onTap: () => {
             showToastMessage(t('settings.harmony.protocols.rexSubtitle'), 2200, this.getUIContext());
@@ -328,7 +331,7 @@ export struct ProtocolsSettings {
             ? $r('app.color.orca_done')
             : $r('app.color.orca_muted'),
           showChevron: false,
-          leadingSymbol: $r('sys.symbol.link'),
+          leadingSymbol: $r('sys.symbol.network_acceleration'),
           leadingSymbolColor: isSshNativeAvailable()
             ? $r('app.color.orca_foreground')
             : $r('app.color.orca_muted'),

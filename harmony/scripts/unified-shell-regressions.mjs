@@ -19,6 +19,7 @@ import {
 import {
   accentThemeIdForAppIcon,
   APP_ACCENT_THEMES,
+  normalizeAppAccentThemeId,
   resolveAppAccentTokens
 } from '../entry/src/main/ets/ui/app-accent-themes.ts'
 
@@ -355,15 +356,17 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(accentThemeIdForAppIcon('sunrise'), 'sunrise')
   assert.equal(accentThemeIdForAppIcon('graphite'), 'graphite')
   assert.equal(accentThemeIdForAppIcon('midnight'), 'midnight')
-  assert.equal(accentThemeIdForAppIcon('daylight'), 'midnight')
+  assert.equal(accentThemeIdForAppIcon('daylight'), 'daylight')
+  assert.equal(normalizeAppAccentThemeId('ocean'), 'daylight')
 
-  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#28E0B9')
-  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').gradientStart, '#00C6E0')
-  assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#DF3D52')
-  assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#3452E6')
-  assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#6E85FF')
-  assert.equal(resolveAppAccentTokens('aurora', true, 'midnight').pageBg, '#130422')
-  assert.equal(resolveAppAccentTokens('sunrise', true, 'midnight').pageBg, '#1A090D')
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#32DFBE')
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').gradientStart, '#00B8D4')
+  assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#DC4558')
+  assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#2C52E8')
+  assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#6E8BFF')
+  assert.equal(resolveAppAccentTokens('aurora', true, 'midnight').pageBg, '#110421')
+  assert.equal(resolveAppAccentTokens('sunrise', true, 'midnight').pageBg, '#170A0D')
+  assert.equal(resolveAppAccentTokens('follow-icon', false, 'daylight').accent, '#1261E8')
 
   const { readdirSync } = await import('node:fs')
   const banned = [
@@ -395,6 +398,122 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     }
   }
   scanDir(path.resolve('harmony/entry/src/main/ets'))
+}
+
+// 9. PodPilot Glass unified icon language invariants
+{
+  const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
+  const glassIconSrc = read('harmony/entry/src/main/ets/ui/PodPilotGlassIcon.ets')
+  assert.equal(glassIconSrc.includes('export struct PodPilotGlassIcon'), true)
+  assert.equal(glassIconSrc.includes('export struct PodPilotBrandEmblem'), true)
+  assert.equal(
+    glassIconSrc.includes('Circle().fill('),
+    false,
+    'PodPilotGlassIcon must remain API 20 compatible (no Circle().fill)'
+  )
+  assert.equal(
+    glassIconSrc.includes('orbOffset') || glassIconSrc.includes('orbSize'),
+    false,
+    'PodPilotGlassIcon must not use overlapping circles in hero badge'
+  )
+
+  const appearanceSrc = read('harmony/entry/src/main/ets/features/settings/AppearanceSettings.ets')
+  assert.equal(
+    appearanceSrc.includes('translate({ x: -7') || appearanceSrc.includes('translate({ x: -5'),
+    false,
+    'AppearanceSettings must not use Mastercard-like overlapping circles'
+  )
+  assert.equal(appearanceSrc.includes('followIconSyncRow'), true)
+  assert.equal(appearanceSrc.includes('accentThemeCard'), true)
+
+  assert.equal(glassIconSrc.includes('SymbolRenderingStrategy.MULTIPLE_OPACITY'), true)
+  assert.equal(glassIconSrc.includes('BounceSymbolEffect'), true)
+  assert.equal(glassIconSrc.includes('HierarchicalSymbolEffect'), true)
+  assert.equal(glassIconSrc.includes('PulseSymbolEffect'), true)
+
+  const homeTabCfg = read('harmony/entry/src/main/ets/features/home/HomeTabConfig.ets')
+  assert.equal(homeTabCfg.includes('bolt_circle_fill'), true)
+  assert.equal(homeTabCfg.includes('AI_square_stack_fill'), true)
+  assert.equal(homeTabCfg.includes('wand_and_stars_fill'), true)
+
+  const homeScreenSrc = read('harmony/entry/src/main/ets/features/home/HomeScreen.ets')
+  assert.equal(homeScreenSrc.includes('BounceSymbolEffect'), true)
+  assert.equal(homeScreenSrc.includes('SymbolRenderingStrategy.MULTIPLE_OPACITY'), true)
+
+  const swipeRowsSrc = read('harmony/entry/src/main/ets/ui/SwipeRows.ets')
+  assert.equal(swipeRowsSrc.includes("effect: 'bounce'"), true)
+
+  const hostCardSrc = read('harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets')
+  const sshCardSrc = read('harmony/entry/src/main/ets/features/hosts/SshHostCard.ets')
+  assert.equal(hostCardSrc.includes("effect: 'hierarchical'"), true)
+  assert.equal(sshCardSrc.includes("effect: 'hierarchical'"), true)
+
+  for (const rel of [
+    'harmony/entry/src/main/ets/features/home/WorkspacesTabView.ets',
+    'harmony/entry/src/main/ets/features/home/AgentsTabView.ets',
+    'harmony/entry/src/main/ets/features/home/FeedTabView.ets',
+    'harmony/entry/src/main/ets/features/home/DeviceSidebar.ets'
+  ]) {
+    assert.equal(
+      read(rel).includes('isDemoModeEffective('),
+      true,
+      `${rel} must suppress real Herdr/tmux sessions in Demo Mode`
+    )
+  }
+
+  const glassAdopters = [
+    'harmony/entry/src/main/ets/ui/SwipeRows.ets',
+    'harmony/entry/src/main/ets/ui/OrcaFormRows.ets',
+    'harmony/entry/src/main/ets/ui/StatusViews.ets',
+    'harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets',
+    'harmony/entry/src/main/ets/features/hosts/SshHostCard.ets',
+    'harmony/entry/src/main/ets/features/hosts/DevicesTabView.ets',
+    'harmony/entry/src/main/ets/features/hosts/MeTabView.ets',
+    'harmony/entry/src/main/ets/features/home/DeviceSidebar.ets',
+    'harmony/entry/src/main/ets/features/onboarding/OnboardingScreen.ets',
+    'harmony/entry/src/main/ets/pages/Index.ets',
+    'harmony/entry/src/main/ets/features/settings/AboutSettings.ets'
+  ]
+  for (const rel of glassAdopters) {
+    const src = read(rel)
+    assert.equal(
+      src.includes('PodPilotGlassIcon') || src.includes('PodPilotBrandEmblem'),
+      true,
+      `${rel} must adopt PodPilotGlassIcon or PodPilotBrandEmblem`
+    )
+  }
+
+  const tabCfgSrc = read('harmony/entry/src/main/ets/features/home/HomeTabConfig.ets')
+  assert.equal(
+    tabCfgSrc.includes("$r('app.media.tab_"),
+    false,
+    'HomeTabConfig must use unified sys.symbol icons instead of legacy app.media.tab_*'
+  )
+
+  const legacyHeroChecks = [
+    'harmony/entry/src/main/ets/pages/Index.ets',
+    'harmony/entry/src/main/ets/features/onboarding/OnboardingScreen.ets',
+    'harmony/entry/src/main/ets/features/hosts/DevicesTabView.ets',
+    'harmony/entry/src/main/ets/features/home/FeedTabView.ets',
+    'harmony/entry/src/main/ets/features/home/AgentsTabView.ets',
+    'harmony/entry/src/main/ets/features/home/BotsTabView.ets',
+    'harmony/entry/src/main/ets/features/home/WorkspacesTabView.ets',
+    'harmony/entry/src/main/ets/features/tasks/TasksScreen.ets'
+  ]
+  for (const rel of legacyHeroChecks) {
+    const src = read(rel)
+    assert.equal(
+      src.includes("icon: $r('app.media.orca_"),
+      false,
+      `${rel} must not pass legacy app.media.orca_* icon to EmptyStateView`
+    )
+    assert.equal(
+      src.includes("Image($r('app.media.orca_laptop'))") ||
+        src.includes("Image($r('app.media.orca_bell'))"),
+      false,
+      `${rel} must not render legacy orca_laptop/orca_bell hero images`
+    )
+  }
 }
 
 console.log(

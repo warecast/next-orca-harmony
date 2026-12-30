@@ -24,6 +24,7 @@ import {
   safeBottomInset
 } from './OrcaTheme';
 import { appAccent } from './AppAccentTheme';
+import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 export function statusDotColor(state: string): ResourceColor {
   return resolveLiveStateColor(normalizeOrcaLiveState(state));
@@ -169,24 +170,16 @@ export struct EmptyStateView {
   private emptyBody() {
     Column({ space: 10 }) {
       if (this.symbolIcon !== null || this.icon !== null) {
-        Stack() {
-          if (this.symbolIcon !== null) {
-            SymbolGlyph(this.symbolIcon)
-              .fontSize(30)
-              .fontColor([$r('app.color.orca_muted')])
-          } else if (this.icon !== null) {
-            Image(this.icon)
-              .width(30)
-              .height(30)
-              .opacity(0.75)
-          }
-        }
-        .width(68)
-        .height(68)
-        .borderRadius(OrcaRadius.CARD)
-        .backgroundColor($r('app.color.orca_card'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .margin({ bottom: OrcaSpacing.XSM })
+        PodPilotGlassIcon({
+          symbol: this.symbolIcon,
+          image: this.icon,
+          badgeSize: 72,
+          glyphSize: 28,
+          variant: 'hero',
+          showGlow: true,
+          effect: 'appear'
+        })
+          .margin({ bottom: OrcaSpacing.XSM })
       }
       Text(this.title)
         .fontSize($r('app.float.orca_emptytitle_size'))

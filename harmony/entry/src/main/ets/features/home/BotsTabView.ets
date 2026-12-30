@@ -885,7 +885,7 @@ export struct BotsTabView {
       if (this.store.catalogStore.hosts.length === 0) {
         Column() {
           EmptyStateView({
-            icon: $r('app.media.orca_laptop'),
+            symbolIcon: OrcaIcons.BOT,
             title: this.store.emptyTitle(HOME_TAB_BOTS),
             subtitle: t('home.emptyState.openSettingsMobile')
           })

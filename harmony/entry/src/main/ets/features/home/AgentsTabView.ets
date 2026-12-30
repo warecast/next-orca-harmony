@@ -13,6 +13,7 @@ import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
+import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -807,6 +808,9 @@ export struct AgentsTabView {
   }
 
   private visibleHerdrHosts(): HerdrHostRecord[] {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return [];
+    }
     const _rev = herdrStore.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
@@ -939,7 +943,7 @@ export struct AgentsTabView {
       if (this.store.catalogStore.hosts.length === 0 && this.visibleHerdrHosts().length === 0) {
         Column() {
           EmptyStateView({
-            icon: $r('app.media.orca_laptop'),
+            symbolIcon: OrcaIcons.AGENT,
             title: this.store.emptyTitle(HOME_TAB_AGENTS),
             subtitle: t('home.emptyState.openSettingsMobile')
           })

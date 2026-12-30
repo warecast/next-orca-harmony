@@ -17,6 +17,7 @@ import {
   responsiveCardPadding
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export type SshProtocolKind = 'herdr' | 'tmux';
@@ -234,16 +235,15 @@ export struct SshHostCardUpper {
       Row({ space: OrcaSpacing.MD }) {
         Row({ space: OrcaSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
-            Stack({ alignContent: Alignment.Center }) {
-              SymbolGlyph(this.protocol === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL)
-                .fontSize(OrcaIconSize.XL)
-                .fontColor([this.status === 'ready' ? appAccent.accent : $r('app.color.orca_muted')])
-            }
-            .width(40)
-            .height(40)
-            .borderRadius(14)
-            .backgroundColor(this.status === 'ready' ? appAccent.tokenBg : $r('app.color.orca_accent'))
-            .border(this.status === 'ready' ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
+            PodPilotGlassIcon({
+              symbol: this.protocol === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL,
+              badgeSize: 42,
+              glyphSize: OrcaIconSize.XL,
+              variant: this.status === 'ready' ? 'vivid' : 'muted',
+              showGlow: this.status === 'ready',
+              effect: 'hierarchical',
+              effectActive: this.reconnecting || this.status === 'connecting' || this.status === 'reconnecting'
+            })
 
             Stack({ alignContent: Alignment.Center }) {
               StatusDot({
@@ -257,8 +257,8 @@ export struct SshHostCardUpper {
             .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
-          .width(40)
-          .height(40)
+          .width(42)
+          .height(42)
 
           Column({ space: 3 }) {
             Text(this.displayName())
@@ -450,10 +450,10 @@ export struct SshHostCardActions {
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
       .backgroundColor(Color.Transparent)
       .linearGradient({
-        angle: 135,
+        angle: 150,
         colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
       })
-      .shadow({ radius: 10, color: appAccent.glowColor, offsetX: 0, offsetY: 3 })
+      .shadow({ radius: 6, color: appAccent.glowColor, offsetX: 0, offsetY: 2 })
       .clip(true)
       .stateEffect(false)
       .stateStyles({

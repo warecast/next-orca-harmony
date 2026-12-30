@@ -4,6 +4,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
 import { OfflineBanner } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export function countUnreadAgentRows(rows: HomeRow[]): number {
   let count = 0;
@@ -58,10 +59,9 @@ export struct HomeTabControlStrip {
 
       if (this.catalogHost && this.selectedHostName) {
         Row({ space: OrcaSpacing.XSM }) {
-          Image($r('app.media.orca_laptop'))
-            .width(OrcaIconSize.SM)
-            .height(OrcaIconSize.SM)
-            .opacity(0.75)
+          SymbolGlyph($r('sys.symbol.desktop'))
+            .fontSize(OrcaIconSize.SM)
+            .fontColor([appAccent.accent])
           Text(this.store.displayHostName(this.catalogHost, this.selectedHostName))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)

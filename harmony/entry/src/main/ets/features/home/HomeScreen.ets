@@ -120,6 +120,7 @@ export struct HomeScreen {
   private pendingFeedStartTarget: '' | FeedStartTarget = '';
   @Local private createTargetHostId: string = '';
   @Local private fabBounce: number = 0;
+  @Local private tabBounceTrigger: number = -1;
   @Local private searchTrigger: number = 0;
   @Local private thumbSearchOpen: boolean = false;
   @Local private localWidthVp: number = 0;
@@ -475,24 +476,41 @@ export struct HomeScreen {
         }
       }) {
         if (tab.symbolIcon !== undefined) {
-          SymbolGlyph(this.activeTab === tab.index ? (tab.symbolSelectedIcon ?? tab.symbolIcon) : tab.symbolIcon)
-            .fontSize(21)
-            .fontColor([
-              this.activeTab === tab.index ? $r('app.color.orca_foreground') : $r('app.color.orca_muted')
-            ])
+          Stack({ alignContent: Alignment.Center }) {
+            SymbolGlyph(this.activeTab === tab.index ? (tab.symbolSelectedIcon ?? tab.symbolIcon) : tab.symbolIcon)
+              .fontSize(20)
+              .fontWeight(this.activeTab === tab.index ? FontWeight.Medium : FontWeight.Regular)
+              .renderingStrategy(
+                this.activeTab === tab.index
+                  ? SymbolRenderingStrategy.MULTIPLE_OPACITY
+                  : SymbolRenderingStrategy.SINGLE
+              )
+              .fontColor([
+                this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted')
+              ])
+              .symbolEffect(
+                new BounceSymbolEffect(EffectScope.LAYER, EffectDirection.UP),
+                this.activeTab === tab.index ? this.tabBounceTrigger : -1
+              )
+          }
+          .width(48)
+          .height(28)
+          .borderRadius(14)
+          .backgroundColor(this.activeTab === tab.index ? appAccent.selectedBg : Color.Transparent)
+          .animation({ duration: 180, curve: Curve.EaseOut })
         } else {
           Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
             .width(21)
             .height(21)
         }
       }
-      .width(22)
-      .height(22)
+      .width(50)
+      .height(28)
 
       Text(this.store.tabLabel(tab.index))
         .fontSize($r('app.float.orca_tablabel_size'))
         .fontWeight(this.activeTab === tab.index ? FontWeight.Medium : FontWeight.Regular)
-        .fontColor(this.activeTab === tab.index ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+        .fontColor(this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted'))
         .padding({ left: 2, right: 2 })
         .textAlign(TextAlign.Center)
         .maxLines(1)
@@ -775,6 +793,7 @@ export struct HomeScreen {
             const canonicalIdx = canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, slotIdx, vis);
             if (canonicalIdx !== this.activeTab) {
               this.closeFilterSheets();
+              this.tabBounceTrigger = this.tabBounceTrigger < 0 ? 1 : this.tabBounceTrigger + 1;
             }
             this.activeTab = canonicalIdx;
             this.store.setActiveTab(canonicalIdx);
@@ -895,10 +914,11 @@ export struct HomeScreen {
               .padding(0)
               .backgroundColor(Color.Transparent)
               .linearGradient({
-                angle: 135,
+                angle: 150,
                 colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
               })
-              .shadow({ radius: 12, color: appAccent.glowColor, offsetX: 0, offsetY: 4 })
+              .border({ width: 0.5, color: '#26FFFFFF' })
+              .shadow({ radius: 8, color: appAccent.glowColor, offsetX: 0, offsetY: 2 })
               .clip(true)
               .accessibilityText(
                 this.activeTab === HOME_TAB_BOTS
@@ -941,9 +961,10 @@ export struct HomeScreen {
           .stateEffect(false)
           .backgroundColor(Color.Transparent)
           .linearGradient({
-            angle: 135,
+            angle: 150,
             colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
           })
+          .border({ width: 0.5, color: '#26FFFFFF' })
           .clip(true)
           .stateStyles({
             normal: {
@@ -953,7 +974,7 @@ export struct HomeScreen {
               .opacity(0.86)
             }
           })
-          .shadow({ radius: 20, color: appAccent.glowColor, offsetX: 0, offsetY: 8 })
+          .shadow({ radius: 14, color: appAccent.glowColor, offsetX: 0, offsetY: 5 })
           .accessibilityText(
             this.activeTab === HOME_TAB_BOTS
               ? t('home.harmony.newBot')

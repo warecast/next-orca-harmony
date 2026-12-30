@@ -23,10 +23,12 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
+import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { OrcaIcons } from '../../ui/OrcaIcons';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import {
   OrcaGroupedCard,
@@ -489,9 +491,9 @@ struct WorkspaceCardItemView {
 
             if (this.showDeviceBadge && this.store.catalogStore.hosts.length > 1) {
               Row({ space: OrcaSpacing.XS }) {
-                Image($r('app.media.orca_laptop'))
-                  .width(11)
-                  .height(11)
+                SymbolGlyph($r('sys.symbol.desktop'))
+                  .fontSize(11)
+                  .fontColor([$r('app.color.orca_muted')])
                 Text(this.hostName)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_muted'))
@@ -855,6 +857,9 @@ export struct WorkspacesTabView {
   }
 
   private herdrProjectGroups(): HerdrProjectGroup[] {
+    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+      return [];
+    }
     const _rev = herdrStore.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
@@ -1300,7 +1305,7 @@ export struct WorkspacesTabView {
       if (!this.hasAnyCards) {
         Column() {
           EmptyStateView({
-            icon: $r('app.media.orca_folder'),
+            symbolIcon: OrcaIcons.WORKSPACE,
             title: this.hasActiveFilters
               ? t('home.workspaces.noMatchingTitle')
               : t('home.workspaces.noWorkspacesTitle'),

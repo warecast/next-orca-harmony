@@ -527,7 +527,7 @@ export struct TasksScreen {
           EmptyStateView({
             title: t('tasks.harmony.noHostTitle'),
             subtitle: t('tasks.harmony.noHostSubtitle'),
-            icon: $r('app.media.orca_laptop')
+            symbolIcon: $r('sys.symbol.desktop')
           })
         }
         .width('100%')
@@ -538,7 +538,7 @@ export struct TasksScreen {
           EmptyStateView({
             title: t('tasks.harmony.unsupportedTitle'),
             subtitle: this.unsupportedCapabilitySubtitle(),
-            icon: $r('app.media.orca_tasks'),
+            symbolIcon: $r('sys.symbol.list_bullet_square'),
             actionLabel: t('common.retry'),
             onAction: () => {
               if (this.store.taskHost) {
@@ -588,7 +588,7 @@ export struct TasksScreen {
                   EmptyStateView({
                     title: t('tasks.harmony.loadFailedTitle'),
                     subtitle: this.store.tasksError,
-                    icon: $r('app.media.orca_tasks'),
+                    symbolIcon: $r('sys.symbol.list_bullet_square'),
                     actionLabel: t('common.retry'),
                     onAction: () => {
                       void this.store.loadTasksForCurrentFilter(true);
@@ -606,7 +606,7 @@ export struct TasksScreen {
                     subtitle: this.storeSearchQuery.trim().length > 0
                       ? t('tasks.harmony.emptySearchSubtitle')
                       : t('tasks.harmony.emptyFilterSubtitle'),
-                    icon: $r('app.media.orca_tasks'),
+                    symbolIcon: $r('sys.symbol.list_bullet_square'),
                     actionLabel: this.activeFilterCount > 0 || this.storeSearchQuery.trim().length > 0
                       ? t('tasks.harmony.resetFilters')
                       : t('common.refresh'),

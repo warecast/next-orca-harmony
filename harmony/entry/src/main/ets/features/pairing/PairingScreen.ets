@@ -6,6 +6,7 @@ import { AppStore } from '../../state/AppStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { createInitialTailscaleSnapshot, TailscaleStateSnapshot } from '../../tailscale/tailscale-types';
+import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaGroupedCard, OrcaPrimaryButton, OrcaTextArea } from '../../ui/OrcaPrimitives';
 import { OrcaSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/OrcaSettingsShell';
 import {
@@ -181,8 +182,9 @@ export struct PairingScreen {
                     title: t('herdr.pair.entryTitle'),
                     subtitle: t('herdr.pair.entrySubtitle'),
                     trailingValue: 'SSH',
-                    leadingSymbol: $r('sys.symbol.desktop'),
+                    leadingSymbol: OrcaIcons.TUI,
                     leadingSymbolColor: appAccent.accent,
+                    leadingVariant: 'vivid',
                     grouped: true,
                     onTap: () => {
                       if (this.onOpenHerdrPair) {
@@ -199,8 +201,9 @@ export struct PairingScreen {
                     title: t('tmux.pair.entryTitle'),
                     subtitle: t('tmux.pair.entrySubtitle'),
                     trailingValue: 'SSH',
-                    leadingSymbol: $r('sys.symbol.rectangle_split_2x1'),
+                    leadingSymbol: OrcaIcons.TERMINAL,
                     leadingSymbolColor: appAccent.accent,
+                    leadingVariant: 'vivid',
                     grouped: true,
                     onTap: () => {
                       if (this.onOpenTmuxPair) {
