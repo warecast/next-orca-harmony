@@ -5,6 +5,40 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.5] - 2026-12-30
+
+### 中文更新说明
+
+#### 新增功能
+
+- 升级会话与终端交互，新增快捷导航栏
+- 独立模型与推理强度选择并支持一键全屏
+- 新增终端状态条、标签排序与自动适配
+
+#### 体验优化
+
+- 强化推送、预览沙箱与组网安全并升级依赖
+
+#### 问题修复
+
+- 优化测试推送目标主机显示与底层日志
+
+### English Release Notes
+
+#### New Features
+
+- Upgrade session and terminal ergonomics with quick navigation
+- Split model and reasoning effort pills with unified fullscreen toggle
+- Add terminal status strip, tab reordering, and auto-restore fit
+
+#### Improvements
+
+- Harden push, preview sandboxes, and networking bridge, and update dependencies
+
+#### Bug Fixes
+
+- Show target host on test push and lower native stderr log level
+
 ## [2026.12.4] - 2026-12-29
 
 ### 中文更新说明
