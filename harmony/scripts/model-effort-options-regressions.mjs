@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import {
   fillsLiveModelsFromCatalog,
   mergeCatalogIntoSessionModels,
@@ -164,5 +166,43 @@ assert.deepEqual(computeEffortMeterState(sevenTiers, 'persistent'), {
   shortLabel: 'Persistent',
   isMaxTier: true
 })
+
+// 8. Static guard: reasoning effort uses bottom sheet (not inline bindMenu) and stays accessible in minimal bar.
+{
+  const composerSrc = readFileSync(
+    resolve(import.meta.dirname, '../entry/src/main/ets/features/composer/RichComposer.ets'),
+    'utf8'
+  )
+  const sheetsSrc = readFileSync(
+    resolve(
+      import.meta.dirname,
+      '../entry/src/main/ets/features/composer/ComposerOptionSheets.ets'
+    ),
+    'utf8'
+  )
+  assert.ok(
+    !composerSrc.includes('.bindMenu(this.effortMenu())'),
+    'effort pill must not use .bindMenu(this.effortMenu())'
+  )
+  const restingMatch = composerSrc.match(
+    /private canUseMinimalRestingBar\(\): boolean \{[\s\S]*?\n  \}/
+  )
+  assert.ok(
+    restingMatch && restingMatch[0].includes('!this.optionSheetOpen'),
+    'canUseMinimalRestingBar must guard !this.optionSheetOpen'
+  )
+  assert.ok(
+    composerSrc.includes('EffortPickerSheet('),
+    'RichComposer must render EffortPickerSheet'
+  )
+  assert.ok(
+    (composerSrc.match(/this\.openOptionSheet\('effort'/g) || []).length >= 2,
+    'openOptionSheet("effort") must be wired in both minimal resting bar and expanded toolbar'
+  )
+  assert.ok(
+    sheetsSrc.includes('export struct EffortPickerSheet'),
+    'ComposerOptionSheets must export EffortPickerSheet'
+  )
+}
 
 console.log('Per-model reasoning effort enrichment and ordering invariants passed')
