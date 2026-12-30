@@ -10,13 +10,14 @@ import {
 } from '../security/local-action-guard';
 import { t } from '../i18n/harmony-i18n';
 import {
+  AlertEventLike,
   allowsMobilePushDelivery,
   DEFAULT_NOTIFICATION_DELIVERY,
   mobilePushAlertContent,
   NotificationDeliveryPreferences,
   readPushNotificationIdentity,
   reservePhoneAlertCooldown
-} from '../mobile/orca-mobile';
+} from './notification-delivery-policy';
 import { WINDOW_STORAGE_KEYS, getWindowStorageBoolean } from '../state/WindowStorageKeys';
 import { PairedHost } from '../persistence/host-store';
 import {
@@ -201,7 +202,17 @@ export class LocalNotificationController {
     if (!this.enabled || this.demoModeSuppressed) {
       return;
     }
-    const pushEvent: Record<string, object> = event as Record<string, object>;
+    const pushEvent: AlertEventLike = {
+      type: typeof event['type'] === 'string' ? event['type'] as string : '',
+      source: typeof event['source'] === 'string' ? event['source'] as string : undefined,
+      agentState: typeof event['agentState'] === 'string' ? event['agentState'] as string : undefined,
+      desktopAllowed: typeof event['desktopAllowed'] === 'boolean' ? event['desktopAllowed'] as boolean : undefined,
+      desktopAway: typeof event['desktopAway'] === 'boolean' ? event['desktopAway'] as boolean : undefined,
+      notificationSeq: typeof event['notificationSeq'] === 'number' ? event['notificationSeq'] as number : undefined,
+      notificationEpoch: typeof event['notificationEpoch'] === 'string' ? event['notificationEpoch'] as string : undefined,
+      title: typeof event['title'] === 'string' ? event['title'] as string : undefined,
+      body: typeof event['body'] === 'string' ? event['body'] as string : undefined
+    };
     if (!allowsMobilePushDelivery(this.deliveryPrefs, pushEvent)) {
       appLog.info(
         'OrcaNotif',

@@ -44,6 +44,7 @@ import { AppSwipeActionButton } from '../../ui/SwipeRows';
 import { BACKEND_HERDR } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
 import { HerdrAgentRow, HerdrProjectSectionHeader } from './HerdrNativeRows';
+import { SshHostSplitShell } from '../ssh/SshHostShell';
 import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -785,82 +786,67 @@ export struct HerdrHostScreen {
     .backgroundColor($r('app.color.orca_grouped'))
   }
 
+  @Builder
+  private terminalDetailPane() {
+    if (this.selectedAddress.length > 0) {
+      SshTerminalContent({
+        shell: this.shell,
+        backend: BACKEND_HERDR,
+        hostId: this.hostId,
+        targetId: this.selectedAddress,
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        lineHeight: this.lineHeight,
+        fontWeight: this.fontWeight,
+        isDark: this.isDark,
+        onFontSizeChange: this.onFontSizeChange,
+        onOpenLink: this.onOpenLink,
+        onKilled: () => { this.selectedAddress = ''; }
+      })
+    } else {
+      Column() {
+        EmptyStateView({
+          symbolIcon: $r('sys.symbol.desktop'),
+          title: t('herdr.host.selectTerminalTitle'),
+          subtitle: t('herdr.host.selectTerminalSubtitle')
+        })
+      }
+      .width('100%')
+      .height('100%')
+      .justifyContent(FlexAlign.Center)
+    }
+  }
+
   build() {
     Column({ space: 0 }) {
-      PageHeaderBar({
+      SshHostSplitShell({
         title: this.host?.name ?? 'Herdr',
         subtitle: this.host
           ? `${statusLabelForHost(this.connStatus)} · ${t('herdr.host.terminalsCount', buildI18nParams('count', herdrStore.getAttentionCounts(this.hostId).total))}`
           : statusLabelForHost(this.connStatus),
-        showBack: true,
-        backA11y: t('common.back'),
+        isSplit: this.isSplitLayout,
+        showHeaderTrailing: true,
         onBack: () => this.onBack(),
-        trailing: () => {
+        onContainerWidthChange: (w: number) => {
+          if (Math.abs(w - this.containerWidthVp) >= 8) {
+            this.containerWidthVp = w;
+          }
+        },
+        headerTrailing: () => {
           this.headerTrailing();
+        },
+        listPane: () => {
+          this.inboxPane();
+        },
+        detailPane: () => {
+          this.terminalDetailPane();
         }
       })
-
-      if (this.isSplitLayout) {
-        Row({ space: 0 }) {
-          Column() {
-            this.inboxPane()
-          }
-          .width(340)
-          .height('100%')
-          .border({ width: { right: 0.5 }, color: $r('app.color.orca_separator') })
-
-          Column() {
-            if (this.selectedAddress.length > 0) {
-              SshTerminalContent({
-                shell: this.shell,
-                backend: BACKEND_HERDR,
-                hostId: this.hostId,
-                targetId: this.selectedAddress,
-                fontSize: this.fontSize,
-                fontFamily: this.fontFamily,
-                lineHeight: this.lineHeight,
-                fontWeight: this.fontWeight,
-                isDark: this.isDark,
-                onFontSizeChange: this.onFontSizeChange,
-                onOpenLink: this.onOpenLink,
-                onKilled: () => { this.selectedAddress = ''; }
-              })
-            } else {
-              Column() {
-                EmptyStateView({
-                  symbolIcon: $r('sys.symbol.desktop'),
-                  title: t('herdr.host.selectTerminalTitle'),
-                  subtitle: t('herdr.host.selectTerminalSubtitle')
-                })
-              }
-              .width('100%')
-              .height('100%')
-              .justifyContent(FlexAlign.Center)
-            }
-          }
-          .layoutWeight(1)
-          .height('100%')
-          .backgroundColor($r('app.color.orca_background'))
-        }
         .layoutWeight(1)
         .width('100%')
-      } else {
-        Column() {
-          this.inboxPane()
-        }
-        .layoutWeight(1)
-        .width('100%')
-      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
-    .onAreaChange((_old: Area, area: Area) => {
-      const w = Number(area.width);
-      if (w > 0 && Math.abs(w - this.containerWidthVp) >= 8) {
-        this.containerWidthVp = w;
-      }
-    })
     .bindSheet(this.newSheetOpen!!, this.newTerminalSheet(), appSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM))
   }
 }

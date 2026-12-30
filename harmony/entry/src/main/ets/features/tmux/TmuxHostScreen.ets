@@ -28,7 +28,8 @@ import {
 } from '../../ui/AppTheme';
 import { BACKEND_TMUX } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
-import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
+import { StatusDot } from '../../ui/StatusViews';
+import { SshHostSplitShell } from '../ssh/SshHostShell';
 import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -571,58 +572,39 @@ export struct TmuxHostScreen {
     .height('100%')
   }
 
-  build() {
-    Column() {
-      PageHeaderBar({
-        title: tmuxStore.getHost(this.hostId)?.name || 'tmux',
-        subtitle: tmuxStatusLabel(this.connStatus),
-        onBack: this.onBack
+  @Builder
+  private terminalDetailPane() {
+    if (this.resolvedSplitPaneId().length > 0) {
+      SshTerminalContent({
+        shell: this.shell,
+        backend: BACKEND_TMUX,
+        hostId: this.hostId,
+        targetId: this.resolvedSplitPaneId(),
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        isDark: this.isDark,
+        onFontSizeChange: this.onFontSizeChange,
+        onOpenLink: this.onOpenLink
       })
-
-      if (this.useSplitLayout()) {
-        Row() {
-          Column() {
-            this.hostListColumn()
-          }
-          .width(340)
-          .height('100%')
-          .border({ width: { right: 0.5 }, color: $r('app.color.orca_separator') })
-
-          Column() {
-            if (this.resolvedSplitPaneId().length > 0) {
-              SshTerminalContent({
-                shell: this.shell,
-                backend: BACKEND_TMUX,
-                hostId: this.hostId,
-                targetId: this.resolvedSplitPaneId(),
-                fontSize: this.fontSize,
-                fontFamily: this.fontFamily,
-                isDark: this.isDark,
-                onFontSizeChange: this.onFontSizeChange,
-                onOpenLink: this.onOpenLink
-              })
-            } else {
-              Text(t('tmux.host.emptyPanes'))
-                .fontSize($r('app.float.orca_footnote_size'))
-                .fontColor($r('app.color.orca_muted'))
-            }
-          }
-          .layoutWeight(1)
-          .height('100%')
-          .justifyContent(FlexAlign.Center)
-        }
-        .layoutWeight(1)
-        .width('100%')
-      } else {
-        Column() {
-          this.hostListColumn()
-        }
-        .layoutWeight(1)
-        .width('100%')
-      }
+    } else {
+      Text(t('tmux.host.emptyPanes'))
+        .fontSize($r('app.float.orca_footnote_size'))
+        .fontColor($r('app.color.orca_muted'))
     }
-    .width('100%')
-    .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+  }
+
+  build() {
+    SshHostSplitShell({
+      title: tmuxStore.getHost(this.hostId)?.name || 'tmux',
+      subtitle: tmuxStatusLabel(this.connStatus),
+      isSplit: this.useSplitLayout(),
+      onBack: () => this.onBack(),
+      listPane: () => {
+        this.hostListColumn();
+      },
+      detailPane: () => {
+        this.terminalDetailPane();
+      }
+    })
   }
 }

@@ -2,13 +2,15 @@ import { I18nParams, t } from '../i18n/harmony-i18n';
 import {
   countTerminalGestureInputSequences,
   isGestureMouseTrackingMode,
-  pinchedTerminalTextScale,
   TERMINAL_GESTURE_INPUT_BUCKET_CAPACITY,
   TERMINAL_GESTURE_INPUT_REFILL_PER_SECOND,
-  terminalFontPxForScale,
-  terminalGrid,
-  terminalTextScaleForPx
+  terminalGrid
 } from '../mobile/orca-mobile';
+import {
+  pinchedTerminalTextScale,
+  terminalFontPxForScale,
+  terminalTextScaleForPx
+} from './terminal-font-scale';
 import { registerTerminalPredictiveObserver } from './terminal-input-sender';
 import {
   DEFAULT_PREDICTIVE_ECHO_MODE,

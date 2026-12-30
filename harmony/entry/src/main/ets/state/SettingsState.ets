@@ -11,10 +11,12 @@ import {
 } from '../i18n/harmony-i18n';
 import {
   DEFAULT_NOTIFICATION_DELIVERY,
-  NotificationDeliveryPreferences,
+  NotificationDeliveryPreferences
+} from '../notifications/notification-delivery-policy';
+import {
   terminalFontPxForScale,
   terminalTextScaleForPx
-} from '../mobile/orca-mobile';
+} from '../application/terminal-font-scale';
 import { AppRouteCommand } from '../navigation/Routes';
 import {
   DefaultAgentViewPreference,

@@ -3,6 +3,7 @@ import { HerdrHostScreen } from '../features/herdr/HerdrHostScreen';
 import { TmuxHostScreen } from '../features/tmux/TmuxHostScreen';
 import { BreakpointType } from '../navigation/Routes';
 import { ShellStore } from '../state/ShellStore';
+import { EmptyStateView, PageHeaderBar } from '../ui/StatusViews';
 
 /**
  * Composition-root host detail dispatcher so Index.ets stays free of concrete
@@ -52,6 +53,22 @@ export struct ProtocolHostDispatcher {
         onFontSizeChange: (size: number) => this.onFontSizeChange(size),
         onOpenLink: (url: string) => this.onOpenLink(url)
       })
+    } else {
+      Column() {
+        PageHeaderBar({
+          title: this.backend || 'Host',
+          showBack: true,
+          onBack: () => this.onBack()
+        })
+        EmptyStateView({
+          symbolIcon: $r('sys.symbol.desktop'),
+          title: this.backend || 'Unknown protocol'
+        })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('app.color.orca_grouped'))
     }
   }
 }

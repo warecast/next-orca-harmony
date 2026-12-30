@@ -1,7 +1,19 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import {
+  pinchedTerminalTextScale,
+  terminalFontPxForScale,
+  terminalTextScaleForPx
+} from '../entry/src/main/ets/application/terminal-font-scale.ts'
 import { SingleFlightGenerationGuard } from '../entry/src/main/ets/backends/core/single-flight-guard.ts'
+import {
+  allowsMobilePushDelivery,
+  DEFAULT_NOTIFICATION_DELIVERY,
+  mobilePushAlertContent,
+  readPushNotificationIdentity,
+  reservePhoneAlertCooldown
+} from '../entry/src/main/ets/notifications/notification-delivery-policy.ts'
 import {
   AttentionEdgeTracker,
   computeSshReconnectDelayMs,
@@ -180,6 +192,115 @@ import {
       assert.ok(localeKeys.has(m[1]), `${pluginRel} references missing i18n key "${m[1]}"`)
     }
   }
+}
+
+// 8. Pure notification delivery policy & terminal font scale invariants.
+{
+  assert.equal(
+    allowsMobilePushDelivery(DEFAULT_NOTIFICATION_DELIVERY, {
+      type: 'notification',
+      source: 'agent-task-complete',
+      agentState: 'finished',
+      desktopAway: true
+    }),
+    true
+  )
+  assert.equal(
+    allowsMobilePushDelivery(
+      { ...DEFAULT_NOTIFICATION_DELIVERY, onlyWhenAgentNeedsInput: true },
+      {
+        type: 'notification',
+        source: 'agent-task-complete',
+        agentState: 'finished',
+        desktopAway: true
+      }
+    ),
+    false
+  )
+  assert.equal(
+    allowsMobilePushDelivery(
+      { ...DEFAULT_NOTIFICATION_DELIVERY, onlyWhenAgentNeedsInput: true },
+      {
+        type: 'notification',
+        source: 'agent-task-complete',
+        agentState: 'blocked',
+        desktopAway: true
+      }
+    ),
+    true
+  )
+  const content = mobilePushAlertContent({
+    type: 'notification',
+    source: 'agent-task-complete',
+    agentState: 'waiting',
+    notificationSeq: 4,
+    notificationEpoch: 'ep-1',
+    title: '  Title   here  ',
+    body: 'Body text'
+  })
+  assert.equal(content?.agentState, 'needs-input')
+  assert.equal(content?.title, 'Title here')
+  assert.equal(
+    mobilePushAlertContent({
+      type: 'notification',
+      source: 'unknown-source',
+      notificationSeq: 1,
+      notificationEpoch: 'ep-1',
+      title: 'x',
+      body: 'y'
+    }),
+    null
+  )
+  const recent = new Map()
+  assert.deepEqual(
+    reservePhoneAlertCooldown(
+      recent,
+      'ws1',
+      { paneKey: 'p1', source: 'agent-task-complete', agentState: 'done' },
+      1000
+    ),
+    ['ws1', '["ws1","p1"]']
+  )
+  assert.equal(
+    reservePhoneAlertCooldown(
+      recent,
+      'ws1',
+      { paneKey: 'p2', source: 'agent-task-complete', agentState: 'done' },
+      2000
+    ),
+    null
+  )
+  assert.deepEqual(
+    reservePhoneAlertCooldown(
+      recent,
+      'ws1',
+      { paneKey: 'p2', source: 'agent-task-complete', agentState: 'waiting' },
+      2000
+    ),
+    ['["ws1","p2"]']
+  )
+  assert.deepEqual(
+    readPushNotificationIdentity({
+      notificationId: 'n1',
+      notificationEpoch: 'e1',
+      notificationSeq: 3
+    }),
+    { notificationId: 'n1', notificationEpoch: 'e1', notificationSeq: 3 }
+  )
+  assert.equal(
+    readPushNotificationIdentity({
+      notificationId: '',
+      notificationEpoch: 'e1',
+      notificationSeq: 3
+    }),
+    null
+  )
+  assert.equal(terminalFontPxForScale(1), 13)
+  assert.equal(terminalFontPxForScale(5), 26)
+  assert.equal(terminalFontPxForScale(0.1), 8)
+  assert.equal(terminalTextScaleForPx(13), 1)
+  assert.equal(pinchedTerminalTextScale(1, 1.03), 1)
+  assert.equal(terminalFontPxForScale(pinchedTerminalTextScale(1, 1.2)), 16)
 }
 
 console.log(
