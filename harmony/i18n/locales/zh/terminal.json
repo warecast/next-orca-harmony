@@ -18,7 +18,9 @@
       "statusWorking": "运行中",
       "statusNeedsYou": "待处理",
       "statusMonitoring": "监控中",
-      "statusDisconnected": "离线"
+      "statusDisconnected": "离线",
+      "statusDone": "已完成",
+      "statusError": "出错"
     },
     "keyDock": {
       "desktopDisconnected": "桌面未连接，草稿已保留",

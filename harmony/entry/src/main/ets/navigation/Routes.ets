@@ -25,6 +25,10 @@ export const ROUTE_SETTINGS_TAILSCALE: string = 'settings-tailscale';
 export const ROUTE_SETTINGS_DEMO_MODE: string = 'settings/demo-mode';
 export const ROUTE_SETTINGS_DEVICES: string = 'settings/devices';
 export const ROUTE_SETTINGS_WORKSPACES: string = 'settings/workspaces';
+export const ROUTE_SETTINGS_USAGE: string = 'settings/usage';
+export const ROUTE_HERDR_PAIR: string = 'herdr-pair';
+export const ROUTE_HERDR_HOST: string = 'herdr-host';
+export const ROUTE_HERDR_TERMINAL: string = 'herdr-terminal';
 
 export interface HostRouteCommand {
   kind: 'host';
@@ -81,6 +85,22 @@ export interface SettingsRouteCommand {
   route?: string;
 }
 
+export interface HerdrPairRouteCommand {
+  kind: 'herdr-pair';
+  hostId?: string;
+}
+
+export interface HerdrHostRouteCommand {
+  kind: 'herdr-host';
+  hostId: string;
+}
+
+export interface HerdrTerminalRouteCommand {
+  kind: 'herdr-terminal';
+  hostId: string;
+  terminalAddress: string;
+}
+
 export type AppRouteCommand =
   | HostRouteCommand
   | SessionRouteCommand
@@ -90,7 +110,10 @@ export type AppRouteCommand =
   | BotGroupRouteCommand
   | WorkspaceToolRouteCommand
   | BrowserRouteCommand
-  | SettingsRouteCommand;
+  | SettingsRouteCommand
+  | HerdrPairRouteCommand
+  | HerdrHostRouteCommand
+  | HerdrTerminalRouteCommand;
 
 export function legacyRouteNameForCommand(command: AppRouteCommand): string {
   if (command.kind === 'settings') {
@@ -174,6 +197,34 @@ export class BrowserRouteParam {
   constructor(initialUrl: string = 'http://localhost:3000', title: string = '') {
     this.initialUrl = initialUrl;
     this.title = title;
+  }
+}
+
+export class HerdrPairRouteParam {
+  hostId: string;
+
+  constructor(hostId: string = '') {
+    this.hostId = hostId;
+  }
+}
+
+export class HerdrHostRouteParam {
+  hostId: string;
+  initialNewCwd: string;
+
+  constructor(hostId: string, initialNewCwd: string = '') {
+    this.hostId = hostId;
+    this.initialNewCwd = initialNewCwd;
+  }
+}
+
+export class HerdrTerminalRouteParam {
+  hostId: string;
+  terminalAddress: string;
+
+  constructor(hostId: string, terminalAddress: string) {
+    this.hostId = hostId;
+    this.terminalAddress = terminalAddress;
   }
 }
 

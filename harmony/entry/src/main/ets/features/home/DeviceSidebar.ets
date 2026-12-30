@@ -17,6 +17,9 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { SidebarHerdrHostRow } from '../herdr/HerdrNativeRows';
 import { StatusDot } from '../../ui/StatusViews';
 
 @ComponentV2
@@ -119,6 +122,8 @@ export struct DeviceSidebar {
   @Event onOpenPair: () => void = () => {};
   @Event onScanPair: () => void = () => {};
   @Event onOpenHost: (host: PairedHost) => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string) => void = () => {};
+  @Event onOpenHerdrPair: () => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
@@ -169,6 +174,12 @@ export struct DeviceSidebar {
     return false;
   }
 
+  private herdrHosts(): HerdrHostRecord[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    return herdrStore.listHosts();
+  }
+
   private openAddDeviceSheet(): void {
     this.store.kits?.haptics.impact('light');
     const options: ActionSheetOption[] = [
@@ -184,6 +195,13 @@ export struct DeviceSidebar {
         action: () => {
           this.closeOverlayIfNeeded();
           this.onOpenPair();
+        }
+      },
+      {
+        title: t('herdr.sidebar.addHost'),
+        action: () => {
+          this.closeOverlayIfNeeded();
+          this.onOpenHerdrPair();
         }
       }
     ];
@@ -225,6 +243,48 @@ export struct DeviceSidebar {
       t('home.sidebar.diagnosticsTitle'),
       lines.join('\n'),
       t('home.harmony.done'),
+      this.getUIContext()
+    );
+  }
+
+  private showHerdrHostActionSheet(host: HerdrHostRecord): void {
+    this.store.kits?.haptics.impact('medium');
+    const options: ActionSheetOption[] = [
+      {
+        title: t('home.sidebar.openDetails'),
+        action: () => {
+          this.closeOverlayIfNeeded();
+          this.onOpenHerdrHost(host.id);
+        }
+      },
+      {
+        title: t('home.sidebar.reconnect'),
+        action: () => {
+          this.store.kits?.haptics.impact('light');
+          void herdrStore.connectHost(host.id);
+        }
+      },
+      {
+        title: t('home.screen.removeComputerTitle'),
+        action: () => {
+          showConfirmDialog({
+            title: t('herdr.host.deleteConfirmTitle'),
+            message: t('herdr.host.deleteConfirmBody'),
+            confirmLabel: t('common.remove'),
+            cancelLabel: t('common.cancel'),
+            destructive: true,
+            onConfirm: () => {
+              void herdrStore.removeHost(host.id);
+            }
+          }, this.getUIContext());
+        }
+      }
+    ];
+    showNativeActionSheet(
+      host.name,
+      `Herdr · ${host.username}@${host.host}:${host.port}`,
+      options,
+      t('common.cancel'),
       this.getUIContext()
     );
   }
@@ -291,11 +351,16 @@ export struct DeviceSidebar {
               .fontSize($r('app.float.orca_detailtitle_size'))
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.orca_foreground'))
-            if (this.store.hosts.length > 0) {
+            if (this.store.hosts.length > 0 || this.herdrHosts().length > 0) {
               Text(
                 t(
                   'home.sidebar.onlineProgress',
-                  buildI18nParams('online', this.store.onlineDeviceCount(), 'total', this.store.hosts.length)
+                  buildI18nParams(
+                    'online',
+                    this.store.onlineDeviceCount() + herdrStore.getOnlineHostCount(),
+                    'total',
+                    this.store.hosts.length + this.herdrHosts().length
+                  )
                 )
               )
                 .fontSize($r('app.float.orca_meta_size'))
@@ -338,9 +403,9 @@ export struct DeviceSidebar {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          if (this.store.totalNeedsYouCount() > 0) {
+          if (this.store.totalNeedsYouCount() + herdrStore.getTotalAttentionCounts().needsYou > 0) {
             OrcaStatusPill({
-              label: String(this.store.totalNeedsYouCount()),
+              label: String(this.store.totalNeedsYouCount() + herdrStore.getTotalAttentionCounts().needsYou),
               tone: 'question',
               solid: true
             })
@@ -391,7 +456,7 @@ export struct DeviceSidebar {
 
       // Paired Hosts List
       List({ space: OrcaSpacing.XS, scroller: this.listScroller }) {
-        if (this.store.hosts.length === 0) {
+        if (this.store.hosts.length === 0 && this.herdrHosts().length === 0) {
           ListItem() {
             Text(t('home.sidebar.noPairedDevices'))
               .fontSize($r('app.float.orca_footnote_size'))
@@ -416,6 +481,40 @@ export struct DeviceSidebar {
             }
             .padding({ left: 10, right: 10 })
           }, (host: PairedHost) => `sidebar-host:${host.id}`)
+
+          if (this.herdrHosts().length > 0) {
+            ListItem() {
+              Text(t('herdr.sidebar.sectionTitle'))
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_muted'))
+                .padding({
+                  left: OrcaSpacing.LG,
+                  right: OrcaSpacing.LG,
+                  top: this.store.hosts.length > 0 ? OrcaSpacing.SM : OrcaSpacing.XXS,
+                  bottom: OrcaSpacing.XXS
+                })
+                .width('100%')
+            }
+
+            ForEach(this.herdrHosts(), (hHost: HerdrHostRecord) => {
+              ListItem() {
+                SidebarHerdrHostRow({
+                  host: hHost,
+                  status: herdrStore.getStatus(hHost.id),
+                  activeCount: herdrStore.getAttentionCounts(hHost.id).total,
+                  needsYouCount: herdrStore.getAttentionCounts(hHost.id).needsYou,
+                  onSelect: () => {
+                    this.store.kits?.haptics.impact('selection');
+                    this.closeOverlayIfNeeded();
+                    this.onOpenHerdrHost(hHost.id);
+                  },
+                  onLongPress: () => this.showHerdrHostActionSheet(hHost)
+                })
+              }
+              .padding({ left: 10, right: 10 })
+            }, (hHost: HerdrHostRecord) => `sidebar-herdr:${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).total}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
+          }
         }
       }
       .layoutWeight(1)

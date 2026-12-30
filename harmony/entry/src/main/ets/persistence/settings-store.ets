@@ -879,6 +879,55 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
   }
 }
 
+const HIDDEN_HOME_TABS_KEY = 'hidden_home_tabs_v1';
+
+export function loadHiddenHomeTabs(context?: common.Context): string[] | null {
+  if (!context) {
+    return null;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    if (!store.hasSync(HIDDEN_HOME_TABS_KEY)) {
+      return null;
+    }
+    const raw = store.getSync(HIDDEN_HOME_TABS_KEY, '') as string;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return null;
+    }
+    const parsed = JSON.parse(raw) as Object;
+    if (!Array.isArray(parsed)) {
+      return null;
+    }
+    const out: string[] = [];
+    for (let i = 0; i < parsed.length; i++) {
+      const item = parsed[i] as Object;
+      if (typeof item === 'string' && item.length > 0) {
+        out.push(item);
+      }
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveHiddenHomeTabs(tabs: string[] | null, context?: common.Context): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    if (tabs === null) {
+      store.deleteSync(HIDDEN_HOME_TABS_KEY);
+    } else {
+      store.putSync(HIDDEN_HOME_TABS_KEY, JSON.stringify(tabs));
+    }
+    await store.flush();
+  } catch {
+    // Best-effort persistence for bottom tab visibility
+  }
+}
+
 function sanitizeCustomKeys(input: Object): TerminalCustomKey[] {
   if (!Array.isArray(input)) {
     return [];

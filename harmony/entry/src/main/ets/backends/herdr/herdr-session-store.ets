@@ -1,0 +1,580 @@
+import { common } from '@kit.AbilityKit';
+import { HerdrClient, HerdrRunTerminalParams } from './herdr-client';
+import {
+  buildHerdrHostId,
+  HerdrHostDraft,
+  HerdrHostRecord,
+  validateHerdrHostDraft
+} from './herdr-host-config';
+import { HerdrDeviceKeyMeta, HerdrHostStore } from './herdr-host-store';
+import { herdrNativeOpenBridge } from './herdr-native-bridge';
+import {
+  applyHerdrEvent,
+  classifyHerdrAttention,
+  HerdrMachineInfo,
+  HerdrTemplateInfo,
+  HerdrTerminalInfo,
+  sortHerdrTerminalsForInbox
+} from './herdr-protocol';
+import { HerdrTerminalStreamDriver } from './herdr-terminal-stream-driver';
+
+export type HerdrConnectionStatus =
+  | 'idle'
+  | 'connecting'
+  | 'ready'
+  | 'reconnecting'
+  | 'auth-failed'
+  | 'hc-missing'
+  | 'error';
+
+export interface HerdrHostKeyChallenge {
+  errorCode: 'host_key_unknown' | 'host_key_mismatch';
+  fingerprint: string;
+  keyType: string;
+}
+
+export interface HerdrTrustAndSaveResult {
+  ok: boolean;
+  hostId: string;
+  error: string;
+  errorCode: string;
+  challenge: HerdrHostKeyChallenge | null;
+}
+
+export interface HerdrAttentionCounts {
+  needsYou: number;
+  working: number;
+  error: number;
+  total: number;
+}
+
+const MAX_RECONNECT_DELAY_MS = 30000;
+
+@ObservedV2
+export class HerdrSessionStore {
+  @Trace rev: number = 0;
+
+  private hostStore: HerdrHostStore | null = null;
+  private initialized: boolean = false;
+  private readonly clients: Map<string, HerdrClient> = new Map();
+  private readonly drivers: Map<string, HerdrTerminalStreamDriver> = new Map();
+  private readonly statuses: Map<string, HerdrConnectionStatus> = new Map();
+  private readonly errors: Map<string, string> = new Map();
+  private readonly terminalsByHost: Map<string, Map<string, HerdrTerminalInfo>> = new Map();
+  private readonly templatesByHost: Map<string, HerdrTemplateInfo[]> = new Map();
+  private readonly machinesByHost: Map<string, HerdrMachineInfo[]> = new Map();
+  private readonly lastSeqByHost: Map<string, number> = new Map();
+  private readonly reconnectTimers: Map<string, number> = new Map();
+  private readonly reconnectAttempts: Map<string, number> = new Map();
+  private readonly userDisconnected: Set<string> = new Set();
+
+  init(context: common.Context): void {
+    if (this.initialized) {
+      return;
+    }
+    this.hostStore = new HerdrHostStore(context);
+    this.initialized = true;
+    this.bump();
+  }
+
+  private bump(): void {
+    this.rev += 1;
+  }
+
+  listHosts(): HerdrHostRecord[] {
+    return this.hostStore ? this.hostStore.listHosts() : [];
+  }
+
+  getHost(hostId: string): HerdrHostRecord | undefined {
+    return this.hostStore ? this.hostStore.getHost(hostId) : undefined;
+  }
+
+  getStatus(hostId: string): HerdrConnectionStatus {
+    return this.statuses.get(hostId) ?? 'idle';
+  }
+
+  getError(hostId: string): string {
+    return this.errors.get(hostId) ?? '';
+  }
+
+  getClient(hostId: string): HerdrClient | null {
+    return this.clients.get(hostId) ?? null;
+  }
+
+  getStreamDriver(hostId: string): HerdrTerminalStreamDriver {
+    let driver = this.drivers.get(hostId);
+    if (!driver) {
+      driver = new HerdrTerminalStreamDriver(() => this.clients.get(hostId) ?? null);
+      this.drivers.set(hostId, driver);
+    }
+    driver.syncClientBinding();
+    return driver;
+  }
+
+  getInboxTerminals(hostId: string): HerdrTerminalInfo[] {
+    const map = this.terminalsByHost.get(hostId);
+    if (!map) {
+      return [];
+    }
+    return sortHerdrTerminalsForInbox(Array.from(map.values()));
+  }
+
+  getTerminal(hostId: string, address: string): HerdrTerminalInfo | undefined {
+    return this.terminalsByHost.get(hostId)?.get(address);
+  }
+
+  getTemplates(hostId: string): HerdrTemplateInfo[] {
+    return (this.templatesByHost.get(hostId) ?? []).slice();
+  }
+
+  getMachines(hostId: string): HerdrMachineInfo[] {
+    return (this.machinesByHost.get(hostId) ?? []).slice();
+  }
+
+  getAttentionCounts(hostId: string): HerdrAttentionCounts {
+    const map = this.terminalsByHost.get(hostId);
+    if (!map) {
+      return { needsYou: 0, working: 0, error: 0, total: 0 };
+    }
+    let needsYou = 0;
+    let working = 0;
+    let error = 0;
+    let total = 0;
+    const list = Array.from(map.values());
+    for (let i = 0; i < list.length; i++) {
+      const term = list[i];
+      if (!term.isFinished) {
+        total += 1;
+      }
+      const bucket = classifyHerdrAttention(term);
+      if (bucket === 'needs_you') {
+        needsYou += 1;
+      } else if (bucket === 'working') {
+        working += 1;
+      } else if (bucket === 'error') {
+        error += 1;
+      }
+    }
+    return { needsYou, working, error, total };
+  }
+
+  getTotalAttentionCounts(): HerdrAttentionCounts {
+    let needsYou = 0;
+    let working = 0;
+    let error = 0;
+    let total = 0;
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const c = this.getAttentionCounts(hosts[i].id);
+      needsYou += c.needsYou;
+      working += c.working;
+      error += c.error;
+      total += c.total;
+    }
+    return { needsYou, working, error, total };
+  }
+
+  getOnlineHostCount(): number {
+    let online = 0;
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      if (this.getStatus(hosts[i].id) === 'ready') {
+        online += 1;
+      }
+    }
+    return online;
+  }
+
+  connectAllIdleHosts(): void {
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const h = hosts[i];
+      if (!this.userDisconnected.has(h.id) && this.getStatus(h.id) === 'idle') {
+        void this.connectHost(h.id);
+      }
+    }
+  }
+
+  async refreshAllHosts(): Promise<void> {
+    const hosts = this.listHosts();
+    const tasks: Promise<void>[] = [];
+    for (let i = 0; i < hosts.length; i++) {
+      const h = hosts[i];
+      if (this.getStatus(h.id) === 'ready') {
+        tasks.push(this.refreshMetadata(h.id));
+      } else if (!this.userDisconnected.has(h.id)) {
+        tasks.push(this.connectHost(h.id).then(() => {}));
+      }
+    }
+    await Promise.all(tasks);
+  }
+
+  readDeviceKeyMeta(): HerdrDeviceKeyMeta | null {
+    return this.hostStore ? this.hostStore.readDeviceKeyMeta() : null;
+  }
+
+  async ensureDeviceKeypair(): Promise<HerdrDeviceKeyMeta> {
+    if (!this.hostStore) {
+      throw new Error('Herdr store is not initialized.');
+    }
+    const meta = await this.hostStore.getOrCreateDeviceKeypair();
+    this.bump();
+    return meta;
+  }
+
+  private clearReconnectTimer(hostId: string): void {
+    const timer = this.reconnectTimers.get(hostId);
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.reconnectTimers.delete(hostId);
+    }
+  }
+
+  private scheduleReconnect(hostId: string): void {
+    if (this.userDisconnected.has(hostId) || !this.getHost(hostId)) {
+      return;
+    }
+    this.clearReconnectTimer(hostId);
+    const attempt = (this.reconnectAttempts.get(hostId) ?? 0) + 1;
+    this.reconnectAttempts.set(hostId, attempt);
+    const delay = Math.min(MAX_RECONNECT_DELAY_MS, 2000 * Math.pow(2, Math.min(attempt - 1, 4)));
+    this.statuses.set(hostId, 'reconnecting');
+    this.bump();
+    const timer = setTimeout(() => {
+      this.reconnectTimers.delete(hostId);
+      if (!this.userDisconnected.has(hostId)) {
+        void this.connectHost(hostId);
+      }
+    }, delay);
+    this.reconnectTimers.set(hostId, timer);
+  }
+
+  async testAndTrustHost(
+    draft: HerdrHostDraft,
+    expectedHostKeyFingerprint: string,
+    acceptUnknownHostKey: boolean
+  ): Promise<HerdrTrustAndSaveResult> {
+    if (!this.hostStore) {
+      return { ok: false, hostId: '', error: 'Herdr store not initialized.', errorCode: 'dial_failed', challenge: null };
+    }
+    const validation = validateHerdrHostDraft(draft);
+    if (!validation.ok) {
+      return { ok: false, hostId: '', error: validation.error, errorCode: 'invalid_config', challenge: null };
+    }
+    await this.hostStore.getOrCreateDeviceKeypair();
+    const privateKey = await this.hostStore.readDevicePrivateKey();
+    if (!privateKey) {
+      return { ok: false, hostId: '', error: 'Device SSH private key unavailable.', errorCode: 'invalid_config', challenge: null };
+    }
+
+    const openRes = await herdrNativeOpenBridge({
+      host: validation.host,
+      port: validation.port,
+      username: validation.username,
+      privateKey,
+      dialVia: validation.dialVia,
+      expectedHostKeyFingerprint: expectedHostKeyFingerprint.trim(),
+      acceptUnknownHostKey,
+      remoteCommand: validation.remoteCommand
+    });
+
+    if (!openRes.ok) {
+      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
+        const challenge: HerdrHostKeyChallenge = {
+          errorCode: openRes.errorCode as 'host_key_unknown' | 'host_key_mismatch',
+          fingerprint: openRes.hostKeyFingerprint,
+          keyType: openRes.hostKeyType
+        };
+        return {
+          ok: false,
+          hostId: '',
+          error: openRes.error,
+          errorCode: openRes.errorCode,
+          challenge
+        };
+      }
+      return {
+        ok: false,
+        hostId: '',
+        error: openRes.error,
+        errorCode: openRes.errorCode,
+        challenge: null
+      };
+    }
+
+    const hostId = draft.id && draft.id.length > 0
+      ? draft.id
+      : buildHerdrHostId(validation.host, validation.port, validation.username);
+    const record: HerdrHostRecord = {
+      id: hostId,
+      name: validation.name,
+      host: validation.host,
+      port: validation.port,
+      username: validation.username,
+      dialVia: validation.dialVia,
+      hostKeyFingerprint: openRes.hostKeyFingerprint,
+      hostKeyType: openRes.hostKeyType,
+      remoteCommand: validation.remoteCommand,
+      lastOpenedAt: Date.now(),
+      lastCoreVersion: openRes.coreVersion
+    };
+
+    await this.disconnectHost(hostId);
+    this.userDisconnected.delete(hostId);
+    await this.hostStore.saveHost(record);
+
+    const client = new HerdrClient(openRes.bridgeId, openRes.wsUrl, openRes.wsToken);
+    try {
+      await this.attachAndBootstrapClient(hostId, client, openRes.coreVersion);
+      return { ok: true, hostId, error: '', errorCode: '', challenge: null };
+    } catch (err) {
+      await client.close();
+      const message = err instanceof Error ? err.message : String(err);
+      this.statuses.set(hostId, 'error');
+      this.errors.set(hostId, message);
+      this.bump();
+      return { ok: false, hostId, error: message, errorCode: 'handshake_failed', challenge: null };
+    }
+  }
+
+  async connectHost(hostId: string): Promise<HerdrHostKeyChallenge | null> {
+    if (!this.hostStore) {
+      return null;
+    }
+    const host = this.hostStore.getHost(hostId);
+    if (!host) {
+      return null;
+    }
+    const existing = this.clients.get(hostId);
+    if (existing && existing.isConnected()) {
+      return null;
+    }
+
+    this.userDisconnected.delete(hostId);
+    this.clearReconnectTimer(hostId);
+    this.statuses.set(hostId, 'connecting');
+    this.errors.set(hostId, '');
+    this.bump();
+
+    const privateKey = await this.hostStore.readDevicePrivateKey();
+    if (!privateKey) {
+      this.statuses.set(hostId, 'auth-failed');
+      this.errors.set(hostId, 'Device SSH key missing.');
+      this.bump();
+      return null;
+    }
+
+    const openRes = await herdrNativeOpenBridge({
+      host: host.host,
+      port: host.port,
+      username: host.username,
+      privateKey,
+      dialVia: host.dialVia,
+      expectedHostKeyFingerprint: host.hostKeyFingerprint,
+      acceptUnknownHostKey: false,
+      remoteCommand: host.remoteCommand
+    });
+
+    if (!openRes.ok) {
+      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
+        this.statuses.set(hostId, 'auth-failed');
+        this.errors.set(hostId, openRes.error);
+        this.bump();
+        return {
+          errorCode: openRes.errorCode as 'host_key_unknown' | 'host_key_mismatch',
+          fingerprint: openRes.hostKeyFingerprint,
+          keyType: openRes.hostKeyType
+        };
+      }
+      if (openRes.errorCode === 'auth_failed') {
+        this.statuses.set(hostId, 'auth-failed');
+        this.errors.set(hostId, openRes.error);
+        this.bump();
+        return null;
+      }
+      if (openRes.errorCode === 'hc_missing') {
+        this.statuses.set(hostId, 'hc-missing');
+        this.errors.set(hostId, openRes.error);
+        this.bump();
+        return null;
+      }
+      this.statuses.set(hostId, 'error');
+      this.errors.set(hostId, openRes.error);
+      this.bump();
+      this.scheduleReconnect(hostId);
+      return null;
+    }
+
+    const client = new HerdrClient(openRes.bridgeId, openRes.wsUrl, openRes.wsToken);
+    try {
+      await this.attachAndBootstrapClient(hostId, client, openRes.coreVersion);
+      return null;
+    } catch (err) {
+      await client.close();
+      this.statuses.set(hostId, 'error');
+      this.errors.set(hostId, err instanceof Error ? err.message : String(err));
+      this.bump();
+      this.scheduleReconnect(hostId);
+      return null;
+    }
+  }
+
+  private async attachAndBootstrapClient(hostId: string, client: HerdrClient, coreVersion: string): Promise<void> {
+    await client.connect();
+    this.clients.set(hostId, client);
+    this.reconnectAttempts.delete(hostId);
+    this.statuses.set(hostId, 'ready');
+    this.errors.set(hostId, '');
+    this.drivers.get(hostId)?.syncClientBinding();
+
+    client.setEventListener((ev: Record<string, Object>) => {
+      let map = this.terminalsByHost.get(hostId);
+      if (!map) {
+        map = new Map<string, HerdrTerminalInfo>();
+        this.terminalsByHost.set(hostId, map);
+      }
+      const prevSeq = this.lastSeqByHost.get(hostId) ?? 0;
+      const applied = applyHerdrEvent(map, ev, prevSeq);
+      this.lastSeqByHost.set(hostId, applied.lastSeq);
+      if (applied.changed) {
+        this.bump();
+      }
+    });
+
+    client.addConnectionListener((connected: boolean) => {
+      if (!connected && this.clients.get(hostId) === client) {
+        this.clients.delete(hostId);
+        this.drivers.get(hostId)?.syncClientBinding();
+        if (!this.userDisconnected.has(hostId)) {
+          this.scheduleReconnect(hostId);
+        } else {
+          this.statuses.set(hostId, 'idle');
+          this.bump();
+        }
+      }
+    });
+
+    const sub = await client.subscribeEvents();
+    const map = new Map<string, HerdrTerminalInfo>();
+    for (let i = 0; i < sub.terminals.length; i++) {
+      map.set(sub.terminals[i].address, sub.terminals[i]);
+    }
+    this.terminalsByHost.set(hostId, map);
+    this.lastSeqByHost.set(hostId, sub.seq);
+    this.bump();
+
+    if (this.hostStore) {
+      void this.hostStore.touchHostOpened(hostId, coreVersion);
+    }
+    void this.refreshMetadata(hostId);
+  }
+
+  async refreshMetadata(hostId: string): Promise<void> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      return;
+    }
+    try {
+      const listRes = await client.listTerminals(true);
+      const map = new Map<string, HerdrTerminalInfo>();
+      for (let i = 0; i < listRes.terminals.length; i++) {
+        map.set(listRes.terminals[i].address, listRes.terminals[i]);
+      }
+      this.terminalsByHost.set(hostId, map);
+      this.machinesByHost.set(hostId, listRes.machines);
+      this.bump();
+    } catch {
+      // Keep event-backed list on transient failure
+    }
+    try {
+      const templates = await client.listTemplates();
+      this.templatesByHost.set(hostId, templates);
+      this.bump();
+    } catch {
+      // Templates are optional
+    }
+  }
+
+  async acceptHostKeyAndReconnect(hostId: string, fingerprint: string, keyType: string): Promise<void> {
+    if (!this.hostStore) {
+      return;
+    }
+    await this.hostStore.updateHostKeyPin(hostId, fingerprint, keyType);
+    this.bump();
+    await this.connectHost(hostId);
+  }
+
+  async disconnectHost(hostId: string): Promise<void> {
+    this.userDisconnected.add(hostId);
+    this.clearReconnectTimer(hostId);
+    this.reconnectAttempts.delete(hostId);
+    const client = this.clients.get(hostId);
+    this.clients.delete(hostId);
+    if (client) {
+      await client.close();
+    }
+    this.drivers.get(hostId)?.syncClientBinding();
+    this.statuses.set(hostId, 'idle');
+    this.bump();
+  }
+
+  async removeHost(hostId: string): Promise<void> {
+    await this.disconnectHost(hostId);
+    this.terminalsByHost.delete(hostId);
+    this.templatesByHost.delete(hostId);
+    this.machinesByHost.delete(hostId);
+    this.lastSeqByHost.delete(hostId);
+    const driver = this.drivers.get(hostId);
+    this.drivers.delete(hostId);
+    driver?.dispose();
+    if (this.hostStore) {
+      await this.hostStore.removeHost(hostId);
+    }
+    this.bump();
+  }
+
+  async runTerminal(hostId: string, params: HerdrRunTerminalParams): Promise<HerdrTerminalInfo | null> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    const created = await client.runTerminal(params);
+    if (created) {
+      let map = this.terminalsByHost.get(hostId);
+      if (!map) {
+        map = new Map<string, HerdrTerminalInfo>();
+        this.terminalsByHost.set(hostId, map);
+      }
+      map.set(created.address, created);
+      this.bump();
+    }
+    return created;
+  }
+
+  async interruptTerminal(hostId: string, address: string): Promise<void> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    await client.interruptTerminal(address);
+  }
+
+  async killTerminal(hostId: string, address: string): Promise<void> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    await client.killTerminal(address);
+    void this.refreshMetadata(hostId);
+  }
+
+  async putTerminalFile(hostId: string, address: string, fileName: string, base64Data: string): Promise<string> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    return client.putTerminalFile(address, fileName, base64Data);
+  }
+}
+
+export const herdrStore: HerdrSessionStore = new HerdrSessionStore();

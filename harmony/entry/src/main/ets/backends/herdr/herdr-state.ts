@@ -1,0 +1,277 @@
+export type HerdrStatusState = 'idle' | 'working' | 'done' | 'blocked' | 'error'
+export type HerdrBlockedKind = 'permission' | 'question' | 'auth' | ''
+export type HerdrAttentionBucket = 'needs_you' | 'working' | 'error' | 'done' | 'idle'
+export type HerdrLiveBadgeState = 'working' | 'needs_you' | 'completed' | 'error' | 'idle'
+
+export type HerdrStatusRecord = {
+  state: HerdrStatusState
+  kind: HerdrBlockedKind
+  title: string
+  msg: string
+  app: string
+  progress: number | null
+}
+
+export type HerdrTerminalInfo = {
+  address: string
+  name: string
+  title: string
+  cwd: string
+  foregroundCwd: string
+  state: string
+  template: string
+  cols: number
+  rows: number
+  createdMs: number
+  finishedMs: number
+  statusMs: number
+  status: HerdrStatusRecord | null
+  labels: Record<string, string>
+  machineName: string
+  isFinished: boolean
+}
+
+export type HerdrTemplateInfo = {
+  name: string
+  description: string
+}
+
+export type HerdrMachineInfo = {
+  name: string
+  host: string
+  status: string
+}
+
+export type HerdrJsonRecord = Record<string, object | string | number | boolean | null | undefined>
+
+export function asHerdrRecord(
+  value: object | string | number | boolean | null | undefined
+): HerdrJsonRecord | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return null
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: verified non-null non-array plain JSON object above.
+  return value as HerdrJsonRecord
+}
+
+export function readHerdrString(rec: HerdrJsonRecord, key: string): string {
+  const value = rec[key]
+  return typeof value === 'string' ? value : ''
+}
+
+export function readHerdrNumber(rec: HerdrJsonRecord, key: string): number {
+  const value = rec[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0
+}
+
+function normalizeStatusState(raw: string): HerdrStatusState {
+  const s = raw.trim().toLowerCase()
+  if (s === 'working' || s === 'running') {
+    return 'working'
+  }
+  if (s === 'done' || s === 'completed') {
+    return 'done'
+  }
+  if (s === 'blocked') {
+    return 'blocked'
+  }
+  if (s === 'error' || s === 'failed') {
+    return 'error'
+  }
+  return 'idle'
+}
+
+function normalizeBlockedKind(raw: string): HerdrBlockedKind {
+  const s = raw.trim().toLowerCase()
+  if (s === 'permission' || s === 'question' || s === 'auth') {
+    return s
+  }
+  return ''
+}
+
+export function parseHerdrStatus(
+  raw: object | string | number | boolean | null | undefined
+): HerdrStatusRecord | null {
+  const rec = asHerdrRecord(raw)
+  if (!rec) {
+    return null
+  }
+  const rawState = readHerdrString(rec, 'state')
+  if (!rawState) {
+    return null
+  }
+  const rawProgress = rec['progress']
+  const progress =
+    typeof rawProgress === 'number' && Number.isFinite(rawProgress)
+      ? Math.max(0, Math.min(100, Math.round(rawProgress)))
+      : null
+  return {
+    state: normalizeStatusState(rawState),
+    kind: normalizeBlockedKind(readHerdrString(rec, 'kind')),
+    title: readHerdrString(rec, 'title'),
+    msg: readHerdrString(rec, 'msg'),
+    app: readHerdrString(rec, 'app'),
+    progress
+  }
+}
+
+export function extractHerdrMachineName(address: string): string {
+  const slashIdx = address.indexOf('/')
+  return slashIdx <= 0 ? '' : address.slice(0, slashIdx)
+}
+
+export function parseHerdrTerminal(raw: HerdrJsonRecord): HerdrTerminalInfo | null {
+  const address = readHerdrString(raw, 'address').trim()
+  if (!address) {
+    return null
+  }
+  const foreground = asHerdrRecord(raw['foreground'])
+  const foregroundCwd = foreground ? readHerdrString(foreground, 'cwd') : ''
+  const state = readHerdrString(raw, 'state').trim().toLowerCase()
+  const finishedMs = readHerdrNumber(raw, 'finished_ms')
+  const isFinished =
+    finishedMs > 0 || state === 'finished' || state === 'exited' || state === 'dead'
+  const labels: Record<string, string> = {}
+  const labelsRaw = asHerdrRecord(raw['labels'])
+  if (labelsRaw) {
+    const labelKeys = Object.keys(labelsRaw)
+    for (let i = 0; i < labelKeys.length; i++) {
+      const k = labelKeys[i]
+      const v = labelsRaw[k]
+      if (typeof v === 'string') {
+        labels[k] = v
+      }
+    }
+  }
+  return {
+    address,
+    name: readHerdrString(raw, 'name'),
+    title: readHerdrString(raw, 'title'),
+    cwd: readHerdrString(raw, 'cwd'),
+    foregroundCwd,
+    state: state || (isFinished ? 'finished' : 'running'),
+    template: readHerdrString(raw, 'template'),
+    cols: Math.max(0, Math.floor(readHerdrNumber(raw, 'cols'))),
+    rows: Math.max(0, Math.floor(readHerdrNumber(raw, 'rows'))),
+    createdMs: readHerdrNumber(raw, 'created_ms'),
+    finishedMs,
+    statusMs: readHerdrNumber(raw, 'status_ms'),
+    status: parseHerdrStatus(raw['status']),
+    labels,
+    machineName: extractHerdrMachineName(address),
+    isFinished
+  }
+}
+
+export function parseHerdrTemplate(raw: HerdrJsonRecord): HerdrTemplateInfo | null {
+  const name = readHerdrString(raw, 'name').trim()
+  return name ? { name, description: readHerdrString(raw, 'description') } : null
+}
+
+export function parseHerdrMachine(raw: HerdrJsonRecord): HerdrMachineInfo | null {
+  const name = readHerdrString(raw, 'name').trim()
+  if (!name) {
+    return null
+  }
+  const statusVal = raw['status']
+  let status = ''
+  if (typeof statusVal === 'string') {
+    status = statusVal
+  } else {
+    const statusObj = asHerdrRecord(statusVal)
+    if (statusObj) {
+      status = readHerdrString(statusObj, 'state')
+    }
+  }
+  return { name, host: readHerdrString(raw, 'host'), status }
+}
+
+export function classifyHerdrAttention(term: HerdrTerminalInfo): HerdrAttentionBucket {
+  if (term.status?.state === 'blocked' && !term.isFinished) {
+    return 'needs_you'
+  }
+  if (term.status?.state === 'error') {
+    return 'error'
+  }
+  if (term.status?.state === 'working' && !term.isFinished) {
+    return 'working'
+  }
+  if (term.status?.state === 'done' || term.isFinished) {
+    return 'done'
+  }
+  return 'idle'
+}
+
+export function herdrBucketRank(bucket: HerdrAttentionBucket): number {
+  if (bucket === 'needs_you') {
+    return 0
+  }
+  if (bucket === 'working') {
+    return 1
+  }
+  if (bucket === 'error') {
+    return 2
+  }
+  if (bucket === 'done') {
+    return 3
+  }
+  return 4
+}
+
+export function herdrLiveStateForTerminal(term: HerdrTerminalInfo): HerdrLiveBadgeState {
+  const bucket = classifyHerdrAttention(term)
+  if (bucket === 'needs_you') {
+    return 'needs_you'
+  }
+  if (bucket === 'working') {
+    return 'working'
+  }
+  if (bucket === 'error') {
+    return 'error'
+  }
+  if (bucket === 'done') {
+    return 'completed'
+  }
+  return 'idle'
+}
+
+export function herdrDisplayTitle(term: HerdrTerminalInfo): string {
+  if (term.name.length > 0) {
+    return term.name
+  }
+  if (term.title.length > 0) {
+    return term.title
+  }
+  if (term.template.length > 0) {
+    return term.template
+  }
+  return term.address
+}
+
+export function herdrDisplayCwd(term: HerdrTerminalInfo): string {
+  return term.foregroundCwd.length > 0 ? term.foregroundCwd : term.cwd
+}
+
+export function sortHerdrTerminalsForInbox(list: HerdrTerminalInfo[]): HerdrTerminalInfo[] {
+  const copy = list.slice()
+  copy.sort((a: HerdrTerminalInfo, b: HerdrTerminalInfo): number => {
+    const rankDiff =
+      herdrBucketRank(classifyHerdrAttention(a)) - herdrBucketRank(classifyHerdrAttention(b))
+    if (rankDiff !== 0) {
+      return rankDiff
+    }
+    const timeA = a.statusMs > 0 ? a.statusMs : a.finishedMs > 0 ? a.finishedMs : a.createdMs
+    const timeB = b.statusMs > 0 ? b.statusMs : b.finishedMs > 0 ? b.finishedMs : b.createdMs
+    if (timeB !== timeA) {
+      return timeB - timeA
+    }
+    if (a.address < b.address) {
+      return -1
+    }
+    if (a.address > b.address) {
+      return 1
+    }
+    return 0
+  })
+  return copy
+}

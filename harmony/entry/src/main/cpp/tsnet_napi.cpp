@@ -33,6 +33,9 @@ struct GoTsnetApi {
     FnOneStr close_tunnel = nullptr;
     FnOneStr update_network = nullptr;
     FnSetForeground set_foreground = nullptr;
+    FnNoArg herdr_generate_keypair = nullptr;
+    FnOneStr herdr_open_bridge = nullptr;
+    FnOneStr herdr_close_bridge = nullptr;
     FnFreeString free_string = nullptr;
 };
 
@@ -152,6 +155,18 @@ bool EnsureGoLoaded(GoTsnetApi& apiOut, std::string& errOut) {
         return false;
     }
 
+    // Optional Herdr SSH bridge symbols; older prebuilt .so binaries remain loadable.
+    std::string optionalErr;
+    if (!LoadSym(handle, "orca_herdr_generate_keypair", api.herdr_generate_keypair, optionalErr)) {
+        api.herdr_generate_keypair = nullptr;
+    }
+    if (!LoadSym(handle, "orca_herdr_open_bridge", api.herdr_open_bridge, optionalErr)) {
+        api.herdr_open_bridge = nullptr;
+    }
+    if (!LoadSym(handle, "orca_herdr_close_bridge", api.herdr_close_bridge, optionalErr)) {
+        api.herdr_close_bridge = nullptr;
+    }
+
     g_goApi = api;
     apiOut = api;
     return true;
@@ -200,6 +215,9 @@ enum class WorkKind {
     CloseTunnel,
     UpdateNetwork,
     SetForeground,
+    HerdrGenerateKeypair,
+    HerdrOpenBridge,
+    HerdrCloseBridge,
 };
 
 struct AsyncWorkContext {
@@ -277,6 +295,27 @@ void ExecuteWork(napi_env /*env*/, void* data) {
             break;
         case WorkKind::SetForeground:
             raw = api.set_foreground(ctx->intInput);
+            break;
+        case WorkKind::HerdrGenerateKeypair:
+            if (api.herdr_generate_keypair == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing herdr bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = api.herdr_generate_keypair();
+            break;
+        case WorkKind::HerdrOpenBridge:
+            if (api.herdr_open_bridge == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing herdr bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = api.herdr_open_bridge(const_cast<char*>(ctx->input.c_str()));
+            break;
+        case WorkKind::HerdrCloseBridge:
+            if (api.herdr_close_bridge == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing herdr bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = api.herdr_close_bridge(const_cast<char*>(ctx->input.c_str()));
             break;
     }
     ctx->output = TakeGoString(api, raw);
@@ -428,6 +467,26 @@ napi_value SetForeground(napi_env env, napi_callback_info info) {
     return QueueAsyncWork(env, WorkKind::SetForeground, "orca_tsnet_set_foreground", "", fg ? 1 : 0);
 }
 
+napi_value HerdrGenerateKeypair(napi_env env, napi_callback_info /*info*/) {
+    return QueueAsyncWork(env, WorkKind::HerdrGenerateKeypair, "orca_herdr_generate_keypair", "");
+}
+
+napi_value HerdrOpenBridge(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::string cfg = argc >= 1 ? ReadStringArg(env, args[0]) : "{}";
+    return QueueAsyncWork(env, WorkKind::HerdrOpenBridge, "orca_herdr_open_bridge", std::move(cfg));
+}
+
+napi_value HerdrCloseBridge(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::string bridgeId = argc >= 1 ? ReadStringArg(env, args[0]) : "";
+    return QueueAsyncWork(env, WorkKind::HerdrCloseBridge, "orca_herdr_close_bridge", std::move(bridgeId));
+}
+
 napi_value SetEventCallback(napi_env env, napi_callback_info info) {
     size_t argc = 1;
     napi_value args[1] = {nullptr};
@@ -498,6 +557,9 @@ napi_value Init(napi_env env, napi_value exports) {
         {"updateNetwork", nullptr, UpdateNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setForeground", nullptr, SetForeground, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setEventCallback", nullptr, SetEventCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"herdrGenerateKeypair", nullptr, HerdrGenerateKeypair, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"herdrOpenBridge", nullptr, HerdrOpenBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"herdrCloseBridge", nullptr, HerdrCloseBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
     };
     napi_define_properties(env, exports, sizeof(desc) / sizeof(desc[0]), desc);
     return exports;

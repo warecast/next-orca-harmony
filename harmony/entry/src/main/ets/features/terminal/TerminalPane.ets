@@ -1,6 +1,7 @@
 import { SessionTab } from '../../application/agent-catalog-service';
 import { SessionCommandService } from '../../application/session-command-service';
 import { TerminalStreamState } from '../../application/terminal-session-service';
+import { TerminalStreamDriver } from '../../application/terminal-stream-driver';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -28,6 +29,7 @@ import {
 export struct TerminalPane {
   @Param client: DirectTransport | undefined = undefined;
   @Param commands: SessionCommandService | undefined = undefined;
+  @Param customStream: TerminalStreamDriver | undefined = undefined;
   @Param hostId: string = '';
   @Param hostPlatform: string = '';
   @Param handle: string = '';
@@ -186,6 +188,12 @@ export struct TerminalPane {
     if (this.liveState === 'offline') {
       return t('terminal.pane.statusDisconnected');
     }
+    if (this.liveState === 'completed') {
+      return t('terminal.pane.statusDone');
+    }
+    if (this.liveState === 'error') {
+      return t('terminal.pane.statusError');
+    }
     return t('terminal.pane.statusIdle');
   }
 
@@ -303,10 +311,11 @@ export struct TerminalPane {
           : FlexDirection.Column
       }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
-          if (this.client && this.commands) {
+          if (this.customStream || (this.client && this.commands)) {
             ForEach([this.surfaceKey()], (_key: string) => {
               TerminalSurfaceView({
-                client: this.client as DirectTransport,
+                client: this.client,
+                customStream: this.customStream,
                 hostId: this.hostId,
                 handle: this.handle,
                 fontSize: this.fontSize,
@@ -316,7 +325,7 @@ export struct TerminalPane {
                 isDark: this.isDark,
                 terminalTheme: this.terminalTheme,
                 keyboardVisible: this.keyboardVisible,
-                commands: this.commands as SessionCommandService,
+                commands: this.commands,
                 surfaceController: this.primaryController,
                 onMode: this.onMode,
                 onModesChange: (modes: TerminalModesState) => {
@@ -732,7 +741,12 @@ export struct TerminalPane {
           },
           onAttachImage: this.onAttachImage,
           onAttachFile: this.onAttachFile,
-          canAcceptText: () => (this.client && this.commands ? this.commands.canAdmit(this.client) : true),
+          canAcceptText: () => {
+            if (this.customStream) {
+              return this.customStream.isConnected();
+            }
+            return this.client && this.commands ? this.commands.canAdmit(this.client) : true;
+          },
           onHapticTap: this.onHapticTap,
           onError: this.onError
         })

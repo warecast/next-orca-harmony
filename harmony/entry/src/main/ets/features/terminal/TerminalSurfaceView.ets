@@ -12,6 +12,7 @@ import {
   terminalPredictiveEchoStore
 } from '../../application/terminal-predictive-echo-store';
 import { TerminalStreamState } from '../../application/terminal-session-service';
+import { TerminalStreamDriver } from '../../application/terminal-stream-driver';
 import {
   TerminalModesState,
   TerminalSurfaceOrchestrator,
@@ -58,6 +59,7 @@ class TerminalWebViewportModifier implements AttributeModifier<WebAttribute> {
 @ComponentV2
 export struct TerminalSurfaceView {
   @Param client: DirectTransport | undefined = undefined;
+  @Param customStream: TerminalStreamDriver | undefined = undefined;
   @Param hostId: string = '';
   @Param handle: string = '';
   @Param fontSize: number = 13;
@@ -99,6 +101,7 @@ export struct TerminalSurfaceView {
     (): TerminalSurfacePropsSnapshot => ({
       client: this.client,
       commands: this.commands,
+      customStream: this.customStream,
       hostId: this.hostId,
       handle: this.handle,
       fontSize: this.fontSize,

@@ -1,3 +1,4 @@
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppStore } from '../../state/AppStore';
@@ -9,9 +10,11 @@ import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui
 import { HOME_TABS, HomeTabItem } from './HomeTabConfig';
 import {
   isDefaultHomeTabOrder,
+  isHideableHomeTab,
   LOCKED_HOME_TAB_ID,
   moveHomeTab,
-  normalizeHomeTabOrder
+  normalizeHomeTabOrder,
+  resolveEffectiveHiddenHomeTabs
 } from './home-tab-order';
 
 function findHomeTabItem(tabId: string): HomeTabItem | undefined {
@@ -30,6 +33,37 @@ export struct TabOrderSheet {
 
   private currentOrder(): string[] {
     return normalizeHomeTabOrder(this.store.settingsState.homeTabOrder);
+  }
+
+  private effectiveHidden(): string[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    return resolveEffectiveHiddenHomeTabs(
+      this.store.settingsState.hiddenHomeTabs,
+      this.store.hosts.length,
+      herdrStore.listHosts().length
+    );
+  }
+
+  private isTabVisible(tabId: string): boolean {
+    return this.effectiveHidden().indexOf(tabId) < 0;
+  }
+
+  private toggleTabVisible(tabId: string, visible: boolean): void {
+    systemKits.haptics.impact('selection');
+    const current = this.effectiveHidden().slice();
+    const idx = current.indexOf(tabId);
+    if (visible && idx >= 0) {
+      current.splice(idx, 1);
+    } else if (!visible && idx < 0) {
+      current.push(tabId);
+    }
+    this.store.settingsState.setHiddenHomeTabs(current);
+  }
+
+  private canReset(): boolean {
+    return !isDefaultHomeTabOrder(this.store.settingsState.homeTabOrder) ||
+      this.store.settingsState.hiddenHomeTabs !== null;
   }
 
   private moveTab(tabId: string, delta: -1 | 1): void {
@@ -94,8 +128,18 @@ export struct TabOrderSheet {
                   Text(this.tabLabel(tabId))
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_foreground'))
+                    .fontColor(this.isTabVisible(tabId) ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
                     .layoutWeight(1)
+
+                  if (isHideableHomeTab(tabId)) {
+                    Toggle({ type: ToggleType.Switch, isOn: this.isTabVisible(tabId) })
+                      .selectedColor($r('app.color.orca_blue'))
+                      .onChange((isOn: boolean) => {
+                        if (isOn !== this.isTabVisible(tabId)) {
+                          this.toggleTabVisible(tabId, isOn);
+                        }
+                      })
+                  }
 
                   OrcaIconButton({
                     symbol: $r('sys.symbol.chevron_up'),
@@ -124,14 +168,14 @@ export struct TabOrderSheet {
             }, (tabId: string, idx: number) => `${idx}:${tabId}`)
           }
 
-          Text(t('settings.harmony.appearance.tabOrderFooter'))
+          Text(t('herdr.tabs.visibilityHint'))
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
             .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
 
-          if (!isDefaultHomeTabOrder(this.store.settingsState.homeTabOrder)) {
+          if (this.canReset()) {
             OrcaSecondaryButton({
               label: t('settings.harmony.appearance.tabOrderReset'),
               onTap: () => {

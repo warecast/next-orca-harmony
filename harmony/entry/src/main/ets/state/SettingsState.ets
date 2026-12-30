@@ -21,13 +21,15 @@ import {
   FontScalePreference,
   loadDefaultAgentView,
   loadFontScalePreference,
+  loadHiddenHomeTabs,
   normalizeDefaultAgentView,
   normalizeFontScalePreference,
   normalizeUiLanguagePreference,
   resolveFontSizeScaleValue,
   sanitizeFontScale,
   saveDefaultAgentView,
-  saveFontScalePreference
+  saveFontScalePreference,
+  saveHiddenHomeTabs
 } from '../persistence/settings-store';
 import {
   getWindowStorageNumber,
@@ -103,6 +105,7 @@ export class SettingsState {
   @Trace liveViewSupportIssue: LiveViewSupportIssue = 'none';
   @Trace compactFolders: boolean = true;
   @Trace homeTabOrder: string[] = [];
+  @Trace hiddenHomeTabs: string[] | null = null;
   @Trace chatFontSize: number = 15;
   @Trace chatFontFamily: 'system' | 'serif' | 'mono' = 'system';
   @Trace chatLineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
@@ -161,6 +164,7 @@ export class SettingsState {
     this.languagePreference = pref;
     this.language = resolvedLocale;
     this.defaultAgentView = loadDefaultAgentView(context);
+    this.hiddenHomeTabs = loadHiddenHomeTabs(context);
     const storedSystemScale = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
     this.systemFontScale = sanitizeFontScale(storedSystemScale ?? context.config?.fontSizeScale, 1.0);
     this.fontScalePreference = loadFontScalePreference(context);
@@ -474,9 +478,18 @@ export class SettingsState {
     this.bridge.notify();
   }
 
+  setHiddenHomeTabs(tabs: string[] | null): void {
+    const clean = tabs === null ? null : tabs.slice();
+    this.hiddenHomeTabs = clean;
+    void saveHiddenHomeTabs(clean, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
   resetHomeTabOrder(): void {
     this.homeTabOrder = [];
+    this.hiddenHomeTabs = null;
     void this.kits?.settings.patch({ homeTabOrder: [] });
+    void saveHiddenHomeTabs(null, this.context ?? undefined);
     this.bridge.notify();
   }
 

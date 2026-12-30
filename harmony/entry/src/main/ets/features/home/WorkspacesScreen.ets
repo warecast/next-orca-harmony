@@ -16,6 +16,8 @@ export struct WorkspacesScreen {
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   @Local private showFilterSheet: boolean = false;
@@ -135,7 +137,13 @@ export struct WorkspacesScreen {
         breakpoint: this.metrics.windowBreakpoint,
         inSplitPane: false,
         embeddedInTab: false,
-        onOpenNewWorkspace: () => this.openNewWorkspace()
+        onOpenNewWorkspace: () => this.openNewWorkspace(),
+        onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
+          this.onOpenHerdrHost(hostId, initialNewCwd);
+        },
+        onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
+          this.onOpenHerdrTerminal(hostId, terminalAddress);
+        }
       })
         .layoutWeight(1)
         .width('100%')

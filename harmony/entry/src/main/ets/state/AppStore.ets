@@ -1487,7 +1487,7 @@ export class AppStore {
   }
 
   tabLabel(index: number): string {
-    const safeIdx = Math.max(0, Math.min(4, index));
+    const safeIdx = Math.max(0, Math.min(5, index));
     if (safeIdx === 0) {
       return t('home.tabs.feed');
     }
@@ -1500,11 +1500,14 @@ export class AppStore {
     if (safeIdx === 3) {
       return t('home.tabs.usage');
     }
+    if (safeIdx === 5) {
+      return t('home.tabs.workspaces');
+    }
     return t('home.tabs.me');
   }
 
   emptyTitle(tabIndex: number): string {
-    const safeIdx = Math.max(0, Math.min(4, tabIndex));
+    const safeIdx = Math.max(0, Math.min(5, tabIndex));
     if (safeIdx === 0) {
       return t('home.empty.feed');
     }
@@ -1514,7 +1517,7 @@ export class AppStore {
     if (safeIdx === 2) {
       return t('home.empty.agents');
     }
-    if (safeIdx === 3) {
+    if (safeIdx === 3 || safeIdx === 5) {
       return t('home.empty.workspaces');
     }
     return t('home.empty.default');
@@ -2376,7 +2379,7 @@ export class AppStore {
   }
 
   setActiveTab(index: number): void {
-    const safeIdx = Math.max(0, Math.min(4, index));
+    const safeIdx = Math.max(0, Math.min(5, index));
     if (this.activeTab === safeIdx) {
       return;
     }
@@ -2398,6 +2401,8 @@ export class AppStore {
         void this.loadCatalog();
       } else if (safeIdx === 3) {
         this.usageStore.ensureActiveUsage();
+      } else if (safeIdx === 5) {
+        this.refreshWorkspacesTab();
       }
     }, 32);
   }
@@ -2554,6 +2559,9 @@ export class AppStore {
     if (tabIndex === 4) {
       return this.devicesQuery;
     }
+    if (tabIndex === 5) {
+      return this.workspacesFilterState.searchQuery;
+    }
     return '';
   }
 
@@ -2568,6 +2576,8 @@ export class AppStore {
       return;
     } else if (tabIndex === 4) {
       this.setDevicesQuery(query);
+    } else if (tabIndex === 5) {
+      this.setWorkspacesSearchQuery(query);
     }
   }
 
@@ -2580,6 +2590,9 @@ export class AppStore {
     }
     if (tabIndex === 2) {
       return this.activeAgentFilterCount();
+    }
+    if (tabIndex === 5) {
+      return this.activeWorkspacesFilterCount();
     }
     if (tabIndex === 3) {
       return 0;

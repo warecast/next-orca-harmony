@@ -18,7 +18,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaMotion, orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaSkeletonCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { OrcaFilterChip, OrcaSkeletonCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import {
   OrcaIconSize,
@@ -38,7 +38,21 @@ import {
   SectionHeaderView,
   StatusDot
 } from '../../ui/StatusViews';
+import {
+  filterUnifiedByQuery,
+  projectHerdrTerminalToUnified,
+  sortUnifiedInbox,
+  UnifiedInboxItem
+} from '../../application/unified-inbox';
+import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
+import {
+  groupHerdrTerminalsByProject,
+  HerdrProjectGroup,
+  HerdrProjectTerminalInput
+} from '../../backends/herdr/herdr-projects';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { stripMarkdownPreview } from './FeedActionCard';
+import { HerdrAgentRow, HerdrProjectSectionHeader } from '../herdr/HerdrNativeRows';
 import { HOME_TAB_AGENTS } from './HomeTabConfig';
 import {
   HomeTabControlStrip,
@@ -625,11 +639,15 @@ export struct AgentsTabView {
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Event onOpenSession: () => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
   private refreshInFlight: boolean = false;
   @Local private focusedIndex: number = -1;
   @Local private idleToggleHovered: boolean = false;
+  @Local private herdrGroupMode: 'project' | 'host' = 'project';
+  @Local private collapsedHerdrProjects: string[] = [];
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
@@ -645,7 +663,10 @@ export struct AgentsTabView {
     this.refreshInFlight = true;
     this.refreshing = true;
     try {
-      await this.store.refreshAllHosts();
+      await Promise.all([
+        this.store.refreshAllHosts(),
+        herdrStore.refreshAllHosts()
+      ]);
     } finally {
       this.refreshInFlight = false;
       this.refreshing = false;
@@ -784,6 +805,111 @@ export struct AgentsTabView {
     this.onOpenSession();
   }
 
+  private visibleHerdrHosts(): HerdrHostRecord[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    if (this.store.catalogStore.catalogHost.length > 0) {
+      return [];
+    }
+    return herdrStore.listHosts();
+  }
+
+  private herdrItemsForHost(host: HerdrHostRecord): UnifiedInboxItem[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    const rawTerms = herdrStore.getInboxTerminals(host.id);
+    const items: UnifiedInboxItem[] = [];
+    for (let i = 0; i < rawTerms.length; i++) {
+      items.push(projectHerdrTerminalToUnified(host.id, host.name, rawTerms[i]));
+    }
+    const query = this.store.catalogStore.agentQuery.trim();
+    const filtered = filterUnifiedByQuery(items, query);
+    const activeOnly = query.length > 0
+      ? filtered
+      : filtered.filter((item: UnifiedInboxItem) => !item.isFinished);
+    return sortUnifiedInbox(activeOnly);
+  }
+
+  private effectiveHerdrGroupMode(): 'project' | 'host' {
+    if (this.store.groupBy === 'desktop') {
+      return 'host';
+    }
+    return this.herdrGroupMode;
+  }
+
+  private herdrProjectGroups(): HerdrProjectGroup[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    const hosts = this.visibleHerdrHosts();
+    const entries: HerdrProjectTerminalInput[] = [];
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      const terms = herdrStore.getInboxTerminals(host.id);
+      for (let j = 0; j < terms.length; j++) {
+        entries.push({ hostId: host.id, hostName: host.name, term: terms[j] });
+      }
+    }
+    return groupHerdrTerminalsByProject(entries, this.store.catalogStore.agentQuery, true);
+  }
+
+  private isHerdrProjectCollapsed(key: string): boolean {
+    return this.collapsedHerdrProjects.indexOf(key) >= 0;
+  }
+
+  private toggleHerdrProjectCollapsed(key: string): void {
+    const idx = this.collapsedHerdrProjects.indexOf(key);
+    const next = this.collapsedHerdrProjects.slice();
+    if (idx >= 0) {
+      next.splice(idx, 1);
+    } else {
+      next.push(key);
+    }
+    this.collapsedHerdrProjects = next;
+  }
+
+  @Builder
+  private herdrProjectHeader(group: HerdrProjectGroup) {
+    Column() {
+      Column() {
+        HerdrProjectSectionHeader({
+          name: group.name,
+          hostName: group.hostName,
+          showHostName: true,
+          count: group.items.length,
+          collapsed: this.isHerdrProjectCollapsed(group.key),
+          onToggle: () => this.toggleHerdrProjectCollapsed(group.key),
+          onNewInProject: () => this.onOpenHerdrHost(group.hostId, group.path)
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
+  @Builder
+  private herdrHostHeader(host: HerdrHostRecord) {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: herdrStore.getStatus(host.id) === 'ready'
+            ? `${host.name} · ${t('herdr.home.badgeSource')}`
+            : `${host.name} · ${t('herdr.home.badgeSource')} · ${t('home.harmony.offline')}`,
+          countText: String(this.herdrItemsForHost(host).length),
+          actionLabel: t('herdr.home.manageHost'),
+          onAction: () => {
+            this.onOpenHerdrHost(host.id);
+          }
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
+  }
+
   @Builder
   private agentBucketHeader(bucketKey: string, baseName: string) {
     AgentBucketSectionHeader({
@@ -809,7 +935,7 @@ export struct AgentsTabView {
         onRetry: () => void this.handleRefresh()
       })
 
-      if (this.store.catalogStore.hosts.length === 0) {
+      if (this.store.catalogStore.hosts.length === 0 && this.visibleHerdrHosts().length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -906,7 +1032,7 @@ export struct AgentsTabView {
                   top: OrcaSpacing.MD
                 })
               }
-            } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0) {
+            } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0 && this.visibleHerdrHosts().length === 0) {
               ListItem() {
                 EmptyStateView({
                   title: this.store.emptyTitle(HOME_TAB_AGENTS),
@@ -1008,6 +1134,160 @@ export struct AgentsTabView {
                   .margin({ top: 14 })
                 }
                 .width('100%')
+              }
+
+              if (this.visibleHerdrHosts().length > 0) {
+                ListItem() {
+                  Row({ space: OrcaSpacing.XS }) {
+                    Text(t('herdr.home.badgeSource'))
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor($r('app.color.orca_muted'))
+                      .layoutWeight(1)
+                    OrcaFilterChip({
+                      label: t('herdr.group.byProject'),
+                      selected: this.effectiveHerdrGroupMode() === 'project',
+                      onTap: () => {
+                        this.herdrGroupMode = 'project';
+                        if (this.store.groupBy === 'desktop') {
+                          this.store.setAgentGroupBy('project');
+                        }
+                      }
+                    })
+                    OrcaFilterChip({
+                      label: t('herdr.group.byHost'),
+                      selected: this.effectiveHerdrGroupMode() === 'host',
+                      onTap: () => {
+                        this.herdrGroupMode = 'host';
+                      }
+                    })
+                  }
+                  .width('100%')
+                  .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                  .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XXS })
+                  .alignItems(VerticalAlign.Center)
+                }
+                .width('100%')
+              }
+
+              if (this.effectiveHerdrGroupMode() === 'project') {
+                ForEach(
+                  this.herdrProjectGroups(),
+                  (pGroup: HerdrProjectGroup) => {
+                    ListItemGroup({
+                      header: this.herdrProjectHeader(pGroup)
+                    }) {
+                      if (!this.isHerdrProjectCollapsed(pGroup.key)) {
+                        ListItem() {
+                          Column() {
+                            Column() {
+                              ForEach(
+                                pGroup.items,
+                                (hItem: UnifiedInboxItem, hIdx: number) => {
+                                  Column() {
+                                    if (hIdx > 0) {
+                                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
+                                    }
+                                    HerdrAgentRow({
+                                      item: hItem,
+                                      compact: this.inSplitPane,
+                                      onOpen: () => {
+                                        this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                                      }
+                                    })
+                                  }
+                                  .width('100%')
+                                },
+                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
+                              )
+                            }
+                            .width('100%')
+                            .backgroundColor($r('app.color.orca_card'))
+                            .borderRadius(OrcaRadius.CARD)
+                            .border({ width: 0.5, color: $r('app.color.orca_border') })
+                            .clip(true)
+                          }
+                          .width('100%')
+                          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                        }
+                        .width('100%')
+                      }
+                    }
+                  },
+                  (pGroup: HerdrProjectGroup) => `agent-herdr-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${this.isHerdrProjectCollapsed(pGroup.key) ? 1 : 0}`
+                )
+              } else {
+              ForEach(
+                this.visibleHerdrHosts(),
+                (hHost: HerdrHostRecord) => {
+                  ListItemGroup({
+                    header: this.herdrHostHeader(hHost)
+                  }) {
+                    ListItem() {
+                      Column() {
+                        Column() {
+                          if (this.herdrItemsForHost(hHost).length > 0) {
+                            ForEach(
+                              this.herdrItemsForHost(hHost),
+                              (hItem: UnifiedInboxItem, hIdx: number) => {
+                                Column() {
+                                  if (hIdx > 0) {
+                                    Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
+                                  }
+                                  HerdrAgentRow({
+                                    item: hItem,
+                                    compact: this.inSplitPane,
+                                    onOpen: () => {
+                                      this.onOpenHerdrTerminal(hItem.hostId, hItem.terminalAddress);
+                                    }
+                                  })
+                                }
+                                .width('100%')
+                              },
+                              (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
+                            )
+                          } else {
+                            Row({ space: OrcaSpacing.SM }) {
+                              SymbolGlyph($r('sys.symbol.desktop'))
+                                .fontSize(OrcaIconSize.MD)
+                                .fontColor([$r('app.color.orca_muted')])
+                              Text(t('herdr.home.openHostHint'))
+                                .fontSize($r('app.float.orca_meta_size'))
+                                .fontColor($r('app.color.orca_muted'))
+                                .layoutWeight(1)
+                                .maxLines(1)
+                                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                              SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
+                                .fontSize(OrcaIconSize.SM)
+                                .fontColor([$r('app.color.orca_muted')])
+                            }
+                            .width('100%')
+                            .constraintSize({ minHeight: 52 })
+                            .padding({ left: 14, right: 14, top: 10, bottom: 10 })
+                            .alignItems(VerticalAlign.Center)
+                            .stateStyles({
+                              normal: { .backgroundColor(Color.Transparent) },
+                              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                            })
+                            .onClick(() => {
+                              this.onOpenHerdrHost(hHost.id);
+                            })
+                          }
+                        }
+                        .width('100%')
+                        .backgroundColor($r('app.color.orca_card'))
+                        .borderRadius(OrcaRadius.CARD)
+                        .border({ width: 0.5, color: $r('app.color.orca_border') })
+                        .clip(true)
+                      }
+                      .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                    }
+                    .width('100%')
+                  }
+                },
+                (hHost: HerdrHostRecord) => `herdr-host-group:${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).total}:${this.herdrItemsForHost(hHost).length}`
+              )
               }
             }
           }

@@ -19,6 +19,7 @@ import {
   PredictiveEchoStyle
 } from './terminal-predictive-echo-store';
 import { TerminalSessionService, TerminalStreamState } from './terminal-session-service';
+import { TerminalStreamDriver, TerminalStreamDriverCallbacks } from './terminal-stream-driver';
 import {
   TerminalPendingMessageQueue,
   TerminalWriteCoalescer
@@ -72,6 +73,7 @@ export interface TerminalSurfaceBridgeEvent {
 export interface TerminalSurfacePropsSnapshot {
   client?: DirectTransport;
   commands?: SessionCommandService;
+  customStream?: TerminalStreamDriver;
   hostId: string;
   handle: string;
   fontSize: number;
@@ -325,6 +327,87 @@ export class TerminalSurfaceOrchestrator {
     );
   }
 
+  private isStreamConnected(props: TerminalSurfacePropsSnapshot): boolean {
+    if (props.customStream) {
+      return props.customStream.isConnected();
+    }
+    return props.client !== undefined && props.client.isAuthenticated();
+  }
+
+  private isStreamOpen(props: TerminalSurfacePropsSnapshot): boolean {
+    if (props.customStream) {
+      return props.customStream.isOpen();
+    }
+    return this.stream.isOpen();
+  }
+
+  private buildCustomStreamCallbacks(): TerminalStreamDriverCallbacks {
+    return {
+      onFrame: (command: Record<string, Object>) => this.handleStreamFrame(command),
+      onOutput: (chunk: string, onParsed?: () => void) => {
+        this.writeCoalescer.write(chunk, onParsed);
+      },
+      onError: (message: string) => {
+        if (this.live) {
+          this.callbacks.onError(message);
+        }
+      },
+      onStateChange: (state: TerminalStreamState) => {
+        if (state === 'live') {
+          this.streamRecoverAttempts = 0;
+        }
+        if (this.live) {
+          this.callbacks.onStreamStateChange(state);
+        }
+      },
+      onRecoverRequested: (reason: string) => this.handleRecoverRequested(reason)
+    };
+  }
+
+  private handleStreamFrame(command: Record<string, Object>): void {
+    const type = command['type'];
+    if (type === 'init' || type === 'clear') {
+      this.writeCoalescer.clear();
+    } else if (type === 'resize' || type === 'reflow') {
+      this.writeCoalescer.flushNow();
+    }
+    if (
+      (type === 'init' || type === 'resize' || type === 'reflow') &&
+      this.frameWidth > 0 &&
+      this.frameHeight > 0 &&
+      command['frame'] === undefined
+    ) {
+      const frameBox: Record<string, Object> = {
+        'width': this.frameWidth,
+        'height': this.frameHeight
+      };
+      command['frame'] = frameBox;
+    }
+    this.sendFrame(command);
+  }
+
+  private handleRecoverRequested(reason: string): void {
+    const currentProps = this.getProps();
+    if (!this.live || !this.isStreamConnected(currentProps)) {
+      return;
+    }
+    if (this.streamRecoverAttempts >= MAX_STREAM_RECOVERY_ATTEMPTS) {
+      this.callbacks.onError(reason === 'ended' ? t('application.terminal.streamEnded') : reason);
+      return;
+    }
+    this.streamRecoverAttempts += 1;
+    const delay = 400 * this.streamRecoverAttempts;
+    clearTimeout(this.streamRecoverTimer);
+    this.streamRecoverTimer = setTimeout(() => {
+      const latestProps = this.getProps();
+      if (!this.live || !this.isStreamConnected(latestProps)) {
+        return;
+      }
+      this.streamStarted = false;
+      this.scheduleFit(false, true);
+    }, delay);
+  }
+
   mount(): void {
     const props = this.getProps();
     this.live = true;
@@ -344,27 +427,7 @@ export class TerminalSurfaceOrchestrator {
     });
     this.stream.onMode = this.callbacks.onMode;
     this.stream.onSubscriber = this.callbacks.onSubscriber;
-    this.stream.onFrame = (command: Record<string, Object>) => {
-      const type = command['type'];
-      if (type === 'init' || type === 'clear') {
-        this.writeCoalescer.clear();
-      } else if (type === 'resize' || type === 'reflow') {
-        this.writeCoalescer.flushNow();
-      }
-      if (
-        (type === 'init' || type === 'resize' || type === 'reflow') &&
-        this.frameWidth > 0 &&
-        this.frameHeight > 0 &&
-        command['frame'] === undefined
-      ) {
-        const frameBox: Record<string, Object> = {
-          'width': this.frameWidth,
-          'height': this.frameHeight
-        };
-        command['frame'] = frameBox;
-      }
-      this.sendFrame(command);
-    };
+    this.stream.onFrame = (command: Record<string, Object>) => this.handleStreamFrame(command);
     this.stream.onOutput = (chunk: string, onParsed?: () => void) => {
       this.writeCoalescer.write(chunk, onParsed);
     };
@@ -376,33 +439,27 @@ export class TerminalSurfaceOrchestrator {
         this.callbacks.onStreamStateChange(state);
       }
     };
-    this.stream.onRecoverRequested = (reason: string) => {
-      const currentProps = this.getProps();
-      if (!this.live || !currentProps.client || !currentProps.client.isAuthenticated()) {
-        return;
-      }
-      if (this.streamRecoverAttempts >= MAX_STREAM_RECOVERY_ATTEMPTS) {
-        this.callbacks.onError(reason === 'ended' ? t('application.terminal.streamEnded') : reason);
-        return;
-      }
-      this.streamRecoverAttempts += 1;
-      const delay = 400 * this.streamRecoverAttempts;
-      clearTimeout(this.streamRecoverTimer);
-      this.streamRecoverTimer = setTimeout(() => {
-        const latestProps = this.getProps();
-        if (!this.live || !latestProps.client || !latestProps.client.isAuthenticated()) {
-          return;
-        }
-        this.streamStarted = false;
-        this.scheduleFit(false, true);
-      }, delay);
-    };
+    this.stream.onRecoverRequested = (reason: string) => this.handleRecoverRequested(reason);
     this.stream.onError = (message: string) => {
       if (this.live) {
         this.callbacks.onError(message);
       }
     };
-    if (props.client) {
+    if (props.customStream) {
+      this.unsubConnection = props.customStream.addConnectionListener((connected: boolean) => {
+        if (!this.live) {
+          return;
+        }
+        if (connected) {
+          if (!this.streamStarted || !props.customStream?.isOpen()) {
+            this.streamStarted = false;
+            this.scheduleFit(false, true);
+          }
+        } else {
+          this.resetPredictiveEcho();
+        }
+      });
+    } else if (props.client) {
       this.unsubConnection = props.client.addConnectionListener((connected: boolean) => {
         if (!this.live) {
           return;
@@ -544,7 +601,11 @@ export class TerminalSurfaceOrchestrator {
     this.writeCoalescer.clear();
     this.pendingQueue.clear();
     props.commands?.cancelTerminal(props.handle);
-    void this.stream.close();
+    if (props.customStream) {
+      void props.customStream.close();
+    } else {
+      void this.stream.close();
+    }
   }
 
   onFontPropsChanged(): void {
@@ -728,7 +789,11 @@ export class TerminalSurfaceOrchestrator {
         modifyOtherKeys: this.modifyOtherKeys
       });
     } else if (type === 'terminal-data' && typeof event.bytes === 'string') {
-      if (this.stream.isOpen() && props.client && props.client.isAuthenticated() && props.commands) {
+      if (props.customStream) {
+        if (this.isStreamOpen(props) && props.customStream.isConnected()) {
+          void props.customStream.sendInput(props.handle, event.bytes, true);
+        }
+      } else if (this.stream.isOpen() && props.client && props.client.isAuthenticated() && props.commands) {
         void props.commands.sendQueryReply(
           props.client,
           props.hostId,
@@ -739,6 +804,23 @@ export class TerminalSurfaceOrchestrator {
         );
       }
     } else if (type === 'terminal-input' && typeof event.bytes === 'string') {
+      if (props.customStream) {
+        if (!this.isStreamOpen(props) || !props.customStream.isConnected() || event.bytes.length === 0) {
+          return;
+        }
+        if (!this.altScreen && !isGestureMouseTrackingMode(this.mouseTrackingMode)) {
+          return;
+        }
+        const sequenceCount = countTerminalGestureInputSequences(event.bytes);
+        if (sequenceCount === null) {
+          return;
+        }
+        this.writeCoalescer.markInteractive();
+        if (event.click === true || this.allowGestureInput(sequenceCount)) {
+          void props.customStream.sendInput(props.handle, event.bytes, false);
+        }
+        return;
+      }
       if (!this.stream.isOpen() || !props.client || !props.client.isAuthenticated() || !props.commands || event.bytes.length === 0) {
         return;
       }
@@ -816,7 +898,11 @@ export class TerminalSurfaceOrchestrator {
     this.pendingQueue.clear((droppedAckId: number) => {
       this.writeCoalescer.ackParsed(droppedAckId);
     });
-    void this.stream.close();
+    if (props.customStream) {
+      void props.customStream.close();
+    } else {
+      void this.stream.close();
+    }
     const delayMs = fromRenderCrash ? Math.min(1500, 250 * this.recoverAttempts) : 50;
     this.recoverTimer = setTimeout(() => {
       if (!this.live) {
@@ -948,9 +1034,40 @@ export class TerminalSurfaceOrchestrator {
       if (this.streamStarted) {
         const shouldScrollBottom = this.pendingScrollToBottomAfterShrink;
         this.pendingScrollToBottomAfterShrink = false;
-        void this.stream.fit(props.handle, grid.cols, grid.rows).then(() => {
+        const fitPromise = props.customStream
+          ? props.customStream.fit(props.handle, grid.cols, grid.rows)
+          : this.stream.fit(props.handle, grid.cols, grid.rows);
+        void fitPromise.then(() => {
           if (this.live && shouldScrollBottom && !this.altScreen) {
             this.scrollToBottom();
+          }
+        });
+        return;
+      }
+      if (props.customStream) {
+        if (!props.customStream.isConnected()) {
+          return;
+        }
+        this.streamStarted = true;
+        const epoch = ++this.epoch;
+        const themePayload = buildTerminalThemePayload(props.isDark, props.terminalTheme);
+        const fontStylePayload = buildTerminalFontStylePayload(props.fontFamily, props.lineHeight, props.fontWeight);
+        props.customStream.open(
+          props.handle,
+          grid.cols,
+          grid.rows,
+          scale,
+          themePayload,
+          fontStylePayload,
+          this.recoverAttempts > 0,
+          this.buildCustomStreamCallbacks()
+        ).catch((error: Error) => {
+          const latest = this.getProps();
+          if (this.live && this.epoch === epoch) {
+            this.streamStarted = false;
+            if (this.isStreamConnected(latest)) {
+              this.callbacks.onError(error.message);
+            }
           }
         });
         return;

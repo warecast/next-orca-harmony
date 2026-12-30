@@ -10,7 +10,8 @@ import {
   HOME_TAB_BOTS,
   HOME_TAB_FEED,
   HOME_TAB_ME,
-  HOME_TAB_USAGE
+  HOME_TAB_USAGE,
+  HOME_TAB_WORKSPACES
 } from './HomeTabConfig';
 
 @ComponentV2
@@ -66,6 +67,9 @@ export struct HomeTopBar {
     }
     if (this.activeTab === HOME_TAB_BOTS) {
       return t('home.bots.search');
+    }
+    if (this.activeTab === HOME_TAB_WORKSPACES) {
+      return t('home.harmony.searchWorkspaces');
     }
     return t('agents.search.placeholder');
   }

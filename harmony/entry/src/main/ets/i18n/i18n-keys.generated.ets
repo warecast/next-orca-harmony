@@ -720,6 +720,107 @@ export type HarmonyI18nKey =
   | "harmony.session.unknownWorkspacePlatform"
   | "harmony.tasks.githubLoadFailed"
   | "harmony.tasks.gitlabLoadFailed"
+  | "herdr.group.byHost"
+  | "herdr.group.byProject"
+  | "herdr.group.flat"
+  | "herdr.group.newInProject"
+  | "herdr.home.badgeSource"
+  | "herdr.home.manageHost"
+  | "herdr.home.openHostHint"
+  | "herdr.host.actionDelete"
+  | "herdr.host.actionEdit"
+  | "herdr.host.actionInterrupt"
+  | "herdr.host.actionKill"
+  | "herdr.host.badgeDone"
+  | "herdr.host.badgeError"
+  | "herdr.host.badgeIdle"
+  | "herdr.host.badgeNeedsYou"
+  | "herdr.host.badgeWorking"
+  | "herdr.host.blockedCount"
+  | "herdr.host.customCommand"
+  | "herdr.host.deleteConfirmBody"
+  | "herdr.host.deleteConfirmTitle"
+  | "herdr.host.emptyActive"
+  | "herdr.host.emptyAll"
+  | "herdr.host.emptySubtitle"
+  | "herdr.host.filterActive"
+  | "herdr.host.filterAll"
+  | "herdr.host.filterAllMachines"
+  | "herdr.host.killConfirmBody"
+  | "herdr.host.killConfirmTitle"
+  | "herdr.host.labelCwd"
+  | "herdr.host.labelTask"
+  | "herdr.host.labelTermName"
+  | "herdr.host.launch"
+  | "herdr.host.newSheetTitle"
+  | "herdr.host.newTerminal"
+  | "herdr.host.placeholderCommand"
+  | "herdr.host.placeholderCwd"
+  | "herdr.host.placeholderTask"
+  | "herdr.host.placeholderTermName"
+  | "herdr.host.plainShell"
+  | "herdr.host.plainShellDesc"
+  | "herdr.host.selectTerminalSubtitle"
+  | "herdr.host.selectTerminalTitle"
+  | "herdr.host.statusAuthFailed"
+  | "herdr.host.statusConnecting"
+  | "herdr.host.statusError"
+  | "herdr.host.statusHcMissing"
+  | "herdr.host.statusOffline"
+  | "herdr.host.statusOnline"
+  | "herdr.host.statusReconnecting"
+  | "herdr.host.terminalsCount"
+  | "herdr.host.workingCount"
+  | "herdr.pair.connectAndSave"
+  | "herdr.pair.connecting"
+  | "herdr.pair.copyInstallCommand"
+  | "herdr.pair.deviceKeyGenerating"
+  | "herdr.pair.deviceKeyHint"
+  | "herdr.pair.deviceKeyTitle"
+  | "herdr.pair.editTitle"
+  | "herdr.pair.entrySubtitle"
+  | "herdr.pair.entryTitle"
+  | "herdr.pair.errorAuthFailed"
+  | "herdr.pair.errorHcMissing"
+  | "herdr.pair.errorHostRequired"
+  | "herdr.pair.errorInvalidPort"
+  | "herdr.pair.errorTailscaleNotRunning"
+  | "herdr.pair.errorUsernameRequired"
+  | "herdr.pair.hostDetailsTitle"
+  | "herdr.pair.hostKeyMismatchBody"
+  | "herdr.pair.hostKeyMismatchTitle"
+  | "herdr.pair.hostKeyUnknownBody"
+  | "herdr.pair.hostKeyUnknownTitle"
+  | "herdr.pair.installCommandCopied"
+  | "herdr.pair.labelDialVia"
+  | "herdr.pair.labelHost"
+  | "herdr.pair.labelName"
+  | "herdr.pair.labelPort"
+  | "herdr.pair.labelRemoteCommand"
+  | "herdr.pair.labelUsername"
+  | "herdr.pair.pathDirect"
+  | "herdr.pair.pathTailscale"
+  | "herdr.pair.placeholderHost"
+  | "herdr.pair.placeholderName"
+  | "herdr.pair.placeholderRemoteCommand"
+  | "herdr.pair.placeholderUsername"
+  | "herdr.pair.tailscalePeersTitle"
+  | "herdr.pair.title"
+  | "herdr.pair.trustAndConnect"
+  | "herdr.sectionSubtitle"
+  | "herdr.sectionTitle"
+  | "herdr.sidebar.addHost"
+  | "herdr.sidebar.sectionTitle"
+  | "herdr.tabs.visibilityHint"
+  | "herdr.terminal.attachPhoto"
+  | "herdr.terminal.disconnected"
+  | "herdr.terminal.interrupted"
+  | "herdr.terminal.killed"
+  | "herdr.terminal.photoFailed"
+  | "herdr.terminal.photoTooLarge"
+  | "herdr.terminal.photoUploaded"
+  | "herdr.workspaces.moreCount"
+  | "herdr.workspaces.sectionTitle"
   | "home.agentsFilter.all"
   | "home.agentsFilter.groupAgent"
   | "home.agentsFilter.groupDevice"
@@ -2465,6 +2566,8 @@ export type HarmonyI18nKey =
   | "terminal.pane.recoveringRenderer"
   | "terminal.pane.reload"
   | "terminal.pane.statusDisconnected"
+  | "terminal.pane.statusDone"
+  | "terminal.pane.statusError"
   | "terminal.pane.statusIdle"
   | "terminal.pane.statusMonitoring"
   | "terminal.pane.statusNeedsYou"
@@ -3338,6 +3441,107 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "harmony.session.unknownWorkspacePlatform": "Unknown workspace platform",
   "harmony.tasks.githubLoadFailed": "GitHub could not load work items for this repository",
   "harmony.tasks.gitlabLoadFailed": "Failed to load GitLab tasks",
+  "herdr.group.byHost": "By Host",
+  "herdr.group.byProject": "By Project",
+  "herdr.group.flat": "List",
+  "herdr.group.newInProject": "New terminal in project",
+  "herdr.home.badgeSource": "Herdr",
+  "herdr.home.manageHost": "Manage",
+  "herdr.home.openHostHint": "Open host to view terminals or start one",
+  "herdr.host.actionDelete": "Remove host",
+  "herdr.host.actionEdit": "Edit host",
+  "herdr.host.actionInterrupt": "Interrupt",
+  "herdr.host.actionKill": "Kill",
+  "herdr.host.badgeDone": "Done",
+  "herdr.host.badgeError": "Error",
+  "herdr.host.badgeIdle": "Idle",
+  "herdr.host.badgeNeedsYou": "Needs you",
+  "herdr.host.badgeWorking": "Working",
+  "herdr.host.blockedCount": "{{count}} needs you",
+  "herdr.host.customCommand": "Custom command",
+  "herdr.host.deleteConfirmBody": "Removes this host from PodPilot. Running terminals on the server stay alive.",
+  "herdr.host.deleteConfirmTitle": "Remove Herdr host?",
+  "herdr.host.emptyActive": "No active terminals",
+  "herdr.host.emptyAll": "No terminals found",
+  "herdr.host.emptySubtitle": "Start a new shell or template session to get going.",
+  "herdr.host.filterActive": "Active",
+  "herdr.host.filterAll": "All",
+  "herdr.host.filterAllMachines": "All hosts",
+  "herdr.host.killConfirmBody": "Sends hangup/terminate/kill to this terminal process.",
+  "herdr.host.killConfirmTitle": "Kill terminal?",
+  "herdr.host.labelCwd": "Working directory (optional)",
+  "herdr.host.labelTask": "Initial task (optional)",
+  "herdr.host.labelTermName": "Name (optional)",
+  "herdr.host.launch": "Launch",
+  "herdr.host.newSheetTitle": "New terminal",
+  "herdr.host.newTerminal": "New terminal",
+  "herdr.host.placeholderCommand": "e.g. claude or codex",
+  "herdr.host.placeholderCwd": "/path/to/repo",
+  "herdr.host.placeholderTask": "Optional prompt sent to the template",
+  "herdr.host.placeholderTermName": "e.g. review",
+  "herdr.host.plainShell": "Plain shell",
+  "herdr.host.plainShellDesc": "Start the host default interactive shell",
+  "herdr.host.selectTerminalSubtitle": "Pick a session from the inbox to attach live.",
+  "herdr.host.selectTerminalTitle": "Select a terminal",
+  "herdr.host.statusAuthFailed": "Auth failed",
+  "herdr.host.statusConnecting": "Connecting…",
+  "herdr.host.statusError": "Error",
+  "herdr.host.statusHcMissing": "hc missing",
+  "herdr.host.statusOffline": "Offline",
+  "herdr.host.statusOnline": "Online",
+  "herdr.host.statusReconnecting": "Reconnecting…",
+  "herdr.host.terminalsCount": "{{count}} live",
+  "herdr.host.workingCount": "{{count}} working",
+  "herdr.pair.connectAndSave": "Connect & Save",
+  "herdr.pair.connecting": "Connecting…",
+  "herdr.pair.copyInstallCommand": "Copy install command",
+  "herdr.pair.deviceKeyGenerating": "Generating Ed25519 key…",
+  "herdr.pair.deviceKeyHint": "Append this public key to ~/.ssh/authorized_keys on your host machine.",
+  "herdr.pair.deviceKeyTitle": "This device SSH key",
+  "herdr.pair.editTitle": "Edit Herdr host",
+  "herdr.pair.entrySubtitle": "Direct SSH or Tailscale · Local Ed25519 key",
+  "herdr.pair.entryTitle": "Connect Herdr (hc) host",
+  "herdr.pair.errorAuthFailed": "SSH authentication failed. Ensure this device key is in authorized_keys.",
+  "herdr.pair.errorHcMissing": "hc was not found on the remote host. Install herdr-core (hc) and retry.",
+  "herdr.pair.errorHostRequired": "Enter a host or IP address.",
+  "herdr.pair.errorInvalidPort": "SSH port must be between 1 and 65535.",
+  "herdr.pair.errorTailscaleNotRunning": "Embedded Tailscale is not running. Start Tailscale in Settings first.",
+  "herdr.pair.errorUsernameRequired": "Enter an SSH username.",
+  "herdr.pair.hostDetailsTitle": "Host connection",
+  "herdr.pair.hostKeyMismatchBody": "This host presented a different SSH key than the pinned one. Only proceed if you reinstalled or rotated the server key.",
+  "herdr.pair.hostKeyMismatchTitle": "Warning: Host key changed!",
+  "herdr.pair.hostKeyUnknownBody": "First connection to this host. Verify the fingerprint matches your server before trusting it.",
+  "herdr.pair.hostKeyUnknownTitle": "Trust SSH host key?",
+  "herdr.pair.installCommandCopied": "authorized_keys command copied",
+  "herdr.pair.labelDialVia": "Network path",
+  "herdr.pair.labelHost": "Host or IP",
+  "herdr.pair.labelName": "Display name",
+  "herdr.pair.labelPort": "SSH port",
+  "herdr.pair.labelRemoteCommand": "Remote command (optional)",
+  "herdr.pair.labelUsername": "Username",
+  "herdr.pair.pathDirect": "LAN / Direct",
+  "herdr.pair.pathTailscale": "Tailscale",
+  "herdr.pair.placeholderHost": "100.x.y.z or dev.local",
+  "herdr.pair.placeholderName": "e.g. Mac Studio",
+  "herdr.pair.placeholderRemoteCommand": "Leave empty for hc connect",
+  "herdr.pair.placeholderUsername": "e.g. developer",
+  "herdr.pair.tailscalePeersTitle": "Tailscale nodes",
+  "herdr.pair.title": "Add Herdr host",
+  "herdr.pair.trustAndConnect": "Trust & Connect",
+  "herdr.sectionSubtitle": "SSH direct or Tailscale · Zero-account terminal runtime",
+  "herdr.sectionTitle": "Herdr (hc)",
+  "herdr.sidebar.addHost": "Add Herdr Host (SSH)",
+  "herdr.sidebar.sectionTitle": "Herdr SSH",
+  "herdr.tabs.visibilityHint": "Toggle optional tabs or reorder. Feed and Me stay pinned.",
+  "herdr.terminal.attachPhoto": "Photo",
+  "herdr.terminal.disconnected": "Disconnected from host",
+  "herdr.terminal.interrupted": "Interrupt sent",
+  "herdr.terminal.killed": "Terminal killed",
+  "herdr.terminal.photoFailed": "Failed to upload photo: {{message}}",
+  "herdr.terminal.photoTooLarge": "Image exceeds the 8 MiB hc transfer limit.",
+  "herdr.terminal.photoUploaded": "Uploaded to {{path}}",
+  "herdr.workspaces.moreCount": "+{{count}} more",
+  "herdr.workspaces.sectionTitle": "Herdr Projects",
   "home.agentsFilter.all": "All",
   "home.agentsFilter.groupAgent": "Agent",
   "home.agentsFilter.groupDevice": "Device",
@@ -5083,6 +5287,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.pane.recoveringRenderer": "Recovering terminal renderer (attempt {{attempt}})…",
   "terminal.pane.reload": "Reload",
   "terminal.pane.statusDisconnected": "Offline",
+  "terminal.pane.statusDone": "Done",
+  "terminal.pane.statusError": "Error",
   "terminal.pane.statusIdle": "Idle",
   "terminal.pane.statusMonitoring": "Monitoring",
   "terminal.pane.statusNeedsYou": "Needs you",

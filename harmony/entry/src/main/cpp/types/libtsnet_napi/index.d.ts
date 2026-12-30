@@ -7,3 +7,6 @@ export const closeTunnel: (tunnelId: string) => Promise<string>
 export const updateNetwork: (networkJson: string) => Promise<string>
 export const setForeground: (foreground: boolean) => Promise<string>
 export const setEventCallback: (callback: ((eventJson: string) => void) | null) => void
+export const herdrGenerateKeypair: () => Promise<string>
+export const herdrOpenBridge: (configJson: string) => Promise<string>
+export const herdrCloseBridge: (bridgeId: string) => Promise<string>

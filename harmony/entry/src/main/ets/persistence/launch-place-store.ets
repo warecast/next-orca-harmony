@@ -3,7 +3,7 @@ import { common } from '@kit.AbilityKit';
 
 const STORE_NAME = 'orca-harmony-settings';
 const LAUNCH_PLACE_KEY = 'launch_place_v1';
-const MAX_HOME_TAB_INDEX = 4;
+const MAX_HOME_TAB_INDEX = 5;
 const RESTORABLE_ROUTE_KINDS: ReadonlyArray<string> = [
   'host',
   'session',

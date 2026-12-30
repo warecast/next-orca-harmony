@@ -48,6 +48,13 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import {
+  groupHerdrTerminalsByProject,
+  HerdrProjectGroup,
+  HerdrProjectTerminalInput
+} from '../../backends/herdr/herdr-projects';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { HerdrWorkspaceProjectCard } from '../herdr/HerdrNativeRows';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 
 const EMPTY_COMPUTER_CARD: ComputerCard = {
@@ -675,6 +682,9 @@ export struct WorkspacesTabView {
   @Param inSplitPane: boolean = false;
   @Param embeddedInTab: boolean = true;
   @Event onOpenNewWorkspace: () => void = () => {};
+  @Event onOpenSession: () => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
   @Local private emptySheetOpen: boolean = false;
@@ -833,11 +843,49 @@ export struct WorkspacesTabView {
   private async handleRefresh(): Promise<void> {
     this.refreshing = true;
     try {
-      await this.store.refreshAllHosts();
+      await Promise.all([
+        this.store.refreshAllHosts(),
+        herdrStore.refreshAllHosts()
+      ]);
       this.store.refreshWorkspacesTab();
     } finally {
       this.refreshing = false;
     }
+  }
+
+  private herdrProjectGroups(): HerdrProjectGroup[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    if (this.store.catalogStore.catalogHost.length > 0) {
+      return [];
+    }
+    const hosts = herdrStore.listHosts();
+    const entries: HerdrProjectTerminalInput[] = [];
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      const terms = herdrStore.getInboxTerminals(host.id);
+      for (let j = 0; j < terms.length; j++) {
+        entries.push({ hostId: host.id, hostName: host.name, term: terms[j] });
+      }
+    }
+    const filterState = this.store.catalogStore.workspacesFilterState;
+    return groupHerdrTerminalsByProject(entries, filterState.searchQuery, filterState.onlyActive);
+  }
+
+  @Builder
+  private herdrProjectsSectionHeader() {
+    Column() {
+      Column() {
+        SectionHeaderView({
+          title: t('herdr.workspaces.sectionTitle'),
+          countText: String(this.herdrProjectGroups().length)
+        })
+      }
+      .width('100%')
+      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Computed
@@ -858,6 +906,9 @@ export struct WorkspacesTabView {
 
   @Computed
   get hasAnyCards(): boolean {
+    if (this.herdrProjectGroups().length > 0) {
+      return true;
+    }
     if (this.useFlatRecentList) {
       return this.store.catalogStore.recentWorkspaces.length > 0;
     }
@@ -1464,6 +1515,35 @@ export struct WorkspacesTabView {
                   }
                 })
                 .key((group: WorkspaceHostGroup) => `ws-group:${group.hostId}:${group.connected ? 1 : 0}`)
+            }
+
+            if (this.herdrProjectGroups().length > 0) {
+              ListItemGroup({
+                header: this.herdrProjectsSectionHeader()
+              }) {
+                ForEach(
+                  this.herdrProjectGroups(),
+                  (pGroup: HerdrProjectGroup) => {
+                    ListItem() {
+                      Column() {
+                        HerdrWorkspaceProjectCard({
+                          group: pGroup,
+                          onOpenTerminal: (hostId: string, terminalAddress: string) => {
+                            this.onOpenHerdrTerminal(hostId, terminalAddress);
+                          },
+                          onNewInProject: (hostId: string, cwd: string) => {
+                            this.onOpenHerdrHost(hostId, cwd);
+                          }
+                        })
+                      }
+                      .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                    }
+                    .width('100%')
+                  },
+                  (pGroup: HerdrProjectGroup) => `ws-herdr-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${pGroup.latestActivityAt}`
+                )
+              }
             }
           }
           .cachedCount(6)

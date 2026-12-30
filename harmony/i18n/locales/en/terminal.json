@@ -18,7 +18,9 @@
       "statusWorking": "Working",
       "statusNeedsYou": "Needs you",
       "statusMonitoring": "Monitoring",
-      "statusDisconnected": "Offline"
+      "statusDisconnected": "Offline",
+      "statusDone": "Done",
+      "statusError": "Error"
     },
     "keyDock": {
       "desktopDisconnected": "Desktop disconnected; draft kept",

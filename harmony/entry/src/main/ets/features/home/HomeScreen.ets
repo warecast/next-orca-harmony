@@ -1,5 +1,6 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -30,17 +31,20 @@ import {
   HOME_TAB_FEED,
   HOME_TAB_ME,
   HOME_TAB_USAGE,
+  HOME_TAB_WORKSPACES,
   HomeTabItem
 } from './HomeTabConfig';
 import {
   canonicalTabForSlotIndex,
-  orderedHomeTabIds,
+  resolveVisibleHomeTabIds,
   slotIndexForCanonicalTab
 } from './home-tab-order';
 import { HomeTopBar } from './HomeTopBar';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { UsageTabView } from './UsageTabView';
+import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
+import { WorkspacesTabView } from './WorkspacesTabView';
 
 class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   private readonly smallWidthVp: number;
@@ -96,6 +100,8 @@ export struct HomeScreen {
   @Event onOpenHost: (host: PairedHost) => void = () => {};
   @Event onOpenSession: () => void = () => {};
   @Event onOpenTasks: () => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => void = () => {};
+  @Event onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => void = () => {};
 
   private readonly tabsController: HdsTabsController = new HdsTabsController();
   private readonly metrics: WindowMetricsState = getWindowMetrics();
@@ -104,6 +110,7 @@ export struct HomeScreen {
   @Local private showFeedFilterSheet: boolean = false;
   @Local private showBotsFilterSheet: boolean = false;
   @Local private showAgentsFilterSheet: boolean = false;
+  @Local private showWorkspacesFilterSheet: boolean = false;
   @Local private newBotOpen: boolean = false;
   @Local private showNewWorkspaceSheet: boolean = false;
   @Local private showNewAgentSheet: boolean = false;
@@ -138,12 +145,23 @@ export struct HomeScreen {
   }
 
   @Computed
-  private get homeTabOrderKey(): string {
-    return orderedHomeTabIds(this.store.settingsState.homeTabOrder).join(',');
+  private get homeTabLayoutKey(): string {
+    return this.visibleTabIds().join(',');
+  }
+
+  private visibleTabIds(): string[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    return resolveVisibleHomeTabIds(
+      this.store.settingsState.homeTabOrder,
+      this.store.settingsState.hiddenHomeTabs,
+      this.store.hosts.length,
+      herdrStore.listHosts().length
+    );
   }
 
   private orderedTabs(): HomeTabItem[] {
-    const ids = orderedHomeTabIds(this.store.settingsState.homeTabOrder);
+    const ids = this.visibleTabIds();
     const result: HomeTabItem[] = [];
     for (let i = 0; i < ids.length; i++) {
       const found = HOME_TABS.find((tab: HomeTabItem) => tab.id === ids[i]);
@@ -155,13 +173,18 @@ export struct HomeScreen {
   }
 
   private currentSlotIndex(): number {
-    return slotIndexForCanonicalTab(this.store.settingsState.homeTabOrder, this.activeTab);
+    return slotIndexForCanonicalTab(this.store.settingsState.homeTabOrder, this.activeTab, this.visibleTabIds());
   }
 
-  @Monitor('homeTabOrderKey')
+  @Monitor('homeTabLayoutKey')
   onHomeTabOrderChanged(): void {
-    const slot = this.currentSlotIndex();
-    this.tabsController.changeIndex(slot);
+    const tabs = this.orderedTabs();
+    const stillVisible = tabs.some((tab: HomeTabItem) => tab.index === this.activeTab);
+    if (!stillVisible) {
+      this.activeTab = HOME_TAB_FEED;
+      this.store.setActiveTab(HOME_TAB_FEED);
+    }
+    this.tabsController.changeIndex(this.currentSlotIndex());
   }
 
   @Computed
@@ -251,17 +274,23 @@ export struct HomeScreen {
     this.showFeedFilterSheet = false;
     this.showBotsFilterSheet = false;
     this.showAgentsFilterSheet = false;
+    this.showWorkspacesFilterSheet = false;
   }
 
   private selectTab(index: number): void {
     if (index < 0 || index >= HOME_TABS.length) {
       return;
     }
+    const vis = this.visibleTabIds();
+    const targetItem = HOME_TABS.find((tab: HomeTabItem) => tab.index === index);
+    if (!targetItem || vis.indexOf(targetItem.id) < 0) {
+      return;
+    }
     if (index !== this.activeTab) {
       this.closeFilterSheets();
     }
     this.activeTab = index;
-    this.tabsController.changeIndex(slotIndexForCanonicalTab(this.store.settingsState.homeTabOrder, index));
+    this.tabsController.changeIndex(slotIndexForCanonicalTab(this.store.settingsState.homeTabOrder, index, vis));
     this.store.setActiveTab(index);
   }
 
@@ -281,12 +310,16 @@ export struct HomeScreen {
   }
 
   private shouldShowThumbBar(): boolean {
+    const _rev = herdrStore.rev;
+    void _rev;
+    const totalHosts = this.store.hosts.length + herdrStore.listHosts().length;
     return (
       this.metrics.windowBreakpoint === 'sm' &&
-      this.store.hosts.length > 0 &&
+      totalHosts > 0 &&
       (this.activeTab === HOME_TAB_FEED ||
         this.activeTab === HOME_TAB_BOTS ||
-        this.activeTab === HOME_TAB_AGENTS)
+        this.activeTab === HOME_TAB_AGENTS ||
+        this.activeTab === HOME_TAB_WORKSPACES)
     );
   }
 
@@ -296,6 +329,9 @@ export struct HomeScreen {
     }
     if (this.activeTab === HOME_TAB_BOTS) {
       return t('home.bots.search');
+    }
+    if (this.activeTab === HOME_TAB_WORKSPACES) {
+      return t('home.harmony.searchWorkspaces');
     }
     return t('agents.search.placeholder');
   }
@@ -316,7 +352,7 @@ export struct HomeScreen {
     if (this.activeTab === HOME_TAB_BOTS) {
       return this.store.hosts.length > 0;
     }
-    if (this.activeTab === HOME_TAB_AGENTS) {
+    if (this.activeTab === HOME_TAB_AGENTS || this.activeTab === HOME_TAB_WORKSPACES) {
       return this.store.connectedIds.length > 0;
     }
     return false;
@@ -336,6 +372,8 @@ export struct HomeScreen {
     }
     if (this.activeTab === HOME_TAB_AGENTS) {
       this.showNewAgentSheet = true;
+    } else if (this.activeTab === HOME_TAB_WORKSPACES) {
+      this.showNewWorkspaceSheet = true;
     }
   }
 
@@ -347,6 +385,8 @@ export struct HomeScreen {
       this.showBotsFilterSheet = true;
     } else if (tabIndex === HOME_TAB_AGENTS) {
       this.showAgentsFilterSheet = true;
+    } else if (tabIndex === HOME_TAB_WORKSPACES) {
+      this.showWorkspacesFilterSheet = true;
     }
   }
 
@@ -380,8 +420,8 @@ export struct HomeScreen {
       breakpoint: this.metrics.windowBreakpoint,
       activeTab: tabIndex,
       title: this.store.tabLabel(tabIndex),
-      hostCount: this.store.hosts.length,
-      connectedCount: this.store.connectedIds.length,
+      hostCount: this.store.hosts.length + herdrStore.listHosts().length,
+      connectedCount: this.store.connectedIds.length + herdrStore.getOnlineHostCount(),
       showSidebarButton: (this.metrics.windowBreakpoint !== 'xl' || this.metrics.isFloatingWindow) &&
         this.store.isSidebarVisibleTab(tabIndex) &&
         (
@@ -411,7 +451,9 @@ export struct HomeScreen {
       return this.store.botsNeedsYou;
     }
     if (index === HOME_TAB_AGENTS) {
-      return this.store.agentsNeedsYou;
+      const _rev = herdrStore.rev;
+      void _rev;
+      return this.store.agentsNeedsYou + herdrStore.getTotalAttentionCounts().needsYou;
     }
     return 0;
   }
@@ -514,6 +556,17 @@ export struct HomeScreen {
   }
 
   @Builder
+  workspacesFilterSheetBuilder() {
+    WorkspacesFilterSheet({
+      store: this.store,
+      rev: this.store.rev,
+      onClose: () => {
+        this.showWorkspacesFilterSheet = false;
+      }
+    })
+  }
+
+  @Builder
   feedStartSheetBuilder() {
     FeedStartSheet({
       store: this.store,
@@ -576,7 +629,10 @@ export struct HomeScreen {
           store: this.store,
           rev: this.activeTab === HOME_TAB_FEED ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
-          inSplitPane: this.isInSplitPane()
+          inSplitPane: this.isInSplitPane(),
+          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
+            this.onOpenHerdrTerminal(hostId, terminalAddress);
+          }
         })
           .layoutWeight(1)
           .width('100%')
@@ -606,7 +662,38 @@ export struct HomeScreen {
           rev: this.activeTab === HOME_TAB_AGENTS ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
-          onOpenSession: () => this.onOpenSession()
+          onOpenSession: () => this.onOpenSession(),
+          onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
+            this.onOpenHerdrHost(hostId, initialNewCwd);
+          },
+          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
+            this.onOpenHerdrTerminal(hostId, terminalAddress);
+          }
+        })
+          .layoutWeight(1)
+          .width('100%')
+      }
+      .width('100%')
+      .height('100%')
+    } else if (tabIndex === HOME_TAB_WORKSPACES) {
+      Column() {
+        this.tabPageHeader(HOME_TAB_WORKSPACES)
+        WorkspacesTabView({
+          store: this.store,
+          rev: this.activeTab === HOME_TAB_WORKSPACES ? this.rev : 0,
+          breakpoint: this.metrics.windowBreakpoint,
+          embeddedInTab: true,
+          onOpenNewWorkspace: () => {
+            this.createTargetHostId = this.resolveCreateTargetHostId();
+            this.showNewWorkspaceSheet = true;
+          },
+          onOpenSession: () => this.onOpenSession(),
+          onOpenHerdrHost: (hostId: string, initialNewCwd?: string) => {
+            this.onOpenHerdrHost(hostId, initialNewCwd);
+          },
+          onOpenHerdrTerminal: (hostId: string, terminalAddress: string) => {
+            this.onOpenHerdrTerminal(hostId, terminalAddress);
+          }
         })
           .layoutWeight(1)
           .width('100%')
@@ -678,8 +765,9 @@ export struct HomeScreen {
           }
         })
         .onChange((slotIdx: number) => {
-          if (slotIdx >= 0 && slotIdx < HOME_TABS.length) {
-            const canonicalIdx = canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, slotIdx);
+          const vis = this.visibleTabIds();
+          if (slotIdx >= 0 && slotIdx < vis.length) {
+            const canonicalIdx = canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, slotIdx, vis);
             if (canonicalIdx !== this.activeTab) {
               this.closeFilterSheets();
             }
@@ -881,6 +969,12 @@ export struct HomeScreen {
           )
         Column().width(0).height(0)
           .bindSheet(
+            this.showWorkspacesFilterSheet!!,
+            this.workspacesFilterSheetBuilder(),
+            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+          )
+        Column().width(0).height(0)
+          .bindSheet(
             this.showNewWorkspaceSheet!!,
             this.newWorkspaceSheetBuilder(),
             orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
@@ -919,19 +1013,40 @@ export struct HomeScreen {
       }
     })
     .keyboardShortcut('1', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_FEED);
+      const vis = this.visibleTabIds();
+      if (vis.length >= 1) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 0, vis));
+      }
     })
     .keyboardShortcut('2', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_BOTS);
+      const vis = this.visibleTabIds();
+      if (vis.length >= 2) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 1, vis));
+      }
     })
     .keyboardShortcut('3', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_AGENTS);
+      const vis = this.visibleTabIds();
+      if (vis.length >= 3) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 2, vis));
+      }
     })
     .keyboardShortcut('4', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_USAGE);
+      const vis = this.visibleTabIds();
+      if (vis.length >= 4) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 3, vis));
+      }
     })
     .keyboardShortcut('5', [ModifierKey.CTRL], () => {
-      this.selectTab(HOME_TAB_ME);
+      const vis = this.visibleTabIds();
+      if (vis.length >= 5) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 4, vis));
+      }
+    })
+    .keyboardShortcut('6', [ModifierKey.CTRL], () => {
+      const vis = this.visibleTabIds();
+      if (vis.length >= 6) {
+        this.selectTab(canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, 5, vis));
+      }
     })
     .keyboardShortcut('k', [ModifierKey.CTRL], () => {
       this.searchTrigger++;

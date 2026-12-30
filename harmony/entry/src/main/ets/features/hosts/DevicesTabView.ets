@@ -1,4 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -10,7 +12,8 @@ import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import {
   OrcaGroupedCard,
   OrcaIconButton,
-  OrcaSecondaryButton
+  OrcaSecondaryButton,
+  OrcaStatusPill
 } from '../../ui/OrcaPrimitives';
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
 import {
@@ -18,6 +21,7 @@ import {
   OrcaRadius,
   OrcaSpacing,
   OrcaTouch,
+  OrcaTypography,
   chunkGridRows,
   contentMaxWidth,
   emptyGridSlotIndices,
@@ -28,7 +32,7 @@ import {
   responsiveCardPadding,
   safeBottomInset
 } from '../../ui/OrcaTheme';
-import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
+import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import {
   buildHostDeviceOverflowMenu,
@@ -53,8 +57,16 @@ export struct DevicesTabView {
   @Param inSplitPane: boolean = false;
   @Event onBack: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
+  @Event onOpenHerdrHost: (hostId: string) => void = () => {};
+  @Event onOpenHerdrPair: () => void = () => {};
 
   private readonly listScroller: Scroller = new Scroller();
+
+  private get herdrHosts(): HerdrHostRecord[] {
+    const _rev = herdrStore.rev;
+    void _rev;
+    return herdrStore.listHosts();
+  }
 
   @Local private refreshing: boolean = false;
   private refreshInFlight: boolean = false;
@@ -260,6 +272,74 @@ export struct DevicesTabView {
     }
   }
 
+  @Builder
+  private herdrSectionHeader() {
+    Row({ space: OrcaSpacing.SM }) {
+      Text(t('herdr.sectionTitle'))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .layoutWeight(1)
+      Text(t('herdr.pair.title'))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontColor($r('app.color.orca_blue'))
+        .onClick(() => this.onOpenHerdrPair())
+    }
+    .width('100%')
+    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+  }
+
+  @Builder
+  private herdrHostItem(host: HerdrHostRecord) {
+    Column() {
+      OrcaGroupedCard({ cardPadding: OrcaSpacing.MD }) {
+        Row({ space: OrcaSpacing.MD }) {
+          StatusDot({
+            state: herdrStore.getStatus(host.id) === 'ready'
+              ? 'ready'
+              : (herdrStore.getStatus(host.id) === 'connecting' || herdrStore.getStatus(host.id) === 'reconnecting'
+                ? 'working'
+                : 'inactive'),
+            dotSize: 8
+          })
+          Column({ space: OrcaSpacing.XXS }) {
+            Text(host.name)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            Text(`${host.username}@${host.host}:${host.port}`)
+              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontSize($r('app.float.orca_badge_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+
+          if (herdrStore.getAttentionCounts(host.id).needsYou > 0) {
+            OrcaStatusPill({
+              label: t('herdr.host.blockedCount', buildI18nParams('count', herdrStore.getAttentionCounts(host.id).needsYou)),
+              tone: 'question'
+            })
+          } else {
+            OrcaStatusPill({
+              label: host.dialVia === 'tailscale' ? 'Tailscale' : 'SSH',
+              tone: 'muted'
+            })
+          }
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+      }
+    }
+    .width('100%')
+    .onClick(() => this.onOpenHerdrHost(host.id))
+  }
+
   build() {
     Column({ space: 0 }) {
       PageHeaderBar({
@@ -275,7 +355,7 @@ export struct DevicesTabView {
         }
       })
 
-      if (this.store.hosts.length === 0) {
+      if (this.store.hosts.length === 0 && this.herdrHosts.length === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -299,7 +379,8 @@ export struct DevicesTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
-            ListItemGroup({ header: this.summaryHeader(), space: OrcaSpacing.MD }) {
+            if (this.store.hosts.length > 0) {
+              ListItemGroup({ header: this.summaryHeader(), space: OrcaSpacing.MD }) {
               if (this.effectiveLanes() <= 1) {
                 ForEach(this.store.hosts, (host: PairedHost) => {
                   ListItem() {
@@ -408,6 +489,21 @@ export struct DevicesTabView {
                   },
                   (row: PairedHost[]) => `${row.map((h: PairedHost) => `${h.id}:${this.isHostReconnecting(h.id) ? 1 : 0}`).join('|')}:${this.effectiveLanes()}:${this.effectiveBreakpoint()}`
                 )
+              }
+            }
+            }
+            if (this.herdrHosts.length > 0) {
+              ListItemGroup({ header: this.herdrSectionHeader(), space: OrcaSpacing.SM }) {
+                ForEach(this.herdrHosts, (hHost: HerdrHostRecord) => {
+                  ListItem() {
+                    Column() {
+                      this.herdrHostItem(hHost)
+                    }
+                    .width('100%')
+                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                  }
+                  .width('100%')
+                }, (hHost: HerdrHostRecord) => `${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
               }
             }
           }

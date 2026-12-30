@@ -17,6 +17,7 @@ export const HOME_TAB_BOTS: number = 1;
 export const HOME_TAB_AGENTS: number = 2;
 export const HOME_TAB_USAGE: number = 3;
 export const HOME_TAB_ME: number = 4;
+export const HOME_TAB_WORKSPACES: number = 5;
 
 export const HOME_TABS: HomeTabItem[] = [
   {
@@ -63,6 +64,15 @@ export const HOME_TABS: HomeTabItem[] = [
     labelKey: 'home.tabs.me',
     hasSidebar: false,
     showFab: false
+  },
+  {
+    index: HOME_TAB_WORKSPACES,
+    id: 'workspaces',
+    symbolIcon: $r('sys.symbol.folder'),
+    symbolSelectedIcon: $r('sys.symbol.folder_fill'),
+    labelKey: 'home.tabs.workspaces',
+    hasSidebar: true,
+    showFab: true
   }
 ];
 

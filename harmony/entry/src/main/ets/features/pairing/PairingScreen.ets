@@ -31,6 +31,7 @@ export struct PairingScreen {
   @Event onBack: () => void = () => {};
   @Event onOfferReady: () => void = () => {};
   @Event onOpenTailscaleSettings: (() => void) | undefined = undefined;
+  @Event onOpenHerdrPair: (() => void) | undefined = undefined;
 
   @Local private code: string = '';
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
@@ -242,6 +243,24 @@ export struct PairingScreen {
                 grouped: true,
                 onTap: () => this.openTailscaleSettings()
               })
+            }
+
+            if (this.onOpenHerdrPair) {
+              OrcaGroupedCard() {
+                SettingsRowItem({
+                  title: t('herdr.pair.entryTitle'),
+                  subtitle: t('herdr.pair.entrySubtitle'),
+                  trailingValue: 'SSH',
+                  leadingSymbol: $r('sys.symbol.desktop'),
+                  leadingSymbolColor: $r('app.color.orca_blue'),
+                  grouped: true,
+                  onTap: () => {
+                    if (this.onOpenHerdrPair) {
+                      this.onOpenHerdrPair();
+                    }
+                  }
+                })
+              }
             }
 
             OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {

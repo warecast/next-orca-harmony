@@ -10,6 +10,7 @@ import {
   ROUTE_SETTINGS_SECURITY,
   ROUTE_SETTINGS_TAILSCALE,
   ROUTE_SETTINGS_TERMINAL,
+  ROUTE_SETTINGS_USAGE,
   ROUTE_SETTINGS_WORKSPACES
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -261,6 +262,16 @@ export struct SettingsMenuSections {
             selected: this.isRouteSelected(ROUTE_SETTINGS_WORKSPACES),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_WORKSPACES)
           })
+          if (this.store.hosts.length > 0) {
+            OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+            SettingsDestinationRow({
+              title: t('home.tabs.usage'),
+              leadingSymbol: $r('sys.symbol.histogram'),
+              leadingSymbolColor: $r('app.color.orca_blue'),
+              selected: this.isRouteSelected(ROUTE_SETTINGS_USAGE),
+              onTap: () => this.onSelectRoute(ROUTE_SETTINGS_USAGE)
+            })
+          }
         }
       } else {
         OrcaSettingsSection({ title: tDynamic('settings.harmony.menu.hostsSection', undefined, 'Hosts') }) {
