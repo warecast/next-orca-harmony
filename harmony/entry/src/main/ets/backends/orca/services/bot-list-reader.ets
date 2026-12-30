@@ -1,5 +1,5 @@
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 interface CachedBotsListReply {
   fetchedAt: number;

@@ -1,4 +1,4 @@
-import { BotAutomationEntry, formatBotCountBadge } from '../../application/bot-management-service';
+import { BotAutomationEntry, formatBotCountBadge } from '../../backends/orca/services/bot-management-service';
 import { formatShortDateTime } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';

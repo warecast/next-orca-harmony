@@ -28,7 +28,7 @@ const {
   formatGroupLatestPreview,
   validateBotGroupDraft,
   buildReplyModePayload
-} = loadEts('../entry/src/main/ets/application/bot-group-service.ets')
+} = loadEts('../entry/src/main/ets/backends/orca/services/bot-group-service.ets')
 
 // 1. parseBotGroupsListReply orders by sidebarOrder then latest timestamp and tags executionHostId
 const groups = parseBotGroupsListReply(

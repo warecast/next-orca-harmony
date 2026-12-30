@@ -7,7 +7,7 @@ import {
   hydrateTasksForHost,
   loadTaskDetailOnClient,
   loadTasksForHost
-} from '../../application/tasks-service';
+} from './services/tasks-service';
 import { WorkspaceCreateOutcome } from '../../application/workspace-create-service';
 import { t } from '../../i18n/harmony-i18n';
 import {

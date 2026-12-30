@@ -1,6 +1,6 @@
 # New Protocol Admission & Integration Checklist
 
-Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zellij, or plain SSH) to PodPilot.
+Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, or Zellij) to PodPilot. For collected wire interfaces across Herdr, Rex, OSC 7501/7577, ACP, Paseo, tmux, and pure SSH PTY, see [agent-protocol-interfaces.md](./agent-protocol-interfaces.md).
 
 ## 1. Read-Only Protocol Spike Gate
 
@@ -16,7 +16,7 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 
 ## 2. Transport Seam Selection
 
-- **SSH-backed protocols** (`herdr`, `tmux`, future `pty` or CLI bridges): add an `sshModeHandler` in `harmony/tailscale-go/` and register it in `sshBridgeManager` (`harmony/tailscale-go/ssh_bridge.go`). Reuse Ed25519 keygen, password + key bootstrap, TOFU host-key checks, keepalive, and bearer-gated loopback WebSocket auth.
+- **SSH-backed protocols** (`herdr`, `tmux`, `ssh` PTY, or future CLI bridges): add an `sshModeHandler` in `harmony/tailscale-go/` and register it in `sshBridgeManager` (`harmony/tailscale-go/ssh_bridge.go`). Reuse Ed25519 keygen, password + key bootstrap, TOFU host-key checks, keepalive, and bearer-gated loopback WebSocket auth.
 - **Direct / Tailnet WebSocket protocols** (e.g., future `rex` over `tsnet`): reuse `embeddedTailscaleService` tunnel forwarding and LAN dial paths without duplicating `tsnet` lifecycle code.
 - **Never** add a central cloud service for capabilities that run directly between client and user host.
 
@@ -49,7 +49,7 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 ## 6. Required Regressions & Verification Gates
 
 - Go tests (when `harmony/tailscale-go/` changes): `mise exec go@1.27.3 -- go test ./...`
-- Static architecture boundary check (`harmony/scripts/architecture-boundary-regressions.mjs`, auto-run by `pnpm harmony:regression`) covering backend isolation, zero sentinel strings, single HUKS vault, terminal single-track, pure `ui/` & `notifications/`, and keeping `state/ShellStore.ets` as the sole `*Store.ets` under `state/` (backend stores live under `backends/<proto>/`).
+- Static architecture boundary check (`harmony/scripts/architecture-boundary-regressions.mjs`, auto-run by `pnpm harmony:regression`) covering 8 rules: backend isolation (`herdr`, `tmux`, `ssh`), zero sentinel strings, single HUKS vault, terminal single-track, pure `ui/` & `notifications/`, keeping `state/ShellStore.ets` as the sole `*Store.ets` under `state/`, backend stores/services living under `backends/<proto>/`, and generic settings purity (`ShellStore` only, with Orca routes isolated in `app/OrcaRouteDispatcher.ets`).
 - Protocol codec/parser, framing limits, attention sorting, and `UnifiedInbox` projection regression script in `harmony/scripts/<proto>-backend-regressions.mjs`, wired into `harmony/scripts/issue-regressions.mjs`.
 - Repository gates (run in foreground):
   - `node harmony/i18n/generate-i18n.mjs --check`

@@ -5,7 +5,7 @@ import {
   isWorkingActivityRow,
   sanitizeActivityDetail
 } from '../../application/activity-ranking';
-import { RelayedServerTooLargeEntry } from '../../application/host-relay-servers-service';
+import { RelayedServerTooLargeEntry } from '../../backends/orca/services/host-relay-servers-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';

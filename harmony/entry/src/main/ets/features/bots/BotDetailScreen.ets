@@ -1,5 +1,5 @@
 import { SessionTab } from '../../application/agent-catalog-service';
-import { isBotGroupMemberSession } from '../../application/bot-group-service';
+import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
 import {
   BotItemRespondExtra,
   BotNotificationsPatchBase,
@@ -9,7 +9,7 @@ import {
   filterOpenBotItems,
   formatBotCountBadge,
   startBotSession
-} from '../../application/bot-management-service';
+} from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
   BotChatEntry,

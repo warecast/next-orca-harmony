@@ -3,7 +3,7 @@ import {
   botItemQuestionSummary,
   filterOpenBotItems,
   isClosedBotItemStatus
-} from '../../application/bot-management-service';
+} from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotItemEntry, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';

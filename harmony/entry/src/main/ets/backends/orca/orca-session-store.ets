@@ -12,7 +12,7 @@ import { extractSessionIdFromPaneKey } from '../../application/relayed-route-ext
 import { util } from '@kit.ArkTS';
 import { appLog } from '../../platform/diagnostic-log-service';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
-import { BotGroupRoomMatch, isBotGroupMemberSession } from '../../application/bot-group-service';
+import { BotGroupRoomMatch, isBotGroupMemberSession } from './services/bot-group-service';
 import { readSessionPromptSnapshot } from '../../application/feed-action-service';
 import {
   cancelChatTurn,

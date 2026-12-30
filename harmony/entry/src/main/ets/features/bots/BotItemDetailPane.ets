@@ -7,7 +7,7 @@ import {
   isResolvedBotItemAskEvent,
   isSnoozedBotItem,
   splitBotItemActivityBeforeLiveAsk
-} from '../../application/bot-management-service';
+} from '../../backends/orca/services/bot-management-service';
 import { shouldCollapseMessageText } from '../../application/chat-output-format';
 import { formatShortDateTime } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';

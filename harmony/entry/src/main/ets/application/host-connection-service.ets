@@ -32,8 +32,8 @@ import {
   HostPairedServerAsksService,
   PairedServerAskCard,
   PairedServerAskDecision
-} from './host-paired-server-asks-service';
-import { HostRelayLeaseService } from './host-relay-lease-service';
+} from '../backends/orca/services/host-paired-server-asks-service';
+import { HostRelayLeaseService } from '../backends/orca/services/host-relay-lease-service';
 import {
   extractRelayedRouteEntries,
   HostRelayServersService,
@@ -41,7 +41,7 @@ import {
   RelayedServerInfo,
   RelayedServerTooLargeEntry,
   RelayedServerWorktreesSnapshot
-} from './host-relay-servers-service';
+} from '../backends/orca/services/host-relay-servers-service';
 
 const RELAY_EVENT_COALESCE_MS = 250;
 

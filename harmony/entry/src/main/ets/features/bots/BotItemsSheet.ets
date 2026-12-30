@@ -10,7 +10,7 @@ import {
   readBotItemDetail,
   readBotItemOpenAsk,
   respondToBotItem
-} from '../../application/bot-management-service';
+} from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import {
   BotItemDecision,

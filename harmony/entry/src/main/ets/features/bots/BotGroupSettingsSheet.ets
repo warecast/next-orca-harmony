@@ -1,7 +1,7 @@
 import {
   BotGroupRecord,
   validateBotGroupDraft
-} from '../../application/bot-group-service';
+} from '../../backends/orca/services/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';

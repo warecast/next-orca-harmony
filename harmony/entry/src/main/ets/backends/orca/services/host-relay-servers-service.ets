@@ -1,17 +1,17 @@
-import { appLog } from '../platform/diagnostic-log-service';
-import { agentRows, HomeRow } from '../mobile/orca-mobile';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { agentRows, HomeRow } from '../../../mobile/orca-mobile';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 import {
   ExecutionHostTargetInfo,
   RelayedWorkspaceRouteEntry
-} from '../transport/execution-host-router';
-import { isRuntimeExecutionHostId } from '../transport/transport-types';
-import { Workspace } from './agent-catalog-service';
+} from '../../../transport/execution-host-router';
+import { isRuntimeExecutionHostId } from '../../../transport/transport-types';
+import { Workspace } from '../../../application/agent-catalog-service';
 import {
   collectRelayedResourcesFromRecord,
   extractSessionIdFromPaneKey
-} from './relayed-route-extract';
+} from '../../../application/relayed-route-extract';
 
 export const MOBILE_RELAY_HOSTS_LIST_METHOD = 'mobileRelay.hosts.list';
 export const MOBILE_RELAY_HOST_WORKTREES_METHOD = 'mobileRelay.hosts.worktrees';

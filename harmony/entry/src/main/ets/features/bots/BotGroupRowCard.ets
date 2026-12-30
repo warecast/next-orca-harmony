@@ -1,4 +1,4 @@
-import { BotGroupRecord } from '../../application/bot-group-service';
+import { BotGroupRecord } from '../../backends/orca/services/bot-group-service';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppIcons } from '../../ui/AppIcons';

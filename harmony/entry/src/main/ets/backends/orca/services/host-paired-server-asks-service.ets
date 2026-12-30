@@ -1,6 +1,6 @@
-import { appLog } from '../platform/diagnostic-log-service';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 export const PAIRED_SERVER_ASKS_LIST_METHOD = 'pairedServerAsks.list';
 export const PAIRED_SERVER_ASKS_DECIDE_METHOD = 'pairedServerAsks.decide';

@@ -11,9 +11,9 @@ import {
   parseLarkPeopleReply,
   parseTelegramPeopleReply,
   removeChatAppMemberPatch
-} from '../mobile/orca-mobile';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../mobile/orca-mobile';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 import { fetchBotsListDeduped } from './bot-list-reader';
 
 export interface BotChatAppSearchResult {

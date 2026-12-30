@@ -5,13 +5,13 @@ import {
   formatBotCountBadge,
   matchesBotSearchText,
   normalizeBotSearchQuery
-} from '../../application/bot-management-service';
+} from '../../backends/orca/services/bot-management-service';
 import { selectInlineBotChats } from '../../application/bot-chat-tree';
 import {
   BotGroupRecord,
   formatGroupLatestPreview,
   isBotGroupMemberSession
-} from '../../application/bot-group-service';
+} from '../../backends/orca/services/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';

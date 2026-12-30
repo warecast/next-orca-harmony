@@ -1,6 +1,6 @@
 import { fetchBotsListDeduped } from './bot-list-reader';
-import { formatShortDateTime } from '../i18n/harmony-date-format';
-import { I18nParams, t } from '../i18n/harmony-i18n';
+import { formatShortDateTime } from '../../../i18n/harmony-date-format';
+import { I18nParams, t } from '../../../i18n/harmony-i18n';
 import {
   BotAccessRequestEntry,
   botAccessRequestsFromReply,
@@ -18,9 +18,9 @@ import {
   chatAppConnectorsFromBot,
   HomeRow,
   phoneBotSchema
-} from '../mobile/orca-mobile';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../mobile/orca-mobile';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 export { BotItemActivityEvent, BotItemDetailResult };
 

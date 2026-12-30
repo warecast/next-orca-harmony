@@ -3,7 +3,7 @@ import { ConfigurationConstant } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
 import { OrcaTerminalStreamDriver } from '../../backends/orca/orca-terminal-stream-driver';
 import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
-import { isBotGroupMemberSession } from '../../application/bot-group-service';
+import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
 import { DesktopSpeechService } from '../../application/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
 import {
@@ -15,7 +15,7 @@ import {
   PairedServerAskDecision,
   PairedServerAskEntry,
   pairedServerAskEntryKey
-} from '../../application/host-paired-server-asks-service';
+} from '../../backends/orca/services/host-paired-server-asks-service';
 import {
   AgentSlashCommandEntry,
   clearTerminalBufferOnClient,

@@ -1,4 +1,4 @@
-import { botItemGroupOf, isClosedBotItemStatus } from '../../application/bot-management-service';
+import { botItemGroupOf, isClosedBotItemStatus } from '../../backends/orca/services/bot-management-service';
 import { t } from '../../i18n/harmony-i18n';
 import { BotItemEntry } from '../../mobile/orca-mobile';
 import { AppStatusPill } from '../../ui/AppPrimitives';

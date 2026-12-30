@@ -12,8 +12,8 @@ import {
   PairedServerAskCard,
   PairedServerAskDecision,
   PairedServerAskEntry
-} from '../../application/host-paired-server-asks-service';
-import { RelayedServerInfo, RelayedServerTooLargeEntry } from '../../application/host-relay-servers-service';
+} from './services/host-paired-server-asks-service';
+import { RelayedServerInfo, RelayedServerTooLargeEntry } from './services/host-relay-servers-service';
 import {
   classifyRelayedHostUnavailableReason,
   collectUnavailableRelayedHosts,

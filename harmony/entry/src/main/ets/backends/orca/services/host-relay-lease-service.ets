@@ -1,4 +1,4 @@
-import { appLog } from '../platform/diagnostic-log-service';
+import { appLog } from '../../../platform/diagnostic-log-service';
 import {
   applyResumeConfirmation,
   confirmRelayResume,
@@ -9,22 +9,22 @@ import {
   mobileRelayCredentialNeedsRotation,
   RelayLeaseRotationTimer,
   rotateMobileRelayCredential
-} from '../mobile/orca-mobile';
-import { HostStore, PairedHost } from '../persistence/host-store';
-import { randomBytes } from '../security/byte-codec';
-import { DirectTransport, ConnectionState } from '../transport/direct-transport';
-import { LogicalRpcTransport } from '../transport/logical-transport';
+} from '../../../mobile/orca-mobile';
+import { HostStore, PairedHost } from '../../../persistence/host-store';
+import { randomBytes } from '../../../security/byte-codec';
+import { DirectTransport, ConnectionState } from '../../../transport/direct-transport';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
 import {
   DialCancelledError,
   DialCancelToken,
   MultipathDialer,
   RelayAuthFailedError,
   RelayDirectorBackoffError
-} from '../transport/multipath-dialer';
-import { PathHealthStore } from '../transport/path-health';
-import { RelayOuterError, RelayTransport } from '../transport/relay-transport';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
-import { ConnectionPath, MobileRelayEndpoint } from '../transport/transport-types';
+} from '../../../transport/multipath-dialer';
+import { PathHealthStore } from '../../../transport/path-health';
+import { RelayOuterError, RelayTransport } from '../../../transport/relay-transport';
+import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
+import { ConnectionPath, MobileRelayEndpoint } from '../../../transport/transport-types';
 
 const RELAY_LEASE_SPARE_BASE_MS = 5000;
 const RELAY_LEASE_SPARE_OFFLINE_BASE_MS = 15000;

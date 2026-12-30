@@ -23,7 +23,7 @@ import {
   loadBotChatAppSnapshot,
   removeBotChatAppMember,
   searchBotChatAppPeople
-} from '../../application/bot-chat-app-people-service';
+} from './services/bot-chat-app-people-service';
 import { botChatsCacheKey } from '../../application/bot-chat-tree';
 import { BotItemResolutionGuard } from '../../application/bot-item-resolution-guard';
 import { HostConnectionService } from '../../application/host-connection-service';

@@ -1,5 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
-import { BotNotificationsPatchBase } from '../../application/bot-management-service';
+import { BotNotificationsPatchBase } from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import {

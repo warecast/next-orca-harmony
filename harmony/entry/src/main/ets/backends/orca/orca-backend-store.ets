@@ -3,8 +3,8 @@ import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { WorkspaceCardItem, WorkspaceHostGroup } from '../../application/workspace-projection';
 import { common } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
-import { BotChatAppSearchResult } from '../../application/bot-chat-app-people-service';
-import { isBotGroupMemberSession } from '../../application/bot-group-service';
+import { BotChatAppSearchResult } from './services/bot-chat-app-people-service';
+import { isBotGroupMemberSession } from './services/bot-group-service';
 import { FeedItemModel } from '../../application/feed-action-service';
 import {
   BotAutomationEntry,

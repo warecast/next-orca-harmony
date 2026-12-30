@@ -1,4 +1,4 @@
-import { fetchBotsListDeduped } from './bot-list-reader';
+import { fetchBotsListDeduped } from '../backends/orca/services/bot-list-reader';
 import {
   BotHostMeta,
   botRows,
@@ -47,7 +47,7 @@ import {
   startBotSession,
   triggerBotAutomationNow,
   updateHostBot
-} from './bot-management-service';
+} from '../backends/orca/services/bot-management-service';
 
 export {
   BotAutomationEntry,

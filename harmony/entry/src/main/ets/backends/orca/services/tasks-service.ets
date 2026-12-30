@@ -24,18 +24,18 @@ import {
   TaskItemEntry,
   TaskSectionGroup,
   TaskViewPresetId
-} from '../mobile/orca-mobile';
+} from '../../../mobile/orca-mobile';
 import {
   GitHubTaskPreset,
   SetupDecisionMode,
   TaskCommentModel,
   TaskDetailModel,
   TasksFilterState
-} from '../platform/contracts';
-import { I18nParams, t } from '../i18n/harmony-i18n';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { createWorkspaceOnHost, WorkspaceCreateOutcome } from './workspace-create-service';
+} from '../../../platform/contracts';
+import { I18nParams, t } from '../../../i18n/harmony-i18n';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { createWorkspaceOnHost, WorkspaceCreateOutcome } from '../../../application/workspace-create-service';
 
 interface RepoTaskFetchResult {
   items: TaskItemEntry[];

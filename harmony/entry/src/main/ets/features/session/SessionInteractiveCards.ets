@@ -6,7 +6,7 @@ import {
   pairedServerAskEntryKey,
   PairedServerAskOption,
   shouldHideCollapseFooterForAsk
-} from '../../application/host-paired-server-asks-service';
+} from '../../backends/orca/services/host-paired-server-asks-service';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   ApprovalCard,

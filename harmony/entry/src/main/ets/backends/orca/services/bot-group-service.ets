@@ -1,5 +1,5 @@
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 export const BOTS_GROUPS_CAPABILITY = 'bots.groups.v1';
 export const BOTS_GROUP_ATTACHMENTS_CAPABILITY = 'bots.group-attachments.v1';

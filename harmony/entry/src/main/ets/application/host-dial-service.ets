@@ -30,7 +30,7 @@ import {
   MobileRelayEndpoint
 } from '../transport/transport-types';
 import { TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS } from './host-direct-probe-service';
-import { HostRelayLeaseService, ProvisionedRelayInfo } from './host-relay-lease-service';
+import { HostRelayLeaseService, ProvisionedRelayInfo } from '../backends/orca/services/host-relay-lease-service';
 
 export const AUTH_REJECTION_BUDGET = 3;
 // First drop right after foreground return is usually an OS-killed background socket; redial without backoff.

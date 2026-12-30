@@ -11,7 +11,7 @@ import {
   extractGroupMentionCandidates,
   insertGroupMention,
   isTurnActive
-} from '../../application/bot-group-service';
+} from '../../backends/orca/services/bot-group-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';

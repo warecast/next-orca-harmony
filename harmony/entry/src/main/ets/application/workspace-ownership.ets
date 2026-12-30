@@ -1,5 +1,5 @@
 import { Workspace } from './agent-catalog-service';
-import { RelayedServerInfo } from './host-relay-servers-service';
+import { RelayedServerInfo } from '../backends/orca/services/host-relay-servers-service';
 
 // Resolve ownership across the entire catalog before applying a device filter.
 // Keep the transport's relay cache and routes intact for already-open sessions.
