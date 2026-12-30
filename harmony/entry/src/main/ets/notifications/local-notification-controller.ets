@@ -73,6 +73,16 @@ class NotificationIdentity {
   }
 }
 
+export interface ExternalAttentionNotificationInput {
+  key: string;
+  backend: 'herdr' | 'tmux';
+  hostId: string;
+  hostName: string;
+  targetId: string;
+  title: string;
+  body: string;
+}
+
 export class LocalNotificationController {
   private enabled: boolean = false;
   private demoModeSuppressed: boolean = false;
@@ -523,6 +533,65 @@ export class LocalNotificationController {
       }
     }
     return '';
+  }
+
+  async publishExternalAttention(input: ExternalAttentionNotificationInput): Promise<void> {
+    if (!this.enabled || this.demoModeSuppressed || !input.hostId || !input.targetId) {
+      return;
+    }
+    const now = Date.now();
+    const lastTs = this.recentCooldowns.get(input.key) ?? 0;
+    if (now - lastTs < 30000) {
+      return;
+    }
+    this.recentCooldowns.set(input.key, now);
+    const worktreeId = input.backend === 'herdr' ? '__herdr__' : '__tmux__';
+    try {
+      const bundleName = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name;
+      const systemId = notificationNumber(`ext:${input.backend}:${input.hostId}:${input.targetId}`);
+      const openAgent = await wantAgent.getWantAgent({
+        wants: [{
+          bundleName: bundleName,
+          abilityName: 'EntryAbility',
+          parameters: {
+            hostId: input.hostId,
+            worktreeId: worktreeId,
+            paneKey: input.targetId
+          }
+        }],
+        actionType: wantAgent.OperationType.START_ABILITY,
+        requestCode: systemId % 2147483646,
+        actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+      });
+      const safeTitle = formatNotificationTitle(input.title, input.hostName || input.backend, 40);
+      const previewText = formatNotificationPreview(input.body || safeTitle, 64);
+      const request: notificationManager.NotificationRequest = {
+        id: systemId,
+        notificationSlotType: this.deliveryPrefs.sound
+          ? notificationManager.SlotType.SOCIAL_COMMUNICATION
+          : notificationManager.SlotType.SERVICE_INFORMATION,
+        isAlertOnce: false,
+        groupName: `${input.backend}:${input.hostId}`,
+        content: {
+          notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+          normal: {
+            title: safeTitle,
+            text: previewText,
+            additionalText: input.hostName || input.backend
+          }
+        },
+        wantAgent: openAgent
+      };
+      await notificationManager.publish(request);
+    } catch (err) {
+      const bizErr = err as BusinessError;
+      if (bizErr.code !== ERR_NOTIFICATION_DISABLED) {
+        appLog.warn(
+          'OrcaNotif',
+          `external attention publish failed backend=${input.backend} code=${bizErr.code ?? 0} msg=${bizErr.message ?? ''}`
+        );
+      }
+    }
   }
 
   private async safeCancel(systemId: number): Promise<void> {

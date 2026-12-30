@@ -4,6 +4,7 @@ export {
   decodeUtf8Bytes,
   encodeTmuxSendKeysHex,
   encodeUtf8String,
+  quoteTmuxArg,
   unescapeTmuxOctal,
   unescapeTmuxOctalBytes
 } from './tmux-encoding'

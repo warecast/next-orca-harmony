@@ -5,7 +5,7 @@ import {
 } from '../../backends/tmux/tmux-protocol';
 import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
-import { OrcaIconButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { OrcaFilterChip, OrcaIconButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
@@ -26,17 +26,45 @@ export struct TmuxTerminalContent {
   @Local private draftText: string = '';
   @Local private sending: boolean = false;
   @Local private immersive: boolean = false;
+  @Local private currentPaneId: string = '';
+
+  aboutToAppear(): void {
+    this.currentPaneId = this.paneId;
+  }
+
+  @Monitor('paneId')
+  private onPaneIdChanged(): void {
+    if (this.paneId.length > 0 && this.paneId !== this.currentPaneId) {
+      this.currentPaneId = this.paneId;
+    }
+  }
+
+  private effectivePaneId(): string {
+    return this.currentPaneId || this.paneId;
+  }
 
   private get pane(): TmuxPaneInfo | undefined {
     const _rev = tmuxStore.rev;
     void _rev;
+    const target = this.effectivePaneId();
     const panes = tmuxStore.getPanes(this.hostId);
     for (let i = 0; i < panes.length; i++) {
-      if (panes[i].paneId === this.paneId) {
+      if (panes[i].paneId === target) {
         return panes[i];
       }
     }
     return undefined;
+  }
+
+  private get windowPanes(): TmuxPaneInfo[] {
+    const _rev = tmuxStore.rev;
+    void _rev;
+    const current = this.pane;
+    if (!current) {
+      return [];
+    }
+    const panes = tmuxStore.getPanes(this.hostId);
+    return panes.filter((p: TmuxPaneInfo) => p.windowId === current.windowId);
   }
 
   private get paneWindow(): TmuxWindowInfo | undefined {
@@ -75,9 +103,9 @@ export struct TmuxTerminalContent {
   private paneLabel(): string {
     const p = this.pane;
     if (!p) {
-      return this.paneId;
+      return this.effectivePaneId();
     }
-    return p.currentCommand || p.title || this.paneId;
+    return p.currentCommand || p.title || this.effectivePaneId();
   }
 
   private async sendSequence(bytes: string): Promise<void> {
@@ -85,7 +113,7 @@ export struct TmuxTerminalContent {
       return;
     }
     const driver = tmuxStore.getStreamDriver(this.hostId);
-    await driver.sendInput(this.paneId, bytes, false);
+    await driver.sendInput(this.effectivePaneId(), bytes, false);
   }
 
   private async sendText(text: string, enter: boolean): Promise<void> {
@@ -99,7 +127,7 @@ export struct TmuxTerminalContent {
     this.sending = true;
     try {
       const driver = tmuxStore.getStreamDriver(this.hostId);
-      const ok = await driver.sendInput(this.paneId, payload, false);
+      const ok = await driver.sendInput(this.effectivePaneId(), payload, false);
       if (ok) {
         this.draftText = '';
       }
@@ -148,14 +176,14 @@ export struct TmuxTerminalContent {
             iconSize: OrcaIconSize.SM,
             buttonSize: 30,
             a11yLabel: t('tmux.host.splitH'),
-            onTap: () => { void tmuxStore.splitPane(this.hostId, this.paneId, true); }
+            onTap: () => { void tmuxStore.splitPane(this.hostId, this.effectivePaneId(), true); }
           })
           OrcaIconButton({
             symbol: $r('sys.symbol.rectangle_on_rectangle'),
             iconSize: OrcaIconSize.SM,
             buttonSize: 30,
             a11yLabel: t('tmux.host.splitV'),
-            onTap: () => { void tmuxStore.splitPane(this.hostId, this.paneId, false); }
+            onTap: () => { void tmuxStore.splitPane(this.hostId, this.effectivePaneId(), false); }
           })
           OrcaIconButton({
             symbol: $r('sys.symbol.stop_circle'),
@@ -172,10 +200,33 @@ export struct TmuxTerminalContent {
         .alignItems(VerticalAlign.Center)
       }
 
+      if (!this.immersive && this.windowPanes.length >= 2) {
+        Scroll() {
+          Row({ space: OrcaSpacing.XS }) {
+            ForEach(this.windowPanes, (wp: TmuxPaneInfo) => {
+              OrcaFilterChip({
+                label: `${wp.paneId} · ${wp.currentCommand || 'sh'}`,
+                selected: wp.paneId === this.effectivePaneId(),
+                onTap: () => {
+                  this.currentPaneId = wp.paneId;
+                  void tmuxStore.selectPane(this.hostId, wp.paneId);
+                }
+              })
+            }, (wp: TmuxPaneInfo) => `${wp.paneId}:${wp.currentCommand}:${wp.paneId === this.effectivePaneId() ? 1 : 0}`)
+          }
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 4, bottom: 4 })
+        }
+        .scrollable(ScrollDirection.Horizontal)
+        .scrollBar(BarState.Off)
+        .width('100%')
+        .backgroundColor($r('app.color.orca_surface_raised'))
+        .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
+      }
+
       TerminalPane({
         customStream: tmuxStore.getStreamDriver(this.hostId),
         hostId: this.hostId,
-        handle: this.paneId,
+        handle: this.effectivePaneId(),
         fontSize: this.fontSize,
         fontFamily: this.fontFamily,
         lineHeight: this.lineHeight,

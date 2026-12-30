@@ -292,7 +292,7 @@
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
       "welcomeTitle": "Welcome to PodPilot",
-      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts from HarmonyOS.",
+      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts (with extensible support for protocols like Rex) from HarmonyOS.",
       "pairingTitle": "Multi-Protocol Direct Connection",
       "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr and tmux hosts over SSH / Tailscale.",
       "notifyTitle": "Stay Notified on Agent Approvals",

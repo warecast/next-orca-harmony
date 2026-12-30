@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { mergeMultiBackendWidgetSummary } from '../entry/src/main/ets/application/multi-backend-widget-summary.ts'
 import {
   countUnifiedAttention,
   filterUnifiedByQuery,
@@ -133,6 +134,52 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     ['herdr:h1:t1', 'herdr:h1:t2']
   )
   assert.equal(filterUnifiedByQuery(sorted, 'nonexistent').length, 0)
+
+  // 5. Multi-backend widget summary merges counts and sorts focus items by urgency.
+  const mergedWidget = mergeMultiBackendWidgetSummary(
+    {
+      hostCount: 1,
+      onlineHostCount: 1,
+      activeAgents: 1,
+      pendingApprovals: 0,
+      items: [
+        {
+          title: 'Orca chat',
+          subtitle: 'Mac',
+          tone: 'running',
+          badge: 'Run',
+          hostId: 'o1',
+          worktreeId: 'w1',
+          paneKey: 'p1',
+          targetTab: 'feed',
+          canCancel: true
+        }
+      ]
+    },
+    [
+      { hostCount: 2, onlineHostCount: 1, activeCount: 1, pendingCount: 1 },
+      { hostCount: 1, onlineHostCount: 1, activeCount: 0, pendingCount: 1 }
+    ],
+    [
+      {
+        title: 'Herdr approval',
+        subtitle: 'DevBox',
+        tone: 'attention',
+        badge: 'Needs you',
+        hostId: 'h1',
+        worktreeId: '__herdr__',
+        paneKey: 't1',
+        targetTab: 'feed',
+        canCancel: false
+      }
+    ],
+    4
+  )
+  assert.equal(mergedWidget.hostCount, 4)
+  assert.equal(mergedWidget.onlineHostCount, 3)
+  assert.equal(mergedWidget.activeAgents, 2)
+  assert.equal(mergedWidget.pendingApprovals, 2)
+  assert.equal(mergedWidget.items[0].worktreeId, '__herdr__')
 }
 
 console.log(

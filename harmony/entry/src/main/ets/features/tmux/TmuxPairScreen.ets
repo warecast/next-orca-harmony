@@ -289,7 +289,12 @@ export struct TmuxPairScreen {
                 Text(t('tmux.pair.password'))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_muted'))
-                TextInput({ text: this.password, placeholder: t('tmux.pair.passwordPlaceholder') })
+                TextInput({
+                  text: this.password,
+                  placeholder: this.editHostId.length > 0
+                    ? t('tmux.pair.passwordPlaceholderKeep')
+                    : t('tmux.pair.passwordPlaceholder')
+                })
                   .type(InputType.Password)
                   .width('100%')
                   .height(OrcaTouch.MIN_TARGET)
@@ -309,7 +314,7 @@ export struct TmuxPairScreen {
                     .fontColor($r('app.color.orca_foreground'))
                 }
                 .alignItems(VerticalAlign.Center)
-                Text(t('tmux.pair.bootstrapKeyHint'))
+                Text(this.bootstrapDeviceKey ? t('tmux.pair.bootstrapKeyHint') : t('tmux.pair.bootstrapKeyDescOff'))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_muted'))
               } else if (this.authorizedKey.length > 0) {

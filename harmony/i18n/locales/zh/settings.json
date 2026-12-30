@@ -308,7 +308,7 @@
         "licenseLabel": "开源协议",
         "upstreamLabel": "上游项目",
         "icpFilingLabel": "APP 备案号",
-        "communityNotice": "PodPilot 是独立的开源多协议鸿蒙客户端，用于远程终端与智能体管理（支持 Orca、Herdr、tmux 及可扩展后端）。其中 Orca 适配基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 及其他上游项目无隶属关系。",
+        "communityNotice": "PodPilot 是独立的开源多协议鸿蒙客户端，用于远程终端与智能体管理（支持 Orca、Herdr、tmux，并持续扩展 Rex 等后端）。其中 Orca 适配基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 及其他上游项目无隶属关系。",
         "whatsNewTitle": "本版更新说明（v{{version}}）",
         "whatsNewEmpty": "暂无本版本更新说明。"
       }

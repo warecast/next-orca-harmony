@@ -19,8 +19,8 @@ export interface TmuxDeviceKeyMeta {
 }
 
 /**
- * Persists non-secret tmux host metadata and a HUKS-encrypted device Ed25519 keypair.
- * SSH passwords are intentionally NEVER persisted to disk.
+ * Persists non-secret tmux host metadata, a HUKS-encrypted device Ed25519 keypair,
+ * and optional HUKS-encrypted SSH passwords when key bootstrap is disabled.
  */
 export class TmuxHostStore {
   private readonly store: preferences.Preferences | null;
@@ -97,6 +97,59 @@ export class TmuxHostStore {
       const store = this.requireStore();
       const nextList = this.listHosts().filter((item: TmuxHostRecord) => item.id !== hostId);
       store.putSync(HOSTS_KEY, JSON.stringify(nextList));
+      try {
+        store.deleteSync(`host_pwd:${hostId}`);
+      } catch {
+        // Ignore missing password entry
+      }
+      await store.flush();
+    });
+  }
+
+  async saveHostPassword(hostId: string, password: string): Promise<void> {
+    if (!this.store || !hostId || !password) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      const store = this.requireStore();
+      const aad = `podpilot-tmux-host-password:${hostId}`;
+      const encrypted = await this.encryptString(aad, password);
+      store.putSync(`host_pwd:${hostId}`, encrypted);
+      await store.flush();
+    });
+  }
+
+  async readHostPassword(hostId: string): Promise<string> {
+    if (!this.store || !hostId) {
+      return '';
+    }
+    let encrypted = '';
+    try {
+      encrypted = this.store.getSync(`host_pwd:${hostId}`, '') as string;
+    } catch {
+      return '';
+    }
+    if (!encrypted) {
+      return '';
+    }
+    try {
+      return await this.decryptString(`podpilot-tmux-host-password:${hostId}`, encrypted);
+    } catch {
+      return '';
+    }
+  }
+
+  async deleteHostPassword(hostId: string): Promise<void> {
+    if (!this.store || !hostId) {
+      return;
+    }
+    return this.enqueueWrite(async () => {
+      const store = this.requireStore();
+      try {
+        store.deleteSync(`host_pwd:${hostId}`);
+      } catch {
+        // Ignore missing password entry
+      }
       await store.flush();
     });
   }

@@ -5,11 +5,11 @@
 # PodPilot
 
 **远程终端与智能体管理 · 本地优先多协议鸿蒙客户端**  
-_PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tmux & extensible backends)_
+_PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tmux & extensible backends such as Rex)_
 
 > **非官方社区声明 / Unofficial Notice**  
-> **PodPilot** 是支持多协议的独立开源鸿蒙（HarmonyOS NEXT）客户端，当前内置 **Orca**（基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca)）、**Herdr**（SSH / `tsnet` 加密桥接）与 **tmux**（SSH `tmux -C` 控制模式），后续按统一协议契约扩展更多后端；与 Lovecast Inc. / Stably AI 或其他上游项目无隶属或官方合作关系。  
-> **PodPilot** is an independent open-source HarmonyOS client for local-first remote terminals and AI agents, supporting **Orca** (built on [`stablyai/orca`](https://github.com/stablyai/orca), MIT License), **Herdr** (over SSH/`tsnet`), and **tmux** (`tmux -C` control mode over SSH), with an extensible backend architecture for future protocols. It is not affiliated with or endorsed by Lovecast Inc. / Stably AI or other upstream projects.
+> **PodPilot** 是支持多协议的独立开源鸿蒙（HarmonyOS NEXT）客户端，当前内置 **Orca**（基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca)）、**Herdr**（SSH / `tsnet` 加密桥接）与 **tmux**（SSH `tmux -C` 控制模式），并基于统一协议契约与 `OSC 7501` 持续扩展 **Rex** 等后端；与 Lovecast Inc. / Stably AI 或其他上游项目无隶属或官方合作关系。  
+> **PodPilot** is an independent open-source HarmonyOS client for local-first remote terminals and AI agents, supporting **Orca** (built on [`stablyai/orca`](https://github.com/stablyai/orca), MIT License), **Herdr** (over SSH/`tsnet`), and **tmux** (`tmux -C` control mode over SSH), with an extensible backend architecture and `OSC 7501` observer for **Rex** and future protocols. It is not affiliated with or endorsed by Lovecast Inc. / Stably AI or other upstream projects.
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
@@ -46,7 +46,7 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 
 ## 核心功能
 
-- **多协议统一接入**：内置 `Orca` 桌面端、`Herdr`（SSH / `tsnet`）与 `tmux`（`tmux -C` 控制模式）后端，基于统一收件箱聚合状态，并按各后端能力自适应展示界面入口。
+- **多协议统一接入**：内置 `Orca` 桌面端、`Herdr`（SSH / `tsnet`）与 `tmux`（`tmux -C` 控制模式）后端，并基于统一协议契约与 `OSC 7501` / `OSC 52` 持续扩展 `Rex` 等后端；统一收件箱与桌面卡片聚合多后端状态，按能力自适应展示界面入口。
 - **动态与快捷审批**：按待处理、未读与运行中聚合会话动态，卡片内展开命令或提问详情，支持一键回复与撤销。
 - **会话、图表与终端**：支持多主机原生对话、排队消息、沙箱交互图表、Markdown 表格/公式/链接渲染、语音听写、远程终端与 Git 差异查看（结构化会话与交互图表需对应后端支持）。
 - **Bot 与群聊**：支持 Bot 群组与多话题切换、跨主机 `@` 提及、成员管理（需 Orca 桌面端支持）以及支线会话直达。

@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { countUnifiedAttention, UnifiedInboxItem } from '../../application/unified-inbox';
-import { Osc7501StatusEvent } from '../core/terminal-osc-observer';
+import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
+import { Osc52ClipboardEvent, Osc7501StatusEvent } from '../core/terminal-osc-observer';
 import { TmuxClient } from './tmux-client';
 import {
   buildTmuxHostId,
@@ -11,10 +12,12 @@ import {
 import { TmuxDeviceKeyMeta, TmuxHostStore } from './tmux-host-store';
 import { tmuxNativeOpenBridge } from './tmux-native-bridge';
 import {
+  classifyTmuxPaneAttention,
   parseTmuxPanesOutput,
   parseTmuxSessionsOutput,
   parseTmuxWindowsOutput,
   projectTmuxPaneToUnified,
+  quoteTmuxArg,
   sortTmuxPanesForInbox,
   TMUX_LIST_PANES_CMD,
   TMUX_LIST_SESSIONS_CMD,
@@ -55,6 +58,11 @@ export interface TmuxAttentionCounts {
   total: number;
 }
 
+export interface TmuxExternalHooks {
+  onStateChanged?: () => void;
+  onAttention?: (hostId: string, hostName: string, paneId: string, title: string, detail: string) => void;
+}
+
 const MAX_RECONNECT_DELAY_MS = 30000;
 
 @ObservedV2
@@ -75,6 +83,17 @@ export class TmuxSessionStore {
   private readonly refreshTimers: Map<string, number> = new Map();
   private readonly reconnectAttempts: Map<string, number> = new Map();
   private readonly userDisconnected: Set<string> = new Set();
+  private readonly lastPaneAttention: Map<string, string> = new Map();
+  private clipboardListener: ((text: string) => void) | null = null;
+  private externalHooks: TmuxExternalHooks = {};
+
+  setClipboardListener(listener: ((text: string) => void) | null): void {
+    this.clipboardListener = listener;
+  }
+
+  setExternalHooks(hooks: TmuxExternalHooks): void {
+    this.externalHooks = hooks;
+  }
 
   init(context: common.Context): void {
     if (this.initialized) {
@@ -87,6 +106,23 @@ export class TmuxSessionStore {
 
   private bump(): void {
     this.rev += 1;
+    if (this.externalHooks.onStateChanged) {
+      this.externalHooks.onStateChanged();
+    }
+  }
+
+  private maybeEmitAttention(hostId: string, pane: TmuxPaneInfo, win?: TmuxWindowInfo): void {
+    const key = `${hostId}:${pane.paneId}`;
+    const next = classifyTmuxPaneAttention(pane, win);
+    const prev = this.lastPaneAttention.get(key) ?? 'idle';
+    this.lastPaneAttention.set(key, next);
+    if (next === 'needs_you' && prev !== 'needs_you' && this.externalHooks.onAttention) {
+      const host = this.getHost(hostId);
+      const hostName = host ? host.name : 'tmux';
+      const title = pane.currentCommand || pane.title || pane.paneId;
+      const detail = pane.status?.msg || pane.currentPath || pane.paneId;
+      this.externalHooks.onAttention(hostId, hostName, pane.paneId, title, detail);
+    }
   }
 
   listHosts(): TmuxHostRecord[] {
@@ -243,7 +279,7 @@ export class TmuxSessionStore {
       return;
     }
     const host = this.getHost(hostId);
-    if (!host || host.authMethod === 'password') {
+    if (!host) {
       return;
     }
     this.clearReconnectTimer(hostId);
@@ -271,7 +307,22 @@ export class TmuxSessionStore {
           this.oscStatusByHost.set(hostId, map);
         }
         map.set(paneId, ev);
+        const panes = this.getPanes(hostId);
+        const windows = this.getWindows(hostId);
+        for (let i = 0; i < panes.length; i++) {
+          if (panes[i].paneId === paneId) {
+            const win = windows.find((w: TmuxWindowInfo) => w.windowId === panes[i].windowId);
+            this.maybeEmitAttention(hostId, panes[i], win);
+            break;
+          }
+        }
         this.bump();
+      },
+      onClipboard: (_paneId: string, ev: Osc52ClipboardEvent) => {
+        const text = applyOsc52ClipboardEvent(ev);
+        if (text.length > 0 && this.clipboardListener) {
+          this.clipboardListener(text);
+        }
       },
       onExit: () => {
         this.scheduleReconnect(hostId);
@@ -290,11 +341,23 @@ export class TmuxSessionStore {
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
-      if (host.authMethod === 'password') {
+      if (!this.userDisconnected.has(host.id) && this.getStatus(host.id) === 'idle') {
+        void this.connectHost(host.id);
+      }
+    }
+  }
+
+  onNetworkAvailable(): void {
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const host = hosts[i];
+      if (this.userDisconnected.has(host.id)) {
         continue;
       }
       const st = this.getStatus(host.id);
-      if (st === 'idle') {
+      if (st === 'idle' || st === 'reconnecting' || st === 'error') {
+        this.clearReconnectTimer(host.id);
+        this.reconnectAttempts.delete(host.id);
         void this.connectHost(host.id);
       }
     }
@@ -328,8 +391,13 @@ export class TmuxSessionStore {
     const usePassword = validated.authMethod === 'password';
     let privateKey = '';
     let installAuthorizedKey = '';
+    let effectivePassword = '';
     if (usePassword) {
-      if (!draft.password) {
+      effectivePassword = draft.password ?? '';
+      if (!effectivePassword && draft.id && draft.id.length > 0) {
+        effectivePassword = await this.hostStore.readHostPassword(draft.id);
+      }
+      if (!effectivePassword) {
         return {
           ok: false,
           hostId: '',
@@ -356,7 +424,7 @@ export class TmuxSessionStore {
       port: validated.port,
       username: validated.username,
       privateKey: usePassword ? undefined : privateKey,
-      password: usePassword ? draft.password : undefined,
+      password: usePassword ? effectivePassword : undefined,
       installAuthorizedKey: installAuthorizedKey || undefined,
       dialVia: validated.dialVia,
       expectedHostKeyFingerprint,
@@ -404,6 +472,11 @@ export class TmuxSessionStore {
       lastCoreVersion: openRes.initialSession
     };
     await this.hostStore.saveHost(record);
+    if (savedAuthMethod === 'password' && effectivePassword.length > 0) {
+      await this.hostStore.saveHostPassword(hostId, effectivePassword);
+    } else {
+      await this.hostStore.deleteHostPassword(hostId);
+    }
 
     const prevClient = this.clients.get(hostId);
     if (prevClient) {
@@ -451,18 +524,24 @@ export class TmuxSessionStore {
     if (existing && existing.isConnected()) {
       return null;
     }
+    let privateKey = '';
+    let password = '';
     if (host.authMethod === 'password') {
-      this.statuses.set(hostId, 'auth-failed');
-      this.errors.set(hostId, 'tmux.host.passwordReconnectHint');
-      this.bump();
-      return null;
-    }
-    const privateKey = await this.hostStore.readPrivateKey();
-    if (!privateKey) {
-      this.statuses.set(hostId, 'auth-failed');
-      this.errors.set(hostId, 'tmux.pair.errorKeyMissing');
-      this.bump();
-      return null;
+      password = await this.hostStore.readHostPassword(hostId);
+      if (!password) {
+        this.statuses.set(hostId, 'auth-failed');
+        this.errors.set(hostId, 'tmux.host.passwordReconnectHint');
+        this.bump();
+        return null;
+      }
+    } else {
+      privateKey = await this.hostStore.readPrivateKey();
+      if (!privateKey) {
+        this.statuses.set(hostId, 'auth-failed');
+        this.errors.set(hostId, 'tmux.pair.errorKeyMissing');
+        this.bump();
+        return null;
+      }
     }
     this.statuses.set(hostId, 'connecting');
     this.errors.delete(hostId);
@@ -472,7 +551,8 @@ export class TmuxSessionStore {
       host: host.host,
       port: host.port,
       username: host.username,
-      privateKey,
+      privateKey: host.authMethod === 'password' ? undefined : privateKey,
+      password: host.authMethod === 'password' ? password : undefined,
       dialVia: host.dialVia,
       expectedHostKeyFingerprint: host.hostKeyFingerprint,
       acceptUnknownHostKey: false,
@@ -587,13 +667,62 @@ export class TmuxSessionStore {
         client.runCommand(TMUX_LIST_WINDOWS_CMD),
         client.runCommand(TMUX_LIST_PANES_CMD)
       ]);
+      const windows = parseTmuxWindowsOutput(results[1]);
+      const panes = parseTmuxPanesOutput(results[2]);
       this.sessionsByHost.set(hostId, parseTmuxSessionsOutput(results[0]));
-      this.windowsByHost.set(hostId, parseTmuxWindowsOutput(results[1]));
-      this.panesByHost.set(hostId, parseTmuxPanesOutput(results[2]));
+      this.windowsByHost.set(hostId, windows);
+      this.panesByHost.set(hostId, panes);
+      const winMap = new Map<string, TmuxWindowInfo>();
+      for (let i = 0; i < windows.length; i++) {
+        winMap.set(windows[i].windowId, windows[i]);
+      }
+      const statusMap = this.oscStatusByHost.get(hostId);
+      for (let i = 0; i < panes.length; i++) {
+        const p = panes[i];
+        const mergedPane: TmuxPaneInfo = statusMap && statusMap.has(p.paneId)
+          ? {
+              sessionId: p.sessionId,
+              windowId: p.windowId,
+              paneId: p.paneId,
+              index: p.index,
+              title: p.title,
+              currentCommand: p.currentCommand,
+              currentPath: p.currentPath,
+              width: p.width,
+              height: p.height,
+              left: p.left,
+              top: p.top,
+              active: p.active,
+              status: statusMap.get(p.paneId) ?? null
+            }
+          : p;
+        this.maybeEmitAttention(hostId, mergedPane, winMap.get(p.windowId));
+      }
       this.bump();
     } catch {
       // Keep last known topology on transient failure
     }
+  }
+
+  async createSession(hostId: string, name: string): Promise<void> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      return;
+    }
+    const trimmed = name.trim();
+    const cmd = trimmed.length > 0 ? `new-session -d -s ${quoteTmuxArg(trimmed)}` : 'new-session -d';
+    await client.runCommand(cmd);
+    await this.refreshTopology(hostId);
+  }
+
+  async renameWindow(hostId: string, windowId: string, newName: string): Promise<void> {
+    const client = this.clients.get(hostId);
+    const trimmed = newName.trim();
+    if (!client || !client.isConnected() || !windowId || trimmed.length === 0) {
+      return;
+    }
+    await client.runCommand(`rename-window -t ${windowId} ${quoteTmuxArg(trimmed)}`);
+    await this.refreshTopology(hostId);
   }
 
   async createWindow(hostId: string, sessionId: string): Promise<void> {

@@ -19,6 +19,7 @@ import {
   parseTmuxSessionsOutput,
   parseTmuxWindowsOutput,
   projectTmuxPaneToUnified,
+  quoteTmuxArg,
   sortTmuxPanesForInbox,
   TmuxControlParser,
   unescapeTmuxOctal
@@ -60,6 +61,7 @@ import {
   ])
   assert.deepEqual(encodeTmuxSendKeysHex('%2', '中'), ['send-keys -H -t %2 e4 b8 ad'])
   assert.deepEqual(encodeTmuxSendKeysHex('%0', ''), [])
+  assert.equal(quoteTmuxArg("dev box's\n"), "'dev box'\\''s'")
 }
 
 // 4. Control-mode parser: startup %begin/%end, command block, %output, %extended-output, topology & %pause/%exit.

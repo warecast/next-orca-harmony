@@ -1,6 +1,6 @@
 # PodPilot Product Contract
 
-`PodPilot — Remote Terminal & Agent Manager`（远程终端与智能体管理）：solo/indie multi-protocol HarmonyOS NEXT client for local-first remote terminals and AI agents (`warecast/next-orca-harmony`; built-in Orca, Herdr, and tmux backends with extensible protocol registry).
+`PodPilot — Remote Terminal & Agent Manager`（远程终端与智能体管理）：solo/indie multi-protocol HarmonyOS NEXT client for local-first remote terminals and AI agents (`warecast/next-orca-harmony`; built-in Orca, Herdr, and tmux backends with extensible protocol registry for Rex and future protocols).
 
 ## Origin & Small Core
 
@@ -8,7 +8,7 @@
 - **First-Class Core**:
   1. Multi-form-factor native HarmonyOS UI (Phone, Tablet split view, Foldable / Floating window, light/dark modes).
   2. Multi-path encrypted transport (LAN direct, embedded `liborca_tsnet.so`, SSH/`tsnet` bridge, encrypted relay, offline queue).
-  3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca`, `Herdr`, and `tmux` (`tmux -C` control mode) backends, extensible to future protocols without duplicating UI shells.
+  3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca`, `Herdr`, and `tmux` (`tmux -C` control mode) backends, extensible via `OSC 7501`/`OSC 52` to `Rex` and future protocols without duplicating UI shells.
   4. Native OS integrations (`FormKit`, `LiveViewKit`, `PushKit`, `CoreSpeechKit`, `UserAuthenticationKit`, `ScanKit`, `AppLinkingKit`).
 - **Brand Policy**:
   - **Pod** = 群组、独立舱体 → independent terminals, agents, and work sessions (also retains the whale-pod heritage from early Orca support).

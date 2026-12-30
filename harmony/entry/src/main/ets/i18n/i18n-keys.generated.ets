@@ -2639,10 +2639,13 @@ export type HarmonyI18nKey =
   | "terminal.panels.toggleSort"
   | "terminal.panels.yesterday"
   | "tmux.host.blockedCount"
+  | "tmux.host.create"
   | "tmux.host.edit"
   | "tmux.host.emptyPanes"
   | "tmux.host.killPane"
   | "tmux.host.killPaneConfirm"
+  | "tmux.host.newSession"
+  | "tmux.host.newSessionPlaceholder"
   | "tmux.host.newWindow"
   | "tmux.host.paneMap"
   | "tmux.host.panesCount"
@@ -2651,6 +2654,9 @@ export type HarmonyI18nKey =
   | "tmux.host.refresh"
   | "tmux.host.removeHost"
   | "tmux.host.removeHostConfirm"
+  | "tmux.host.renameWindow"
+  | "tmux.host.renameWindowPlaceholder"
+  | "tmux.host.save"
   | "tmux.host.splitH"
   | "tmux.host.splitV"
   | "tmux.host.statusAuthFailed"
@@ -2664,6 +2670,7 @@ export type HarmonyI18nKey =
   | "tmux.pair.authMethod"
   | "tmux.pair.authPassword"
   | "tmux.pair.bootstrapKey"
+  | "tmux.pair.bootstrapKeyDescOff"
   | "tmux.pair.bootstrapKeyHint"
   | "tmux.pair.copyKey"
   | "tmux.pair.dialDirect"
@@ -2688,6 +2695,7 @@ export type HarmonyI18nKey =
   | "tmux.pair.namePlaceholder"
   | "tmux.pair.password"
   | "tmux.pair.passwordPlaceholder"
+  | "tmux.pair.passwordPlaceholderKeep"
   | "tmux.pair.port"
   | "tmux.pair.remoteCommand"
   | "tmux.pair.remoteCommandPlaceholder"
@@ -3849,7 +3857,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.onboarding.pairingTitle": "Multi-Protocol Direct Connection",
   "home.onboarding.skip": "Skip",
   "home.onboarding.skipA11y": "Skip onboarding",
-  "home.onboarding.welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts from HarmonyOS.",
+  "home.onboarding.welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts (with extensible support for protocols like Rex) from HarmonyOS.",
   "home.onboarding.welcomeTitle": "Welcome to PodPilot",
   "home.pairing.clipboardDenied": "Clipboard authorization failed",
   "home.pairing.clipboardDeniedManual": "Clipboard authorization failed; tap Paste again or long-press the field below to paste",
@@ -4830,7 +4838,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.appName": "PodPilot",
   "settings.harmony.about.baseline": "Baseline {{baseline}}",
   "settings.harmony.about.bundleNameLabel": "Bundle Name",
-  "settings.harmony.about.communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and extensible backends). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
+  "settings.harmony.about.communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and extensible backends such as Rex). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
   "settings.harmony.about.icpFilingLabel": "APP Filing",
   "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
@@ -5449,10 +5457,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.panels.toggleSort": "Toggle sort order",
   "terminal.panels.yesterday": "Yesterday",
   "tmux.host.blockedCount": "{{count}} needs you",
+  "tmux.host.create": "Create",
   "tmux.host.edit": "Edit",
   "tmux.host.emptyPanes": "No tmux panes found yet.",
   "tmux.host.killPane": "Kill Pane",
   "tmux.host.killPaneConfirm": "Close pane {{pane}}?",
+  "tmux.host.newSession": "New Session",
+  "tmux.host.newSessionPlaceholder": "Session name (optional)",
   "tmux.host.newWindow": "New Window",
   "tmux.host.paneMap": "Pane Map",
   "tmux.host.panesCount": "{{count}} panes",
@@ -5461,6 +5472,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "tmux.host.refresh": "Refresh",
   "tmux.host.removeHost": "Remove Host",
   "tmux.host.removeHostConfirm": "Remove {{name}} from PodPilot?",
+  "tmux.host.renameWindow": "Rename Window",
+  "tmux.host.renameWindowPlaceholder": "New window name",
+  "tmux.host.save": "Save",
   "tmux.host.splitH": "Split →",
   "tmux.host.splitV": "Split ↓",
   "tmux.host.statusAuthFailed": "Auth Failed",
@@ -5474,6 +5488,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "tmux.pair.authMethod": "Authentication",
   "tmux.pair.authPassword": "Password",
   "tmux.pair.bootstrapKey": "Auto-install device key",
+  "tmux.pair.bootstrapKeyDescOff": "Keep password authentication. Stored locally encrypted with HarmonyOS HUKS.",
   "tmux.pair.bootstrapKeyHint": "Appends this device's Ed25519 key to ~/.ssh/authorized_keys for future reconnects.",
   "tmux.pair.copyKey": "Copy Key Install Command",
   "tmux.pair.dialDirect": "Direct / LAN",
@@ -5497,7 +5512,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "tmux.pair.name": "Display Name",
   "tmux.pair.namePlaceholder": "Optional label",
   "tmux.pair.password": "SSH Password",
-  "tmux.pair.passwordPlaceholder": "Used only for this connection (not saved)",
+  "tmux.pair.passwordPlaceholder": "Enter login password",
+  "tmux.pair.passwordPlaceholderKeep": "Leave blank to keep saved password",
   "tmux.pair.port": "Port",
   "tmux.pair.remoteCommand": "Custom Remote Command",
   "tmux.pair.remoteCommandPlaceholder": "Default: tmux -C new-session -A",

@@ -3384,6 +3384,30 @@ export class AppStore {
   }
 
   async openNotificationRoute(route: NotificationRoute): Promise<void> {
+    if (route.worktreeId === '__herdr__' && route.hostId) {
+      if (route.paneKey && route.paneKey.length > 0) {
+        this.openRoute({
+          kind: 'herdr-terminal',
+          hostId: route.hostId,
+          terminalAddress: route.paneKey
+        });
+      } else {
+        this.openRoute({ kind: 'herdr-host', hostId: route.hostId });
+      }
+      return;
+    }
+    if (route.worktreeId === '__tmux__' && route.hostId) {
+      if (route.paneKey && route.paneKey.length > 0) {
+        this.openRoute({
+          kind: 'tmux-terminal',
+          hostId: route.hostId,
+          paneId: route.paneKey
+        });
+      } else {
+        this.openRoute({ kind: 'tmux-host', hostId: route.hostId });
+      }
+      return;
+    }
     const candidates: PushHostCandidate[] = this.hosts.map((item: PairedHost): PushHostCandidate => ({
       id: item.id,
       publicKeyB64: item.publicKeyB64,

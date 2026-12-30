@@ -50,6 +50,17 @@ export interface HerdrAttentionCounts {
   total: number;
 }
 
+export interface HerdrExternalHooks {
+  onStateChanged?: () => void;
+  onAttention?: (
+    hostId: string,
+    hostName: string,
+    terminalAddress: string,
+    title: string,
+    detail: string
+  ) => void;
+}
+
 const MAX_RECONNECT_DELAY_MS = 30000;
 
 @ObservedV2
@@ -69,6 +80,17 @@ export class HerdrSessionStore {
   private readonly reconnectTimers: Map<string, number> = new Map();
   private readonly reconnectAttempts: Map<string, number> = new Map();
   private readonly userDisconnected: Set<string> = new Set();
+  private readonly lastTerminalAttention: Map<string, string> = new Map();
+  private clipboardListener: ((text: string) => void) | null = null;
+  private externalHooks: HerdrExternalHooks = {};
+
+  setClipboardListener(listener: ((text: string) => void) | null): void {
+    this.clipboardListener = listener;
+  }
+
+  setExternalHooks(hooks: HerdrExternalHooks): void {
+    this.externalHooks = hooks;
+  }
 
   init(context: common.Context): void {
     if (this.initialized) {
@@ -81,6 +103,23 @@ export class HerdrSessionStore {
 
   private bump(): void {
     this.rev += 1;
+    if (this.externalHooks.onStateChanged) {
+      this.externalHooks.onStateChanged();
+    }
+  }
+
+  private maybeEmitTerminalAttention(hostId: string, term: HerdrTerminalInfo): void {
+    const key = `${hostId}:${term.address}`;
+    const next = classifyHerdrAttention(term);
+    const prev = this.lastTerminalAttention.get(key) ?? 'idle';
+    this.lastTerminalAttention.set(key, next);
+    if (next === 'needs_you' && prev !== 'needs_you' && this.externalHooks.onAttention) {
+      const host = this.getHost(hostId);
+      const hostName = host ? host.name : 'Herdr';
+      const title = term.name || term.template || term.address;
+      const detail = term.status?.msg || term.status?.kind || term.cwd || term.address;
+      this.externalHooks.onAttention(hostId, hostName, term.address, title, detail);
+    }
   }
 
   listHosts(): HerdrHostRecord[] {
@@ -106,7 +145,14 @@ export class HerdrSessionStore {
   getStreamDriver(hostId: string): HerdrTerminalStreamDriver {
     let driver = this.drivers.get(hostId);
     if (!driver) {
-      driver = new HerdrTerminalStreamDriver(() => this.clients.get(hostId) ?? null);
+      driver = new HerdrTerminalStreamDriver(
+        () => this.clients.get(hostId) ?? null,
+        (text: string) => {
+          if (this.clipboardListener) {
+            this.clipboardListener(text);
+          }
+        }
+      );
       this.drivers.set(hostId, driver);
     }
     driver.syncClientBinding();
@@ -192,6 +238,22 @@ export class HerdrSessionStore {
     for (let i = 0; i < hosts.length; i++) {
       const h = hosts[i];
       if (!this.userDisconnected.has(h.id) && this.getStatus(h.id) === 'idle') {
+        void this.connectHost(h.id);
+      }
+    }
+  }
+
+  onNetworkAvailable(): void {
+    const hosts = this.listHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      const h = hosts[i];
+      if (this.userDisconnected.has(h.id)) {
+        continue;
+      }
+      const st = this.getStatus(h.id);
+      if (st === 'idle' || st === 'reconnecting' || st === 'error') {
+        this.clearReconnectTimer(h.id);
+        this.reconnectAttempts.delete(h.id);
         void this.connectHost(h.id);
       }
     }
@@ -480,6 +542,9 @@ export class HerdrSessionStore {
       const applied = applyHerdrEvent(map, ev, prevSeq);
       this.lastSeqByHost.set(hostId, applied.lastSeq);
       if (applied.changed) {
+        map.forEach((term: HerdrTerminalInfo) => {
+          this.maybeEmitTerminalAttention(hostId, term);
+        });
         this.bump();
       }
     });
@@ -501,6 +566,7 @@ export class HerdrSessionStore {
     const map = new Map<string, HerdrTerminalInfo>();
     for (let i = 0; i < sub.terminals.length; i++) {
       map.set(sub.terminals[i].address, sub.terminals[i]);
+      this.maybeEmitTerminalAttention(hostId, sub.terminals[i]);
     }
     this.terminalsByHost.set(hostId, map);
     this.lastSeqByHost.set(hostId, sub.seq);
@@ -522,6 +588,7 @@ export class HerdrSessionStore {
       const map = new Map<string, HerdrTerminalInfo>();
       for (let i = 0; i < listRes.terminals.length; i++) {
         map.set(listRes.terminals[i].address, listRes.terminals[i]);
+        this.maybeEmitTerminalAttention(hostId, listRes.terminals[i]);
       }
       this.terminalsByHost.set(hostId, map);
       this.machinesByHost.set(hostId, listRes.machines);

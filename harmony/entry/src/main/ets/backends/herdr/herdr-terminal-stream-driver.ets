@@ -2,12 +2,16 @@ import {
   TerminalStreamDriver,
   TerminalStreamDriverCallbacks
 } from '../../application/terminal-stream-driver';
+import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
+import { Osc52ClipboardEvent, TerminalOscObserver } from '../core/terminal-osc-observer';
 import { HerdrClient } from './herdr-client';
 import { SingleFlightGenerationGuard } from './herdr-protocol';
 
 /** Adapts HerdrClient framed PTY streams to TerminalSurfaceView's narrow stream port. */
 export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
   private readonly getClient: () => HerdrClient | null;
+  private readonly onClipboard?: (text: string) => void;
+  private readonly oscObserver: TerminalOscObserver;
   private readonly guard: SingleFlightGenerationGuard = new SingleFlightGenerationGuard();
   private readonly connectionListeners: Set<(connected: boolean) => void> = new Set();
   private boundClient: HerdrClient | null = null;
@@ -17,8 +21,17 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
   private lastCols: number = 0;
   private lastRows: number = 0;
 
-  constructor(getClient: () => HerdrClient | null) {
+  constructor(getClient: () => HerdrClient | null, onClipboard?: (text: string) => void) {
     this.getClient = getClient;
+    this.onClipboard = onClipboard;
+    this.oscObserver = new TerminalOscObserver({
+      onClipboard: (ev: Osc52ClipboardEvent) => {
+        const text = applyOsc52ClipboardEvent(ev);
+        if (text.length > 0 && this.onClipboard) {
+          this.onClipboard(text);
+        }
+      }
+    });
   }
 
   syncClientBinding(): void {
@@ -85,6 +98,7 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
       return;
     }
     const gen = this.guard.next();
+    this.oscObserver.reset();
     this.activeHandle = handle;
     this.openFlag = false;
     this.lastCols = cols;
@@ -112,6 +126,7 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
           if (!this.guard.isCurrent(gen)) {
             return;
           }
+          this.oscObserver.feed(text, Date.now());
           callbacks.onStateChange('live');
           callbacks.onOutput(text, onConsumed);
         },

@@ -325,16 +325,65 @@ struct Index {
     };
 
     herdrStore.init(context);
+    herdrStore.setClipboardListener((_text: string) => {
+      showToastMessage(t('tmux.terminal.copySuccess'), 1800, this.getUIContext());
+    });
+    herdrStore.setExternalHooks({
+      onStateChanged: () => {
+        if (this.storeInitialized) {
+          void this.store.feedStore.syncFormWidgetStatus(false);
+        }
+      },
+      onAttention: (hostId: string, hostName: string, terminalAddress: string, title: string, detail: string) => {
+        void this.store.service?.notifications.publishExternalAttention({
+          key: `herdr:${hostId}:${terminalAddress}`,
+          backend: 'herdr',
+          hostId,
+          hostName,
+          targetId: terminalAddress,
+          title,
+          body: detail
+        });
+      }
+    });
     herdrStore.connectAllIdleHosts();
+
     tmuxStore.init(context);
+    tmuxStore.setClipboardListener((_text: string) => {
+      showToastMessage(t('tmux.terminal.copySuccess'), 1800, this.getUIContext());
+    });
+    tmuxStore.setExternalHooks({
+      onStateChanged: () => {
+        if (this.storeInitialized) {
+          void this.store.feedStore.syncFormWidgetStatus(false);
+        }
+      },
+      onAttention: (hostId: string, hostName: string, paneId: string, title: string, detail: string) => {
+        void this.store.service?.notifications.publishExternalAttention({
+          key: `tmux:${hostId}:${paneId}`,
+          backend: 'tmux',
+          hostId,
+          hostName,
+          targetId: paneId,
+          title,
+          body: detail
+        });
+      }
+    });
     tmuxStore.connectAllIdleHosts();
+
     void this.store.init(context, systemKits).then(() => {
+      this.store.service?.setNetworkRecoveryHook(() => {
+        herdrStore.onNetworkAvailable();
+        tmuxStore.onNetworkAvailable();
+      });
       this.storeInitialized = true;
       this.lastActiveTab = this.store.activeTab;
       this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0 && herdrStore.listHosts().length === 0 && tmuxStore.listHosts().length === 0;
       this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();
+      void this.store.feedStore.syncFormWidgetStatus(false);
     }).catch((err: Error) => {
       this.storeInitialized = true;
       this.store.setBanner(err?.message || 'Initialization failed', true);

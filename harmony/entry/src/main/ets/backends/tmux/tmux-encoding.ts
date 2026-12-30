@@ -139,3 +139,9 @@ export function encodeTmuxSendKeysHex(
   }
   return cmds
 }
+
+/** Strips control chars and single-quotes an argument safely for tmux control-mode commands. */
+export function quoteTmuxArg(value: string): string {
+  const cleaned = value.replace(/[\r\n\0]/g, '').trim()
+  return `'${cleaned.replace(/'/g, "'\\''")}'`
+}

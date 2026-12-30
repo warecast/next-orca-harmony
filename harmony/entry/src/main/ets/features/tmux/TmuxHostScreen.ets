@@ -17,7 +17,8 @@ import {
   OrcaGroupedCard,
   OrcaIconButton,
   OrcaSecondaryButton,
-  OrcaStatusPill
+  OrcaStatusPill,
+  OrcaTextField
 } from '../../ui/OrcaPrimitives';
 import {
   OrcaIconSize,
@@ -66,6 +67,10 @@ export struct TmuxHostScreen {
   @Local private selectedSessionId: string = '';
   @Local private selectedWindowId: string = '';
   @Local private activePaneId: string = '';
+  @Local private showNewSession: boolean = false;
+  @Local private newSessionName: string = '';
+  @Local private showRenameWindow: boolean = false;
+  @Local private renameWindowName: string = '';
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
 
@@ -326,6 +331,16 @@ export struct TmuxHostScreen {
             onTap: () => { void tmuxStore.refreshTopology(this.hostId); }
           })
           OrcaSecondaryButton({
+            label: t('tmux.host.newSession'),
+            fullWidth: false,
+            buttonHeight: 32,
+            horizontalPadding: OrcaSpacing.MD,
+            onTap: () => {
+              this.showRenameWindow = false;
+              this.showNewSession = !this.showNewSession;
+            }
+          })
+          OrcaSecondaryButton({
             label: t('tmux.host.newWindow'),
             fullWidth: false,
             buttonHeight: 32,
@@ -335,6 +350,35 @@ export struct TmuxHostScreen {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
+
+        if (this.showNewSession) {
+          OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
+            Row({ space: OrcaSpacing.SM }) {
+              Column() {
+                OrcaTextField({
+                  value: this.newSessionName,
+                  placeholder: t('tmux.host.newSessionPlaceholder'),
+                  onChange: (val: string) => { this.newSessionName = val; }
+                })
+              }
+              .layoutWeight(1)
+              OrcaSecondaryButton({
+                label: t('tmux.host.create'),
+                fullWidth: false,
+                buttonHeight: 36,
+                horizontalPadding: OrcaSpacing.MD,
+                onTap: () => {
+                  const name = this.newSessionName;
+                  this.newSessionName = '';
+                  this.showNewSession = false;
+                  void tmuxStore.createSession(this.hostId, name);
+                }
+              })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }
+        }
 
         if (this.showPasswordReconnectHint()) {
           Text(t('tmux.host.passwordReconnectHint'))
@@ -363,22 +407,71 @@ export struct TmuxHostScreen {
           .width('100%')
         }
 
-        if (this.sessionWindows().length > 1) {
-          Flex({
-            wrap: FlexWrap.Wrap,
-            space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
-          }) {
-            ForEach(this.sessionWindows(), (win: TmuxWindowInfo) => {
-              OrcaFilterChip({
-                label: `${win.index}:${win.name}`,
-                selected: (this.selectedWindowId || this.sessionWindows()[0].windowId) === win.windowId,
-                onTap: () => {
-                  this.selectedWindowId = win.windowId;
-                }
-              })
-            }, (win: TmuxWindowInfo) => `${win.windowId}:${win.index}:${win.name}`)
+        if (this.sessionWindows().length > 0) {
+          Row({ space: OrcaSpacing.XS }) {
+            Flex({
+              wrap: FlexWrap.Wrap,
+              space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+            }) {
+              ForEach(this.sessionWindows(), (win: TmuxWindowInfo) => {
+                OrcaFilterChip({
+                  label: `${win.index}:${win.name}`,
+                  selected: (this.selectedWindowId || this.sessionWindows()[0].windowId) === win.windowId,
+                  onTap: () => {
+                    this.selectedWindowId = win.windowId;
+                    this.renameWindowName = win.name;
+                  }
+                })
+              }, (win: TmuxWindowInfo) => `${win.windowId}:${win.index}:${win.name}`)
+            }
+            .layoutWeight(1)
+            OrcaIconButton({
+              symbol: $r('sys.symbol.square_and_pencil'),
+              iconSize: OrcaIconSize.SM,
+              buttonSize: 30,
+              a11yLabel: t('tmux.host.renameWindow'),
+              onTap: () => {
+                const winId = this.selectedWindowId || this.sessionWindows()[0].windowId;
+                const currentWin = this.windowForId(winId);
+                this.renameWindowName = currentWin ? currentWin.name : '';
+                this.showNewSession = false;
+                this.showRenameWindow = !this.showRenameWindow;
+              }
+            })
           }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
+        }
+
+        if (this.showRenameWindow) {
+          OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
+            Row({ space: OrcaSpacing.SM }) {
+              Column() {
+                OrcaTextField({
+                  value: this.renameWindowName,
+                  placeholder: t('tmux.host.renameWindowPlaceholder'),
+                  onChange: (val: string) => { this.renameWindowName = val; }
+                })
+              }
+              .layoutWeight(1)
+              OrcaSecondaryButton({
+                label: t('tmux.host.save'),
+                fullWidth: false,
+                buttonHeight: 36,
+                horizontalPadding: OrcaSpacing.MD,
+                onTap: () => {
+                  const targetWinId = this.selectedWindowId || (this.sessionWindows().length > 0 ? this.sessionWindows()[0].windowId : '');
+                  const nextName = this.renameWindowName;
+                  this.showRenameWindow = false;
+                  if (targetWinId.length > 0 && nextName.trim().length > 0) {
+                    void tmuxStore.renameWindow(this.hostId, targetWinId, nextName);
+                  }
+                }
+              })
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+          }
         }
 
         if (this.paneMapRects().length >= 2) {

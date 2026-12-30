@@ -95,6 +95,11 @@ export class HostConnectionService {
   onPeerMailReturned: (hostId: string) => void = () => {};
   onError: (hostId: string, message: string) => void = () => {};
   onReconnected: (hostId: string) => void = () => {};
+  private networkRecoveryHook: (() => void) | null = null;
+
+  setNetworkRecoveryHook(hook: (() => void) | null): void {
+    this.networkRecoveryHook = hook;
+  }
 
   constructor(context: common.Context) {
     this.hosts = new HostStore(context);
@@ -637,6 +642,9 @@ export class HostConnectionService {
     this.pathHealth.onNetworkChanged(snapshot);
     if (!snapshot.online || !this.foreground) {
       return;
+    }
+    if (this.networkRecoveryHook) {
+      this.networkRecoveryHook();
     }
 
     const hosts = this.listHosts();

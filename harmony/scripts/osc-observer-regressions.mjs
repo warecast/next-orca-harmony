@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
 import {
+  decodeOsc52ClipboardText,
+  MAX_OSC52_BYTES
+} from '../entry/src/main/ets/backends/core/osc52-clipboard.ts'
+import {
   osc7501StateToAttention,
   parseOsc7501Payload,
   TerminalOscObserver,
@@ -76,6 +80,18 @@ import {
   obs.feed('\x1b]7501;state=idle\x07', 11)
   assert.equal(statuses.length, 4)
   assert.equal(statuses[3].state, 'idle')
+}
+
+// 4. OSC 52 strict base64 + UTF-8 clipboard decoder guards.
+{
+  assert.equal(decodeOsc52ClipboardText('aGVsbG8='), 'hello')
+  // UTF-8 "中文" -> 5Lit5paH
+  assert.equal(decodeOsc52ClipboardText('5Lit\n5paH'), '中文')
+  assert.equal(decodeOsc52ClipboardText('?'), null)
+  assert.equal(decodeOsc52ClipboardText(''), null)
+  assert.equal(decodeOsc52ClipboardText('not!base64=='), null)
+  assert.equal(decodeOsc52ClipboardText('AA=='), null) // NUL byte rejected
+  assert.equal(decodeOsc52ClipboardText('A'.repeat(4 * (MAX_OSC52_BYTES + 1))), null)
 }
 
 console.log('Universal OSC 7501/7577/52 observer invariants passed')

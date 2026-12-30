@@ -20,6 +20,18 @@ import {
   loadBotPictures,
   loadHostBots
 } from '../application/home-catalog';
+import {
+  ExtraBackendHostStats,
+  mergeMultiBackendWidgetSummary,
+  WidgetFocusItemLike
+} from '../application/multi-backend-widget-summary';
+import {
+  classifyHerdrAttention,
+  herdrDisplayTitle
+} from '../backends/herdr/herdr-protocol';
+import { herdrStore } from '../backends/herdr/herdr-session-store';
+import { classifyTmuxPaneAttention } from '../backends/tmux/tmux-protocol';
+import { tmuxStore } from '../backends/tmux/tmux-session-store';
 import { HostConnectionService } from '../application/host-connection-service';
 import { t } from '../i18n/harmony-i18n';
 import {
@@ -554,12 +566,116 @@ export class FeedStore {
     }
 
     this.lastFormWidgetSignature = signature;
+    const herdrHosts = herdrStore.listHosts();
+    let herdrOnline = 0;
+    let herdrActive = 0;
+    let herdrPending = 0;
+    const extraItems: WidgetFocusItemLike[] = [];
+    for (let i = 0; i < herdrHosts.length; i++) {
+      const hh = herdrHosts[i];
+      if (herdrStore.getStatus(hh.id) === 'ready') {
+        herdrOnline += 1;
+      }
+      const counts = herdrStore.getAttentionCounts(hh.id);
+      herdrActive += counts.working;
+      herdrPending += counts.needsYou;
+      const terms = herdrStore.getInboxTerminals(hh.id);
+      for (let j = 0; j < terms.length && extraItems.length < 4; j++) {
+        const term = terms[j];
+        const bucket = classifyHerdrAttention(term);
+        if (bucket === 'idle') {
+          continue;
+        }
+        const tone: OrcaWidgetItemTone = (bucket === 'needs_you' || bucket === 'error')
+          ? 'attention'
+          : (bucket === 'working' ? 'running' : 'done');
+        extraItems.push({
+          title: herdrDisplayTitle(term),
+          subtitle: hh.name,
+          tone,
+          badge: bucket === 'needs_you' ? t('herdr.host.badgeNeedsYou') : (bucket === 'working' ? t('herdr.host.badgeWorking') : ''),
+          hostId: hh.id,
+          worktreeId: '__herdr__',
+          paneKey: term.address,
+          targetTab: 'feed',
+          canCancel: false
+        });
+      }
+    }
+
+    const tmuxHosts = tmuxStore.listHosts();
+    let tmuxOnline = 0;
+    let tmuxActive = 0;
+    let tmuxPending = 0;
+    for (let i = 0; i < tmuxHosts.length; i++) {
+      const th = tmuxHosts[i];
+      if (tmuxStore.getStatus(th.id) === 'ready') {
+        tmuxOnline += 1;
+      }
+      const counts = tmuxStore.getAttentionCounts(th.id);
+      tmuxActive += counts.working;
+      tmuxPending += counts.needsYou;
+      const panes = tmuxStore.getInboxPanes(th.id);
+      const wins = tmuxStore.getWindows(th.id);
+      for (let j = 0; j < panes.length && extraItems.length < 8; j++) {
+        const p = panes[j];
+        const win = wins.find((w) => w.windowId === p.windowId);
+        const bucket = classifyTmuxPaneAttention(p, win);
+        if (bucket === 'idle') {
+          continue;
+        }
+        extraItems.push({
+          title: `${p.paneId} · ${p.currentCommand || p.title || 'shell'}`,
+          subtitle: th.name,
+          tone: bucket === 'needs_you' ? 'attention' : 'running',
+          badge: bucket === 'needs_you' ? t('herdr.host.badgeNeedsYou') : t('herdr.host.badgeWorking'),
+          hostId: th.id,
+          worktreeId: '__tmux__',
+          paneKey: p.paneId,
+          targetTab: 'feed',
+          canCancel: false
+        });
+      }
+    }
+
+    const extras: ExtraBackendHostStats[] = [
+      { hostCount: herdrHosts.length, onlineHostCount: herdrOnline, activeCount: herdrActive, pendingCount: herdrPending },
+      { hostCount: tmuxHosts.length, onlineHostCount: tmuxOnline, activeCount: tmuxActive, pendingCount: tmuxPending }
+    ];
+    const orcaItems: WidgetFocusItemLike[] = items.map((it: OrcaWidgetFocusItem): WidgetFocusItemLike => ({
+      title: it.title,
+      subtitle: it.subtitle,
+      tone: it.tone,
+      badge: it.badge,
+      hostId: it.hostId,
+      worktreeId: it.worktreeId,
+      paneKey: it.paneKey,
+      targetTab: it.targetTab,
+      canCancel: it.canCancel
+    }));
+    const merged = mergeMultiBackendWidgetSummary(
+      { hostCount, onlineHostCount, activeAgents, pendingApprovals, items: orcaItems },
+      extras,
+      extraItems,
+      4
+    );
+    const mergedItems: OrcaWidgetFocusItem[] = merged.items.map((it: WidgetFocusItemLike): OrcaWidgetFocusItem => ({
+      title: it.title,
+      subtitle: it.subtitle,
+      tone: it.tone,
+      badge: it.badge,
+      hostId: it.hostId,
+      worktreeId: it.worktreeId,
+      paneKey: it.paneKey,
+      targetTab: it.targetTab,
+      canCancel: it.canCancel
+    }));
     await this.kits.syncWidgetSummary({
-      hostCount,
-      onlineHostCount,
-      activeAgents,
-      pendingApprovals,
-      items
+      hostCount: merged.hostCount,
+      onlineHostCount: merged.onlineHostCount,
+      activeAgents: merged.activeAgents,
+      pendingApprovals: merged.pendingApprovals,
+      items: mergedItems
     });
   }
 

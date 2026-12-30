@@ -306,7 +306,7 @@
       "skip": "跳过",
       "skipA11y": "跳过引导",
       "welcomeTitle": "欢迎使用 PodPilot",
-      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一掌控来自 Orca、Herdr 与 tmux 主机的终端、智能体与工作会话。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一掌控 Orca、Herdr 与 tmux 等主机的终端、智能体与工作会话，并持续扩展 Rex 等协议。",
       "pairingTitle": "多协议加密直连",
       "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
       "notifyTitle": "开启 Agent 审批与完成通知",
