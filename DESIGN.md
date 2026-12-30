@@ -7,7 +7,7 @@
   - `backend-types.ts` & `backend-registry.ts` define `BackendKind`, `BackendCapabilities`, and `BackendRegistry` so `orca`, `herdr`, `tmux`, and future protocols share one capability-driven shell.
   - Shared SSH transport (`harmony/tailscale-go/ssh_bridge.go`, `ssh-native-bridge.ets`, `ssh-host-config.ts`) centralizes Ed25519 keygen, TOFU host-key verification, `direct`/`tailscale` dialing, keepalive, and loopback WebSocket auth across SSH-based modes (`herdr`, reserved `tmux_cc`/`pty`).
 - **Upstream Orca Protocol Boundary** is isolated inside `harmony/mobile-adapter/`, `harmony/entry/src/main/ets/protocol/`, and `harmony/entry/src/main/ets/transport/` (anchored by `AdapterRpcClient` in `rpc-client-port-adapter.ets`). Non-Orca backends under `backends/` must never import `mobile/orca-mobile` or `transport/direct-transport`.
-- **New Protocol Admission Gate**: every new protocol requires a read-only protocol spike (transport, auth, state stream, terminal framing, license boundary) before adding production code.
+- **New Protocol Admission Gate**: every new protocol requires a read-only protocol spike (transport, auth, state stream, terminal framing, license boundary) before adding production code; follow [harmony/docs/protocol-admission-checklist.md](harmony/docs/protocol-admission-checklist.md).
 - When a proposed feature is a volatile surface experiment rather than durable protocol/UX substrate, default to **Defer** instead of expanding core.
 
 ## Trade-off Priorities
