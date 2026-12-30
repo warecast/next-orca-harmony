@@ -5,7 +5,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import {
   getWindowStorageString,
   setWindowStorageString,
@@ -91,7 +91,7 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
 
 @ComponentV2
 export struct HomeScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param navDepth: number = 0;

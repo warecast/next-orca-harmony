@@ -1,6 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaPrimaryButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
@@ -17,7 +17,7 @@ import { t } from '../../i18n/harmony-i18n';
 
 @ComponentV2
 export struct OnboardingScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Event onFinish: () => void = () => {};
   @Event onStartPair: () => void = () => {};

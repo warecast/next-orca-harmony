@@ -1,6 +1,6 @@
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { FeedFilterPreference } from '../../platform/contracts';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
@@ -32,7 +32,7 @@ const FEED_FILTER_OPTIONS: FeedFilterOption[] = [
 
 @ComponentV2
 export struct FeedFilterSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Event onClose: () => void = () => {};
 

@@ -28,7 +28,7 @@ import {
   KnockSharePayload
 } from '../../platform/knock-share-context-service';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -106,7 +106,7 @@ struct BotDetailSegmentedTabs {
 
 @ComponentV2
 export struct BotDetailScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Param botId: string = '';

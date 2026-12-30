@@ -1,0 +1,61 @@
+import { common } from '@kit.AbilityKit';
+import { BackendAttentionEvent } from '../backends/core/backend-plugin';
+import { BACKEND_ORCA } from '../backends/core/backend-types';
+import { herdrBackendPlugin } from '../backends/herdr/herdr-backend-plugin';
+import { OrcaBackendPlugin } from '../backends/orca/orca-backend-plugin';
+import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
+import { tmuxBackendPlugin } from '../backends/tmux/tmux-backend-plugin';
+import { SystemKitsFacade } from '../platform/contracts';
+import { registerWidgetCancelTurnHandler, ShellStore } from '../state/ShellStore';
+
+export interface BootstrappedApp {
+  shell: ShellStore;
+  orca: OrcaBackendStore;
+  orcaPlugin: OrcaBackendPlugin;
+}
+
+/**
+ * Single composition root wiring concrete backends (Orca, Herdr, tmux) into the
+ * protocol-agnostic ShellStore without letting ShellStore or shell views import them.
+ */
+export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = new OrcaBackendStore()): BootstrappedApp {
+  const orcaPlugin = new OrcaBackendPlugin(orca);
+  shell.registerPlugin(orcaPlugin);
+  shell.registerPlugin(herdrBackendPlugin);
+  shell.registerPlugin(tmuxBackendPlugin);
+
+  orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
+  registerWidgetCancelTurnHandler((hostId: string, worktreeId: string, paneKey: string) =>
+    orca.cancelAgentTurnForWidget(hostId, worktreeId, paneKey)
+  );
+
+  shell.onAnyBackendStateChanged = () => {
+    void orca.feedStore.syncFormWidgetStatus(false);
+  };
+  shell.onAttentionEvent = (event: BackendAttentionEvent) => {
+    const notifications = orca.service?.notifications;
+    if (!notifications) {
+      return;
+    }
+    void notifications.publishExternalAttention({
+      backend: event.backend,
+      key: `${event.backend}:${event.hostId}:${event.targetId}`,
+      hostId: event.hostId,
+      hostName: event.hostName,
+      targetId: event.targetId,
+      title: event.title,
+      body: event.detail
+    });
+  };
+  shell.onClipboardText = null;
+
+  return { shell, orca, orcaPlugin };
+}
+
+export function initBootstrappedBackends(
+  shell: ShellStore,
+  context: common.UIAbilityContext,
+  kits: SystemKitsFacade | null
+): void {
+  shell.initPlugins(context, kits);
+}

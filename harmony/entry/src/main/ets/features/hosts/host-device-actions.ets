@@ -2,7 +2,7 @@ import { UIContext } from '@kit.ArkUI';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
+import { OrcaBackendStore, HostSummary, connectionStateLabel } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
 import {
@@ -23,7 +23,7 @@ export interface HostCardCallbacks {
   onRemove: () => void;
 }
 
-export function filterHostsByQuery(store: AppStore, hosts: PairedHost[], query: string): PairedHost[] {
+export function filterHostsByQuery(store: OrcaBackendStore, hosts: PairedHost[], query: string): PairedHost[] {
   const trimmed = query.trim().toLowerCase();
   if (!trimmed) {
     return hosts;
@@ -73,7 +73,7 @@ export function hostStatusDotState(summary: HostSummary, reconnecting: boolean):
   return 'inactive';
 }
 
-export function hostOfflineDiagnosticText(store: AppStore, host: PairedHost, summary: HostSummary): string {
+export function hostOfflineDiagnosticText(store: OrcaBackendStore, host: PairedHost, summary: HostSummary): string {
   if (summary.state === 'auth-failed') {
     return t('hosts.tab.authFailedDiag');
   }
@@ -86,7 +86,7 @@ export function hostOfflineDiagnosticText(store: AppStore, host: PairedHost, sum
   return t('hosts.tab.offlineDiag');
 }
 
-export function copyHostEndpoint(store: AppStore, host: PairedHost, uiContext: UIContext): void {
+export function copyHostEndpoint(store: OrcaBackendStore, host: PairedHost, uiContext: UIContext): void {
   try {
     const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, host.endpoint);
     pasteboard.getSystemPasteboard().setDataSync(data);
@@ -98,7 +98,7 @@ export function copyHostEndpoint(store: AppStore, host: PairedHost, uiContext: U
 }
 
 export function showHostDiagnosticsDialog(
-  store: AppStore,
+  store: OrcaBackendStore,
   host: PairedHost,
   summary: HostSummary,
   uiContext: UIContext
@@ -129,7 +129,7 @@ export function showHostDiagnosticsDialog(
 }
 
 export function confirmRemoveHostDialog(
-  store: AppStore,
+  store: OrcaBackendStore,
   host: PairedHost,
   uiContext: UIContext,
   onRemoved?: () => void
@@ -159,7 +159,7 @@ export function confirmRemoveHostDialog(
 }
 
 export function showHostActionSheetMenu(
-  store: AppStore,
+  store: OrcaBackendStore,
   host: PairedHost,
   uiContext: UIContext,
   callbacks: HostCardCallbacks
@@ -201,7 +201,7 @@ export function showHostActionSheetMenu(
 }
 
 export async function reconnectHostWithFeedback(
-  store: AppStore,
+  store: OrcaBackendStore,
   host: PairedHost,
   uiContext: UIContext,
   onSynced?: () => void

@@ -14,7 +14,7 @@ import {
 } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { showToastMessage } from '../../ui/Feedback';
 import {
@@ -75,7 +75,7 @@ function chunkThemeRows(
 
 @ComponentV2
 export struct TerminalSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

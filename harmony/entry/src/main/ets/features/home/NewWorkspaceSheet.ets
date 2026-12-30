@@ -12,7 +12,7 @@ import { ChatAgent, chatAgents, RepoCatalogOption } from '../../mobile/orca-mobi
 import { PairedHost } from '../../persistence/host-store';
 import { SetupDecisionMode } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore, RepoHooksSummary } from '../../state/AppStore';
+import { OrcaBackendStore, RepoHooksSummary } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
@@ -51,7 +51,7 @@ const SETUP_DECISION_OPTIONS: SetupOptionItem[] = [
 
 @ComponentV2
 export struct NewWorkspaceSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param initialHostId: string = '';
   @Event onClose: () => void = () => {};

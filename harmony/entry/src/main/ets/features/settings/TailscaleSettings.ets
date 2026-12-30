@@ -1,6 +1,6 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
 import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
@@ -10,7 +10,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TailscaleSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

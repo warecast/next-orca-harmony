@@ -11,7 +11,7 @@ import {
 } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -46,7 +46,7 @@ const AVATAR_SWATCHES: string[] = BOT_AVATAR_COLORS.length > 0
 
 @ComponentV2
 export struct NewBotSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param initialHostId: string = '';
   @Event onClose: () => void = () => {};

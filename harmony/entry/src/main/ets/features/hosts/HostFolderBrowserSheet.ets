@@ -9,7 +9,7 @@ import {
 } from '../../application/host-directory-service';
 import { getHarmonyLocale, I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
@@ -45,7 +45,7 @@ function folderText(key: string, en: string, zh: string, params?: I18nParams): s
 
 @ComponentV2
 export struct HostFolderBrowserSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param hostLabel: string = '';
   @Param startPath: string = '';

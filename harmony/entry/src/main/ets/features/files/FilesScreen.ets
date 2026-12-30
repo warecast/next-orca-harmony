@@ -12,7 +12,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { FilePreviewSheet } from './FilePreviewSheet';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -41,7 +41,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct FilesScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Param workspaceId: string = '';

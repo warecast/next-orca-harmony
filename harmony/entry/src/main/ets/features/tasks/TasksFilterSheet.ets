@@ -17,7 +17,7 @@ import {
   TasksSortBy
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
@@ -104,7 +104,7 @@ const SORT_ITEMS: FilterChoiceItem[] = [
 
 @ComponentV2
 export struct TasksFilterSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Event onClose: () => void = () => {};
 

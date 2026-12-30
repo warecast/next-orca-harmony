@@ -20,7 +20,7 @@ import {
   MOBILE_PROTOCOL,
   ORCA_BASELINE
 } from '../../protocol/build-info';
-import { AppStore, connectionStateLabel } from '../../state/AppStore';
+import { OrcaBackendStore, connectionStateLabel } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -70,7 +70,7 @@ const LOG_FILTER_OPTIONS: DiagnosticLogFilter[] = ['all', 'warn', 'fault'];
 
 @ComponentV2
 export struct DiagnosticsSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

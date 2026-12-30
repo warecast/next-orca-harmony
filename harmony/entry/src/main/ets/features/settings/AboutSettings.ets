@@ -15,7 +15,7 @@ import {
   RELEASE_NOTES_VERSION,
   RELEASE_NOTES_ZH
 } from '../../protocol/release-notes.generated';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
@@ -39,7 +39,7 @@ import { PodPilotBrandEmblem } from '../../ui/PodPilotGlassIcon';
 
 @ComponentV2
 export struct AboutSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

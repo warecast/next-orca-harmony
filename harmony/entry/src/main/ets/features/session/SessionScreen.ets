@@ -74,7 +74,7 @@ import {
   KnockSharePayload
 } from '../../platform/knock-share-context-service';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore, connectionStateLabel, HostSummary, SessionOptionsState } from '../../state/AppStore';
+import { OrcaBackendStore, connectionStateLabel, HostSummary, SessionOptionsState } from '../../backends/orca/orca-backend-store';
 import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import { BasicDataSource } from '../../state/DataSource';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -163,7 +163,7 @@ interface ChatTerminalPair {
 
 @ComponentV2
 export struct SessionScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param routeHostId: string = '';
   @Param routeWorktreeId: string = '';

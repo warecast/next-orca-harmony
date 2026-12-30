@@ -1,10 +1,10 @@
-import { AgentHostCounts } from '../application/feed-activity';
-import { WorkspaceCardItem, WorkspaceHostGroup } from '../application/workspace-projection';
+import { AgentHostCounts } from '../../application/feed-activity';
+import { WorkspaceCardItem, WorkspaceHostGroup } from '../../application/workspace-projection';
 import { common } from '@kit.AbilityKit';
-import { loadSessions, SessionTab, Workspace } from '../application/agent-catalog-service';
-import { BotChatAppSearchResult } from '../application/bot-chat-app-people-service';
-import { isBotGroupMemberSession } from '../application/bot-group-service';
-import { FeedItemModel } from '../application/feed-action-service';
+import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { BotChatAppSearchResult } from '../../application/bot-chat-app-people-service';
+import { isBotGroupMemberSession } from '../../application/bot-group-service';
+import { FeedItemModel } from '../../application/feed-action-service';
 import {
   BotAutomationEntry,
   BotDetailSnapshot,
@@ -13,17 +13,17 @@ import {
   BotSettingsPatch,
   cloneHomeRowWithAvatarUri,
   CreateBotInput
-} from '../application/home-catalog';
-import { BotChangeNotice } from '../application/host-client-events-sync';
-import { extractSessionIdFromPaneKey } from '../application/relayed-route-extract';
-import { HostConnectionService, PushTestResult } from '../application/host-connection-service';
-import { SendOutcome, SessionCommandService } from '../application/session-command-service';
+} from '../../application/home-catalog';
+import { BotChangeNotice } from '../../application/host-client-events-sync';
+import { extractSessionIdFromPaneKey } from '../../application/relayed-route-extract';
+import { HostConnectionService, PushTestResult } from '../../application/host-connection-service';
+import { SendOutcome, SessionCommandService } from '../../application/session-command-service';
 import {
   AgentSessionCreateOutcome,
   RepoHooksSummary,
   WorkspaceCreateOutcome
-} from '../application/workspace-create-service';
-import { t } from '../i18n/harmony-i18n';
+} from '../../application/workspace-create-service';
+import { t } from '../../i18n/harmony-i18n';
 import {
   ApprovalCard,
   ApprovalChoice,
@@ -46,26 +46,26 @@ import {
   TaskHydrationSettings,
   TaskItemEntry,
   TaskSectionGroup
-} from '../mobile/orca-mobile';
-import { cancelChatTurn, ChatRow, readChat } from '../application/chat-transcript';
-import { resolveNotificationTarget } from '../backends/core/backend-runtime-registry';
-import { AppRouteCommand, legacyRouteNameForCommand } from '../navigation/Routes';
-import { NotificationSubjectMeta } from '../notifications/notification-avatar-composer';
-import { NotificationRoute, notificationRoutes } from '../notifications/notification-route';
+} from '../../mobile/orca-mobile';
+import { cancelChatTurn, ChatRow, readChat } from '../../application/chat-transcript';
+import { resolveNotificationTarget } from '../../backends/core/backend-runtime-registry';
+import { AppRouteCommand, legacyRouteNameForCommand, routeCommandForUnifiedTarget } from '../../navigation/Routes';
+import { NotificationSubjectMeta } from '../../notifications/notification-avatar-composer';
+import { NotificationRoute, notificationRoutes } from '../../notifications/notification-route';
 import {
   PushHostCandidate,
   resolveNotificationHostId,
   shouldFocusApprovalForPush
-} from '../notifications/push-route-resolution';
-import { CatalogCacheStore } from '../persistence/catalog-cache-store';
-import { DraftStore } from '../persistence/draft-store';
-import { PairedHost } from '../persistence/host-store';
-import { clearLaunchPlaceForHost } from '../persistence/launch-place-store';
+} from '../../notifications/push-route-resolution';
+import { CatalogCacheStore } from '../../persistence/catalog-cache-store';
+import { DraftStore } from '../../persistence/draft-store';
+import { PairedHost } from '../../persistence/host-store';
+import { clearLaunchPlaceForHost } from '../../persistence/launch-place-store';
 import {
   loadDismissedRelayedHostNoticeKeys,
   saveDismissedRelayedHostNoticeKeys
-} from '../persistence/settings-store';
-import { SessionTranscriptCache } from '../persistence/session-transcript-cache';
+} from '../../persistence/settings-store';
+import { SessionTranscriptCache } from '../../persistence/session-transcript-cache';
 import {
   AgentGroupByPreference,
   AgentSessionCreateRequest,
@@ -87,31 +87,31 @@ import {
   WorkspaceCreateRequest,
   WorkspacesFilterState,
   WorkspacesGroupBy
-} from '../platform/contracts';
-import { appLog } from '../platform/diagnostic-log-service';
-import { systemKits } from '../platform/system-kits-facade';
-import { derivePushHostFingerprint } from '../security/byte-codec';
-import { PairingOffer } from '../security/pairing-codec';
-import { CalmConnectionStateTracker, needsConnectionUpdate } from '../transport/calm-connection-state';
-import { ConnectionState } from '../transport/direct-transport';
-import { appLifecycleBus } from '../transport/network-monitor';
-import { ConnectionPath, ConnectionPreference } from '../transport/transport-types';
-import { BotDetailStore } from './BotDetailStore';
-import { BotGroupStore } from './BotGroupStore';
+} from '../../platform/contracts';
+import { appLog } from '../../platform/diagnostic-log-service';
+import { systemKits } from '../../platform/system-kits-facade';
+import { derivePushHostFingerprint } from '../../security/byte-codec';
+import { PairingOffer } from '../../security/pairing-codec';
+import { CalmConnectionStateTracker, needsConnectionUpdate } from '../../transport/calm-connection-state';
+import { ConnectionState } from '../../transport/direct-transport';
+import { appLifecycleBus } from '../../transport/network-monitor';
+import { ConnectionPath, ConnectionPreference } from '../../transport/transport-types';
+import { BotDetailStore } from '../../state/BotDetailStore';
+import { BotGroupStore } from '../../state/BotGroupStore';
 import {
   BotComputerGroup,
   CatalogProjectionHooks,
   CatalogStore,
   connectionStateLabel,
   HostSummary
-} from './CatalogStore';
-import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
-import { buildDemoShowcaseDataset } from './demo-showcase-data';
-import { FeedActionHooks, FeedStore } from './FeedStore';
-import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from './SessionStore';
-import { SettingsState, StoreBridge, StoreNotifyScope } from './SettingsState';
-import { TasksFilterPatch, TasksStore } from './TasksStore';
-import { UsageStore } from './UsageStore';
+} from '../../state/CatalogStore';
+import { isDemoModeEffective, isDemoShowcaseHostId } from '../../state/demo-mode-mask';
+import { buildDemoShowcaseDataset } from '../../state/demo-showcase-data';
+import { ExternalWidgetContributions, FeedActionHooks, FeedStore } from '../../state/FeedStore';
+import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from '../../state/SessionStore';
+import { SettingsState, StoreBridge, StoreNotifyScope } from '../../state/SettingsState';
+import { TasksFilterPatch, TasksStore } from '../../state/TasksStore';
+import { UsageStore } from '../../state/UsageStore';
 
 export { CreateBotInput, BotSettingsData, BotSettingsPatch, BotDetailSnapshot };
 export { BotItemEntry, BotChatEntry, BotAccessRequestEntry };
@@ -132,23 +132,10 @@ export { StoreNotifyScope };
 const LIVE_SYNC_ACTIVE_MS = 4000;
 const LIVE_SYNC_IDLE_MS = 15000;
 
-let activeWidgetActionStore: AppStore | null = null;
+class OrcaBackendStoreBridge implements StoreBridge {
+  private readonly owner: OrcaBackendStore;
 
-export async function cancelAgentTurnFromWidget(
-  hostId: string,
-  worktreeId: string,
-  paneKey: string
-): Promise<boolean> {
-  if (!activeWidgetActionStore) {
-    return false;
-  }
-  return await activeWidgetActionStore.cancelAgentTurnForWidget(hostId, worktreeId, paneKey);
-}
-
-class AppStoreBridge implements StoreBridge {
-  private readonly owner: AppStore;
-
-  constructor(owner: AppStore) {
+  constructor(owner: OrcaBackendStore) {
     this.owner = owner;
   }
 
@@ -182,9 +169,9 @@ class AppStoreBridge implements StoreBridge {
 }
 
 class AppCatalogHooks implements CatalogProjectionHooks {
-  private readonly owner: AppStore;
+  private readonly owner: OrcaBackendStore;
 
-  constructor(owner: AppStore) {
+  constructor(owner: OrcaBackendStore) {
     this.owner = owner;
   }
 
@@ -243,9 +230,9 @@ class AppCatalogHooks implements CatalogProjectionHooks {
 }
 
 class AppFeedHooks implements FeedActionHooks {
-  private readonly owner: AppStore;
+  private readonly owner: OrcaBackendStore;
 
-  constructor(owner: AppStore) {
+  constructor(owner: OrcaBackendStore) {
     this.owner = owner;
   }
 
@@ -279,7 +266,7 @@ class AppFeedHooks implements FeedActionHooks {
 }
 
 @ObservedV2
-export class AppStore {
+export class OrcaBackendStore {
   @Trace context: common.UIAbilityContext | null = null;
   @Trace service: HostConnectionService | null = null;
   drafts: DraftStore | null = null;
@@ -301,11 +288,15 @@ export class AppStore {
   onSessionBackRequest: (() => boolean) | null = null;
   onSessionEscapeKey: (() => boolean) | null = null;
 
-  private readonly bridge: StoreBridge = new AppStoreBridge(this);
+  private readonly bridge: StoreBridge = new OrcaBackendStoreBridge(this);
 
   readonly settingsState: SettingsState = new SettingsState(this.bridge);
   readonly catalogStore: CatalogStore = new CatalogStore(this.settingsState, this.bridge);
   readonly feedStore: FeedStore = new FeedStore(this.settingsState, this.catalogStore, this.bridge);
+
+  setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
+    this.feedStore.setExternalWidgetProvider(provider);
+  }
   readonly botDetailStore: BotDetailStore = new BotDetailStore(
     this.settingsState,
     this.catalogStore,
@@ -1576,8 +1567,6 @@ export class AppStore {
         void this.feedStore.syncLiveViewStatus();
       }
     );
-
-    activeWidgetActionStore = this;
     if (kits) {
       this.service.attachPushController(kits.push);
       kits.setWidgetRefreshHandler(async () => {
@@ -2195,9 +2184,6 @@ export class AppStore {
     if (this.unsubscribeLocaleChange) {
       this.unsubscribeLocaleChange();
       this.unsubscribeLocaleChange = null;
-    }
-    if (activeWidgetActionStore === this) {
-      activeWidgetActionStore = null;
     }
     this.kits?.setWidgetRefreshHandler(null);
     this.service?.closeAll();
@@ -3392,43 +3378,9 @@ export class AppStore {
       paneKey: route.paneKey
     });
     if (resolvedTarget && resolvedTarget.backend !== 'orca') {
-      if (resolvedTarget.backend === 'herdr') {
-        if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
-          this.openRoute({
-            kind: 'herdr-terminal',
-            hostId: resolvedTarget.hostId ?? route.hostId,
-            terminalAddress: resolvedTarget.targetId
-          });
-        } else {
-          this.openRoute({ kind: 'herdr-host', hostId: resolvedTarget.hostId ?? route.hostId });
-        }
-        return;
-      }
-      if (resolvedTarget.backend === 'tmux') {
-        if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
-          this.openRoute({
-            kind: 'tmux-terminal',
-            hostId: resolvedTarget.hostId ?? route.hostId,
-            paneId: resolvedTarget.targetId
-          });
-        } else {
-          this.openRoute({ kind: 'tmux-host', hostId: resolvedTarget.hostId ?? route.hostId });
-        }
-        return;
-      }
-      if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
-        this.openRoute({
-          kind: 'protocol-terminal',
-          backend: resolvedTarget.backend,
-          hostId: resolvedTarget.hostId ?? route.hostId,
-          targetId: resolvedTarget.targetId
-        });
-      } else {
-        this.openRoute({
-          kind: 'protocol-host',
-          backend: resolvedTarget.backend,
-          hostId: resolvedTarget.hostId ?? route.hostId
-        });
+      const cmd = routeCommandForUnifiedTarget(resolvedTarget);
+      if (cmd) {
+        this.openRoute(cmd);
       }
       return;
     }

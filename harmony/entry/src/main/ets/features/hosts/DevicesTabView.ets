@@ -8,7 +8,7 @@ import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showToastMessage } from '../../ui/Feedback';
@@ -63,7 +63,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DevicesTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

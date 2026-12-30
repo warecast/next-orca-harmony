@@ -2,7 +2,7 @@ import { resolveActiveModelEfforts } from '../../application/model-effort-option
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
-import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
+import { SessionOptionItem, SessionOptionsState } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaLoadingBanner, OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';

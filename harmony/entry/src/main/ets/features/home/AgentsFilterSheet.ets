@@ -1,7 +1,7 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import { AgentGroupByPreference, AgentsFilterPreference } from '../../platform/contracts';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
@@ -47,7 +47,7 @@ function agentGroupByLabel(id: AgentGroupByPreference): string {
 
 @ComponentV2
 export struct AgentsFilterSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Event onClose: () => void = () => {};
 

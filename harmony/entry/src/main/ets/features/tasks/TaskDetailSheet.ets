@@ -11,7 +11,7 @@ import {
   TaskDetailModel
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
   ActionSheetOption,
@@ -56,7 +56,7 @@ const SETUP_OPTIONS: SetupOptionItem[] = [
 
 @ComponentV2
 export struct TaskDetailSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param item: TaskItemEntry | null = null;
   @Event onClose: () => void = () => {};

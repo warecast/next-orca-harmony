@@ -3,7 +3,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { hostFingerprint } from '../../security/byte-codec';
-import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
+import { OrcaBackendStore, HostSummary, connectionStateLabel } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -87,7 +87,7 @@ export function buildHostDeviceOverflowMenu(
 
 @ComponentV2
 export struct HostDeviceCardUpper {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param host: PairedHost = EMPTY_PAIRED_HOST;
   @Param summary: HostSummary = EMPTY_HOST_SUMMARY;
   @Param reconnecting: boolean = false;
@@ -479,7 +479,7 @@ export struct HostDeviceCardActions {
 
 @ComponentV2
 export struct HostDeviceCard {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param host: PairedHost = EMPTY_PAIRED_HOST;
   @Param summary: HostSummary = EMPTY_HOST_SUMMARY;
   @Param reconnecting: boolean = false;

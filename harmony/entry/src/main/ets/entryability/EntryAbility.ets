@@ -16,7 +16,7 @@ import {
   QUICK_REPLY_NONCE_PARAM,
   verifyWidgetCallTokenForContext
 } from '../security/local-action-guard';
-import { cancelAgentTurnFromWidget } from '../state/AppStore';
+import { cancelAgentTurnFromWidget } from '../state/ShellStore';
 import { botAvatarRegistry } from '../state/BotAvatarRegistry';
 import {
   loadFontScalePreference,

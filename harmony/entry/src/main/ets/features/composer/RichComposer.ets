@@ -21,7 +21,7 @@ import {
   defaultCollaborationServiceFilters
 } from '../../platform/service-collaboration-service';
 import { systemKits } from '../../platform/system-kits-facade';
-import { SessionOptionItem, SessionOptionsState } from '../../state/AppStore';
+import { SessionOptionItem, SessionOptionsState } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {

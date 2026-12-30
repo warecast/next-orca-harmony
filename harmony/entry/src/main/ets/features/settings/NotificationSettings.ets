@@ -8,7 +8,7 @@ import {
   EFFECTIVE_PUSH_GATEWAY_URL,
   HAS_CONFIGURED_PUSH_GATEWAY
 } from '../../protocol/build-info';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
@@ -49,7 +49,7 @@ interface SystemNotificationChannelState {
 
 @ComponentV2
 export struct NotificationSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

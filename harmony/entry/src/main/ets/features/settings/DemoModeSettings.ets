@@ -1,7 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaTextField } from '../../ui/OrcaPrimitives';
 import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
@@ -10,7 +10,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DemoModeSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

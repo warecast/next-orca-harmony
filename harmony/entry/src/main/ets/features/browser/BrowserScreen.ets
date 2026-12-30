@@ -6,7 +6,7 @@ import {
   isLocalDevOriginUrl,
   normalizeBrowserTargetUrl
 } from '../../security/webview-url-guard';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -17,7 +17,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct BrowserScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param initialUrl: string = 'http://localhost:3000';
   @Event onBack: () => void = () => {};

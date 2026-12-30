@@ -16,7 +16,7 @@ import {
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
@@ -69,7 +69,7 @@ struct SettingsDestinationRow {
 
 @ComponentV2
 export struct SettingsMenuSections {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param showDevicesAndWorkspaces: boolean = true;
   @Param inSplitPane: boolean = false;

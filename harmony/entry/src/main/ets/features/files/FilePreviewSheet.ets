@@ -19,7 +19,7 @@ import {
   isAllowedHtmlPreviewRequestUrl,
   isAllowedPdfPreviewUrl
 } from '../../security/webview-url-guard';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { withFrontMatterAsCode } from '../markdown/markdown-front-matter';
@@ -59,7 +59,7 @@ function createBlockedPreviewResponse(): WebResourceResponse {
 
 @ComponentV2
 export struct FilePreviewSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param worktreeSelector: string = '';
   @Param filePath: string = '';

@@ -22,7 +22,7 @@ import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -90,7 +90,7 @@ const ACTIVE_SCROLL_RETRY_MS: number = 120;
 
 @ComponentV2
 struct WorkspacesRecentSectionHeader {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param fallbackBreakpoint: BreakpointType = 'sm';
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
@@ -119,7 +119,7 @@ struct WorkspacesRecentSectionHeader {
 
 @ComponentV2
 struct WorkspacesDeviceSectionHeader {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param fallbackHostName: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
@@ -175,7 +175,7 @@ struct WorkspacesDeviceSectionHeader {
 
 @ComponentV2
 struct WorkspaceCardItemView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param hostName: string = '';
   @Param card: ComputerCard = EMPTY_COMPUTER_CARD;
@@ -679,7 +679,7 @@ struct WorkspaceCardItemView {
 
 @ComponentV2
 export struct WorkspacesTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

@@ -5,7 +5,7 @@ import { ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
 import { AgentSessionMode } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
@@ -30,7 +30,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct NewAgentSessionSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param targetWorkspace: Workspace | null = null;
   @Param initialHostId: string = '';

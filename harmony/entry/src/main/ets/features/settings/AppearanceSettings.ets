@@ -12,7 +12,7 @@ import {
   FontScalePreference,
   resolveFontSizeScaleValue
 } from '../../persistence/settings-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
@@ -102,7 +102,7 @@ function appIconLabel(iconId: string): string {
 
 @ComponentV2
 export struct AppearanceSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

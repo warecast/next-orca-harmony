@@ -8,7 +8,7 @@ import {
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_ORCA
 } from '../../navigation/Routes';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { showToastMessage } from '../../ui/Feedback';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -26,7 +26,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct ProtocolsSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

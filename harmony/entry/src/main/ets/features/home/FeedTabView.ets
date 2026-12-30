@@ -16,7 +16,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { FeedCardActionStrip, FeedQuickActionOption } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective, maskDemoHostName, maskDemoText } from '../../state/demo-mode-mask';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -73,7 +73,7 @@ function feedSectionTitle(section: string): string {
 
 @ComponentV2
 struct FeedSectionHeader {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param section: string = 'needs-you';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
   @Param extraCount: number = 0;
@@ -107,7 +107,7 @@ struct FeedSectionHeader {
 
 @ComponentV2
 export struct FeedTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

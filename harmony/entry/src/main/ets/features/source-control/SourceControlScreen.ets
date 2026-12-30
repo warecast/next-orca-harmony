@@ -24,7 +24,7 @@ import {
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
@@ -77,7 +77,7 @@ const HISTORY_PAGE_SIZE = 50;
 
 @ComponentV2
 export struct SourceControlScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Param workspaceId: string = '';

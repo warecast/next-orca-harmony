@@ -3,7 +3,7 @@ import { loadMcpServers, McpServerItem } from '../../application/workspace-tools
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import {
@@ -31,7 +31,7 @@ import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 
 @ComponentV2
 export struct McpServersScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Event onBack: () => void = () => {};

@@ -1,6 +1,8 @@
 import { common, ConfigurationConstant } from '@kit.AbilityKit';
 import { KeyboardAvoidMode } from '@kit.ArkUI';
-import { AppStore, connectionStateLabel } from '../state/AppStore';
+import { bootstrapBackends } from '../app/bootstrap-backends';
+import { ShellStore } from '../state/ShellStore';
+import { OrcaBackendStore, connectionStateLabel } from '../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import {
   getWindowStorageString,
@@ -94,7 +96,8 @@ interface QuickResumeEntry {
 @Entry
 @ComponentV2
 struct Index {
-  private readonly store: AppStore = new AppStore();
+  private readonly shell: ShellStore = new ShellStore();
+  private readonly store: OrcaBackendStore = new OrcaBackendStore();
   private readonly nav: AppNavigator = new AppNavigator();
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   private lastShownBannerSeq: number = 0;
@@ -332,62 +335,28 @@ struct Index {
       }
     };
 
-    herdrStore.init(context);
-    herdrStore.setClipboardListener((_text: string) => {
-      showToastMessage(t('tmux.terminal.copySuccess'), 1800, this.getUIContext());
-    });
-    herdrStore.setExternalHooks({
-      onStateChanged: () => {
-        if (this.storeInitialized) {
-          void this.store.feedStore.syncFormWidgetStatus(false);
-        }
-      },
-      onAttention: (hostId: string, hostName: string, terminalAddress: string, title: string, detail: string) => {
-        void this.store.service?.notifications.publishExternalAttention({
-          key: `herdr:${hostId}:${terminalAddress}`,
-          backend: 'herdr',
-          hostId,
-          hostName,
-          targetId: terminalAddress,
-          title,
-          body: detail
-        });
+    bootstrapBackends(this.shell, this.store);
+    this.shell.onRouteCommand = (command: AppRouteCommand) => {
+      this.dispatchRouteCommand(command);
+    };
+    this.shell.onAnyBackendStateChanged = () => {
+      if (this.storeInitialized) {
+        void this.store.feedStore.syncFormWidgetStatus(false);
       }
-    });
-    herdrStore.connectAllIdleHosts();
-
-    tmuxStore.init(context);
-    tmuxStore.setClipboardListener((_text: string) => {
+    };
+    this.shell.onClipboardText = (_text: string) => {
       showToastMessage(t('tmux.terminal.copySuccess'), 1800, this.getUIContext());
-    });
-    tmuxStore.setExternalHooks({
-      onStateChanged: () => {
-        if (this.storeInitialized) {
-          void this.store.feedStore.syncFormWidgetStatus(false);
-        }
-      },
-      onAttention: (hostId: string, hostName: string, paneId: string, title: string, detail: string) => {
-        void this.store.service?.notifications.publishExternalAttention({
-          key: `tmux:${hostId}:${paneId}`,
-          backend: 'tmux',
-          hostId,
-          hostName,
-          targetId: paneId,
-          title,
-          body: detail
-        });
-      }
-    });
-    tmuxStore.connectAllIdleHosts();
+    };
+    this.shell.initPlugins(context, systemKits);
+    this.shell.reconnectAll('orca');
 
     void this.store.init(context, systemKits).then(() => {
       this.store.service?.setNetworkRecoveryHook(() => {
-        herdrStore.onNetworkAvailable();
-        tmuxStore.onNetworkAvailable();
+        this.shell.onNetworkAvailable('orca');
       });
       this.storeInitialized = true;
       this.lastActiveTab = this.store.activeTab;
-      this.showOnboarding = !this.store.onboardingCompleted && this.store.hosts.length === 0 && herdrStore.listHosts().length === 0 && tmuxStore.listHosts().length === 0;
+      this.showOnboarding = !this.store.onboardingCompleted && this.shell.totalHostCount() === 0;
       this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();

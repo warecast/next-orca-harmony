@@ -1,7 +1,7 @@
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { OrcaGroupedCard, OrcaIconButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
 import { OrcaSettingsDivider } from '../../ui/OrcaSettingsShell';
@@ -29,7 +29,7 @@ function findHomeTabItem(tabId: string): HomeTabItem | undefined {
 
 @ComponentV2
 export struct TabOrderSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Event onClose: () => void = () => {};
 
   private currentOrder(): string[] {

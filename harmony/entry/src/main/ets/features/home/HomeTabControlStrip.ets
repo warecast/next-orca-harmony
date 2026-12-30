@@ -1,7 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
 import { OfflineBanner } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -34,7 +34,7 @@ export function resolveSelectedHostName(hosts: PairedHost[], catalogHost: string
 
 @ComponentV2
 export struct HomeTabControlStrip {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostCount: number = 0;
   @Param connectedCount: number = 0;
   @Param catalogHost: string = '';

@@ -2,7 +2,7 @@ import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { showToastMessage } from '../../ui/Feedback';
@@ -24,7 +24,7 @@ import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 
 @ComponentV2
 export struct MeTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

@@ -12,7 +12,7 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -69,7 +69,7 @@ export interface AgentGroupBucket {
   rows: HomeRow[];
 }
 
-function visibleAgentBucketRows(store: AppStore): HomeRow[] {
+function visibleAgentBucketRows(store: OrcaBackendStore): HomeRow[] {
   const all = store.catalogStore.agentCatalog(store.catalogStore.catalogHost);
   return store.catalogStore.agentQuery.trim().length > 0
     ? all
@@ -80,7 +80,7 @@ function agentBucketKeyForRow(row: HomeRow): string {
   return row.hostId || (row.desktopName || 'default');
 }
 
-function isAgentRowOffline(store: AppStore, row: HomeRow): boolean {
+function isAgentRowOffline(store: OrcaBackendStore, row: HomeRow): boolean {
   if (row.offline === true) {
     return true;
   }
@@ -100,7 +100,7 @@ function sortAgentBucketRows(rows: HomeRow[]): HomeRow[] {
   });
 }
 
-function agentRowRenderKey(prefix: string, store: AppStore, row: HomeRow, idx: number): string {
+function agentRowRenderKey(prefix: string, store: OrcaBackendStore, row: HomeRow, idx: number): string {
   const offline = isAgentRowOffline(store, row);
   const state = offline ? 'idle' : (row.state || 'working');
   const stale = row.stale === true ? 1 : 0;
@@ -113,7 +113,7 @@ function agentRowRenderKey(prefix: string, store: AppStore, row: HomeRow, idx: n
 
 @ComponentV2
 struct AgentBucketSectionHeader {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param bucketKey: string = '';
   @Param baseName: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
@@ -180,7 +180,7 @@ struct AgentBucketSectionHeader {
 @ComponentV2
 struct AgentBucketCardList {
   @Param compact: boolean = false;
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param bucketKey: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
   @Param focusedRowId: string = '';
@@ -254,7 +254,7 @@ function agentRowId(row: HomeRow): string {
 @ComponentV2
 struct AgentRowItem {
   @Param compact: boolean = false;
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param row: HomeRow = EMPTY_AGENT_ROW;
   @Param isChild: boolean = false;
   @Param isFocused: boolean = false;
@@ -636,7 +636,7 @@ struct AgentRowItem {
 
 @ComponentV2
 export struct AgentsTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

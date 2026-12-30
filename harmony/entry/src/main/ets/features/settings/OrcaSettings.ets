@@ -7,7 +7,7 @@ import {
   ROUTE_SETTINGS_USAGE,
   ROUTE_SETTINGS_WORKSPACES
 } from '../../navigation/Routes';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import {
   OrcaSettingsDivider,
@@ -22,7 +22,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct OrcaSettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

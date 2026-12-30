@@ -1,6 +1,6 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
@@ -8,7 +8,7 @@ import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
 
 @ComponentV2
 export struct SecuritySettings {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};

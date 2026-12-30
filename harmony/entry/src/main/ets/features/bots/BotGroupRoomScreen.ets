@@ -16,7 +16,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
@@ -107,7 +107,7 @@ function groupImagesAttachedLabel(images: BotGroupMessageImageRecord[]): string 
 // Isolate each bot turn so streaming replies never rebuild sibling turn cards or markdown views.
 @ComponentV2
 struct BotGroupTurnCard {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param executionHostId: string = '';
   @Param isDark: boolean = false;
@@ -267,7 +267,7 @@ struct BotGroupRemoteAskCard {
 
 @ComponentV2
 struct BotGroupMessageBlock {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param executionHostId: string = '';
   @Param isDark: boolean = false;
@@ -357,7 +357,7 @@ struct BotGroupMessageBlock {
 // Keep composerDraft reads inside its own component so typing never re-renders message history.
 @ComponentV2
 struct BotGroupComposerBar {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param group: BotGroupRecord | null = null;
   @Param windowBreakpoint: BreakpointType = 'sm';
@@ -642,7 +642,7 @@ struct BotGroupComposerBar {
 
 @ComponentV2
 export struct BotGroupRoomScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Param groupId: string = '';

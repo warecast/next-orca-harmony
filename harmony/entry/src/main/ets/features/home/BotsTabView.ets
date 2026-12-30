@@ -16,7 +16,7 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore, BotComputerGroup } from '../../state/AppStore';
+import { OrcaBackendStore, BotComputerGroup } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -49,7 +49,7 @@ function botRowRenderKey(hostId: string, connected: boolean, row: HomeRow, idx: 
   return `bot:${hostId}:${idPart}:${idx}:${connected ? 1 : 0}:${row.paused ? 1 : 0}:${row.state ?? ''}:${row.dot ?? ''}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.mascot ?? ''}:${row.avatarVersion ?? ''}:${row.avatarUri ? 1 : 0}:${row.detail.length}:${row.title}`;
 }
 
-function filterBotsForHost(rawBots: HomeRow[], displayHost: string, store: AppStore): HomeRow[] {
+function filterBotsForHost(rawBots: HomeRow[], displayHost: string, store: OrcaBackendStore): HomeRow[] {
   const words = normalizeBotSearchQuery(store.catalogStore.botQuery);
   const filter = store.catalogStore.botsFilter;
   const demoFiltered = store.catalogStore.filterHomeRowsForDemo(rawBots);
@@ -73,7 +73,7 @@ function filterBotsForHost(rawBots: HomeRow[], displayHost: string, store: AppSt
   });
 }
 
-function filterBotGroupsForHost(rawGroups: BotGroupRecord[], displayHost: string, store: AppStore): BotGroupRecord[] {
+function filterBotGroupsForHost(rawGroups: BotGroupRecord[], displayHost: string, store: OrcaBackendStore): BotGroupRecord[] {
   const words = normalizeBotSearchQuery(store.catalogStore.botQuery);
   const filter = store.catalogStore.botsFilter;
   if (filter === 'needs-you' || filter === 'paused') {
@@ -92,7 +92,7 @@ function filterBotGroupsForHost(rawGroups: BotGroupRecord[], displayHost: string
 
 @ComponentV2
 struct BotGroupSectionHeader {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param fallbackHostName: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
@@ -164,7 +164,7 @@ struct BotGroupSectionHeader {
 
 @ComponentV2
 struct BotHostCardList {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param fallbackHostName: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
@@ -600,7 +600,7 @@ struct BotHostCardList {
 
 @ComponentV2
 export struct BotsTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

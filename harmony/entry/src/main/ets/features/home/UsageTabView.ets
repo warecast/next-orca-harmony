@@ -12,7 +12,7 @@ import {
 } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
@@ -157,9 +157,9 @@ function formatUsageWindowA11yValue(win: UsageWindowView, displayMode: UsageDisp
 @ObservedV2
 class UsageProjectionStore {
   @Trace nowMs: number = Date.now();
-  @Trace private store: AppStore | null = null;
+  @Trace private store: OrcaBackendStore | null = null;
 
-  bind(store: AppStore): void {
+  bind(store: OrcaBackendStore): void {
     this.store = store;
   }
 
@@ -265,7 +265,7 @@ struct UsageSegmentedMeter {
 @ComponentV2
 struct UsageWindowRow {
   @Param projection: UsageProjectionStore = new UsageProjectionStore();
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param sectionId: string = '';
   @Param cardKey: string = '';
   @Param winKey: string = '';
@@ -397,7 +397,7 @@ struct UsageWindowRow {
 @ComponentV2
 struct UsageCardItem {
   @Param projection: UsageProjectionStore = new UsageProjectionStore();
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param sectionId: string = '';
   @Param cardKey: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
@@ -612,7 +612,7 @@ struct UsageCardItem {
 @ComponentV2
 struct UsageSectionBlock {
   @Param projection: UsageProjectionStore = new UsageProjectionStore();
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param sectionId: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
 
@@ -663,7 +663,7 @@ struct UsageSectionBlock {
 
 @ComponentV2
 export struct UsageTabView {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;

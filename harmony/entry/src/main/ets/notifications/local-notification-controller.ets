@@ -75,7 +75,7 @@ class NotificationIdentity {
 
 export interface ExternalAttentionNotificationInput {
   key: string;
-  backend: 'herdr' | 'tmux';
+  backend: string;
   hostId: string;
   hostName: string;
   targetId: string;

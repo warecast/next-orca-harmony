@@ -21,7 +21,7 @@ import {
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { RpcRefusal } from '../../protocol/reply-readers';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { OrcaIcons } from '../../ui/OrcaIcons';
 import { OrcaMotion } from '../../ui/OrcaMotion';
@@ -213,7 +213,7 @@ struct BotItemsSheetRow {
 
 @ComponentV2
 export struct BotItemsSheet {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param hostId: string = '';
   @Param botId: string = '';

@@ -3,7 +3,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { isTailscaleEndpoint } from '../../mobile/orca-mobile';
 import { hostFingerprint } from '../../security/byte-codec';
 import { PairingOffer, PairingRelay } from '../../security/pairing-codec';
-import { AppStore } from '../../state/AppStore';
+import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
   OrcaGroupedCard,
@@ -28,7 +28,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct PairConfirmScreen {
-  @Param store: AppStore = new AppStore();
+  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
