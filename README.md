@@ -4,12 +4,12 @@
 
 # PodPilot
 
-**本地优先的鸿蒙远程工作区与终端客户端**  
-_HarmonyOS client for Orca — remote AI agents & terminals_
+**本地优先的多协议鸿蒙远程 AI Agent 与终端客户端**  
+_Multi-protocol HarmonyOS client for local-first remote AI agents & terminals (Orca, Herdr, and extensible SSH backends)_
 
 > **非官方社区声明 / Unofficial Notice**  
-> **PodPilot** 是适配 Orca 桌面端的非官方社区鸿蒙（HarmonyOS NEXT）客户端，基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca) 构建，与 Lovecast Inc. / Stably AI 无隶属或官方合作关系。  
-> **PodPilot** is an unofficial community HarmonyOS client for Orca built on top of [`stablyai/orca`](https://github.com/stablyai/orca) (MIT License) and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
+> **PodPilot** 是支持多协议的独立开源鸿蒙（HarmonyOS NEXT）客户端，当前内置 **Orca**（基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca)）与 **Herdr**（SSH 加密桥接），后续按统一协议契约扩展 `tmux` 等后端；与 Lovecast Inc. / Stably AI 或其他上游项目无隶属或官方合作关系。  
+> **PodPilot** is an independent open-source HarmonyOS client for local-first remote AI agents and terminals, supporting **Orca** (built on [`stablyai/orca`](https://github.com/stablyai/orca), MIT License) and **Herdr** (over SSH/`tsnet`), with an extensible backend architecture for `tmux` and future protocols. It is not affiliated with or endorsed by Lovecast Inc. / Stably AI or other upstream projects.
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />

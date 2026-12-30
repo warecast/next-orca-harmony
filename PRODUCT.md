@@ -1,14 +1,17 @@
 # PodPilot Product Contract
 
-Solo/indie HarmonyOS NEXT client for local-first remote AI agents and terminals (`warecast/next-orca-harmony`, unofficial community client built on `stablyai/orca`).
+Solo/indie multi-protocol HarmonyOS NEXT client for local-first remote AI agents and terminals (`warecast/next-orca-harmony`; built on `stablyai/orca` with pluggable backend protocols starting with Orca and Herdr).
 
 ## Origin & Small Core
 
-- Solves a concrete personal need: reviewing live agent status, approving prompts, inspecting diffs, and reaching remote terminals on HarmonyOS phones, tablets, and foldables away from the desk.
+- Solves a concrete personal need: reviewing live agent status, approving prompts, inspecting diffs, and reaching remote terminals across multiple hosts and protocols on HarmonyOS phones, tablets, and foldables away from the desk.
 - **First-Class Core**:
   1. Multi-form-factor native HarmonyOS UI (Phone, Tablet split view, Foldable / Floating window, light/dark modes).
-  2. Multi-path encrypted transport (LAN direct, embedded `liborca_tsnet.so`, encrypted relay, offline queue).
-  3. Native OS integrations (`FormKit`, `LiveViewKit`, `PushKit`, `CoreSpeechKit`, `UserAuthenticationKit`, `ScanKit`, `AppLinkingKit`).
+  2. Multi-path encrypted transport (LAN direct, embedded `liborca_tsnet.so`, SSH/`tsnet` bridge, encrypted relay, offline queue).
+  3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca` and `Herdr` backends, extensible to `tmux` and future protocols without duplicating UI shells.
+  4. Native OS integrations (`FormKit`, `LiveViewKit`, `PushKit`, `CoreSpeechKit`, `UserAuthenticationKit`, `ScanKit`, `AppLinkingKit`).
+- **Brand Policy**:
+  - Retain neutral product name `PodPilot` and bundle ID `io.github.warecast.nextorca` across multi-protocol releases (avoiding upstream trademark conflicts and ICP/copyright re-filing).
 - **Explicit Non-Goals**:
   - No embedded local shell execution or public LLM inference service on device.
   - No central user account system or default telemetry (`diagnostics` is strictly opt-in).
