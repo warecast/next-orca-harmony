@@ -9,8 +9,6 @@ import {
   terminalGrid,
   terminalTextScaleForPx
 } from '../mobile/orca-mobile';
-import { DirectTransport } from '../transport/direct-transport';
-import { SessionCommandService } from './session-command-service';
 import { registerTerminalPredictiveObserver } from './terminal-input-sender';
 import {
   DEFAULT_PREDICTIVE_ECHO_MODE,
@@ -18,8 +16,11 @@ import {
   PredictiveEchoMode,
   PredictiveEchoStyle
 } from './terminal-predictive-echo-store';
-import { TerminalSessionService, TerminalStreamState } from './terminal-session-service';
-import { TerminalStreamDriver, TerminalStreamDriverCallbacks } from './terminal-stream-driver';
+import {
+  TerminalStreamDriver,
+  TerminalStreamDriverCallbacks,
+  TerminalStreamState
+} from './terminal-stream-driver';
 import {
   TerminalPendingMessageQueue,
   TerminalWriteCoalescer
@@ -71,9 +72,7 @@ export interface TerminalSurfaceBridgeEvent {
 }
 
 export interface TerminalSurfacePropsSnapshot {
-  client?: DirectTransport;
-  commands?: SessionCommandService;
-  customStream?: TerminalStreamDriver;
+  stream?: TerminalStreamDriver;
   hostId: string;
   handle: string;
   fontSize: number;
@@ -272,7 +271,6 @@ export function parseTerminalBridgePayload(raw: string): TerminalSurfaceBridgeEv
 export class TerminalSurfaceOrchestrator {
   private readonly callbacks: TerminalSurfaceHostCallbacks;
   private readonly getProps: () => TerminalSurfacePropsSnapshot;
-  private readonly stream: TerminalSessionService = new TerminalSessionService();
   private readonly pendingQueue: TerminalPendingMessageQueue = new TerminalPendingMessageQueue();
   private readonly writeCoalescer: TerminalWriteCoalescer;
 
@@ -328,21 +326,25 @@ export class TerminalSurfaceOrchestrator {
   }
 
   private isStreamConnected(props: TerminalSurfacePropsSnapshot): boolean {
-    if (props.customStream) {
-      return props.customStream.isConnected();
-    }
-    return props.client !== undefined && props.client.isAuthenticated();
+    return props.stream !== undefined && props.stream.isConnected();
   }
 
   private isStreamOpen(props: TerminalSurfacePropsSnapshot): boolean {
-    if (props.customStream) {
-      return props.customStream.isOpen();
-    }
-    return this.stream.isOpen();
+    return props.stream !== undefined && props.stream.isOpen();
   }
 
-  private buildCustomStreamCallbacks(): TerminalStreamDriverCallbacks {
+  private buildStreamCallbacks(): TerminalStreamDriverCallbacks {
     return {
+      onMode: (mode: string) => {
+        if (this.live) {
+          this.callbacks.onMode(mode);
+        }
+      },
+      onSubscriber: (id: string, cols: number, rows: number) => {
+        if (this.live) {
+          this.callbacks.onSubscriber(id, cols, rows);
+        }
+      },
       onFrame: (command: Record<string, Object>) => this.handleStreamFrame(command),
       onOutput: (chunk: string, onParsed?: () => void) => {
         this.writeCoalescer.write(chunk, onParsed);
@@ -425,54 +427,20 @@ export class TerminalSurfaceOrchestrator {
         this.resetPredictiveEcho();
       }
     });
-    this.stream.onMode = this.callbacks.onMode;
-    this.stream.onSubscriber = this.callbacks.onSubscriber;
-    this.stream.onFrame = (command: Record<string, Object>) => this.handleStreamFrame(command);
-    this.stream.onOutput = (chunk: string, onParsed?: () => void) => {
-      this.writeCoalescer.write(chunk, onParsed);
-    };
-    this.stream.onStateChange = (state: TerminalStreamState) => {
-      if (state === 'live') {
-        this.streamRecoverAttempts = 0;
-      }
-      if (this.live) {
-        this.callbacks.onStreamStateChange(state);
-      }
-    };
-    this.stream.onRecoverRequested = (reason: string) => this.handleRecoverRequested(reason);
-    this.stream.onError = (message: string) => {
-      if (this.live) {
-        this.callbacks.onError(message);
-      }
-    };
-    if (props.customStream) {
-      this.unsubConnection = props.customStream.addConnectionListener((connected: boolean) => {
-        if (!this.live) {
-          return;
-        }
-        if (connected) {
-          if (!this.streamStarted || !props.customStream?.isOpen()) {
-            this.streamStarted = false;
-            this.scheduleFit(false, true);
-          }
-        } else {
-          this.resetPredictiveEcho();
-        }
-      });
-    } else if (props.client) {
-      this.unsubConnection = props.client.addConnectionListener((connected: boolean) => {
+    if (props.stream) {
+      this.unsubConnection = props.stream.addConnectionListener((connected: boolean) => {
         if (!this.live) {
           return;
         }
         const latestProps = this.getProps();
         if (connected) {
-          if (!this.streamStarted || !this.stream.isOpen()) {
+          if (!this.streamStarted || !latestProps.stream?.isOpen()) {
             this.streamStarted = false;
             this.scheduleFit(false, true);
           }
         } else {
           this.resetPredictiveEcho();
-          latestProps.commands?.cancelTerminal(latestProps.handle);
+          latestProps.stream?.cancelPending?.(latestProps.handle);
         }
       });
     }
@@ -600,11 +568,9 @@ export class TerminalSurfaceOrchestrator {
     this.epoch++;
     this.writeCoalescer.clear();
     this.pendingQueue.clear();
-    props.commands?.cancelTerminal(props.handle);
-    if (props.customStream) {
-      void props.customStream.close();
-    } else {
-      void this.stream.close();
+    props.stream?.cancelPending?.(props.handle);
+    if (props.stream) {
+      void props.stream.close();
     }
   }
 
@@ -789,39 +755,11 @@ export class TerminalSurfaceOrchestrator {
         modifyOtherKeys: this.modifyOtherKeys
       });
     } else if (type === 'terminal-data' && typeof event.bytes === 'string') {
-      if (props.customStream) {
-        if (this.isStreamOpen(props) && props.customStream.isConnected()) {
-          void props.customStream.sendInput(props.handle, event.bytes, true);
-        }
-      } else if (this.stream.isOpen() && props.client && props.client.isAuthenticated() && props.commands) {
-        void props.commands.sendQueryReply(
-          props.client,
-          props.hostId,
-          props.handle,
-          event.bytes,
-          this.resolvedClientId(props),
-          this.stream.isOpen()
-        );
+      if (props.stream && this.isStreamOpen(props) && props.stream.isConnected()) {
+        void props.stream.sendInput(props.handle, event.bytes, true);
       }
     } else if (type === 'terminal-input' && typeof event.bytes === 'string') {
-      if (props.customStream) {
-        if (!this.isStreamOpen(props) || !props.customStream.isConnected() || event.bytes.length === 0) {
-          return;
-        }
-        if (!this.altScreen && !isGestureMouseTrackingMode(this.mouseTrackingMode)) {
-          return;
-        }
-        const sequenceCount = countTerminalGestureInputSequences(event.bytes);
-        if (sequenceCount === null) {
-          return;
-        }
-        this.writeCoalescer.markInteractive();
-        if (event.click === true || this.allowGestureInput(sequenceCount)) {
-          void props.customStream.sendInput(props.handle, event.bytes, false);
-        }
-        return;
-      }
-      if (!this.stream.isOpen() || !props.client || !props.client.isAuthenticated() || !props.commands || event.bytes.length === 0) {
+      if (!props.stream || !this.isStreamOpen(props) || !props.stream.isConnected() || event.bytes.length === 0) {
         return;
       }
       if (!this.altScreen && !isGestureMouseTrackingMode(this.mouseTrackingMode)) {
@@ -832,35 +770,22 @@ export class TerminalSurfaceOrchestrator {
         return;
       }
       this.writeCoalescer.markInteractive();
-      if (event.click === true) {
-        void props.commands.sendTerminalInput(
-          props.client,
-          props.handle,
-          event.bytes,
-          this.resolvedClientId(props)
-        ).then((outcome) => {
+      const isClick = event.click === true;
+      if (!isClick && !this.allowGestureInput(sequenceCount)) {
+        return;
+      }
+      if (props.stream.sendGestureInput) {
+        const deadline = isClick ? undefined : WEBVIEW_INPUT_GESTURE_DEADLINE_MS;
+        void props.stream.sendGestureInput(props.handle, event.bytes, deadline).then((outcome) => {
           const latest = this.getProps();
-          if (outcome === 'unknown' && this.live && latest.client && latest.client.isAuthenticated()) {
+          if (outcome === 'unknown' && this.live && this.isStreamConnected(latest)) {
             this.callbacks.onError(t('application.terminal.inputUnconfirmed'));
           }
         }).catch(() => {});
-        return;
+      } else {
+        void props.stream.sendInput(props.handle, event.bytes, false);
       }
-      if (!this.allowGestureInput(sequenceCount)) {
-        return;
-      }
-      void props.commands.sendTerminalInput(
-        props.client,
-        props.handle,
-        event.bytes,
-        this.resolvedClientId(props),
-        WEBVIEW_INPUT_GESTURE_DEADLINE_MS
-      ).then((outcome) => {
-        const latest = this.getProps();
-        if (outcome === 'unknown' && this.live && latest.client && latest.client.isAuthenticated()) {
-          this.callbacks.onError(t('application.terminal.inputUnconfirmed'));
-        }
-      }).catch(() => {});
+      return;
     } else if (type === 'terminal-tap') {
       this.writeCoalescer.markInteractive();
       this.callbacks.onKeyboard();
@@ -898,10 +823,8 @@ export class TerminalSurfaceOrchestrator {
     this.pendingQueue.clear((droppedAckId: number) => {
       this.writeCoalescer.ackParsed(droppedAckId);
     });
-    if (props.customStream) {
-      void props.customStream.close();
-    } else {
-      void this.stream.close();
+    if (props.stream) {
+      void props.stream.close();
     }
     const delayMs = fromRenderCrash ? Math.min(1500, 250 * this.recoverAttempts) : 50;
     this.recoverTimer = setTimeout(() => {
@@ -915,10 +838,6 @@ export class TerminalSurfaceOrchestrator {
         this.callbacks.onError((error as Error).message);
       }
     }, delayMs);
-  }
-
-  private resolvedClientId(props: TerminalSurfacePropsSnapshot): string {
-    return props.commands ? props.commands.getClientId(props.hostId) : '';
   }
 
   private allowGestureInput(sequenceCount: number): boolean {
@@ -1034,53 +953,24 @@ export class TerminalSurfaceOrchestrator {
       if (this.streamStarted) {
         const shouldScrollBottom = this.pendingScrollToBottomAfterShrink;
         this.pendingScrollToBottomAfterShrink = false;
-        const fitPromise = props.customStream
-          ? props.customStream.fit(props.handle, grid.cols, grid.rows)
-          : this.stream.fit(props.handle, grid.cols, grid.rows);
-        void fitPromise.then(() => {
+        if (!props.stream) {
+          return;
+        }
+        void props.stream.fit(props.handle, grid.cols, grid.rows).then(() => {
           if (this.live && shouldScrollBottom && !this.altScreen) {
             this.scrollToBottom();
           }
         });
         return;
       }
-      if (props.customStream) {
-        if (!props.customStream.isConnected()) {
-          return;
-        }
-        this.streamStarted = true;
-        const epoch = ++this.epoch;
-        const themePayload = buildTerminalThemePayload(props.isDark, props.terminalTheme);
-        const fontStylePayload = buildTerminalFontStylePayload(props.fontFamily, props.lineHeight, props.fontWeight);
-        props.customStream.open(
-          props.handle,
-          grid.cols,
-          grid.rows,
-          scale,
-          themePayload,
-          fontStylePayload,
-          this.recoverAttempts > 0,
-          this.buildCustomStreamCallbacks()
-        ).catch((error: Error) => {
-          const latest = this.getProps();
-          if (this.live && this.epoch === epoch) {
-            this.streamStarted = false;
-            if (this.isStreamConnected(latest)) {
-              this.callbacks.onError(error.message);
-            }
-          }
-        });
-        return;
-      }
-      if (!props.client || !props.client.isAuthenticated()) {
+      if (!props.stream || !props.stream.isConnected()) {
         return;
       }
       this.streamStarted = true;
       const epoch = ++this.epoch;
       const themePayload = buildTerminalThemePayload(props.isDark, props.terminalTheme);
       const fontStylePayload = buildTerminalFontStylePayload(props.fontFamily, props.lineHeight, props.fontWeight);
-      this.stream.open(
-        props.client,
+      props.stream.open(
         props.handle,
         grid.cols,
         grid.rows,
@@ -1088,12 +978,12 @@ export class TerminalSurfaceOrchestrator {
         themePayload,
         fontStylePayload,
         this.recoverAttempts > 0,
-        this.resolvedClientId(props)
+        this.buildStreamCallbacks()
       ).catch((error: Error) => {
         const latest = this.getProps();
         if (this.live && this.epoch === epoch) {
           this.streamStarted = false;
-          if (latest.client && latest.client.isAuthenticated()) {
+          if (this.isStreamConnected(latest)) {
             this.callbacks.onError(error.message);
           }
         }

@@ -2,7 +2,6 @@ import { common } from '@kit.AbilityKit';
 import { util } from '@kit.ArkTS';
 import { webview } from '@kit.ArkWeb';
 import { pasteboard } from '@kit.BasicServicesKit';
-import { SessionCommandService } from '../../application/session-command-service';
 import {
   DEFAULT_PREDICTIVE_ECHO_MODE,
   DEFAULT_PREDICTIVE_ECHO_STYLE,
@@ -20,15 +19,13 @@ import {
   resolveTerminalBackdropHex,
   TerminalColorThemeId
 } from './terminal-color-themes';
-import { TerminalStreamState } from '../../application/terminal-session-service';
-import { TerminalStreamDriver } from '../../application/terminal-stream-driver';
+import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
 import {
   TerminalModesState,
   TerminalSurfaceOrchestrator,
   TerminalSurfacePropsSnapshot
 } from '../../application/terminal-surface-controller';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { DirectTransport } from '../../transport/direct-transport';
 import {
   TerminalDocumentBridge,
   TerminalSurfaceController
@@ -67,8 +64,7 @@ class TerminalWebViewportModifier implements AttributeModifier<WebAttribute> {
 
 @ComponentV2
 export struct TerminalSurfaceView {
-  @Param client: DirectTransport | undefined = undefined;
-  @Param customStream: TerminalStreamDriver | undefined = undefined;
+  @Param stream: TerminalStreamDriver | undefined = undefined;
   @Param hostId: string = '';
   @Param handle: string = '';
   @Param fontSize: number = 13;
@@ -78,7 +74,6 @@ export struct TerminalSurfaceView {
   @Param isDark: boolean = true;
   @Param terminalTheme: Record<string, Object> | undefined = undefined;
   @Param keyboardVisible: boolean = false;
-  @Param commands: SessionCommandService | undefined = undefined;
   @Param surfaceController: TerminalSurfaceController | undefined = undefined;
   @Event onMode: (mode: string) => void = () => {};
   @Event onModesChange: (modes: TerminalModesState) => void = () => {};
@@ -110,9 +105,7 @@ export struct TerminalSurfaceView {
   private unsubColorTheme: (() => void) | null = null;
   private orchestrator: TerminalSurfaceOrchestrator = new TerminalSurfaceOrchestrator(
     (): TerminalSurfacePropsSnapshot => ({
-      client: this.client,
-      commands: this.commands,
-      customStream: this.customStream,
+      stream: this.stream,
       hostId: this.hostId,
       handle: this.handle,
       fontSize: this.fontSize,

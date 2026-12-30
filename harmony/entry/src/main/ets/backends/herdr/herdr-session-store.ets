@@ -1,4 +1,9 @@
 import { common } from '@kit.AbilityKit';
+import { SshReconnectScheduler } from '../core/ssh-session-store-base';
+import {
+  AttentionEdgeTracker,
+  extractSshHostKeyChallenge
+} from '../core/ssh-session-store-helpers';
 import { HerdrClient, HerdrRunTerminalParams } from './herdr-client';
 import {
   buildHerdrHostId,
@@ -77,10 +82,9 @@ export class HerdrSessionStore {
   private readonly templatesByHost: Map<string, HerdrTemplateInfo[]> = new Map();
   private readonly machinesByHost: Map<string, HerdrMachineInfo[]> = new Map();
   private readonly lastSeqByHost: Map<string, number> = new Map();
-  private readonly reconnectTimers: Map<string, number> = new Map();
-  private readonly reconnectAttempts: Map<string, number> = new Map();
+  private readonly reconnectScheduler: SshReconnectScheduler = new SshReconnectScheduler(2000, 4, MAX_RECONNECT_DELAY_MS);
   private readonly userDisconnected: Set<string> = new Set();
-  private readonly lastTerminalAttention: Map<string, string> = new Map();
+  private readonly attentionEdges: AttentionEdgeTracker = new AttentionEdgeTracker();
   private clipboardListener: ((text: string) => void) | null = null;
   private externalHooks: HerdrExternalHooks = {};
 
@@ -111,9 +115,7 @@ export class HerdrSessionStore {
   private maybeEmitTerminalAttention(hostId: string, term: HerdrTerminalInfo): void {
     const key = `${hostId}:${term.address}`;
     const next = classifyHerdrAttention(term);
-    const prev = this.lastTerminalAttention.get(key) ?? 'idle';
-    this.lastTerminalAttention.set(key, next);
-    if (next === 'needs_you' && prev !== 'needs_you' && this.externalHooks.onAttention) {
+    if (this.attentionEdges.observe(key, next) && this.externalHooks.onAttention) {
       const host = this.getHost(hostId);
       const hostName = host ? host.name : 'Herdr';
       const title = term.name || term.template || term.address;
@@ -252,8 +254,7 @@ export class HerdrSessionStore {
       }
       const st = this.getStatus(h.id);
       if (st === 'idle' || st === 'reconnecting' || st === 'error') {
-        this.clearReconnectTimer(h.id);
-        this.reconnectAttempts.delete(h.id);
+        this.reconnectScheduler.reset(h.id);
         void this.connectHost(h.id);
       }
     }
@@ -287,30 +288,20 @@ export class HerdrSessionStore {
   }
 
   private clearReconnectTimer(hostId: string): void {
-    const timer = this.reconnectTimers.get(hostId);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      this.reconnectTimers.delete(hostId);
-    }
+    this.reconnectScheduler.clearTimer(hostId);
   }
 
   private scheduleReconnect(hostId: string): void {
     if (this.userDisconnected.has(hostId) || !this.getHost(hostId)) {
       return;
     }
-    this.clearReconnectTimer(hostId);
-    const attempt = (this.reconnectAttempts.get(hostId) ?? 0) + 1;
-    this.reconnectAttempts.set(hostId, attempt);
-    const delay = Math.min(MAX_RECONNECT_DELAY_MS, 2000 * Math.pow(2, Math.min(attempt - 1, 4)));
     this.statuses.set(hostId, 'reconnecting');
     this.bump();
-    const timer = setTimeout(() => {
-      this.reconnectTimers.delete(hostId);
+    this.reconnectScheduler.schedule(hostId, () => {
       if (!this.userDisconnected.has(hostId)) {
         void this.connectHost(hostId);
       }
-    }, delay);
-    this.reconnectTimers.set(hostId, timer);
+    });
   }
 
   async testAndTrustHost(
@@ -368,12 +359,12 @@ export class HerdrSessionStore {
     });
 
     if (!openRes.ok) {
-      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
-        const challenge: HerdrHostKeyChallenge = {
-          errorCode: openRes.errorCode as 'host_key_unknown' | 'host_key_mismatch',
-          fingerprint: openRes.hostKeyFingerprint,
-          keyType: openRes.hostKeyType
-        };
+      const challenge = extractSshHostKeyChallenge(
+        openRes.errorCode,
+        openRes.hostKeyFingerprint,
+        openRes.hostKeyType
+      );
+      if (challenge) {
         return {
           ok: false,
           hostId: '',
@@ -481,15 +472,16 @@ export class HerdrSessionStore {
     });
 
     if (!openRes.ok) {
-      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
+      const challenge = extractSshHostKeyChallenge(
+        openRes.errorCode,
+        openRes.hostKeyFingerprint,
+        openRes.hostKeyType
+      );
+      if (challenge) {
         this.statuses.set(hostId, 'auth-failed');
         this.errors.set(hostId, openRes.error);
         this.bump();
-        return {
-          errorCode: openRes.errorCode as 'host_key_unknown' | 'host_key_mismatch',
-          fingerprint: openRes.hostKeyFingerprint,
-          keyType: openRes.hostKeyType
-        };
+        return challenge;
       }
       if (openRes.errorCode === 'auth_failed') {
         this.statuses.set(hostId, 'auth-failed');
@@ -527,7 +519,7 @@ export class HerdrSessionStore {
   private async attachAndBootstrapClient(hostId: string, client: HerdrClient, coreVersion: string): Promise<void> {
     await client.connect();
     this.clients.set(hostId, client);
-    this.reconnectAttempts.delete(hostId);
+    this.reconnectScheduler.reset(hostId);
     this.statuses.set(hostId, 'ready');
     this.errors.set(hostId, '');
     this.drivers.get(hostId)?.syncClientBinding();
@@ -616,8 +608,7 @@ export class HerdrSessionStore {
 
   async disconnectHost(hostId: string): Promise<void> {
     this.userDisconnected.add(hostId);
-    this.clearReconnectTimer(hostId);
-    this.reconnectAttempts.delete(hostId);
+    this.reconnectScheduler.reset(hostId);
     const client = this.clients.get(hostId);
     this.clients.delete(hostId);
     if (client) {
@@ -634,6 +625,7 @@ export class HerdrSessionStore {
     this.templatesByHost.delete(hostId);
     this.machinesByHost.delete(hostId);
     this.lastSeqByHost.delete(hostId);
+    this.attentionEdges.deleteHostPrefix(hostId);
     const driver = this.drivers.get(hostId);
     this.drivers.delete(hostId);
     driver?.dispose();

@@ -224,7 +224,7 @@ export struct TmuxTerminalContent {
       }
 
       TerminalPane({
-        customStream: tmuxStore.getStreamDriver(this.hostId),
+        stream: tmuxStore.getStreamDriver(this.hostId),
         hostId: this.hostId,
         handle: this.effectivePaneId(),
         fontSize: this.fontSize,

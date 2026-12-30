@@ -1,6 +1,7 @@
 import { util } from '@kit.ArkTS';
 import { ConfigurationConstant } from '@kit.AbilityKit';
 import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { OrcaTerminalStreamDriver } from '../../backends/orca/orca-terminal-stream-driver';
 import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
 import { isBotGroupMemberSession } from '../../application/bot-group-service';
 import { DesktopSpeechService } from '../../application/desktop-speech-service';
@@ -515,7 +516,26 @@ export struct SessionScreen {
       this.store.stopChat();
       this.store.clearBanner();
     }
+    this.primaryStreamDriver.dispose();
+    this.splitStreamDriver.dispose();
   }
+
+  private readonly primaryStreamDriver: OrcaTerminalStreamDriver = new OrcaTerminalStreamDriver(
+    () => {
+      const hostId = this.store.currentHost?.id ?? '';
+      return hostId ? this.transportClient(hostId) : null;
+    },
+    () => this.store.commands,
+    () => this.store.currentHost?.id ?? ''
+  );
+  private readonly splitStreamDriver: OrcaTerminalStreamDriver = new OrcaTerminalStreamDriver(
+    () => {
+      const hostId = this.store.currentHost?.id ?? '';
+      return hostId ? this.transportClient(hostId) : null;
+    },
+    () => this.store.commands,
+    () => this.store.currentHost?.id ?? ''
+  );
 
   private transportClient(hostId: string): DirectTransport | null {
     if (!this.store.service) {
@@ -3574,8 +3594,8 @@ export struct SessionScreen {
         Stack() {
           if (this.store.currentSession?.terminal && this.store.currentHost && this.store.service) {
             TerminalPane({
-              client: this.transportClient(this.store.currentHost.id) ?? undefined,
-              commands: this.store.commands,
+              stream: this.primaryStreamDriver,
+              splitStream: this.splitStreamDriver,
               hostId: this.store.currentHost.id,
               handle: this.store.currentSession.terminal,
               epoch: this.store.terminalEpoch,

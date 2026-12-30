@@ -1,6 +1,11 @@
 import { common } from '@kit.AbilityKit';
 import { countUnifiedAttention, UnifiedInboxItem } from '../../application/unified-inbox';
 import { applyOsc52ClipboardEvent } from '../core/osc52-clipboard-sink';
+import { SshReconnectScheduler } from '../core/ssh-session-store-base';
+import {
+  AttentionEdgeTracker,
+  extractSshHostKeyChallenge
+} from '../core/ssh-session-store-helpers';
 import { Osc52ClipboardEvent, Osc7501StatusEvent } from '../core/terminal-osc-observer';
 import { TmuxClient } from './tmux-client';
 import {
@@ -79,11 +84,10 @@ export class TmuxSessionStore {
   private readonly windowsByHost: Map<string, TmuxWindowInfo[]> = new Map();
   private readonly panesByHost: Map<string, TmuxPaneInfo[]> = new Map();
   private readonly oscStatusByHost: Map<string, Map<string, Osc7501StatusEvent>> = new Map();
-  private readonly reconnectTimers: Map<string, number> = new Map();
+  private readonly reconnectScheduler: SshReconnectScheduler = new SshReconnectScheduler(1500, 5, MAX_RECONNECT_DELAY_MS);
   private readonly refreshTimers: Map<string, number> = new Map();
-  private readonly reconnectAttempts: Map<string, number> = new Map();
   private readonly userDisconnected: Set<string> = new Set();
-  private readonly lastPaneAttention: Map<string, string> = new Map();
+  private readonly attentionEdges: AttentionEdgeTracker = new AttentionEdgeTracker();
   private clipboardListener: ((text: string) => void) | null = null;
   private externalHooks: TmuxExternalHooks = {};
 
@@ -114,9 +118,7 @@ export class TmuxSessionStore {
   private maybeEmitAttention(hostId: string, pane: TmuxPaneInfo, win?: TmuxWindowInfo): void {
     const key = `${hostId}:${pane.paneId}`;
     const next = classifyTmuxPaneAttention(pane, win);
-    const prev = this.lastPaneAttention.get(key) ?? 'idle';
-    this.lastPaneAttention.set(key, next);
-    if (next === 'needs_you' && prev !== 'needs_you' && this.externalHooks.onAttention) {
+    if (this.attentionEdges.observe(key, next) && this.externalHooks.onAttention) {
       const host = this.getHost(hostId);
       const hostName = host ? host.name : 'tmux';
       const title = pane.currentCommand || pane.title || pane.paneId;
@@ -256,11 +258,7 @@ export class TmuxSessionStore {
   }
 
   private clearReconnectTimer(hostId: string): void {
-    const timer = this.reconnectTimers.get(hostId);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      this.reconnectTimers.delete(hostId);
-    }
+    this.reconnectScheduler.clearTimer(hostId);
   }
 
   private scheduleTopologyRefresh(hostId: string): void {
@@ -282,17 +280,11 @@ export class TmuxSessionStore {
     if (!host) {
       return;
     }
-    this.clearReconnectTimer(hostId);
-    const attempt = (this.reconnectAttempts.get(hostId) ?? 0) + 1;
-    this.reconnectAttempts.set(hostId, attempt);
-    const delay = Math.min(MAX_RECONNECT_DELAY_MS, 1500 * Math.pow(2, Math.min(attempt - 1, 5)));
     this.statuses.set(hostId, 'reconnecting');
     this.bump();
-    const timer = setTimeout(() => {
-      this.reconnectTimers.delete(hostId);
+    this.reconnectScheduler.schedule(hostId, () => {
       void this.connectHost(hostId);
-    }, delay);
-    this.reconnectTimers.set(hostId, timer);
+    });
   }
 
   private attachClient(hostId: string, client: TmuxClient): void {
@@ -356,8 +348,7 @@ export class TmuxSessionStore {
       }
       const st = this.getStatus(host.id);
       if (st === 'idle' || st === 'reconnecting' || st === 'error') {
-        this.clearReconnectTimer(host.id);
-        this.reconnectAttempts.delete(host.id);
+        this.reconnectScheduler.reset(host.id);
         void this.connectHost(host.id);
       }
     }
@@ -433,17 +424,18 @@ export class TmuxSessionStore {
     });
 
     if (!openRes.ok) {
-      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
+      const challenge = extractSshHostKeyChallenge(
+        openRes.errorCode,
+        openRes.hostKeyFingerprint,
+        openRes.hostKeyType
+      );
+      if (challenge) {
         return {
           ok: false,
           hostId: '',
           error: openRes.error,
           errorCode: openRes.errorCode,
-          challenge: {
-            errorCode: openRes.errorCode,
-            fingerprint: openRes.hostKeyFingerprint,
-            keyType: openRes.hostKeyType
-          }
+          challenge
         };
       }
       return {
@@ -496,7 +488,7 @@ export class TmuxSessionStore {
       };
     }
     this.userDisconnected.delete(hostId);
-    this.reconnectAttempts.delete(hostId);
+    this.reconnectScheduler.reset(hostId);
     this.clients.set(hostId, client);
     this.attachClient(hostId, client);
     this.drivers.get(hostId)?.syncClientBinding();
@@ -559,15 +551,16 @@ export class TmuxSessionStore {
       remoteCommand: host.remoteCommand || undefined
     });
     if (!openRes.ok) {
-      if (openRes.errorCode === 'host_key_unknown' || openRes.errorCode === 'host_key_mismatch') {
+      const challenge = extractSshHostKeyChallenge(
+        openRes.errorCode,
+        openRes.hostKeyFingerprint,
+        openRes.hostKeyType
+      );
+      if (challenge) {
         this.statuses.set(hostId, 'error');
         this.errors.set(hostId, openRes.error);
         this.bump();
-        return {
-          errorCode: openRes.errorCode,
-          fingerprint: openRes.hostKeyFingerprint,
-          keyType: openRes.hostKeyType
-        };
+        return challenge;
       }
       if (openRes.errorCode === 'auth_failed') {
         this.statuses.set(hostId, 'auth-failed');
@@ -592,7 +585,7 @@ export class TmuxSessionStore {
       return null;
     }
 
-    this.reconnectAttempts.delete(hostId);
+    this.reconnectScheduler.reset(hostId);
     this.clients.set(hostId, client);
     this.attachClient(hostId, client);
     this.drivers.get(hostId)?.syncClientBinding();
@@ -650,6 +643,7 @@ export class TmuxSessionStore {
     this.windowsByHost.delete(hostId);
     this.panesByHost.delete(hostId);
     this.oscStatusByHost.delete(hostId);
+    this.attentionEdges.deleteHostPrefix(hostId);
     if (this.hostStore) {
       await this.hostStore.removeHost(hostId);
     }

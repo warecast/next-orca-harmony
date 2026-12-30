@@ -1,14 +1,11 @@
 import { SessionTab } from '../../application/agent-catalog-service';
-import { SessionCommandService } from '../../application/session-command-service';
-import { TerminalStreamState } from '../../application/terminal-session-service';
-import { TerminalStreamDriver } from '../../application/terminal-stream-driver';
+import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { DirectTransport } from '../../transport/direct-transport';
 import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
 import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/OrcaMotion';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
@@ -28,9 +25,8 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TerminalPane {
-  @Param client: DirectTransport | undefined = undefined;
-  @Param commands: SessionCommandService | undefined = undefined;
-  @Param customStream: TerminalStreamDriver | undefined = undefined;
+  @Param stream: TerminalStreamDriver | undefined = undefined;
+  @Param splitStream: TerminalStreamDriver | undefined = undefined;
   @Param hostId: string = '';
   @Param hostPlatform: string = '';
   @Param handle: string = '';
@@ -312,11 +308,10 @@ export struct TerminalPane {
           : FlexDirection.Column
       }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
-          if (this.customStream || (this.client && this.commands)) {
+          if (this.stream) {
             ForEach([this.surfaceKey()], (_key: string) => {
               TerminalSurfaceView({
-                client: this.client,
-                customStream: this.customStream,
+                stream: this.stream,
                 hostId: this.hostId,
                 handle: this.handle,
                 fontSize: this.fontSize,
@@ -326,7 +321,6 @@ export struct TerminalPane {
                 isDark: this.isDark,
                 terminalTheme: this.terminalTheme,
                 keyboardVisible: this.keyboardVisible,
-                commands: this.commands,
                 surfaceController: this.primaryController,
                 onMode: this.onMode,
                 onModesChange: (modes: TerminalModesState) => {
@@ -580,10 +574,10 @@ export struct TerminalPane {
             .border({ width: { top: 0.5, bottom: 0.5 }, color: $r('app.color.orca_separator') })
             .alignItems(VerticalAlign.Center)
 
-            if (this.client && this.commands) {
+            if (this.splitStream || this.stream) {
               ForEach([this.splitSurfaceKey()], (_key: string) => {
                 TerminalSurfaceView({
-                  client: this.client as DirectTransport,
+                  stream: this.splitStream ?? this.stream,
                   hostId: this.hostId,
                   handle: this.splitSession?.terminal ?? '',
                   fontSize: this.fontSize,
@@ -593,7 +587,6 @@ export struct TerminalPane {
                   isDark: this.isDark,
                   terminalTheme: this.splitSession?.terminalTheme,
                   keyboardVisible: this.keyboardVisible,
-                  commands: this.commands as SessionCommandService,
                   surfaceController: this.splitController,
                   onFontSizeChange: this.onFontSizeChange,
                   onCopyText: this.onCopyText,
@@ -743,10 +736,13 @@ export struct TerminalPane {
           onAttachImage: this.onAttachImage,
           onAttachFile: this.onAttachFile,
           canAcceptText: () => {
-            if (this.customStream) {
-              return this.customStream.isConnected();
+            if (!this.stream) {
+              return true;
             }
-            return this.client && this.commands ? this.commands.canAdmit(this.client) : true;
+            if (this.stream.canAcceptText) {
+              return this.stream.canAcceptText();
+            }
+            return this.stream.isConnected();
           },
           onHapticTap: this.onHapticTap,
           onError: this.onError

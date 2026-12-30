@@ -302,7 +302,7 @@ export struct HerdrTerminalContent {
       }
 
       TerminalPane({
-        customStream: herdrStore.getStreamDriver(this.hostId),
+        stream: herdrStore.getStreamDriver(this.hostId),
         hostId: this.hostId,
         handle: this.terminalAddress,
         fontSize: this.fontSize,

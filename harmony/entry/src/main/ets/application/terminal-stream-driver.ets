@@ -1,6 +1,10 @@
 export type TerminalStreamState = 'idle' | 'opening' | 'live' | 'ended' | 'error';
 
+export type TerminalGestureInputOutcome = 'accepted' | 'unknown' | 'dropped';
+
 export interface TerminalStreamDriverCallbacks {
+  onMode?: (mode: string) => void;
+  onSubscriber?: (id: string, cols: number, rows: number) => void;
   onFrame: (command: Record<string, Object>) => void;
   onOutput: (chunk: string, onParsed?: () => void) => void;
   onError: (message: string) => void;
@@ -8,7 +12,7 @@ export interface TerminalStreamDriverCallbacks {
   onRecoverRequested: (reason: string) => void;
 }
 
-/** Narrow port enabling non-Orca backends (e.g. Herdr) to reuse TerminalSurfaceView/TerminalPane. */
+/** Narrow port enabling Orca, Herdr, tmux, and future backends to share TerminalSurfaceView/TerminalPane. */
 export interface TerminalStreamDriver {
   isConnected(): boolean;
   isOpen(): boolean;
@@ -25,5 +29,12 @@ export interface TerminalStreamDriver {
   ): Promise<void>;
   fit(handle: string, cols: number, rows: number): Promise<void>;
   sendInput(handle: string, bytes: string, isQueryReply: boolean): Promise<boolean>;
+  sendGestureInput?(
+    handle: string,
+    bytes: string,
+    deadlineMs?: number
+  ): Promise<TerminalGestureInputOutcome>;
+  canAcceptText?(): boolean;
+  cancelPending?(handle: string): void;
   close(): Promise<void>;
 }

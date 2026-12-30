@@ -1,7 +1,4 @@
-import { huks } from '@kit.UniversalKeystoreKit';
-import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import {
   hashRelayCredential as adapterHashRelayCredential,
   MobileRelayCredentialBundle,
@@ -9,11 +6,13 @@ import {
   PendingRelayCredentialEntry,
   RelayCredentialEntry
 } from '../mobile/orca-mobile';
-import { fromBase64, fromUtf8, hostFingerprint, randomBytes, toBase64, utf8 } from '../security/byte-codec';
+import { hostFingerprint } from '../security/byte-codec';
+import { HuksSecretVault } from '../security/huks-secret-vault';
 import { isCanonicalHttpsOrigin, PairingOffer } from '../security/pairing-codec';
 import { ConnectionPreference, MobileRelayEndpoint } from '../protocol/connection-types';
 import { t } from '../i18n/harmony-i18n';
 import { applyUserDisconnectedFlag } from './host-disconnect-state';
+import { SerializedPreferencesStore } from './serialized-preferences';
 
 const KEY_ALIAS = 'orca.harmony.host-secrets.v1';
 const STORE_NAME = 'orca-harmony-hosts';
@@ -83,42 +82,40 @@ function parseStoredRelay(value: Object | undefined): MobileRelayEndpoint | unde
 }
 
 export class HostStore {
-  private readonly store: preferences.Preferences | null;
-  readonly initError: string;
-  private writeQueue: Promise<void> = Promise.resolve();
+  private readonly prefs: SerializedPreferencesStore;
+  private readonly vault: HuksSecretVault;
 
   constructor(context: common.Context) {
-    let resolvedStore: preferences.Preferences | null = null;
-    let resolvedError = '';
-    try {
-      resolvedStore = preferences.getPreferencesSync(context, { name: STORE_NAME });
-    } catch (err) {
-      resolvedError = err instanceof Error ? err.message : String(err);
-    }
-    this.store = resolvedStore;
-    this.initError = resolvedError;
+    this.prefs = new SerializedPreferencesStore(
+      context,
+      STORE_NAME,
+      t('transport.persistence.credentialUnavailable')
+    );
+    this.vault = new HuksSecretVault(KEY_ALIAS, 'dot', {
+      keyGenFailed: t('transport.persistence.huksKeyGenFailed'),
+      encryptFailed: t('transport.persistence.huksEncryptFailed'),
+      encryptError: t('transport.persistence.huksEncryptError'),
+      decryptFailed: t('transport.persistence.huksDecryptFailed'),
+      decryptError: t('transport.persistence.huksDecryptError'),
+      invalidFormat: t('transport.persistence.credentialInvalid'),
+      corruptedPayload: t('transport.persistence.credentialCorrupted')
+    });
   }
 
-  private requireStore(): preferences.Preferences {
-    if (!this.store) {
-      throw new Error(this.initError || t('transport.persistence.credentialUnavailable'));
-    }
-    return this.store;
+  get initError(): string {
+    return this.prefs.initError;
   }
 
   private enqueueWrite<T>(action: () => Promise<T>): Promise<T> {
-    const prev = this.writeQueue;
-    const next = prev.catch(() => {}).then(action);
-    this.writeQueue = next.then(() => {}, () => {});
-    return next;
+    return this.prefs.enqueueWrite(action);
   }
 
   listHosts(): PairedHost[] {
-    if (!this.store) {
+    if (!this.prefs.isAvailable()) {
       return [];
     }
     try {
-      const raw = this.store.getSync(HOSTS_KEY, '[]') as string;
+      const raw = this.prefs.getStringSync(HOSTS_KEY, '[]');
       const rows = JSON.parse(raw) as Record<string, Object>[];
       const hosts: PairedHost[] = [];
       for (let i = 0; i < rows.length; i++) {
@@ -197,23 +194,21 @@ export class HostStore {
         nextSecret.relayPending = prevSecret.relayPending;
       }
 
-      const store = this.requireStore();
       const encrypted = await this.encryptSecret(id, nextSecret);
       const hosts = existingList.filter((item: PairedHost) => item.id !== id);
       hosts.push(host);
-      store.putSync(SECRET_PREFIX + id, encrypted);
-      store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-      await store.flush();
+      this.prefs.putStringSync(SECRET_PREFIX + id, encrypted);
+      this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+      await this.prefs.flush();
       return host;
     });
   }
 
   async touchHostOpened(hostId: string): Promise<void> {
-    if (!hostId || !this.store) {
+    if (!hostId || !this.prefs.isAvailable()) {
       return;
     }
     return this.enqueueWrite(async () => {
-      const store = this.requireStore();
       const existing = this.listHosts();
       const idx = existing.findIndex((item: PairedHost) => item.id === hostId);
       if (idx < 0) {
@@ -222,8 +217,8 @@ export class HostStore {
       const now = Date.now();
       existing[idx].lastOpenedAt = now;
       existing.sort((a: PairedHost, b: PairedHost) => (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0));
-      store.putSync(HOSTS_KEY, JSON.stringify(existing));
-      await store.flush();
+      this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(existing));
+      await this.prefs.flush();
     });
   }
 
@@ -284,9 +279,8 @@ export class HostStore {
       secret.relayResumeExpiresAt = bundle.current.expiresAt;
       secret.relayGrace = bundle.grace;
       secret.relayPending = bundle.pending;
-      const store = this.requireStore();
-      store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
-      await store.flush();
+      this.prefs.putStringSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
+      await this.prefs.flush();
     });
   }
 
@@ -303,9 +297,8 @@ export class HostStore {
       secret.relayResumeVersion = version;
       secret.relayResumeExpiresAt = expiresAt;
       secret.relayPending = undefined;
-      const store = this.requireStore();
-      store.putSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
-      await store.flush();
+      this.prefs.putStringSync(SECRET_PREFIX + hostId, await this.encryptSecret(hostId, secret));
+      await this.prefs.flush();
     });
   }
 
@@ -323,9 +316,9 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed && this.store) {
-        this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-        await this.store.flush();
+      if (changed && this.prefs.isAvailable()) {
+        this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+        await this.prefs.flush();
       }
     });
   }
@@ -345,9 +338,9 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed && this.store) {
-        this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-        await this.store.flush();
+      if (changed && this.prefs.isAvailable()) {
+        this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+        await this.prefs.flush();
       }
     });
   }
@@ -362,9 +355,9 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed && this.store) {
-        this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-        await this.store.flush();
+      if (changed && this.prefs.isAvailable()) {
+        this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+        await this.prefs.flush();
       }
     });
   }
@@ -379,27 +372,27 @@ export class HostStore {
           changed = true;
         }
       }
-      if (changed && this.store) {
-        this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-        await this.store.flush();
+      if (changed && this.prefs.isAvailable()) {
+        this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+        await this.prefs.flush();
       }
     });
   }
 
   async setUserDisconnected(hostId: string, disconnected: boolean): Promise<void> {
-    if (!hostId || !this.store) {
+    if (!hostId || !this.prefs.isAvailable()) {
       return;
     }
     return this.enqueueWrite(async () => {
-      if (!this.store) {
+      if (!this.prefs.isAvailable()) {
         return;
       }
       const hosts = this.listHosts();
       if (!applyUserDisconnectedFlag(hosts, hostId, disconnected)) {
         return;
       }
-      this.store.putSync(HOSTS_KEY, JSON.stringify(hosts));
-      await this.store.flush();
+      this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(hosts));
+      await this.prefs.flush();
     });
   }
 
@@ -415,36 +408,30 @@ export class HostStore {
         next.relayGrace = prev.relayGrace;
         next.relayPending = prev.relayPending;
       }
-      const store = this.requireStore();
-      store.putSync(SECRET_PREFIX + host.id, await this.encryptSecret(host.id, next));
-      await store.flush();
+      this.prefs.putStringSync(SECRET_PREFIX + host.id, await this.encryptSecret(host.id, next));
+      await this.prefs.flush();
     });
   }
 
   async removeHost(host: PairedHost): Promise<void> {
-    if (!this.store) {
+    if (!this.prefs.isAvailable()) {
       return;
     }
     return this.enqueueWrite(async () => {
-      if (!this.store) {
+      if (!this.prefs.isAvailable()) {
         return;
       }
-      this.store.deleteSync(SECRET_PREFIX + host.id);
-      this.store.putSync(HOSTS_KEY, JSON.stringify(this.listHosts().filter((item: PairedHost) => item.id !== host.id)));
-      await this.store.flush();
+      this.prefs.deleteSyncSafe(SECRET_PREFIX + host.id);
+      this.prefs.putStringSync(HOSTS_KEY, JSON.stringify(this.listHosts().filter((item: PairedHost) => item.id !== host.id)));
+      await this.prefs.flush();
     });
   }
 
   private async readSecret(hostId: string): Promise<StoredSecret> {
-    if (!this.store) {
+    if (!this.prefs.isAvailable()) {
       throw new Error(t('transport.persistence.credentialUnavailable'));
     }
-    let encrypted = '';
-    try {
-      encrypted = this.store.getSync(SECRET_PREFIX + hostId, '') as string;
-    } catch {
-      throw new Error(t('transport.persistence.credentialUnavailable'));
-    }
+    const encrypted = this.prefs.getStringSync(SECRET_PREFIX + hostId, '');
     if (!encrypted) {
       throw new Error(t('transport.persistence.credentialUnavailable'));
     }
@@ -452,15 +439,10 @@ export class HostStore {
   }
 
   private async readSecretOrNull(hostId: string): Promise<StoredSecret | null> {
-    if (!this.store) {
+    if (!this.prefs.isAvailable()) {
       return null;
     }
-    let encrypted = '';
-    try {
-      encrypted = this.store.getSync(SECRET_PREFIX + hostId, '') as string;
-    } catch {
-      return null;
-    }
+    const encrypted = this.prefs.getStringSync(SECRET_PREFIX + hostId, '');
     if (!encrypted) {
       return null;
     }
@@ -471,113 +453,12 @@ export class HostStore {
     }
   }
 
-  private async ensureKey(): Promise<void> {
-    const options: huks.HuksOptions = { properties: [] };
-    try {
-      if (await huks.isKeyItemExist(KEY_ALIAS, options)) {
-        return;
-      }
-    } catch (error) {
-      if ((error as BusinessError).code !== 12000011) {
-        throw error as Error;
-      }
-    }
-    try {
-      await huks.generateKeyItem(KEY_ALIAS, {
-        properties: [
-          { tag: huks.HuksTag.HUKS_TAG_ALGORITHM, value: huks.HuksKeyAlg.HUKS_ALG_AES },
-          { tag: huks.HuksTag.HUKS_TAG_KEY_SIZE, value: huks.HuksKeySize.HUKS_AES_KEY_SIZE_256 },
-          {
-            tag: huks.HuksTag.HUKS_TAG_PURPOSE,
-            value: huks.HuksKeyPurpose.HUKS_KEY_PURPOSE_ENCRYPT | huks.HuksKeyPurpose.HUKS_KEY_PURPOSE_DECRYPT
-          },
-          { tag: huks.HuksTag.HUKS_TAG_BLOCK_MODE, value: huks.HuksCipherMode.HUKS_MODE_GCM },
-          { tag: huks.HuksTag.HUKS_TAG_PADDING, value: huks.HuksKeyPadding.HUKS_PADDING_NONE }
-        ]
-      });
-    } catch (error) {
-      throw new Error((error as Error).message || t('transport.persistence.huksKeyGenFailed'));
-    }
-  }
-
   private async encryptSecret(hostId: string, secret: StoredSecret): Promise<string> {
-    await this.ensureKey();
-    const nonce = randomBytes(12);
-    const properties = this.cryptoProperties(huks.HuksKeyPurpose.HUKS_KEY_PURPOSE_ENCRYPT, nonce, hostId);
-    const options: huks.HuksOptions = {
-      properties,
-      inData: utf8(JSON.stringify(secret))
-    };
-    let handleId: number | null = null;
-    try {
-      const handle = await huks.initSession(KEY_ALIAS, options);
-      handleId = handle.handle;
-      const result = await huks.finishSession(handle.handle, options);
-      handleId = null;
-      if (!result.outData) {
-        throw new Error(t('transport.persistence.huksEncryptFailed'));
-      }
-      return toBase64(nonce) + '.' + toBase64(result.outData);
-    } catch (error) {
-      if (handleId !== null) {
-        try {
-          await huks.abortSession(handleId, options);
-        } catch {
-          // Ignore abort cleanup errors
-        }
-      }
-      throw new Error((error as Error).message || t('transport.persistence.huksEncryptError'));
-    }
+    return this.vault.encryptString(hostId, JSON.stringify(secret));
   }
 
   private async decryptSecret(hostId: string, encoded: string): Promise<StoredSecret> {
-    const parts = encoded.split('.');
-    if (parts.length !== 2) {
-      throw new Error(t('transport.persistence.credentialInvalid'));
-    }
-    const nonce = fromBase64(parts[0]);
-    const encrypted = fromBase64(parts[1]);
-    if (encrypted.length < 16) {
-      throw new Error(t('transport.persistence.credentialCorrupted'));
-    }
-    const tag = encrypted.slice(encrypted.length - 16);
-    const properties = this.cryptoProperties(huks.HuksKeyPurpose.HUKS_KEY_PURPOSE_DECRYPT, nonce, hostId);
-    properties.push({ tag: huks.HuksTag.HUKS_TAG_AE_TAG, value: tag });
-    const options: huks.HuksOptions = {
-      properties,
-      inData: encrypted.slice(0, encrypted.length - 16)
-    };
-    let handleId: number | null = null;
-    try {
-      const handle = await huks.initSession(KEY_ALIAS, options);
-      handleId = handle.handle;
-      const result = await huks.finishSession(handle.handle, options);
-      handleId = null;
-      if (!result.outData) {
-        throw new Error(t('transport.persistence.huksDecryptFailed'));
-      }
-      return JSON.parse(fromUtf8(result.outData)) as StoredSecret;
-    } catch (error) {
-      if (handleId !== null) {
-        try {
-          await huks.abortSession(handleId, options);
-        } catch {
-          // Ignore abort cleanup errors
-        }
-      }
-      throw new Error((error as Error).message || t('transport.persistence.huksDecryptError'));
-    }
-  }
-
-  private cryptoProperties(purpose: huks.HuksKeyPurpose, nonce: Uint8Array, hostId: string): huks.HuksParam[] {
-    return [
-      { tag: huks.HuksTag.HUKS_TAG_ALGORITHM, value: huks.HuksKeyAlg.HUKS_ALG_AES },
-      { tag: huks.HuksTag.HUKS_TAG_KEY_SIZE, value: huks.HuksKeySize.HUKS_AES_KEY_SIZE_256 },
-      { tag: huks.HuksTag.HUKS_TAG_PURPOSE, value: purpose },
-      { tag: huks.HuksTag.HUKS_TAG_BLOCK_MODE, value: huks.HuksCipherMode.HUKS_MODE_GCM },
-      { tag: huks.HuksTag.HUKS_TAG_PADDING, value: huks.HuksKeyPadding.HUKS_PADDING_NONE },
-      { tag: huks.HuksTag.HUKS_TAG_NONCE, value: nonce },
-      { tag: huks.HuksTag.HUKS_TAG_ASSOCIATED_DATA, value: utf8(hostId) }
-    ];
+    const plaintext = await this.vault.decryptString(hostId, encoded);
+    return JSON.parse(plaintext) as StoredSecret;
   }
 }
