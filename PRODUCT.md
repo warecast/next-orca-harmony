@@ -11,9 +11,7 @@
   3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca`, `Herdr`, and `tmux` (`tmux -C` control mode) backends, extensible via `OSC 7501`/`OSC 52` to `Rex` and future protocols without duplicating UI shells.
   4. Native OS integrations (`FormKit`, `LiveViewKit`, `PushKit`, `CoreSpeechKit`, `UserAuthenticationKit`, `ScanKit`, `AppLinkingKit`).
 - **Brand Policy**:
-  - **Pod** = 群组、独立舱体 → independent terminals, agents, and work sessions (also retains the whale-pod heritage from early Orca support).
-  - **Pilot** = 驾驶员、领航员 → remote control, management, and scheduling across hosts.
-  - Official subtitle: `Remote Terminal & Agent Manager` / `远程终端与智能体管理` (disambiguates PodPilot from Kubernetes Pod).
+  - Product name & subtitle: `PodPilot — Remote Terminal & Agent Manager` / `远程终端与智能体管理` (piloting multiple independent terminal and agent sessions from mobile).
   - Retain neutral product name `PodPilot` and bundle ID `io.github.warecast.nextorca` across multi-protocol releases (avoiding upstream trademark conflicts and ICP/copyright re-filing).
 - **Explicit Non-Goals**:
   - No embedded local shell execution or public LLM inference service on device.

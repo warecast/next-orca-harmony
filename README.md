@@ -34,16 +34,6 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 - **官方商店签名核验**：AppGallery 正式版与邀测版发布证书公钥 SHA-256 指纹为 `CA:E1:FC:15:0D:70:73:95:60:CF:71:4F:B6:7F:F2:E0:95:5D:82:D4:02:EA:D7:E7:AD:EE:02:7A:3D:8F:73:A3`，请优先通过上方官方入口获取。
 - **版本记录**：完整中英文变更见 [更新日志](./harmony/CHANGELOG.md)。
 
----
-
-## 为什么叫 PodPilot
-
-- **Pod**（群组、独立舱体）：对应一个个独立的终端、智能体（Agent）与工作会话；同时“Pod”也带有“鲸群”的含义，保留了项目最初支持 Orca 时的历史渊源。
-- **Pilot**（驾驶员、领航员）：代表在手机、平板与折叠屏上远程操控、管理与调度多个工作单元。
-- **副标题定位**：使用 `PodPilot — Remote Terminal & Agent Manager` / `远程终端与智能体管理`，明确区分于 Kubernetes Pod，聚焦个人开发者的统一移动端远程工作平台。
-
----
-
 ## 核心功能
 
 - **多协议统一接入**：内置 `Orca` 桌面端、`Herdr`（SSH / `tsnet`）与 `tmux`（`tmux -C` 控制模式）后端，并基于统一协议契约与 `OSC 7501` / `OSC 52` 持续扩展 `Rex` 等后端；统一收件箱与桌面卡片聚合多后端状态，按能力自适应展示界面入口。
