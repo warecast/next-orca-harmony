@@ -41,7 +41,8 @@ import {
     'harmony/entry/src/main/ets/backends/core',
     'harmony/entry/src/main/ets/backends/herdr',
     'harmony/entry/src/main/ets/backends/tmux',
-    'harmony/entry/src/main/ets/backends/ssh'
+    'harmony/entry/src/main/ets/backends/ssh',
+    'harmony/entry/src/main/ets/backends/rex'
   ]) {
     const absDir = path.resolve(relDir)
     const files = readdirSync(absDir).filter((f) => f.endsWith('.ts') || f.endsWith('.ets'))
@@ -62,6 +63,7 @@ import {
   assert.deepEqual(defaultBackendRegistry.enabledKinds().sort(), [
     BACKEND_HERDR,
     BACKEND_ORCA,
+    BACKEND_REX,
     BACKEND_SSH,
     BACKEND_TMUX
   ])
@@ -83,20 +85,33 @@ import {
   assert.equal(defaultBackendRegistry.supports(BACKEND_SSH, 'structuredChat'), false)
   assert.equal(SSH_BACKEND_DESCRIPTOR.enabled, true)
 
-  // Reserved Rex protocol stays disabled/invisible in default registry until Stage 3 spike.
-  assert.equal(defaultBackendRegistry.has(BACKEND_REX), false)
-  assert.equal(defaultBackendRegistry.supports(BACKEND_REX, 'terminal'), false)
-  assert.equal(REX_BACKEND_DESCRIPTOR.enabled, false)
+  // Rex 1.0.1 backend is now active via SSH Unix-socket bridge.
+  assert.equal(defaultBackendRegistry.has(BACKEND_REX), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_REX, 'terminal'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_REX, 'paneTopology'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_REX, 'osc7501Status'), true)
+  assert.equal(REX_BACKEND_DESCRIPTOR.enabled, true)
 
-  // Dynamic registration works without mutating default registry.
+  // Dynamic registration of an experimental protocol works without mutating default registry.
   const custom = createDefaultBackendRegistry()
   custom.register({
-    ...REX_BACKEND_DESCRIPTOR,
+    kind: 'experimental-acp',
+    displayName: 'ACP',
+    transport: 'custom',
+    capabilities: {
+      structuredChat: true,
+      terminal: false,
+      paneTopology: false,
+      agentStatus: true,
+      approvals: true,
+      workspaceFiles: false,
+      offlinePush: false,
+      osc7501Status: false
+    },
     enabled: true
   })
-  assert.equal(custom.supports(BACKEND_REX, 'paneTopology'), true)
-  assert.equal(custom.supports(BACKEND_REX, 'osc7501Status'), true)
-  assert.equal(defaultBackendRegistry.has(BACKEND_REX), false)
+  assert.equal(custom.supports('experimental-acp', 'structuredChat'), true)
+  assert.equal(defaultBackendRegistry.has('experimental-acp'), false)
 }
 
 // 3. UnifiedInbox handles a synthetic 3rd backend ('tmux') without modifying unified-inbox.ts.

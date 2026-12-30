@@ -208,6 +208,9 @@ export struct DevicesTabView {
     if (item.backend === 'herdr') {
       return t('herdr.host.terminalsCount', buildI18nParams('count', active));
     }
+    if (item.backend === 'rex') {
+      return t('rex.host.blocksCount', buildI18nParams('count', active));
+    }
     return t('tmux.host.panesCount', buildI18nParams('count', active));
   }
 
@@ -255,15 +258,21 @@ export struct DevicesTabView {
       {
         title: protocol === 'herdr'
           ? t('herdr.host.deleteConfirmTitle')
-          : (protocol === 'tmux' ? t('tmux.host.removeHost') : t('ssh.host.removeHost')),
+          : (protocol === 'tmux'
+            ? t('tmux.host.removeHost')
+            : (protocol === 'rex' ? t('rex.host.removeHost') : t('ssh.host.removeHost'))),
         message: protocol === 'herdr'
           ? t('herdr.host.deleteConfirmBody')
           : (protocol === 'tmux'
             ? t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name))
-            : t('ssh.host.removeHostConfirm', buildI18nParams('name', host.name))),
+            : (protocol === 'rex'
+              ? t('rex.host.removeHostConfirm', buildI18nParams('name', host.name))
+              : t('ssh.host.removeHostConfirm', buildI18nParams('name', host.name)))),
         confirmLabel: protocol === 'herdr'
           ? t('herdr.host.actionDelete')
-          : (protocol === 'tmux' ? t('tmux.host.removeHost') : t('ssh.host.removeHost')),
+          : (protocol === 'tmux'
+            ? t('tmux.host.removeHost')
+            : (protocol === 'rex' ? t('rex.host.removeHost') : t('ssh.host.removeHost'))),
         cancelLabel: t('common.cancel'),
         destructive: true,
         onConfirm: () => {

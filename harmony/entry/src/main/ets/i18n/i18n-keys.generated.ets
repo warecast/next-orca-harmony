@@ -1476,6 +1476,63 @@ export type HarmonyI18nKey =
   | "queueBatch.stopping"
   | "queueBatch.unavailable"
   | "queueBatch.working"
+  | "rex.host.actionInterrupt"
+  | "rex.host.actionKill"
+  | "rex.host.badgeDone"
+  | "rex.host.badgeNeedsYou"
+  | "rex.host.badgeWorking"
+  | "rex.host.blockedCount"
+  | "rex.host.blocksCount"
+  | "rex.host.edit"
+  | "rex.host.emptyBlocks"
+  | "rex.host.killBlockConfirmBody"
+  | "rex.host.killBlockConfirmTitle"
+  | "rex.host.passwordReconnectHint"
+  | "rex.host.reconnect"
+  | "rex.host.refresh"
+  | "rex.host.removeHost"
+  | "rex.host.removeHostConfirm"
+  | "rex.host.sessionsCount"
+  | "rex.host.statusAuthFailed"
+  | "rex.host.statusConnecting"
+  | "rex.host.statusError"
+  | "rex.host.statusIdle"
+  | "rex.host.statusReady"
+  | "rex.host.statusReconnecting"
+  | "rex.pair.authKey"
+  | "rex.pair.authPassword"
+  | "rex.pair.bootstrapKeyTitle"
+  | "rex.pair.connectAndSave"
+  | "rex.pair.editTitle"
+  | "rex.pair.entrySubtitle"
+  | "rex.pair.entryTitle"
+  | "rex.pair.errorAuthFailed"
+  | "rex.pair.errorHostRequired"
+  | "rex.pair.errorInvalidPort"
+  | "rex.pair.errorKeyMissing"
+  | "rex.pair.errorPasswordRequired"
+  | "rex.pair.errorUsernameRequired"
+  | "rex.pair.hostKeyMismatchBody"
+  | "rex.pair.hostKeyMismatchTitle"
+  | "rex.pair.hostKeyUnknownBody"
+  | "rex.pair.hostKeyUnknownTitle"
+  | "rex.pair.keyCopied"
+  | "rex.pair.labelHost"
+  | "rex.pair.labelName"
+  | "rex.pair.labelPassword"
+  | "rex.pair.labelPort"
+  | "rex.pair.labelRemoteCommand"
+  | "rex.pair.labelUsername"
+  | "rex.pair.pathDirect"
+  | "rex.pair.pathTailscale"
+  | "rex.pair.statusError"
+  | "rex.pair.title"
+  | "rex.pair.trustAndConnect"
+  | "rex.sectionTitle"
+  | "rex.settings.subtitle"
+  | "rex.sidebar.addHost"
+  | "rex.terminal.copySuccess"
+  | "rex.terminal.interrupted"
   | "session.accessoryKeys.control"
   | "session.aiVaultResumeLaunch.createFailed"
   | "session.aiVaultResumeLaunch.inputLocked"
@@ -2262,9 +2319,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.protocols.osc52Active"
   | "settings.harmony.protocols.osc52Subtitle"
   | "settings.harmony.protocols.osc52Title"
-  | "settings.harmony.protocols.rexBadge"
+  | "settings.harmony.protocols.rexKeyTitle"
   | "settings.harmony.protocols.rexSubtitle"
-  | "settings.harmony.protocols.rexTitle"
   | "settings.harmony.protocols.sshBridgeReady"
   | "settings.harmony.protocols.sshBridgeTitle"
   | "settings.harmony.protocols.sshBridgeUnavailable"
@@ -4399,6 +4455,63 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "queueBatch.stopping": "Wait for the agent to stop before sending the queue.",
   "queueBatch.unavailable": "Wait for the conversation to be ready before sending the queue.",
   "queueBatch.working": "Wait for the agent to finish before sending the queue.",
+  "rex.host.actionInterrupt": "Interrupt",
+  "rex.host.actionKill": "Close Block",
+  "rex.host.badgeDone": "Done",
+  "rex.host.badgeNeedsYou": "Needs you",
+  "rex.host.badgeWorking": "Working",
+  "rex.host.blockedCount": "{{count}} blocked",
+  "rex.host.blocksCount": "{{count}} blocks",
+  "rex.host.edit": "Edit",
+  "rex.host.emptyBlocks": "No terminal blocks found.",
+  "rex.host.killBlockConfirmBody": "End the running terminal block {{block}}?",
+  "rex.host.killBlockConfirmTitle": "Close Terminal Block?",
+  "rex.host.passwordReconnectHint": "Reconnect with your saved password or switch to a device key.",
+  "rex.host.reconnect": "Reconnect",
+  "rex.host.refresh": "Refresh",
+  "rex.host.removeHost": "Remove Host",
+  "rex.host.removeHostConfirm": "Remove {{name}} from PodPilot?",
+  "rex.host.sessionsCount": "{{count}} sessions",
+  "rex.host.statusAuthFailed": "Auth Failed",
+  "rex.host.statusConnecting": "Connecting…",
+  "rex.host.statusError": "Error",
+  "rex.host.statusIdle": "Offline",
+  "rex.host.statusReady": "Connected",
+  "rex.host.statusReconnecting": "Reconnecting…",
+  "rex.pair.authKey": "Device Key",
+  "rex.pair.authPassword": "Password",
+  "rex.pair.bootstrapKeyTitle": "Auto-install device key",
+  "rex.pair.connectAndSave": "Test & Save",
+  "rex.pair.editTitle": "Edit Rex Host",
+  "rex.pair.entrySubtitle": "Connect to remote Rex server via SSH Unix-socket bridge",
+  "rex.pair.entryTitle": "Connect Rex Host",
+  "rex.pair.errorAuthFailed": "Authentication failed. Check your password or device key.",
+  "rex.pair.errorHostRequired": "Host is required.",
+  "rex.pair.errorInvalidPort": "Port must be between 1 and 65535.",
+  "rex.pair.errorKeyMissing": "Device SSH key is unavailable.",
+  "rex.pair.errorPasswordRequired": "SSH password is required.",
+  "rex.pair.errorUsernameRequired": "Username is required.",
+  "rex.pair.hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+  "rex.pair.hostKeyMismatchTitle": "SSH Host Key Changed!",
+  "rex.pair.hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+  "rex.pair.hostKeyUnknownTitle": "Trust SSH Host Key?",
+  "rex.pair.keyCopied": "Install command copied",
+  "rex.pair.labelHost": "Host / IP",
+  "rex.pair.labelName": "Display Name",
+  "rex.pair.labelPassword": "SSH Password",
+  "rex.pair.labelPort": "Port",
+  "rex.pair.labelRemoteCommand": "Remote Rex Socket Path (optional)",
+  "rex.pair.labelUsername": "Username",
+  "rex.pair.pathDirect": "Direct / LAN",
+  "rex.pair.pathTailscale": "Tailscale",
+  "rex.pair.statusError": "Connection error",
+  "rex.pair.title": "Add Rex Host",
+  "rex.pair.trustAndConnect": "Trust & Connect",
+  "rex.sectionTitle": "Rex Hosts",
+  "rex.settings.subtitle": "Connect to remote Rex sessions and terminal blocks via SSH",
+  "rex.sidebar.addHost": "Add Rex Host",
+  "rex.terminal.copySuccess": "Copied to clipboard",
+  "rex.terminal.interrupted": "Sent Ctrl+C",
   "session.accessoryKeys.control": "Control",
   "session.aiVaultResumeLaunch.createFailed": "Failed to create terminal",
   "session.aiVaultResumeLaunch.inputLocked": "Terminal input is locked",
@@ -5183,11 +5296,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.protocols.keyNotGenerated": "Not generated yet",
   "settings.harmony.protocols.orcaSubtitle": "Direct LAN, Tailscale, or encrypted relay",
   "settings.harmony.protocols.osc52Active": "Active",
-  "settings.harmony.protocols.osc52Subtitle": "Sync copied text from Herdr, tmux & SSH terminals",
+  "settings.harmony.protocols.osc52Subtitle": "Sync copied text from Herdr, tmux, SSH & Rex terminals",
   "settings.harmony.protocols.osc52Title": "OSC 52 Clipboard Sync",
-  "settings.harmony.protocols.rexBadge": "Planned",
-  "settings.harmony.protocols.rexSubtitle": "Lightweight remote terminal protocol, coming in a future release",
-  "settings.harmony.protocols.rexTitle": "Rex",
+  "settings.harmony.protocols.rexKeyTitle": "Rex Ed25519 Key",
+  "settings.harmony.protocols.rexSubtitle": "Connect to remote Rex sessions and terminal blocks via SSH",
   "settings.harmony.protocols.sshBridgeReady": "Ready",
   "settings.harmony.protocols.sshBridgeTitle": "Built-in SSH & Mesh Engine",
   "settings.harmony.protocols.sshBridgeUnavailable": "Unavailable",

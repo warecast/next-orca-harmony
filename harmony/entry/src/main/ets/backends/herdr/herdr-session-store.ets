@@ -744,6 +744,22 @@ export class HerdrSessionStore {
     void this.refreshMetadata(hostId);
   }
 
+  async readTerminal(hostId: string, address: string, lines?: number): Promise<Object> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    return client.readTerminal(address, lines);
+  }
+
+  async sendKeys(hostId: string, address: string, keys: string[]): Promise<void> {
+    const client = this.clients.get(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is not connected.');
+    }
+    await client.sendKeys(address, keys);
+  }
+
   async putTerminalFile(hostId: string, address: string, fileName: string, base64Data: string): Promise<string> {
     const client = this.clients.get(hostId);
     if (!client || !client.isConnected()) {

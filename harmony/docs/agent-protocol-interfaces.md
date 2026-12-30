@@ -75,16 +75,20 @@ flowchart TD
 
 ### Rex 6 维准入评估结论（`BACKEND_REX`）
 
-| 维度                | 评估                                                                                  | 结论                                                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1. 传输/鉴权/可达性 | Unix socket（SSH 隧道）/ 内置 Tailscale / `server.pairing.*` 配对码                   | **Adapt**（优先走 Go SSH 桥转发或 `embeddedTailscaleService`）                                          |
-| 2. 会话/窗格拓扑    | `session` → `window` → `block` 清晰完整，`session.bootstrap` 单 RTT 拉齐              | **Adopt**（直接映射 `BackendCapabilities.paneTopology`）                                                |
-| 3. Agent 状态语义   | 原生 `program_status`（OSC 7501）+ `program_resume_records`（OSC 7577 含信任审计）    | **Adopt**（与 PodPilot `TerminalOscObserver` 完全同构）                                                 |
-| 4. 终端流/重绘      | `rex.data.terminal.v1` 含 `GHOSTSNP` v1 二进制快照 + PTY，且有 `terminal.format` 回退 | **Adapt**（MVP 可先走 `format` + PTY，再评估 `GHOSTSNP` 解码）                                          |
-| 5. 文件/附件/端口   | 原生 `upload_begin` / `download_begin`、`list_dir`、`ports`                           | **Adopt**（后续增强项）                                                                                 |
-| 6. 许可与边界       | 官方二进制可用户级部署；客户端按公开 schema clean-room 实现                           | **Defer 驱动代码**（本轮保持 `enabled: false`，待确认移动端配对与 `rex.data.terminal.v1` 帧细节后立项） |
+| 维度                | 评估                                                                                  | 结论                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 1. 传输/鉴权/可达性 | Unix socket（SSH 隧道）/ 内置 Tailscale / `server.pairing.*` 配对码                   | **Adapt**（优先走 Go SSH 桥转发或 `embeddedTailscaleService`）                               |
+| 2. 会话/窗格拓扑    | `session` → `window` → `block` 清晰完整，`session.bootstrap` 单 RTT 拉齐              | **Adopt**（直接映射 `BackendCapabilities.paneTopology`）                                     |
+| 3. Agent 状态语义   | 原生 `program_status`（OSC 7501）+ `program_resume_records`（OSC 7577 含信任审计）    | **Adopt**（与 PodPilot `TerminalOscObserver` 完全同构）                                      |
+| 4. 终端流/重绘      | `rex.data.terminal.v1` 含 `GHOSTSNP` v1 二进制快照 + PTY，且有 `terminal.format` 回退 | **Adapt**（MVP 可先走 `format` + PTY，再评估 `GHOSTSNP` 解码）                               |
+| 5. 文件/附件/端口   | 原生 `upload_begin` / `download_begin`、`list_dir`、`ports`                           | **Adopt**（后续增强项）                                                                      |
+| 6. 许可与边界       | 官方二进制可用户级部署；客户端按公开 schema clean-room 实现                           | **Enabled MVP**（已通过 Go SSH Unix-socket 桥 + `backends/rex/` 接入，保持 `enabled: true`） |
 
-**总判决：`Adapt / 保留 enabled: false（进入 Phase 2 驱动设计就绪态）`**。
+**总判决：`Enabled MVP（已落地 rex.control.v1 + rex.data.terminal.v1 最小闭环）`**。
+
+- **已实证 Wire Layouts（来自 `/llms.txt`）**：
+  - Control WS `GET /api/control`（子协议 `rex.control.v1`）：客户端首帧必发 `{"type":"hello","api_revision":31,"client":{"name":"PodPilot","platform":"harmonyos"}}`（`<512B`），服务端回复 `welcome` 后方可发送 `session.bootstrap({"event_scope":"all"})`、`data.connect`、`block.method`（`write` / `resize` / `format`）与 `block.close`。
+  - Data WS `GET /api/data`（子协议 `rex.data.terminal.v1`，禁压缩）：首帧发 17B 二进制 `HELLO [0x01, ...16B ticket]`（22 字符 base64url 解码），服务端回 32B `WELCOME [0x81, 16B reconnect_token, 0,0,0, u32le resume_ms, u64le channel_nonce]` 或 2B `REJECT [0x82, reason]`；初始屏通过 `com.superlogical.terminal.format(format='vt', extra_cursor=true, max_bytes=262144)` 回填，`RexTerminalStreamFilter` 剥离 `GHOSTSNP` 快照并解析/剥离带 nonce 校验的 `ESC _ rex1;<nonce>;<json> ESC \` APC 事件。
 
 ---
 
@@ -122,12 +126,12 @@ flowchart TD
 
 ## 5. PodPilot 当前能力映射矩阵
 
-| 协议 / 后端             | 传输                                | 终端流                          | 拓扑                     | OSC 7501/7577             | 结构化对话/审批            | 离线推送                  | 状态 / 位置                                          |
-| ----------------------- | ----------------------------------- | ------------------------------- | ------------------------ | ------------------------- | -------------------------- | ------------------------- | ---------------------------------------------------- |
-| **Orca**                | LAN / Tailscale / Relay WS          | `OrcaTerminalStreamDriver`      | workspace / pane         | 桌面侧提供                | 是                         | 是（HMS Push）            | 已启用 `backends/orca/`（含 15 个 `services/`）      |
-| **Herdr (`hc 0.1.23`)** | SSH + `hc connect` Framed RPC       | `HerdrTerminalStreamDriver`     | host / terminal          | 是                        | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/herdr/`（已补 `get`/`read`/`keys`） |
-| **tmux (`-C`)**         | SSH + control mode                  | `TmuxTerminalStreamDriver`      | session / window / pane  | 是（含 DCS unwrap）       | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/tmux/`                              |
-| **Pure SSH PTY**        | SSH + Go `pty` bridge               | `SshPtyTerminalStreamDriver`    | host / pty               | 是                        | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/ssh/`                               |
-| **Rex (`1.0.1`)**       | WS (`rex.control.v1` + `/api/data`) | 待接入（`format` + `GHOSTSNP`） | session / window / block | 是（原生 RPC + 信任审计） | 否                         | 否（LiveView + 本地通知） | 实机 Spike 完成，保持 `enabled: false`               |
-| **ACP**                 | JSON-RPC 2.0                        | 可选                            | session                  | —                         | 窄端口已定义               | 可选                      | `backends/core/structured-agent-port.ts`             |
-| **Paseo**               | WS + E2EE relay                     | 可选                            | daemon / workspace       | —                         | 参考 `StructuredAgentPort` | 可选                      | 规划参考                                             |
+| 协议 / 后端             | 传输                                                             | 终端流                       | 拓扑                     | OSC 7501/7577               | 结构化对话/审批            | 离线推送                  | 状态 / 位置                                            |
+| ----------------------- | ---------------------------------------------------------------- | ---------------------------- | ------------------------ | --------------------------- | -------------------------- | ------------------------- | ------------------------------------------------------ |
+| **Orca**                | LAN / Tailscale / Relay WS                                       | `OrcaTerminalStreamDriver`   | workspace / pane         | 桌面侧提供                  | 是                         | 是（HMS Push）            | 已启用 `backends/orca/`（含 15 个 `services/`）        |
+| **Herdr (`hc 0.1.23`)** | SSH + `hc connect` Framed RPC                                    | `HerdrTerminalStreamDriver`  | host / terminal          | 是                          | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/herdr/`（已接入 `get`/`read`/`keys`） |
+| **tmux (`-C`)**         | SSH + control mode                                               | `TmuxTerminalStreamDriver`   | session / window / pane  | 是（含 DCS unwrap）         | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/tmux/`                                |
+| **Pure SSH PTY**        | SSH + Go `pty` bridge                                            | `SshPtyTerminalStreamDriver` | host / pty               | 是                          | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/ssh/`                                 |
+| **Rex (`1.0.1`)**       | SSH Unix-socket + WS (`rex.control.v1` / `rex.data.terminal.v1`) | `RexTerminalStreamDriver`    | session / window / block | 是（`TerminalOscObserver`） | 否                         | 否（LiveView + 本地通知） | 已启用 `backends/rex/`（MVP，无 Ghostty WASM）         |
+| **ACP**                 | JSON-RPC 2.0                                                     | 可选                         | session                  | —                           | 窄端口已定义               | 可选                      | `backends/core/structured-agent-port.ts`               |
+| **Paseo**               | WS + E2EE relay                                                  | 可选                         | daemon / workspace       | —                           | 参考 `StructuredAgentPort` | 可选                      | 规划参考                                               |

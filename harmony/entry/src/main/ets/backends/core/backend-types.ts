@@ -131,10 +131,11 @@ export const SSH_BACKEND_DESCRIPTOR: BackendDescriptor = {
   enabled: true
 }
 
+// Active Rex 1.0.1 backend (SSH Unix-socket bridge -> rex.control.v1 / rex.data.terminal.v1).
 export const REX_BACKEND_DESCRIPTOR: BackendDescriptor = {
   kind: BACKEND_REX,
   displayName: 'Rex',
-  transport: 'custom',
+  transport: 'ssh',
   capabilities: {
     structuredChat: false,
     terminal: true,
@@ -145,5 +146,5 @@ export const REX_BACKEND_DESCRIPTOR: BackendDescriptor = {
     offlinePush: false,
     osc7501Status: true
   },
-  enabled: false
+  enabled: true
 }

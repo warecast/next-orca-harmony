@@ -234,7 +234,9 @@ export struct DeviceSidebar {
         ? t('herdr.sidebar.addHost')
         : (kind === 'tmux'
           ? t('tmux.sidebar.addHost')
-          : (kind === 'ssh' ? t('ssh.sidebar.addHost') : p.descriptor.displayName));
+          : (kind === 'ssh'
+            ? t('ssh.sidebar.addHost')
+            : (kind === 'rex' ? t('rex.sidebar.addHost') : p.descriptor.displayName)));
       options.push({
         title: label,
         action: () => {
@@ -308,12 +310,16 @@ export struct DeviceSidebar {
           showConfirmDialog({
             title: host.backend === 'herdr'
               ? t('herdr.host.deleteConfirmTitle')
-              : (host.backend === 'tmux' ? t('tmux.host.removeHost') : t('ssh.host.removeHost')),
+              : (host.backend === 'tmux'
+                ? t('tmux.host.removeHost')
+                : (host.backend === 'rex' ? t('rex.host.removeHost') : t('ssh.host.removeHost'))),
             message: host.backend === 'herdr'
               ? t('herdr.host.deleteConfirmBody')
               : (host.backend === 'tmux'
                 ? t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name))
-                : t('ssh.host.removeHostConfirm', buildI18nParams('name', host.name))),
+                : (host.backend === 'rex'
+                  ? t('rex.host.removeHostConfirm', buildI18nParams('name', host.name))
+                  : t('ssh.host.removeHostConfirm', buildI18nParams('name', host.name)))),
             confirmLabel: t('common.remove'),
             cancelLabel: t('common.cancel'),
             destructive: true,

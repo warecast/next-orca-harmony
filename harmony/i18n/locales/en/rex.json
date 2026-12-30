@@ -1,0 +1,71 @@
+{
+  "rex": {
+    "sectionTitle": "Rex Hosts",
+    "sidebar": {
+      "addHost": "Add Rex Host"
+    },
+    "settings": {
+      "subtitle": "Connect to remote Rex sessions and terminal blocks via SSH"
+    },
+    "pair": {
+      "entryTitle": "Connect Rex Host",
+      "entrySubtitle": "Connect to remote Rex server via SSH Unix-socket bridge",
+      "title": "Add Rex Host",
+      "editTitle": "Edit Rex Host",
+      "connectAndSave": "Test & Save",
+      "keyCopied": "Install command copied",
+      "statusError": "Connection error",
+      "labelName": "Display Name",
+      "labelHost": "Host / IP",
+      "labelPort": "Port",
+      "labelUsername": "Username",
+      "pathDirect": "Direct / LAN",
+      "pathTailscale": "Tailscale",
+      "authPassword": "Password",
+      "authKey": "Device Key",
+      "labelPassword": "SSH Password",
+      "bootstrapKeyTitle": "Auto-install device key",
+      "labelRemoteCommand": "Remote Rex Socket Path (optional)",
+      "hostKeyUnknownTitle": "Trust SSH Host Key?",
+      "hostKeyMismatchTitle": "SSH Host Key Changed!",
+      "hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+      "hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+      "trustAndConnect": "Trust & Connect",
+      "errorHostRequired": "Host is required.",
+      "errorUsernameRequired": "Username is required.",
+      "errorInvalidPort": "Port must be between 1 and 65535.",
+      "errorPasswordRequired": "SSH password is required.",
+      "errorKeyMissing": "Device SSH key is unavailable.",
+      "errorAuthFailed": "Authentication failed. Check your password or device key."
+    },
+    "host": {
+      "statusReady": "Connected",
+      "statusConnecting": "Connecting…",
+      "statusReconnecting": "Reconnecting…",
+      "statusAuthFailed": "Auth Failed",
+      "statusError": "Error",
+      "statusIdle": "Offline",
+      "refresh": "Refresh",
+      "reconnect": "Reconnect",
+      "edit": "Edit",
+      "removeHost": "Remove Host",
+      "removeHostConfirm": "Remove {{name}} from PodPilot?",
+      "emptyBlocks": "No terminal blocks found.",
+      "sessionsCount": "{{count}} sessions",
+      "blocksCount": "{{count}} blocks",
+      "blockedCount": "{{count}} blocked",
+      "badgeNeedsYou": "Needs you",
+      "badgeWorking": "Working",
+      "badgeDone": "Done",
+      "actionInterrupt": "Interrupt",
+      "actionKill": "Close Block",
+      "killBlockConfirmTitle": "Close Terminal Block?",
+      "killBlockConfirmBody": "End the running terminal block {{block}}?",
+      "passwordReconnectHint": "Reconnect with your saved password or switch to a device key."
+    },
+    "terminal": {
+      "interrupted": "Sent Ctrl+C",
+      "copySuccess": "Copied to clipboard"
+    }
+  }
+}

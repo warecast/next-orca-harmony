@@ -99,6 +99,9 @@ export struct ProtocolsSettings {
     if (kind === 'ssh') {
       return t('settings.harmony.protocols.sshSubtitle');
     }
+    if (kind === 'rex') {
+      return t('settings.harmony.protocols.rexSubtitle');
+    }
     if (kind === 'orca') {
       return t('settings.harmony.protocols.orcaSubtitle');
     }
@@ -112,6 +115,9 @@ export struct ProtocolsSettings {
     if (kind === 'tmux') {
       return AppIcons.TERMINAL;
     }
+    if (kind === 'rex') {
+      return $r('sys.symbol.slider_horizontal_2_square_fill');
+    }
     return $r('sys.symbol.computer_host_fill');
   }
 
@@ -124,6 +130,9 @@ export struct ProtocolsSettings {
     }
     if (plugin.descriptor.kind === 'ssh') {
       return t('settings.harmony.protocols.sshKeyTitle');
+    }
+    if (plugin.descriptor.kind === 'rex') {
+      return t('settings.harmony.protocols.rexKeyTitle');
     }
     return `${plugin.descriptor.displayName} SSH Key`;
   }
@@ -273,19 +282,6 @@ export struct ProtocolsSettings {
           (plugin: BackendPlugin) =>
             `${plugin.descriptor.kind}:${plugin.getHostStats().hostCount}:${plugin.getHostStats().onlineHostCount}`
         )
-        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-        SettingsRowItem({
-          title: t('settings.harmony.protocols.rexTitle'),
-          subtitle: t('settings.harmony.protocols.rexSubtitle'),
-          trailingValue: t('settings.harmony.protocols.rexBadge'),
-          showChevron: false,
-          leadingSymbol: $r('sys.symbol.slider_horizontal_2_square_fill'),
-          leadingVariant: 'muted',
-          grouped: true,
-          onTap: () => {
-            showToastMessage(t('settings.harmony.protocols.rexSubtitle'), 2200, this.getUIContext());
-          }
-        })
       }
 
       if (this.sshKeyPlugins().length > 0) {

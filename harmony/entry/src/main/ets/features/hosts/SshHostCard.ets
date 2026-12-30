@@ -108,6 +108,24 @@ function sshStatusLabel(protocol: SshProtocolKind, status: string, reconnecting:
     }
     return t('ssh.host.statusOffline');
   }
+  if (protocol === 'rex') {
+    if (status === 'ready') {
+      return t('rex.host.statusReady');
+    }
+    if (status === 'connecting') {
+      return t('rex.host.statusConnecting');
+    }
+    if (status === 'reconnecting') {
+      return t('rex.host.statusReconnecting');
+    }
+    if (status === 'auth-failed') {
+      return t('rex.host.statusAuthFailed');
+    }
+    if (status === 'error') {
+      return t('rex.host.statusError');
+    }
+    return t('rex.host.statusIdle');
+  }
   if (status === 'ready') {
     return t('tmux.host.statusReady');
   }
@@ -155,11 +173,15 @@ function sshAuthLabel(protocol: SshProtocolKind, authMethod: string): string {
   if (authMethod === 'password') {
     return protocol === 'herdr'
       ? t('herdr.pair.authPassword')
-      : (protocol === 'tmux' ? t('tmux.pair.authPassword') : t('ssh.pair.authPassword'));
+      : (protocol === 'tmux'
+        ? t('tmux.pair.authPassword')
+        : (protocol === 'rex' ? t('rex.pair.authPassword') : t('ssh.pair.authPassword')));
   }
   return protocol === 'herdr'
     ? t('herdr.pair.authKey')
-    : (protocol === 'tmux' ? t('tmux.pair.authKey') : t('ssh.pair.authKey'));
+    : (protocol === 'tmux'
+      ? t('tmux.pair.authKey')
+      : (protocol === 'rex' ? t('rex.pair.authKey') : t('ssh.pair.authKey')));
 }
 
 function maskedSshTarget(host: SshHostRecord, demoMode: boolean): string {
@@ -360,7 +382,11 @@ export struct SshHostCardUpper {
         })
 
         AppStatusPill({
-          label: this.protocol === 'herdr' ? 'Herdr' : (this.protocol === 'tmux' ? 'tmux' : this.protocol.toUpperCase()),
+          label: this.protocol === 'herdr'
+            ? 'Herdr'
+            : (this.protocol === 'tmux'
+              ? 'tmux'
+              : (this.protocol === 'rex' ? 'Rex' : this.protocol.toUpperCase())),
           tone: 'accent'
         })
 
@@ -386,7 +412,9 @@ export struct SshHostCardUpper {
             state: 'needs_you',
             label: this.protocol === 'herdr'
               ? t('herdr.host.blockedCount', buildI18nParams('count', this.needsYouCount))
-              : t('tmux.host.blockedCount', buildI18nParams('count', this.needsYouCount)),
+              : (this.protocol === 'rex'
+                ? t('rex.host.blockedCount', buildI18nParams('count', this.needsYouCount))
+                : t('tmux.host.blockedCount', buildI18nParams('count', this.needsYouCount))),
             solid: true,
             compact: true
           })

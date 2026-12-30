@@ -1791,6 +1791,75 @@
     "unavailable": "Wait for the conversation to be ready before sending the queue.",
     "working": "Wait for the agent to finish before sending the queue."
   },
+  "rex": {
+    "host": {
+      "actionInterrupt": "Interrupt",
+      "actionKill": "Close Block",
+      "badgeDone": "Done",
+      "badgeNeedsYou": "Needs you",
+      "badgeWorking": "Working",
+      "blockedCount": "{{count}} blocked",
+      "blocksCount": "{{count}} blocks",
+      "edit": "Edit",
+      "emptyBlocks": "No terminal blocks found.",
+      "killBlockConfirmBody": "End the running terminal block {{block}}?",
+      "killBlockConfirmTitle": "Close Terminal Block?",
+      "passwordReconnectHint": "Reconnect with your saved password or switch to a device key.",
+      "reconnect": "Reconnect",
+      "refresh": "Refresh",
+      "removeHost": "Remove Host",
+      "removeHostConfirm": "Remove {{name}} from PodPilot?",
+      "sessionsCount": "{{count}} sessions",
+      "statusAuthFailed": "Auth Failed",
+      "statusConnecting": "Connecting…",
+      "statusError": "Error",
+      "statusIdle": "Offline",
+      "statusReady": "Connected",
+      "statusReconnecting": "Reconnecting…"
+    },
+    "pair": {
+      "authKey": "Device Key",
+      "authPassword": "Password",
+      "bootstrapKeyTitle": "Auto-install device key",
+      "connectAndSave": "Test & Save",
+      "editTitle": "Edit Rex Host",
+      "entrySubtitle": "Connect to remote Rex server via SSH Unix-socket bridge",
+      "entryTitle": "Connect Rex Host",
+      "errorAuthFailed": "Authentication failed. Check your password or device key.",
+      "errorHostRequired": "Host is required.",
+      "errorInvalidPort": "Port must be between 1 and 65535.",
+      "errorKeyMissing": "Device SSH key is unavailable.",
+      "errorPasswordRequired": "SSH password is required.",
+      "errorUsernameRequired": "Username is required.",
+      "hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+      "hostKeyMismatchTitle": "SSH Host Key Changed!",
+      "hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+      "hostKeyUnknownTitle": "Trust SSH Host Key?",
+      "keyCopied": "Install command copied",
+      "labelHost": "Host / IP",
+      "labelName": "Display Name",
+      "labelPassword": "SSH Password",
+      "labelPort": "Port",
+      "labelRemoteCommand": "Remote Rex Socket Path (optional)",
+      "labelUsername": "Username",
+      "pathDirect": "Direct / LAN",
+      "pathTailscale": "Tailscale",
+      "statusError": "Connection error",
+      "title": "Add Rex Host",
+      "trustAndConnect": "Trust & Connect"
+    },
+    "sectionTitle": "Rex Hosts",
+    "settings": {
+      "subtitle": "Connect to remote Rex sessions and terminal blocks via SSH"
+    },
+    "sidebar": {
+      "addHost": "Add Rex Host"
+    },
+    "terminal": {
+      "copySuccess": "Copied to clipboard",
+      "interrupted": "Sent Ctrl+C"
+    }
+  },
   "session": {
     "accessoryKeys": {
       "control": "Control"
@@ -2658,11 +2727,10 @@
         "keyNotGenerated": "Not generated yet",
         "orcaSubtitle": "Direct LAN, Tailscale, or encrypted relay",
         "osc52Active": "Active",
-        "osc52Subtitle": "Sync copied text from Herdr, tmux & SSH terminals",
+        "osc52Subtitle": "Sync copied text from Herdr, tmux, SSH & Rex terminals",
         "osc52Title": "OSC 52 Clipboard Sync",
-        "rexBadge": "Planned",
-        "rexSubtitle": "Lightweight remote terminal protocol, coming in a future release",
-        "rexTitle": "Rex",
+        "rexKeyTitle": "Rex Ed25519 Key",
+        "rexSubtitle": "Connect to remote Rex sessions and terminal blocks via SSH",
         "sshBridgeReady": "Ready",
         "sshBridgeTitle": "Built-in SSH & Mesh Engine",
         "sshBridgeUnavailable": "Unavailable",

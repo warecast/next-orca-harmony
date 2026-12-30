@@ -104,6 +104,20 @@ type sshSessionStarter interface {
 	startSession(session *ssh.Session, remoteCmd string, cfg sshOpenConfig) error
 }
 
+type sshDirectBridge interface {
+	openDirect(
+		m *sshBridgeManager,
+		modeName string,
+		cfg sshOpenConfig,
+		sshClient *ssh.Client,
+		hostKey *capturedHostKey,
+		keyInstalled bool,
+		keyInstallErr string,
+		dialTimeout time.Duration,
+		keepaliveInterval time.Duration,
+	) sshBridgeResponse
+}
+
 func generateSSHKeypair() sshKeypairResponse {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -322,6 +336,7 @@ func newSSHBridgeManager() *sshBridgeManager {
 	m.registerMode(herdrModeHandler{})
 	m.registerMode(tmuxModeHandler{})
 	m.registerMode(ptyModeHandler{})
+	m.registerMode(rexModeHandler{})
 	return m
 }
 
@@ -549,6 +564,20 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 		} else {
 			keyInstalled = true
 		}
+	}
+
+	if direct, ok := handler.(sshDirectBridge); ok {
+		return direct.openDirect(
+			m,
+			modeName,
+			cfg,
+			sshClient,
+			&hostKey,
+			keyInstalled,
+			keyInstallErr,
+			dialTimeout,
+			keepaliveInterval,
+		)
 	}
 
 	session, err := sshClient.NewSession()

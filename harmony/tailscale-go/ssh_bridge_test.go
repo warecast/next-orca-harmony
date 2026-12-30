@@ -58,18 +58,19 @@ func TestSSHBridgeModeDispatchAndRejection(t *testing.T) {
 		}
 	})
 
-	t.Run("reject reserved unimplemented rex mode", func(t *testing.T) {
+	t.Run("rex rejects relative socket override", func(t *testing.T) {
 		resp := mgr.open(sshOpenConfig{
 			Mode:                       "rex",
 			Host:                       host,
 			Port:                       port,
 			Username:                   "tester",
 			PrivateKey:                 kp.PrivateKeyOpenSSH,
+			RemoteCommand:              "relative/rex.sock",
 			ExpectedHostKeyFingerprint: srv.hostFP,
 			KeepaliveIntervalMs:        intPtr(0),
 		}, dial)
 		if resp.OK || resp.ErrorCode != sshErrorInvalidConfig || resp.Mode != "rex" {
-			t.Fatalf("expected rex invalid_config before Stage 3, got %+v", resp)
+			t.Fatalf("expected rex invalid_config for relative socket override, got %+v", resp)
 		}
 	})
 

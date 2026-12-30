@@ -1,0 +1,71 @@
+{
+  "rex": {
+    "sectionTitle": "Rex 主机",
+    "sidebar": {
+      "addHost": "添加 Rex 主机"
+    },
+    "settings": {
+      "subtitle": "通过 SSH 隧道连接远端 Rex 会话与终端块"
+    },
+    "pair": {
+      "entryTitle": "连接 Rex 主机",
+      "entrySubtitle": "通过 SSH Unix-socket 桥连接远端 Rex 服务",
+      "title": "添加 Rex 主机",
+      "editTitle": "编辑 Rex 主机",
+      "connectAndSave": "测试并保存",
+      "keyCopied": "已复制安装命令",
+      "statusError": "连接异常",
+      "labelName": "显示名称",
+      "labelHost": "主机 / IP",
+      "labelPort": "端口",
+      "labelUsername": "用户名",
+      "pathDirect": "局域网 / 直连",
+      "pathTailscale": "Tailscale",
+      "authPassword": "密码",
+      "authKey": "设备密钥",
+      "labelPassword": "SSH 密码",
+      "bootstrapKeyTitle": "自动安装设备公钥",
+      "labelRemoteCommand": "远端 Rex Socket 路径（可选）",
+      "hostKeyUnknownTitle": "信任该 SSH 主机指纹？",
+      "hostKeyMismatchTitle": "SSH 主机指纹已变更！",
+      "hostKeyUnknownBody": "首次连接前请核对远端主机指纹。",
+      "hostKeyMismatchBody": "远端主机指纹与之前信任的记录不一致。",
+      "trustAndConnect": "信任并连接",
+      "errorHostRequired": "请输入主机地址。",
+      "errorUsernameRequired": "请输入用户名。",
+      "errorInvalidPort": "端口需在 1–65535 之间。",
+      "errorPasswordRequired": "请输入 SSH 密码。",
+      "errorKeyMissing": "设备 SSH 密钥不可用。",
+      "errorAuthFailed": "认证失败，请检查密码或设备密钥。"
+    },
+    "host": {
+      "statusReady": "已连接",
+      "statusConnecting": "连接中…",
+      "statusReconnecting": "重连中…",
+      "statusAuthFailed": "认证失败",
+      "statusError": "连接异常",
+      "statusIdle": "离线",
+      "refresh": "刷新",
+      "reconnect": "重连",
+      "edit": "编辑",
+      "removeHost": "移除主机",
+      "removeHostConfirm": "确定移除 {{name}}？",
+      "emptyBlocks": "暂无终端块。",
+      "sessionsCount": "{{count}} 个会话",
+      "blocksCount": "{{count}} 个终端块",
+      "blockedCount": "{{count}} 个待处理",
+      "badgeNeedsYou": "待处理",
+      "badgeWorking": "运行中",
+      "badgeDone": "已完成",
+      "actionInterrupt": "中断",
+      "actionKill": "关闭终端块",
+      "killBlockConfirmTitle": "关闭终端块？",
+      "killBlockConfirmBody": "确定关闭终端块 {{block}}？",
+      "passwordReconnectHint": "请使用已保存的密码重连，或切换为设备密钥登录。"
+    },
+    "terminal": {
+      "interrupted": "已发送中断信号",
+      "copySuccess": "已复制到剪贴板"
+    }
+  }
+}

@@ -192,14 +192,20 @@ export struct PairingScreen {
                           ? t('herdr.pair.entryTitle')
                           : (plugin.descriptor.kind === 'tmux'
                             ? t('tmux.pair.entryTitle')
-                            : (plugin.descriptor.kind === 'ssh' ? t('ssh.pair.entryTitle') : plugin.descriptor.displayName)),
+                            : (plugin.descriptor.kind === 'ssh'
+                              ? t('ssh.pair.entryTitle')
+                              : (plugin.descriptor.kind === 'rex' ? t('rex.pair.entryTitle') : plugin.descriptor.displayName))),
                         subtitle: plugin.descriptor.kind === 'herdr'
                           ? t('herdr.pair.entrySubtitle')
                           : (plugin.descriptor.kind === 'tmux'
                             ? t('tmux.pair.entrySubtitle')
-                            : (plugin.descriptor.kind === 'ssh' ? t('ssh.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase())),
+                            : (plugin.descriptor.kind === 'ssh'
+                              ? t('ssh.pair.entrySubtitle')
+                              : (plugin.descriptor.kind === 'rex' ? t('rex.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase()))),
                         trailingValue: plugin.descriptor.transport.toUpperCase(),
-                        leadingSymbol: plugin.descriptor.kind === 'herdr' ? AppIcons.TUI : AppIcons.TERMINAL,
+                        leadingSymbol: plugin.descriptor.kind === 'herdr'
+                          ? AppIcons.TUI
+                          : (plugin.descriptor.kind === 'rex' ? $r('sys.symbol.slider_horizontal_2_square_fill') : AppIcons.TERMINAL),
                         leadingSymbolColor: appAccent.accent,
                         leadingVariant: 'vivid',
                         grouped: true,
