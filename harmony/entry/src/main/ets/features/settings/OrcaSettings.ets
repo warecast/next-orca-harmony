@@ -1,0 +1,187 @@
+import { t } from '../../i18n/harmony-i18n';
+import {
+  BreakpointType,
+  ROUTE_SETTINGS_CHAT,
+  ROUTE_SETTINGS_DEVICES,
+  ROUTE_SETTINGS_NOTIFICATIONS,
+  ROUTE_SETTINGS_USAGE,
+  ROUTE_SETTINGS_WORKSPACES
+} from '../../navigation/Routes';
+import { AppStore } from '../../state/AppStore';
+import { OrcaIcons } from '../../ui/OrcaIcons';
+import {
+  OrcaSettingsDivider,
+  OrcaSettingsPage,
+  OrcaSettingsSection,
+  SETTINGS_DIVIDER_INSET_ICON
+} from '../../ui/OrcaSettingsShell';
+import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { SettingsRowItem } from '../../ui/SwipeRows';
+import { countConnectedHosts } from '../hosts/host-device-actions';
+
+@ComponentV2
+export struct OrcaSettings {
+  @Param store: AppStore = new AppStore();
+  @Param rev: number = 0;
+  @Param breakpoint: BreakpointType = 'sm';
+  @Event onBack: () => void = () => {};
+  @Event onNavigate: (route: string) => void = () => {};
+  @Event onOpenPairSheet: () => void = () => {};
+
+  @Computed
+  get workspaceCount(): number {
+    let totalWorkspaces = 0;
+    for (const host of this.store.hosts) {
+      totalWorkspaces += this.store.hostSummary(host).worktreeCount;
+    }
+    return totalWorkspaces;
+  }
+
+  @Computed
+  get connectedCount(): number {
+    return countConnectedHosts(this.store.hosts, this.store.connectedIds);
+  }
+
+  private isChatDefaultView(): boolean {
+    return this.store.settingsState.defaultAgentView === 'chat';
+  }
+
+  private hostStatusDotColor(): Resource | null {
+    if (this.store.hosts.length === 0) {
+      return null;
+    }
+    return this.connectedCount > 0 ? $r('app.color.orca_done') : $r('app.color.orca_muted');
+  }
+
+  @Builder
+  private defaultAgentViewSegment(isChat: boolean, label: string, symbol: Resource) {
+    Row({ space: OrcaSpacing.XS }) {
+      SymbolGlyph(symbol)
+        .fontSize(OrcaIconSize.SM)
+        .fontColor([
+          this.isChatDefaultView() === isChat
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_muted')
+        ])
+      Text(label)
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(FontWeight.Medium)
+        .maxLines(1)
+        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .fontColor(
+          this.isChatDefaultView() === isChat
+            ? $r('app.color.orca_button_primary_fg')
+            : $r('app.color.orca_muted')
+        )
+    }
+    .layoutWeight(1)
+    .height(34)
+    .justifyContent(FlexAlign.Center)
+    .alignItems(VerticalAlign.Center)
+    .backgroundColor(
+      this.isChatDefaultView() === isChat
+        ? $r('app.color.orca_button_primary_bg')
+        : Color.Transparent
+    )
+    .borderRadius(OrcaRadius.PILL)
+    .hoverEffect(HoverEffect.Highlight)
+    .onClick(() => {
+      const target = isChat ? 'chat' : 'terminal';
+      if (this.store.settingsState.defaultAgentView !== target) {
+        this.store.kits?.haptics.impact('selection');
+        this.store.settingsState.setDefaultAgentView(target);
+      }
+    })
+  }
+
+  build() {
+    OrcaSettingsPage({
+      title: t('settings.harmony.orca.title'),
+      breakpoint: this.breakpoint,
+      onBack: () => this.onBack()
+    }) {
+      OrcaSettingsSection({ title: t('settings.harmony.orca.defaultViewSection') }) {
+        Column({ space: OrcaSpacing.SM }) {
+          Row({ space: OrcaSpacing.XSM }) {
+            this.defaultAgentViewSegment(true, t('settings.harmony.defaultAgentView.chatUi'), OrcaIcons.CHAT)
+            this.defaultAgentViewSegment(false, t('settings.harmony.defaultAgentView.tui'), OrcaIcons.TUI)
+          }
+          .width('100%')
+          .padding(3)
+          .borderRadius(OrcaRadius.PILL)
+          .backgroundColor($r('app.color.orca_panel'))
+          .border({ width: 0.5, color: $r('app.color.orca_border') })
+
+          Text(t('settings.harmony.defaultAgentView.inlineCaption'))
+            .fontSize($r('app.float.orca_meta_size'))
+            .lineHeight($r('app.float.orca_meta_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .width('100%')
+        }
+        .width('100%')
+        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      }
+
+      OrcaSettingsSection({ title: t('settings.harmony.orca.workspaceAndChatSection') }) {
+        SettingsRowItem({
+          title: t('settings.harmony.chat.title'),
+          trailingValue: `${this.store.settingsState.chatFontSize}pt`,
+          leadingSymbol: OrcaIcons.CHAT,
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_CHAT)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsRowItem({
+          title: t('home.tabs.workspaces'),
+          trailingValue: this.store.hosts.length > 0 ? String(this.workspaceCount) : '',
+          leadingSymbol: $r('sys.symbol.folder'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_WORKSPACES)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsRowItem({
+          title: t('home.tabs.usage'),
+          leadingSymbol: $r('sys.symbol.histogram'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_USAGE)
+        })
+      }
+
+      OrcaSettingsSection({
+        title: t('settings.harmony.orca.desktopSection'),
+        footer: t('settings.harmony.orca.desktopFooter')
+      }) {
+        SettingsRowItem({
+          title: t('settings.harmony.orca.pairedHostsTitle'),
+          trailingValue: this.store.hosts.length > 0
+            ? `${this.connectedCount}/${this.store.hosts.length}`
+            : t('settings.harmony.orca.notPaired'),
+          trailingDotColor: this.hostStatusDotColor(),
+          leadingSymbol: $r('sys.symbol.desktop'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => {
+            if (this.store.hosts.length === 0) {
+              this.onOpenPairSheet();
+            } else {
+              this.onNavigate(ROUTE_SETTINGS_DEVICES);
+            }
+          }
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsRowItem({
+          title: t('settings.harmony.orca.offlinePushTitle'),
+          subtitle: t('settings.harmony.orca.offlinePushSubtitle'),
+          leadingSymbol: $r('sys.symbol.bell_fill'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_NOTIFICATIONS)
+        })
+      }
+    }
+  }
+}

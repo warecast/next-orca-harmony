@@ -182,6 +182,64 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(mergedWidget.items[0].worktreeId, '__herdr__')
 }
 
+// 5. Settings IA hierarchy invariants (multi-protocol promoted, Orca-only demoted).
+{
+  const menuSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/settings/SettingsMenuSections.ets'),
+    'utf8'
+  )
+  const orcaSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/settings/OrcaSettings.ets'),
+    'utf8'
+  )
+  const meTabSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/hosts/MeTabView.ets'),
+    'utf8'
+  )
+  const terminalSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/settings/TerminalSettings.ets'),
+    'utf8'
+  )
+
+  const menuBuild = menuSrc.slice(menuSrc.lastIndexOf('build() {'))
+  const idxDevices = menuBuild.indexOf('ROUTE_SETTINGS_DEVICES')
+  const idxTerminal = menuBuild.indexOf('ROUTE_SETTINGS_TERMINAL')
+  const idxProtocols = menuBuild.indexOf('ROUTE_SETTINGS_PROTOCOLS')
+  const idxTailscale = menuBuild.indexOf('ROUTE_SETTINGS_TAILSCALE')
+  const idxAppearance = menuBuild.indexOf('ROUTE_SETTINGS_APPEARANCE')
+  const idxOrca = menuBuild.indexOf('ROUTE_SETTINGS_ORCA')
+
+  assert.ok(idxDevices !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_DEVICES')
+  assert.ok(idxTerminal !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_TERMINAL')
+  assert.ok(idxProtocols !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_PROTOCOLS')
+  assert.ok(idxTailscale !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_TAILSCALE')
+  assert.ok(idxAppearance !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_APPEARANCE')
+  assert.ok(idxOrca !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_ORCA')
+
+  assert.ok(
+    idxTerminal < idxAppearance && idxProtocols < idxAppearance,
+    'Terminal and Protocols must appear before Appearance'
+  )
+  assert.ok(
+    idxTerminal < idxOrca && idxProtocols < idxOrca,
+    'Terminal and Protocols must appear before Orca Desktop'
+  )
+
+  assert.equal(menuSrc.includes('ROUTE_SETTINGS_CHAT'), false)
+  assert.equal(menuSrc.includes('ROUTE_SETTINGS_WORKSPACES'), false)
+  assert.equal(menuSrc.includes('ROUTE_SETTINGS_USAGE'), false)
+  assert.equal(menuBuild.includes('defaultAgentView'), false)
+
+  assert.equal(orcaSrc.includes('defaultAgentView'), true)
+  assert.equal(orcaSrc.includes('ROUTE_SETTINGS_CHAT'), true)
+  assert.equal(orcaSrc.includes('ROUTE_SETTINGS_WORKSPACES'), true)
+  assert.equal(orcaSrc.includes('ROUTE_SETTINGS_USAGE'), true)
+
+  assert.equal(meTabSrc.includes('herdrStore'), true)
+  assert.equal(meTabSrc.includes('tmuxStore'), true)
+  assert.equal(terminalSrc.includes('if (this.store.hosts.length > 0)'), true)
+}
+
 console.log(
-  'Unified shell removal, cross-backend projection, Feed bucketing, query filter, and counts invariants passed'
+  'Unified shell removal, cross-backend projection, Feed bucketing, query filter, counts, and Settings IA invariants passed'
 )

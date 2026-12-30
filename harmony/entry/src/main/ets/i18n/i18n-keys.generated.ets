@@ -2146,11 +2146,13 @@ export type HarmonyI18nKey =
   | "settings.harmony.diagnostics.troubleshootingBody"
   | "settings.harmony.diagnostics.troubleshootingTitle"
   | "settings.harmony.menu.about"
+  | "settings.harmony.menu.backendSpecific"
   | "settings.harmony.menu.demoModeSubtitle"
   | "settings.harmony.menu.demoModeTitle"
   | "settings.harmony.menu.diagnosticsSubtitle"
   | "settings.harmony.menu.diagnosticsTitle"
   | "settings.harmony.menu.general"
+  | "settings.harmony.menu.hostsAndProtocols"
   | "settings.harmony.menu.hostsSection"
   | "settings.harmony.menu.manageHosts"
   | "settings.harmony.menu.network"
@@ -2158,12 +2160,18 @@ export type HarmonyI18nKey =
   | "settings.harmony.menu.notificationsTitle"
   | "settings.harmony.menu.off"
   | "settings.harmony.menu.on"
+  | "settings.harmony.menu.orcaDesktopSubtitle"
+  | "settings.harmony.menu.orcaDesktopTitle"
+  | "settings.harmony.menu.protocolsSubtitle"
+  | "settings.harmony.menu.protocolsTitle"
   | "settings.harmony.menu.securityAndDiagnostics"
   | "settings.harmony.menu.securitySubtitle"
   | "settings.harmony.menu.securityTitle"
+  | "settings.harmony.menu.supportAndAbout"
   | "settings.harmony.menu.tailscaleConnected"
   | "settings.harmony.menu.tailscaleNotConnected"
   | "settings.harmony.menu.tailscaleSubtitle"
+  | "settings.harmony.menu.terminalSubtitle"
   | "settings.harmony.notifications.copyEnvCommand"
   | "settings.harmony.notifications.deliveryRules"
   | "settings.harmony.notifications.disabled"
@@ -2224,6 +2232,41 @@ export type HarmonyI18nKey =
   | "settings.harmony.notifications.unregisterPushDone"
   | "settings.harmony.notifications.unregisterPushSubtitle"
   | "settings.harmony.notifications.unregisterPushTitle"
+  | "settings.harmony.orca.defaultViewSection"
+  | "settings.harmony.orca.desktopFooter"
+  | "settings.harmony.orca.desktopSection"
+  | "settings.harmony.orca.notPaired"
+  | "settings.harmony.orca.offlinePushSubtitle"
+  | "settings.harmony.orca.offlinePushTitle"
+  | "settings.harmony.orca.pairedHostsTitle"
+  | "settings.harmony.orca.title"
+  | "settings.harmony.orca.workspaceAndChatSection"
+  | "settings.harmony.protocols.addAction"
+  | "settings.harmony.protocols.backendsFooter"
+  | "settings.harmony.protocols.backendsSection"
+  | "settings.harmony.protocols.capabilitiesSection"
+  | "settings.harmony.protocols.copyInstallCmd"
+  | "settings.harmony.protocols.generateAndCopy"
+  | "settings.harmony.protocols.herdrKeyTitle"
+  | "settings.harmony.protocols.herdrSubtitle"
+  | "settings.harmony.protocols.installCmdCopied"
+  | "settings.harmony.protocols.keyGenerateFailed"
+  | "settings.harmony.protocols.keyNotGenerated"
+  | "settings.harmony.protocols.orcaSubtitle"
+  | "settings.harmony.protocols.osc52Active"
+  | "settings.harmony.protocols.osc52Subtitle"
+  | "settings.harmony.protocols.osc52Title"
+  | "settings.harmony.protocols.rexBadge"
+  | "settings.harmony.protocols.rexSubtitle"
+  | "settings.harmony.protocols.rexTitle"
+  | "settings.harmony.protocols.sshBridgeReady"
+  | "settings.harmony.protocols.sshBridgeTitle"
+  | "settings.harmony.protocols.sshBridgeUnavailable"
+  | "settings.harmony.protocols.sshKeysFooter"
+  | "settings.harmony.protocols.sshKeysSection"
+  | "settings.harmony.protocols.title"
+  | "settings.harmony.protocols.tmuxKeyTitle"
+  | "settings.harmony.protocols.tmuxSubtitle"
   | "settings.harmony.security.authSection"
   | "settings.harmony.security.biometricGuard"
   | "settings.harmony.security.biometricGuardDesc"
@@ -4964,11 +5007,13 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.diagnostics.troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Private Mesh / Tailscale → Orca Relay and probes direct return when on Relay.",
   "settings.harmony.diagnostics.troubleshootingTitle": "Tailscale / Relay Troubleshooting",
   "settings.harmony.menu.about": "About",
+  "settings.harmony.menu.backendSpecific": "Backend-Specific",
   "settings.harmony.menu.demoModeSubtitle": "Mask device names, IPs & filter private sessions for screenshots",
   "settings.harmony.menu.demoModeTitle": "Demo Mode",
   "settings.harmony.menu.diagnosticsSubtitle": "Send feedback, export logs, inspect connections & Live View lab",
   "settings.harmony.menu.diagnosticsTitle": "Feedback & Diagnostics",
   "settings.harmony.menu.general": "General",
+  "settings.harmony.menu.hostsAndProtocols": "Hosts & Protocols",
   "settings.harmony.menu.hostsSection": "Hosts",
   "settings.harmony.menu.manageHosts": "Manage Hosts",
   "settings.harmony.menu.network": "Network",
@@ -4976,12 +5021,18 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.menu.notificationsTitle": "Notifications",
   "settings.harmony.menu.off": "Off",
   "settings.harmony.menu.on": "On",
+  "settings.harmony.menu.orcaDesktopSubtitle": "Default view · Chat · Workspaces · Usage",
+  "settings.harmony.menu.orcaDesktopTitle": "Orca Desktop",
+  "settings.harmony.menu.protocolsSubtitle": "Orca · Herdr · tmux · Rex",
+  "settings.harmony.menu.protocolsTitle": "Protocols & SSH Keys",
   "settings.harmony.menu.securityAndDiagnostics": "Security & Diagnostics",
   "settings.harmony.menu.securitySubtitle": "Require biometric/PIN before sensitive actions",
   "settings.harmony.menu.securityTitle": "Security & Biometrics",
+  "settings.harmony.menu.supportAndAbout": "Support & About",
   "settings.harmony.menu.tailscaleConnected": "Connected",
   "settings.harmony.menu.tailscaleNotConnected": "Not connected",
   "settings.harmony.menu.tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet",
+  "settings.harmony.menu.terminalSubtitle": "Font · Split layout · Key bar · OSC 52",
   "settings.harmony.notifications.copyEnvCommand": "Copy Desktop Env Template",
   "settings.harmony.notifications.deliveryRules": "Delivery Rules",
   "settings.harmony.notifications.disabled": "Notifications disabled",
@@ -5009,7 +5060,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.onlyNeedsInput": "Only when agent needs input",
   "settings.harmony.notifications.onlyNeedsInputDesc": "Skip completion alerts and notify only when blocked on input",
   "settings.harmony.notifications.permissionDenied": "Notification permission denied; enable it in System Settings",
-  "settings.harmony.notifications.pushAndLive": "Offline Push (HarmonyOS Push Kit)",
+  "settings.harmony.notifications.pushAndLive": "Orca Desktop Offline Push (Push Kit)",
   "settings.harmony.notifications.registered": "Offline Push Active",
   "settings.harmony.notifications.selfHostedGuideSubtitle": "Receive approval and completion alerts in the background via redacted relay or your own gateway",
   "settings.harmony.notifications.selfHostedGuideTitle": "Offline Push Setup (Redacted / Self-Hosted)",
@@ -5042,6 +5093,41 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.notifications.unregisterPushDone": "Remote push unregistered for this device",
   "settings.harmony.notifications.unregisterPushSubtitle": "Remove this device's Push Token from desktop and gateway, returning to direct alerts only",
   "settings.harmony.notifications.unregisterPushTitle": "Unregister Remote Push",
+  "settings.harmony.orca.defaultViewSection": "Default Agent View",
+  "settings.harmony.orca.desktopFooter": "These settings apply only to paired Orca Desktop hosts.",
+  "settings.harmony.orca.desktopSection": "Desktop Connection & Push",
+  "settings.harmony.orca.notPaired": "Not paired",
+  "settings.harmony.orca.offlinePushSubtitle": "Configure redacted or self-hosted Push Kit relay for Orca Desktop",
+  "settings.harmony.orca.offlinePushTitle": "Offline Push Gateway",
+  "settings.harmony.orca.pairedHostsTitle": "Paired Orca Hosts",
+  "settings.harmony.orca.title": "Orca Desktop",
+  "settings.harmony.orca.workspaceAndChatSection": "Chat & Workspaces",
+  "settings.harmony.protocols.addAction": "Add host",
+  "settings.harmony.protocols.backendsFooter": "Tap an unconfigured protocol to pair or add a host; configured protocols open your host list.",
+  "settings.harmony.protocols.backendsSection": "Terminal & Agent Protocols",
+  "settings.harmony.protocols.capabilitiesSection": "Cross-Protocol Capabilities",
+  "settings.harmony.protocols.copyInstallCmd": "Copy Install Command",
+  "settings.harmony.protocols.generateAndCopy": "Generate & Copy",
+  "settings.harmony.protocols.herdrKeyTitle": "Herdr Ed25519 Key",
+  "settings.harmony.protocols.herdrSubtitle": "Connect to a Herdr daemon via SSH + hc",
+  "settings.harmony.protocols.installCmdCopied": "Copied authorized_keys install command",
+  "settings.harmony.protocols.keyGenerateFailed": "Failed to generate SSH key: {{reason}}",
+  "settings.harmony.protocols.keyNotGenerated": "Not generated yet (tap to generate & copy)",
+  "settings.harmony.protocols.orcaSubtitle": "Direct LAN, private mesh, or E2EE relay",
+  "settings.harmony.protocols.osc52Active": "Active",
+  "settings.harmony.protocols.osc52Subtitle": "Sync remote terminal clipboard writes across Herdr & tmux",
+  "settings.harmony.protocols.osc52Title": "OSC 52 Clipboard Sync",
+  "settings.harmony.protocols.rexBadge": "Planned",
+  "settings.harmony.protocols.rexSubtitle": "Reserved adapter planned for a future release",
+  "settings.harmony.protocols.rexTitle": "Rex",
+  "settings.harmony.protocols.sshBridgeReady": "Available",
+  "settings.harmony.protocols.sshBridgeTitle": "Native SSH Bridge (liborca_tsnet.so)",
+  "settings.harmony.protocols.sshBridgeUnavailable": "Unavailable",
+  "settings.harmony.protocols.sshKeysFooter": "Private keys are encrypted with HarmonyOS HUKS AES-256-GCM. Copy the install command to authorize this device on a remote host.",
+  "settings.harmony.protocols.sshKeysSection": "Device SSH Keys (HUKS Encrypted)",
+  "settings.harmony.protocols.title": "Protocols & SSH Keys",
+  "settings.harmony.protocols.tmuxKeyTitle": "tmux Ed25519 Key",
+  "settings.harmony.protocols.tmuxSubtitle": "Attach to remote tmux sessions and panes via SSH",
   "settings.harmony.security.authSection": "Authentication",
   "settings.harmony.security.biometricGuard": "Biometric Guard for Sensitive Actions",
   "settings.harmony.security.biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
@@ -5102,7 +5188,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.layoutHorizontal": "Horizontal",
   "settings.harmony.terminal.layoutVertical": "Vertical",
   "settings.harmony.terminal.leaveAppFooter": "Phone size keeps CLI tools from redrawing.",
-  "settings.harmony.terminal.leaveAppHeading": "When you leave the app",
+  "settings.harmony.terminal.leaveAppHeading": "Orca Desktop · When you leave the app",
   "settings.harmony.terminal.markdownComposer": "Markdown input composer",
   "settings.harmony.terminal.markdownComposerDesc": "Enabled by default: edit typed or dictated text in a Markdown composer before sending; turn off for direct live keystroke input",
   "settings.harmony.terminal.offline": "Offline",

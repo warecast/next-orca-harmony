@@ -1,3 +1,5 @@
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { AppStore } from '../../state/AppStore';
@@ -52,6 +54,14 @@ export struct MeTabView {
     this.store.openRoute({ kind: 'settings', route: route });
   }
 
+  private hasAnyPairedHost(): boolean {
+    const _hRev = herdrStore.rev;
+    const _tRev = tmuxStore.rev;
+    void _hRev;
+    void _tRev;
+    return this.store.hosts.length + herdrStore.listHosts().length + tmuxStore.listHosts().length > 0;
+  }
+
   private async handleRefreshAll(): Promise<void> {
     if (this.refreshInFlight) {
       return;
@@ -60,6 +70,8 @@ export struct MeTabView {
     this.refreshing = true;
     try {
       await this.store.refreshAllHosts();
+      herdrStore.onNetworkAvailable();
+      tmuxStore.onNetworkAvailable();
       if (embeddedTailscaleService.isAvailable()) {
         void embeddedTailscaleService.refreshStatus();
       }
@@ -155,7 +167,7 @@ export struct MeTabView {
         Scroll(this.scrollController) {
           Column() {
             Column({ space: responsiveSectionGap(this.effectiveBreakpoint()) }) {
-              if (this.store.hosts.length === 0) {
+              if (!this.hasAnyPairedHost()) {
                 this.deviceOverviewCard()
               }
 

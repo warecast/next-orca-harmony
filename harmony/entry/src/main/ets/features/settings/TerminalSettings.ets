@@ -337,20 +337,11 @@ export struct TerminalSettings {
         })
       }
 
-      OrcaSettingsSection({
-        title: t('settings.harmony.terminal.leaveAppHeading'),
-        footer: t('settings.harmony.terminal.leaveAppFooter')
-      }) {
-        if (this.store.hosts.length === 0) {
-          Row() {
-            Text(t('settings.harmony.terminal.offline'))
-              .fontSize($r('app.float.orca_rowsubtitle_size'))
-              .fontColor($r('app.color.orca_muted'))
-          }
-          .width('100%')
-          .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
-        } else {
+      if (this.store.hosts.length > 0) {
+        OrcaSettingsSection({
+          title: t('settings.harmony.terminal.leaveAppHeading'),
+          footer: t('settings.harmony.terminal.leaveAppFooter')
+        }) {
           ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
             Column() {
               if (idx > 0) {

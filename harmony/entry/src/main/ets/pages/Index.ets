@@ -8,7 +8,7 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { AppNavigator } from '../navigation/AppNavigator';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HerdrHostRouteParam, HerdrPairRouteParam, HerdrTerminalRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HERDR_HOST, ROUTE_HERDR_PAIR, ROUTE_HERDR_TERMINAL, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, ROUTE_TMUX_HOST, ROUTE_TMUX_PAIR, ROUTE_TMUX_TERMINAL, SessionRouteParam, TasksRouteParam, TmuxHostRouteParam, TmuxPairRouteParam, TmuxTerminalRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HerdrHostRouteParam, HerdrPairRouteParam, HerdrTerminalRouteParam, HostRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HERDR_HOST, ROUTE_HERDR_PAIR, ROUTE_HERDR_TERMINAL, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, ROUTE_TMUX_HOST, ROUTE_TMUX_PAIR, ROUTE_TMUX_TERMINAL, SessionRouteParam, TasksRouteParam, TmuxHostRouteParam, TmuxPairRouteParam, TmuxTerminalRouteParam, WorkspaceToolParam } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -56,6 +56,8 @@ import { FilesScreen } from '../features/files/FilesScreen';
 import { McpServersScreen } from '../features/mcp/McpServersScreen';
 import { BrowserScreen } from '../features/browser/BrowserScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
+import { OrcaSettings } from '../features/settings/OrcaSettings';
+import { ProtocolsSettings } from '../features/settings/ProtocolsSettings';
 import { DefaultAgentViewSettings } from '../features/settings/DefaultAgentViewSettings';
 import { ChatSettings } from '../features/settings/ChatSettings';
 import { AppearanceSettings } from '../features/settings/AppearanceSettings';
@@ -302,7 +304,11 @@ struct Index {
         route === ROUTE_SETTINGS_ABOUT ||
         route === ROUTE_SETTINGS_TAILSCALE ||
         route === ROUTE_SETTINGS_DEMO_MODE ||
-        route === ROUTE_SETTINGS_DEVICES
+        route === ROUTE_SETTINGS_DEVICES ||
+        route === ROUTE_SETTINGS_PROTOCOLS ||
+        route === ROUTE_SETTINGS_ORCA ||
+        route === ROUTE_SETTINGS_WORKSPACES ||
+        route === ROUTE_SETTINGS_USAGE
       ) {
         this.dispatchRouteCommand({ kind: 'settings', route: route });
       } else if (route === 'source-control' || route === ROUTE_SOURCE_CONTROL) {
@@ -1550,6 +1556,42 @@ struct Index {
           },
           onOpenTmuxPair: () => {
             this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_PROTOCOLS) {
+        ProtocolsSettings({
+          store: this.store,
+          rev: this.store.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onNavigate: (route: string) => {
+            this.nav.push(route);
+          },
+          onOpenPairSheet: () => {
+            this.store.openPairingSheet();
+          },
+          onOpenHerdrPair: () => {
+            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+          },
+          onOpenTmuxPair: () => {
+            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_ORCA) {
+        OrcaSettings({
+          store: this.store,
+          rev: this.store.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onNavigate: (route: string) => {
+            this.nav.push(route);
+          },
+          onOpenPairSheet: () => {
+            this.store.openPairingSheet();
           }
         })
       } else if (name === ROUTE_SETTINGS_WORKSPACES) {

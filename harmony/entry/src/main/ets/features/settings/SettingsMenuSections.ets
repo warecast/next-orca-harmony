@@ -1,17 +1,18 @@
-import { t, tDynamic } from '../../i18n/harmony-i18n';
+import { herdrStore } from '../../backends/herdr/herdr-session-store';
+import { tmuxStore } from '../../backends/tmux/tmux-session-store';
+import { t } from '../../i18n/harmony-i18n';
 import {
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
-  ROUTE_SETTINGS_CHAT,
   ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
+  ROUTE_SETTINGS_ORCA,
+  ROUTE_SETTINGS_PROTOCOLS,
   ROUTE_SETTINGS_SECURITY,
   ROUTE_SETTINGS_TAILSCALE,
-  ROUTE_SETTINGS_TERMINAL,
-  ROUTE_SETTINGS_USAGE,
-  ROUTE_SETTINGS_WORKSPACES
+  ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
@@ -29,7 +30,7 @@ import {
   OrcaSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { OrcaSpacing } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
 
@@ -95,21 +96,34 @@ export struct SettingsMenuSections {
   }
 
   @Computed
-  get workspaceCount(): number {
-    let totalWorkspaces = 0;
-    for (const host of this.store.hosts) {
-      totalWorkspaces += this.store.hostSummary(host).worktreeCount;
-    }
-    return totalWorkspaces;
+  get totalHostCount(): number {
+    const _hRev = herdrStore.rev;
+    const _tRev = tmuxStore.rev;
+    void _hRev;
+    void _tRev;
+    return this.store.hosts.length + herdrStore.listHosts().length + tmuxStore.listHosts().length;
   }
 
   @Computed
-  get connectedCount(): number {
-    return countConnectedHosts(this.store.hosts, this.store.connectedIds);
-  }
-
-  private isZh(): boolean {
-    return this.store.language.toLowerCase().startsWith('zh');
+  get totalConnectedCount(): number {
+    const _hRev = herdrStore.rev;
+    const _tRev = tmuxStore.rev;
+    void _hRev;
+    void _tRev;
+    let count = countConnectedHosts(this.store.hosts, this.store.connectedIds);
+    const herdrHosts = herdrStore.listHosts();
+    for (let i = 0; i < herdrHosts.length; i++) {
+      if (herdrStore.getStatus(herdrHosts[i].id) === 'ready') {
+        count += 1;
+      }
+    }
+    const tmuxHosts = tmuxStore.listHosts();
+    for (let i = 0; i < tmuxHosts.length; i++) {
+      if (tmuxStore.getStatus(tmuxHosts[i].id) === 'ready') {
+        count += 1;
+      }
+    }
+    return count;
   }
 
   private isRouteSelected(route: string): boolean {
@@ -117,22 +131,37 @@ export struct SettingsMenuSections {
   }
 
   private hostsPreviewLine(): string {
-    const hosts = this.store.hosts;
-    if (hosts.length === 0) {
+    const _hRev = herdrStore.rev;
+    const _tRev = tmuxStore.rev;
+    void _hRev;
+    void _tRev;
+    const allNames: string[] = [];
+    this.store.hosts.forEach((host: PairedHost) => {
+      allNames.push(this.store.displayHostName(host.id, host.name));
+    });
+    const herdrHosts = herdrStore.listHosts();
+    for (let i = 0; i < herdrHosts.length; i++) {
+      allNames.push(herdrHosts[i].name);
+    }
+    const tmuxHosts = tmuxStore.listHosts();
+    for (let i = 0; i < tmuxHosts.length; i++) {
+      allNames.push(tmuxHosts[i].name);
+    }
+    if (allNames.length === 0) {
       return '';
     }
-    const names = hosts.slice(0, 2).map((host: PairedHost) => this.store.displayHostName(host.id, host.name));
-    if (hosts.length > 2) {
-      return `${names.join(' · ')} +${hosts.length - 2}`;
+    const preview = allNames.slice(0, 2);
+    if (allNames.length > 2) {
+      return `${preview.join(' · ')} +${allNames.length - 2}`;
     }
-    return names.join(' · ');
+    return preview.join(' · ');
   }
 
   private deviceStatusDotColor(): Resource {
     if (this.refreshing) {
       return $r('app.color.orca_working');
     }
-    if (this.connectedCount > 0) {
+    if (this.totalConnectedCount > 0) {
       return $r('app.color.orca_done');
     }
     return $r('app.color.orca_muted');
@@ -142,10 +171,35 @@ export struct SettingsMenuSections {
     if (this.refreshing) {
       return t('hosts.tab.refreshingShort');
     }
-    if (this.connectedCount > 0) {
+    if (this.totalConnectedCount > 0) {
       return t('transport.state.connected');
     }
     return t('platform.state.notConnected');
+  }
+
+  private protocolsTrailingText(): string {
+    const _hRev = herdrStore.rev;
+    const _tRev = tmuxStore.rev;
+    void _hRev;
+    void _tRev;
+    let configured = 0;
+    if (this.store.hosts.length > 0) {
+      configured += 1;
+    }
+    if (herdrStore.listHosts().length > 0) {
+      configured += 1;
+    }
+    if (tmuxStore.listHosts().length > 0) {
+      configured += 1;
+    }
+    return `${configured}/3`;
+  }
+
+  private orcaTrailingText(): string {
+    if (this.store.settingsState.defaultAgentView === 'chat') {
+      return t('settings.harmony.defaultAgentView.chatUi');
+    }
+    return t('settings.harmony.defaultAgentView.tui');
   }
 
   private tailscaleStatusDotColor(): Resource {
@@ -191,106 +245,42 @@ export struct SettingsMenuSections {
     return `${themeLabel} · ${pct}%`;
   }
 
-  private isChatDefaultView(): boolean {
-    return this.store.settingsState.defaultAgentView === 'chat';
-  }
-
-  @Builder
-  private defaultAgentViewSegment(isChat: boolean, label: string, symbol: Resource) {
-    Row({ space: OrcaSpacing.XS }) {
-      SymbolGlyph(symbol)
-        .fontSize(OrcaIconSize.SM)
-        .fontColor([
-          this.isChatDefaultView() === isChat
-            ? $r('app.color.orca_button_primary_fg')
-            : $r('app.color.orca_muted')
-        ])
-      Text(label)
-        .fontSize($r('app.float.orca_buttoncompact_size'))
-        .fontWeight(FontWeight.Medium)
-        .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .fontColor(
-          this.isChatDefaultView() === isChat
-            ? $r('app.color.orca_button_primary_fg')
-            : $r('app.color.orca_muted')
-        )
-    }
-    .layoutWeight(1)
-    .height(34)
-    .justifyContent(FlexAlign.Center)
-    .alignItems(VerticalAlign.Center)
-    .backgroundColor(
-      this.isChatDefaultView() === isChat
-        ? $r('app.color.orca_button_primary_bg')
-        : Color.Transparent
-    )
-    .borderRadius(OrcaRadius.PILL)
-    .hoverEffect(HoverEffect.Highlight)
-    .onClick(() => {
-      const target = isChat ? 'chat' : 'terminal';
-      if (this.store.settingsState.defaultAgentView !== target) {
-        this.store.kits?.haptics.impact('selection');
-        this.store.settingsState.setDefaultAgentView(target);
-      }
-    })
-  }
-
   build() {
     Column({ space: this.sectionGap }) {
-      if (this.showDevicesAndWorkspaces) {
-        OrcaSettingsSection({ title: this.isZh() ? '设备与工作区' : 'Devices & Workspaces' }) {
-          SettingsDestinationRow({
-            title: t('hosts.tab.myDevices'),
-            subtitle: this.hostsPreviewLine(),
-            trailingValue: this.store.hosts.length > 0
-              ? `${this.connectedCount}/${this.store.hosts.length} · ${this.deviceStatusLabel()}`
-              : t('hosts.devices.noPaired'),
-            trailingDotColor: this.store.hosts.length > 0 ? this.deviceStatusDotColor() : null,
-            leadingSymbol: $r('sys.symbol.desktop'),
-            leadingSymbolColor: $r('app.color.orca_blue'),
-            selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
-            onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
-          })
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-          SettingsDestinationRow({
-            title: t('home.tabs.workspaces'),
-            trailingValue: this.store.hosts.length > 0 ? String(this.workspaceCount) : '',
-            leadingSymbol: $r('sys.symbol.folder'),
-            leadingSymbolColor: $r('app.color.orca_blue'),
-            selected: this.isRouteSelected(ROUTE_SETTINGS_WORKSPACES),
-            onTap: () => this.onSelectRoute(ROUTE_SETTINGS_WORKSPACES)
-          })
-          if (this.store.hosts.length > 0) {
-            OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-            SettingsDestinationRow({
-              title: t('home.tabs.usage'),
-              leadingSymbol: $r('sys.symbol.histogram'),
-              leadingSymbolColor: $r('app.color.orca_blue'),
-              selected: this.isRouteSelected(ROUTE_SETTINGS_USAGE),
-              onTap: () => this.onSelectRoute(ROUTE_SETTINGS_USAGE)
-            })
-          }
-        }
-      } else {
-        OrcaSettingsSection({ title: tDynamic('settings.harmony.menu.hostsSection', undefined, 'Hosts') }) {
-          SettingsDestinationRow({
-            title: tDynamic('settings.harmony.menu.manageHosts', undefined, 'Manage Hosts'),
-            subtitle: this.hostsPreviewLine(),
-            trailingValue: this.store.hosts.length > 0
-              ? `${this.connectedCount}/${this.store.hosts.length} · ${this.deviceStatusLabel()}`
-              : t('hosts.devices.noPaired'),
-            trailingDotColor: this.store.hosts.length > 0 ? this.deviceStatusDotColor() : null,
-            leadingSymbol: $r('sys.symbol.desktop'),
-            leadingSymbolColor: $r('app.color.orca_blue'),
-            selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
-            onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
-          })
-        }
-      }
-
-      OrcaSettingsSection({ title: t('settings.harmony.menu.network') }) {
+      OrcaSettingsSection({ title: t('settings.harmony.menu.hostsAndProtocols') }) {
+        SettingsDestinationRow({
+          title: t('hosts.tab.myDevices'),
+          subtitle: this.hostsPreviewLine(),
+          trailingValue: this.totalHostCount > 0
+            ? `${this.totalConnectedCount}/${this.totalHostCount} · ${this.deviceStatusLabel()}`
+            : t('hosts.devices.noPaired'),
+          trailingDotColor: this.totalHostCount > 0 ? this.deviceStatusDotColor() : null,
+          leadingSymbol: $r('sys.symbol.desktop'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
+          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsDestinationRow({
+          title: t('settings.menuItems.terminal'),
+          subtitle: t('settings.harmony.menu.terminalSubtitle'),
+          trailingValue: `${this.store.terminalFont}pt`,
+          leadingSymbol: OrcaIcons.TUI,
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
+          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsDestinationRow({
+          title: t('settings.harmony.menu.protocolsTitle'),
+          subtitle: t('settings.harmony.menu.protocolsSubtitle'),
+          trailingValue: this.protocolsTrailingText(),
+          leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
+          leadingSymbolColor: $r('app.color.orca_blue'),
+          selected: this.isRouteSelected(ROUTE_SETTINGS_PROTOCOLS),
+          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_PROTOCOLS)
+        })
+        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: 'Tailscale',
           subtitle: this.tailscaleSubtitleText(),
@@ -304,26 +294,6 @@ export struct SettingsMenuSections {
       }
 
       OrcaSettingsSection({ title: t('settings.harmony.menu.general') }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XSM }) {
-            this.defaultAgentViewSegment(true, t('settings.harmony.defaultAgentView.chatUi'), OrcaIcons.CHAT)
-            this.defaultAgentViewSegment(false, t('settings.harmony.defaultAgentView.tui'), OrcaIcons.TUI)
-          }
-          .width('100%')
-          .padding(3)
-          .borderRadius(OrcaRadius.PILL)
-          .backgroundColor($r('app.color.orca_panel'))
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
-
-          Text(t('settings.harmony.defaultAgentView.inlineCaption'))
-            .fontSize($r('app.float.orca_meta_size'))
-            .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor($r('app.color.orca_muted'))
-            .width('100%')
-        }
-        .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-        OrcaSettingsDivider()
         SettingsDestinationRow({
           title: t('settings.menuItems.appearance'),
           trailingValue: this.appearanceTrailingText(),
@@ -331,15 +301,6 @@ export struct SettingsMenuSections {
           leadingSymbolColor: $r('app.color.orca_blue'),
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_APPEARANCE)
-        })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-        SettingsDestinationRow({
-          title: t('settings.harmony.chat.title'),
-          trailingValue: `${this.store.settingsState.chatFontSize}pt`,
-          leadingSymbol: OrcaIcons.CHAT,
-          leadingSymbolColor: $r('app.color.orca_blue'),
-          selected: this.isRouteSelected(ROUTE_SETTINGS_CHAT),
-          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_CHAT)
         })
         OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
@@ -354,17 +315,6 @@ export struct SettingsMenuSections {
         })
         OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
-          title: t('settings.menuItems.terminal'),
-          trailingValue: `${this.store.terminalFont}pt`,
-          leadingSymbol: OrcaIcons.TUI,
-          leadingSymbolColor: $r('app.color.orca_blue'),
-          selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
-          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
-        })
-      }
-
-      OrcaSettingsSection({ title: this.isZh() ? '安全与支持' : 'Security & Support' }) {
-        SettingsDestinationRow({
           title: t('settings.harmony.menu.securityTitle'),
           trailingValue: this.store.biometricGuardEnabled
             ? t('settings.harmony.menu.on')
@@ -374,8 +324,22 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_SECURITY),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_SECURITY)
         })
+      }
+
+      OrcaSettingsSection({ title: t('settings.harmony.menu.backendSpecific') }) {
+        SettingsDestinationRow({
+          title: t('settings.harmony.menu.orcaDesktopTitle'),
+          subtitle: t('settings.harmony.menu.orcaDesktopSubtitle'),
+          trailingValue: this.orcaTrailingText(),
+          leadingSymbol: OrcaIcons.WORKSPACE,
+          leadingSymbolColor: $r('app.color.orca_muted'),
+          selected: this.isRouteSelected(ROUTE_SETTINGS_ORCA),
+          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_ORCA)
+        })
+      }
+
+      OrcaSettingsSection({ title: t('settings.harmony.menu.supportAndAbout') }) {
         if (DEMO_MODE_AVAILABLE) {
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
           SettingsDestinationRow({
             title: t('settings.harmony.menu.demoModeTitle'),
             trailingValue: this.store.demoModeEnabled
@@ -386,8 +350,8 @@ export struct SettingsMenuSections {
             selected: this.isRouteSelected(ROUTE_SETTINGS_DEMO_MODE),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEMO_MODE)
           })
+          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         }
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.diagnosticsTitle'),
           leadingSymbol: $r('sys.symbol.wrench_and_screwdriver'),
