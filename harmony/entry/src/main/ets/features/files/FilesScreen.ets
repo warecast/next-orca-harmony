@@ -7,7 +7,7 @@ import {
   FileNodeEntry,
   formatByteSize,
   readWorkspaceDirectory
-} from '../../application/workspace-tools-service';
+} from '../../backends/orca/services/workspace-tools-service';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';

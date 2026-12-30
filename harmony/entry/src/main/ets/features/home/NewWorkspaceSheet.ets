@@ -6,7 +6,7 @@ import {
   cancelRepoCloneOnHost,
   cloneRepoOnHost,
   loadDefaultCreateParent
-} from '../../application/workspace-create-service';
+} from '../../backends/orca/services/workspace-create-service';
 import { getHarmonyLocale, HarmonyI18nKey, t, tDynamic } from '../../i18n/harmony-i18n';
 import { ChatAgent, chatAgents, RepoCatalogOption } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';

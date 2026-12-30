@@ -1,6 +1,6 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { KeyCode } from '@kit.InputKit';
-import { compareActivityRows } from '../../application/activity-ranking';
+import { compareActivityRows } from '../../backends/orca/services/activity-ranking';
 import {
   formatBotCountBadge,
   matchesBotSearchText,

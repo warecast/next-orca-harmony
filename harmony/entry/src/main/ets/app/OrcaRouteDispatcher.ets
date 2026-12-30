@@ -1,4 +1,4 @@
-import { Workspace } from '../application/agent-catalog-service';
+import { Workspace } from '../backends/orca/services/agent-catalog-service';
 import { BackendKind } from '../backends/core/backend-types';
 import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
 import { BotDetailScreen } from '../features/bots/BotDetailScreen';
@@ -16,7 +16,6 @@ import { DefaultAgentViewSettings } from '../features/settings/DefaultAgentViewS
 import { DiagnosticsSettings } from '../features/settings/DiagnosticsSettings';
 import { NotificationSettings } from '../features/settings/NotificationSettings';
 import { OrcaSettings } from '../features/settings/OrcaSettings';
-import { TerminalSettings } from '../features/settings/TerminalSettings';
 import { SourceControlScreen } from '../features/source-control/SourceControlScreen';
 import { TasksScreen } from '../features/tasks/TasksScreen';
 import { t } from '../i18n/harmony-i18n';
@@ -48,7 +47,6 @@ import {
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
   ROUTE_SETTINGS_ORCA,
-  ROUTE_SETTINGS_TERMINAL,
   ROUTE_SETTINGS_USAGE,
   ROUTE_SETTINGS_WORKSPACES,
   ROUTE_SOURCE_CONTROL,
@@ -75,7 +73,6 @@ export function isOrcaManagedRoute(name: string): boolean {
     name === ROUTE_SETTINGS_DEFAULT_AGENT_VIEW ||
     name === ROUTE_SETTINGS_CHAT ||
     name === ROUTE_SETTINGS_NOTIFICATIONS ||
-    name === ROUTE_SETTINGS_TERMINAL ||
     name === ROUTE_SETTINGS_DIAGNOSTICS ||
     name === ROUTE_SETTINGS_DEVICES ||
     name === ROUTE_SETTINGS_ORCA ||
@@ -261,13 +258,6 @@ export struct OrcaRouteDispatcher {
       })
     } else if (this.name === ROUTE_SETTINGS_NOTIFICATIONS) {
       NotificationSettings({
-        store: this.store,
-        onBack: () => {
-          this.nav.pop();
-        }
-      })
-    } else if (this.name === ROUTE_SETTINGS_TERMINAL) {
-      TerminalSettings({
         store: this.store,
         onBack: () => {
           this.nav.pop();

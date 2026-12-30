@@ -1,7 +1,7 @@
 import {
   GitBranchCompareSnapshot,
   GitComparedFileEntry
-} from '../../application/workspace-tools-service';
+} from '../../backends/orca/services/workspace-tools-service';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';

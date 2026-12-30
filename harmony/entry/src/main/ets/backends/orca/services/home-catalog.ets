@@ -1,13 +1,13 @@
-import { fetchBotsListDeduped } from '../backends/orca/services/bot-list-reader';
+import { fetchBotsListDeduped } from './bot-list-reader';
 import {
   BotHostMeta,
   botRows,
   HomeRow
-} from '../mobile/orca-mobile';
-import { appLog } from '../platform/diagnostic-log-service';
-import { readResult } from '../protocol/reply-readers';
-import { botAvatarRegistry } from '../state/BotAvatarRegistry';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../mobile/orca-mobile';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { readResult } from '../../../protocol/reply-readers';
+import { botAvatarRegistry } from '../../../state/BotAvatarRegistry';
+import { DirectTransport } from '../../../transport/direct-transport';
 import {
   BotAutomationEntry,
   BotAutomationTriggerKind,
@@ -47,7 +47,7 @@ import {
   startBotSession,
   triggerBotAutomationNow,
   updateHostBot
-} from '../backends/orca/services/bot-management-service';
+} from './bot-management-service';
 
 export {
   BotAutomationEntry,

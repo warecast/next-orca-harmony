@@ -1,12 +1,12 @@
 import { workspaceCatalogs } from '../../application/workspace-ownership';
-import { AgentHostCounts } from '../../application/feed-activity';
+import { AgentHostCounts } from './services/feed-activity';
 import {
   WorkspaceCardItem,
   WorkspaceHostGroup,
   WorkspaceHostInput,
   WorkspaceProjection
-} from '../../application/workspace-projection';
-import { HostConnectionService } from '../../application/host-connection-service';
+} from './services/workspace-projection';
+import { HostConnectionService } from './services/host-connection-service';
 import {
   mergePairedServerAskEntries,
   PairedServerAskCard,
@@ -23,7 +23,7 @@ import {
   UnavailableRelayedHostNotice
 } from '../../application/relayed-host-notice';
 import { pickWorkspaceExecutionHost } from '../../application/relayed-route-extract';
-import { HostViewMetadata, loadHostViewMetadata, Workspace } from '../../application/agent-catalog-service';
+import { HostViewMetadata, loadHostViewMetadata, Workspace } from './services/agent-catalog-service';
 import {
   createWorkspaceOnHost,
   loadRepoHooksSummary,
@@ -31,7 +31,7 @@ import {
   RepoHooksSummary,
   suggestWorkspaceNameForHost,
   WorkspaceCreateOutcome
-} from '../../application/workspace-create-service';
+} from './services/workspace-create-service';
 import {
   AtRiskLocalFilesResult,
   checkAtRiskLocalFilesOnClient,
@@ -42,7 +42,7 @@ import {
   readNotificationMutesFromUi,
   renameWorkspaceOnClient,
   setWorkspaceNotificationMutedOnClient
-} from '../../application/workspace-actions-service';
+} from './services/workspace-actions-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   agentSections,

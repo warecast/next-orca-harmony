@@ -1,5 +1,5 @@
 import { curves, LengthMetrics } from '@kit.ArkUI';
-import { formatReadableToolDetail } from '../../application/activity-ranking';
+import { formatReadableToolDetail } from '../../backends/orca/services/activity-ranking';
 import { parseAcpPlanChecklist, PlanChecklistStep } from '../../application/chat-output-format';
 import {
   ChatAgentSenderInfo,
@@ -11,7 +11,7 @@ import {
   ChatSubagentEntry,
   ChatToolCategory,
   ChatToolItem
-} from '../../application/chat-transcript';
+} from '../../backends/orca/services/chat-transcript';
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';

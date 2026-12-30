@@ -1,4 +1,4 @@
-import { ChatToolItem } from '../../application/chat-transcript';
+import { ChatToolItem } from '../../backends/orca/services/chat-transcript';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';

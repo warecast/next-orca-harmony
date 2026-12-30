@@ -1,4 +1,4 @@
-import { FeedItemModel } from '../../application/feed-action-service';
+import { FeedItemModel } from '../../backends/orca/services/feed-action-service';
 import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/feed-quick-search';
 import {
   filterUnifiedByQuery,

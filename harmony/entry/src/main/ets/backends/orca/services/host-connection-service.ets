@@ -1,39 +1,39 @@
 import { common } from '@kit.AbilityKit';
-import { t } from '../i18n/harmony-i18n';
-import { LocalNotificationController } from '../notifications/local-notification-controller';
-import { PushKitService } from '../platform/contracts';
-import { HostStore, PairedHost } from '../persistence/host-store';
-import { extractUserDisconnectedHostIds } from '../persistence/host-disconnect-state';
-import { evaluateCompat } from '../protocol/protocol-version';
-import { readStatus } from '../protocol/reply-readers';
-import { PairingOffer } from '../security/pairing-codec';
-import { ConnectionState, DirectTransport } from '../transport/direct-transport';
-import { ExecutionHostScopedTransport } from '../transport/execution-host-router';
-import { DECISIVE_PROBE_TIMEOUT_MS, LAN_RESUME_PROBE_TIMEOUT_MS } from '../transport/liveness-watchdog';
-import { LogicalRpcTransport } from '../transport/logical-transport';
-import { DialCancelToken, MultipathDialer } from '../transport/multipath-dialer';
-import { appLifecycleBus, networkMonitor } from '../transport/network-monitor';
-import { PathHealthStore } from '../transport/path-health';
-import { RelayTransport } from '../transport/relay-transport';
-import { onTailscaleStatusChange, TailscaleStatus } from '../transport/tailscale-bridge';
+import { t } from '../../../i18n/harmony-i18n';
+import { LocalNotificationController } from '../../../notifications/local-notification-controller';
+import { PushKitService } from '../../../platform/contracts';
+import { HostStore, PairedHost } from '../../../persistence/host-store';
+import { extractUserDisconnectedHostIds } from '../../../persistence/host-disconnect-state';
+import { evaluateCompat } from '../../../protocol/protocol-version';
+import { readStatus } from '../../../protocol/reply-readers';
+import { PairingOffer } from '../../../security/pairing-codec';
+import { ConnectionState, DirectTransport } from '../../../transport/direct-transport';
+import { ExecutionHostScopedTransport } from '../../../transport/execution-host-router';
+import { DECISIVE_PROBE_TIMEOUT_MS, LAN_RESUME_PROBE_TIMEOUT_MS } from '../../../transport/liveness-watchdog';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
+import { DialCancelToken, MultipathDialer } from '../../../transport/multipath-dialer';
+import { appLifecycleBus, networkMonitor } from '../../../transport/network-monitor';
+import { PathHealthStore } from '../../../transport/path-health';
+import { RelayTransport } from '../../../transport/relay-transport';
+import { onTailscaleStatusChange, TailscaleStatus } from '../../../transport/tailscale-bridge';
 import {
   ConnectionPath,
   ConnectionPreference,
   isRuntimeExecutionHostId,
   NetworkSnapshot,
   PathHealthSnapshot
-} from '../transport/transport-types';
+} from '../../../transport/transport-types';
 import { loadWorkspaces, Workspace } from './agent-catalog-service';
-import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from '../backends/orca/services/host-dial-service';
-import { BotChangeNotice, HostClientEventsSync } from './host-client-events-sync';
-import { HostDirectProbeService } from '../backends/orca/services/host-direct-probe-service';
-import { HostNotificationSync, PushTestResult } from '../backends/orca/services/host-notification-sync';
+import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from './host-dial-service';
+import { BotChangeNotice, HostClientEventsSync } from '../../../application/host-client-events-sync';
+import { HostDirectProbeService } from './host-direct-probe-service';
+import { HostNotificationSync, PushTestResult } from './host-notification-sync';
 import {
   HostPairedServerAsksService,
   PairedServerAskCard,
   PairedServerAskDecision
-} from '../backends/orca/services/host-paired-server-asks-service';
-import { HostRelayLeaseService } from '../backends/orca/services/host-relay-lease-service';
+} from './host-paired-server-asks-service';
+import { HostRelayLeaseService } from './host-relay-lease-service';
 import {
   extractRelayedRouteEntries,
   HostRelayServersService,
@@ -41,7 +41,7 @@ import {
   RelayedServerInfo,
   RelayedServerTooLargeEntry,
   RelayedServerWorktreesSnapshot
-} from '../backends/orca/services/host-relay-servers-service';
+} from './host-relay-servers-service';
 
 const RELAY_EVENT_COALESCE_MS = 250;
 

@@ -1,5 +1,5 @@
-import { ComputerCard, ComputerSection, computerSections, HomeRow, isWorktreeActive } from '../mobile/orca-mobile';
-import { WorkspacesFilterState } from '../platform/contracts';
+import { ComputerCard, ComputerSection, computerSections, HomeRow, isWorktreeActive } from '../../../mobile/orca-mobile';
+import { WorkspacesFilterState } from '../../../platform/contracts';
 import { Workspace } from './agent-catalog-service';
 
 export interface WorkspaceHostInput {

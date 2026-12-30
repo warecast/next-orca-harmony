@@ -1,8 +1,8 @@
 import { util } from '@kit.ArkTS';
 import { ConfigurationConstant } from '@kit.AbilityKit';
-import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { loadSessions, SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { OrcaTerminalStreamDriver } from '../../backends/orca/orca-terminal-stream-driver';
-import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
+import { isFolderWorkspaceId } from '../../backends/orca/services/workspace-actions-service';
 import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
 import { DesktopSpeechService } from '../../backends/orca/services/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
@@ -10,7 +10,7 @@ import {
   ChatBackgroundTaskItem,
   ChatRow,
   ChatToolItem
-} from '../../application/chat-transcript';
+} from '../../backends/orca/services/chat-transcript';
 import {
   PairedServerAskDecision,
   PairedServerAskEntry,
@@ -35,8 +35,8 @@ import {
   setTerminalDisplayModeOnClient,
   setWorkerTerminalKeepOpenOnClient,
   switchInteractionModeConfirmed
-} from '../../application/session-options-service';
-import { readWorkspaceFilePreview } from '../../application/workspace-tools-service';
+} from '../../backends/orca/services/session-options-service';
+import { readWorkspaceFilePreview } from '../../backends/orca/services/workspace-tools-service';
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';

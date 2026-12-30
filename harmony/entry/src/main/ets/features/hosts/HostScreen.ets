@@ -1,8 +1,8 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { unifiedDataChannel } from '@kit.ArkData';
 import { image } from '@kit.ImageKit';
-import { SessionTab, Workspace } from '../../application/agent-catalog-service';
-import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
+import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
+import { isFolderWorkspaceId } from '../../backends/orca/services/workspace-actions-service';
 import { t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { CardAgent, ChatAgent, ComputerCard, ComputerSection, HomeRow } from '../../mobile/orca-mobile';

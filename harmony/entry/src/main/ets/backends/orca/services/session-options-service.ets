@@ -1,6 +1,6 @@
 import { util } from '@kit.ArkTS';
-import { appLog } from '../platform/diagnostic-log-service';
-import { t } from '../i18n/harmony-i18n';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { t } from '../../../i18n/harmony-i18n';
 import {
   buildMobileQuickCommandLaunch,
   continueTerminalChat,
@@ -16,9 +16,9 @@ import {
   terminalChatAction,
   terminalQuickCommandMatchesRepo,
   terminalTranscriptReadable
-} from '../mobile/orca-mobile';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../mobile/orca-mobile';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 import {
   fillsLiveModelsFromCatalog,
   mergeCatalogIntoSessionModels,
@@ -27,7 +27,7 @@ import {
   resolveActiveModelEfforts,
   scoreCatalogRichness,
   SessionModelOptionPatch
-} from './model-effort-options';
+} from '../../../application/model-effort-options';
 import { loadSessions, SessionTab, Workspace } from './agent-catalog-service';
 import { sendChat } from './chat-transcript';
 import { SessionCommandService } from './session-command-service';

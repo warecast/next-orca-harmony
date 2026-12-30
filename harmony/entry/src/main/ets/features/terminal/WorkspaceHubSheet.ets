@@ -1,4 +1,4 @@
-import { SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';

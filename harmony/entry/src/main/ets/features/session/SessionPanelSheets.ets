@@ -1,4 +1,4 @@
-import { SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { BotChatEntry, ChatAgent, HomeRow } from '../../mobile/orca-mobile';

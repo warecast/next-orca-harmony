@@ -228,6 +228,7 @@ const PROTOCOL_AGNOSTIC_SHELL_UI_FILES = new Set([
   'features/settings/SettingsScreen.ets',
   'features/settings/SettingsMenuSections.ets',
   'features/settings/AppearanceSettings.ets',
+  'features/settings/TerminalSettings.ets',
   'features/settings/ProtocolsSettings.ets',
   'features/settings/SecuritySettings.ets',
   'features/settings/TailscaleSettings.ets',

@@ -8,14 +8,14 @@ import {
   smartKeys,
   terminalKeyProfile,
   WorktreeCatalogSnapshotClient
-} from '../mobile/orca-mobile';
-import { DirectTransport } from '../transport/direct-transport';
-import { ExecutionHostScopedTransport } from '../transport/execution-host-router';
-import { LogicalRpcTransport } from '../transport/logical-transport';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
-import { isRuntimeExecutionHostId, RpcEnvelopeFields } from '../transport/transport-types';
-import { t } from '../i18n/harmony-i18n';
-import { readResult, readSessions } from '../protocol/reply-readers';
+} from '../../../mobile/orca-mobile';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { ExecutionHostScopedTransport } from '../../../transport/execution-host-router';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
+import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
+import { isRuntimeExecutionHostId, RpcEnvelopeFields } from '../../../transport/transport-types';
+import { t } from '../../../i18n/harmony-i18n';
+import { readResult, readSessions } from '../../../protocol/reply-readers';
 
 export interface HostViewMetadata {
   ui: Record<string, Object>;

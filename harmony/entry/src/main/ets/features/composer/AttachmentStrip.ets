@@ -1,4 +1,4 @@
-import { isRenderableImageUri } from '../../application/session-options-service';
+import { isRenderableImageUri } from '../../backends/orca/services/session-options-service';
 import { t } from '../../i18n/harmony-i18n';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';

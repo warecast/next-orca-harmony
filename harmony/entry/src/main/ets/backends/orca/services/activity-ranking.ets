@@ -1,4 +1,4 @@
-import { HomeRow } from '../mobile/orca-mobile';
+import { HomeRow } from '../../../mobile/orca-mobile';
 
 export const ACTIVITY_PRIORITY_NEEDS_YOU = 0;
 export const ACTIVITY_PRIORITY_UNREAD = 1;

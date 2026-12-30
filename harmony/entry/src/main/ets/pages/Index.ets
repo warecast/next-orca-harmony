@@ -43,7 +43,7 @@ import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { HomeRow } from '../mobile/orca-mobile';
 import { resolveAgentIcon } from '../mobile/agent-icons';
-import { FeedItemModel } from '../application/feed-action-service';
+import { FeedItemModel } from '../backends/orca/services/feed-action-service';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
 import { PairingScreen } from '../features/pairing/PairingScreen';
@@ -55,6 +55,7 @@ import { SecuritySettings } from '../features/settings/SecuritySettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
+import { TerminalSettings } from '../features/settings/TerminalSettings';
 import { SshPairScreen } from '../features/ssh/SshPairScreen';
 import { SshTerminalScreen } from '../features/ssh/SshTerminalScreen';
 
@@ -1230,6 +1231,15 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_TERMINAL) {
+        TerminalSettings({
           shell: this.shell,
           rev: this.shell.rev,
           breakpoint: this.breakpoint,

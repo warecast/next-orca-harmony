@@ -78,7 +78,9 @@ try {
 }
 console.log('Multi-host workspace ownership and reconnect state passed')
 
-const { isWorkingActivityRow, widgetPriority } = await loadArkTS('application/activity-ranking')
+const { isWorkingActivityRow, widgetPriority } = await loadArkTS(
+  'backends/orca/services/activity-ranking'
+)
 for (const state of ['done', 'completed', 'idle', 'failed', 'cancelled']) {
   assert.equal(isWorkingActivityRow({ state, dot: 'working', unread: true }, false), false)
 }

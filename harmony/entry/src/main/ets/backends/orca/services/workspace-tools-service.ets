@@ -6,13 +6,13 @@ import {
   isFullGitObjectId,
   isSafeGitRef,
   normalizeGitBaseRef
-} from '../features/source-control/source-control-model';
-import { t } from '../i18n/harmony-i18n';
-import { isMarkdownFilePath } from '../mobile/orca-mobile';
-import { readResult, RpcRefusal, RpcResponse } from '../protocol/reply-readers';
-import { fromBase64, utf8 } from '../security/byte-codec';
-import { buildI18nParams } from '../state/SettingsState';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../features/source-control/source-control-model';
+import { t } from '../../../i18n/harmony-i18n';
+import { isMarkdownFilePath } from '../../../mobile/orca-mobile';
+import { readResult, RpcRefusal, RpcResponse } from '../../../protocol/reply-readers';
+import { fromBase64, utf8 } from '../../../security/byte-codec';
+import { buildI18nParams } from '../../../state/SettingsState';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 export type FilePreviewKind = 'image' | 'svg' | 'html' | 'pdf' | 'markdown' | 'text';
 

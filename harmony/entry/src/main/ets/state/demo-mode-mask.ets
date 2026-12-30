@@ -1,5 +1,5 @@
-import { FeedItemModel } from '../application/feed-action-service';
-import { Workspace } from '../application/agent-catalog-service';
+import { FeedItemModel } from '../backends/orca/services/feed-action-service';
+import { Workspace } from '../backends/orca/services/agent-catalog-service';
 import { HomeRow } from '../mobile/orca-mobile';
 import { PairedHost } from '../persistence/host-store';
 import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';

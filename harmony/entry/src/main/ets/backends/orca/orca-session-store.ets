@@ -11,9 +11,9 @@ import {
 import { extractSessionIdFromPaneKey } from '../../application/relayed-route-extract';
 import { util } from '@kit.ArkTS';
 import { appLog } from '../../platform/diagnostic-log-service';
-import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { loadSessions, SessionTab, Workspace } from './services/agent-catalog-service';
 import { BotGroupRoomMatch, isBotGroupMemberSession } from './services/bot-group-service';
-import { readSessionPromptSnapshot } from '../../application/feed-action-service';
+import { readSessionPromptSnapshot } from './services/feed-action-service';
 import {
   cancelChatTurn,
   ChatMessageCategory,
@@ -26,7 +26,7 @@ import {
   sendChat,
   UploadedSessionAttachment,
   uploadSessionAttachment
-} from '../../application/chat-transcript';
+} from './services/chat-transcript';
 import {
   filterOpenBotChats,
   loadBotChats,
@@ -34,8 +34,8 @@ import {
   resetBotHomeChat as resetBotHomeChatOnHost,
   startBotHomeChat,
   startBotSession
-} from '../../application/home-catalog';
-import { HostConnectionService } from '../../application/host-connection-service';
+} from './services/home-catalog';
+import { HostConnectionService } from './services/host-connection-service';
 import {
   resolveWorkspaceConnectionId,
   uploadTerminalClipboardAttachment
@@ -44,7 +44,7 @@ import {
   buildTerminalAttachmentPasteWrites,
   TERMINAL_CLIPBOARD_UPLOAD_MAX_BYTES
 } from '../../features/terminal/terminal-attachment-paste';
-import { SendOutcome, SessionCommandService } from '../../application/session-command-service';
+import { SendOutcome, SessionCommandService } from './services/session-command-service';
 import {
   formatClientOperationId,
   OfflineSendItem,
@@ -52,7 +52,7 @@ import {
   SessionOfflineSendQueue
 } from '../../application/session-offline-send-queue';
 import { conversationKey, livePrompt, SessionTurnStops } from '../../application/session-turn-handoff';
-import { AgentSessionCreateOutcome, createAgentSessionOnHost } from '../../application/workspace-create-service';
+import { AgentSessionCreateOutcome, createAgentSessionOnHost } from './services/workspace-create-service';
 import { t, tDynamic } from '../../i18n/harmony-i18n';
 import {
   activeSessionTabOf,
@@ -126,7 +126,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { executeWithReconnectRetry } from '../../transport/logical-transport';
 import { appLifecycleBus } from '../../transport/network-monitor';
 import { AgentSessionCreateRequest, PickedAttachment, SystemKitsFacade } from '../../platform/contracts';
-import { BotSettingsPatch } from '../../application/home-catalog';
+import { BotSettingsPatch } from './services/home-catalog';
 import { readResult, RpcRefusal } from '../../protocol/reply-readers';
 import { toRpcClientPort } from '../../transport/rpc-client-port-adapter';
 import { BotDetailStore } from './orca-bot-detail-store';

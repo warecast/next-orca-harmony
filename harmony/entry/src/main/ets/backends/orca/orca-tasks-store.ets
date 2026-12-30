@@ -1,4 +1,4 @@
-import { HostConnectionService } from '../../application/host-connection-service';
+import { HostConnectionService } from './services/host-connection-service';
 import {
   addTaskCommentOnClient,
   createWorkspaceFromTaskOnClient,
@@ -8,7 +8,7 @@ import {
   loadTaskDetailOnClient,
   loadTasksForHost
 } from './services/tasks-service';
-import { WorkspaceCreateOutcome } from '../../application/workspace-create-service';
+import { WorkspaceCreateOutcome } from './services/workspace-create-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   classifyRecordedHostedRepoChange,

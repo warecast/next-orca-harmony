@@ -1,11 +1,11 @@
-import { AgentHostCounts } from '../../application/feed-activity';
+import { AgentHostCounts } from './services/feed-activity';
 import { UnifiedInboxItem } from '../../application/unified-inbox';
-import { WorkspaceCardItem, WorkspaceHostGroup } from '../../application/workspace-projection';
+import { WorkspaceCardItem, WorkspaceHostGroup } from './services/workspace-projection';
 import { common } from '@kit.AbilityKit';
-import { loadSessions, SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { loadSessions, SessionTab, Workspace } from './services/agent-catalog-service';
 import { BotChatAppSearchResult } from './services/bot-chat-app-people-service';
 import { isBotGroupMemberSession } from './services/bot-group-service';
-import { FeedItemModel } from '../../application/feed-action-service';
+import { FeedItemModel } from './services/feed-action-service';
 import {
   BotAutomationEntry,
   BotDetailSnapshot,
@@ -14,16 +14,16 @@ import {
   BotSettingsPatch,
   cloneHomeRowWithAvatarUri,
   CreateBotInput
-} from '../../application/home-catalog';
+} from './services/home-catalog';
 import { BotChangeNotice } from '../../application/host-client-events-sync';
 import { extractSessionIdFromPaneKey } from '../../application/relayed-route-extract';
-import { HostConnectionService, PushTestResult } from '../../application/host-connection-service';
-import { SendOutcome, SessionCommandService } from '../../application/session-command-service';
+import { HostConnectionService, PushTestResult } from './services/host-connection-service';
+import { SendOutcome, SessionCommandService } from './services/session-command-service';
 import {
   AgentSessionCreateOutcome,
   RepoHooksSummary,
   WorkspaceCreateOutcome
-} from '../../application/workspace-create-service';
+} from './services/workspace-create-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   ApprovalCard,
@@ -48,7 +48,7 @@ import {
   TaskItemEntry,
   TaskSectionGroup
 } from '../../mobile/orca-mobile';
-import { cancelChatTurn, ChatRow, readChat } from '../../application/chat-transcript';
+import { cancelChatTurn, ChatRow, readChat } from './services/chat-transcript';
 import { resolveNotificationTarget } from '../../backends/core/backend-runtime-registry';
 import { AppRouteCommand, legacyRouteNameForCommand, routeCommandForUnifiedTarget } from '../../navigation/Routes';
 import { NotificationSubjectMeta } from '../../notifications/notification-avatar-composer';

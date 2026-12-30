@@ -13,15 +13,15 @@ import {
   repoCatalogOptions,
   suggestCreatureWorkspaceName,
   supportsMobileExistingAgentLaunch
-} from '../mobile/orca-mobile';
+} from '../../../mobile/orca-mobile';
 import {
   AgentSessionCreateRequest,
   WorkspaceCreateRequest
-} from '../platform/contracts';
-import { t } from '../i18n/harmony-i18n';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
+} from '../../../platform/contracts';
+import { t } from '../../../i18n/harmony-i18n';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
 import { loadSessions, SessionTab, Workspace } from './agent-catalog-service';
 
 export interface WorkspaceCreateOutcome {

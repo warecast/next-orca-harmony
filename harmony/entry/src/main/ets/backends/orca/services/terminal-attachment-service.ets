@@ -7,7 +7,7 @@ import { t } from '../../../i18n/harmony-i18n';
 import { isMethodNotFoundError } from '../../../mobile/orca-mobile';
 import { readResult, RpcRefusal, RpcResponse } from '../../../protocol/reply-readers';
 import { DirectTransport } from '../../../transport/direct-transport';
-import { Workspace } from '../../../application/agent-catalog-service';
+import { Workspace } from './agent-catalog-service';
 
 function readClipboardPathResult(response: RpcResponse): string {
   if (!response.ok) {

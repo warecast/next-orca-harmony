@@ -3,7 +3,10 @@ import { readFileSync } from 'node:fs'
 import { transform } from 'esbuild'
 
 const source = readFileSync(
-  new URL('../entry/src/main/ets/application/workspace-actions-service.ets', import.meta.url),
+  new URL(
+    '../entry/src/main/ets/backends/orca/services/workspace-actions-service.ets',
+    import.meta.url
+  ),
   'utf8'
 )
 

@@ -1,5 +1,5 @@
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 const FOLDER_PREFIX: string = 'folder:';
 const WORKTREE_ID_PREFIX: string = 'id:';

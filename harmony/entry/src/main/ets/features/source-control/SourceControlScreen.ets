@@ -20,7 +20,7 @@ import {
   pullGitBranch,
   pushGitBranch,
   setGitFileStaged
-} from '../../application/workspace-tools-service';
+} from '../../backends/orca/services/workspace-tools-service';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';

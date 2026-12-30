@@ -1,9 +1,9 @@
-import { AgentActivityBatch, AgentFeedSnapshot } from '../../application/feed-activity';
+import { AgentActivityBatch, AgentFeedSnapshot } from './services/feed-activity';
 import { BotItemResolutionGuard } from '../../application/bot-item-resolution-guard';
 import { util } from '@kit.ArkTS';
 import { notificationManager } from '@kit.NotificationKit';
-import { widgetPriority, compareActivityRows, isWorkingActivityRow, isNeedsYouActivityRow } from '../../application/activity-ranking';
-import { SessionTab, Workspace } from '../../application/agent-catalog-service';
+import { widgetPriority, compareActivityRows, isWorkingActivityRow, isNeedsYouActivityRow } from './services/activity-ranking';
+import { SessionTab, Workspace } from './services/agent-catalog-service';
 import {
   buildFeedItems,
   executeFeedQuickActionOnClient,
@@ -13,13 +13,13 @@ import {
   loadAllHostAccessRequests,
   setStripBusy,
   toggleQuestionOptionInStrip
-} from '../../application/feed-action-service';
+} from './services/feed-action-service';
 import {
   applyCachedBotPictures,
   cloneHomeRowWithAvatarUri,
   loadBotPictures,
   loadHostBots
-} from '../../application/home-catalog';
+} from './services/home-catalog';
 import {
   ExternalWidgetContributions,
   WidgetFocusItemLike
@@ -35,7 +35,7 @@ import {
 } from '../../application/multi-backend-liveview-coordinator';
 import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { BACKEND_ORCA } from '../core/backend-types';
-import { HostConnectionService } from '../../application/host-connection-service';
+import { HostConnectionService } from './services/host-connection-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   activeFeedRows,

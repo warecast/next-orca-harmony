@@ -4,7 +4,7 @@ import {
   activityRowPriority,
   isWorkingActivityRow,
   sanitizeActivityDetail
-} from '../../application/activity-ranking';
+} from '../../backends/orca/services/activity-ranking';
 import { RelayedServerTooLargeEntry } from '../../backends/orca/services/host-relay-servers-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
 import { t } from '../../i18n/harmony-i18n';

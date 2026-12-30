@@ -7,7 +7,7 @@ import {
   RelayedWorkspaceRouteEntry
 } from '../../../transport/execution-host-router';
 import { isRuntimeExecutionHostId } from '../../../transport/transport-types';
-import { Workspace } from '../../../application/agent-catalog-service';
+import { Workspace } from './agent-catalog-service';
 import {
   collectRelayedResourcesFromRecord,
   extractSessionIdFromPaneKey

@@ -24,8 +24,8 @@ import {
   stopBotGroupRoom,
   updateBotGroup
 } from './services/bot-group-service';
-import { uploadSessionAttachment } from '../../application/chat-transcript';
-import { HostConnectionService } from '../../application/host-connection-service';
+import { uploadSessionAttachment } from './services/chat-transcript';
+import { HostConnectionService } from './services/host-connection-service';
 import { RelayedServerInfo } from './services/host-relay-servers-service';
 import { t } from '../../i18n/harmony-i18n';
 import { AGENT_SESSION_ATTACHMENT_MAX_BYTES, HomeRow } from '../../mobile/orca-mobile';

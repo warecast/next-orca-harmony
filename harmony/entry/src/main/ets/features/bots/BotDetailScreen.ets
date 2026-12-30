@@ -1,4 +1,4 @@
-import { SessionTab } from '../../application/agent-catalog-service';
+import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
 import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
 import {
   BotItemRespondExtra,

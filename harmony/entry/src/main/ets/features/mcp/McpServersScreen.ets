@@ -1,5 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
-import { loadMcpServers, McpServerItem } from '../../application/workspace-tools-service';
+import { loadMcpServers, McpServerItem } from '../../backends/orca/services/workspace-tools-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';

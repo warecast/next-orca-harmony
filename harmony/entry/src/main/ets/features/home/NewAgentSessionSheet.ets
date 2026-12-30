@@ -1,5 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
-import { Workspace } from '../../application/agent-catalog-service';
+import { Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { t } from '../../i18n/harmony-i18n';
 import { ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';

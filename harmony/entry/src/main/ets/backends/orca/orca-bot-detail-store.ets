@@ -16,7 +16,7 @@ import {
   setBotAutomationEnabled,
   triggerBotAutomationNow,
   updateHostBot
-} from '../../application/home-catalog';
+} from './services/home-catalog';
 import {
   addBotChatAppMember,
   BotChatAppSearchResult,
@@ -26,7 +26,7 @@ import {
 } from './services/bot-chat-app-people-service';
 import { botChatsCacheKey } from '../../application/bot-chat-tree';
 import { BotItemResolutionGuard } from '../../application/bot-item-resolution-guard';
-import { HostConnectionService } from '../../application/host-connection-service';
+import { HostConnectionService } from './services/host-connection-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   BotChatEntry,

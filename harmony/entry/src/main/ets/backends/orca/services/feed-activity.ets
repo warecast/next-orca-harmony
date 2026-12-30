@@ -1,4 +1,4 @@
-import { HomeRow } from '../mobile/orca-mobile';
+import { HomeRow } from '../../../mobile/orca-mobile';
 
 import { isWorkingActivityRow } from './activity-ranking';
 

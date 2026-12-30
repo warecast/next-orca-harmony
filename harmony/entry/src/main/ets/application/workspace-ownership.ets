@@ -1,4 +1,4 @@
-import { Workspace } from './agent-catalog-service';
+import { Workspace } from '../backends/orca/services/agent-catalog-service';
 import { RelayedServerInfo } from '../backends/orca/services/host-relay-servers-service';
 
 // Resolve ownership across the entire catalog before applying a device filter.

@@ -11,7 +11,7 @@ import {
   readWorkspaceImagePreview,
   saveCachedFileWithPicker,
   writeTextPreviewToCache
-} from '../../application/workspace-tools-service';
+} from '../../backends/orca/services/workspace-tools-service';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveMarkdownFileLinkTarget } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';

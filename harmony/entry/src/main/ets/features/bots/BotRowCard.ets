@@ -1,4 +1,4 @@
-import { sanitizeActivityDetail } from '../../application/activity-ranking';
+import { sanitizeActivityDetail } from '../../backends/orca/services/activity-ranking';
 import { formatBotCountBadge } from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';

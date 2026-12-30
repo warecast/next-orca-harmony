@@ -1,5 +1,5 @@
-import { ChatTurnIndex } from './chat-turn-index';
-import { stripAnsiEscapeCodes } from './chat-output-format';
+import { ChatTurnIndex } from '../../../application/chat-turn-index';
+import { stripAnsiEscapeCodes } from '../../../application/chat-output-format';
 import { util } from '@kit.ArkTS';
 import {
   AGENT_SESSION_ATTACHMENT_MAX_BYTES,
@@ -24,11 +24,11 @@ import {
   quietBotAnswer,
   stripQuietBotMarker,
   truncateToolDetail
-} from '../mobile/orca-mobile';
-import { createClockFormatter, formatClock } from '../i18n/harmony-date-format';
-import { getHarmonyLocale, I18nParams, t } from '../i18n/harmony-i18n';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+} from '../../../mobile/orca-mobile';
+import { createClockFormatter, formatClock } from '../../../i18n/harmony-date-format';
+import { getHarmonyLocale, I18nParams, t } from '../../../i18n/harmony-i18n';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 import { SessionTab } from './agent-catalog-service';
 import { SendOutcome } from './session-command-service';
 

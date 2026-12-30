@@ -18,6 +18,7 @@ import {
 import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
+import { OrcaTerminalAutoRestoreSection } from './OrcaTerminalAutoRestoreSection';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -181,6 +182,13 @@ export struct OrcaSettings {
           leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_NOTIFICATIONS)
+        })
+      }
+
+      if (this.store.hosts.length > 0) {
+        OrcaTerminalAutoRestoreSection({
+          store: this.store,
+          rev: this.rev
         })
       }
     }

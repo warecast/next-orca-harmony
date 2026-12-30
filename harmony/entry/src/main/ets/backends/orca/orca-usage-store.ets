@@ -1,5 +1,5 @@
 import { appLog } from '../../platform/diagnostic-log-service';
-import { HostConnectionService } from '../../application/host-connection-service';
+import { HostConnectionService } from './services/host-connection-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
   aggregateHomeStats,

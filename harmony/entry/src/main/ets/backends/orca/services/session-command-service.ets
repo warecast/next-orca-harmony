@@ -5,19 +5,19 @@ import {
   TERMINAL_ORDERED_INPUT_CAPABILITY,
   TERMINAL_QUERY_REPLY_INPUT_RUNTIME_CAPABILITY,
   TerminalSubscriptionSet
-} from '../mobile/orca-mobile';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
+} from '../../../mobile/orca-mobile';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
 import {
   AGENT_SESSION_SEND_RECORDED_CAPABILITY,
   SendRecordedCheckResult
-} from './session-offline-send-queue';
+} from '../../../application/session-offline-send-queue';
 import {
   SendOutcome,
   TerminalInputOptions,
   TerminalInputSender
-} from './terminal-input-sender';
+} from '../../../application/terminal-input-sender';
 
 export { AGENT_SESSION_SEND_RECORDED_CAPABILITY, SendOutcome, SendRecordedCheckResult };
 

@@ -1,4 +1,4 @@
-import { ChatMessageCategory, ChatRow, ChatToolItem } from '../../application/chat-transcript';
+import { ChatMessageCategory, ChatRow, ChatToolItem } from '../../backends/orca/services/chat-transcript';
 
 export type ChatTimelineEntryKind = 'row' | 'turnSummary' | 'toolRun';
 

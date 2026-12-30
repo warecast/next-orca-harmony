@@ -1,6 +1,6 @@
-import { SessionTab, Workspace } from '../application/agent-catalog-service';
-import { ChatPage, ChatRow, ChatToolItem } from '../application/chat-transcript';
-import { BotAutomationEntry, BotDetailSnapshot, BotSettingsData } from '../application/home-catalog';
+import { SessionTab, Workspace } from '../backends/orca/services/agent-catalog-service';
+import { ChatPage, ChatRow, ChatToolItem } from '../backends/orca/services/chat-transcript';
+import { BotAutomationEntry, BotDetailSnapshot, BotSettingsData } from '../backends/orca/services/home-catalog';
 import {
   agentRows,
   ApprovalCard,

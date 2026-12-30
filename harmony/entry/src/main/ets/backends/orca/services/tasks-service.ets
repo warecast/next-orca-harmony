@@ -35,7 +35,7 @@ import {
 import { I18nParams, t } from '../../../i18n/harmony-i18n';
 import { readResult } from '../../../protocol/reply-readers';
 import { DirectTransport } from '../../../transport/direct-transport';
-import { createWorkspaceOnHost, WorkspaceCreateOutcome } from '../../../application/workspace-create-service';
+import { createWorkspaceOnHost, WorkspaceCreateOutcome } from './workspace-create-service';
 
 interface RepoTaskFetchResult {
   items: TaskItemEntry[];

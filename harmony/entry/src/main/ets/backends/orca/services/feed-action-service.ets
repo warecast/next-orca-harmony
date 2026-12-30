@@ -18,17 +18,17 @@ import {
   questionRequest,
   resolveChatAsk,
   ResolvedChatAsk
-} from '../mobile/orca-mobile';
+} from '../../../mobile/orca-mobile';
 import {
   FeedCardActionStrip,
   FeedFilterState,
   FeedQuickActionKind,
   FeedQuickActionOption
-} from '../platform/contracts';
-import { t } from '../i18n/harmony-i18n';
-import { readResult, RpcRefusal } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { resolveFeedStripContextText } from './feed-context-text';
+} from '../../../platform/contracts';
+import { t } from '../../../i18n/harmony-i18n';
+import { readResult, RpcRefusal } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { resolveFeedStripContextText } from '../../../application/feed-context-text';
 import {
   isNeedsYouActivityRow,
   isWorkingActivityRow

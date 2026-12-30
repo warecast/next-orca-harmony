@@ -1,10 +1,10 @@
 import { LengthMetrics } from '@kit.ArkUI';
-import { sanitizeActivityDetail } from '../../application/activity-ranking';
+import { sanitizeActivityDetail } from '../../backends/orca/services/activity-ranking';
 import { isFeedContextLong } from '../../application/feed-context-text';
 import {
   FeedItemModel,
   FEED_BOT_SNOOZE_OPTION_ID
-} from '../../application/feed-action-service';
+} from '../../backends/orca/services/feed-action-service';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';

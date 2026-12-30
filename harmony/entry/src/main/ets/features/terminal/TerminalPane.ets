@@ -1,4 +1,4 @@
-import { SessionTab } from '../../application/agent-catalog-service';
+import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
 import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';

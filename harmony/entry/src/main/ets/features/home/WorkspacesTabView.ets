@@ -1,5 +1,5 @@
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
-import { Workspace } from '../../application/agent-catalog-service';
+import { Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
   AtRiskLocalFilesResult,
@@ -7,7 +7,7 @@ import {
   buildAtRiskSummaryText,
   emptyAtRiskLocalFiles,
   isFolderWorkspaceId
-} from '../../application/workspace-actions-service';
+} from '../../backends/orca/services/workspace-actions-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
 import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
@@ -15,7 +15,7 @@ import { KeyCode } from '@kit.InputKit';
 import {
   WorkspaceCardItem,
   WorkspaceHostGroup
-} from '../../application/workspace-projection';
+} from '../../backends/orca/services/workspace-projection';
 import { getHarmonyLocale, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';

@@ -6,8 +6,8 @@ import { concat, fromBase64, fromUtf8, toBase64, utf8 } from '../main/ets/securi
 import { evaluateCompat } from '../main/ets/protocol/protocol-version';
 import { readResult, readTerminalAccepted, readWorktrees, RpcFailure, RpcRefusal, RpcResponse } from '../main/ets/protocol/reply-readers';
 import { DirectTransport, StreamListener } from '../main/ets/transport/direct-transport';
-import { SendOutcome, SessionCommandService } from '../main/ets/application/session-command-service';
-import { ChatAgentSenderInfo, ChatRow, ChatToolItem } from '../main/ets/application/chat-transcript';
+import { SendOutcome, SessionCommandService } from '../main/ets/backends/orca/services/session-command-service';
+import { ChatAgentSenderInfo, ChatRow, ChatToolItem } from '../main/ets/backends/orca/services/chat-transcript';
 import {
   buildCollapsedChatTimeline,
   ChatTimelineEntry,
