@@ -15,8 +15,8 @@ import {
   RELEASE_NOTES_VERSION,
   RELEASE_NOTES_ZH
 } from '../../protocol/release-notes.generated';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
+import { ShellStore } from '../../state/ShellStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppSecondaryButton } from '../../ui/AppPrimitives';
 import {
@@ -39,7 +39,7 @@ import { PodPilotBrandEmblem } from '../../ui/PodPilotGlassIcon';
 
 @ComponentV2
 export struct AboutSettings {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -92,7 +92,7 @@ export struct AboutSettings {
   private legalDocumentSheetBuilder() {
     LegalDocumentSheet({
       kind: this.legalDocKind,
-      language: this.store.language,
+      language: this.shell.language,
       breakpoint: this.effectiveBreakpoint(),
       onClose: () => {
         this.legalSheetOpen = false;
@@ -228,11 +228,11 @@ export struct AboutSettings {
         }
 
         AppSettingsSection({
-          title: getAboutLegalCopy(this.store.language).sectionTitle
+          title: getAboutLegalCopy(this.shell.language).sectionTitle
         }) {
           SettingsRowItem({
-            title: getAboutLegalCopy(this.store.language).privacyTitle,
-            subtitle: getAboutLegalCopy(this.store.language).privacySubtitle,
+            title: getAboutLegalCopy(this.shell.language).privacyTitle,
+            subtitle: getAboutLegalCopy(this.shell.language).privacySubtitle,
             leadingSymbol: $r('sys.symbol.checkmark_shield_fill'),
             leadingSymbolColor: appAccent.accent,
             grouped: true,
@@ -242,8 +242,8 @@ export struct AboutSettings {
           AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
 
           SettingsRowItem({
-            title: getAboutLegalCopy(this.store.language).termsTitle,
-            subtitle: getAboutLegalCopy(this.store.language).termsSubtitle,
+            title: getAboutLegalCopy(this.shell.language).termsTitle,
+            subtitle: getAboutLegalCopy(this.shell.language).termsSubtitle,
             leadingSymbol: $r('sys.symbol.doc_text'),
             leadingSymbolColor: $r('app.color.orca_foreground'),
             grouped: true,
@@ -261,7 +261,7 @@ export struct AboutSettings {
             externalLink: true,
             grouped: true,
             onTap: () => {
-              this.store.openRoute({
+              this.shell.openRoute({
                 kind: 'browser',
                 initialUrl: 'https://github.com/warecast/next-orca-harmony',
                 title: 'PodPilot Repository'
@@ -294,7 +294,7 @@ export struct AboutSettings {
             externalLink: true,
             grouped: true,
             onTap: () => {
-              this.store.openRoute({
+              this.shell.openRoute({
                 kind: 'browser',
                 initialUrl: 'https://github.com/stablyai/orca',
                 title: 'stablyai/orca'

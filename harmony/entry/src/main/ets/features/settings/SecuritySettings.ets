@@ -1,14 +1,14 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
+import { ShellStore } from '../../state/ShellStore';
 import { AppToggleRow } from '../../ui/AppFormRows';
 import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
 import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 
 @ComponentV2
 export struct SecuritySettings {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -21,11 +21,11 @@ export struct SecuritySettings {
   }
 
   private async checkAvailability(): Promise<void> {
-    if (!this.store.kits) {
+    if (!this.shell.kits) {
       this.availabilityText = t('settings.harmony.security.unavailable');
       return;
     }
-    const status = await this.store.kits.auth.isAvailable();
+    const status = await this.shell.kits.auth.isAvailable();
     this.available = status.available;
     this.availabilityText = status.available
       ? t('settings.harmony.security.supportedMethods', buildI18nParams('methods', status.supportedKinds.join(', ')))
@@ -33,12 +33,12 @@ export struct SecuritySettings {
   }
 
   private async toggleBiometric(next: boolean): Promise<void> {
-    if (!this.store.kits) {
-      this.store.setBanner(t('settings.harmony.security.unavailable'), true);
-      this.store.notify();
+    if (!this.shell.kits) {
+      this.shell.setBanner(t('settings.harmony.security.unavailable'), true);
+      this.shell.notify();
       return;
     }
-    const result = await this.store.kits.auth.authenticate({
+    const result = await this.shell.kits.auth.authenticate({
       title: next
         ? t('settings.harmony.security.enableTitle')
         : t('settings.harmony.security.disableTitle'),
@@ -49,12 +49,12 @@ export struct SecuritySettings {
     });
     if (!result.authenticated) {
       if (!result.cancelled && result.message) {
-        this.store.setBanner(result.message, true);
+        this.shell.setBanner(result.message, true);
       }
-      this.store.notify();
+      this.shell.notify();
       return;
     }
-    this.store.setBiometricGuardEnabled(next);
+    this.shell.setBiometricGuardEnabled(next);
   }
 
   build() {
@@ -70,8 +70,8 @@ export struct SecuritySettings {
         AppToggleRow({
           title: t('settings.harmony.security.biometricGuard'),
           subtitle: t('settings.harmony.security.biometricGuardDesc'),
-          isOn: this.store.biometricGuardEnabled,
-          isEnabled: this.available || this.store.biometricGuardEnabled,
+          isOn: this.shell.biometricGuardEnabled,
+          isEnabled: this.available || this.shell.biometricGuardEnabled,
           grouped: true,
           showDivider: true,
           onChange: (v: boolean) => {
@@ -82,12 +82,12 @@ export struct SecuritySettings {
         AppToggleRow({
           title: t('settings.harmony.security.privacyScreen'),
           subtitle: t('settings.harmony.security.privacyScreenDesc'),
-          isOn: this.store.windowPrivacyModeEnabled,
+          isOn: this.shell.windowPrivacyModeEnabled,
           isEnabled: true,
           grouped: true,
           showDivider: false,
           onChange: (v: boolean) => {
-            this.store.setWindowPrivacyModeEnabled(v);
+            this.shell.setWindowPrivacyModeEnabled(v);
           }
         })
       }

@@ -14,7 +14,6 @@ import {
   ROUTE_SETTINGS_TERMINAL
 } from '../../navigation/Routes';
 import { APP_VERSION, DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import {
@@ -67,7 +66,6 @@ struct SettingsDestinationRow {
 @ComponentV2
 export struct SettingsMenuSections {
   @Param shell: ShellStore = new ShellStore();
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param showDevicesAndWorkspaces: boolean = true;
   @Param inSplitPane: boolean = false;
@@ -167,14 +165,14 @@ export struct SettingsMenuSections {
   }
 
   private orcaTrailingText(): string {
-    if (this.store.settingsState.defaultAgentView === 'chat') {
+    if (this.shell.settingsState.defaultAgentView === 'chat') {
       return t('settings.harmony.defaultAgentView.chatUi');
     }
     return t('settings.harmony.defaultAgentView.tui');
   }
 
   private tailscaleStatusDotColor(): Resource {
-    if (isDemoModeEffective(this.store.demoModeEnabled) || this.tailscaleSnap.state === 'running') {
+    if (isDemoModeEffective(this.shell.demoModeEnabled) || this.tailscaleSnap.state === 'running') {
       return $r('app.color.orca_done');
     }
     if (this.tailscaleSnap.state === 'starting' || this.tailscaleSnap.state === 'needs-login') {
@@ -184,35 +182,35 @@ export struct SettingsMenuSections {
   }
 
   private tailscaleTrailingText(): string {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+    if (isDemoModeEffective(this.shell.demoModeEnabled)) {
       return '100.64.•••.•••';
     }
     if (this.tailscaleSnap.state === 'running') {
-      return this.store.displayIp(this.tailscaleSnap.selfIp) || t('settings.harmony.menu.tailscaleConnected');
+      return this.shell.displayIp(this.tailscaleSnap.selfIp) || t('settings.harmony.menu.tailscaleConnected');
     }
     if (this.tailscaleSnap.state === 'starting' || this.tailscaleSnap.state === 'needs-login') {
-      return tailscaleStatusLabel(this.tailscaleSnap.state, this.store.language);
+      return tailscaleStatusLabel(this.tailscaleSnap.state, this.shell.language);
     }
     return t('settings.harmony.menu.tailscaleNotConnected');
   }
 
   private tailscaleSubtitleText(): string {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
+    if (isDemoModeEffective(this.shell.demoModeEnabled)) {
       return 'demo-tailnet.ts.net';
     }
     if (this.tailscaleSnap.state === 'running' && this.tailscaleSnap.tailnetName) {
-      return this.store.displayTailnet(this.tailscaleSnap.tailnetName);
+      return this.shell.displayTailnet(this.tailscaleSnap.tailnetName);
     }
     return '';
   }
 
   private appearanceTrailingText(): string {
-    const themeLabel = this.store.themeName(this.store.themeIndex);
-    const fontPref = this.store.settingsState.fontScalePreference;
+    const themeLabel = this.shell.themeName(this.shell.themeIndex);
+    const fontPref = this.shell.settingsState.fontScalePreference;
     if (fontPref === 'system') {
       return themeLabel;
     }
-    const pct = Math.round(this.store.settingsState.effectiveFontScale() * 100);
+    const pct = Math.round(this.shell.settingsState.effectiveFontScale() * 100);
     return `${themeLabel} · ${pct}%`;
   }
 
@@ -236,7 +234,7 @@ export struct SettingsMenuSections {
         SettingsDestinationRow({
           title: t('settings.menuItems.terminal'),
           subtitle: t('settings.harmony.menu.terminalSubtitle'),
-          trailingValue: `${this.store.terminalFont}pt`,
+          trailingValue: `${this.shell.terminalFont}pt`,
           leadingSymbol: AppIcons.TUI,
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'vivid',
@@ -280,7 +278,7 @@ export struct SettingsMenuSections {
         AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.notificationsTitle'),
-          trailingValue: this.store.notificationsEnabled
+          trailingValue: this.shell.notificationsEnabled
             ? t('settings.harmony.menu.on')
             : t('settings.harmony.menu.off'),
           leadingSymbol: $r('sys.symbol.bell_fill'),
@@ -291,7 +289,7 @@ export struct SettingsMenuSections {
         AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.securityTitle'),
-          trailingValue: this.store.biometricGuardEnabled
+          trailingValue: this.shell.biometricGuardEnabled
             ? t('settings.harmony.menu.on')
             : t('settings.harmony.menu.off'),
           leadingSymbol: $r('sys.symbol.checkmark_shield_fill'),
@@ -316,7 +314,7 @@ export struct SettingsMenuSections {
         if (DEMO_MODE_AVAILABLE) {
           SettingsDestinationRow({
             title: t('settings.harmony.menu.demoModeTitle'),
-            trailingValue: this.store.demoModeEnabled
+            trailingValue: this.shell.demoModeEnabled
               ? t('settings.harmony.menu.on')
               : t('settings.harmony.menu.off'),
             leadingSymbol: $r('sys.symbol.eye_slash'),

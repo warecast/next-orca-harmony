@@ -1,7 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
+import { ShellStore } from '../../state/ShellStore';
 import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
 import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 import { TailscaleSection } from '../hosts/TailscaleSection';
@@ -10,7 +10,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TailscaleSettings {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -28,8 +28,8 @@ export struct TailscaleSettings {
         footer: t('settings.harmony.tailscale.subtitle')
       }) {
         TailscaleSection({
-          language: this.store.language,
-          demoMode: isDemoModeEffective(this.store.demoModeEnabled),
+          language: this.shell.language,
+          demoMode: isDemoModeEffective(this.shell.demoModeEnabled),
           onEditServer: () => {
             this.serverExpandTrigger += 1;
           }
@@ -41,8 +41,8 @@ export struct TailscaleSettings {
         footer: t('settings.harmony.tailscale.advancedSectionFooter')
       }) {
         TailscaleControlServerSection({
-          language: this.store.language,
-          demoMode: isDemoModeEffective(this.store.demoModeEnabled),
+          language: this.shell.language,
+          demoMode: isDemoModeEffective(this.shell.demoModeEnabled),
           expandTrigger: this.serverExpandTrigger
         })
       }

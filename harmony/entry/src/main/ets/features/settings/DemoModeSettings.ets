@@ -1,7 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
+import { ShellStore } from '../../state/ShellStore';
 import { AppToggleRow } from '../../ui/AppFormRows';
 import { AppFilterChip, AppTextField } from '../../ui/AppPrimitives';
 import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
@@ -10,7 +10,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DemoModeSettings {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -19,7 +19,7 @@ export struct DemoModeSettings {
 
   @Computed
   get storeFilter(): string {
-    return this.store.demoSessionFilter;
+    return this.shell.demoSessionFilter;
   }
 
   @Monitor('storeFilter')
@@ -31,13 +31,13 @@ export struct DemoModeSettings {
 
   aboutToAppear(): void {
     if (!DEMO_MODE_AVAILABLE) {
-      if (this.store.demoModeEnabled) {
-        this.store.setDemoModeEnabled(false);
+      if (this.shell.demoModeEnabled) {
+        this.shell.setDemoModeEnabled(false);
       }
       this.onBack();
       return;
     }
-    this.filterInput = this.store.demoSessionFilter;
+    this.filterInput = this.shell.demoSessionFilter;
   }
 
   private applyFilter(value: string): void {
@@ -45,7 +45,7 @@ export struct DemoModeSettings {
       return;
     }
     this.filterInput = value;
-    this.store.setDemoSessionFilter(value);
+    this.shell.setDemoSessionFilter(value);
   }
 
   build() {
@@ -60,14 +60,14 @@ export struct DemoModeSettings {
       }) {
         AppToggleRow({
           title: t('settings.harmony.demoMode.enableToggle'),
-          isOn: DEMO_MODE_AVAILABLE && this.store.demoModeEnabled,
+          isOn: DEMO_MODE_AVAILABLE && this.shell.demoModeEnabled,
           grouped: true,
           showDivider: false,
           onChange: (enabled: boolean) => {
             if (!DEMO_MODE_AVAILABLE) {
               return;
             }
-            this.store.setDemoModeEnabled(enabled);
+            this.shell.setDemoModeEnabled(enabled);
           }
         })
       }
@@ -87,7 +87,7 @@ export struct DemoModeSettings {
               this.applyFilter(value);
             },
             onSubmit: () => {
-              this.store.setDemoSessionFilter(this.filterInput);
+              this.shell.setDemoSessionFilter(this.filterInput);
             }
           })
 
@@ -96,7 +96,7 @@ export struct DemoModeSettings {
               label: 'demo',
               selected: this.filterInput.trim().toLowerCase() === 'demo',
               onTap: () => {
-                this.store.kits?.haptics.impact('selection');
+                this.shell.kits?.haptics.impact('selection');
                 this.applyFilter('demo');
               }
             })
@@ -105,7 +105,7 @@ export struct DemoModeSettings {
                 label: t('settings.harmony.demoMode.clearFilter'),
                 selected: false,
                 onTap: () => {
-                  this.store.kits?.haptics.impact('selection');
+                  this.shell.kits?.haptics.impact('selection');
                   this.applyFilter('');
                 }
               })

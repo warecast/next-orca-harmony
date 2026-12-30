@@ -10,6 +10,7 @@ import { SystemKitsFacade } from '../platform/contracts';
 import {
   registerWidgetCancelTurnHandler,
   ShellChromeBridge,
+  ShellSettingsBridge,
   ShellStore
 } from '../state/ShellStore';
 
@@ -17,6 +18,82 @@ export interface BootstrappedApp {
   shell: ShellStore;
   orca: OrcaBackendStore;
   orcaPlugin: OrcaBackendPlugin;
+}
+
+class OrcaShellSettingsBridge implements ShellSettingsBridge {
+  private readonly orca: OrcaBackendStore;
+
+  constructor(orca: OrcaBackendStore) {
+    this.orca = orca;
+  }
+
+  getThemeIndex(): number {
+    return this.orca.themeIndex;
+  }
+
+  getThemeName(index: number): string {
+    return this.orca.themeName(index);
+  }
+
+  getLanguagePreference(): string {
+    return this.orca.languagePreference;
+  }
+
+  getBiometricGuardEnabled(): boolean {
+    return this.orca.biometricGuardEnabled;
+  }
+
+  getWindowPrivacyModeEnabled(): boolean {
+    return this.orca.windowPrivacyModeEnabled;
+  }
+
+  getNotificationsEnabled(): boolean {
+    return this.orca.notificationsEnabled;
+  }
+
+  getDemoSessionFilter(): string {
+    return this.orca.demoSessionFilter;
+  }
+
+  displayIp(ip: string): string {
+    return this.orca.displayIp(ip);
+  }
+
+  displayTailnet(name: string): string {
+    return this.orca.displayTailnet(name);
+  }
+
+  setThemeIndex(index: number): void {
+    this.orca.setThemeIndex(index);
+  }
+
+  async changeLanguage(language: string): Promise<void> {
+    await this.orca.changeLanguage(language);
+  }
+
+  setDemoModeEnabled(enabled: boolean): void {
+    this.orca.setDemoModeEnabled(enabled);
+  }
+
+  setDemoSessionFilter(value: string): void {
+    this.orca.setDemoSessionFilter(value);
+  }
+
+  setBiometricGuardEnabled(enabled: boolean): void {
+    this.orca.setBiometricGuardEnabled(enabled);
+  }
+
+  setWindowPrivacyModeEnabled(enabled: boolean): void {
+    this.orca.setWindowPrivacyModeEnabled(enabled);
+  }
+
+  setBanner(message: string, isError?: boolean): void {
+    this.orca.setBanner(message, isError);
+  }
+
+  notify(): void {
+    this.orca.notify();
+  }
 }
 
 class OrcaShellChromeBridge implements ShellChromeBridge {
@@ -68,6 +145,7 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
     shell.setDemoMode(enabled, language);
   });
   shell.attachSettingsState(orca.settingsState);
+  shell.attachSettingsBridge(new OrcaShellSettingsBridge(orca));
   shell.attachChromeBridge(new OrcaShellChromeBridge(orca));
   registerWidgetCancelTurnHandler((hostId: string, worktreeId: string, paneKey: string) =>
     orca.cancelAgentTurnForWidget(hostId, worktreeId, paneKey)

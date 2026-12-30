@@ -24,7 +24,37 @@ import {
   routeCommandForUnifiedTarget
 } from '../navigation/Routes';
 import { SystemKitsFacade } from '../platform/contracts';
-import { SettingsState } from './SettingsState';
+import { SettingsState, StoreBridge, StoreNotifyScope } from './SettingsState';
+
+class NoopStoreBridge implements StoreBridge {
+  notify(_scope?: StoreNotifyScope): void {}
+  notifyImmediate(_scope?: StoreNotifyScope): void {}
+  notifyChatStream(): void {}
+  setBanner(_message: string, _isError?: boolean): void {}
+  clearBanner(): void {}
+  emitToast(_message: string): void {}
+  openRoute(_command: AppRouteCommand): void {}
+}
+
+export interface ShellSettingsBridge {
+  getThemeIndex(): number;
+  getThemeName(index: number): string;
+  getLanguagePreference(): string;
+  getBiometricGuardEnabled(): boolean;
+  getWindowPrivacyModeEnabled(): boolean;
+  getNotificationsEnabled(): boolean;
+  getDemoSessionFilter(): string;
+  displayIp(ip: string): string;
+  displayTailnet(name: string): string;
+  setThemeIndex(index: number): void;
+  changeLanguage(language: string): Promise<void>;
+  setDemoModeEnabled(enabled: boolean): void;
+  setDemoSessionFilter(value: string): void;
+  setBiometricGuardEnabled(enabled: boolean): void;
+  setWindowPrivacyModeEnabled(enabled: boolean): void;
+  setBanner(message: string, isError?: boolean): void;
+  notify(): void;
+}
 
 export interface ShellChromeBridge {
   getActiveTab(): number;
@@ -86,14 +116,96 @@ export class ShellStore {
   onClipboardText: ((text: string) => void) | null = null;
 
   private settings: SettingsState | null = null;
+  private settingsBridge: ShellSettingsBridge | null = null;
   private chromeBridge: ShellChromeBridge | null = null;
 
   attachSettingsState(settings: SettingsState): void {
     this.settings = settings;
   }
 
+  attachSettingsBridge(bridge: ShellSettingsBridge): void {
+    this.settingsBridge = bridge;
+  }
+
   attachChromeBridge(bridge: ShellChromeBridge): void {
     this.chromeBridge = bridge;
+  }
+
+  get settingsState(): SettingsState {
+    if (!this.settings) {
+      this.settings = new SettingsState(new NoopStoreBridge());
+    }
+    return this.settings;
+  }
+
+  get themeIndex(): number {
+    return this.settingsBridge?.getThemeIndex() ?? 0;
+  }
+
+  themeName(index: number): string {
+    return this.settingsBridge?.getThemeName(index) ?? '';
+  }
+
+  get languagePreference(): string {
+    return this.settingsBridge?.getLanguagePreference() ?? 'system';
+  }
+
+  get biometricGuardEnabled(): boolean {
+    return this.settingsBridge?.getBiometricGuardEnabled() ?? false;
+  }
+
+  get windowPrivacyModeEnabled(): boolean {
+    return this.settingsBridge?.getWindowPrivacyModeEnabled() ?? false;
+  }
+
+  get notificationsEnabled(): boolean {
+    return this.settingsBridge?.getNotificationsEnabled() ?? false;
+  }
+
+  get demoSessionFilter(): string {
+    return this.settingsBridge?.getDemoSessionFilter() ?? '';
+  }
+
+  displayIp(ip: string): string {
+    return this.settingsBridge ? this.settingsBridge.displayIp(ip) : ip;
+  }
+
+  displayTailnet(name: string): string {
+    return this.settingsBridge ? this.settingsBridge.displayTailnet(name) : name;
+  }
+
+  setThemeIndex(index: number): void {
+    this.settingsBridge?.setThemeIndex(index);
+  }
+
+  async changeLanguage(language: string): Promise<void> {
+    if (this.settingsBridge) {
+      await this.settingsBridge.changeLanguage(language);
+    }
+  }
+
+  setDemoModeEnabled(enabled: boolean): void {
+    this.settingsBridge?.setDemoModeEnabled(enabled);
+  }
+
+  setDemoSessionFilter(value: string): void {
+    this.settingsBridge?.setDemoSessionFilter(value);
+  }
+
+  setBiometricGuardEnabled(enabled: boolean): void {
+    this.settingsBridge?.setBiometricGuardEnabled(enabled);
+  }
+
+  setWindowPrivacyModeEnabled(enabled: boolean): void {
+    this.settingsBridge?.setWindowPrivacyModeEnabled(enabled);
+  }
+
+  setBanner(message: string, isError: boolean = false): void {
+    this.settingsBridge?.setBanner(message, isError);
+  }
+
+  notify(): void {
+    this.settingsBridge?.notify();
   }
 
   get language(): string {

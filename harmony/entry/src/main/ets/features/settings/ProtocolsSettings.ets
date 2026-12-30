@@ -8,7 +8,6 @@ import {
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_ORCA
 } from '../../navigation/Routes';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
@@ -27,7 +26,6 @@ import { appAccent } from '../../ui/AppAccentTheme';
 @ComponentV2
 export struct ProtocolsSettings {
   @Param shell: ShellStore = new ShellStore();
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -150,7 +148,7 @@ export struct ProtocolsSettings {
 
   private async copyInstallCommandForKey(authorizedKey: string): Promise<void> {
     const cmd = buildAuthorizedKeysInstallCommand(authorizedKey);
-    const copied = this.store.kits ? await this.store.kits.pasteboard.copyText(cmd) : false;
+    const copied = this.shell.kits ? await this.shell.kits.pasteboard.copyText(cmd) : false;
     if (copied) {
       showToastMessage(t('settings.harmony.protocols.installCmdCopied'), 2000, this.getUIContext());
     }

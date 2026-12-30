@@ -1,7 +1,6 @@
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { AppGroupedCard, AppIconButton, AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import { AppSettingsDivider } from '../../ui/AppSettingsShell';
@@ -30,19 +29,18 @@ function findHomeTabItem(tabId: string): HomeTabItem | undefined {
 @ComponentV2
 export struct TabOrderSheet {
   @Param shell: ShellStore = new ShellStore();
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Event onClose: () => void = () => {};
 
   private currentOrder(): string[] {
-    return normalizeHomeTabOrder(this.store.settingsState.homeTabOrder);
+    return normalizeHomeTabOrder(this.shell.settingsState.homeTabOrder);
   }
 
   private effectiveHidden(): string[] {
     const _rev = this.shell.rev;
     void _rev;
     return resolveEffectiveHiddenHomeTabs(
-      this.store.settingsState.hiddenHomeTabs,
-      this.store.hosts.length,
+      this.shell.settingsState.hiddenHomeTabs,
+      this.shell.listHostsForBackend('orca').length,
       this.shell.nonBackendHostCount('orca')
     );
   }
@@ -60,18 +58,18 @@ export struct TabOrderSheet {
     } else if (!visible && idx < 0) {
       current.push(tabId);
     }
-    this.store.settingsState.setHiddenHomeTabs(current);
+    this.shell.settingsState.setHiddenHomeTabs(current);
   }
 
   private canReset(): boolean {
-    return !isDefaultHomeTabOrder(this.store.settingsState.homeTabOrder) ||
-      this.store.settingsState.hiddenHomeTabs !== null;
+    return !isDefaultHomeTabOrder(this.shell.settingsState.homeTabOrder) ||
+      this.shell.settingsState.hiddenHomeTabs !== null;
   }
 
   private moveTab(tabId: string, delta: -1 | 1): void {
     systemKits.haptics.impact('selection');
     const next = moveHomeTab(this.currentOrder(), tabId, delta);
-    this.store.settingsState.setHomeTabOrder(next);
+    this.shell.settingsState.setHomeTabOrder(next);
   }
 
   private tabLabel(tabId: string): string {
@@ -182,7 +180,7 @@ export struct TabOrderSheet {
               label: t('settings.harmony.appearance.tabOrderReset'),
               onTap: () => {
                 systemKits.haptics.impact('selection');
-                this.store.settingsState.resetHomeTabOrder();
+                this.shell.settingsState.resetHomeTabOrder();
               }
             })
           }

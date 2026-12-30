@@ -168,7 +168,6 @@ export struct MeTabView {
 
               SettingsMenuSections({
                 shell: this.shell,
-                store: this.store,
                 rev: this.rev,
                 showDevicesAndWorkspaces: true,
                 inSplitPane: this.inSplitPane,

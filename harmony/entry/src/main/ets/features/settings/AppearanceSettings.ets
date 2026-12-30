@@ -13,7 +13,6 @@ import {
   resolveFontSizeScaleValue
 } from '../../persistence/settings-store';
 import { ShellStore } from '../../state/ShellStore';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
@@ -104,7 +103,6 @@ function appIconLabel(iconId: string): string {
 @ComponentV2
 export struct AppearanceSettings {
   @Param shell: ShellStore = new ShellStore();
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
@@ -149,20 +147,20 @@ export struct AppearanceSettings {
   }
 
   private selectedThemeIndex(): number {
-    return Math.max(0, Math.min(2, this.store.themeIndex));
+    return Math.max(0, Math.min(2, this.shell.themeIndex));
   }
 
   private isZh(): boolean {
-    return this.store.language.toLowerCase().startsWith('zh');
+    return this.shell.language.toLowerCase().startsWith('zh');
   }
 
   private selectedFontScale(): FontScalePreference {
-    return this.store.settingsState.fontScalePreference;
+    return this.shell.settingsState.fontScalePreference;
   }
 
   private systemScalePercent(): number {
     const stored = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
-    const scale = stored !== undefined ? stored : this.store.settingsState.systemFontScale;
+    const scale = stored !== undefined ? stored : this.shell.settingsState.systemFontScale;
     return Math.round(resolveFontSizeScaleValue('system', scale) * 100);
   }
 
@@ -185,7 +183,7 @@ export struct AppearanceSettings {
   }
 
   private selectedLanguagePreference(): string {
-    return this.store.languagePreference || 'system';
+    return this.shell.languagePreference || 'system';
   }
 
   private languageOptionTitle(option: string): string {
@@ -231,7 +229,7 @@ export struct AppearanceSettings {
   }
 
   private selectAccentTheme(spec: AppAccentThemeSpec): void {
-    this.store.kits?.haptics.impact('selection');
+    this.shell.kits?.haptics.impact('selection');
     let ctx: common.Context | undefined = undefined;
     try {
       ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -545,12 +543,12 @@ export struct AppearanceSettings {
           .each((itemWrap: RepeatItem<number>) => {
             Column() {
               AppSelectRow({
-                title: this.store.themeName(itemWrap.item),
+                title: this.shell.themeName(itemWrap.item),
                 selected: this.selectedThemeIndex() === itemWrap.item,
                 grouped: true,
                 showDivider: false,
                 onTap: () => {
-                  this.store.setThemeIndex(itemWrap.item);
+                  this.shell.setThemeIndex(itemWrap.item);
                   this.syncSystemBarContrast(itemWrap.item);
                 }
               })
@@ -578,7 +576,7 @@ export struct AppearanceSettings {
                 grouped: true,
                 showDivider: false,
                 onTap: () => {
-                  this.store.settingsState.setFontScalePreference(scaleWrap.item);
+                  this.shell.settingsState.setFontScalePreference(scaleWrap.item);
                 }
               })
               if (scaleWrap.index < FONT_SCALE_PICKER_OPTIONS.length - 1) {
@@ -621,11 +619,11 @@ export struct AppearanceSettings {
         AppToggleRow({
           title: t('settings.harmony.appearance.compactFolders'),
           subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
-          isOn: this.store.settingsState.compactFolders,
+          isOn: this.shell.settingsState.compactFolders,
           grouped: true,
           showDivider: false,
           onChange: (enabled: boolean) => {
-            this.store.settingsState.setCompactFolders(enabled);
+            this.shell.settingsState.setCompactFolders(enabled);
           }
         })
       }
@@ -658,7 +656,7 @@ export struct AppearanceSettings {
                 grouped: true,
                 showDivider: false,
                 onTap: () => {
-                  void this.store.changeLanguage(optWrap.item);
+                  void this.shell.changeLanguage(optWrap.item);
                 }
               })
               if (optWrap.index < LANGUAGE_PICKER_OPTIONS.length - 1) {
@@ -686,7 +684,6 @@ export struct AppearanceSettings {
   private tabOrderSheetBuilder() {
     TabOrderSheet({
       shell: this.shell,
-      store: this.store,
       onClose: () => {
         this.tabOrderSheetOpen = false;
       }

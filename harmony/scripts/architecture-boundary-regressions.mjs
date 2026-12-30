@@ -218,6 +218,38 @@ function checkRule7BackendIsolation(files) {
   return violations
 }
 
+const GENERIC_SETTINGS_FILES = new Set([
+  'features/settings/SettingsScreen.ets',
+  'features/settings/SettingsMenuSections.ets',
+  'features/settings/AppearanceSettings.ets',
+  'features/settings/ProtocolsSettings.ets',
+  'features/settings/SecuritySettings.ets',
+  'features/settings/TailscaleSettings.ets',
+  'features/settings/DemoModeSettings.ets',
+  'features/settings/AboutSettings.ets'
+])
+
+function checkRule8GenericSettingsPurity(files) {
+  const violations = []
+  for (const [relPath, source] of Object.entries(files)) {
+    if (!GENERIC_SETTINGS_FILES.has(relPath)) {
+      continue
+    }
+    for (const spec of extractImportSpecifiers(source)) {
+      const resolved = resolveSpecifier(relPath, spec)
+      if (resolved.startsWith('backends/orca/') || resolved.includes('orca-mobile')) {
+        violations.push(`${relPath}: generic settings screen must not import "${spec}"`)
+      }
+    }
+    if (/\bOrcaBackendStore\b/.test(source)) {
+      violations.push(
+        `${relPath}: generic settings screen must depend on ShellStore, not OrcaBackendStore`
+      )
+    }
+  }
+  return violations
+}
+
 // Prove It Fails: every rule must catch its matching negative fixture.
 {
   assert.equal(
@@ -300,6 +332,14 @@ function checkRule7BackendIsolation(files) {
     1,
     'Rule 7 must reject backends/orca/ import inside backends/ssh/'
   )
+  assert.equal(
+    checkRule8GenericSettingsPurity({
+      'features/settings/SettingsScreen.ets':
+        "import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';\n@Param store: OrcaBackendStore;"
+    }).length,
+    2,
+    'Rule 8 must reject OrcaBackendStore import and usage in generic settings screens'
+  )
 }
 
 // Evaluate all 7 rules against the real harmony/entry/src/main/ets/ tree.
@@ -317,7 +357,8 @@ const allViolations = [
   ...checkRule4TerminalSingleTrack(realFiles),
   ...checkRule5PureUiLayer(realFiles),
   ...checkRule6NoAppStoreResurrection(realFiles),
-  ...checkRule7BackendIsolation(realFiles)
+  ...checkRule7BackendIsolation(realFiles),
+  ...checkRule8GenericSettingsPurity(realFiles)
 ]
 
 assert.deepEqual(
@@ -327,5 +368,5 @@ assert.deepEqual(
 )
 
 console.log(
-  `Architecture boundary gate passed (7 rules, Prove-It-Fails self-tests, ${Object.keys(realFiles).length} files checked)`
+  `Architecture boundary gate passed (8 rules, Prove-It-Fails self-tests, ${Object.keys(realFiles).length} files checked)`
 )

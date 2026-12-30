@@ -12,7 +12,8 @@ import {
 import { AppNavigator } from '../navigation/AppNavigator';
 import { BackendKind } from '../backends/core/backend-types';
 import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_FILES, ROUTE_HOST, ROUTE_MCP, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_TASKS, SessionRouteParam, TasksRouteParam, WorkspaceToolParam } from '../navigation/Routes';
+import { isOrcaManagedRoute, OrcaRouteDispatcher } from '../app/OrcaRouteDispatcher';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -40,37 +41,17 @@ import {
 import { AppActivityGlyph, AppLiveState, normalizeAppLiveState } from '../ui/AppStatusIndicator';
 import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
-import { HomeRow, relativePathInsideRoot } from '../mobile/orca-mobile';
+import { HomeRow } from '../mobile/orca-mobile';
 import { resolveAgentIcon } from '../mobile/agent-icons';
 import { FeedItemModel } from '../application/feed-action-service';
-import { Workspace } from '../application/agent-catalog-service';
 import { HomeScreen } from '../features/home/HomeScreen';
-import { UsageTabView } from '../features/home/UsageTabView';
-import { WorkspacesScreen } from '../features/home/WorkspacesScreen';
-import { PageHeaderBar } from '../ui/StatusViews';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
-import { HostScreen } from '../features/hosts/HostScreen';
-import { DevicesTabView } from '../features/hosts/DevicesTabView';
-import { SessionScreen } from '../features/session/SessionScreen';
 import { PairingScreen } from '../features/pairing/PairingScreen';
-import { PairConfirmScreen } from '../features/pairing/PairConfirmScreen';
-import { TasksScreen } from '../features/tasks/TasksScreen';
-import { BotDetailScreen } from '../features/bots/BotDetailScreen';
-import { BotGroupRoomScreen } from '../features/bots/BotGroupRoomScreen';
-import { SourceControlScreen } from '../features/source-control/SourceControlScreen';
-import { FilesScreen } from '../features/files/FilesScreen';
-import { McpServersScreen } from '../features/mcp/McpServersScreen';
 import { BrowserScreen } from '../features/browser/BrowserScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
-import { OrcaSettings } from '../features/settings/OrcaSettings';
 import { ProtocolsSettings } from '../features/settings/ProtocolsSettings';
-import { DefaultAgentViewSettings } from '../features/settings/DefaultAgentViewSettings';
-import { ChatSettings } from '../features/settings/ChatSettings';
 import { AppearanceSettings } from '../features/settings/AppearanceSettings';
-import { NotificationSettings } from '../features/settings/NotificationSettings';
-import { TerminalSettings } from '../features/settings/TerminalSettings';
 import { SecuritySettings } from '../features/settings/SecuritySettings';
-import { DiagnosticsSettings } from '../features/settings/DiagnosticsSettings';
 import { AboutSettings } from '../features/settings/AboutSettings';
 import { TailscaleSettings } from '../features/settings/TailscaleSettings';
 import { DemoModeSettings } from '../features/settings/DemoModeSettings';
@@ -1130,71 +1111,27 @@ struct Index {
     NavDestination() {
       if (name === ROUTE_DETAIL_HOME) {
         this.tabletDetailHomeView()
-      } else if (name === ROUTE_HOST) {
-        HostScreen({
+      } else if (isOrcaManagedRoute(name)) {
+        OrcaRouteDispatcher({
+          name,
+          param,
+          shell: this.shell,
           store: this.store,
-          routeHostId: (param as HostRouteParam | null)?.hostId ?? '',
-          onBack: () => {
-            this.nav.pop();
-          },
-          onOpenSession: () => {
-            this.nav.openSession(
-              this.store.currentHost?.id ?? '',
-              this.store.selectedWorkspace,
-              this.store.currentSession?.id ?? ''
-            );
-          },
-          onOpenSourceControl: (workspaceId: string, workspaceName: string) => {
-            this.nav.push(
-              ROUTE_SOURCE_CONTROL,
-              new WorkspaceToolParam(this.store.currentHost?.id ?? '', workspaceId, workspaceName, '')
-            );
-          },
-          onOpenFiles: (workspaceId: string, workspaceName: string, rootPath: string) => {
-            let safeRootPath = '';
-            if (rootPath) {
-              if (!rootPath.startsWith('/') && !/^[a-zA-Z]:[\\/]/.test(rootPath)) {
-                safeRootPath = rootPath;
-              } else {
-                const ws = this.store.workspaces.find((w: Workspace) => w.id === workspaceId);
-                safeRootPath = ws && ws.path ? (relativePathInsideRoot(ws.path, rootPath) ?? '') : '';
-              }
-            }
-            this.nav.push(
-              ROUTE_FILES,
-              new WorkspaceToolParam(this.store.currentHost?.id ?? '', workspaceId, workspaceName, safeRootPath)
-            );
-          },
-          onOpenMcp: () => {
-            this.nav.push(ROUTE_MCP);
-          },
-          onOpenBrowser: (url: string) => {
-            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
-          },
-          onOpenTasks: () => {
-            const targetHostId = this.store.currentHost?.id ?? '';
-            if (targetHostId) {
-              void this.store.loadTasks(targetHostId, true);
-            }
-            this.nav.openTasks(targetHostId);
-          }
-        })
-      } else if (name === ROUTE_SESSION) {
-        SessionScreen({
-          store: this.store,
-          routeHostId: (param as SessionRouteParam | null)?.hostId ?? '',
-          routeWorktreeId: (param as SessionRouteParam | null)?.worktreeId ?? '',
-          routeSessionKey: (param as SessionRouteParam | null)?.sessionKey ?? '',
-          canToggleSplitSidebar: this.isSplitEligible(),
+          nav: this.nav,
+          breakpoint: this.breakpoint,
+          splitEligible: this.isSplitEligible(),
+          xlSplit: this.isXlSplit(),
           splitSidebarCollapsed: this.splitSidebarCollapsed,
           onToggleSplitSidebar: () => {
             this.setSplitSidebarCollapsed(!this.splitSidebarCollapsed);
           },
-          onBack: () => {
-            this.nav.pop();
-          },
-          onOpenBrowser: (url: string) => {
-            this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
+          onPaired: (pairedHostId: string) => {
+            this.showOnboarding = false;
+            this.resetStackToBase();
+            this.store.pendingOffer = null;
+            if (pairedHostId) {
+              this.nav.openHost(pairedHostId);
+            }
           }
         })
       } else if (name === ROUTE_PAIR) {
@@ -1271,88 +1208,6 @@ struct Index {
             this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
           }
         })
-      } else if (name === ROUTE_CONFIRM) {
-        PairConfirmScreen({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          },
-          onPaired: () => {
-            const pairedHostId = this.store.currentHost?.id ?? '';
-            this.showOnboarding = false;
-            this.resetStackToBase();
-            this.store.pendingOffer = null;
-            if (pairedHostId) {
-              this.nav.openHost(pairedHostId);
-            }
-          }
-        })
-      } else if (name === ROUTE_TASKS) {
-        TasksScreen({
-          store: this.store,
-          breakpoint: this.breakpoint,
-          embeddedInTab: false,
-          routeHostId: (param as TasksRouteParam | null)?.hostId ?? '',
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_BOT_DETAIL) {
-        BotDetailScreen({
-          store: this.store,
-          hostId: (param as BotDetailRouteParam | null)?.hostId ?? '',
-          botId: (param as BotDetailRouteParam | null)?.botId ?? '',
-          onBack: () => {
-            this.nav.pop();
-          },
-          onOpenSession: () => {
-            this.nav.openSession(
-              this.store.currentHost?.id ?? '',
-              this.store.selectedWorkspace,
-              this.store.currentSession?.id ?? ''
-            );
-          }
-        })
-      } else if (name === ROUTE_BOT_GROUP) {
-        BotGroupRoomScreen({
-          store: this.store,
-          hostId: (param as BotGroupRouteParam | null)?.hostId ?? '',
-          groupId: (param as BotGroupRouteParam | null)?.groupId ?? '',
-          executionHostId: (param as BotGroupRouteParam | null)?.executionHostId ?? '',
-          threadId: (param as BotGroupRouteParam | null)?.threadId ?? '',
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SOURCE_CONTROL) {
-        SourceControlScreen({
-          store: this.store,
-          hostId: (param as WorkspaceToolParam | null)?.hostId ?? '',
-          workspaceId: (param as WorkspaceToolParam | null)?.workspaceId ?? '',
-          workspaceName: (param as WorkspaceToolParam | null)?.workspaceName ?? '',
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_FILES) {
-        FilesScreen({
-          store: this.store,
-          hostId: (param as WorkspaceToolParam | null)?.hostId ?? '',
-          workspaceId: (param as WorkspaceToolParam | null)?.workspaceId ?? '',
-          workspaceName: (param as WorkspaceToolParam | null)?.workspaceName ?? '',
-          rootPath: (param as WorkspaceToolParam | null)?.workspacePath ?? '',
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_MCP) {
-        McpServersScreen({
-          store: this.store,
-          hostId: this.store.currentHost?.id ?? '',
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
       } else if (name === ROUTE_BROWSER) {
         BrowserScreen({
           store: this.store,
@@ -1364,7 +1219,8 @@ struct Index {
       } else if (name === ROUTE_SETTINGS) {
         SettingsScreen({
           shell: this.shell,
-          store: this.store,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           },
@@ -1372,59 +1228,29 @@ struct Index {
             this.nav.push(route);
           }
         })
-      } else if (name === ROUTE_SETTINGS_DEFAULT_AGENT_VIEW) {
-        DefaultAgentViewSettings({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
           shell: this.shell,
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_CHAT) {
-        ChatSettings({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_NOTIFICATIONS) {
-        NotificationSettings({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_TERMINAL) {
-        TerminalSettings({
-          store: this.store,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           }
         })
       } else if (name === ROUTE_SETTINGS_SECURITY) {
         SecuritySettings({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_DIAGNOSTICS) {
-        DiagnosticsSettings({
-          store: this.store,
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           }
         })
       } else if (name === ROUTE_SETTINGS_ABOUT) {
         AboutSettings({
-          store: this.store,
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           },
@@ -1435,41 +1261,26 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_TAILSCALE) {
         TailscaleSettings({
-          store: this.store,
+          shell: this.shell,
+          rev: this.shell.rev,
+          breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
           }
         })
       } else if (name === ROUTE_SETTINGS_DEMO_MODE) {
         DemoModeSettings({
-          store: this.store,
-          onBack: () => {
-            this.nav.pop();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_DEVICES) {
-        DevicesTabView({
           shell: this.shell,
-          store: this.store,
+          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
-          },
-          onOpenPairSheet: () => {
-            this.store.openPairingSheet();
-          },
-          onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
-            this.nav.push(ROUTE_PROTOCOL_HOST, new ProtocolHostRouteParam(backend, hostId));
-          },
-          onOpenProtocolPair: (backend: BackendKind, hostId?: string) => {
-            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend, hostId ?? ''));
           }
         })
       } else if (name === ROUTE_SETTINGS_PROTOCOLS) {
         ProtocolsSettings({
           shell: this.shell,
-          store: this.store,
-          rev: this.store.rev,
+          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1484,70 +1295,6 @@ struct Index {
             this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
           }
         })
-      } else if (name === ROUTE_SETTINGS_ORCA) {
-        OrcaSettings({
-          store: this.store,
-          rev: this.store.rev,
-          breakpoint: this.breakpoint,
-          onBack: () => {
-            this.nav.pop();
-          },
-          onNavigate: (route: string) => {
-            this.nav.push(route);
-          },
-          onOpenPairSheet: () => {
-            this.store.openPairingSheet();
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_WORKSPACES) {
-        WorkspacesScreen({
-          shell: this.shell,
-          store: this.store,
-          breakpoint: this.breakpoint,
-          onBack: () => {
-            this.nav.pop();
-          },
-          onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
-            const nextParam = new ProtocolHostRouteParam(backend, hostId, initialNewCwd ?? '');
-            if (this.isXlSplit() && this.nav.depth() > 0) {
-              this.nav.replace(ROUTE_PROTOCOL_HOST, nextParam);
-            } else {
-              this.nav.push(ROUTE_PROTOCOL_HOST, nextParam);
-            }
-          },
-          onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
-            const nextParam = new ProtocolTerminalRouteParam(backend, hostId, targetId);
-            if (this.isXlSplit() && this.nav.depth() > 0) {
-              this.nav.replace(ROUTE_PROTOCOL_TERMINAL, nextParam);
-            } else {
-              this.nav.push(ROUTE_PROTOCOL_TERMINAL, nextParam);
-            }
-          }
-        })
-      } else if (name === ROUTE_SETTINGS_USAGE) {
-        Column() {
-          PageHeaderBar({
-            title: t('home.tabs.usage'),
-            onBack: () => {
-              this.nav.pop();
-            }
-          })
-          UsageTabView({
-            store: this.store,
-            rev: this.store.rev,
-            breakpoint: this.breakpoint,
-            inSplitPane: false,
-            active: true,
-            onOpenPairSheet: () => {
-              this.store.openPairingSheet();
-            }
-          })
-            .layoutWeight(1)
-            .width('100%')
-        }
-        .width('100%')
-        .height('100%')
-        .backgroundColor(appAccent.pageBg)
       } else if (name === ROUTE_ONBOARDING) {
         OnboardingScreen({
           store: this.store,
