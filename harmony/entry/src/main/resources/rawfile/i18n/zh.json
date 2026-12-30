@@ -2561,7 +2561,7 @@
         "tailscaleConnected": "已连接",
         "tailscaleNotConnected": "未连接",
         "tailscaleSubtitle": "登录一次即可连接 Tailnet 中的所有设备",
-        "terminalSubtitle": "字体 · 分屏 · 快捷键栏"
+        "terminalSubtitle": "配色 · 字体 · 分屏 · 快捷键栏"
       },
       "notifications": {
         "copyEnvCommand": "复制桌面端环境变量模板",
@@ -2738,6 +2738,9 @@
         "restoreAfter30m": "30 分钟后恢复桌面尺寸",
         "restoreAfter5m": "5 分钟后恢复桌面尺寸",
         "splitLayout": "分屏布局",
+        "themeFooter": "配色方案将实时同步至 Orca、Herdr 与 tmux 终端；“跟随应用”默认使用 PodPilot 午夜 / 日光配色。",
+        "themeSection": "终端配色",
+        "themeSelected": "已切换为 {{name}}",
         "typography": "字体与排版",
         "visibleKeys": "快捷键栏显示按键",
         "wideDockExpanded": "宽屏自动扩展快捷键",

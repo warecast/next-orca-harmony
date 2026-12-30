@@ -12,6 +12,10 @@ import {
   splitHerdrFeedBuckets
 } from '../entry/src/main/ets/application/unified-inbox.ts'
 import { parseHerdrTerminal } from '../entry/src/main/ets/backends/herdr/herdr-state.ts'
+import {
+  resolveTerminalThemeSelection,
+  TERMINAL_COLOR_THEMES
+} from '../entry/src/main/ets/features/terminal/terminal-color-themes.ts'
 
 // 1. Single high-craft shell invariant + static isolation gate.
 {
@@ -251,6 +255,52 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     assert.equal(zhHerdr.includes(term), false, `zh/herdr.json must not contain "${term}"`)
     assert.equal(enHerdr.includes(term), false, `en/herdr.json must not contain "${term}"`)
   }
+}
+
+// 6. PodPilot theme palette alignment & terminal color theme presets.
+{
+  const hexRe = /^#[0-9a-fA-F]{6}$/
+  assert.equal(TERMINAL_COLOR_THEMES.length, 10)
+  for (const theme of TERMINAL_COLOR_THEMES) {
+    assert.match(theme.swatchBg, hexRe)
+    assert.match(theme.swatchFg, hexRe)
+    assert.equal(theme.swatchAccents.length, 3)
+    for (const c of theme.swatchAccents) {
+      assert.match(c, hexRe)
+    }
+    if (theme.palette) {
+      for (const value of Object.values(theme.palette)) {
+        assert.match(value, hexRe)
+      }
+    }
+  }
+  const autoDark = resolveTerminalThemeSelection('auto', true)
+  const autoLight = resolveTerminalThemeSelection('auto', false)
+  assert.equal(autoDark.mode, 'dark')
+  assert.equal(autoDark.theme.background, '#0d1120')
+  assert.equal(autoLight.mode, 'light')
+  assert.equal(autoLight.theme.background, '#f7f9fe')
+
+  const hostTheme = { mode: 'dark', theme: { background: '#112233' } }
+  assert.equal(resolveTerminalThemeSelection('auto', true, hostTheme), hostTheme)
+  const dracula = resolveTerminalThemeSelection('dracula', false, hostTheme)
+  assert.equal(dracula.mode, 'dark')
+  assert.equal(dracula.theme.background, '#282a36')
+  const solarized = resolveTerminalThemeSelection('solarized-light', true, hostTheme)
+  assert.equal(solarized.mode, 'light')
+  assert.equal(solarized.theme.background, '#fdf6e3')
+
+  const lightColors = JSON.parse(
+    readFileSync(path.resolve('harmony/entry/src/main/resources/base/element/color.json'), 'utf8')
+  ).color
+  const darkColors = JSON.parse(
+    readFileSync(path.resolve('harmony/entry/src/main/resources/dark/element/color.json'), 'utf8')
+  ).color
+  const pick = (list, name) => list.find((c) => c.name === name)?.value
+  assert.equal(pick(lightColors, 'start_window_background'), '#05091A')
+  assert.equal(pick(darkColors, 'start_window_background'), '#05091A')
+  assert.equal(pick(lightColors, 'orca_blue'), '#3B52E6')
+  assert.equal(pick(darkColors, 'orca_blue'), '#5B73FF')
 }
 
 console.log(

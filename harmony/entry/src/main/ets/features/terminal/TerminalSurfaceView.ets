@@ -11,6 +11,15 @@ import {
   TerminalPredictiveEchoSettings,
   terminalPredictiveEchoStore
 } from '../../application/terminal-predictive-echo-store';
+import {
+  buildPresetThemeRecord,
+  terminalColorThemeStore
+} from '../../application/terminal-color-theme-store';
+import {
+  DEFAULT_TERMINAL_COLOR_THEME_ID,
+  resolveTerminalBackdropHex,
+  TerminalColorThemeId
+} from './terminal-color-themes';
 import { TerminalStreamState } from '../../application/terminal-session-service';
 import { TerminalStreamDriver } from '../../application/terminal-stream-driver';
 import {
@@ -97,6 +106,8 @@ export struct TerminalSurfaceView {
   private predictiveEchoMode: PredictiveEchoMode = DEFAULT_PREDICTIVE_ECHO_MODE;
   private predictiveEchoStyle: PredictiveEchoStyle = DEFAULT_PREDICTIVE_ECHO_STYLE;
   private unsubPredictiveEchoSettings: (() => void) | null = null;
+  @Local private colorThemeId: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
+  private unsubColorTheme: (() => void) | null = null;
   private orchestrator: TerminalSurfaceOrchestrator = new TerminalSurfaceOrchestrator(
     (): TerminalSurfacePropsSnapshot => ({
       client: this.client,
@@ -109,7 +120,7 @@ export struct TerminalSurfaceView {
       lineHeight: this.lineHeight,
       fontWeight: this.fontWeight,
       isDark: this.isDark,
-      terminalTheme: this.terminalTheme,
+      terminalTheme: buildPresetThemeRecord(this.colorThemeId, this.isDark, this.terminalTheme),
       keyboardVisible: this.keyboardVisible,
       appForeground: this.appForeground,
       predictiveEchoMode: this.predictiveEchoMode,
@@ -152,6 +163,11 @@ export struct TerminalSurfaceView {
     const echoSettings = terminalPredictiveEchoStore.ensureLoaded(this.hostContext);
     this.predictiveEchoMode = echoSettings.mode;
     this.predictiveEchoStyle = echoSettings.style;
+    this.colorThemeId = terminalColorThemeStore.ensureLoaded(this.hostContext);
+    this.unsubColorTheme = terminalColorThemeStore.subscribe((next: TerminalColorThemeId) => {
+      this.colorThemeId = next;
+      this.orchestrator.onThemePropsChanged();
+    });
     this.unsubPredictiveEchoSettings = terminalPredictiveEchoStore.subscribe(
       (next: TerminalPredictiveEchoSettings) => {
         this.predictiveEchoMode = next.mode;
@@ -187,6 +203,10 @@ export struct TerminalSurfaceView {
     if (this.unsubPredictiveEchoSettings) {
       this.unsubPredictiveEchoSettings();
       this.unsubPredictiveEchoSettings = null;
+    }
+    if (this.unsubColorTheme) {
+      this.unsubColorTheme();
+      this.unsubColorTheme = null;
     }
     this.bridge.receive = () => {};
     this.surfaceController?.detach();
@@ -242,7 +262,7 @@ export struct TerminalSurfaceView {
       .mixedMode(MixedMode.None)
       .blockNetwork(true)
       .domStorageAccess(false)
-      .backgroundColor(this.isDark ? $r('app.color.orca_terminal') : $r('app.color.orca_panel'))
+      .backgroundColor(resolveTerminalBackdropHex(this.colorThemeId, this.isDark))
       .javaScriptProxy({
         object: this.bridge,
         name: 'ReactNativeWebView',

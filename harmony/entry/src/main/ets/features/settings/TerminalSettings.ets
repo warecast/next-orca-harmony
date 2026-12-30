@@ -1,8 +1,10 @@
+import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import {
   readTerminalAutoRestoreFitMs,
   saveTerminalAutoRestoreFitMs
 } from '../../application/session-options-service';
+import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
 import { t } from '../../i18n/harmony-i18n';
 import {
   KeyEntry,
@@ -14,6 +16,15 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
+import { showToastMessage } from '../../ui/Feedback';
+import {
+  DEFAULT_TERMINAL_COLOR_THEME_ID,
+  resolveTerminalColorPalette,
+  TERMINAL_COLOR_THEMES,
+  TerminalColorPalette,
+  TerminalColorThemeId,
+  TerminalColorThemeSpec
+} from '../terminal/terminal-color-themes';
 import {
   dockShortKeyLabel,
   isWideDockDefaultSelection,
@@ -48,6 +59,19 @@ const AUTO_RESTORE_PRESETS: AutoRestorePreset[] = [
   { ms: 1800000, labelKey: 'restoreAfter30m' }
 ];
 
+const THEME_SWATCH_ROWS: TerminalColorThemeSpec[][] = chunkThemeRows(TERMINAL_COLOR_THEMES, 2);
+
+function chunkThemeRows(
+  items: ReadonlyArray<TerminalColorThemeSpec>,
+  size: number
+): TerminalColorThemeSpec[][] {
+  const rows: TerminalColorThemeSpec[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+}
+
 @ComponentV2
 export struct TerminalSettings {
   @Param store: AppStore = new AppStore();
@@ -57,9 +81,168 @@ export struct TerminalSettings {
 
   @Local private hostRestoreMs: Record<string, number | null | undefined> = {};
   @Local private unsupportedHostIds: string[] = [];
+  @Local private selectedColorTheme: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
+  private hostContext: common.UIAbilityContext | undefined = undefined;
+  private unsubColorTheme: (() => void) | null = null;
 
   aboutToAppear(): void {
+    try {
+      this.hostContext = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    } catch {
+      this.hostContext = undefined;
+    }
+    this.selectedColorTheme = terminalColorThemeStore.ensureLoaded(this.hostContext);
+    this.unsubColorTheme = terminalColorThemeStore.subscribe((next: TerminalColorThemeId) => {
+      this.selectedColorTheme = next;
+    });
     this.loadHostAutoRestoreSettings();
+  }
+
+  aboutToDisappear(): void {
+    if (this.unsubColorTheme) {
+      this.unsubColorTheme();
+      this.unsubColorTheme = null;
+    }
+  }
+
+  private isZh(): boolean {
+    return this.store.language.toLowerCase().startsWith('zh');
+  }
+
+  private isAppDark(): boolean {
+    if (this.store.themeIndex === 2) {
+      return true;
+    }
+    if (this.store.themeIndex === 1) {
+      return false;
+    }
+    const mode = this.hostContext?.config?.colorMode;
+    return mode === undefined || mode === 0;
+  }
+
+  private themeLabel(spec: TerminalColorThemeSpec): string {
+    return this.isZh() ? spec.nameZh : spec.nameEn;
+  }
+
+  private previewPalette(): TerminalColorPalette {
+    return resolveTerminalColorPalette(this.selectedColorTheme, this.isAppDark()).palette;
+  }
+
+  private selectColorTheme(spec: TerminalColorThemeSpec): void {
+    this.store.kits?.haptics.impact('selection');
+    this.selectedColorTheme = spec.id;
+    terminalColorThemeStore.setThemeId(spec.id, this.hostContext);
+    showToastMessage(
+      t('settings.harmony.terminal.themeSelected', buildI18nParams('name', this.themeLabel(spec))),
+      1600,
+      this.getUIContext()
+    );
+  }
+
+  @Builder
+  private themeSwatchGlyph(spec: TerminalColorThemeSpec) {
+    if (spec.id === 'auto') {
+      Row({ space: 0 }) {
+        Column({ space: 3 }) {
+          Row()
+            .width(6)
+            .height(6)
+            .borderRadius(3)
+            .backgroundColor(spec.swatchAccents[0])
+          Row()
+            .width(10)
+            .height(2)
+            .borderRadius(1)
+            .backgroundColor(spec.swatchAccents[1])
+        }
+        .layoutWeight(1)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor('#0D1120')
+
+        Column({ space: 3 }) {
+          Row()
+            .width(6)
+            .height(6)
+            .borderRadius(3)
+            .backgroundColor(spec.swatchAccents[2])
+          Row()
+            .width(10)
+            .height(2)
+            .borderRadius(1)
+            .backgroundColor('#525B75')
+        }
+        .layoutWeight(1)
+        .height('100%')
+        .justifyContent(FlexAlign.Center)
+        .alignItems(HorizontalAlign.Center)
+        .backgroundColor('#F7F9FE')
+      }
+      .width(40)
+      .height(26)
+      .borderRadius(6)
+      .clip(true)
+      .border({ width: 0.5, color: '#33808080' })
+    } else {
+      Column({ space: 3 }) {
+        Row({ space: 3 }) {
+          Row().width(7).height(4).borderRadius(2).backgroundColor(spec.swatchAccents[0])
+          Row().width(7).height(4).borderRadius(2).backgroundColor(spec.swatchAccents[1])
+          Row().width(7).height(4).borderRadius(2).backgroundColor(spec.swatchAccents[2])
+        }
+        Row({ space: 2 }) {
+          Row().width(14).height(2).borderRadius(1).backgroundColor(spec.swatchFg).opacity(0.85)
+          Row().width(6).height(2).borderRadius(1).backgroundColor(spec.swatchFg).opacity(0.45)
+        }
+      }
+      .width(40)
+      .height(26)
+      .justifyContent(FlexAlign.Center)
+      .alignItems(HorizontalAlign.Start)
+      .padding({ left: 6, right: 6 })
+      .borderRadius(6)
+      .backgroundColor(spec.swatchBg)
+      .border({ width: 0.5, color: '#33808080' })
+    }
+  }
+
+  @Builder
+  private themeSwatchTile(spec: TerminalColorThemeSpec) {
+    Row({ space: OrcaSpacing.SM }) {
+      this.themeSwatchGlyph(spec)
+      Text(this.themeLabel(spec))
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(this.selectedColorTheme === spec.id ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor($r('app.color.orca_foreground'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+      if (this.selectedColorTheme === spec.id) {
+        SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+          .fontSize(16)
+          .fontColor([$r('app.color.orca_blue')])
+      }
+    }
+    .layoutWeight(1)
+    .height(48)
+    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+    .borderRadius(OrcaRadius.CONTROL)
+    .backgroundColor(
+      this.selectedColorTheme === spec.id
+        ? $r('app.color.orca_selected')
+        : $r('app.color.orca_panel')
+    )
+    .border({
+      width: this.selectedColorTheme === spec.id ? 1.5 : 0.5,
+      color: this.selectedColorTheme === spec.id
+        ? $r('app.color.orca_blue')
+        : $r('app.color.orca_border')
+    })
+    .alignItems(VerticalAlign.Center)
+    .hoverEffect(HoverEffect.Highlight)
+    .accessibilityGroup(true)
+    .onClick(() => this.selectColorTheme(spec))
   }
 
   private safeHostClient(hostId: string) {
@@ -190,6 +373,66 @@ export struct TerminalSettings {
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
+      OrcaSettingsSection({
+        title: t('settings.harmony.terminal.themeSection'),
+        footer: t('settings.harmony.terminal.themeFooter'),
+        cardPadding: OrcaSpacing.MD
+      }) {
+        Column({ space: OrcaSpacing.SM }) {
+          Column({ space: 4 }) {
+            Row({ space: 6 }) {
+              Text('~/podpilot')
+                .fontFamily(this.store.terminalFontFamily)
+                .fontSize(12)
+                .fontColor(this.previewPalette().blue)
+              Text('main')
+                .fontFamily(this.store.terminalFontFamily)
+                .fontSize(12)
+                .fontColor(this.previewPalette().magenta)
+              Text('$ git status')
+                .fontFamily(this.store.terminalFontFamily)
+                .fontSize(12)
+                .fontColor(this.previewPalette().foreground)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
+            .width('100%')
+
+            Row({ space: 6 }) {
+              Text('✓')
+                .fontFamily(this.store.terminalFontFamily)
+                .fontSize(12)
+                .fontColor(this.previewPalette().green)
+              Text('3 hosts online · ready')
+                .fontFamily(this.store.terminalFontFamily)
+                .fontSize(12)
+                .fontColor(this.previewPalette().foreground)
+                .opacity(0.88)
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
+            .width('100%')
+          }
+          .width('100%')
+          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+          .borderRadius(OrcaRadius.CONTROL)
+          .backgroundColor(this.previewPalette().background)
+          .border({ width: 0.5, color: '#33808080' })
+
+          ForEach(THEME_SWATCH_ROWS, (row: TerminalColorThemeSpec[], rowIndex: number) => {
+            Row({ space: OrcaSpacing.SM }) {
+              ForEach(row, (spec: TerminalColorThemeSpec) => {
+                this.themeSwatchTile(spec)
+              }, (spec: TerminalColorThemeSpec) => `${spec.id}:${this.selectedColorTheme === spec.id ? 1 : 0}`)
+            }
+            .width('100%')
+          }, (_row: TerminalColorThemeSpec[], rowIndex: number) => `row:${rowIndex}:${this.selectedColorTheme}`)
+        }
+        .width('100%')
+      }
+
       OrcaSettingsSection({
         title: t('settings.harmony.terminal.typography')
       }) {

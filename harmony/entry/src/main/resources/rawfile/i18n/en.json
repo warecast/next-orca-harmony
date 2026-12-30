@@ -2561,7 +2561,7 @@
         "tailscaleConnected": "Connected",
         "tailscaleNotConnected": "Not connected",
         "tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet",
-        "terminalSubtitle": "Font · Layout · Key bar"
+        "terminalSubtitle": "Theme · Font · Layout · Key bar"
       },
       "notifications": {
         "copyEnvCommand": "Copy Desktop Env Template",
@@ -2738,6 +2738,9 @@
         "restoreAfter30m": "After 30 minutes",
         "restoreAfter5m": "After 5 minutes",
         "splitLayout": "Split layout",
+        "themeFooter": "Applies live across Orca, Herdr, and tmux terminals. Auto uses PodPilot Midnight / Daylight.",
+        "themeSection": "Terminal Theme",
+        "themeSelected": "Switched to {{name}}",
         "typography": "Typography",
         "visibleKeys": "Visible Terminal Keys",
         "wideDockExpanded": "Expand keys on wide screens",

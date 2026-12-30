@@ -2336,6 +2336,9 @@ export type HarmonyI18nKey =
   | "settings.harmony.terminal.restoreAfter30m"
   | "settings.harmony.terminal.restoreAfter5m"
   | "settings.harmony.terminal.splitLayout"
+  | "settings.harmony.terminal.themeFooter"
+  | "settings.harmony.terminal.themeSection"
+  | "settings.harmony.terminal.themeSelected"
   | "settings.harmony.terminal.typography"
   | "settings.harmony.terminal.visibleKeys"
   | "settings.harmony.terminal.wideDockExpanded"
@@ -5032,7 +5035,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.menu.tailscaleConnected": "Connected",
   "settings.harmony.menu.tailscaleNotConnected": "Not connected",
   "settings.harmony.menu.tailscaleSubtitle": "Sign in once to reach all devices on your Tailnet",
-  "settings.harmony.menu.terminalSubtitle": "Font · Layout · Key bar",
+  "settings.harmony.menu.terminalSubtitle": "Theme · Font · Layout · Key bar",
   "settings.harmony.notifications.copyEnvCommand": "Copy Desktop Env Template",
   "settings.harmony.notifications.deliveryRules": "Delivery Rules",
   "settings.harmony.notifications.disabled": "Notifications disabled",
@@ -5197,6 +5200,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.restoreAfter30m": "After 30 minutes",
   "settings.harmony.terminal.restoreAfter5m": "After 5 minutes",
   "settings.harmony.terminal.splitLayout": "Split layout",
+  "settings.harmony.terminal.themeFooter": "Applies live across Orca, Herdr, and tmux terminals. Auto uses PodPilot Midnight / Daylight.",
+  "settings.harmony.terminal.themeSection": "Terminal Theme",
+  "settings.harmony.terminal.themeSelected": "Switched to {{name}}",
   "settings.harmony.terminal.typography": "Typography",
   "settings.harmony.terminal.visibleKeys": "Visible Terminal Keys",
   "settings.harmony.terminal.wideDockExpanded": "Expand keys on wide screens",
