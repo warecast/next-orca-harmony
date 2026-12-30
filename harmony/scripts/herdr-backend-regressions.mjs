@@ -32,8 +32,10 @@ import {
 } from '../entry/src/main/ets/backends/herdr/herdr-projects.ts'
 import {
   classifyHerdrAttention,
+  herdrDisplayTitle,
   herdrLiveStateForTerminal,
   parseHerdrTerminal,
+  projectHerdrTerminalToUnified,
   sortHerdrTerminalsForInbox
 } from '../entry/src/main/ets/backends/herdr/herdr-state.ts'
 
@@ -368,6 +370,275 @@ import {
   )
   assert.equal(projSrc.includes('mobile/orca-mobile'), false)
   assert.equal(projSrc.includes('transport/direct-transport'), false)
+}
+
+// 8. Live hc 0.1.23 JSON-RPC 2.0 notification envelope handling + unified workspace projection.
+{
+  const map = new Map()
+  let seq = 100
+
+  // heartbeat is ignored without advancing seq.
+  const hb = applyHerdrEvent(
+    map,
+    { jsonrpc: '2.0', method: 'heartbeat', params: { seq: 101 } },
+    seq
+  )
+  assert.equal(hb.changed, false)
+  assert.equal(hb.lastSeq, 100)
+
+  // created event creates terminal from params.data.
+  const created = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'created',
+        seq: 102,
+        terminal: 't1c5',
+        data: {
+          address: 't1c5',
+          state: 'live',
+          cwd: '/Volumes/Data/Projects/app',
+          title: 'initial',
+          status: null,
+          status_ms: null
+        }
+      }
+    },
+    seq
+  )
+  assert.equal(created.changed, true)
+  seq = created.lastSeq
+  assert.equal(map.size, 1)
+  assert.equal(classifyHerdrAttention(map.get('t1c5')), 'idle')
+
+  // status: working -> done -> null transitions accurately.
+  const stWork = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'status',
+        seq: 103,
+        terminal: 't1c5',
+        data: { status: { state: 'working', msg: 'Running' }, status_ms: 1000 }
+      }
+    },
+    seq
+  )
+  assert.equal(stWork.changed, true)
+  seq = stWork.lastSeq
+  assert.equal(classifyHerdrAttention(map.get('t1c5')), 'working')
+
+  const stDone = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'status',
+        seq: 104,
+        terminal: 't1c5',
+        data: { status: { state: 'done', msg: 'Finished' }, status_ms: 2000 }
+      }
+    },
+    seq
+  )
+  assert.equal(stDone.changed, true)
+  seq = stDone.lastSeq
+  assert.equal(classifyHerdrAttention(map.get('t1c5')), 'done')
+
+  // title, foreground, labels update metadata and projectHerdrTerminalToUnified sets workspace.
+  const evTitle = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { type: 'title', seq: 105, terminal: 't1c5', data: { title: 'renamed' } }
+    },
+    seq
+  )
+  seq = evTitle.lastSeq
+  const evFg = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'foreground',
+        seq: 106,
+        terminal: 't1c5',
+        data: { cwd: '/Volumes/Data/Projects/sub', name: 'agy', pid: 42 }
+      }
+    },
+    seq
+  )
+  seq = evFg.lastSeq
+  const evLabels = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { type: 'labels', seq: 107, terminal: 't1c5', data: { labels: { env: 'dev' } } }
+    },
+    seq
+  )
+  seq = evLabels.lastSeq
+  assert.equal(map.get('t1c5').title, 'renamed')
+  assert.equal(map.get('t1c5').foregroundCwd, '/Volumes/Data/Projects/sub')
+  assert.deepEqual(map.get('t1c5').labels, { env: 'dev' })
+  assert.equal(
+    projectHerdrTerminalToUnified('h1', 'Mac', map.get('t1c5')).workspace,
+    '/Volumes/Data/Projects/sub'
+  )
+
+  // status: null clears status back to idle.
+  const stClear = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'status',
+        seq: 108,
+        terminal: 't1c5',
+        data: { status: null, status_ms: 3000 }
+      }
+    },
+    seq
+  )
+  assert.equal(stClear.changed, true)
+  seq = stClear.lastSeq
+  assert.equal(classifyHerdrAttention(map.get('t1c5')), 'idle')
+
+  // turn fallback clears a stuck working status if status event was missed.
+  const stWorkAgain = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: {
+        type: 'status',
+        seq: 109,
+        terminal: 't1c5',
+        data: { status: { state: 'working' }, status_ms: 4000 }
+      }
+    },
+    seq
+  )
+  seq = stWorkAgain.lastSeq
+  const evTurn = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { type: 'turn', seq: 110, terminal: 't1c5', data: { state: 'done', turn: 2 } }
+    },
+    seq
+  )
+  assert.equal(evTurn.changed, true)
+  seq = evTurn.lastSeq
+  assert.equal(classifyHerdrAttention(map.get('t1c5')), 'done')
+
+  // finished marks terminal finished & clears status; removed deletes from map.
+  const evFin = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { type: 'finished', seq: 111, terminal: 't1c5', data: { finished_ms: 5000 } }
+    },
+    seq
+  )
+  assert.equal(evFin.changed, true)
+  seq = evFin.lastSeq
+  assert.equal(map.get('t1c5').isFinished, true)
+  assert.equal(map.get('t1c5').status, null)
+
+  const evRm = applyHerdrEvent(
+    map,
+    {
+      jsonrpc: '2.0',
+      method: 'event',
+      params: { type: 'removed', seq: 112, terminal: 't1c5', data: {} }
+    },
+    seq
+  )
+  assert.equal(evRm.changed, true)
+  seq = evRm.lastSeq
+  assert.equal(map.has('t1c5'), false)
+
+  // missed notification signals missed: true even without inline terminals array.
+  const missed = applyHerdrEvent(
+    map,
+    { jsonrpc: '2.0', method: 'missed', params: { seq: 150 } },
+    seq
+  )
+  assert.equal(missed.missed, true)
+  assert.equal(missed.changed, true)
+  assert.equal(missed.lastSeq, 150)
+}
+
+// 9. Human-readable terminal title fallback & single PageHeaderBar without raw targetId title.
+{
+  const base = {
+    address: 't99',
+    name: '',
+    title: '',
+    cwd: '/Volumes/Data/Projects/demo-repo',
+    foregroundCwd: '',
+    state: 'live',
+    template: '',
+    cols: 80,
+    rows: 24,
+    createdMs: 0,
+    finishedMs: 0,
+    statusMs: 0,
+    status: null,
+    labels: {},
+    machineName: '',
+    isFinished: false
+  }
+  assert.equal(herdrDisplayTitle(base), 'demo-repo')
+  assert.equal(herdrDisplayTitle({ ...base, cwd: 'D:\\work\\win-repo' }), 'win-repo')
+  assert.equal(herdrDisplayTitle({ ...base, template: 'coder' }), 'coder')
+  assert.equal(
+    herdrDisplayTitle({
+      ...base,
+      template: 'coder',
+      status: { state: 'working', kind: '', title: 'Fix API', msg: '', app: '', progress: null }
+    }),
+    'Fix API'
+  )
+  assert.equal(
+    herdrDisplayTitle({
+      ...base,
+      title: 'Session Title',
+      status: { state: 'working', kind: '', title: 'Fix API', msg: '', app: '', progress: null }
+    }),
+    'Session Title'
+  )
+  assert.equal(
+    herdrDisplayTitle({ ...base, name: 'explicit-name', title: 'Session Title' }),
+    'explicit-name'
+  )
+  assert.equal(herdrDisplayTitle({ ...base, cwd: '' }), 't99')
+
+  const sshScreenSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/ssh/SshTerminalScreen.ets'),
+    'utf8'
+  )
+  assert.equal(sshScreenSrc.includes('title: this.targetId'), false)
+  assert.equal(sshScreenSrc.includes('title: this.snapshot.title'), true)
+  assert.equal(
+    sshScreenSrc.includes(
+      'markdownComposerEnabled: this.shell.settingsState.terminalMarkdownComposer'
+    ),
+    true
+  )
+  assert.equal(sshScreenSrc.includes('onToggleMarkdownComposer:'), true)
 }
 
 console.log(

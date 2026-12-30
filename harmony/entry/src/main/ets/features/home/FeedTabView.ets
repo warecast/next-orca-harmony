@@ -152,21 +152,21 @@ export struct FeedTabView {
     const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
-      return { needsYou: [], running: [] };
+      return { needsYou: [], completed: [], running: [] };
     }
     const items = this.shell.collectUnifiedInbox('orca');
     const filtered = filterUnifiedByQuery(items, this.store.feedFilterState.searchQuery);
-    return splitHerdrFeedBuckets(filtered);
+    return splitHerdrFeedBuckets(filtered, Date.now(), this.shell.getSeenInboxItemMap());
   }
 
   @Computed
   get hasFeedItems(): boolean {
-    const hBuckets = this.herdrFeedBuckets();
     return this.needsYouItems.length > 0 ||
       this.runningItems.length > 0 ||
       this.unreadItems.length > 0 ||
-      hBuckets.needsYou.length > 0 ||
-      hBuckets.running.length > 0;
+      this.herdrSectionItems('needs-you').length > 0 ||
+      this.herdrSectionItems('unread').length > 0 ||
+      this.herdrSectionItems('running').length > 0;
   }
 
   @Computed
@@ -476,7 +476,10 @@ export struct FeedTabView {
     this.refreshing = true;
     try {
       this.shell.onNetworkAvailable('orca');
-      await this.store.refreshFeed(true);
+      await Promise.all([
+        this.store.refreshFeed(true),
+        this.shell.refreshAllExternalHosts('orca')
+      ]);
     } finally {
       this.refreshInFlight = false;
       this.refreshing = false;
@@ -675,6 +678,10 @@ export struct FeedTabView {
   }
 
   private herdrSectionItems(section: string): UnifiedInboxItem[] {
+    const activeFilter = this.store.feedFilterState.filter;
+    if (activeFilter !== 'all' && activeFilter !== section) {
+      return [];
+    }
     const buckets = this.herdrFeedBuckets();
     if (section === 'needs-you') {
       return buckets.needsYou;
@@ -682,7 +689,7 @@ export struct FeedTabView {
     if (section === 'running') {
       return buckets.running;
     }
-    return [];
+    return buckets.completed;
   }
 
   @Builder
@@ -745,6 +752,7 @@ export struct FeedTabView {
                 UnifiedFeedRow({
                   item: hItem,
                   onOpen: () => {
+                    this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                     this.onOpenProtocolTerminal(hItem.backend, hItem.hostId, hItem.terminalAddress);
                   }
                 })
@@ -862,7 +870,7 @@ export struct FeedTabView {
                 }
               }
 
-              if (this.unreadItems.length > 0) {
+              if (this.unreadItems.length > 0 || this.herdrSectionItems('unread').length > 0) {
                 ListItemGroup({
                   header: this.feedSectionHeader('unread')
                 }) {

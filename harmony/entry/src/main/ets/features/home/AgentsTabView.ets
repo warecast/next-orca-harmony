@@ -673,7 +673,10 @@ export struct AgentsTabView {
     this.refreshing = true;
     try {
       this.shell.onNetworkAvailable('orca');
-      await this.store.refreshAllHosts();
+      await Promise.all([
+        this.store.refreshAllHosts(),
+        this.shell.refreshAllExternalHosts('orca')
+      ]);
     } finally {
       this.refreshInFlight = false;
       this.refreshing = false;
@@ -1228,6 +1231,7 @@ export struct AgentsTabView {
                                       item: hItem,
                                       grouped: true,
                                       onOpen: () => {
+                                        this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                                         this.onOpenProtocolTerminal(
                                           hItem.backend,
                                           hItem.hostId,
@@ -1278,6 +1282,7 @@ export struct AgentsTabView {
                                       item: hItem,
                                       grouped: true,
                                       onOpen: () => {
+                                        this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                                         this.onOpenProtocolTerminal(
                                           hItem.backend,
                                           hItem.hostId,

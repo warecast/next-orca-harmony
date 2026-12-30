@@ -68,4 +68,5 @@ export interface BackendPlugin extends BackendPluginCore<UnifiedInboxItem, Widge
   getSshTerminalActions?(): SshTerminalActionsPort | null;
   setClipboardListener?(listener: ((text: string) => void) | null): void;
   acceptHostKeyAndReconnect?(hostId: string, fingerprint: string, keyType: string): Promise<void>;
+  refreshAllHosts?(): Promise<void>;
 }

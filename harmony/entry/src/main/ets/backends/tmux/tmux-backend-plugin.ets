@@ -290,6 +290,17 @@ export class TmuxBackendPlugin implements BackendPlugin {
     this.store.connectAllIdleHosts();
   }
 
+  async refreshAllHosts(): Promise<void> {
+    const hosts = this.store.listHosts();
+    const tasks: Promise<void>[] = [];
+    for (let i = 0; i < hosts.length; i++) {
+      if (this.store.getStatus(hosts[i].id) === 'ready') {
+        tasks.push(this.store.refreshTopology(hosts[i].id));
+      }
+    }
+    await Promise.all(tasks);
+  }
+
   onNetworkAvailable(): void {
     this.store.onNetworkAvailable();
   }

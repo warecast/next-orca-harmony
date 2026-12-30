@@ -154,6 +154,7 @@ export function countUnifiedAttention(items: readonly UnifiedInboxItem[]): Unifi
 
 export type HerdrFeedBuckets = {
   needsYou: UnifiedInboxItem[]
+  completed: UnifiedInboxItem[]
   running: UnifiedInboxItem[]
 }
 
@@ -175,17 +176,67 @@ export function filterUnifiedByQuery(
   })
 }
 
-export function splitHerdrFeedBuckets(items: readonly UnifiedInboxItem[]): HerdrFeedBuckets {
+export const UNIFIED_RECENT_DONE_WINDOW_MS = 30 * 60 * 1000
+
+export function isRecentUnreadDone(
+  item: UnifiedInboxItem,
+  nowMs: number,
+  seenAtByKey?: ReadonlyMap<string, number>
+): boolean {
+  if (item.isFinished || item.attention !== 'done') {
+    return false
+  }
+  const seenAt = seenAtByKey?.get(item.key) ?? 0
+  if (item.activityAt > 0) {
+    if (seenAt >= item.activityAt) {
+      return false
+    }
+    if (nowMs > item.activityAt && nowMs - item.activityAt > UNIFIED_RECENT_DONE_WINDOW_MS) {
+      return false
+    }
+  } else if (seenAt > 0) {
+    return false
+  }
+  return true
+}
+
+export function formatUnifiedAge(activityAt: number, nowMs: number = Date.now()): string {
+  if (activityAt <= 0) {
+    return ''
+  }
+  const diffMs = Math.max(0, nowMs - activityAt)
+  const mins = Math.floor(diffMs / 60000)
+  if (mins < 1) {
+    return '<1m'
+  }
+  if (mins < 60) {
+    return `${mins}m`
+  }
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) {
+    return `${hours}h`
+  }
+  return `${Math.floor(hours / 24)}d`
+}
+
+export function splitHerdrFeedBuckets(
+  items: readonly UnifiedInboxItem[],
+  nowMs: number = Date.now(),
+  seenAtByKey?: ReadonlyMap<string, number>
+): HerdrFeedBuckets {
   const sorted = sortUnifiedInbox(items)
   const needsYou: UnifiedInboxItem[] = []
+  const completed: UnifiedInboxItem[] = []
   const running: UnifiedInboxItem[] = []
   for (let i = 0; i < sorted.length; i++) {
     const item = sorted[i]
     if (item.attention === 'needs_you' || item.attention === 'error') {
       needsYou.push(item)
+    } else if (isRecentUnreadDone(item, nowMs, seenAtByKey)) {
+      completed.push(item)
     } else if (item.attention === 'working') {
       running.push(item)
     }
   }
-  return { needsYou, running }
+  return { needsYou, completed, running }
 }

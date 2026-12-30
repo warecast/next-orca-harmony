@@ -310,6 +310,16 @@ export struct HerdrAgentRow {
               label: this.item.attention === 'working' ? t('herdr.host.badgeWorking') : t('herdr.host.badgeError'),
               compact: true
             })
+          } else if (this.item.attention === 'done') {
+            AppStatusPill({
+              label: t('herdr.host.badgeDone'),
+              tone: 'done'
+            })
+          } else {
+            AppStatusPill({
+              label: t('herdr.host.badgeIdle'),
+              tone: 'muted'
+            })
           }
         }
         .width('100%')

@@ -167,9 +167,10 @@ export struct DevicesTabView {
     this.refreshing = true;
     try {
       this.shell.onNetworkAvailable('orca');
-      if (this.store.hosts.length > 0) {
-        await this.store.refreshAllHosts();
-      }
+      await Promise.all([
+        this.store.hosts.length > 0 ? this.store.refreshAllHosts() : Promise.resolve(),
+        this.shell.refreshAllExternalHosts('orca')
+      ]);
       if (!this.store.demoModeEnabled) {
         showToastMessage(t('hosts.tab.refreshed'), 1800, this.getUIContext());
       }

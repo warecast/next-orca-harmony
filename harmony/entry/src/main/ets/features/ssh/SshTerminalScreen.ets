@@ -71,6 +71,8 @@ export struct SshTerminalContent {
   @Param lineHeight: number = 1.15;
   @Param fontWeight: number = 400;
   @Param isDark: boolean = true;
+  @Param showBack: boolean = false;
+  @Event onBack: () => void = () => {};
   @Event onFontSizeChange: (size: number) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
   @Event onKilled: () => void = () => {};
@@ -254,67 +256,88 @@ export struct SshTerminalContent {
     }
   }
 
+  @Builder
+  private headerActions() {
+    Row({ space: AppSpacing.XS }) {
+      if (this.snapshot.badgeText.length > 0) {
+        AppStatusPill({
+          label: this.snapshot.badgeText,
+          tone: toPillTone(this.snapshot.badgeTone)
+        })
+      }
+
+      if (this.snapshot.canInterrupt) {
+        AppIconButton({
+          symbol: $r('sys.symbol.stop_circle'),
+          iconSize: AppIconSize.SM,
+          buttonSize: 32,
+          a11yLabel: t('ssh.host.actionInterrupt'),
+          onTap: () => {
+            void this.handleInterrupt();
+          }
+        })
+      }
+
+      if (this.snapshot.canKill) {
+        AppIconButton({
+          symbol: $r('sys.symbol.trash'),
+          iconSize: AppIconSize.SM,
+          buttonSize: 32,
+          iconColor: $r('app.color.orca_destructive'),
+          a11yLabel: t('ssh.host.actionKill'),
+          onTap: () => this.confirmKill()
+        })
+      }
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
   build() {
     Column() {
       if (!this.immersive) {
-        Row({ space: AppSpacing.XS }) {
-          Column({ space: 1 }) {
-            Text(this.snapshot.title)
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            if (this.snapshot.subtitle.length > 0) {
-              Text(this.snapshot.subtitle)
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontColor($r('app.color.orca_muted'))
+        if (this.showBack) {
+          PageHeaderBar({
+            title: this.snapshot.title,
+            subtitle: this.snapshot.subtitle,
+            showBack: true,
+            backA11y: t('common.back'),
+            onBack: () => this.onBack(),
+            trailing: () => {
+              this.headerActions();
+            }
+          })
+        } else {
+          Row({ space: AppSpacing.XS }) {
+            Column({ space: 1 }) {
+              Text(this.snapshot.title)
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          if (this.snapshot.badgeText.length > 0) {
-            AppStatusPill({
-              label: this.snapshot.badgeText,
-              tone: toPillTone(this.snapshot.badgeTone)
-            })
-          }
-
-          if (this.snapshot.canInterrupt) {
-            AppIconButton({
-              symbol: $r('sys.symbol.stop_circle'),
-              iconSize: AppIconSize.SM,
-              buttonSize: 32,
-              a11yLabel: t('ssh.host.actionInterrupt'),
-              onTap: () => {
-                void this.handleInterrupt();
+              if (this.snapshot.subtitle.length > 0) {
+                Text(this.snapshot.subtitle)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-            })
-          }
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
 
-          if (this.snapshot.canKill) {
-            AppIconButton({
-              symbol: $r('sys.symbol.trash'),
-              iconSize: AppIconSize.SM,
-              buttonSize: 32,
-              iconColor: $r('app.color.orca_destructive'),
-              a11yLabel: t('ssh.host.actionKill'),
-              onTap: () => this.confirmKill()
-            })
+            this.headerActions()
           }
+          .width('100%')
+          .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
+          .backgroundColor(
+            this.snapshot.badgeTone === 'question'
+              ? $r('app.color.orca_question_tint')
+              : $r('app.color.orca_surface_raised')
+          )
+          .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
+          .alignItems(VerticalAlign.Center)
         }
-        .width('100%')
-        .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
-        .backgroundColor(
-          this.snapshot.badgeTone === 'question'
-            ? $r('app.color.orca_question_tint')
-            : $r('app.color.orca_surface_raised')
-        )
-        .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
-        .alignItems(VerticalAlign.Center)
 
         if (this.snapshot.siblingTargets.length > 1) {
           Scroll() {
@@ -352,6 +375,11 @@ export struct SshTerminalContent {
         lineHeight: this.lineHeight,
         fontWeight: this.fontWeight,
         isDark: this.isDark,
+        markdownComposerEnabled: this.shell.settingsState.terminalMarkdownComposer,
+        hiddenKeys: this.shell.settingsState.hiddenKeys,
+        wideDockExpanded: this.shell.settingsState.wideDockExpanded,
+        wideDockKeys: this.shell.settingsState.wideDockKeys,
+        customKeys: this.shell.settingsState.customTerminalKeys,
         draftText: this.draftText,
         sending: this.sending,
         attaching: this.attaching,
@@ -360,6 +388,15 @@ export struct SshTerminalContent {
         onFontSizeChange: (nextSize: number) => this.onFontSizeChange(nextSize),
         onToggleImmersive: () => {
           this.immersive = !this.immersive;
+        },
+        onToggleMarkdownComposer: (enabled: boolean) => {
+          this.shell.settingsState.setTerminalMarkdownComposer(enabled);
+        },
+        onAddCustomKey: (label: string, sequence: string, enter: boolean) => {
+          this.shell.settingsState.addCustomTerminalKey(label, sequence, enter);
+        },
+        onRemoveCustomKey: (id: string) => {
+          this.shell.settingsState.removeCustomTerminalKey(id);
         },
         onSendText: (text: string, enter: boolean) => {
           void this.sendText(text, enter);
@@ -414,12 +451,6 @@ export struct SshTerminalScreen {
 
   build() {
     Column() {
-      PageHeaderBar({
-        title: this.targetId,
-        showBack: true,
-        onBack: () => this.onBack()
-      })
-
       SshTerminalContent({
         shell: this.shell,
         backend: this.backend,
@@ -430,6 +461,8 @@ export struct SshTerminalScreen {
         lineHeight: this.lineHeight,
         fontWeight: this.fontWeight,
         isDark: this.isDark,
+        showBack: true,
+        onBack: () => this.onBack(),
         onFontSizeChange: (size: number) => this.onFontSizeChange(size),
         onOpenLink: (url: string) => this.onOpenLink(url),
         onKilled: () => this.onBack()

@@ -598,12 +598,37 @@ export class HerdrSessionStore {
       const prevSeq = this.lastSeqByHost.get(hostId) ?? 0;
       const applied = applyHerdrEvent(map, ev, prevSeq);
       this.lastSeqByHost.set(hostId, applied.lastSeq);
+      if (applied.missed) {
+        void this.refreshMetadata(hostId);
+      }
       if (applied.changed) {
         map.forEach((term: HerdrTerminalInfo) => {
           this.maybeEmitTerminalAttention(hostId, term);
         });
         this.bump();
       }
+    });
+
+    client.setEventCloseListener(() => {
+      if (this.clients.get(hostId) !== client || !client.isConnected()) {
+        return;
+      }
+      void client.subscribeEvents().then((res) => {
+        if (this.clients.get(hostId) !== client) {
+          return;
+        }
+        const refreshed = new Map<string, HerdrTerminalInfo>();
+        for (let i = 0; i < res.terminals.length; i++) {
+          refreshed.set(res.terminals[i].address, res.terminals[i]);
+          this.maybeEmitTerminalAttention(hostId, res.terminals[i]);
+        }
+        this.terminalsByHost.set(hostId, refreshed);
+        this.lastSeqByHost.set(hostId, res.seq);
+        this.bump();
+        void this.refreshMetadata(hostId);
+      }).catch(() => {
+        void this.refreshMetadata(hostId);
+      });
     });
 
     client.addConnectionListener((connected: boolean) => {

@@ -26,7 +26,7 @@ import {
 import { herdrNativeCloseBridge } from './herdr-native-bridge';
 
 const RPC_TIMEOUT_MS = 25000;
-const EVENT_CREDIT_FLUSH_BYTES = 32768;
+const EVENT_CREDIT_FLUSH_BYTES = 4096;
 
 interface PendingRpc {
   resolve: (result: Object) => void;
@@ -83,6 +83,7 @@ export class HerdrClient {
   private eventLineBuffer: string = '';
   private eventDecoder: util.TextDecoder = util.TextDecoder.create('utf-8', { ignoreBOM: true });
   private onEventCallback: ((event: Record<string, Object>) => void) | null = null;
+  private onEventCloseCallback: (() => void) | null = null;
 
   private readonly attachGuard: SingleFlightGenerationGuard = new SingleFlightGenerationGuard();
   private attachChannelId: number = -1;
@@ -114,6 +115,10 @@ export class HerdrClient {
 
   setEventListener(listener: ((event: Record<string, Object>) => void) | null): void {
     this.onEventCallback = listener;
+  }
+
+  setEventCloseListener(listener: (() => void) | null): void {
+    this.onEventCloseCallback = listener;
   }
 
   private emitConnection(next: boolean): void {
@@ -244,6 +249,9 @@ export class HerdrClient {
         this.handleEventData(frame.payload);
       } else if (frame.kind === HERDR_KIND_CLOSE) {
         this.eventChannelId = -1;
+        if (this.onEventCloseCallback) {
+          this.onEventCloseCallback();
+        }
       }
       return;
     }
@@ -646,6 +654,7 @@ export class HerdrClient {
     this.closed = true;
     this.attachGuard.invalidate();
     this.onEventCallback = null;
+    this.onEventCloseCallback = null;
     this.handleDisconnected('Client closed');
     const socket = this.socket;
     this.socket = null;

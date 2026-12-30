@@ -1,5 +1,9 @@
 import { UnifiedHostStatus, UnifiedHostSummary } from '../../backends/core/backend-plugin';
-import { UnifiedInboxItem } from '../../application/unified-inbox';
+import {
+  formatUnifiedAge,
+  UNIFIED_RECENT_DONE_WINDOW_MS,
+  UnifiedInboxItem
+} from '../../application/unified-inbox';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
@@ -132,6 +136,20 @@ export struct UnifiedFeedRow {
     return this.item.hostName;
   }
 
+  private ageLabel(): string {
+    return formatUnifiedAge(this.item.activityAt);
+  }
+
+  private isFreshDone(): boolean {
+    if (this.item.attention !== 'done') {
+      return false;
+    }
+    if (this.item.activityAt <= 0) {
+      return true;
+    }
+    return Date.now() - this.item.activityAt <= UNIFIED_RECENT_DONE_WINDOW_MS;
+  }
+
   build() {
     Column({ space: AppSpacing.SM }) {
       Row({ space: AppSpacing.MD }) {
@@ -171,6 +189,14 @@ export struct UnifiedFeedRow {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
 
+            if (this.ageLabel().length > 0) {
+              Text(this.ageLabel())
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor(this.isFreshDone() ? $r('app.color.orca_done') : $r('app.color.orca_muted'))
+                .maxLines(1)
+                .flexShrink(0)
+            }
+
             if (this.item.attention === 'needs_you') {
               AppStatusPill({
                 label: blockedBadgeLabel(this.item),
@@ -187,6 +213,12 @@ export struct UnifiedFeedRow {
               AppActivityPill({
                 state: 'working',
                 label: t('herdr.host.badgeWorking')
+              })
+            } else if (this.item.attention === 'done') {
+              AppActivityPill({
+                state: 'completed',
+                label: t('herdr.host.badgeDone'),
+                compact: true
               })
             }
           }
@@ -250,6 +282,18 @@ export struct UnifiedAgentRow {
 
   @Local private hovered: boolean = false;
 
+  private ageLabel(): string {
+    return formatUnifiedAge(this.item.activityAt);
+  }
+
+  private isStaleDone(): boolean {
+    return (
+      this.item.attention === 'done' &&
+      this.item.activityAt > 0 &&
+      Date.now() - this.item.activityAt > UNIFIED_RECENT_DONE_WINDOW_MS
+    );
+  }
+
   build() {
     Row({ space: AppSpacing.MD }) {
       StatusDot({
@@ -277,9 +321,29 @@ export struct UnifiedAgentRow {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
-      AppActivityPill({
-        state: attentionLiveState(this.item.attention)
-      })
+      if (this.ageLabel().length > 0) {
+        Text(this.ageLabel())
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor(
+            this.item.attention === 'done' && !this.isStaleDone()
+              ? $r('app.color.orca_done')
+              : $r('app.color.orca_muted')
+          )
+          .maxLines(1)
+          .flexShrink(0)
+      }
+
+      if (this.isStaleDone()) {
+        AppActivityPill({
+          state: 'idle',
+          label: t('herdr.host.badgeDone'),
+          compact: true
+        })
+      } else {
+        AppActivityPill({
+          state: attentionLiveState(this.item.attention)
+        })
+      }
     }
     .width('100%')
     .constraintSize({ minHeight: AppTouch.MIN_TARGET })

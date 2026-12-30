@@ -370,6 +370,7 @@ struct Index {
     }
     if (this.isAppForeground) {
       this.consumePendingTab();
+      void this.shell.refreshAllExternalHosts('orca');
     } else {
       this.persistCurrentLaunchPlace();
     }

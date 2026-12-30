@@ -246,8 +246,20 @@ export function herdrDisplayTitle(term: HerdrTerminalInfo): string {
   if (term.title.length > 0) {
     return term.title
   }
+  const statusTitle = term.status?.title ?? ''
+  if (statusTitle.length > 0) {
+    return statusTitle
+  }
   if (term.template.length > 0) {
     return term.template
+  }
+  const cwd = herdrDisplayCwd(term).trim()
+  if (cwd.length > 0) {
+    const segments = cwd.split(/[\\/]+/).filter((part: string) => part.length > 0)
+    const last = segments.pop()
+    if (last) {
+      return last
+    }
   }
   return term.address
 }
@@ -301,7 +313,7 @@ export function projectHerdrTerminalToUnified(
     blockedKind: term.status?.kind ?? '',
     activityAt,
     isFinished: term.isFinished,
-    workspace: '',
+    workspace: herdrDisplayCwd(term),
     pane: '',
     terminalAddress: term.address,
     orcaFeedId: ''

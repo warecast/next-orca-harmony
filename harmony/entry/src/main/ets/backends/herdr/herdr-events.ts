@@ -1,6 +1,7 @@
 import {
   asHerdrRecord,
   type HerdrJsonRecord,
+  type HerdrStatusState,
   type HerdrTerminalInfo,
   parseHerdrStatus,
   parseHerdrTerminal,
@@ -33,60 +34,21 @@ function replaceSnapshot(
   }
 }
 
-export function applyHerdrEvent(
-  terminals: Map<string, HerdrTerminalInfo>,
-  rawEvent: HerdrJsonRecord,
-  lastSeq: number
-): HerdrEventApplyResult {
-  const kind =
-    readHerdrString(rawEvent, 'kind') ||
-    readHerdrString(rawEvent, 'type') ||
-    readHerdrString(rawEvent, 'event')
-  const seqVal = rawEvent['seq']
-  const hasSeq = typeof seqVal === 'number' && Number.isFinite(seqVal)
-  const seq = hasSeq ? Math.floor(seqVal) : lastSeq
-
-  if (kind === 'heartbeat') {
-    return { lastSeq, changed: false, missed: false }
-  }
-  if (kind === 'missed' || kind === 'snapshot') {
-    replaceSnapshot(terminals, rawEvent['terminals'])
-    return { lastSeq: hasSeq ? seq : lastSeq, changed: true, missed: kind === 'missed' }
-  }
-  if (hasSeq && seq <= lastSeq) {
-    return { lastSeq, changed: false, missed: false }
-  }
-
-  const nextSeq = hasSeq ? seq : lastSeq
-  const termField = rawEvent['terminal']
-  const termObj = asHerdrRecord(termField)
-  const addrFromField =
-    typeof termField === 'string' ? termField : readHerdrString(rawEvent, 'address')
-
-  if (kind === 'removed') {
-    const targetAddr = addrFromField || (termObj ? readHerdrString(termObj, 'address') : '')
-    if (targetAddr && terminals.has(targetAddr)) {
-      terminals.delete(targetAddr)
-      return { lastSeq: nextSeq, changed: true, missed: false }
-    }
-    return { lastSeq: nextSeq, changed: false, missed: false }
-  }
-  if (termObj) {
-    const parsed = parseHerdrTerminal(termObj)
-    if (parsed) {
-      terminals.set(parsed.address, parsed)
-      return { lastSeq: nextSeq, changed: true, missed: false }
+function copyStringLabels(raw: HerdrJsonRecord): Record<string, string> {
+  const next: Record<string, string> = {}
+  const keys = Object.keys(raw)
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]
+    const v = raw[k]
+    if (typeof v === 'string') {
+      next[k] = v
     }
   }
-  if (!addrFromField) {
-    return { lastSeq: nextSeq, changed: false, missed: false }
-  }
-  const existing = terminals.get(addrFromField)
-  if (!existing) {
-    return { lastSeq: nextSeq, changed: false, missed: false }
-  }
+  return next
+}
 
-  const updated: HerdrTerminalInfo = {
+function cloneTerminal(existing: HerdrTerminalInfo): HerdrTerminalInfo {
+  return {
     address: existing.address,
     name: existing.name,
     title: existing.title,
@@ -104,28 +66,171 @@ export function applyHerdrEvent(
     machineName: existing.machineName,
     isFinished: existing.isFinished
   }
+}
+
+function resolveTurnFallbackState(raw: string): HerdrStatusState | null {
+  const s = raw.trim().toLowerCase()
+  if (s === 'done' || s === 'completed') {
+    return 'done'
+  }
+  if (s === 'idle' || s === 'error' || s === 'blocked') {
+    return s
+  }
+  return null
+}
+
+/**
+ * Applies either a live `hc` JSON-RPC 2.0 notification (`method: "event" | "heartbeat" | "missed"`)
+ * or a legacy flat event record onto the in-memory terminal map using monotonic `seq`.
+ */
+export function applyHerdrEvent(
+  terminals: Map<string, HerdrTerminalInfo>,
+  rawEvent: HerdrJsonRecord,
+  lastSeq: number
+): HerdrEventApplyResult {
+  const method = readHerdrString(rawEvent, 'method')
+  const params = asHerdrRecord(rawEvent['params'])
+
+  if (method === 'heartbeat') {
+    return { lastSeq, changed: false, missed: false }
+  }
+  if (method === 'missed') {
+    const seqVal = params ? params['seq'] : undefined
+    const hasSeq = typeof seqVal === 'number' && Number.isFinite(seqVal)
+    const nextSeq = hasSeq ? Math.floor(seqVal) : lastSeq
+    if (params && Array.isArray(params['terminals'])) {
+      replaceSnapshot(terminals, params['terminals'])
+    }
+    return { lastSeq: nextSeq, changed: true, missed: true }
+  }
+
+  const envelope = method === 'event' && params ? params : rawEvent
+  const kind =
+    readHerdrString(envelope, 'type') ||
+    readHerdrString(envelope, 'kind') ||
+    readHerdrString(envelope, 'event')
+  const seqVal = envelope['seq']
+  const hasSeq = typeof seqVal === 'number' && Number.isFinite(seqVal)
+  const seq = hasSeq ? Math.floor(seqVal) : lastSeq
+
+  if (kind === 'heartbeat') {
+    return { lastSeq, changed: false, missed: false }
+  }
+  if (kind === 'missed' || kind === 'snapshot') {
+    replaceSnapshot(terminals, envelope['terminals'])
+    return { lastSeq: hasSeq ? seq : lastSeq, changed: true, missed: kind === 'missed' }
+  }
+  if (hasSeq && seq <= lastSeq) {
+    return { lastSeq, changed: false, missed: false }
+  }
+
+  const nextSeq = hasSeq ? seq : lastSeq
+  const data = asHerdrRecord(envelope['data']) ?? envelope
+  const termField = envelope['terminal']
+  const termObj = asHerdrRecord(termField)
+  const addrFromField =
+    typeof termField === 'string'
+      ? termField
+      : readHerdrString(envelope, 'address') || readHerdrString(data, 'address')
+
+  if (kind === 'removed') {
+    const targetAddr = addrFromField || (termObj ? readHerdrString(termObj, 'address') : '')
+    if (targetAddr && terminals.has(targetAddr)) {
+      terminals.delete(targetAddr)
+      return { lastSeq: nextSeq, changed: true, missed: false }
+    }
+    return { lastSeq: nextSeq, changed: false, missed: false }
+  }
+
+  if (kind === 'created' || kind === 'restarted') {
+    const parsed = parseHerdrTerminal(data) ?? (termObj ? parseHerdrTerminal(termObj) : null)
+    if (parsed) {
+      terminals.set(parsed.address, parsed)
+      return { lastSeq: nextSeq, changed: true, missed: false }
+    }
+    if (kind === 'restarted' && addrFromField) {
+      const existing = terminals.get(addrFromField)
+      if (existing) {
+        const restarted = cloneTerminal(existing)
+        restarted.isFinished = false
+        restarted.state = 'live'
+        restarted.finishedMs = 0
+        terminals.set(addrFromField, restarted)
+        return { lastSeq: nextSeq, changed: true, missed: false }
+      }
+    }
+    return { lastSeq: nextSeq, changed: false, missed: false }
+  }
+
+  if (termObj) {
+    const parsed = parseHerdrTerminal(termObj)
+    if (parsed) {
+      terminals.set(parsed.address, parsed)
+      return { lastSeq: nextSeq, changed: true, missed: false }
+    }
+  }
+  if (!addrFromField) {
+    return { lastSeq: nextSeq, changed: false, missed: false }
+  }
+  const existing = terminals.get(addrFromField)
+  if (!existing) {
+    return { lastSeq: nextSeq, changed: false, missed: false }
+  }
+
+  const updated = cloneTerminal(existing)
   if (kind === 'status') {
-    updated.status = parseHerdrStatus(rawEvent['status'])
-    const ts = readHerdrNumber(rawEvent, 'status_ms') || readHerdrNumber(rawEvent, 'ts_ms')
+    updated.status = parseHerdrStatus(data['status'])
+    const ts =
+      readHerdrNumber(data, 'status_ms') ||
+      readHerdrNumber(envelope, 'status_ms') ||
+      readHerdrNumber(envelope, 'ts_ms')
     if (ts > 0) {
       updated.statusMs = ts
     }
+  } else if (kind === 'turn') {
+    const fallback = resolveTurnFallbackState(readHerdrString(data, 'state'))
+    if (fallback && updated.status?.state === 'working') {
+      updated.status = {
+        state: fallback,
+        kind: fallback === 'blocked' ? updated.status.kind : '',
+        title: updated.status.title,
+        msg: updated.status.msg,
+        app: updated.status.app,
+        progress: null
+      }
+    } else {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
   } else if (kind === 'title') {
-    updated.title = readHerdrString(rawEvent, 'title')
+    updated.title = readHerdrString(data, 'title')
+  } else if (kind === 'foreground') {
+    if (typeof data['cwd'] !== 'string') {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
+    updated.foregroundCwd = data['cwd']
   } else if (kind === 'size') {
-    const cols = Math.floor(readHerdrNumber(rawEvent, 'cols'))
-    const rows = Math.floor(readHerdrNumber(rawEvent, 'rows'))
+    const cols = Math.floor(readHerdrNumber(data, 'cols') || readHerdrNumber(envelope, 'cols'))
+    const rows = Math.floor(readHerdrNumber(data, 'rows') || readHerdrNumber(envelope, 'rows'))
     if (cols > 0) {
       updated.cols = cols
     }
     if (rows > 0) {
       updated.rows = rows
     }
+  } else if (kind === 'labels') {
+    const labelsRaw = asHerdrRecord(data['labels'])
+    if (!labelsRaw) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
+    updated.labels = copyStringLabels(labelsRaw)
   } else if (kind === 'finished' || kind === 'lost') {
     updated.isFinished = true
     updated.state = kind
+    updated.status = null
     const finishedMs =
-      readHerdrNumber(rawEvent, 'finished_ms') || readHerdrNumber(rawEvent, 'ts_ms')
+      readHerdrNumber(data, 'finished_ms') ||
+      readHerdrNumber(envelope, 'finished_ms') ||
+      readHerdrNumber(envelope, 'ts_ms')
     if (finishedMs > 0) {
       updated.finishedMs = finishedMs
     }

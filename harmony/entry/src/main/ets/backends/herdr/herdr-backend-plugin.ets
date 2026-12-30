@@ -23,7 +23,7 @@ import {
   BackendDescriptor,
   HERDR_BACKEND_DESCRIPTOR
 } from '../core/backend-types';
-import { SshHostDraft, SshHostRecord } from '../core/ssh-host-config';
+import { abbreviatePath, SshHostDraft, SshHostRecord } from '../core/ssh-host-config';
 import {
   classifyHerdrAttention,
   herdrDisplayCwd,
@@ -126,9 +126,18 @@ class HerdrSshTerminalActions implements SshTerminalActionsPort {
       rawLive === 'needs_you' || rawLive === 'working' || rawLive === 'error' || rawLive === 'completed'
         ? rawLive
         : 'idle';
+    const hostName = this.store.getHost(hostId)?.name ?? '';
+    const shortCwd = abbreviatePath(herdrDisplayCwd(term));
+    const subtitleParts: string[] = [];
+    if (hostName.length > 0) {
+      subtitleParts.push(hostName);
+    }
+    if (shortCwd.length > 0) {
+      subtitleParts.push(shortCwd);
+    }
     return {
       title: herdrDisplayTitle(term),
-      subtitle: herdrDisplayCwd(term),
+      subtitle: subtitleParts.join(' · '),
       badgeText,
       badgeTone,
       liveState,
@@ -302,6 +311,10 @@ export class HerdrBackendPlugin implements BackendPlugin {
 
   reconnectAll(): void {
     this.store.connectAllIdleHosts();
+  }
+
+  async refreshAllHosts(): Promise<void> {
+    await this.store.refreshAllHosts();
   }
 
   onNetworkAvailable(): void {

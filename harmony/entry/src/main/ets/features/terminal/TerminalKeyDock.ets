@@ -400,6 +400,11 @@ export struct TerminalKeyDock {
       return;
     }
     if (this.markdownComposerEnabled) {
+      this.focusingKeyboard = true;
+      clearTimeout(this.focusGuardTimer);
+      this.focusGuardTimer = setTimeout(() => {
+        this.focusingKeyboard = false;
+      }, 400);
       this.resetLiveInputSession(false);
       this.onToggleMarkdownComposer(false);
     }

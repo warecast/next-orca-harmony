@@ -6,6 +6,7 @@ import {
   countUnifiedAttention,
   filterUnifiedByQuery,
   filterUnifiedInbox,
+  formatUnifiedAge,
   normalizeOrcaAttentionBucket,
   sortUnifiedInbox,
   splitHerdrFeedBuckets
@@ -126,16 +127,42 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     totalActive: 3
   })
 
-  // 4. Native Feed bucketing & query filtering.
-  const buckets = splitHerdrFeedBuckets(sorted)
+  // 4. Native Feed bucketing, fresh vs. stale done, seen tracking & query filtering.
+  const nowMs = 1_700_000_000_000
+  const mkDone = (addr, ageMs) =>
+    projectHerdrTerminalToUnified(
+      'h1',
+      'Mac Studio',
+      parseHerdrTerminal({
+        address: addr,
+        state: 'live',
+        status: { state: 'done', msg: 'Summary ready' },
+        status_ms: nowMs - ageMs
+      })
+    )
+  const hFresh = mkDone('t3', 5 * 60 * 1000)
+  const hStale = mkDone('t4', 2 * 60 * 60 * 1000)
+  const buckets = splitHerdrFeedBuckets(sortUnifiedInbox([...sorted, hFresh, hStale]), nowMs)
   assert.deepEqual(
-    buckets.needsYou.map((item) => item.key),
+    buckets.needsYou.map((i) => i.key),
     ['orca:f1', 'herdr:h1:t1']
   )
   assert.deepEqual(
-    buckets.running.map((item) => item.key),
+    buckets.completed.map((i) => i.key),
+    ['herdr:h1:t3']
+  )
+  assert.deepEqual(
+    buckets.running.map((i) => i.key),
     ['orca:f2']
   )
+  const seen = new Map([[hFresh.key, hFresh.activityAt]])
+  assert.equal(splitHerdrFeedBuckets([hFresh], nowMs, seen).completed.length, 0)
+  assert.equal(splitHerdrFeedBuckets([mkDone('t3', 60 * 1000)], nowMs, seen).completed.length, 1)
+  assert.equal(formatUnifiedAge(0, nowMs), '')
+  assert.equal(formatUnifiedAge(nowMs - 20_000, nowMs), '<1m')
+  assert.equal(formatUnifiedAge(nowMs - 6 * 60_000, nowMs), '6m')
+  assert.equal(formatUnifiedAge(nowMs - 3 * 3_600_000, nowMs), '3h')
+  assert.equal(formatUnifiedAge(nowMs - 2 * 86_400_000, nowMs), '2d')
   assert.equal(filterUnifiedByQuery(sorted, '').length, 4)
   assert.deepEqual(
     filterUnifiedByQuery(sorted, 'fix-bug').map((item) => item.key),

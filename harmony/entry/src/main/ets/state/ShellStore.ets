@@ -119,6 +119,23 @@ export class ShellStore {
   private settings: SettingsState | null = null;
   private settingsBridge: ShellSettingsBridge | null = null;
   private chromeBridge: ShellChromeBridge | null = null;
+  private readonly seenInboxItemAt: Map<string, number> = new Map();
+
+  markInboxItemSeen(key: string, activityAt: number): void {
+    if (!key) {
+      return;
+    }
+    const ts = activityAt > 0 ? activityAt : Date.now();
+    const prev = this.seenInboxItemAt.get(key) ?? 0;
+    if (ts > prev) {
+      this.seenInboxItemAt.set(key, ts);
+      this.rev += 1;
+    }
+  }
+
+  getSeenInboxItemMap(): ReadonlyMap<string, number> {
+    return this.seenInboxItemAt;
+  }
 
   attachSettingsState(settings: SettingsState): void {
     this.settings = settings;
@@ -213,6 +230,25 @@ export class ShellStore {
     if (this.settingsBridge) {
       await this.settingsBridge.refreshAllHosts();
     }
+  }
+
+  async refreshAllExternalHosts(excludeBackend?: BackendKind): Promise<void> {
+    const normalizedExclude = (excludeBackend ?? '').trim().toLowerCase();
+    const plugins = this.backends.listEnabledPlugins();
+    const tasks: Promise<void>[] = [];
+    for (let i = 0; i < plugins.length; i++) {
+      const p = plugins[i];
+      if (
+        normalizedExclude.length > 0 &&
+        p.descriptor.kind.trim().toLowerCase() === normalizedExclude
+      ) {
+        continue;
+      }
+      if (p.refreshAllHosts) {
+        tasks.push(p.refreshAllHosts());
+      }
+    }
+    await Promise.all(tasks);
   }
 
   get language(): string {
