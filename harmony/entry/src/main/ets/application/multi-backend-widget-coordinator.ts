@@ -21,7 +21,7 @@ export function buildWidgetSyncSignature(input: WidgetSyncInput): string {
   const itemSig = input.items
     .map(
       (item: WidgetFocusItemLike) =>
-        `${item.title}|${item.subtitle}|${item.tone}|${item.badge}|${item.agentType ?? ''}|${item.hostName ?? ''}|${item.cwd ?? ''}|${item.detail ?? ''}|${item.worktree ?? ''}|${item.pr ?? ''}|${item.hostId}|${item.worktreeId}|${item.paneKey}|${item.canCancel ? '1' : '0'}`
+        `${item.backend ?? ''}|${item.title}|${item.subtitle}|${item.tone}|${item.badge}|${item.agentType ?? ''}|${item.hostName ?? ''}|${item.cwd ?? ''}|${item.detail ?? ''}|${item.worktree ?? ''}|${item.pr ?? ''}|${item.hostId}|${item.worktreeId}|${item.paneKey}|${item.canCancel ? '1' : '0'}`
     )
     .join(';')
   return [

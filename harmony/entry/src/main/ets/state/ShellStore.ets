@@ -433,11 +433,19 @@ export class ShellStore {
       }
       const stats = p.getHostStats();
       const pluginHosts = p.listHosts().map((h: UnifiedHostSummary) => h.name);
+      const inbox = p.collectInboxItems();
+      let completedCount = 0;
+      for (let j = 0; j < inbox.length; j++) {
+        if (inbox[j].attention === 'done') {
+          completedCount += 1;
+        }
+      }
       extras.push({
         hostCount: stats.hostCount,
         onlineHostCount: stats.onlineHostCount,
         activeCount: stats.activeCount,
         pendingCount: stats.pendingCount,
+        completedCount,
         hostNames: pluginHosts
       });
       const focus = p.collectWidgetFocusItems(4);

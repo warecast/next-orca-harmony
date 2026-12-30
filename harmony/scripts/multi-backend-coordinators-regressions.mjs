@@ -260,6 +260,108 @@ import {
   })
   assert.notEqual(sigA, sigB, 'widget sync signature must vary on language change')
 
+  const sigBackendTmux = buildWidgetSyncSignature({
+    hostCount: 1,
+    onlineHostCount: 1,
+    activeAgents: 2,
+    pendingApprovals: 1,
+    language: 'zh',
+    items: [
+      {
+        backend: 'tmux',
+        title: 'Task A',
+        subtitle: 'Mac',
+        tone: 'attention',
+        badge: 'Action',
+        hostId: 'h1',
+        worktreeId: 'w1',
+        paneKey: 'p1',
+        targetTab: 'feed',
+        canCancel: true
+      }
+    ]
+  })
+  assert.notEqual(sigA, sigBackendTmux, 'widget sync signature must vary on item backend change')
+
+  const emptyOrca = {
+    hostCount: 0,
+    onlineHostCount: 0,
+    activeAgents: 0,
+    pendingApprovals: 0,
+    completedCount: 0,
+    language: 'zh',
+    items: []
+  }
+  const mergedRunning = assembleMultiBackendWidgetSummary(
+    emptyOrca,
+    {
+      extras: [
+        { hostCount: 1, onlineHostCount: 1, activeCount: 1, pendingCount: 0, completedCount: 0 }
+      ],
+      items: [
+        {
+          backend: 'herdr',
+          title: 'Build',
+          subtitle: 'DevBox',
+          tone: 'running',
+          badge: 'Running',
+          hostId: 'h1',
+          worktreeId: '',
+          paneKey: 't1',
+          targetTab: 'feed',
+          canCancel: false
+        }
+      ]
+    },
+    4
+  )
+  const mergedDone = assembleMultiBackendWidgetSummary(
+    emptyOrca,
+    {
+      extras: [
+        { hostCount: 1, onlineHostCount: 1, activeCount: 0, pendingCount: 0, completedCount: 1 }
+      ],
+      items: [
+        {
+          backend: 'herdr',
+          title: 'Build',
+          subtitle: 'DevBox',
+          tone: 'done',
+          badge: 'Done',
+          hostId: 'h1',
+          worktreeId: '',
+          paneKey: 't1',
+          targetTab: 'feed',
+          canCancel: false
+        }
+      ]
+    },
+    4
+  )
+  const sigMergedRunning = buildWidgetSyncSignature({
+    hostCount: mergedRunning.hostCount,
+    onlineHostCount: mergedRunning.onlineHostCount,
+    activeAgents: mergedRunning.activeAgents,
+    pendingApprovals: mergedRunning.pendingApprovals,
+    completedCount: mergedRunning.completedCount ?? 0,
+    language: 'zh',
+    items: mergedRunning.items
+  })
+  const sigMergedDone = buildWidgetSyncSignature({
+    hostCount: mergedDone.hostCount,
+    onlineHostCount: mergedDone.onlineHostCount,
+    activeAgents: mergedDone.activeAgents,
+    pendingApprovals: mergedDone.pendingApprovals,
+    completedCount: mergedDone.completedCount ?? 0,
+    language: 'zh',
+    items: mergedDone.items
+  })
+  assert.notEqual(
+    sigMergedRunning,
+    sigMergedDone,
+    'merged widget sync signature must change when external Herdr session finishes'
+  )
+
   const widgetMerged = assembleMultiBackendWidgetSummary(
     {
       hostCount: 1,

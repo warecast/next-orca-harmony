@@ -301,8 +301,14 @@ export class OrcaBackendStore {
     this.demoModeHook = hook;
   }
 
+  private externalWidgetRefreshHook: (() => Promise<void>) | null = null;
+
   setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
     this.feedStore.setExternalWidgetProvider(provider);
+  }
+
+  setExternalWidgetRefreshHook(hook: (() => Promise<void>) | null): void {
+    this.externalWidgetRefreshHook = hook;
   }
 
   setExternalLiveViewProvider(provider: (() => UnifiedInboxItem[]) | null): void {
@@ -348,6 +354,7 @@ export class OrcaBackendStore {
   private liveSyncTimer: number = -1;
   private liveSyncInFlight: boolean = false;
   private activityRefreshInFlight: Set<string> = new Set();
+  private activityRefreshPending: Set<string> = new Set();
 
   // -------------------------------------------------------------------------
   // Delegated properties (preserving compatibility for Index.ets & features/**)
@@ -1586,12 +1593,16 @@ export class OrcaBackendStore {
         const service = this.service;
         if (service && !isDemoModeEffective(this.settingsState.demoModeEnabled)) {
           const targets = new Set<string>(this.connectedIds.concat(this.widgetBackgroundHosts));
-          await Promise.allSettled(Array.from(targets).map(async (hostId: string): Promise<void> => {
+          const tasks: Promise<void>[] = Array.from(targets).map(async (hostId: string): Promise<void> => {
             await service.refreshWidgetHost(hostId);
             if (this.connectedIds.includes(hostId)) {
               await this.feedStore.loadFeedBots(hostId, true);
             }
-          }));
+          });
+          if (this.externalWidgetRefreshHook) {
+            tasks.push(this.externalWidgetRefreshHook());
+          }
+          await Promise.allSettled(tasks);
           this.feedStore.refreshActiveFeed();
         }
         await this.feedStore.syncFormWidgetStatus(true);
@@ -1725,6 +1736,7 @@ export class OrcaBackendStore {
         return;
       }
       this.feedStore.handleAgentTaskCompleted(hostId, workspace, pane);
+      void this.handleHostActivitySignal(hostId);
     };
     this.service.onActivitySignal = (hostId: string) => {
       if (isDemoModeEffective(this.settingsState.demoModeEnabled) && !isDemoShowcaseHostId(hostId)) {
@@ -2160,6 +2172,7 @@ export class OrcaBackendStore {
       return;
     }
     if (this.activityRefreshInFlight.has(hostId)) {
+      this.activityRefreshPending.add(hostId);
       return;
     }
     this.activityRefreshInFlight.add(hostId);
@@ -2175,10 +2188,14 @@ export class OrcaBackendStore {
       this.scheduleLiveSync();
     } finally {
       this.activityRefreshInFlight.delete(hostId);
+      if (this.activityRefreshPending.delete(hostId) && this.connectedIds.includes(hostId)) {
+        void this.handleHostActivitySignal(hostId);
+      }
     }
   }
 
   dispose(): void {
+    this.activityRefreshPending.clear();
     this.sessionStore.dispose();
     this.feedStore.dispose();
     this.usageStore.dispose();

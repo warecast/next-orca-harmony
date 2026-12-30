@@ -146,6 +146,7 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   shell.registerPlugin(rexBackendPlugin);
 
   orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
+  orca.setExternalWidgetRefreshHook(() => shell.refreshAllExternalHosts(BACKEND_ORCA));
   orca.setExternalLiveViewProvider(() => shell.collectExternalLiveViewItems(BACKEND_ORCA));
   orca.setDemoModeHook((enabled: boolean, language: string) => {
     shell.setDemoMode(enabled, language);

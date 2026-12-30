@@ -16,6 +16,7 @@ import {
   OrcaWidgetItemTone
 } from '../platform/contracts';
 import { fromUtf8, utf8 } from '../security/byte-codec';
+import { appLog } from '../platform/diagnostic-log-service';
 import { getOrCreateWidgetCallToken } from '../security/local-action-guard';
 import { buildI18nParams } from '../state/SettingsState';
 
@@ -707,6 +708,11 @@ async function pushSummaryToAllForms(
       const error = err as BusinessError;
       if (error.code === FORM_NOT_EXIST_ERROR) {
         staleIds.add(formId);
+      } else {
+        appLog.warn(
+          'OrcaWidget',
+          `updateForm failed formId=${formId} code=${error.code ?? -1} msg=${error.message ?? ''}`
+        );
       }
     }
   }

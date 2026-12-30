@@ -162,6 +162,49 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
   assert.equal(formAbility.includes('loadCardMetaSlots'), true)
   assert.equal(formAbility.includes('summarizeCardMetaSlots'), true)
   assert.equal(formAbility.includes('formatHostSummary'), true)
+
+  const feedStore = read('harmony/entry/src/main/ets/backends/orca/orca-feed-store.ets')
+  const publishStart = feedStore.indexOf('private async publishWidgetStatus(')
+  const publishEnd = feedStore.indexOf('beginUserLiveView(', publishStart)
+  assert.ok(publishStart !== -1 && publishEnd > publishStart, 'publishWidgetStatus must exist')
+  const publishBody = feedStore.slice(publishStart, publishEnd)
+  const assembleIdx = publishBody.indexOf('assembleMultiBackendWidgetSummary(')
+  const sigIdx = publishBody.indexOf('buildWidgetSyncSignature(')
+  assert.ok(
+    assembleIdx !== -1 && sigIdx > assembleIdx,
+    'publishWidgetStatus must merge external backends before building widget signature'
+  )
+  const completedStart = feedStore.indexOf('handleAgentTaskCompleted(')
+  const completedEnd = feedStore.indexOf('async syncLiveViewStatus(', completedStart)
+  assert.ok(
+    completedStart !== -1 && completedEnd > completedStart,
+    'handleAgentTaskCompleted must exist'
+  )
+  assert.equal(
+    feedStore.slice(completedStart, completedEnd).includes('syncFormWidgetStatus(true)'),
+    true,
+    'handleAgentTaskCompleted must trigger immediate widget sync'
+  )
+
+  const shellStore = read('harmony/entry/src/main/ets/state/ShellStore.ets')
+  const contribStart = shellStore.indexOf('collectExternalWidgetContributions(')
+  const contribEnd = shellStore.indexOf('getTerminalDriver(', contribStart)
+  assert.ok(contribStart !== -1 && contribEnd > contribStart)
+  assert.equal(
+    shellStore.slice(contribStart, contribEnd).includes('completedCount'),
+    true,
+    'collectExternalWidgetContributions must forward completedCount'
+  )
+
+  const orcaStore = read('harmony/entry/src/main/ets/backends/orca/orca-backend-store.ets')
+  const activityStart = orcaStore.indexOf('private async handleHostActivitySignal(')
+  const activityEnd = orcaStore.indexOf('dispose(): void', activityStart)
+  assert.ok(activityStart !== -1 && activityEnd > activityStart)
+  assert.equal(
+    orcaStore.slice(activityStart, activityEnd).includes('activityRefreshPending'),
+    true,
+    'handleHostActivitySignal must queue concurrent refresh signals via activityRefreshPending'
+  )
 }
 
 console.log('Live View and Home Widget unified card design invariants passed')

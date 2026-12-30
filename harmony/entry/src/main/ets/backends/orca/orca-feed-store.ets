@@ -86,6 +86,7 @@ export interface FeedActionHooks {
 
 const LIVE_VIEW_COALESCE_MS = 800;
 const LIVE_VIEW_RECENT_DONE_TTL_MS = 2 * 60 * 1000;
+const WIDGET_RECENT_COMPLETED_TTL_MS = 15 * 1000;
 
 interface RecentCompletedLiveViewEntry {
   key: string;
@@ -198,6 +199,10 @@ export class FeedStore {
   private lastSyncedAppBadge: number = -1;
   private formWidgetCoalesceTimer: number = -1;
   private lastFormWidgetSignature: string = '';
+  private lastWidgetActiveAgents: number = -1;
+  private lastWidgetPendingApprovals: number = -1;
+  private lastWidgetItemTones: string = '';
+  private readonly recentCompletedWidgetTasks: Map<string, number> = new Map();
 
   private readonly pendingActivityTokens: Map<string, number> = new Map();
   private nextActivityToken: number = 0;
@@ -284,6 +289,10 @@ export class FeedStore {
     clearTimeout(this.formWidgetCoalesceTimer);
     this.formWidgetCoalesceTimer = -1;
     this.lastFormWidgetSignature = '';
+    this.lastWidgetActiveAgents = -1;
+    this.lastWidgetPendingApprovals = -1;
+    this.lastWidgetItemTones = '';
+    this.recentCompletedWidgetTasks.clear();
     this.liveViewTask = null;
     this.activeLiveViewAnchor = null;
     this.lastLiveViewSignature = '';
@@ -422,11 +431,39 @@ export class FeedStore {
     void this.syncFormWidgetStatus();
   }
 
+  private isRecentlyCompletedTask(
+    hostId: string,
+    workspace: string,
+    pane: string,
+    rowActivityAt?: number
+  ): boolean {
+    const key = this.liveViewTaskKey(hostId, workspace, pane);
+    const completedAt = this.recentCompletedWidgetTasks.get(key);
+    if (completedAt === undefined) {
+      return false;
+    }
+    if (Date.now() - completedAt > WIDGET_RECENT_COMPLETED_TTL_MS) {
+      this.recentCompletedWidgetTasks.delete(key);
+      return false;
+    }
+    if ((rowActivityAt ?? 0) > completedAt) {
+      this.recentCompletedWidgetTasks.delete(key);
+      return false;
+    }
+    return true;
+  }
+
   private resolveWidgetItemTone(row: HomeRow, isBot: boolean, category?: string): OrcaWidgetItemTone {
     if (category === 'needs-you' || isNeedsYouActivityRow(row)) {
       return 'attention';
     }
     if (isWorkingActivityRow(row, isBot)) {
+      if (
+        !isBot &&
+        this.isRecentlyCompletedTask(row.hostId ?? '', row.workspace ?? '', row.pane ?? '', row.activityAt)
+      ) {
+        return 'done';
+      }
       return 'running';
     }
     if (row.state === 'done' || row.state === 'completed') {
@@ -608,9 +645,43 @@ export class FeedStore {
     }
     const hostCount = this.catalogStore.hosts.length;
     const onlineHostCount = this.catalogStore.connectedIds.length;
-    const activeAgents = this.activeAgentCount + this.activeBotCount;
+    const unreadAgentKeys: Set<string> = new Set();
+    let completedCount = 0;
+    for (let i = 0; i < this.feedItems.length; i++) {
+      const it = this.feedItems[i];
+      if (it.category === 'unread') {
+        completedCount += 1;
+        if (it.sourceKind === 'agent') {
+          unreadAgentKeys.add(
+            this.liveViewTaskKey(
+              it.hostId,
+              it.row.workspace || it.workspace || '',
+              it.row.pane || it.pane || ''
+            )
+          );
+        }
+      }
+    }
+    let staleWorkingCompleted = 0;
+    let staleWorkingNotInUnread = 0;
+    for (let i = 0; i < this.feedAgents.length; i++) {
+      const row = this.feedAgents[i];
+      if (row.offline || !isWorkingActivityRow(row, false)) {
+        continue;
+      }
+      const hId = row.hostId ?? '';
+      const ws = row.workspace ?? '';
+      const pn = row.pane ?? '';
+      if (this.isRecentlyCompletedTask(hId, ws, pn, row.activityAt)) {
+        staleWorkingCompleted += 1;
+        if (!unreadAgentKeys.has(this.liveViewTaskKey(hId, ws, pn))) {
+          staleWorkingNotInUnread += 1;
+        }
+      }
+    }
+    const activeAgents = Math.max(0, this.activeAgentCount + this.activeBotCount - staleWorkingCompleted);
     const pendingApprovals = this.feedNeedsYou;
-    const completedCount = this.feedItems.filter((it: FeedItemModel) => it.category === 'unread').length;
+    completedCount += staleWorkingNotInUnread;
     const onlineHostNames: string[] = [];
     for (let i = 0; i < this.catalogStore.hosts.length; i++) {
       const h = this.catalogStore.hosts[i];
@@ -642,6 +713,7 @@ export class FeedStore {
       targetTab: it.targetTab,
       canCancel: it.canCancel
     }));
+    const slotsKey = cardMetaSlotsKey(this.settingsState.cardMetaSlots);
     const syncInput: WidgetSyncInput = {
       hostCount,
       onlineHostCount,
@@ -649,17 +721,44 @@ export class FeedStore {
       pendingApprovals,
       completedCount,
       hostSummary,
-      cardMetaSlotsKey: cardMetaSlotsKey(this.settingsState.cardMetaSlots),
+      cardMetaSlotsKey: slotsKey,
       language: this.settingsState.language,
       items: orcaItems
     };
-    const signature = buildWidgetSyncSignature(syncInput);
+    const emptyExternal: ExternalWidgetContributions = { extras: [], items: [] };
+    const external: ExternalWidgetContributions = this.externalWidgetProvider
+      ? this.externalWidgetProvider()
+      : emptyExternal;
+    const merged = assembleMultiBackendWidgetSummary(syncInput, external, 4);
+    const mergedHostSummary = merged.hostSummary ?? hostSummary;
+    const signature = buildWidgetSyncSignature({
+      hostCount: merged.hostCount,
+      onlineHostCount: merged.onlineHostCount,
+      activeAgents: merged.activeAgents,
+      pendingApprovals: merged.pendingApprovals,
+      completedCount: merged.completedCount ?? 0,
+      hostSummary: mergedHostSummary,
+      cardMetaSlotsKey: slotsKey,
+      language: this.settingsState.language,
+      items: merged.items
+    });
 
     if (!immediate && signature === this.lastFormWidgetSignature) {
       return;
     }
 
-    const urgent = immediate || pendingApprovals > 0 || this.lastFormWidgetSignature.length === 0;
+    const itemToneSig = merged.items
+      .map((it: WidgetFocusItemLike) => `${it.backend ?? ''}:${it.hostId}:${it.worktreeId}:${it.paneKey}:${it.tone}`)
+      .join(',');
+    const stateTransitioned =
+      merged.activeAgents !== this.lastWidgetActiveAgents ||
+      merged.pendingApprovals !== this.lastWidgetPendingApprovals ||
+      itemToneSig !== this.lastWidgetItemTones;
+    const urgent =
+      immediate ||
+      merged.pendingApprovals > 0 ||
+      stateTransitioned ||
+      this.lastFormWidgetSignature.length === 0;
     if (!urgent) {
       if (this.formWidgetCoalesceTimer === -1) {
         this.formWidgetCoalesceTimer = setTimeout(() => {
@@ -675,11 +774,9 @@ export class FeedStore {
     }
 
     this.lastFormWidgetSignature = signature;
-    const emptyExternal: ExternalWidgetContributions = { extras: [], items: [] };
-    const external: ExternalWidgetContributions = this.externalWidgetProvider
-      ? this.externalWidgetProvider()
-      : emptyExternal;
-    const merged = assembleMultiBackendWidgetSummary(syncInput, external, 4);
+    this.lastWidgetActiveAgents = merged.activeAgents;
+    this.lastWidgetPendingApprovals = merged.pendingApprovals;
+    this.lastWidgetItemTones = itemToneSig;
     const mergedItems: OrcaWidgetFocusItem[] = merged.items.map((it: WidgetFocusItemLike): OrcaWidgetFocusItem => ({
       backend: it.backend,
       agentType: it.agentType,
@@ -704,7 +801,7 @@ export class FeedStore {
       activeAgents: merged.activeAgents,
       pendingApprovals: merged.pendingApprovals,
       completedCount: merged.completedCount ?? 0,
-      hostSummary: merged.hostSummary ?? hostSummary,
+      hostSummary: mergedHostSummary,
       items: mergedItems
     });
   }
@@ -715,6 +812,7 @@ export class FeedStore {
     }
     clearTimeout(this.liveViewTimeout);
     const key = this.liveViewTaskKey(host.id, workspace, session.paneKey);
+    this.recentCompletedWidgetTasks.delete(key);
     const startedAtMs = this.ensureStartedAt(key);
     const agentName = session.agent || 'Agent';
     const rawTitle = (session.title || '').trim();
@@ -776,6 +874,9 @@ export class FeedStore {
 
   handleAgentTaskCompleted(hostId: string, workspace: string, pane: string): void {
     const key = this.liveViewTaskKey(hostId, workspace, pane);
+    if (hostId && (workspace || pane)) {
+      this.recentCompletedWidgetTasks.set(key, Date.now());
+    }
     const completedRow = this.findLiveViewRow(hostId, workspace, pane);
     const task = this.liveViewTask;
     const anchor = this.activeLiveViewAnchor;
@@ -815,9 +916,11 @@ export class FeedStore {
       this.selectLiveViewCandidate() === null
     ) {
       void this.emitTerminalLiveView(anchor, 'completed');
+      void this.syncFormWidgetStatus(true);
       return;
     }
     void this.syncLiveViewStatus(true);
+    void this.syncFormWidgetStatus(true);
   }
 
   async syncLiveViewStatus(immediate: boolean = false): Promise<void> {
@@ -1305,6 +1408,25 @@ export class FeedStore {
         return !execId || !hostId || this.catalogStore.unavailableReasonForExecutionHost(hostId, execId) === null;
       });
     this.feedAgents = this.catalogStore.filterHomeRowsForDemo(rawAgents);
+    if (this.recentCompletedWidgetTasks.size > 0) {
+      const now = Date.now();
+      const staleKeys: string[] = [];
+      this.recentCompletedWidgetTasks.forEach((completedAt: number, taskKey: string) => {
+        if (now - completedAt > WIDGET_RECENT_COMPLETED_TTL_MS) {
+          staleKeys.push(taskKey);
+          return;
+        }
+        const match = this.feedAgents.find((row: HomeRow) =>
+          this.liveViewTaskKey(row.hostId ?? '', row.workspace ?? '', row.pane ?? '') === taskKey
+        );
+        if (match && !isWorkingActivityRow(match, false)) {
+          staleKeys.push(taskKey);
+        }
+      });
+      for (let i = 0; i < staleKeys.length; i++) {
+        this.recentCompletedWidgetTasks.delete(staleKeys[i]);
+      }
+    }
     this.recomputeBadgeCounts();
     this.rebuildFeedItems();
   }
