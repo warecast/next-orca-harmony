@@ -1,5 +1,7 @@
 import { getHarmonyLocale, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import { APP_ICON_DEFAULT_ID } from '../../platform/app-icon-catalog';
+import { appIconPreviewResource, getActiveAppIconId } from '../../platform/app-icon-service';
 import { systemKits } from '../../platform/system-kits-facade';
 import {
   APP_BUNDLE_NAME,
@@ -47,11 +49,15 @@ export struct AboutSettings {
 
   @Local private legalSheetOpen: boolean = false;
   @Local private legalDocKind: LegalDocumentKind = 'privacy';
+  @Local private activeIconId: string = APP_ICON_DEFAULT_ID;
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private unregisterKnockShare: (() => void) | null = null;
 
   aboutToAppear(): void {
+    void getActiveAppIconId().then((id: string) => {
+      this.activeIconId = id;
+    });
     this.unregisterKnockShare = systemKits.knockShare.registerContext('about-settings', 'about', () => ({
       title: 'PodPilot (HarmonyOS)',
       description: 'PodPilot — Remote Terminal & Agent Manager',
@@ -109,23 +115,15 @@ export struct AboutSettings {
       }) {
         OrcaSettingsSection({ cardPadding: OrcaSpacing.XL }) {
           Column({ space: 10 }) {
-            Stack({ alignContent: Alignment.Center }) {
-              Image($r('app.media.background'))
-                .width(68)
-                .height(68)
-                .objectFit(ImageFit.Cover)
-              Image($r('app.media.foreground'))
-                .width(68)
-                .height(68)
-                .objectFit(ImageFit.Contain)
-            }
-            .width(68)
-            .height(68)
-            .borderRadius(OrcaRadius.SURFACE)
-            .clip(true)
-            .border({ width: 0.5, color: $r('app.color.orca_border') })
-            .shadow(OrcaShadow.HAIRLINE)
-            .margin({ bottom: OrcaSpacing.XS })
+            Image(appIconPreviewResource(this.activeIconId))
+              .width(68)
+              .height(68)
+              .objectFit(ImageFit.Cover)
+              .borderRadius(OrcaRadius.SURFACE)
+              .clip(true)
+              .border({ width: 0.5, color: $r('app.color.orca_border') })
+              .shadow(OrcaShadow.HAIRLINE)
+              .margin({ bottom: OrcaSpacing.XS })
 
             Text(t('settings.harmony.about.appName'))
               .fontWeight(FontWeight.Bold)

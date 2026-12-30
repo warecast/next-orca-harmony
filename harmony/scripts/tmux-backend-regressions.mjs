@@ -189,6 +189,43 @@ import {
   })
 }
 
+// 6. Static UI layout invariants: tmux toolbar/action Rows must not embed fullWidth OrcaSecondaryButtons.
+{
+  const termUi = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/tmux/TmuxTerminalScreen.ets'),
+    'utf8'
+  )
+  assert.ok(
+    termUi.includes('fullWidth: false'),
+    'TmuxTerminalScreen toolbar OrcaSecondaryButton must set fullWidth: false'
+  )
+  assert.ok(
+    termUi.includes('liveState: this.paneLiveState'),
+    'TmuxTerminalScreen must pass reactive paneLiveState to TerminalPane'
+  )
+
+  const hostUi = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/tmux/TmuxHostScreen.ets'),
+    'utf8'
+  )
+  assert.ok(
+    !hostUi.includes(
+      "OrcaSecondaryButton({\n            label: t('tmux.host.refresh'),\n            onTap:"
+    ),
+    'TmuxHostScreen refresh button must not default to fullWidth: true inside Row'
+  )
+  assert.ok(
+    !hostUi.includes(
+      "OrcaSecondaryButton({\n            label: t('tmux.host.newWindow'),\n            onTap:"
+    ),
+    'TmuxHostScreen newWindow button must not default to fullWidth: true inside Row'
+  )
+  assert.ok(
+    hostUi.includes('this.resolvedSplitPaneId()'),
+    'TmuxHostScreen split layout must fall back to active/first pane when activePaneId is unset'
+  )
+}
+
 console.log(
   'tmux control-mode protocol, isolation, pane map, and 3-backend inbox invariants passed'
 )

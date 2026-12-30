@@ -14,6 +14,23 @@ export interface AppIconApplyResult {
   error: string;
 }
 
+export function appIconPreviewResource(iconId: string): Resource {
+  switch (iconId) {
+    case 'daylight':
+      return $r('app.media.app_icon_daylight');
+    case 'lagoon':
+      return $r('app.media.app_icon_lagoon');
+    case 'aurora':
+      return $r('app.media.app_icon_aurora');
+    case 'sunrise':
+      return $r('app.media.app_icon_sunrise');
+    case 'graphite':
+      return $r('app.media.app_icon_graphite');
+    default:
+      return $r('app.media.app_icon_midnight');
+  }
+}
+
 export function isAlternateIconSupported(): boolean {
   try {
     return (

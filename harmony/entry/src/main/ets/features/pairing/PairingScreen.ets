@@ -7,6 +7,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { createInitialTailscaleSnapshot, TailscaleStateSnapshot } from '../../tailscale/tailscale-types';
 import { OrcaGroupedCard, OrcaPrimaryButton, OrcaTextArea } from '../../ui/OrcaPrimitives';
+import { OrcaSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/OrcaSettingsShell';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -172,6 +173,44 @@ export struct PairingScreen {
               }
             })
 
+            if (this.onOpenHerdrPair || this.onOpenTmuxPair) {
+              OrcaGroupedCard() {
+                if (this.onOpenHerdrPair) {
+                  SettingsRowItem({
+                    title: t('herdr.pair.entryTitle'),
+                    subtitle: t('herdr.pair.entrySubtitle'),
+                    trailingValue: 'SSH',
+                    leadingSymbol: $r('sys.symbol.desktop'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => {
+                      if (this.onOpenHerdrPair) {
+                        this.onOpenHerdrPair();
+                      }
+                    }
+                  })
+                }
+                if (this.onOpenHerdrPair && this.onOpenTmuxPair) {
+                  OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+                }
+                if (this.onOpenTmuxPair) {
+                  SettingsRowItem({
+                    title: t('tmux.pair.entryTitle'),
+                    subtitle: t('tmux.pair.entrySubtitle'),
+                    trailingValue: 'SSH',
+                    leadingSymbol: $r('sys.symbol.rectangle_split_2x1'),
+                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    grouped: true,
+                    onTap: () => {
+                      if (this.onOpenTmuxPair) {
+                        this.onOpenTmuxPair();
+                      }
+                    }
+                  })
+                }
+              }
+            }
+
             Column({ space: 10 }) {
               Row({ space: 10 }) {
                 Text(t('home.pairing.pasteTitle'))
@@ -244,42 +283,6 @@ export struct PairingScreen {
                 grouped: true,
                 onTap: () => this.openTailscaleSettings()
               })
-            }
-
-            if (this.onOpenHerdrPair) {
-              OrcaGroupedCard() {
-                SettingsRowItem({
-                  title: t('herdr.pair.entryTitle'),
-                  subtitle: t('herdr.pair.entrySubtitle'),
-                  trailingValue: 'SSH',
-                  leadingSymbol: $r('sys.symbol.desktop'),
-                  leadingSymbolColor: $r('app.color.orca_blue'),
-                  grouped: true,
-                  onTap: () => {
-                    if (this.onOpenHerdrPair) {
-                      this.onOpenHerdrPair();
-                    }
-                  }
-                })
-              }
-            }
-
-            if (this.onOpenTmuxPair) {
-              OrcaGroupedCard() {
-                SettingsRowItem({
-                  title: t('tmux.pair.entryTitle'),
-                  subtitle: t('tmux.pair.entrySubtitle'),
-                  trailingValue: 'SSH',
-                  leadingSymbol: $r('sys.symbol.rectangle_split_2x1'),
-                  leadingSymbolColor: $r('app.color.orca_blue'),
-                  grouped: true,
-                  onTap: () => {
-                    if (this.onOpenTmuxPair) {
-                      this.onOpenTmuxPair();
-                    }
-                  }
-                })
-              }
             }
 
             OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {

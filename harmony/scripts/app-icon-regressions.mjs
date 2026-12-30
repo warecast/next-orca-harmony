@@ -28,12 +28,29 @@ import {
   assert.deepEqual(configured, expectedAlts)
 }
 
-// 2. Every referenced icon PNG exists on disk (AppScope + entry startIcon + store icon).
+function readPngDimensions(filePath) {
+  const buf = readFileSync(filePath)
+  assert.ok(buf.length >= 24, `PNG too small: ${filePath}`)
+  assert.equal(buf[0], 0x89)
+  assert.equal(buf[1], 0x50)
+  assert.equal(buf[2], 0x4e)
+  assert.equal(buf[3], 0x47)
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) }
+}
+
+// 2. Every referenced icon PNG exists on disk (AppScope + entry startIcon + store icon)
+//    and all 6 selectable app_icon_*.png previews share uniform 512x512 dimensions.
 {
   const appMediaDir = path.resolve('harmony/AppScope/resources/base/media')
   for (const opt of APP_ICON_CATALOG) {
     const filePath = path.join(appMediaDir, `${opt.mediaName}.png`)
     assert.ok(existsSync(filePath), `missing icon asset: ${filePath}`)
+    const dims = readPngDimensions(filePath)
+    assert.deepEqual(
+      dims,
+      { width: 512, height: 512 },
+      `expected ${opt.mediaName}.png to be 512x512, got ${dims.width}x${dims.height}`
+    )
   }
   assert.ok(existsSync(path.join(appMediaDir, 'foreground.png')))
   assert.ok(existsSync(path.join(appMediaDir, 'background.png')))

@@ -26,6 +26,7 @@ import {
   AppIconOption
 } from '../../platform/app-icon-catalog';
 import {
+  appIconPreviewResource,
   applyAppIcon,
   getActiveAppIconId,
   isAlternateIconSupported
@@ -61,23 +62,6 @@ const APP_ICON_ROWS: AppIconOption[][] = [
   APP_ICON_CATALOG.slice(0, 3),
   APP_ICON_CATALOG.slice(3, 6)
 ];
-
-function iconPreviewResource(iconId: string): Resource {
-  switch (iconId) {
-    case 'daylight':
-      return $r('app.media.app_icon_daylight');
-    case 'lagoon':
-      return $r('app.media.app_icon_lagoon');
-    case 'aurora':
-      return $r('app.media.app_icon_aurora');
-    case 'sunrise':
-      return $r('app.media.app_icon_sunrise');
-    case 'graphite':
-      return $r('app.media.app_icon_graphite');
-    default:
-      return $r('app.media.app_icon_midnight');
-  }
-}
 
 function appIconLabel(iconId: string): string {
   switch (iconId) {
@@ -232,7 +216,7 @@ export struct AppearanceSettings {
                 ForEach(row, (opt: AppIconOption) => {
                   Column({ space: OrcaSpacing.XS }) {
                     Stack({ alignContent: Alignment.TopEnd }) {
-                      Image(iconPreviewResource(opt.id))
+                      Image(appIconPreviewResource(opt.id))
                         .width(56)
                         .height(56)
                         .borderRadius(14)

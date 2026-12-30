@@ -25,6 +25,7 @@ import {
   horizontalInset,
   OrcaRadius,
   OrcaSpacing,
+  OrcaTouch,
   orcaScrollBarState,
   orcaScrollBarWidth,
   safeBottomInset
@@ -169,7 +170,8 @@ export struct TmuxPairScreen {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column() {
+          Column({ space: OrcaSpacing.MD }) {
           if (this.peers.length > 0) {
             Column({ space: OrcaSpacing.XS }) {
               Text(t('tmux.pair.tailnetPeers'))
@@ -290,6 +292,12 @@ export struct TmuxPairScreen {
                 TextInput({ text: this.password, placeholder: t('tmux.pair.passwordPlaceholder') })
                   .type(InputType.Password)
                   .width('100%')
+                  .height(OrcaTouch.MIN_TARGET)
+                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                  .backgroundColor($r('app.color.orca_surface_raised'))
+                  .fontColor($r('app.color.orca_foreground'))
+                  .placeholderColor($r('app.color.orca_muted'))
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
                   .borderRadius(OrcaRadius.CONTROL)
                   .onChange((val: string) => { this.password = val; })
                 Row({ space: OrcaSpacing.SM }) {
@@ -340,6 +348,7 @@ export struct TmuxPairScreen {
 
           OrcaPrimaryButton({
             label: this.submitting ? t('tmux.pair.saving') : t('tmux.pair.testAndSave'),
+            loading: this.submitting,
             isEnabled: !this.submitting,
             onTap: () => {
               const existingFP = this.editHostId.length > 0
@@ -357,6 +366,9 @@ export struct TmuxPairScreen {
           top: OrcaSpacing.SM,
           bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
         })
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
       }
       .layoutWeight(1)
       .width('100%')

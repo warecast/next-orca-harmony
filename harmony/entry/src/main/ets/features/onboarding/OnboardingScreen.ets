@@ -82,18 +82,15 @@ export struct OnboardingScreen {
         Column({ space: 14 }) {
           if (this.step === 0) {
             Column({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Image($r('app.media.orca_desktop'))
-                  .width(38)
-                  .height(38)
-              }
-              .width(80)
-              .height(80)
-              .borderRadius(OrcaRadius.CARD)
-              .backgroundColor($r('app.color.orca_card'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .shadow(OrcaShadow.HAIRLINE)
-              .margin({ bottom: OrcaSpacing.SM })
+              Image($r('app.media.app_icon_midnight'))
+                .width(72)
+                .height(72)
+                .objectFit(ImageFit.Cover)
+                .borderRadius(OrcaRadius.CARD)
+                .clip(true)
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .shadow(OrcaShadow.HAIRLINE)
+                .margin({ bottom: OrcaSpacing.SM })
 
               Text(t('home.onboarding.welcomeTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))

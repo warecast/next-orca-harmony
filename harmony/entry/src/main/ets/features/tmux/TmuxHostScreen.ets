@@ -103,13 +103,68 @@ export struct TmuxHostScreen {
     return undefined;
   }
 
-  private activeWindowPanes(): TmuxPaneInfo[] {
+  private activeSessionId(): string {
+    if (this.selectedSessionId.length > 0) {
+      return this.selectedSessionId;
+    }
+    return this.sessions.length > 0 ? this.sessions[0].sessionId : '';
+  }
+
+  private sessionWindows(): TmuxWindowInfo[] {
+    const sid = this.activeSessionId();
+    if (sid.length === 0) {
+      return this.windows;
+    }
+    return this.windows.filter((w: TmuxWindowInfo) => w.sessionId === sid);
+  }
+
+  private visiblePanes(): TmuxPaneInfo[] {
     const all = this.panes;
+    if (all.length === 0) {
+      return [];
+    }
+    const sid = this.activeSessionId();
+    const bySession = sid.length > 0 ? all.filter((p: TmuxPaneInfo) => p.sessionId === sid) : all;
+    if (this.selectedWindowId.length > 0) {
+      const byWindow = bySession.filter((p: TmuxPaneInfo) => p.windowId === this.selectedWindowId);
+      if (byWindow.length > 0) {
+        return byWindow;
+      }
+    }
+    return bySession;
+  }
+
+  private activeWindowPanes(): TmuxPaneInfo[] {
+    const all = this.visiblePanes();
     if (all.length === 0) {
       return [];
     }
     const targetWinId = this.selectedWindowId || all[0].windowId;
     return all.filter((p: TmuxPaneInfo) => p.windowId === targetWinId);
+  }
+
+  private resolvedSplitPaneId(): string {
+    const all = this.panes;
+    if (all.length === 0) {
+      return '';
+    }
+    if (this.activePaneId.length > 0 && all.some((p: TmuxPaneInfo) => p.paneId === this.activePaneId)) {
+      return this.activePaneId;
+    }
+    const preferred = all.find((p: TmuxPaneInfo) => p.active);
+    return preferred ? preferred.paneId : all[0].paneId;
+  }
+
+  private showPasswordReconnectHint(): boolean {
+    const host = tmuxStore.getHost(this.hostId);
+    if (!host || host.authMethod !== 'password') {
+      return false;
+    }
+    return this.connStatus === 'idle' || this.connStatus === 'auth-failed';
+  }
+
+  private paneAttention(pane: TmuxPaneInfo): string {
+    return classifyTmuxPaneAttention(pane, this.windowForId(pane.windowId));
   }
 
   private paneMapRects(): TmuxPaneRect[] {
@@ -241,7 +296,7 @@ export struct TmuxHostScreen {
   private hostListColumn() {
     Scroll() {
       Column({ space: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: OrcaSpacing.XS }) {
           StatusDot({
             state: this.connStatus === 'ready'
               ? 'connected'
@@ -251,18 +306,42 @@ export struct TmuxHostScreen {
           Text(tmuxStatusLabel(this.connStatus))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
+          if (this.connStatus !== 'ready' && this.connStatus !== 'connecting' && this.connStatus !== 'reconnecting') {
+            OrcaSecondaryButton({
+              label: t('tmux.host.reconnect'),
+              fullWidth: false,
+              buttonHeight: 32,
+              horizontalPadding: OrcaSpacing.MD,
+              onTap: () => { void this.ensureConnected(); }
+            })
+          }
           OrcaSecondaryButton({
             label: t('tmux.host.refresh'),
+            fullWidth: false,
+            buttonHeight: 32,
+            horizontalPadding: OrcaSpacing.MD,
             onTap: () => { void tmuxStore.refreshTopology(this.hostId); }
           })
           OrcaSecondaryButton({
             label: t('tmux.host.newWindow'),
-            onTap: () => { void tmuxStore.createWindow(this.hostId, this.selectedSessionId); }
+            fullWidth: false,
+            buttonHeight: 32,
+            horizontalPadding: OrcaSpacing.MD,
+            onTap: () => { void tmuxStore.createWindow(this.hostId, this.activeSessionId()); }
           })
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
+
+        if (this.showPasswordReconnectHint()) {
+          Text(t('tmux.host.passwordReconnectHint'))
+            .fontSize($r('app.float.orca_meta_size'))
+            .fontColor($r('app.color.orca_muted'))
+            .width('100%')
+        }
 
         if (this.sessions.length > 0) {
           Flex({
@@ -272,7 +351,7 @@ export struct TmuxHostScreen {
             ForEach(this.sessions, (sess: TmuxSessionInfo) => {
               OrcaFilterChip({
                 label: `${sess.name} (${sess.windows})`,
-                selected: (this.selectedSessionId || this.sessions[0].sessionId) === sess.sessionId,
+                selected: this.activeSessionId() === sess.sessionId,
                 onTap: () => {
                   this.selectedSessionId = sess.sessionId;
                   const firstWin = this.windows.find((w: TmuxWindowInfo) => w.sessionId === sess.sessionId);
@@ -284,18 +363,36 @@ export struct TmuxHostScreen {
           .width('100%')
         }
 
+        if (this.sessionWindows().length > 1) {
+          Flex({
+            wrap: FlexWrap.Wrap,
+            space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+          }) {
+            ForEach(this.sessionWindows(), (win: TmuxWindowInfo) => {
+              OrcaFilterChip({
+                label: `${win.index}:${win.name}`,
+                selected: (this.selectedWindowId || this.sessionWindows()[0].windowId) === win.windowId,
+                onTap: () => {
+                  this.selectedWindowId = win.windowId;
+                }
+              })
+            }, (win: TmuxWindowInfo) => `${win.windowId}:${win.index}:${win.name}`)
+          }
+          .width('100%')
+        }
+
         if (this.paneMapRects().length >= 2) {
           this.paneMapSection()
         }
 
-        if (this.panes.length === 0) {
+        if (this.visiblePanes().length === 0) {
           Text(t('tmux.host.emptyPanes'))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
             .padding({ top: OrcaSpacing.LG })
         } else {
           Column({ space: OrcaSpacing.XS }) {
-            ForEach(this.panes, (pane: TmuxPaneInfo) => {
+            ForEach(this.visiblePanes(), (pane: TmuxPaneInfo) => {
               OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
                 Row({ space: OrcaSpacing.SM }) {
                   Column({ space: 2 }) {
@@ -306,12 +403,12 @@ export struct TmuxHostScreen {
                         .fontColor($r('app.color.orca_foreground'))
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
-                      if (classifyTmuxPaneAttention(pane, this.windowForId(pane.windowId)) === 'needs_you') {
+                      if (this.paneAttention(pane) === 'needs_you') {
                         OrcaStatusPill({
                           label: pane.status?.kind || 'bell',
                           tone: 'question'
                         })
-                      } else if (classifyTmuxPaneAttention(pane, this.windowForId(pane.windowId)) === 'working') {
+                      } else if (this.paneAttention(pane) === 'working') {
                         OrcaStatusPill({
                           label: pane.status?.msg || 'active',
                           tone: 'accent'
@@ -340,20 +437,28 @@ export struct TmuxHostScreen {
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
               }
-            }, (pane: TmuxPaneInfo) => `${pane.paneId}:${pane.windowId}:${pane.active}:${pane.currentCommand}:${pane.status?.state ?? ''}`)
+            }, (pane: TmuxPaneInfo) => `${pane.paneId}:${pane.windowId}:${pane.active}:${pane.currentCommand}:${pane.title}:${pane.currentPath}:${pane.status?.state ?? ''}`)
           }
           .width('100%')
         }
 
         Row({ space: OrcaSpacing.SM }) {
-          OrcaSecondaryButton({
-            label: t('tmux.host.edit'),
-            onTap: () => this.onEditHost(this.hostId)
-          })
-          OrcaSecondaryButton({
-            label: t('tmux.host.removeHost'),
-            onTap: () => this.confirmRemoveHost()
-          })
+          Column() {
+            OrcaSecondaryButton({
+              label: t('tmux.host.edit'),
+              onTap: () => this.onEditHost(this.hostId)
+            })
+          }
+          .layoutWeight(1)
+
+          Column() {
+            OrcaSecondaryButton({
+              label: t('tmux.host.removeHost'),
+              destructive: true,
+              onTap: () => this.confirmRemoveHost()
+            })
+          }
+          .layoutWeight(1)
         }
         .width('100%')
       }
@@ -387,10 +492,10 @@ export struct TmuxHostScreen {
           .border({ width: { right: 0.5 }, color: $r('app.color.orca_separator') })
 
           Column() {
-            if (this.activePaneId.length > 0) {
+            if (this.resolvedSplitPaneId().length > 0) {
               TmuxTerminalContent({
                 hostId: this.hostId,
-                paneId: this.activePaneId,
+                paneId: this.resolvedSplitPaneId(),
                 fontSize: this.fontSize,
                 fontFamily: this.fontFamily,
                 isDark: this.isDark,
