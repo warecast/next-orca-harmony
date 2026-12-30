@@ -13,7 +13,7 @@
 
 - 支持 Herdr 与 tmux 多协议远程主机
 - 统一收件箱聚合多后端终端与待处理提醒
-- 外观设置新增 6 款 PodPilot Glass 图标切换
+- 外观设置新增 6 款玻璃质感应用图标与同源配色切换
 - 支持 SSH 密码自动安装设备公钥与指纹校验
 
 #### 功能更新
@@ -26,7 +26,7 @@
 
 - Add Herdr and tmux multi-protocol host support
 - Aggregate multi-backend terminals and alerts in Feed
-- Add 6 selectable PodPilot Glass icons in Appearance
+- Add 6 selectable glass app icons and matched themes in Appearance
 - Support SSH password key bootstrap and host-key verification
 
 #### Updates

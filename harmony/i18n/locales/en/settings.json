@@ -99,7 +99,7 @@
         },
         "accent": {
           "sectionTitle": "App Accent",
-          "footer": "Updates the page canvas, card borders, duo-tone gradient buttons, icon wells, and active states. Follow Icon matches your active PodPilot icon.",
+          "footer": "Curated glass palettes matched 1:1 to all 6 PodPilot icons, updating canvases, cards, and frosted surfaces live. Custom palettes are planned for a future update.",
           "switched": "Switched to {{name}}"
         }
       },
@@ -197,7 +197,7 @@
         "disableReason": "Verify identity to turn off protection",
         "authSection": "Authentication",
         "biometricGuard": "Biometric Guard for Sensitive Actions",
-        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing devices or sensitive actions",
+        "biometricGuardDesc": "Require Face/Fingerprint/PIN before removing hosts or sensitive actions",
         "privacyScreen": "Screenshot & Recents Privacy Protection",
         "privacyScreenDesc": "Block screenshots and hide app content in system task switcher",
         "encryptionSection": "Encryption & Credentials",
@@ -274,8 +274,8 @@
         "logViewerExpand": "Expand Preview",
         "logViewerCollapse": "Collapse Preview",
         "refreshLogs": "Refresh",
-        "pairedComputers": "Paired Devices",
-        "noPairedComputers": "No paired devices",
+        "pairedComputers": "Remote Hosts",
+        "noPairedComputers": "No hosts added yet",
         "mode": "Mode",
         "troubleshootingTitle": "Tailscale / Relay Troubleshooting",
         "troubleshootingBody": "• Tailscale endpoints use 100.64.0.0/10 (100.x.x.x) or MagicDNS (*.ts.net). Discover or verify them under Device Connection Settings.\n• Auto mode tries Direct LAN → Private Mesh / Tailscale → Orca Relay and probes direct return when on Relay.",
@@ -293,7 +293,7 @@
         "testLiveViewTitle": "Live View Test"
       },
       "tailscale": {
-        "subtitle": "Applies across all paired devices",
+        "subtitle": "Applies across all remote hosts",
         "embeddedTitle": "Connection",
         "multiDeviceTitle": "How It Works",
         "multiDeviceHeadline": "One sign-in for all devices",
@@ -343,7 +343,7 @@
         "filterDesc": "When set while Demo Mode is enabled, only workspaces, agent sessions, feed items, and bots matching these keywords are shown. All other private sessions are hidden.",
         "effectsSection": "What Gets Masked",
         "maskingHeadline": "Device names & network addresses",
-        "maskingBody": "• Paired devices display as Demo Workstation, Dev Host #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
+        "maskingBody": "• Remote hosts display as Demo Workstation, Build Server #2, etc.\n• LAN IPs, Tailscale IPs, hostnames, and Relay URLs are masked (e.g. 192.168.•••.•••, demo-host.local).",
         "bannersBody": "• Connected-device toasts, offline status banners, local notifications, and Live View cards are suppressed while Demo Mode is active."
       },
       "about": {

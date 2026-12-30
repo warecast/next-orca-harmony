@@ -17,7 +17,7 @@
       "new": "New Bot or group"
     },
     "computers": {
-      "pairComputer": "Pair a device"
+      "pairComputer": "Add Host"
     },
     "emptyState": {
       "connectComputer": "Connect a Remote Host",
@@ -45,8 +45,8 @@
     "harmony": {
       "appName": "PodPilot",
       "toggleSidebar": "Toggle device sidebar",
-      "pairedOnline": "{{paired}} paired · {{online}} online",
-      "selectDesktopHint": "Select a session on the left or pair a device to view workspaces, agents, and terminals here.",
+      "pairedOnline": "{{paired}} hosts · {{online}} online",
+      "selectDesktopHint": "Select a session on the left or add a remote host to view workspaces, agents, and terminals here.",
       "scanFailed": "Scan incomplete; try scanning again or paste code",
       "search": "Search",
       "searchFeed": "Search feed",
@@ -108,10 +108,10 @@
       "groupDevice": "Device"
     },
     "sidebar": {
-      "devices": "Devices",
+      "devices": "Hosts",
       "onlineProgress": "{{online}}/{{total}} online",
       "closeSidebar": "Close sidebar",
-      "allDevices": "All Devices",
+      "allDevices": "All Hosts",
       "noPairedDevices": "No hosts added yet",
       "addNewDevice": "Add Host",
       "addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
@@ -122,7 +122,7 @@
       "workspaces": "Workspaces",
       "needsYou": "Needs you",
       "capabilities": "Capabilities",
-      "openDetails": "Open device details",
+      "openDetails": "Open host details",
       "reconnect": "Reconnect",
       "disconnect": "Disconnect",
       "diagnostics": "Diagnostics"
@@ -204,7 +204,7 @@
       "noMatchingTitle": "No matching workspaces",
       "noMatchingSubtitle": "Try clearing filters or changing your search query",
       "noWorkspacesTitle": "No workspaces yet",
-      "pairFirstSubtitle": "Pair a device first from the device sidebar",
+      "pairFirstSubtitle": "Add and connect a remote host first",
       "createFirstSubtitle": "Create a new workspace to start coding",
       "newWorkspace": "New Workspace",
       "noOnDevice": "No workspaces on this device",

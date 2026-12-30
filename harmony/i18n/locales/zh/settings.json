@@ -99,7 +99,7 @@
         },
         "accent": {
           "sectionTitle": "应用配色",
-          "footer": "同步切换全应用氛围画布、卡片描边、双色渐变按钮、图标底色与选中态；“跟随图标”会自动匹配当前 PodPilot 桌面图标。",
+          "footer": "内置与 6 款 PodPilot 玻璃图标同源的配色方案，切换后同步更新画布、卡片与玻璃质感组件；自定义配色将在后续版本提供。",
           "switched": "已切换为 {{name}}"
         }
       },
@@ -197,7 +197,7 @@
         "disableReason": "验证身份后方可关闭敏感操作保护",
         "authSection": "身份验证",
         "biometricGuard": "敏感操作生物识别锁",
-        "biometricGuardDesc": "移除已配对设备或执行高风险操作前要求指纹、人脸或锁屏密码验证",
+        "biometricGuardDesc": "移除远程主机或执行高风险操作前要求指纹、人脸或锁屏密码验证",
         "privacyScreen": "防截屏与多任务隐私保护",
         "privacyScreenDesc": "禁止系统截屏并在后台多任务卡片中隐藏终端与会话画面",
         "encryptionSection": "加密与凭据",
@@ -274,8 +274,8 @@
         "logViewerExpand": "展开查看",
         "logViewerCollapse": "收起预览",
         "refreshLogs": "刷新",
-        "pairedComputers": "已配对设备状态",
-        "noPairedComputers": "尚未配对任何设备",
+        "pairedComputers": "远程主机状态",
+        "noPairedComputers": "尚未添加任何主机",
         "mode": "连接策略",
         "troubleshootingTitle": "Tailscale / Relay 排查提示",
         "troubleshootingBody": "• Tailscale 地址通常为 100.64.0.0/10 (100.x.x.x) 或 MagicDNS (*.ts.net)，请在设备连接设置中发现或测试保存。\n• 离开局域网时，自动模式会依次尝试 局域网直连 → 私有组网（Tailscale）→ Orca Relay，并在局域网恢复后自动切回直连。",
@@ -293,7 +293,7 @@
         "testLiveViewTitle": "实况窗测试"
       },
       "tailscale": {
-        "subtitle": "一次登录，全局生效",
+        "subtitle": "全局生效，覆盖所有已添加主机",
         "embeddedTitle": "连接状态",
         "multiDeviceTitle": "使用说明",
         "multiDeviceHeadline": "登录一次，畅连全部设备",
@@ -343,7 +343,7 @@
         "filterDesc": "在演示模式开启且设置了关键词时，仅展示名称、分支或标题匹配的工作区、Agent 会话、动态与 Bot，严格隐藏其余私人会话。",
         "effectsSection": "脱敏范围",
         "maskingHeadline": "设备名称与网络地址",
-        "maskingBody": "• 已配对设备将显示为 演示主机、Dev Host #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
+        "maskingBody": "• 远程主机将显示为 Demo Workstation、Build Server #2 等脱敏名称。\n• 局域网 IP、Tailscale IP、主机名与 Relay 地址将自动打码（如 192.168.•••.•••、demo-host.local）。",
         "bannersBody": "• 开启期间自动抑制设备连接提示弹窗、离线横幅、本地通知与实况窗。"
       },
       "about": {

@@ -27,7 +27,7 @@
       }
     },
     "computers": {
-      "pairComputer": "配对设备"
+      "pairComputer": "添加主机"
     },
     "emptyState": {
       "connectComputer": "连接远程主机",
@@ -59,8 +59,8 @@
     "harmony": {
       "appName": "PodPilot",
       "toggleSidebar": "切换设备侧边栏",
-      "pairedOnline": "已配对 {{paired}} 台设备 · {{online}} 台在线",
-      "selectDesktopHint": "选择左侧会话或配对设备，在此查看工作区、Agent 与终端。",
+      "pairedOnline": "已添加 {{paired}} 台主机 · {{online}} 台在线",
+      "selectDesktopHint": "选择左侧会话或添加远程主机，在此查看工作区、Agent 与终端。",
       "scanFailed": "扫码未完成，可重新扫描或粘贴配对码",
       "search": "搜索",
       "searchFeed": "搜索动态",
@@ -122,10 +122,10 @@
       "groupDevice": "按设备"
     },
     "sidebar": {
-      "devices": "设备",
+      "devices": "主机",
       "onlineProgress": "{{online}}/{{total}} 台在线",
       "closeSidebar": "关闭侧边栏",
-      "allDevices": "全部设备",
+      "allDevices": "全部主机",
       "noPairedDevices": "尚未添加主机",
       "addNewDevice": "添加主机",
       "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
@@ -136,7 +136,7 @@
       "workspaces": "工作区摘要",
       "needsYou": "待处理项",
       "capabilities": "已协商能力",
-      "openDetails": "打开设备详情",
+      "openDetails": "打开主机详情",
       "reconnect": "重新连接",
       "disconnect": "断开连接",
       "diagnostics": "连接诊断"
@@ -218,7 +218,7 @@
       "noMatchingTitle": "没有匹配的工作区",
       "noMatchingSubtitle": "尝试修改搜索词或清除筛选条件",
       "noWorkspacesTitle": "暂无工作区",
-      "pairFirstSubtitle": "请先在侧边栏配对并连接一台设备",
+      "pairFirstSubtitle": "请先添加并连接一台远程主机",
       "createFirstSubtitle": "点击下方按钮创建你的第一个工作区",
       "newWorkspace": "新建工作区",
       "noOnDevice": "该设备暂无工作区",
