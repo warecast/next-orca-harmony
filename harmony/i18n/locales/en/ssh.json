@@ -1,0 +1,56 @@
+{
+  "ssh": {
+    "sectionTitle": "SSH Hosts",
+    "sidebar": {
+      "addHost": "Add SSH Host"
+    },
+    "settings": {
+      "subtitle": "Direct interactive PTY terminal over built-in SSH"
+    },
+    "pair": {
+      "entryTitle": "Connect SSH Host",
+      "entrySubtitle": "Direct interactive PTY terminal over SSH or Tailscale",
+      "title": "Add SSH Host",
+      "editTitle": "Edit SSH Host",
+      "connectAndSave": "Test & Save",
+      "keyCopied": "Install command copied",
+      "statusError": "Connection error",
+      "labelName": "Display Name",
+      "labelHost": "Host / IP",
+      "labelPort": "Port",
+      "labelUsername": "Username",
+      "pathDirect": "Direct / LAN",
+      "pathTailscale": "Tailscale",
+      "authPassword": "Password",
+      "authKey": "Device Key",
+      "labelPassword": "SSH Password",
+      "bootstrapKeyTitle": "Auto-install device key",
+      "labelRemoteCommand": "Custom Remote Command",
+      "hostKeyUnknownTitle": "Trust SSH Host Key?",
+      "hostKeyMismatchTitle": "SSH Host Key Changed!",
+      "hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+      "hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+      "trustAndConnect": "Trust & Connect",
+      "errorHostRequired": "Host is required.",
+      "errorUsernameRequired": "Username is required.",
+      "errorInvalidPort": "Port must be between 1 and 65535.",
+      "errorPasswordRequired": "SSH password is required.",
+      "errorKeyMissing": "Device SSH key is unavailable.",
+      "errorAuthFailed": "Authentication failed. Check your password or device key."
+    },
+    "host": {
+      "statusOnline": "Connected",
+      "statusConnecting": "Connecting…",
+      "statusReconnecting": "Reconnecting…",
+      "statusAuthFailed": "Auth Failed",
+      "statusError": "Error",
+      "statusOffline": "Offline",
+      "badgeNeedsYou": "Needs you",
+      "badgeWorking": "Working",
+      "badgeDone": "Done",
+      "removeHost": "Remove Host",
+      "removeHostConfirm": "Remove {{name}} from PodPilot?",
+      "actionInterrupt": "Interrupt"
+    }
+  }
+}

@@ -253,11 +253,17 @@ export struct DevicesTabView {
   private confirmRemoveSshHost(protocol: SshProtocolKind, host: SshHostRecord): void {
     showConfirmDialog(
       {
-        title: protocol === 'herdr' ? t('herdr.host.deleteConfirmTitle') : t('tmux.host.removeHost'),
+        title: protocol === 'herdr'
+          ? t('herdr.host.deleteConfirmTitle')
+          : (protocol === 'tmux' ? t('tmux.host.removeHost') : t('ssh.host.removeHost')),
         message: protocol === 'herdr'
           ? t('herdr.host.deleteConfirmBody')
-          : t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name)),
-        confirmLabel: protocol === 'herdr' ? t('herdr.host.actionDelete') : t('tmux.host.removeHost'),
+          : (protocol === 'tmux'
+            ? t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name))
+            : t('ssh.host.removeHostConfirm', buildI18nParams('name', host.name))),
+        confirmLabel: protocol === 'herdr'
+          ? t('herdr.host.actionDelete')
+          : (protocol === 'tmux' ? t('tmux.host.removeHost') : t('ssh.host.removeHost')),
         cancelLabel: t('common.cancel'),
         destructive: true,
         onConfirm: () => {

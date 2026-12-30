@@ -40,6 +40,7 @@ function isAllowedConcreteBackendImporter(relPath) {
   return (
     relPath.startsWith('backends/herdr/') ||
     relPath.startsWith('backends/tmux/') ||
+    relPath.startsWith('backends/ssh/') ||
     relPath.startsWith('features/herdr/') ||
     relPath.startsWith('features/tmux/') ||
     relPath === 'app/bootstrap-backends.ets' ||
@@ -82,7 +83,10 @@ function checkRule1ShellZeroConcreteBackend(files) {
     if (!isAllowedConcreteBackendImporter(relPath)) {
       for (const spec of specs) {
         const resolved = resolveSpecifier(relPath, spec)
-        if (/^(?:backends|features)\/(?:herdr|tmux)(?:\/|$)/.test(resolved)) {
+        if (
+          /^(?:backends|features)\/(?:herdr|tmux)(?:\/|$)/.test(resolved) ||
+          /^backends\/ssh(?:\/|$)/.test(resolved)
+        ) {
           violations.push(`${relPath}: forbidden concrete backend import "${spec}"`)
         }
       }
@@ -192,7 +196,11 @@ function checkRule6NoAppStoreResurrection(files) {
 function checkRule7BackendIsolation(files) {
   const violations = []
   for (const [relPath, source] of Object.entries(files)) {
-    if (!relPath.startsWith('backends/herdr/') && !relPath.startsWith('backends/tmux/')) {
+    if (
+      !relPath.startsWith('backends/herdr/') &&
+      !relPath.startsWith('backends/tmux/') &&
+      !relPath.startsWith('backends/ssh/')
+    ) {
       continue
     }
     for (const spec of extractImportSpecifiers(source)) {
@@ -283,6 +291,13 @@ function checkRule7BackendIsolation(files) {
     }).length,
     1,
     'Rule 7 must reject backends/orca/ import inside non-Orca backend'
+  )
+  assert.equal(
+    checkRule7BackendIsolation({
+      'backends/ssh/bad.ets': "import { OrcaBackendStore } from '../orca/orca-backend-store';"
+    }).length,
+    1,
+    'Rule 7 must reject backends/orca/ import inside backends/ssh/'
   )
 }
 

@@ -19,8 +19,10 @@ import {
   BACKEND_HERDR,
   BACKEND_ORCA,
   BACKEND_REX,
+  BACKEND_SSH,
   BACKEND_TMUX,
   REX_BACKEND_DESCRIPTOR,
+  SSH_BACKEND_DESCRIPTOR,
   TMUX_BACKEND_DESCRIPTOR
 } from '../entry/src/main/ets/backends/core/backend-types.ts'
 import {
@@ -38,7 +40,8 @@ import {
   for (const relDir of [
     'harmony/entry/src/main/ets/backends/core',
     'harmony/entry/src/main/ets/backends/herdr',
-    'harmony/entry/src/main/ets/backends/tmux'
+    'harmony/entry/src/main/ets/backends/tmux',
+    'harmony/entry/src/main/ets/backends/ssh'
   ]) {
     const absDir = path.resolve(relDir)
     const files = readdirSync(absDir).filter((f) => f.endsWith('.ts') || f.endsWith('.ets'))
@@ -59,6 +62,7 @@ import {
   assert.deepEqual(defaultBackendRegistry.enabledKinds().sort(), [
     BACKEND_HERDR,
     BACKEND_ORCA,
+    BACKEND_SSH,
     BACKEND_TMUX
   ])
   assert.equal(defaultBackendRegistry.supports(BACKEND_ORCA, 'structuredChat'), true)
@@ -74,6 +78,10 @@ import {
   assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'osc7501Status'), true)
   assert.equal(defaultBackendRegistry.supports(BACKEND_TMUX, 'structuredChat'), false)
   assert.equal(TMUX_BACKEND_DESCRIPTOR.enabled, true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_SSH, 'terminal'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_SSH, 'osc7501Status'), true)
+  assert.equal(defaultBackendRegistry.supports(BACKEND_SSH, 'structuredChat'), false)
+  assert.equal(SSH_BACKEND_DESCRIPTOR.enabled, true)
 
   // Reserved Rex protocol stays disabled/invisible in default registry until Stage 3 spike.
   assert.equal(defaultBackendRegistry.has(BACKEND_REX), false)

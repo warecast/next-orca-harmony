@@ -1,5 +1,6 @@
-import { BACKEND_HERDR, BACKEND_TMUX, BackendKind } from '../backends/core/backend-types';
+import { BACKEND_HERDR, BACKEND_SSH, BACKEND_TMUX, BackendKind } from '../backends/core/backend-types';
 import { HerdrHostScreen } from '../features/herdr/HerdrHostScreen';
+import { SshPtyHostScreen } from '../features/ssh/SshPtyHostScreen';
 import { TmuxHostScreen } from '../features/tmux/TmuxHostScreen';
 import { BreakpointType } from '../navigation/Routes';
 import { ShellStore } from '../state/ShellStore';
@@ -37,6 +38,18 @@ export struct ProtocolHostDispatcher {
         onBack: () => this.onBack(),
         onEditHost: (id: string) => this.onEditHost(BACKEND_HERDR, id),
         onOpenTerminal: (id: string, address: string) => this.onOpenTerminal(BACKEND_HERDR, id, address),
+        onFontSizeChange: (size: number) => this.onFontSizeChange(size),
+        onOpenLink: (url: string) => this.onOpenLink(url)
+      })
+    } else if (this.backend === BACKEND_SSH) {
+      SshPtyHostScreen({
+        shell: this.shell,
+        hostId: this.hostId,
+        fontSize: this.fontSize,
+        fontFamily: this.fontFamily,
+        isDark: this.isDark,
+        onBack: () => this.onBack(),
+        onEditHost: (id: string) => this.onEditHost(BACKEND_SSH, id),
         onFontSizeChange: (size: number) => this.onFontSizeChange(size),
         onOpenLink: (url: string) => this.onOpenLink(url)
       })

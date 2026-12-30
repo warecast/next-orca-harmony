@@ -4,6 +4,7 @@ import { BACKEND_ORCA } from '../backends/core/backend-types';
 import { herdrBackendPlugin } from '../backends/herdr/herdr-backend-plugin';
 import { OrcaBackendPlugin } from '../backends/orca/orca-backend-plugin';
 import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
+import { sshPtyBackendPlugin } from '../backends/ssh/ssh-pty-backend-plugin';
 import { tmuxBackendPlugin } from '../backends/tmux/tmux-backend-plugin';
 import { SystemKitsFacade } from '../platform/contracts';
 import {
@@ -59,6 +60,7 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   shell.registerPlugin(orcaPlugin);
   shell.registerPlugin(herdrBackendPlugin);
   shell.registerPlugin(tmuxBackendPlugin);
+  shell.registerPlugin(sshPtyBackendPlugin);
 
   orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
   orca.setDemoModeHook((enabled: boolean, language: string) => {

@@ -611,6 +611,7 @@ export type HarmonyI18nKey =
   | "common.details"
   | "common.dismiss"
   | "common.done"
+  | "common.edit"
   | "common.errorDetailsTitle"
   | "common.filter"
   | "common.loading"
@@ -2267,8 +2268,10 @@ export type HarmonyI18nKey =
   | "settings.harmony.protocols.sshBridgeReady"
   | "settings.harmony.protocols.sshBridgeTitle"
   | "settings.harmony.protocols.sshBridgeUnavailable"
+  | "settings.harmony.protocols.sshKeyTitle"
   | "settings.harmony.protocols.sshKeysFooter"
   | "settings.harmony.protocols.sshKeysSection"
+  | "settings.harmony.protocols.sshSubtitle"
   | "settings.harmony.protocols.title"
   | "settings.harmony.protocols.tmuxKeyTitle"
   | "settings.harmony.protocols.tmuxSubtitle"
@@ -2372,6 +2375,50 @@ export type HarmonyI18nKey =
   | "sourceControl.harmony.unstage"
   | "sourceControl.harmony.unstageFile"
   | "sourceControl.harmony.unstaged"
+  | "ssh.host.actionInterrupt"
+  | "ssh.host.badgeDone"
+  | "ssh.host.badgeNeedsYou"
+  | "ssh.host.badgeWorking"
+  | "ssh.host.removeHost"
+  | "ssh.host.removeHostConfirm"
+  | "ssh.host.statusAuthFailed"
+  | "ssh.host.statusConnecting"
+  | "ssh.host.statusError"
+  | "ssh.host.statusOffline"
+  | "ssh.host.statusOnline"
+  | "ssh.host.statusReconnecting"
+  | "ssh.pair.authKey"
+  | "ssh.pair.authPassword"
+  | "ssh.pair.bootstrapKeyTitle"
+  | "ssh.pair.connectAndSave"
+  | "ssh.pair.editTitle"
+  | "ssh.pair.entrySubtitle"
+  | "ssh.pair.entryTitle"
+  | "ssh.pair.errorAuthFailed"
+  | "ssh.pair.errorHostRequired"
+  | "ssh.pair.errorInvalidPort"
+  | "ssh.pair.errorKeyMissing"
+  | "ssh.pair.errorPasswordRequired"
+  | "ssh.pair.errorUsernameRequired"
+  | "ssh.pair.hostKeyMismatchBody"
+  | "ssh.pair.hostKeyMismatchTitle"
+  | "ssh.pair.hostKeyUnknownBody"
+  | "ssh.pair.hostKeyUnknownTitle"
+  | "ssh.pair.keyCopied"
+  | "ssh.pair.labelHost"
+  | "ssh.pair.labelName"
+  | "ssh.pair.labelPassword"
+  | "ssh.pair.labelPort"
+  | "ssh.pair.labelRemoteCommand"
+  | "ssh.pair.labelUsername"
+  | "ssh.pair.pathDirect"
+  | "ssh.pair.pathTailscale"
+  | "ssh.pair.statusError"
+  | "ssh.pair.title"
+  | "ssh.pair.trustAndConnect"
+  | "ssh.sectionTitle"
+  | "ssh.settings.subtitle"
+  | "ssh.sidebar.addHost"
   | "tasks.comments.empty"
   | "tasks.comments.member"
   | "tasks.comments.post"
@@ -3480,6 +3527,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "common.details": "Details",
   "common.dismiss": "OK",
   "common.done": "Done",
+  "common.edit": "Edit",
   "common.errorDetailsTitle": "Error Details",
   "common.filter": "Filter",
   "common.loading": "Loading…",
@@ -5136,8 +5184,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.protocols.sshBridgeReady": "Ready",
   "settings.harmony.protocols.sshBridgeTitle": "Built-in SSH & Mesh Engine",
   "settings.harmony.protocols.sshBridgeUnavailable": "Unavailable",
+  "settings.harmony.protocols.sshKeyTitle": "SSH Ed25519 Key",
   "settings.harmony.protocols.sshKeysFooter": "Private keys are hardware-encrypted via HarmonyOS HUKS. Copy the install command to authorize this device on a remote host.",
   "settings.harmony.protocols.sshKeysSection": "Device SSH Keys",
+  "settings.harmony.protocols.sshSubtitle": "Connect directly to interactive SSH PTY terminals",
   "settings.harmony.protocols.title": "Protocols & Keys",
   "settings.harmony.protocols.tmuxKeyTitle": "tmux Ed25519 Key",
   "settings.harmony.protocols.tmuxSubtitle": "Connect to remote tmux sessions and panes via SSH",
@@ -5241,6 +5291,50 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "sourceControl.harmony.unstage": "Unstage",
   "sourceControl.harmony.unstageFile": "Unstage file",
   "sourceControl.harmony.unstaged": "Unstaged",
+  "ssh.host.actionInterrupt": "Interrupt",
+  "ssh.host.badgeDone": "Done",
+  "ssh.host.badgeNeedsYou": "Needs you",
+  "ssh.host.badgeWorking": "Working",
+  "ssh.host.removeHost": "Remove Host",
+  "ssh.host.removeHostConfirm": "Remove {{name}} from PodPilot?",
+  "ssh.host.statusAuthFailed": "Auth Failed",
+  "ssh.host.statusConnecting": "Connecting…",
+  "ssh.host.statusError": "Error",
+  "ssh.host.statusOffline": "Offline",
+  "ssh.host.statusOnline": "Connected",
+  "ssh.host.statusReconnecting": "Reconnecting…",
+  "ssh.pair.authKey": "Device Key",
+  "ssh.pair.authPassword": "Password",
+  "ssh.pair.bootstrapKeyTitle": "Auto-install device key",
+  "ssh.pair.connectAndSave": "Test & Save",
+  "ssh.pair.editTitle": "Edit SSH Host",
+  "ssh.pair.entrySubtitle": "Direct interactive PTY terminal over SSH or Tailscale",
+  "ssh.pair.entryTitle": "Connect SSH Host",
+  "ssh.pair.errorAuthFailed": "Authentication failed. Check your password or device key.",
+  "ssh.pair.errorHostRequired": "Host is required.",
+  "ssh.pair.errorInvalidPort": "Port must be between 1 and 65535.",
+  "ssh.pair.errorKeyMissing": "Device SSH key is unavailable.",
+  "ssh.pair.errorPasswordRequired": "SSH password is required.",
+  "ssh.pair.errorUsernameRequired": "Username is required.",
+  "ssh.pair.hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+  "ssh.pair.hostKeyMismatchTitle": "SSH Host Key Changed!",
+  "ssh.pair.hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+  "ssh.pair.hostKeyUnknownTitle": "Trust SSH Host Key?",
+  "ssh.pair.keyCopied": "Install command copied",
+  "ssh.pair.labelHost": "Host / IP",
+  "ssh.pair.labelName": "Display Name",
+  "ssh.pair.labelPassword": "SSH Password",
+  "ssh.pair.labelPort": "Port",
+  "ssh.pair.labelRemoteCommand": "Custom Remote Command",
+  "ssh.pair.labelUsername": "Username",
+  "ssh.pair.pathDirect": "Direct / LAN",
+  "ssh.pair.pathTailscale": "Tailscale",
+  "ssh.pair.statusError": "Connection error",
+  "ssh.pair.title": "Add SSH Host",
+  "ssh.pair.trustAndConnect": "Trust & Connect",
+  "ssh.sectionTitle": "SSH Hosts",
+  "ssh.settings.subtitle": "Direct interactive PTY terminal over built-in SSH",
+  "ssh.sidebar.addHost": "Add SSH Host",
   "tasks.comments.empty": "No comments yet",
   "tasks.comments.member": "Member",
   "tasks.comments.post": "Post Comment",

@@ -98,6 +98,9 @@ export struct ProtocolsSettings {
     if (kind === 'tmux') {
       return t('settings.harmony.protocols.tmuxSubtitle');
     }
+    if (kind === 'ssh') {
+      return t('settings.harmony.protocols.sshSubtitle');
+    }
     if (kind === 'orca') {
       return t('settings.harmony.protocols.orcaSubtitle');
     }
@@ -120,6 +123,9 @@ export struct ProtocolsSettings {
     }
     if (plugin.descriptor.kind === 'tmux') {
       return t('settings.harmony.protocols.tmuxKeyTitle');
+    }
+    if (plugin.descriptor.kind === 'ssh') {
+      return t('settings.harmony.protocols.sshKeyTitle');
     }
     return `${plugin.descriptor.displayName} SSH Key`;
   }

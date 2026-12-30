@@ -90,6 +90,24 @@ function sshStatusLabel(protocol: SshProtocolKind, status: string, reconnecting:
     }
     return t('herdr.host.statusOffline');
   }
+  if (protocol === 'ssh') {
+    if (status === 'ready') {
+      return t('ssh.host.statusOnline');
+    }
+    if (status === 'connecting') {
+      return t('ssh.host.statusConnecting');
+    }
+    if (status === 'reconnecting') {
+      return t('ssh.host.statusReconnecting');
+    }
+    if (status === 'auth-failed') {
+      return t('ssh.host.statusAuthFailed');
+    }
+    if (status === 'error') {
+      return t('ssh.host.statusError');
+    }
+    return t('ssh.host.statusOffline');
+  }
   if (status === 'ready') {
     return t('tmux.host.statusReady');
   }
@@ -135,9 +153,13 @@ function sshDiagnosticMessage(
 
 function sshAuthLabel(protocol: SshProtocolKind, authMethod: string): string {
   if (authMethod === 'password') {
-    return protocol === 'herdr' ? t('herdr.pair.authPassword') : t('tmux.pair.authPassword');
+    return protocol === 'herdr'
+      ? t('herdr.pair.authPassword')
+      : (protocol === 'tmux' ? t('tmux.pair.authPassword') : t('ssh.pair.authPassword'));
   }
-  return protocol === 'herdr' ? t('herdr.pair.authKey') : t('tmux.pair.authKey');
+  return protocol === 'herdr'
+    ? t('herdr.pair.authKey')
+    : (protocol === 'tmux' ? t('tmux.pair.authKey') : t('ssh.pair.authKey'));
 }
 
 function maskedSshTarget(host: SshHostRecord, demoMode: boolean): string {

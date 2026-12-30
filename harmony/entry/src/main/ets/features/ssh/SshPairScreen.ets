@@ -145,7 +145,7 @@ export struct SshPairScreen {
       pasteboard.getSystemPasteboard().setDataSync(data);
       const cfg = this.pairConfig();
       showToastMessage(
-        cfg ? tDynamic(cfg.keyCopiedKey) : t('herdr.pair.installCommandCopied'),
+        cfg ? tDynamic(cfg.keyCopiedKey) : t('ssh.pair.keyCopied'),
         2000,
         this.getUIContext()
       );
@@ -190,7 +190,7 @@ export struct SshPairScreen {
       }
       const cfg = this.pairConfig();
       const errText = res.error.includes('.') ? tDynamic(res.error) : res.error;
-      this.errorText = errText || tDynamic(cfg ? cfg.connectFailedKey : 'herdr.host.statusError');
+      this.errorText = errText || tDynamic(cfg ? cfg.connectFailedKey : 'ssh.pair.statusError');
     } catch (err) {
       this.errorText = err instanceof Error ? err.message : String(err);
     } finally {
@@ -202,8 +202,8 @@ export struct SshPairScreen {
     Column() {
       PageHeaderBar({
         title: this.editHostId.length > 0
-          ? tDynamic(this.pairConfig()?.editTitleKey ?? 'herdr.pair.editTitle')
-          : tDynamic(this.pairConfig()?.titleKey ?? 'herdr.pair.title'),
+          ? tDynamic(this.pairConfig()?.editTitleKey ?? 'ssh.pair.editTitle')
+          : tDynamic(this.pairConfig()?.titleKey ?? 'ssh.pair.title'),
         showBack: true,
         onBack: () => this.onBack()
       })
@@ -225,8 +225,8 @@ export struct SshPairScreen {
               Column({ space: AppSpacing.SM }) {
                 Text(
                   this.pendingChallenge.errorCode === 'host_key_mismatch'
-                    ? t('herdr.pair.hostKeyMismatchTitle')
-                    : t('herdr.pair.hostKeyUnknownTitle')
+                    ? t('ssh.pair.hostKeyMismatchTitle')
+                    : t('ssh.pair.hostKeyUnknownTitle')
                 )
                   .fontSize($r('app.float.orca_rowtitle_size'))
                   .fontWeight(FontWeight.Bold)
@@ -245,7 +245,7 @@ export struct SshPairScreen {
                     }
                   })
                   AppPrimaryButton({
-                    label: t('herdr.pair.trustAndConnect'),
+                    label: t('ssh.pair.trustAndConnect'),
                     onTap: () => {
                       const fp = this.pendingChallenge?.fingerprint ?? '';
                       void this.submit(fp, true);
@@ -262,7 +262,7 @@ export struct SshPairScreen {
           AppGroupedCard() {
             Column({ space: AppSpacing.MD }) {
               AppTextField({
-                label: t('herdr.pair.labelName'),
+                label: t('ssh.pair.labelName'),
                 value: this.name,
                 placeholder: this.host || this.displayName(),
                 onChange: (val: string) => {
@@ -270,7 +270,7 @@ export struct SshPairScreen {
                 }
               })
               AppTextField({
-                label: t('herdr.pair.labelHost'),
+                label: t('ssh.pair.labelHost'),
                 value: this.host,
                 placeholder: '192.168.1.10',
                 onChange: (val: string) => {
@@ -278,7 +278,7 @@ export struct SshPairScreen {
                 }
               })
               AppTextField({
-                label: t('herdr.pair.labelPort'),
+                label: t('ssh.pair.labelPort'),
                 value: this.portText,
                 placeholder: '22',
                 onChange: (val: string) => {
@@ -286,7 +286,7 @@ export struct SshPairScreen {
                 }
               })
               AppTextField({
-                label: t('herdr.pair.labelUsername'),
+                label: t('ssh.pair.labelUsername'),
                 value: this.username,
                 placeholder: 'user',
                 onChange: (val: string) => {
@@ -323,14 +323,14 @@ export struct SshPairScreen {
 
               Row({ space: AppSpacing.SM }) {
                 AppFilterChip({
-                  label: t('herdr.pair.pathDirect'),
+                  label: t('ssh.pair.pathDirect'),
                   selected: this.dialVia === 'direct',
                   onTap: () => {
                     this.dialVia = 'direct';
                   }
                 })
                 AppFilterChip({
-                  label: t('herdr.pair.pathTailscale'),
+                  label: t('ssh.pair.pathTailscale'),
                   selected: this.dialVia === 'tailscale',
                   onTap: () => {
                     this.dialVia = 'tailscale';
@@ -341,14 +341,14 @@ export struct SshPairScreen {
 
               Row({ space: AppSpacing.SM }) {
                 AppFilterChip({
-                  label: t('herdr.pair.authPassword'),
+                  label: t('ssh.pair.authPassword'),
                   selected: this.authMethod === 'password',
                   onTap: () => {
                     this.authMethod = 'password';
                   }
                 })
                 AppFilterChip({
-                  label: t('herdr.pair.authKey'),
+                  label: t('ssh.pair.authKey'),
                   selected: this.authMethod === 'key',
                   onTap: () => {
                     this.authMethod = 'key';
@@ -359,7 +359,7 @@ export struct SshPairScreen {
 
               if (this.authMethod === 'password') {
                 AppTextField({
-                  label: t('herdr.pair.labelPassword'),
+                  label: t('ssh.pair.labelPassword'),
                   value: this.password,
                   placeholder: '••••••••',
                   inputType: InputType.Password,
@@ -368,7 +368,7 @@ export struct SshPairScreen {
                   }
                 })
                 AppToggleRow({
-                  title: t('herdr.pair.bootstrapKeyTitle'),
+                  title: t('ssh.pair.bootstrapKeyTitle'),
                   isOn: this.bootstrapDeviceKey,
                   onChange: (checked: boolean) => {
                     this.bootstrapDeviceKey = checked;
@@ -400,7 +400,7 @@ export struct SshPairScreen {
               }
 
               AppTextField({
-                label: t('herdr.pair.labelRemoteCommand'),
+                label: t('ssh.pair.labelRemoteCommand'),
                 value: this.remoteCommand,
                 placeholder: this.remoteCommandPlaceholder(),
                 onChange: (val: string) => {
@@ -415,7 +415,7 @@ export struct SshPairScreen {
           AppPrimaryButton({
             label: this.submitting
               ? t('common.loading')
-              : tDynamic(this.pairConfig()?.submitKey ?? 'herdr.pair.connectAndSave'),
+              : tDynamic(this.pairConfig()?.submitKey ?? 'ssh.pair.connectAndSave'),
             isEnabled: !this.submitting,
             onTap: () => {
               void this.submit('', false);

@@ -5,6 +5,7 @@ import {
   capabilityFlag,
   HERDR_BACKEND_DESCRIPTOR,
   ORCA_BACKEND_DESCRIPTOR,
+  SSH_BACKEND_DESCRIPTOR,
   TMUX_BACKEND_DESCRIPTOR
 } from './backend-types'
 
@@ -69,6 +70,7 @@ export function createDefaultBackendRegistry(): BackendRegistry {
   registry.register(ORCA_BACKEND_DESCRIPTOR)
   registry.register(HERDR_BACKEND_DESCRIPTOR)
   registry.register(TMUX_BACKEND_DESCRIPTOR)
+  registry.register(SSH_BACKEND_DESCRIPTOR)
   return registry
 }
 

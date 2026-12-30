@@ -24,6 +24,8 @@ export interface SshNativeOpenConfig {
   remoteCommand?: string;
   dialTimeoutMs?: number;
   keepaliveIntervalMs?: number;
+  cols?: number;
+  rows?: number;
 }
 
 export interface SshNativeBridgeOpenResult {

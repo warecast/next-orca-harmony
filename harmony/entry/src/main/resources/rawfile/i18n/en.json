@@ -769,6 +769,7 @@
     "details": "Details",
     "dismiss": "OK",
     "done": "Done",
+    "edit": "Edit",
     "errorDetailsTitle": "Error Details",
     "filter": "Filter",
     "loading": "Loading…",
@@ -2665,8 +2666,10 @@
         "sshBridgeReady": "Ready",
         "sshBridgeTitle": "Built-in SSH & Mesh Engine",
         "sshBridgeUnavailable": "Unavailable",
+        "sshKeyTitle": "SSH Ed25519 Key",
         "sshKeysFooter": "Private keys are hardware-encrypted via HarmonyOS HUKS. Copy the install command to authorize this device on a remote host.",
         "sshKeysSection": "Device SSH Keys",
+        "sshSubtitle": "Connect directly to interactive SSH PTY terminals",
         "title": "Protocols & Keys",
         "tmuxKeyTitle": "tmux Ed25519 Key",
         "tmuxSubtitle": "Connect to remote tmux sessions and panes via SSH"
@@ -2787,6 +2790,60 @@
       "unstage": "Unstage",
       "unstageFile": "Unstage file",
       "unstaged": "Unstaged"
+    }
+  },
+  "ssh": {
+    "host": {
+      "actionInterrupt": "Interrupt",
+      "badgeDone": "Done",
+      "badgeNeedsYou": "Needs you",
+      "badgeWorking": "Working",
+      "removeHost": "Remove Host",
+      "removeHostConfirm": "Remove {{name}} from PodPilot?",
+      "statusAuthFailed": "Auth Failed",
+      "statusConnecting": "Connecting…",
+      "statusError": "Error",
+      "statusOffline": "Offline",
+      "statusOnline": "Connected",
+      "statusReconnecting": "Reconnecting…"
+    },
+    "pair": {
+      "authKey": "Device Key",
+      "authPassword": "Password",
+      "bootstrapKeyTitle": "Auto-install device key",
+      "connectAndSave": "Test & Save",
+      "editTitle": "Edit SSH Host",
+      "entrySubtitle": "Direct interactive PTY terminal over SSH or Tailscale",
+      "entryTitle": "Connect SSH Host",
+      "errorAuthFailed": "Authentication failed. Check your password or device key.",
+      "errorHostRequired": "Host is required.",
+      "errorInvalidPort": "Port must be between 1 and 65535.",
+      "errorKeyMissing": "Device SSH key is unavailable.",
+      "errorPasswordRequired": "SSH password is required.",
+      "errorUsernameRequired": "Username is required.",
+      "hostKeyMismatchBody": "The remote host key no longer matches what was previously trusted.",
+      "hostKeyMismatchTitle": "SSH Host Key Changed!",
+      "hostKeyUnknownBody": "Verify this host fingerprint before connecting for the first time.",
+      "hostKeyUnknownTitle": "Trust SSH Host Key?",
+      "keyCopied": "Install command copied",
+      "labelHost": "Host / IP",
+      "labelName": "Display Name",
+      "labelPassword": "SSH Password",
+      "labelPort": "Port",
+      "labelRemoteCommand": "Custom Remote Command",
+      "labelUsername": "Username",
+      "pathDirect": "Direct / LAN",
+      "pathTailscale": "Tailscale",
+      "statusError": "Connection error",
+      "title": "Add SSH Host",
+      "trustAndConnect": "Trust & Connect"
+    },
+    "sectionTitle": "SSH Hosts",
+    "settings": {
+      "subtitle": "Direct interactive PTY terminal over built-in SSH"
+    },
+    "sidebar": {
+      "addHost": "Add SSH Host"
     }
   },
   "tasks": {

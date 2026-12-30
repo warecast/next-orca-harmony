@@ -190,10 +190,14 @@ export struct PairingScreen {
                       SettingsRowItem({
                         title: plugin.descriptor.kind === 'herdr'
                           ? t('herdr.pair.entryTitle')
-                          : (plugin.descriptor.kind === 'tmux' ? t('tmux.pair.entryTitle') : plugin.descriptor.displayName),
+                          : (plugin.descriptor.kind === 'tmux'
+                            ? t('tmux.pair.entryTitle')
+                            : (plugin.descriptor.kind === 'ssh' ? t('ssh.pair.entryTitle') : plugin.descriptor.displayName)),
                         subtitle: plugin.descriptor.kind === 'herdr'
                           ? t('herdr.pair.entrySubtitle')
-                          : (plugin.descriptor.kind === 'tmux' ? t('tmux.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase()),
+                          : (plugin.descriptor.kind === 'tmux'
+                            ? t('tmux.pair.entrySubtitle')
+                            : (plugin.descriptor.kind === 'ssh' ? t('ssh.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase())),
                         trailingValue: plugin.descriptor.transport.toUpperCase(),
                         leadingSymbol: plugin.descriptor.kind === 'herdr' ? AppIcons.TUI : AppIcons.TERMINAL,
                         leadingSymbolColor: appAccent.accent,

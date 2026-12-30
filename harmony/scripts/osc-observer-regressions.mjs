@@ -13,11 +13,27 @@ import {
 // 1. Payload parsing & normalization across all states.
 {
   const w = parseOsc7501Payload('state=working;msg=Compiling', 100)
-  assert.deepEqual(w, { state: 'working', kind: '', msg: 'Compiling', observedAt: 100 })
+  assert.deepEqual(w, {
+    state: 'working',
+    kind: '',
+    msg: 'Compiling',
+    title: '',
+    app: '',
+    id: '',
+    observedAt: 100
+  })
   assert.equal(osc7501StateToAttention('working'), 'working')
 
   const b = parseOsc7501Payload('state=blocked;kind=permission;msg=Allow rm?', 200)
-  assert.deepEqual(b, { state: 'blocked', kind: 'permission', msg: 'Allow rm?', observedAt: 200 })
+  assert.deepEqual(b, {
+    state: 'blocked',
+    kind: 'permission',
+    msg: 'Allow rm?',
+    title: '',
+    app: '',
+    id: '',
+    observedAt: 200
+  })
   assert.equal(osc7501StateToAttention('blocked'), 'needs_you')
 
   assert.equal(parseOsc7501Payload('state=done')?.state, 'finished')
@@ -30,6 +46,34 @@ import {
   assert.equal(parseOsc7501Payload('idle')?.state, 'idle')
   assert.equal(parseOsc7501Payload('state=unknown'), null)
   assert.equal(parseOsc7501Payload(''), null)
+
+  // Official OSC 7501 colon-separated spec with Base64 UTF-8 title/msg, app, id, progress, clear, and 4096B cap.
+  const specBlocked = parseOsc7501Payload(
+    'state=blocked:kind=permission:app=claude-code:id=build/test:progress=42:title=5a6h5om5:msg=QXBwbHkgMyB0byBhZGQ/',
+    300
+  )
+  assert.deepEqual(specBlocked, {
+    state: 'blocked',
+    kind: 'permission',
+    msg: 'Apply 3 to add?',
+    title: '审批',
+    app: 'claude-code',
+    id: 'build/test',
+    progress: 42,
+    observedAt: 300
+  })
+  assert.deepEqual(parseOsc7501Payload('state=clear:id=build/test', 400), {
+    state: 'idle',
+    kind: '',
+    msg: '',
+    title: '',
+    app: '',
+    id: 'build/test',
+    cleared: true,
+    observedAt: 400
+  })
+  assert.equal(parseOsc7501Payload('state=done:progress=100', 500)?.progress, undefined)
+  assert.equal(parseOsc7501Payload(`state=working:msg=${'A'.repeat(4100)}`, 600), null)
 }
 
 // 2. DCS passthrough unwrapping (doubled ESC inside \x1bPtmux;...\x1b\\).
@@ -69,9 +113,33 @@ import {
   obs.feed('\x1b]52;c;aGVsbG8=\x07', 9)
 
   assert.equal(statuses.length, 3)
-  assert.deepEqual(statuses[0], { state: 'working', kind: '', msg: 'Tests', observedAt: 2 })
-  assert.deepEqual(statuses[1], { state: 'blocked', kind: 'question', msg: 'Pick?', observedAt: 4 })
-  assert.deepEqual(statuses[2], { state: 'finished', kind: '', msg: 'OK', observedAt: 6 })
+  assert.deepEqual(statuses[0], {
+    state: 'working',
+    kind: '',
+    msg: 'Tests',
+    title: '',
+    app: '',
+    id: '',
+    observedAt: 2
+  })
+  assert.deepEqual(statuses[1], {
+    state: 'blocked',
+    kind: 'question',
+    msg: 'Pick?',
+    title: '',
+    app: '',
+    id: '',
+    observedAt: 4
+  })
+  assert.deepEqual(statuses[2], {
+    state: 'finished',
+    kind: '',
+    msg: 'OK',
+    title: '',
+    app: '',
+    id: '',
+    observedAt: 6
+  })
   assert.deepEqual(resumes, [{ payload: 'resume=codex:abc', observedAt: 7 }])
   assert.deepEqual(clips, [{ selection: 'c', base64: 'aGVsbG8=', observedAt: 9 }])
 

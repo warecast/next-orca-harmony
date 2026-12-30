@@ -70,6 +70,8 @@ type sshOpenConfig struct {
 	RemoteCommand              string `json:"remoteCommand,omitempty"`
 	DialTimeoutMs              int    `json:"dialTimeoutMs,omitempty"`
 	KeepaliveIntervalMs        *int   `json:"keepaliveIntervalMs,omitempty"`
+	Cols                       int    `json:"cols,omitempty"`
+	Rows                       int    `json:"rows,omitempty"`
 }
 
 type sshBridgeResponse struct {
@@ -96,6 +98,10 @@ type sshModeHandler interface {
 	classifyHandshakeFailure(err error, waitErr error, stderr string) (errorCode string, message string)
 	wsReadLimit() int64
 	serveWS(wsConn *websocket.Conn, entry *sshBridgeEntry)
+}
+
+type sshSessionStarter interface {
+	startSession(session *ssh.Session, remoteCmd string, cfg sshOpenConfig) error
 }
 
 func generateSSHKeypair() sshKeypairResponse {
@@ -315,6 +321,7 @@ func newSSHBridgeManager() *sshBridgeManager {
 	}
 	m.registerMode(herdrModeHandler{})
 	m.registerMode(tmuxModeHandler{})
+	m.registerMode(ptyModeHandler{})
 	return m
 }
 
@@ -330,6 +337,8 @@ func (m *sshBridgeManager) lookupMode(raw string) (sshModeHandler, string) {
 		modeName = sshModeHerdr
 	} else if modeName == sshModeTmuxCC {
 		modeName = sshModeTmux
+	} else if modeName == sshModePtyAlias {
+		modeName = sshModePty
 	}
 	m.mu.Lock()
 	handler := m.modes[modeName]
@@ -579,7 +588,13 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 	stderrBuf := &boundedBuffer{max: defaultSSHStderrCapBytes}
 	session.Stderr = stderrBuf
 
-	if err := session.Start(remoteCmd); err != nil {
+	var startErr error
+	if starter, ok := handler.(sshSessionStarter); ok {
+		startErr = starter.startSession(session, remoteCmd, cfg)
+	} else {
+		startErr = session.Start(remoteCmd)
+	}
+	if startErr != nil {
 		_ = stdin.Close()
 		_ = session.Close()
 		cleanupSSH()
@@ -587,7 +602,7 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 			OK:        false,
 			ErrorCode: sshErrorHandshakeFailed,
 			Mode:      modeName,
-			Error:     "start remote command: " + err.Error(),
+			Error:     "start remote command: " + startErr.Error(),
 		}
 	}
 

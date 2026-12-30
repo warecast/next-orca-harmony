@@ -3,6 +3,7 @@ export type BackendKind = string
 export const BACKEND_ORCA: BackendKind = 'orca'
 export const BACKEND_HERDR: BackendKind = 'herdr'
 export const BACKEND_TMUX: BackendKind = 'tmux'
+export const BACKEND_SSH: BackendKind = 'ssh'
 export const BACKEND_REX: BackendKind = 'rex'
 
 export type BackendTransportKind = 'orca-e2ee' | 'ssh' | 'custom'
@@ -103,6 +104,24 @@ export const TMUX_BACKEND_DESCRIPTOR: BackendDescriptor = {
     structuredChat: false,
     terminal: true,
     paneTopology: true,
+    agentStatus: false,
+    approvals: false,
+    workspaceFiles: false,
+    offlinePush: false,
+    osc7501Status: true
+  },
+  enabled: true
+}
+
+// Active pure SSH interactive PTY backend (no hc/tmux required on server).
+export const SSH_BACKEND_DESCRIPTOR: BackendDescriptor = {
+  kind: BACKEND_SSH,
+  displayName: 'SSH',
+  transport: 'ssh',
+  capabilities: {
+    structuredChat: false,
+    terminal: true,
+    paneTopology: false,
     agentStatus: false,
     approvals: false,
     workspaceFiles: false,

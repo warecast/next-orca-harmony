@@ -769,6 +769,7 @@
     "details": "详情",
     "dismiss": "知道了",
     "done": "完成",
+    "edit": "编辑",
     "errorDetailsTitle": "错误详情",
     "filter": "筛选",
     "loading": "正在加载…",
@@ -2665,8 +2666,10 @@
         "sshBridgeReady": "就绪",
         "sshBridgeTitle": "内置 SSH 与组网引擎",
         "sshBridgeUnavailable": "不可用",
+        "sshKeyTitle": "SSH Ed25519 密钥",
         "sshKeysFooter": "私钥通过 HarmonyOS HUKS 硬件加密保存；复制安装命令到远端主机即可免密登录。",
         "sshKeysSection": "本机 SSH 密钥",
+        "sshSubtitle": "通过内置 SSH 直连交互式 PTY 终端",
         "title": "协议与密钥",
         "tmuxKeyTitle": "tmux Ed25519 密钥",
         "tmuxSubtitle": "通过 SSH 连接远端 tmux 会话与窗格"
@@ -2787,6 +2790,60 @@
       "unstage": "取消暂存",
       "unstageFile": "取消暂存文件",
       "unstaged": "未暂存"
+    }
+  },
+  "ssh": {
+    "host": {
+      "actionInterrupt": "中断",
+      "badgeDone": "已完成",
+      "badgeNeedsYou": "待处理",
+      "badgeWorking": "运行中",
+      "removeHost": "移除主机",
+      "removeHostConfirm": "确定移除 {{name}}？",
+      "statusAuthFailed": "认证失败",
+      "statusConnecting": "连接中…",
+      "statusError": "连接异常",
+      "statusOffline": "离线",
+      "statusOnline": "已连接",
+      "statusReconnecting": "重连中…"
+    },
+    "pair": {
+      "authKey": "设备密钥",
+      "authPassword": "密码",
+      "bootstrapKeyTitle": "自动安装设备公钥",
+      "connectAndSave": "测试并保存",
+      "editTitle": "编辑 SSH 主机",
+      "entrySubtitle": "通过 SSH 或 Tailscale 直连交互式 PTY 终端",
+      "entryTitle": "连接 SSH 主机",
+      "errorAuthFailed": "认证失败，请检查密码或设备密钥。",
+      "errorHostRequired": "请输入主机地址。",
+      "errorInvalidPort": "端口需在 1–65535 之间。",
+      "errorKeyMissing": "设备 SSH 密钥不可用。",
+      "errorPasswordRequired": "请输入 SSH 密码。",
+      "errorUsernameRequired": "请输入用户名。",
+      "hostKeyMismatchBody": "远端主机指纹与之前信任的记录不一致。",
+      "hostKeyMismatchTitle": "SSH 主机指纹已变更！",
+      "hostKeyUnknownBody": "首次连接前请核对远端主机指纹。",
+      "hostKeyUnknownTitle": "信任该 SSH 主机指纹？",
+      "keyCopied": "已复制安装命令",
+      "labelHost": "主机 / IP",
+      "labelName": "显示名称",
+      "labelPassword": "SSH 密码",
+      "labelPort": "端口",
+      "labelRemoteCommand": "自定义远端命令",
+      "labelUsername": "用户名",
+      "pathDirect": "局域网 / 直连",
+      "pathTailscale": "Tailscale",
+      "statusError": "连接异常",
+      "title": "添加 SSH 主机",
+      "trustAndConnect": "信任并连接"
+    },
+    "sectionTitle": "SSH 主机",
+    "settings": {
+      "subtitle": "通过内置 SSH 直连交互式 PTY 终端"
+    },
+    "sidebar": {
+      "addHost": "添加 SSH 主机"
     }
   },
   "tasks": {
