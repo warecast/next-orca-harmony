@@ -18,8 +18,9 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
 // 1. Live View expanded visual mode & status-ring helpers.
 {
   assert.equal(resolveLiveViewVisualMode(0), 'large')
-  assert.equal(resolveLiveViewVisualMode(52), 'small')
-  assert.equal(resolveLiveViewVisualMode(67), 'small')
+  assert.equal(resolveLiveViewVisualMode(36), 'small')
+  assert.equal(resolveLiveViewVisualMode(41), 'small')
+  assert.equal(resolveLiveViewVisualMode(42), 'large')
   assert.equal(resolveLiveViewVisualMode(68), 'large')
   assert.equal(resolveLiveViewVisualMode(120), 'large')
 
@@ -120,11 +121,12 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
 // 4. LiveViewCardPage, live-view-service, OrcaFormAbility, and OrcaWidgetCard share unified design.
 {
   const lvPage = read('harmony/entry/src/main/ets/pages/LiveViewCardPage.ets')
-  assert.equal(lvPage.includes('resolveAgentIcon'), true)
+  assert.equal(lvPage.includes('resolveLiveViewCardDensity'), true)
+  assert.equal(lvPage.includes('miniCards'), true)
+  assert.equal(lvPage.includes('liveStatusRing'), true)
   assert.equal(lvPage.includes('ProgressType.Ring'), true)
   assert.equal(lvPage.includes('statusRingCounter'), true)
   assert.equal(lvPage.includes('effectiveHostSummary'), true)
-  assert.equal(lvPage.includes('feedLikeRow'), true)
   assert.equal(lvPage.includes('resolveLiveViewVisualMode'), true)
 
   const lvSvc = read('harmony/entry/src/main/ets/platform/live-view-service.ets')
@@ -149,10 +151,10 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
   )
 
   const widgetCard = read('harmony/entry/src/main/ets/formability/OrcaWidgetCard.ets')
-  assert.equal(widgetCard.includes('resolveAgentIcon'), true)
+  assert.equal(widgetCard.includes('resolveAgentIcon'), false)
+  assert.equal(widgetCard.includes('widgetStatusRing'), true)
   assert.equal(widgetCard.includes('ProgressType.Ring'), true)
   assert.equal(widgetCard.includes('widgetRingCounter'), true)
-  assert.equal(widgetCard.includes('widgetAgentAvatar'), true)
   assert.equal(widgetCard.includes('widgetFeedCard'), true)
   assert.equal(widgetCard.includes('hostSummary'), true)
 

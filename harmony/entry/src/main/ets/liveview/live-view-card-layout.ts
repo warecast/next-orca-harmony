@@ -43,7 +43,7 @@ export const LIVE_VIEW_DOT_ERROR = 'live_view_dot_error.png'
  * - 3+ sessions -> compact single-line rows (up to 3 rows + overflow pill)
  */
 export function resolveLiveViewVisualMode(availableHeightVp: number): LiveViewVisualMode {
-  return availableHeightVp > 0 && availableHeightVp < 68 ? 'small' : 'large'
+  return availableHeightVp > 0 && availableHeightVp < 42 ? 'small' : 'large'
 }
 
 export function computeAttentionCount(counts: LiveViewHeaderCounts): number {

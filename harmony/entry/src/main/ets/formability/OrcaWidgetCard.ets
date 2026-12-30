@@ -1,5 +1,3 @@
-import { resolveAgentIcon } from '../mobile/agent-icons';
-
 const widgetStorage: LocalStorage = new LocalStorage();
 
 const WIDGET_TITLE_COMPACT_FP: number = 12;
@@ -335,55 +333,71 @@ struct OrcaWidgetCard {
       (index === 2 ? this.item2Badge : this.item3Badge));
   }
 
-  private fallbackSymbolForBackend(backend: string): Resource {
-    const b = backend.trim().toLowerCase();
-    if (b === 'herdr' || b === 'tmux' || b === 'ssh' || b === 'rex') {
-      return $r('sys.symbol.code_square');
+  @Builder
+  private widgetStatusRing(tone: string, size: number) {
+    if (tone === 'running') {
+      Progress({ value: 28, total: 100, type: ProgressType.Ring })
+        .width(size)
+        .height(size)
+        .color($r('app.color.orca_blue'))
+        .backgroundColor($r('app.color.orca_border'))
+        .style({ strokeWidth: 2, enableScanEffect: false })
+        .flexShrink(0)
+    } else if (tone === 'done' || tone === 'ready') {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(size - 1)
+          .height(size - 1)
+          .borderRadius(99)
+          .border({ width: 1.5, color: $r('app.color.orca_done') })
+        Row()
+          .width(Math.max(5, Math.round(size * 0.4)))
+          .height(Math.max(5, Math.round(size * 0.4)))
+          .borderRadius(99)
+          .backgroundColor($r('app.color.orca_done'))
+      }
+      .width(size)
+      .height(size)
+      .flexShrink(0)
+    } else if (tone === 'attention') {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(size - 1)
+          .height(size - 1)
+          .borderRadius(99)
+          .border({ width: 1.5, color: $r('app.color.orca_question') })
+        Text('!')
+          .fontSize(Math.max(9, Math.round(size * 0.6)))
+          .fontWeight(FontWeight.Bolder)
+          .fontColor($r('app.color.orca_question'))
+          .lineHeight(Math.max(10, Math.round(size * 0.66)))
+      }
+      .width(size)
+      .height(size)
+      .flexShrink(0)
+    } else {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(size - 1)
+          .height(size - 1)
+          .borderRadius(99)
+          .border({ width: 1.4, color: $r('app.color.orca_muted') })
+        Row()
+          .width(Math.max(4, Math.round(size * 0.34)))
+          .height(Math.max(4, Math.round(size * 0.34)))
+          .borderRadius(99)
+          .backgroundColor($r('app.color.orca_muted'))
+      }
+      .width(size)
+      .height(size)
+      .flexShrink(0)
     }
-    return $r('sys.symbol.AI_square_stack_fill');
   }
 
   @Builder
   private widgetRingCounter(kind: string, count: number, compact: boolean = false) {
     Row({ space: compact ? 3 : 4 }) {
-      if (kind === 'running') {
-        Progress({ value: 30, total: 100, type: ProgressType.Ring })
-          .width(compact ? 14 : 16)
-          .height(compact ? 14 : 16)
-          .color($r('app.color.orca_blue'))
-          .backgroundColor($r('app.color.orca_border'))
-          .style({ strokeWidth: 2, enableScanEffect: false })
-      } else if (kind === 'done') {
-        Stack({ alignContent: Alignment.Center }) {
-          Row()
-            .width(compact ? 13 : 15)
-            .height(compact ? 13 : 15)
-            .borderRadius(99)
-            .border({ width: 1.4, color: $r('app.color.orca_done') })
-          Row()
-            .width(compact ? 5 : 6)
-            .height(compact ? 5 : 6)
-            .borderRadius(99)
-            .backgroundColor($r('app.color.orca_done'))
-        }
-        .width(compact ? 14 : 16)
-        .height(compact ? 14 : 16)
-      } else {
-        Stack({ alignContent: Alignment.Center }) {
-          Row()
-            .width(compact ? 13 : 15)
-            .height(compact ? 13 : 15)
-            .borderRadius(99)
-            .border({ width: 1.4, color: $r('app.color.orca_question') })
-          Text('!')
-            .fontSize(compact ? 8 : 9)
-            .fontWeight(FontWeight.Bolder)
-            .fontColor($r('app.color.orca_question'))
-            .lineHeight(compact ? 9 : 10)
-        }
-        .width(compact ? 14 : 16)
-        .height(compact ? 14 : 16)
-      }
+      this.widgetStatusRing(kind === 'done' ? 'done' : (kind === 'running' ? 'running' : 'attention'), compact ? 14 : 16)
 
       Text(String(count))
         .fontSize(compact ? 12 : 13)
@@ -396,74 +410,6 @@ struct OrcaWidgetCard {
     .onClick(() => {
       this.openTab(kind === 'running' ? 'agents' : 'feed');
     })
-  }
-
-  @Builder
-  private widgetAgentAvatar(tone: string, agentType: string, backend: string, size: number) {
-    Stack({ alignContent: Alignment.BottomEnd }) {
-      Stack({ alignContent: Alignment.Center }) {
-        if (tone === 'running') {
-          Progress({ value: 28, total: 100, type: ProgressType.Ring })
-            .width(size + 5)
-            .height(size + 5)
-            .color($r('app.color.orca_blue'))
-            .backgroundColor($r('app.color.orca_border'))
-            .style({ strokeWidth: 2, enableScanEffect: false })
-        } else {
-          Row()
-            .width(size + 5)
-            .height(size + 5)
-            .borderRadius(99)
-            .border({ width: 1.2, color: this.toneDotColor(tone) })
-            .opacity(tone === 'done' ? 0.65 : 0.8)
-        }
-
-        Stack({ alignContent: Alignment.Center }) {
-          if (resolveAgentIcon(agentType) !== undefined) {
-            Image(resolveAgentIcon(agentType) as Resource)
-              .width(Math.round(size * 0.6))
-              .height(Math.round(size * 0.6))
-              .objectFit(ImageFit.Contain)
-          } else {
-            SymbolGlyph(this.fallbackSymbolForBackend(backend))
-              .fontSize(Math.round(size * 0.56))
-              .fontColor([this.toneDotColor(tone)])
-          }
-        }
-        .width(size)
-        .height(size)
-        .borderRadius(99)
-        .backgroundColor(this.toneSurfaceBg(tone))
-      }
-      .width(size + 5)
-      .height(size + 5)
-
-      if (tone !== 'running') {
-        Stack({ alignContent: Alignment.Center }) {
-          Stack({ alignContent: Alignment.Center }) {
-            if (tone === 'attention') {
-              Text('!')
-                .fontSize(7)
-                .fontWeight(FontWeight.Bolder)
-                .fontColor(Color.White)
-                .lineHeight(9)
-                .textAlign(TextAlign.Center)
-            }
-          }
-          .width(tone === 'attention' ? 10 : 7)
-          .height(tone === 'attention' ? 10 : 7)
-          .borderRadius(99)
-          .backgroundColor(this.toneDotColor(tone))
-        }
-        .width(12)
-        .height(12)
-        .borderRadius(99)
-        .backgroundColor($r('app.color.orca_card'))
-      }
-    }
-    .width(size + 5)
-    .height(size + 5)
-    .flexShrink(0)
   }
 
   @Builder
@@ -484,12 +430,7 @@ struct OrcaWidgetCard {
   private widgetFeedCard(index: number, large: boolean = false) {
     Column({ space: 3 }) {
       Row({ space: 8 }) {
-        this.widgetAgentAvatar(
-          this.focusTone(index),
-          this.focusAgentType(index),
-          this.focusBackend(index),
-          large ? 28 : 24
-        )
+        this.widgetStatusRing(this.focusTone(index), large ? 20 : 18)
 
         Column({ space: 2 }) {
           Row({ space: 6 }) {
@@ -667,7 +608,7 @@ struct OrcaWidgetCard {
       // Bottom: single-line latest focus cue
       Row({ space: 6 }) {
         if (this.itemCount > 0 && this.item0Title) {
-          this.widgetAgentAvatar(this.item0Tone, this.item0AgentType, this.item0Backend, 16)
+          this.widgetStatusRing(this.item0Tone, 14)
           Text(this.item0Title)
             .fontSize(WIDGET_BODY_FP)
             .fontWeight(FontWeight.Medium)
