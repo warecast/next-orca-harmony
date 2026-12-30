@@ -23,6 +23,7 @@ import { PageHeaderBar } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { t } from '../../i18n/harmony-i18n';
 import { buildI18nParams } from '../../state/SettingsState';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct PairingScreen {
@@ -181,7 +182,7 @@ export struct PairingScreen {
                     subtitle: t('herdr.pair.entrySubtitle'),
                     trailingValue: 'SSH',
                     leadingSymbol: $r('sys.symbol.desktop'),
-                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    leadingSymbolColor: appAccent.accent,
                     grouped: true,
                     onTap: () => {
                       if (this.onOpenHerdrPair) {
@@ -199,7 +200,7 @@ export struct PairingScreen {
                     subtitle: t('tmux.pair.entrySubtitle'),
                     trailingValue: 'SSH',
                     leadingSymbol: $r('sys.symbol.rectangle_split_2x1'),
-                    leadingSymbolColor: $r('app.color.orca_blue'),
+                    leadingSymbolColor: appAccent.accent,
                     grouped: true,
                     onTap: () => {
                       if (this.onOpenTmuxPair) {
@@ -279,7 +280,7 @@ export struct PairingScreen {
                   ? (this.store.displayIp(this.tailscaleSnap.selfIp) || t('home.pairing.connected'))
                   : t('home.pairing.setUp'),
                 leadingSymbol: $r('sys.symbol.link'),
-                leadingSymbolColor: $r('app.color.orca_blue'),
+                leadingSymbolColor: appAccent.accent,
                 grouped: true,
                 onTap: () => this.openTailscaleSettings()
               })
@@ -290,7 +291,7 @@ export struct PairingScreen {
                 Row({ space: OrcaSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.info_circle'))
                     .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                   Text(t('home.pairing.howToTitle'))
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)

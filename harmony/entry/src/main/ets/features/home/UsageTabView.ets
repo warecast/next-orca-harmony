@@ -37,6 +37,7 @@ import {
   responsiveSectionGap
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 // Keep header title and non-wide progress bars on the same 48vp left grid.
 const USAGE_ICON_TILE_SIZE: number = 36;
@@ -231,7 +232,7 @@ class UsageProjectionStore {
 @ComponentV2
 struct UsageSegmentedMeter {
   @Param percent: number = 0;
-  @Param fillColor: Resource = $r('app.color.orca_muted');
+  @Param fillColor: ResourceColor = $r('app.color.orca_muted');
 
   private segmentFillPct(index: number): number {
     const clampedPercent = Math.max(0, Math.min(100, this.percent));
@@ -1054,7 +1055,7 @@ export struct UsageTabView {
         LoadingProgress()
           .width(32)
           .height(32)
-          .color($r('app.color.orca_blue'))
+          .color(appAccent.accent)
         Text(t('accounts.screen.loadingAccounts'))
           .fontSize($r('app.float.orca_rowsubtitle_size'))
           .fontColor($r('app.color.orca_muted'))

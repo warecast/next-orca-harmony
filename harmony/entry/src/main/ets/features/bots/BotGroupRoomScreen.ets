@@ -42,6 +42,7 @@ import {
 import { BotAvatarView, EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { BotGroupSettingsSheet } from './BotGroupSettingsSheet';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function trailingMentionQuery(draft: string): string {
   const match = /(?:^|\s)@([^\s@]*)$/.exec(draft);
@@ -505,7 +506,7 @@ struct BotGroupComposerBar {
                 Row({ space: OrcaSpacing.XS }) {
                   SymbolGlyph($r('sys.symbol.picture'))
                     .fontSize(OrcaIconSize.XS)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                   Text(img.name)
                     .fontSize($r('app.float.orca_buttoncompact_size'))
                     .lineHeight($r('app.float.orca_buttoncompact_line'))

@@ -22,6 +22,7 @@ import { OrcaSettingsDivider } from '../../ui/OrcaSettingsShell';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { TailscalePeerRow } from './TailscalePeerRow';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const DEMO_PEERS: TailscalePeer[] = [
   {
@@ -402,7 +403,7 @@ export struct TailscaleSection {
                   if (!this.isDemoShowcase()) {
                     SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
                       .fontSize(OrcaIconSize.SM)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                   }
                 }
                 .alignItems(VerticalAlign.Center)
@@ -516,7 +517,7 @@ export struct TailscaleSection {
             Row({ space: OrcaSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.link'))
                 .fontSize(OrcaIconSize.MD)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
               Text(t('hosts.tailscale.authRequiredTitle'))
                 .fontSize($r('app.float.orca_rowsubtitle_size'))
                 .fontWeight(FontWeight.Medium)

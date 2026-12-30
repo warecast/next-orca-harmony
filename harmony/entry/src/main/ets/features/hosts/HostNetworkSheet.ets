@@ -39,6 +39,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface PreferenceOption {
   id: ConnectionPreference;
@@ -342,7 +343,7 @@ export struct HostNetworkSheet {
                   Text(t(this.selectedPrefOption().labelKey))
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_blue'))
+                    .fontColor(appAccent.accent)
                     .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                 }
                 .width('100%')
@@ -367,7 +368,7 @@ export struct HostNetworkSheet {
                         )
                         .backgroundColor(
                           this.selectedPref === optWrap.item.id
-                            ? $r('app.color.orca_button_primary_bg')
+                            ? appAccent.primaryBg
                             : Color.Transparent
                         )
                         .borderRadius(OrcaRadius.PILL)
@@ -404,7 +405,7 @@ export struct HostNetworkSheet {
                 Row({ space: OrcaSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.link'))
                     .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                   Text(t('hosts.networkSheet.globalTailscale'))
                     .fontSize($r('app.float.orca_code_size'))
                     .fontWeight(FontWeight.Medium)

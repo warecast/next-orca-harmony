@@ -16,6 +16,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type FeedStartTarget = 'workspace' | 'agent' | 'bot';
 
@@ -57,7 +58,7 @@ export struct FeedStartSheet {
       Row({ space: OrcaSpacing.MD }) {
         SymbolGlyph(icon)
           .fontSize(OrcaIconSize.LG)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
         Text(title)
           .fontSize($r('app.float.orca_rowtitle_size'))
           .fontWeight(FontWeight.Medium)

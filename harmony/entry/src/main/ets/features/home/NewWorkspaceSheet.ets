@@ -36,6 +36,7 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface SetupOptionItem {
   id: SetupDecisionMode;
@@ -278,11 +279,11 @@ export struct NewWorkspaceSheet {
       Row({ space: OrcaSpacing.XS }) {
         SymbolGlyph($r('sys.symbol.folder'))
           .fontSize(OrcaIconSize.MD)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
         Text(this.browseButtonLabel())
           .fontSize($r('app.float.orca_buttoncompact_size'))
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_blue'))
+          .fontColor(appAccent.accent)
           .maxLines(1)
           .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
       }
@@ -591,7 +592,7 @@ export struct NewWorkspaceSheet {
                     Row({ space: OrcaSpacing.XXS }) {
                       SymbolGlyph($r(this.admissionOpen ? 'sys.symbol.xmark' : 'sys.symbol.plus'))
                         .fontSize(OrcaIconSize.SM)
-                        .fontColor([$r('app.color.orca_blue')])
+                        .fontColor([appAccent.accent])
                       Text(
                         this.admissionOpen
                           ? t('home.createWorkspace.closeRepoAdmission')
@@ -599,7 +600,7 @@ export struct NewWorkspaceSheet {
                       )
                         .fontSize($r('app.float.orca_buttoncompact_size'))
                         .fontWeight(FontWeight.Medium)
-                        .fontColor($r('app.color.orca_blue'))
+                        .fontColor(appAccent.accent)
                     }
                     .alignItems(VerticalAlign.Center)
                   }
@@ -874,11 +875,11 @@ export struct NewWorkspaceSheet {
                   Row({ space: OrcaSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.arrow_clockwise'))
                       .fontSize(OrcaIconSize.MD)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                     Text(t('home.createWorkspace.suggest'))
                       .fontSize($r('app.float.orca_buttoncompact_size'))
                       .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                   }
                   .alignItems(VerticalAlign.Center)
                 }

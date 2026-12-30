@@ -30,6 +30,7 @@ import {
   OrcaTypography
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export const FEED_SUBMIT_MULTI_OPTION_ID: string = '__submit_multi__';
 export const FEED_CUSTOM_REPLY_OPTION_ID: string = '__custom_reply__';
@@ -345,7 +346,7 @@ export struct FeedActionCard {
 
   private optionPillBg(opt: FeedQuickActionOption): ResourceColor {
     if (this.isPrimaryOption(opt)) {
-      return $r('app.color.orca_button_primary_bg');
+      return appAccent.primaryBg;
     }
     return $r('app.color.orca_button_secondary_bg');
   }
@@ -362,13 +363,13 @@ export struct FeedActionCard {
 
   private optionBorderColor(opt: FeedQuickActionOption): ResourceColor {
     if (this.item.questionMultiSelect && opt.selected) {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     if (opt.tone === 'danger') {
       return $r('app.color.orca_destructive');
     }
     if (opt.recommended || opt.tone === 'recommended') {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     return $r('app.color.orca_border');
   }
@@ -460,7 +461,7 @@ export struct FeedActionCard {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(OrcaIcons.AGENT)
             .fontSize(OrcaIconSize.LG)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
         }
         .width(36)
         .height(36)
@@ -481,7 +482,7 @@ export struct FeedActionCard {
       .fontSize($r('app.float.orca_badge_size'))
       .lineHeight($r('app.float.orca_badge_line'))
       .fontWeight(FontWeight.Medium)
-      .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_blue'))
+      .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : appAccent.accent)
       .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : $r('app.color.orca_card'))
       .borderRadius(OrcaRadius.PILL)
       .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
@@ -534,7 +535,7 @@ export struct FeedActionCard {
       },
       pressed: {
         .backgroundColor(this.isPrimaryOption(opt)
-          ? $r('app.color.orca_button_primary_bg')
+          ? appAccent.primaryBg
           : $r('app.color.orca_pressed'))
         .opacity(this.isBusy() ? 0.6 : (this.isPrimaryOption(opt) ? 0.88 : 1))
       }
@@ -568,7 +569,7 @@ export struct FeedActionCard {
         .width(20)
         .height(20)
         .borderRadius(OrcaRadius.TILE)
-        .backgroundColor(opt.selected ? $r('app.color.orca_button_primary_bg') : $r('app.color.orca_card'))
+        .backgroundColor(opt.selected ? appAccent.primaryBg : $r('app.color.orca_card'))
         .border({
           width: opt.selected ? 0 : 1,
           color: $r('app.color.orca_border')
@@ -615,7 +616,7 @@ export struct FeedActionCard {
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({
       width: (opt.selected || opt.recommended) ? 1 : 0.5,
-      color: (opt.selected || opt.recommended) ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+      color: (opt.selected || opt.recommended) ? appAccent.accent : $r('app.color.orca_border')
     })
     .enabled(!this.isBusy())
     .opacity(this.isBusy() ? 0.6 : 1)
@@ -700,7 +701,7 @@ export struct FeedActionCard {
     }
     .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP, maxWidth: '100%' })
     .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-    .backgroundColor($r('app.color.orca_button_primary_bg'))
+    .backgroundColor(appAccent.primaryBg)
     .enabled(!this.isBusy() && this.selectedOptionCount() > 0)
     .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 1)
     .stateEffect(false)
@@ -938,10 +939,10 @@ export struct FeedActionCard {
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight($r('app.float.orca_meta_line'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
               SymbolGlyph(this.contextExpanded ? $r('sys.symbol.chevron_up') : $r('sys.symbol.chevron_down'))
                 .fontSize(OrcaIconSize.XS)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
             }
             .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
             .responseRegion({ x: -8, y: -10, width: '120%', height: OrcaTouch.ICON_BUTTON })

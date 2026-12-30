@@ -17,6 +17,7 @@ import {
   responsiveCardPadding
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type SshProtocolKind = 'herdr' | 'tmux';
 
@@ -236,7 +237,7 @@ export struct SshHostCardUpper {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph(this.protocol === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL)
                 .fontSize(OrcaIconSize.XL)
-                .fontColor([this.status === 'ready' ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+                .fontColor([this.status === 'ready' ? appAccent.accent : $r('app.color.orca_muted')])
             }
             .width(40)
             .height(40)
@@ -446,10 +447,10 @@ export struct SshHostCardActions {
       .layoutWeight(1)
       .height(38)
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
-      .backgroundColor($r('app.color.orca_button_primary_bg'))
+      .backgroundColor(appAccent.primaryBg)
       .stateEffect(false)
       .stateStyles({
-        normal: { .backgroundColor($r('app.color.orca_button_primary_bg')) },
+        normal: { .backgroundColor(appAccent.primaryBg) },
         pressed: { .opacity(0.86) }
       })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
@@ -460,11 +461,11 @@ export struct SshHostCardActions {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.gearshape'))
             .fontSize(OrcaIconSize.SM)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
           Text(t('tmux.host.edit'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)

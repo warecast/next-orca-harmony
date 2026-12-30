@@ -49,6 +49,7 @@ import {
   ToolRunLiveState
 } from './chat-turn-collapse';
 import { HarnessSwitchDivider } from './HarnessSwitchSheet';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const TRANSCRIPT_CHEVRON_SIZE: number = 14;
 
@@ -167,19 +168,19 @@ function chatUnreadBadgeDivider(breakpoint: BreakpointType) {
   Row({ space: OrcaSpacing.SM }) {
     Divider()
       .layoutWeight(1)
-      .color($r('app.color.orca_blue'))
+      .color(appAccent.accent)
       .opacity(0.45)
     Text(t('common.newBadge'))
       .fontSize($r('app.float.orca_badge_size'))
       .fontWeight(FontWeight.Bold)
       .fontColor($r('app.color.orca_button_primary_fg'))
-      .backgroundColor($r('app.color.orca_blue'))
+      .backgroundColor(appAccent.accent)
       .borderRadius(OrcaRadius.PILL)
       .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
       .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
     Divider()
       .layoutWeight(1)
-      .color($r('app.color.orca_blue'))
+      .color(appAccent.accent)
       .opacity(0.45)
   }
   .width('100%')
@@ -216,11 +217,11 @@ function chatAssistantSenderHeader(
     if (messageCategory === 'handoff') {
       SymbolGlyph($r('sys.symbol.arrow_up_right'))
         .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_blue')])
+        .fontColor([appAccent.accent])
     } else if (subagentOwner) {
       SymbolGlyph(OrcaIcons.BOT)
         .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_blue')])
+        .fontColor([appAccent.accent])
     } else if (activeBot) {
       BotAvatarView({
         avatarUri: activeBot.avatarUri ?? '',
@@ -237,11 +238,11 @@ function chatAssistantSenderHeader(
     } else if (agentFromName) {
       SymbolGlyph(OrcaIcons.BOT)
         .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_blue')])
+        .fontColor([appAccent.accent])
     } else {
       SymbolGlyph($r('sys.symbol.AI_message'))
         .fontSize(OrcaIconSize.MD)
-        .fontColor([$r('app.color.orca_blue')])
+        .fontColor([appAccent.accent])
     }
 
     if (activeBot) {
@@ -265,7 +266,7 @@ function chatAssistantSenderHeader(
       Text(t('session.screen.subagentBadge'))
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.orca_blue'))
+        .fontColor(appAccent.accent)
         .backgroundColor($r('app.color.orca_panel'))
         .borderRadius(OrcaRadius.PILL)
         .padding({ left: 7, right: 7, top: 2, bottom: 2 })
@@ -275,7 +276,7 @@ function chatAssistantSenderHeader(
       Text(t('session.screen.handoffBadge'))
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.orca_blue'))
+        .fontColor(appAccent.accent)
         .backgroundColor($r('app.color.orca_panel'))
         .borderRadius(OrcaRadius.PILL)
         .padding({ left: 7, right: 7, top: 2, bottom: 2 })
@@ -317,7 +318,7 @@ function toolCategorySymbol(category: ChatToolCategory): Resource {
   return $r('sys.symbol.wrench_and_screwdriver');
 }
 
-function toolCategoryColor(tool: ChatToolItem): Resource {
+function toolCategoryColor(tool: ChatToolItem): ResourceColor {
   if (tool.isError || tool.state === 'failed') {
     return $r('app.color.orca_destructive');
   }
@@ -336,7 +337,7 @@ function toolCategoryColor(tool: ChatToolItem): Resource {
   if (tool.category === 'other') {
     return $r('app.color.orca_muted');
   }
-  return $r('app.color.orca_blue');
+  return appAccent.accent;
 }
 
 function systemCategorySymbol(row: ChatRow): Resource {
@@ -380,7 +381,7 @@ function systemCategorySymbol(row: ChatRow): Resource {
   return $r('sys.symbol.info_circle');
 }
 
-function systemCategoryColor(row: ChatRow): Resource {
+function systemCategoryColor(row: ChatRow): ResourceColor {
   const cat: ChatMessageCategory = row.messageCategory ?? 'status';
   if (cat === 'error') {
     return $r('app.color.orca_destructive');
@@ -405,7 +406,7 @@ function systemCategoryColor(row: ChatRow): Resource {
     cat === 'browser' ||
     cat === 'plan'
   ) {
-    return $r('app.color.orca_blue');
+    return appAccent.accent;
   }
   return $r('app.color.orca_muted');
 }
@@ -500,7 +501,7 @@ export struct ChatTurnSummaryRowView {
           Row({ space: OrcaSpacing.XSM }) {
             SymbolGlyph(this.durationMs > 0 ? OrcaIcons.CLOCK : $r('sys.symbol.wrench_and_screwdriver'))
               .fontSize(OrcaIconSize.SM)
-              .fontColor([this.expanded ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+              .fontColor([this.expanded ? appAccent.accent : $r('app.color.orca_muted')])
             Text(this.summaryText())
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(FontWeight.Medium)
@@ -511,7 +512,7 @@ export struct ChatTurnSummaryRowView {
               .constraintSize({ maxWidth: '82%' })
             SymbolGlyph(this.expanded ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
               .fontSize(OrcaIconSize.XS)
-              .fontColor([this.expanded ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+              .fontColor([this.expanded ? appAccent.accent : $r('app.color.orca_muted')])
           }
           .constraintSize({ minHeight: 34 })
           .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 6, bottom: 6 })
@@ -519,7 +520,7 @@ export struct ChatTurnSummaryRowView {
           .borderRadius(OrcaRadius.PILL)
           .border({
             width: 0.5,
-            color: this.expanded ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+            color: this.expanded ? appAccent.accent : $r('app.color.orca_border')
           })
           .alignItems(VerticalAlign.Center)
           .responseRegion({ x: 0, y: -5, width: '100%', height: 44 })
@@ -900,7 +901,7 @@ export struct ChatToolRunCardView {
         width: 0.5,
         color: this.failedCount() > 0
           ? $r('app.color.orca_destructive')
-          : (this.expanded ? $r('app.color.orca_blue') : $r('app.color.orca_border'))
+          : (this.expanded ? appAccent.accent : $r('app.color.orca_border'))
       })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
@@ -1211,7 +1212,7 @@ export struct ChatTimelineRowView {
         SymbolGlyph($r('sys.symbol.AI_brain'))
           .fontSize(OrcaIconSize.MD)
           .fontColor([
-            this.expandedReasoning ? $r('app.color.orca_blue') : $r('app.color.orca_muted')
+            this.expandedReasoning ? appAccent.accent : $r('app.color.orca_muted')
           ])
         Text(t('session.screen.thinkingProcess'))
           .fontSize($r('app.float.orca_footnote_size'))
@@ -1300,7 +1301,7 @@ export struct ChatTimelineRowView {
             .fontColor([
               taskList.tasks.length > 0 && taskList.completedCount === taskList.tasks.length
                 ? $r('app.color.orca_green')
-                : $r('app.color.orca_blue')
+                : appAccent.accent
             ])
         }
         Text(this.taskProgressLabel(taskList))
@@ -1493,7 +1494,7 @@ export struct ChatTimelineRowView {
       Row({ space: OrcaSpacing.SM }) {
         SymbolGlyph($r('sys.symbol.list_bullet_square'))
           .fontSize(OrcaIconSize.MD)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
         Text(note.summaryLine)
           .layoutWeight(1)
           .fontSize($r('app.float.orca_meta_size'))
@@ -1513,7 +1514,7 @@ export struct ChatTimelineRowView {
               Row({ space: 5 }) {
                 SymbolGlyph($r('sys.symbol.list_bullet_square'))
                   .fontSize(OrcaIconSize.XS)
-                  .fontColor([$r('app.color.orca_blue')])
+                  .fontColor([appAccent.accent])
                 Text(itemRef.number > 0 ? `#${itemRef.number} ${itemRef.title}` : (itemRef.title || itemRef.uid))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontWeight(FontWeight.Medium)
@@ -1584,7 +1585,7 @@ export struct ChatTimelineRowView {
               // Show "Subagent" text badge instead of a robot icon (#79818).
               Text(t('session.screen.subagentBadge'))
                 .fontSize($r('app.float.orca_badge_size'))
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
                 .backgroundColor($r('app.color.orca_accent'))
                 .borderRadius(OrcaRadius.PILL)
                 .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 1, bottom: 1 })
@@ -1603,7 +1604,7 @@ export struct ChatTimelineRowView {
             if (agent.agentType || agent.model) {
               Text(agent.agentType || agent.model)
                 .fontSize($r('app.float.orca_badge_size'))
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
                 .backgroundColor($r('app.color.orca_accent'))
                 .borderRadius(OrcaRadius.PILL)
                 .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 1, bottom: 1 })
@@ -1691,7 +1692,7 @@ export struct ChatTimelineRowView {
               SymbolGlyph($r('sys.symbol.bolt_circle'))
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([
-                  task.state === 'failed' ? $r('app.color.orca_destructive') : $r('app.color.orca_blue')
+                  task.state === 'failed' ? $r('app.color.orca_destructive') : appAccent.accent
                 ])
             }
             Text(task.label)
@@ -1740,7 +1741,7 @@ export struct ChatTimelineRowView {
         Row({ space: OrcaSpacing.SM }) {
           SymbolGlyph((row.mergedUpdateCount ?? 0) > 1 ? OrcaIcons.QUICK_COMMANDS : OrcaIcons.AUTOMATIONS)
             .fontSize(OrcaIconSize.MD)
-            .fontColor([row.automationError ? $r('app.color.orca_destructive') : $r('app.color.orca_blue')])
+            .fontColor([row.automationError ? $r('app.color.orca_destructive') : appAccent.accent])
           Text(
             (row.mergedUpdateCount ?? 0) > 1
               ? this.mergedUpdatesLabel(row.mergedUpdateCount ?? 0)
@@ -1748,8 +1749,8 @@ export struct ChatTimelineRowView {
           )
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_skill_token'))
-            .backgroundColor($r('app.color.orca_skill_token_bg'))
+            .fontColor(appAccent.token)
+            .backgroundColor(appAccent.tokenBg)
             .borderRadius(OrcaRadius.PILL)
             .padding({ left: 7, right: 7, top: 2, bottom: 2 })
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
@@ -1935,7 +1936,7 @@ export struct ChatTimelineRowView {
           } else if (row.taskHeading) {
             SymbolGlyph(OrcaIcons.ITEMS)
               .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           } else if (row.peerBotAvatar) {
             BotAvatarView({
               avatarUri: row.peerBotAvatar,
@@ -1949,7 +1950,7 @@ export struct ChatTimelineRowView {
           } else {
             SymbolGlyph(OrcaIcons.BOT)
               .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
 
           Flex({
@@ -1969,8 +1970,8 @@ export struct ChatTimelineRowView {
               Text(row.taskHeading)
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_skill_token'))
-                .backgroundColor($r('app.color.orca_skill_token_bg'))
+                .fontColor(appAccent.token)
+                .backgroundColor(appAccent.tokenBg)
                 .borderRadius(OrcaRadius.PILL)
                 .padding({ left: 7, right: 7, top: 2, bottom: 2 })
                 .maxLines(1)
@@ -2021,7 +2022,7 @@ export struct ChatTimelineRowView {
               Text(sender.relation)
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
                 .backgroundColor($r('app.color.orca_accent'))
                 .borderRadius(OrcaRadius.PILL)
                 .padding({ left: 7, right: 7, top: 2, bottom: 2 })
@@ -2161,11 +2162,11 @@ export struct ChatTimelineRowView {
         Row({ space: OrcaSpacing.XSM }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
             .fontSize(OrcaIconSize.MD)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
           Text(t('session.screen.plan'))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
@@ -2190,7 +2191,7 @@ export struct ChatTimelineRowView {
       .padding(14)
       .backgroundColor($r('app.color.orca_card'))
       .borderRadius(OrcaRadius.CARD)
-      .border({ width: 0.5, color: $r('app.color.orca_blue') })
+      .border({ width: 0.5, color: appAccent.accent })
       .alignItems(HorizontalAlign.Start)
     } else {
       Row({ space: OrcaSpacing.SM }) {
@@ -2440,7 +2441,7 @@ export struct ChatTimelineRowView {
               Row({ space: 5 }) {
                 SymbolGlyph($r('sys.symbol.person_crop_circle_fill'))
                   .fontSize(OrcaIconSize.XS)
-                  .fontColor([$r('app.color.orca_blue')])
+                  .fontColor([appAccent.accent])
                 Text(this.row.askerLabel)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_muted'))
@@ -2452,14 +2453,14 @@ export struct ChatTimelineRowView {
               Row({ space: 5 }) {
                 SymbolGlyph($r('sys.symbol.list_bullet_square'))
                   .fontSize(OrcaIconSize.XS)
-                  .fontColor([$r('app.color.orca_skill_token')])
+                  .fontColor([appAccent.token])
                 Text(
                   this.row.botItemNote.items[0].number > 0
                     ? `#${this.row.botItemNote.items[0].number} ${this.row.botItemNote.items[0].title}`
                     : (this.row.botItemNote.items[0].title || t('session.screen.itemFallback'))
                 )
                   .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_skill_token'))
+                  .fontColor(appAccent.token)
                   .flexShrink(1)
                   .constraintSize({ minWidth: 0 })
                   .maxLines(1)
@@ -2467,7 +2468,7 @@ export struct ChatTimelineRowView {
               }
               .constraintSize({ maxWidth: '100%' })
               .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
-              .backgroundColor($r('app.color.orca_skill_token_bg'))
+              .backgroundColor(appAccent.tokenBg)
               .borderRadius(OrcaRadius.PILL)
               .onClick(() => this.onOpenBotItems())
             }

@@ -35,6 +35,7 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface TwoButtonApprovalSplit {
   allow: ApprovalChoice;
@@ -211,7 +212,7 @@ export struct InlineApprovalCardsView {
               )
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
                 .padding({ top: 2, bottom: 2 })
                 .responseRegion({ x: -8, y: -12, width: '120%', height: OrcaTouch.ICON_BUTTON })
                 .onClick(() => this.toggleDetailExpanded(card))
@@ -252,7 +253,7 @@ export struct InlineApprovalCardsView {
             .constraintSize({ minHeight: 44 })
             .fontSize($r('app.float.orca_buttoncompact_size'))
             .fontWeight(FontWeight.Bold)
-            .backgroundColor($r('app.color.orca_button_primary_bg'))
+            .backgroundColor(appAccent.primaryBg)
             .fontColor($r('app.color.orca_button_primary_fg'))
             .enabled(!this.sending && (!!card.dispatch || this.chatFence >= 0))
             .stateEffect(false)
@@ -278,7 +279,7 @@ export struct InlineApprovalCardsView {
               .fontWeight(!isDenyChoice(choice) && idx === 0 ? FontWeight.Bold : FontWeight.Medium)
               .backgroundColor(
                 !isDenyChoice(choice) && idx === 0
-                  ? $r('app.color.orca_button_primary_bg')
+                  ? appAccent.primaryBg
                   : $r('app.color.orca_answer_card_row')
               )
               .fontColor(
@@ -510,7 +511,7 @@ export struct InlineQuestionCardsView {
             Row({ space: OrcaSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.questionmark_circle_fill'))
                 .fontSize(OrcaIconSize.LG)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
               OrcaStatusPill({
                 label: t('session.screen.questionBadge'),
                 tone: 'accent',
@@ -542,7 +543,7 @@ export struct InlineQuestionCardsView {
                   Text(t('session.screen.change'))
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_blue'))
+                    .fontColor(appAccent.accent)
                     .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
                     .responseRegion({ x: -8, y: -12, width: '130%', height: OrcaTouch.ICON_BUTTON })
                     .onClick(() => this.setFieldSkipped(card, field.id, false))
@@ -594,7 +595,7 @@ export struct InlineQuestionCardsView {
                             .borderRadius(OrcaRadius.TILE)
                             .backgroundColor(
                               this.isQuestionOptionSelected(card, field.id, option.id)
-                                ? $r('app.color.orca_button_primary_bg')
+                                ? appAccent.primaryBg
                                 : $r('app.color.orca_card')
                             )
                             .border({
@@ -632,7 +633,7 @@ export struct InlineQuestionCardsView {
                           if (!field.multiSelect && this.isQuestionOptionSelected(card, field.id, option.id)) {
                             SymbolGlyph($r('sys.symbol.checkmark'))
                               .fontSize(OrcaIconSize.SM)
-                              .fontColor([$r('app.color.orca_blue')])
+                              .fontColor([appAccent.accent])
                           }
                         }
                         .width('100%')
@@ -641,13 +642,13 @@ export struct InlineQuestionCardsView {
                         .borderRadius(OrcaRadius.CONTROL)
                         .backgroundColor(
                           this.isQuestionOptionSelected(card, field.id, option.id)
-                            ? $r('app.color.orca_selected')
+                            ? appAccent.selectedBg
                             : $r('app.color.orca_composer_control')
                         )
                         .border({
                           width: (option.recommended || this.isQuestionOptionSelected(card, field.id, option.id)) ? 1 : 0.5,
                           color: (option.recommended || this.isQuestionOptionSelected(card, field.id, option.id))
-                            ? $r('app.color.orca_blue')
+                            ? appAccent.accent
                             : $r('app.color.orca_composer_border')
                         })
                         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
@@ -690,13 +691,13 @@ export struct InlineQuestionCardsView {
                         .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
                         .backgroundColor(
                           this.isQuestionOptionSelected(card, field.id, option.id)
-                            ? $r('app.color.orca_button_primary_bg')
+                            ? appAccent.primaryBg
                             : $r('app.color.orca_composer_control')
                         )
                         .border({
                           width: option.recommended && !this.isQuestionOptionSelected(card, field.id, option.id) ? 1 : 0.5,
                           color: option.recommended || this.isQuestionOptionSelected(card, field.id, option.id)
-                            ? $r('app.color.orca_blue')
+                            ? appAccent.accent
                             : $r('app.color.orca_composer_border')
                         })
                         .stateEffect(false)
@@ -867,7 +868,7 @@ export struct InlinePairedServerAsksView {
                     .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                     .backgroundColor(
                       opt.tone === 'primary'
-                        ? $r('app.color.orca_button_primary_bg')
+                        ? appAccent.primaryBg
                         : $r('app.color.orca_answer_card_row')
                     )
                     .fontColor(
@@ -1090,7 +1091,7 @@ export struct UsageLimitStatusCard {
           }
 
           Toggle({ type: ToggleType.Switch, isOn: this.autoContinueEnabled })
-            .selectedColor($r('app.color.orca_blue'))
+            .selectedColor(appAccent.accent)
             .enabled(this.canToggleAutoContinue && !this.autoContinuePending)
             .opacity(this.canToggleAutoContinue && !this.autoContinuePending ? 1 : OrcaFeedback.DISABLED_OPACITY)
             .accessibilityText(this.autoContinueA11yLabel())
@@ -1151,7 +1152,7 @@ export struct UsageLimitStatusCard {
             }
             .height(36)
             .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
-            .backgroundColor($r('app.color.orca_button_primary_bg'))
+            .backgroundColor(appAccent.primaryBg)
             .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
             .enabled(!this.resuming)
             .opacity(this.resuming ? OrcaFeedback.DISABLED_OPACITY : 1)

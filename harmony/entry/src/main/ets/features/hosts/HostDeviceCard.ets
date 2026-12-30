@@ -24,6 +24,7 @@ import {
   hostOfflineDiagnosticText,
   hostStatusDotState
 } from './host-device-actions';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_PAIRED_HOST: PairedHost = {
   id: '',
@@ -154,7 +155,7 @@ export struct HostDeviceCardUpper {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.desktop'))
                 .fontSize(OrcaIconSize.XL)
-                .fontColor([this.effectiveSummary.connected ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+                .fontColor([this.effectiveSummary.connected ? appAccent.accent : $r('app.color.orca_muted')])
             }
             .width(40)
             .height(40)
@@ -392,11 +393,11 @@ export struct HostDeviceCardActions {
       .layoutWeight(1)
       .height(38)
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
-      .backgroundColor($r('app.color.orca_button_primary_bg'))
+      .backgroundColor(appAccent.primaryBg)
       .stateEffect(false)
       .stateStyles({
         normal: {
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
         },
         pressed: {
           .opacity(0.86)
@@ -410,11 +411,11 @@ export struct HostDeviceCardActions {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.gearshape'))
             .fontSize(OrcaIconSize.SM)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
           Text(t('hosts.tab.settingsShort'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)

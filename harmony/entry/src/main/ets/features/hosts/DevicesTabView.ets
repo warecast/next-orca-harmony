@@ -58,6 +58,7 @@ import {
   reconnectHostWithFeedback,
   showHostDiagnosticsDialog
 } from './host-device-actions';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DevicesTabView {
@@ -295,7 +296,7 @@ export struct DevicesTabView {
       symbol: $r('sys.symbol.plus'),
       iconSize: OrcaIconSize.LG,
       glass: true,
-      iconColor: $r('app.color.orca_blue'),
+      iconColor: appAccent.accent,
       a11yLabel: t('hosts.tab.addDevice'),
       onTap: () => {
         this.store.kits?.haptics.impact('selection');
@@ -310,7 +311,7 @@ export struct DevicesTabView {
       OrcaSwipeActionButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
         label: t('hosts.devices.reconnect'),
-        bgColor: $r('app.color.orca_blue'),
+        bgColor: appAccent.accent,
         fgColor: $r('app.color.orca_button_primary_fg'),
         a11yLabel: t('hosts.tab.reconnectDeviceA11y', buildI18nParams('name', this.store.displayHostName(host.id, host.name))),
         onTap: () => {
@@ -336,7 +337,7 @@ export struct DevicesTabView {
       OrcaSwipeActionButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
         label: t('hosts.devices.reconnect'),
-        bgColor: $r('app.color.orca_blue'),
+        bgColor: appAccent.accent,
         fgColor: $r('app.color.orca_button_primary_fg'),
         a11yLabel: t('hosts.tab.reconnectDeviceA11y', buildI18nParams('name', host.name)),
         onTap: () => {
@@ -413,11 +414,11 @@ export struct DevicesTabView {
       Row({ space: 4 }) {
         SymbolGlyph($r('sys.symbol.plus'))
           .fontSize(OrcaIconSize.XS)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
         Text(t('hosts.tab.addShort'))
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_blue'))
+          .fontColor(appAccent.accent)
       }
       .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 4, bottom: 4 })
       .borderRadius(OrcaRadius.PILL)
@@ -440,7 +441,7 @@ export struct DevicesTabView {
               Stack({ alignContent: Alignment.Center }) {
                 SymbolGlyph($r('sys.symbol.computer'))
                   .fontSize(OrcaIconSize.XXL)
-                  .fontColor([this.totalConnectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+                  .fontColor([this.totalConnectedCount() > 0 ? appAccent.accent : $r('app.color.orca_muted')])
               }
               .width(44)
               .height(44)

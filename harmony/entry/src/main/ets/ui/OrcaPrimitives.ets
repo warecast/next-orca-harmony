@@ -1,11 +1,12 @@
 import { systemKits } from '../platform/system-kits-facade';
+import { appAccent } from './AppAccentTheme';
 import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
 
 export type OrcaPillTone = 'question' | 'working' | 'done' | 'destructive' | 'muted' | 'accent' | 'purple';
 
 export interface OrcaToneColors {
-  fg: Resource;
-  bg: Resource;
+  fg: ResourceColor;
+  bg: ResourceColor;
 }
 
 export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false): OrcaToneColors {
@@ -35,8 +36,8 @@ export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false
   }
   if (tone === 'accent') {
     return {
-      fg: solid ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_skill_token'),
-      bg: solid ? $r('app.color.orca_blue') : $r('app.color.orca_skill_token_bg')
+      fg: solid ? $r('app.color.orca_button_primary_fg') : appAccent.token,
+      bg: solid ? appAccent.accent : appAccent.tokenBg
     };
   }
   if (tone === 'purple') {
@@ -121,7 +122,7 @@ export struct OrcaPrimaryButton {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.buttonHeight)
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
-    .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_primary_bg'))
+    .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : appAccent.primaryBg)
     .enabled(this.isEnabled && !this.loading)
     .opacity(this.isEnabled && !this.loading ? 1 : OrcaFeedback.DISABLED_OPACITY)
     .stateEffect(false)
@@ -218,22 +219,22 @@ export struct OrcaIconButton {
   @Param buttonSize: number = OrcaTouch.ICON_BUTTON;
   @Param active: boolean = false;
   @Param glass: boolean = false;
-  @Param iconColor: Resource | null = null;
+  @Param iconColor: ResourceColor | null = null;
   @Param isEnabled: boolean = true;
   @Param a11yLabel: string = '';
   @Param bounceTrigger: number = 0;
   @Event onTap: () => void = () => {};
 
-  private resolvedIconColor(): Resource {
+  private resolvedIconColor(): ResourceColor {
     if (this.iconColor !== null) {
       return this.iconColor;
     }
-    return this.active ? $r('app.color.orca_blue') : $r('app.color.orca_foreground');
+    return this.active ? appAccent.accent : $r('app.color.orca_foreground');
   }
 
   private resolvedBackground(): ResourceColor {
     if (this.active) {
-      return $r('app.color.orca_selected');
+      return appAccent.selectedBg;
     }
     return this.glass ? $r('app.color.orca_button_secondary_bg') : Color.Transparent;
   }
@@ -490,8 +491,8 @@ export struct OrcaFilterChip {
     return this.selected ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_button_secondary_fg');
   }
 
-  private bgColor(): Resource {
-    return this.selected ? $r('app.color.orca_button_primary_bg') : $r('app.color.orca_button_secondary_bg');
+  private bgColor(): ResourceColor {
+    return this.selected ? appAccent.primaryBg : $r('app.color.orca_button_secondary_bg');
   }
 
   build() {

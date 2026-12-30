@@ -56,6 +56,7 @@ import {
   BotChatAppPeopleSheet,
   BotDetailSettingsTab
 } from './BotDetailSettingsTab';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 struct BotDetailSegmentedTabs {
@@ -84,7 +85,7 @@ struct BotDetailSegmentedTabs {
         .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
         .backgroundColor(
           this.selectedIndex === idx
-            ? $r('app.color.orca_button_primary_bg')
+            ? appAccent.primaryBg
             : Color.Transparent
         )
         .stateEffect(false)
@@ -860,7 +861,7 @@ export struct BotDetailScreen {
           Row({ space: OrcaSpacing.MD }) {
             SymbolGlyph(OrcaIcons.MD_NOTE)
               .fontSize(OrcaIconSize.XL)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
             Text(t('bots.harmony.detailScreen.exportPdf'))
               .fontSize($r('app.float.orca_button_size'))
               .fontColor($r('app.color.orca_foreground'))

@@ -51,6 +51,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface FeedbackCategoryOption {
   id: string;
@@ -890,7 +891,7 @@ export struct DiagnosticsSettings {
             ? t('settings.harmony.diagnostics.copyPushTokenSubtitleWithValue', buildI18nParams('token', this.pushTokenPreview))
             : t('settings.harmony.diagnostics.copyPushTokenSubtitleEmpty'),
           leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             void this.copyDevicePushToken();
@@ -904,7 +905,7 @@ export struct DiagnosticsSettings {
             title: t('settings.harmony.diagnostics.sendTestLiveViewTitle'),
             subtitle: t('settings.harmony.diagnostics.sendTestLiveViewSubtitle'),
             leadingSymbol: $r('sys.symbol.play_circle'),
-            leadingSymbolColor: $r('app.color.orca_blue'),
+            leadingSymbolColor: appAccent.accent,
             grouped: true,
             onTap: () => {
               void this.triggerTestLiveView();

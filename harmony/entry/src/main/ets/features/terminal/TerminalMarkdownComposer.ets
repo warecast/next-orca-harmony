@@ -25,6 +25,7 @@ import {
   MarkdownFormatAction,
   summarizeDraftMetrics
 } from './markdown-composer-format';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface FormatShortcutChip {
   readonly action: MarkdownFormatAction;
@@ -316,7 +317,7 @@ export struct TerminalMarkdownComposer {
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
         .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-        .backgroundColor(!this.previewMode ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+        .backgroundColor(!this.previewMode ? appAccent.primaryBg : Color.Transparent)
         .fontColor(!this.previewMode ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
         .focusable(false)
         .onClick(() => {
@@ -335,7 +336,7 @@ export struct TerminalMarkdownComposer {
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
         .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-        .backgroundColor(this.previewMode ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+        .backgroundColor(this.previewMode ? appAccent.primaryBg : Color.Transparent)
         .fontColor(this.previewMode ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
         .focusable(false)
         .onClick(() => {
@@ -499,7 +500,7 @@ export struct TerminalMarkdownComposer {
       }
       .height(expanded ? 36 : 32)
       .padding({ left: 12, right: 12 })
-      .backgroundColor($r('app.color.orca_button_primary_bg'))
+      .backgroundColor(appAccent.primaryBg)
       .enabled(this.canSendDraft())
       .opacity(this.canSendDraft() ? 1 : OrcaFeedback.DISABLED_OPACITY)
       .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })
@@ -761,10 +762,10 @@ export struct TerminalMarkdownComposer {
             Text(t('terminal.keyDock.draftBadge'))
               .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_blue'))
+              .fontColor(appAccent.accent)
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
               .borderRadius(OrcaRadius.PILL)
-              .backgroundColor($r('app.color.orca_skill_token_bg'))
+              .backgroundColor(appAccent.tokenBg)
               .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
 
             Text(extractDraftPreviewLine(this.draftText))
@@ -811,7 +812,7 @@ export struct TerminalMarkdownComposer {
           .padding(0)
           .flexShrink(0)
           .responseRegion({ x: -4, y: -7, width: 38, height: OrcaTouch.ICON_BUTTON })
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .enabled(this.canSendDraft())
           .opacity(this.canSendDraft() ? 1 : OrcaFeedback.DISABLED_OPACITY)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })

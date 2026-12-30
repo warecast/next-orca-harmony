@@ -1,6 +1,7 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaFeedback, OrcaRadius, OrcaShadow, OrcaSpacing } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type DpadDirection = 'up' | 'down' | 'left' | 'right';
 export type DpadRepeatKey = DpadDirection | 'backspace';
@@ -9,7 +10,7 @@ const DPAD_PAN_STEP_VP = 24;
 const DPAD_REPEAT_MS = 90;
 const DPAD_GLOW_SHADOW: ShadowOptions = {
   radius: 8,
-  color: $r('app.color.orca_skill_token_bg'),
+  color: appAccent.tokenBg,
   offsetX: 0,
   offsetY: 0
 };
@@ -182,12 +183,12 @@ export struct TerminalDpadOverlay {
     })
     .backgroundColor(
       this.activeDpadAction === key
-        ? $r('app.color.orca_blue')
+        ? appAccent.accent
         : $r('app.color.orca_dpad_key_bg')
     )
     .border({
       width: this.activeDpadAction === key ? 1 : 0.5,
-      color: this.activeDpadAction === key ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+      color: this.activeDpadAction === key ? appAccent.accent : $r('app.color.orca_floating_border')
     })
     .shadow(this.activeDpadAction === key ? DPAD_GLOW_SHADOW : NO_SHADOW)
     .stateEffect(false)
@@ -267,7 +268,7 @@ export struct TerminalDpadOverlay {
     })
     .backgroundColor(
       actionId === 'enter'
-        ? $r('app.color.orca_button_primary_bg')
+        ? appAccent.primaryBg
         : $r('app.color.orca_dpad_key_bg')
     )
     .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
@@ -314,12 +315,12 @@ export struct TerminalDpadOverlay {
     })
     .backgroundColor(
       this.locked
-        ? $r('app.color.orca_blue')
+        ? appAccent.accent
         : $r('app.color.orca_dpad_key_bg')
     )
     .border({
       width: this.locked ? 1 : 0.5,
-      color: this.locked ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+      color: this.locked ? appAccent.accent : $r('app.color.orca_floating_border')
     })
     .stateEffect(false)
     .stateStyles({

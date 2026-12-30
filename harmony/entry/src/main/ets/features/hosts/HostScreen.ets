@@ -33,6 +33,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView, OfflineBanner, PageHeaderBar } from '../../ui/StatusViews';
 import { HostNetworkSheet } from './HostNetworkSheet';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct HostScreen {
@@ -506,7 +507,7 @@ export struct HostScreen {
     .borderRadius(OrcaRadius.CARD)
     .border({
       width: card.active ? 1 : 0.5,
-      color: card.active ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+      color: card.active ? appAccent.accent : $r('app.color.orca_border')
     })
     .backgroundColor(card.active ? $r('app.color.orca_panel') : $r('app.color.orca_card'))
     .stateStyles({
@@ -668,7 +669,7 @@ export struct HostScreen {
                     Text(connectionPathLabel(this.store.hostPath(this.store.currentHost?.id ?? ''), this.store.language))
                       .fontSize($r('app.float.orca_badge_size'))
                       .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                       .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                     SymbolGlyph($r('sys.symbol.chevron_right'))
                       .fontSize(OrcaIconSize.XS)
@@ -828,7 +829,7 @@ export struct HostScreen {
                     )
                       .height(34)
                       .fontSize($r('app.float.orca_buttoncompact_size'))
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                       .backgroundColor($r('app.color.orca_button_secondary_bg'))
                       .padding({ left: 14, right: 14 })
                       .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
@@ -925,7 +926,7 @@ export struct HostScreen {
             this.createSheet = true;
           }
         })
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .borderRadius(OrcaRadius.PILL)
           .bindSheet(this.createSheet!!, this.newChatSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
       }

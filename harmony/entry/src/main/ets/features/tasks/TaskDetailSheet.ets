@@ -41,6 +41,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { taskProviderLabel } from './TaskRowCard';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface SetupOptionItem {
   id: SetupDecisionMode;
@@ -255,13 +256,13 @@ export struct TaskDetailSheet {
     return 'active';
   }
 
-  private statusBadgeColor(): Resource {
+  private statusBadgeColor(): ResourceColor {
     const st = (this.item?.state || this.displayState()).toLowerCase();
     if (st === 'closed' || st === 'canceled' || st === 'cancelled') {
       return $r('app.color.orca_muted');
     }
     if (st === 'merged') {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     if (st === 'draft' || st === 'started' || st === 'indeterminate') {
       return $r('app.color.orca_working');
@@ -431,7 +432,7 @@ export struct TaskDetailSheet {
       Text(value)
         .fontSize($r('app.float.orca_rowsubtitle_size'))
         .fontWeight(FontWeight.Medium)
-        .fontColor(accent ? $r('app.color.orca_blue') : $r('app.color.orca_foreground'))
+        .fontColor(accent ? appAccent.accent : $r('app.color.orca_foreground'))
         .layoutWeight(1)
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -758,7 +759,7 @@ export struct TaskDetailSheet {
                     ? t('tasks.workspaceOptions.hide')
                     : t('tasks.workspaceOptions.customize'))
                     .fontSize($r('app.float.orca_footnote_size'))
-                    .fontColor($r('app.color.orca_blue'))
+                    .fontColor(appAccent.accent)
                 }
                 .width('100%')
                 .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })

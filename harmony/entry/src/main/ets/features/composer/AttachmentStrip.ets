@@ -3,6 +3,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function formatByteSize(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) {
@@ -88,7 +89,7 @@ export struct AttachmentStrip {
                       : (item.kind === 'video' ? 'sys.symbol.play_circle' : 'sys.symbol.doc_text')
                   ))
                     .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                 }
                 .width(30)
                 .height(30)

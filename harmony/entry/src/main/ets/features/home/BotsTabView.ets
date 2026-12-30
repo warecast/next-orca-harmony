@@ -42,6 +42,7 @@ import {
   HomeTabControlStrip,
   resolveSelectedHostName
 } from './HomeTabControlStrip';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function botRowRenderKey(hostId: string, connected: boolean, row: HomeRow, idx: number): string {
   const idPart = row.botId || `${row.workspace}:${row.pane}`;
@@ -338,7 +339,7 @@ struct BotHostCardList {
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
             .onClick(() => {
               if (row.botId) {
                 this.onOpenBotDetail(this.hostId, row.botId);
@@ -363,7 +364,7 @@ struct BotHostCardList {
                   .backgroundColor(
                     chat.lastAsked
                       ? $r('app.color.orca_question')
-                      : (chat.closed ? $r('app.color.orca_muted') : $r('app.color.orca_blue'))
+                      : (chat.closed ? $r('app.color.orca_muted') : appAccent.accent)
                   )
 
                 Column({ space: 2 }) {
@@ -422,14 +423,14 @@ struct BotHostCardList {
               .alignItems(VerticalAlign.Center)
               .backgroundColor(
                 this.store.currentSession?.id === chat.id
-                  ? $r('app.color.orca_selected')
+                  ? appAccent.selectedBg
                   : Color.Transparent
               )
               .stateStyles({
                 normal: {
                   .backgroundColor(
                     this.store.currentSession?.id === chat.id
-                      ? $r('app.color.orca_selected')
+                      ? appAccent.selectedBg
                       : Color.Transparent
                   )
                 },
@@ -448,7 +449,7 @@ struct BotHostCardList {
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
               .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_blue'))
+              .fontColor(appAccent.accent)
           }
           .width('100%')
           .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.SM })

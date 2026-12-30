@@ -145,6 +145,7 @@ import {
   UsageLimitWindowKind
 } from './SessionInteractiveCards';
 import { NewAgentChatSheetView, UnifiedPanelSheetView } from './SessionPanelSheets';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 // Tracks the most recently mounted SessionScreen so an outgoing instance destroyed by
 // NavPathStack.replacePathByName never tears down the newly mounted session's chat stream.
@@ -3299,7 +3300,7 @@ export struct SessionScreen {
               .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(!this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+              .backgroundColor(!this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
               .fontColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
               .onClick(() => {
                 systemKits.haptics.impact('selection');
@@ -3310,7 +3311,7 @@ export struct SessionScreen {
               .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+              .backgroundColor(this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
               .fontColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
               .onClick(() => {
                 systemKits.haptics.impact('selection');
@@ -3728,7 +3729,7 @@ export struct SessionScreen {
                           )
                             .fontSize($r('app.float.orca_meta_size'))
                             .fontWeight(FontWeight.Medium)
-                            .fontColor($r('app.color.orca_blue'))
+                            .fontColor(appAccent.accent)
                         }
                         .height(32)
                         .padding({ left: 14, right: 14 })
@@ -4098,7 +4099,7 @@ export struct SessionScreen {
                           .fontWeight(FontWeight.Medium)
                           .fontColor(
                             this.store.sessionStore.stagedTargetSelection !== null
-                              ? $r('app.color.orca_blue')
+                              ? appAccent.accent
                               : $r('app.color.orca_foreground')
                           )
                           .maxLines(1)
@@ -4107,10 +4108,10 @@ export struct SessionScreen {
                         if (this.store.sessionStore.stagedTargetSelection !== null) {
                           Text('·')
                             .fontSize($r('app.float.orca_meta_size'))
-                            .fontColor($r('app.color.orca_blue'))
+                            .fontColor(appAccent.accent)
                           Text(tDynamic('session.harnessSwitch.stagedForNextTurn', undefined, 'Staged for next turn'))
                             .fontSize($r('app.float.orca_badge_size'))
-                            .fontColor($r('app.color.orca_blue'))
+                            .fontColor(appAccent.accent)
                             .maxLines(1)
                             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                         }
@@ -4126,7 +4127,7 @@ export struct SessionScreen {
                     .border({
                       width: 0.5,
                       color: this.store.sessionStore.stagedTargetSelection !== null
-                        ? $r('app.color.orca_blue')
+                        ? appAccent.accent
                         : $r('app.color.orca_border')
                     })
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })

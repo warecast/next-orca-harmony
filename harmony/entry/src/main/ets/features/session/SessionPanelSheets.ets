@@ -20,6 +20,7 @@ import { BotItemsSheet } from '../bots/BotItemsSheet';
 import { BotAutomationsSheet, BotChatsHistorySheet } from '../bots/BotSessionSheets';
 import { HistoryScope, QuickCommandDraft, TerminalPanelKind, TerminalPanels } from '../terminal/TerminalPanels';
 import { WorkspaceHubSheet } from '../terminal/WorkspaceHubSheet';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct UnifiedPanelSheetView {
@@ -238,7 +239,7 @@ export struct UnifiedPanelSheetView {
                 )
                 .backgroundColor(
                   this.panelIndex === idx
-                    ? $r('app.color.orca_button_primary_bg')
+                    ? appAccent.primaryBg
                     : $r('app.color.orca_composer_control')
                 )
                 .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
@@ -485,7 +486,7 @@ export struct NewAgentChatSheetView {
                 if (agent.id === this.defaultAgentId) {
                   SymbolGlyph($r('sys.symbol.checkmark'))
                     .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                 }
               }
               .width('100%')

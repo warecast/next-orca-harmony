@@ -40,6 +40,7 @@ import {
   OrcaTypography,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const MIN_IMAGE_SCALE = 1.0;
 const MAX_IMAGE_SCALE = 5.0;
@@ -398,7 +399,7 @@ export struct FilePreviewSheet {
             .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(!this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
-            .backgroundColor(!this.previewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+            .backgroundColor(!this.previewAsSource ? appAccent.primaryBg : Color.Transparent)
             .fontColor(!this.previewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
             .onClick(() => {
               systemKits.haptics.impact('selection');
@@ -409,7 +410,7 @@ export struct FilePreviewSheet {
             .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
-            .backgroundColor(this.previewAsSource ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+            .backgroundColor(this.previewAsSource ? appAccent.primaryBg : Color.Transparent)
             .fontColor(this.previewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
             .onClick(() => {
               systemKits.haptics.impact('selection');
@@ -439,7 +440,7 @@ export struct FilePreviewSheet {
           .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_blue'))
+          .fontColor(appAccent.accent)
           .backgroundColor($r('app.color.orca_accent'))
           .accessibilityText(t('files.harmony.resetZoom'))
           .onClick(() => {
@@ -613,7 +614,7 @@ export struct FilePreviewSheet {
         Column({ space: OrcaSpacing.MD }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
             .fontSize(40)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
           Text(this.fileName)
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -783,7 +784,7 @@ export struct FilePreviewSheet {
               })
                 .width('100%')
                 .height(4)
-                .color($r('app.color.orca_blue'))
+                .color(appAccent.accent)
             }
             .width('100%')
           } else if (this.previewKind === 'pdf' || this.previewKind === 'image') {

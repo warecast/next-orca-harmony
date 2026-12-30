@@ -43,6 +43,7 @@ import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import { HerdrAgentRow, HerdrProjectSectionHeader } from './HerdrNativeRows';
 import { HerdrTerminalContent } from './HerdrTerminalScreen';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function statusLabelForHost(status: HerdrConnectionStatus): string {
   if (status === 'ready') {
@@ -270,7 +271,7 @@ export struct HerdrHostScreen {
         primaryButton: { value: t('common.cancel'), action: () => {} },
         secondaryButton: {
           value: t('herdr.pair.trustAndConnect'),
-          fontColor: isMismatch ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
+          fontColor: isMismatch ? $r('app.color.orca_destructive') : appAccent.accent,
           action: () => {
             void herdrStore.acceptHostKeyAndReconnect(this.hostId, challenge.fingerprint, challenge.keyType);
           }
@@ -395,7 +396,7 @@ export struct HerdrHostScreen {
         symbol: $r('sys.symbol.plus'),
         iconSize: OrcaIconSize.LG,
         glass: true,
-        iconColor: $r('app.color.orca_blue'),
+        iconColor: appAccent.accent,
         isEnabled: this.connStatus === 'ready',
         a11yLabel: t('herdr.host.newTerminal'),
         onTap: () => {
@@ -511,7 +512,7 @@ export struct HerdrHostScreen {
       OrcaSwipeActionButton({
         symbol: $r('sys.symbol.stop_circle'),
         label: t('herdr.host.actionInterrupt'),
-        bgColor: $r('app.color.orca_blue'),
+        bgColor: appAccent.accent,
         fgColor: $r('app.color.orca_button_primary_fg'),
         a11yLabel: t('herdr.host.actionInterrupt'),
         onTap: () => {

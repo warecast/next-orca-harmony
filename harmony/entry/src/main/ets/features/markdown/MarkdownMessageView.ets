@@ -42,6 +42,7 @@ import {
   parseMarkdownBlocks,
   splitMarkdownVisualSegments
 } from './markdown-parser';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function stripCodeForMathCheck(text: string): string {
   // Remove fenced code blocks and inline code so shell/python $VAR never spawns ArkWeb.
@@ -328,7 +329,7 @@ export struct MarkdownMessageView {
     return Color.Transparent;
   }
 
-  private bubbleBorderColor(): Resource {
+  private bubbleBorderColor(): ResourceColor {
     if (this.role === 'user') {
       return $r('app.color.orca_chat_user_border');
     }
@@ -339,7 +340,7 @@ export struct MarkdownMessageView {
       return $r('app.color.orca_question');
     }
     if (this.role === 'plan') {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     return $r('app.color.orca_border');
   }
@@ -405,7 +406,7 @@ export struct MarkdownMessageView {
             .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontSize(Math.max(12, (customSize ?? this.fontSize) - 1))
             .fontWeight(span.bold ? FontWeight.Bold : (customWeight ?? FontWeight.Normal))
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
         } else if (span.kind === 'bold') {
           Span(span.text)
             .fontWeight(FontWeight.Bold)
@@ -421,8 +422,8 @@ export struct MarkdownMessageView {
         } else if (span.kind === 'link') {
           Span(span.text)
             .fontWeight(span.bold ? FontWeight.Bold : (customWeight ?? FontWeight.Normal))
-            .fontColor($r('app.color.orca_blue'))
-            .decoration({ type: TextDecorationType.Underline, color: $r('app.color.orca_blue') })
+            .fontColor(appAccent.accent)
+            .decoration({ type: TextDecorationType.Underline, color: appAccent.accent })
             .onClick(() => {
               if (span.url) {
                 this.onOpenLink(span.url);
@@ -468,7 +469,7 @@ export struct MarkdownMessageView {
             .fontSize(15)
             .fontColor([
               item.taskState === 'done'
-                ? $r('app.color.orca_blue')
+                ? appAccent.accent
                 : $r('app.color.orca_muted')
             ])
         }
@@ -529,7 +530,7 @@ export struct MarkdownMessageView {
             .fontFamily(OrcaTypography.MONO_FAMILY)
             .fontSize(Math.max(12, this.fontSize - 1))
             .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
         } else if (span.kind === 'bold') {
           Span(span.text)
             .fontWeight(FontWeight.Bold)
@@ -545,8 +546,8 @@ export struct MarkdownMessageView {
         } else if (span.kind === 'link') {
           Span(span.text)
             .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor($r('app.color.orca_blue'))
-            .decoration({ type: TextDecorationType.Underline, color: $r('app.color.orca_blue') })
+            .fontColor(appAccent.accent)
+            .decoration({ type: TextDecorationType.Underline, color: appAccent.accent })
             .onClick(() => {
               if (span.url) {
                 this.onOpenLink(span.url);
@@ -760,20 +761,20 @@ export struct MarkdownMessageView {
               .flexShrink(0)
               .margin({ right: 10 })
               .borderRadius(2)
-              .backgroundColor($r('app.color.orca_blue'))
+              .backgroundColor(appAccent.accent)
             Column({ space: 4 }) {
               if (this.role === 'user' && idx === 0) {
                 Row({ space: 4 }) {
                   SymbolGlyph($r('sys.symbol.arrowshape_turn_up_left'))
                     .fontSize(11)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                   Text(t('session.markdown.replyingTo'))
                     .fontSize($r('app.float.orca_badge_size'))
                     .layoutWeight(1)
                     .constraintSize({ minWidth: 0 })
                     .wordBreak(WordBreak.BREAK_WORD)
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_blue'))
+                    .fontColor(appAccent.accent)
                 }
                 .width('100%')
                 .alignItems(VerticalAlign.Center)

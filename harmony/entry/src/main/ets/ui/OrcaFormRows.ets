@@ -1,6 +1,7 @@
 import { t } from '../i18n/harmony-i18n';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import { systemKits } from '../platform/system-kits-facade';
+import { appAccent } from './AppAccentTheme';
 import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
 import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
 
@@ -9,13 +10,13 @@ export type OrcaBannerTone = 'info' | 'warning' | 'error' | 'success';
 @ComponentV2
 struct FormRowLeadingBadge {
   @Param symbol: Resource = $r('sys.symbol.gearshape');
-  @Param iconColor: Resource = $r('app.color.orca_blue');
+  @Param iconColor: ResourceColor | null = null;
 
   build() {
     Stack({ alignContent: Alignment.Center }) {
       SymbolGlyph(this.symbol)
         .fontSize(OrcaIconSize.LG)
-        .fontColor([this.iconColor])
+        .fontColor([this.iconColor ?? appAccent.accent])
     }
     .width(32)
     .height(32)
@@ -64,7 +65,7 @@ export struct OrcaToggleRow {
   @Param grouped: boolean = true;
   @Param showDivider: boolean = false;
   @Param leadingSymbol: Resource | null = null;
-  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param leadingSymbolColor: ResourceColor | null = null;
   @Param monospaceTitle: boolean = false;
   @Param subtitleMaxLines: number = 4;
   @Param isEnabled: boolean = true;
@@ -97,7 +98,7 @@ export struct OrcaToggleRow {
         })
 
         Toggle({ type: ToggleType.Switch, isOn: this.isOn })
-          .selectedColor($r('app.color.orca_blue'))
+          .selectedColor(appAccent.accent)
           .enabled(this.isEnabled)
           .onChange((value: boolean) => {
             if (!this.isEnabled || value === this.isOn) {
@@ -139,7 +140,7 @@ export struct OrcaSelectRow {
   @Param grouped: boolean = true;
   @Param showDivider: boolean = false;
   @Param leadingSymbol: Resource | null = null;
-  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param leadingSymbolColor: ResourceColor | null = null;
   @Param isEnabled: boolean = true;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
@@ -171,7 +172,7 @@ export struct OrcaSelectRow {
         if (this.selected) {
           SymbolGlyph($r('sys.symbol.checkmark'))
             .fontSize(OrcaIconSize.LG)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
         }
       }
       .width('100%')
@@ -257,7 +258,7 @@ export struct OrcaInlineBanner {
     return $r('sys.symbol.info_circle_fill');
   }
 
-  private resolvedIconColor(): Resource {
+  private resolvedIconColor(): ResourceColor {
     if (this.tone === 'warning') {
       return $r('app.color.orca_question');
     }
@@ -378,7 +379,7 @@ export struct OrcaLoadingBanner {
       LoadingProgress()
         .width(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
         .height(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
-        .color($r('app.color.orca_blue'))
+        .color(appAccent.accent)
 
       if (this.message) {
         if (this.inline) {

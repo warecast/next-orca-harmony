@@ -22,6 +22,7 @@ import {
   LegalDocumentKind,
   PrivacyConsentCopy
 } from './legal-content';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct PrivacyConsentDialog {
@@ -70,12 +71,12 @@ export struct PrivacyConsentDialog {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
                 .fontSize(OrcaIconSize.XXL)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
             }
             .width(44)
             .height(44)
             .borderRadius(OrcaRadius.CONTROL)
-            .backgroundColor($r('app.color.orca_selected'))
+            .backgroundColor(appAccent.selectedBg)
 
             Column({ space: OrcaSpacing.XXS }) {
               Text(this.copy().title)
@@ -128,7 +129,7 @@ export struct PrivacyConsentDialog {
                     Text('•')
                       .fontSize($r('app.float.orca_rowsubtitle_size'))
                       .fontWeight(FontWeight.Bold)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                     Text(item)
                       .fontSize($r('app.float.orca_rowsubtitle_size'))
                       .lineHeight(19)
@@ -147,9 +148,9 @@ export struct PrivacyConsentDialog {
                 Span(this.copy().promptPrefix)
                   .fontColor($r('app.color.orca_muted'))
                 Span(this.copy().privacyLinkLabel)
-                  .fontColor($r('app.color.orca_blue'))
+                  .fontColor(appAccent.accent)
                   .fontWeight(FontWeight.Medium)
-                  .decoration({ type: TextDecorationType.Underline, color: $r('app.color.orca_blue') })
+                  .decoration({ type: TextDecorationType.Underline, color: appAccent.accent })
                   .onClick(() => {
                     systemKits.haptics.impact('selection');
                     this.onOpenDocument('privacy');
@@ -157,9 +158,9 @@ export struct PrivacyConsentDialog {
                 Span(this.copy().andLabel)
                   .fontColor($r('app.color.orca_muted'))
                 Span(this.copy().termsLinkLabel)
-                  .fontColor($r('app.color.orca_blue'))
+                  .fontColor(appAccent.accent)
                   .fontWeight(FontWeight.Medium)
-                  .decoration({ type: TextDecorationType.Underline, color: $r('app.color.orca_blue') })
+                  .decoration({ type: TextDecorationType.Underline, color: appAccent.accent })
                   .onClick(() => {
                     systemKits.haptics.impact('selection');
                     this.onOpenDocument('terms');
@@ -179,18 +180,18 @@ export struct PrivacyConsentDialog {
                   Row({ space: OrcaSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
                       .fontSize(OrcaIconSize.SM)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                     Text(this.copy().privacyLinkLabel)
                       .fontSize($r('app.float.orca_buttoncompact_size'))
                       .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                       .maxLines(1)
                   }
                   .alignItems(VerticalAlign.Center)
                 }
                 .height(OrcaTouch.COMPACT_CHIP)
                 .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-                .backgroundColor($r('app.color.orca_selected'))
+                .backgroundColor(appAccent.selectedBg)
                 .stateEffect(false)
                 .stateStyles({
                   normal: { .opacity(1) },
@@ -205,18 +206,18 @@ export struct PrivacyConsentDialog {
                   Row({ space: OrcaSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.doc_text'))
                       .fontSize(OrcaIconSize.SM)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                     Text(this.copy().termsLinkLabel)
                       .fontSize($r('app.float.orca_buttoncompact_size'))
                       .fontWeight(FontWeight.Medium)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                       .maxLines(1)
                   }
                   .alignItems(VerticalAlign.Center)
                 }
                 .height(OrcaTouch.COMPACT_CHIP)
                 .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-                .backgroundColor($r('app.color.orca_selected'))
+                .backgroundColor(appAccent.selectedBg)
                 .stateEffect(false)
                 .stateStyles({
                   normal: { .opacity(1) },

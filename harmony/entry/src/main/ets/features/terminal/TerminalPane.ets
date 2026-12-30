@@ -24,6 +24,7 @@ import {
   computePinchedFontPx,
   TerminalWidthMode
 } from './terminal-viewport-scale';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TerminalPane {
@@ -391,12 +392,12 @@ export struct TerminalPane {
               .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-              .fontColor(this.widthMode === 'fit' ? $r('app.color.orca_blue') : $r('app.color.orca_muted'))
+              .fontColor(this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
               .border({
                 width: 0.5,
-                color: this.widthMode === 'fit' ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+                color: this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_floating_border')
               })
               .responseRegion({ x: -4, y: -8, width: '116%', height: OrcaTouch.ICON_BUTTON })
               .stateEffect(false)
@@ -430,7 +431,7 @@ export struct TerminalPane {
                   : $r('sys.symbol.arrow_up_left_and_arrow_down_right')
               )
                 .fontSize(12)
-                .fontColor([this.immersive ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+                .fontColor([this.immersive ? appAccent.accent : $r('app.color.orca_muted')])
             }
             .width(26)
             .height(26)
@@ -439,7 +440,7 @@ export struct TerminalPane {
             .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
             .border({
               width: 0.5,
-              color: this.immersive ? $r('app.color.orca_blue') : $r('app.color.orca_floating_border')
+              color: this.immersive ? appAccent.accent : $r('app.color.orca_floating_border')
             })
             .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
             .stateEffect(false)
@@ -460,7 +461,7 @@ export struct TerminalPane {
                     .width(6)
                     .height(6)
                     .borderRadius(3)
-                    .backgroundColor($r('app.color.orca_blue'))
+                    .backgroundColor(appAccent.accent)
                 }
                 SymbolGlyph($r('sys.symbol.chevron_down'))
                   .fontSize(OrcaIconSize.SM)

@@ -23,8 +23,9 @@ import {
   responsivePageTitleSize,
   safeBottomInset
 } from './OrcaTheme';
+import { appAccent } from './AppAccentTheme';
 
-export function statusDotColor(state: string): Resource {
+export function statusDotColor(state: string): ResourceColor {
   return resolveLiveStateColor(normalizeOrcaLiveState(state));
 }
 
@@ -369,7 +370,7 @@ export struct SectionHeaderView {
           Text(this.actionLabel)
             .fontSize($r('app.float.orca_sectionheader_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
             .maxLines(1)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
         }
@@ -783,7 +784,7 @@ export struct OrcaSearchHeader {
             .stateEffect(false)
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
-            .fontColor($r('app.color.orca_blue'))
+            .fontColor(appAccent.accent)
             .fontSize(OrcaTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)

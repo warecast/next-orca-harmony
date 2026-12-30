@@ -8,6 +8,7 @@ import {
   OrcaSettingsPage,
   OrcaSettingsSection
 } from '../../ui/OrcaSettingsShell';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DefaultAgentViewSettings {
@@ -47,7 +48,7 @@ export struct DefaultAgentViewSettings {
             ? '阅读排版清晰的消息和代码。'
             : 'Read formatted messages and code.',
           leadingSymbol: OrcaIcons.CHAT,
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.selectedView() === 'chat',
           grouped: true,
           showDivider: false,

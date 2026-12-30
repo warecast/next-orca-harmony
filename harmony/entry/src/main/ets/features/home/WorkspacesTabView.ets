@@ -56,6 +56,7 @@ import {
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { HerdrWorkspaceProjectCard } from '../herdr/HerdrNativeRows';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_COMPUTER_CARD: ComputerCard = {
   id: '',
@@ -546,20 +547,20 @@ struct WorkspaceCardItemView {
                   .borderRadius(OrcaRadius.TILE)
                   .backgroundColor(
                     this.isWorkspaceAgentSelected(agentItem.item.pane)
-                      ? $r('app.color.orca_selected')
+                      ? appAccent.selectedBg
                       : Color.Transparent
                   )
                   .border({
                     width: this.isWorkspaceAgentSelected(agentItem.item.pane) ? 1 : 0,
                     color: this.isWorkspaceAgentSelected(agentItem.item.pane)
-                      ? $r('app.color.orca_blue')
+                      ? appAccent.accent
                       : Color.Transparent
                   })
                   .stateStyles({
                     normal: {
                       .backgroundColor(
                         this.isWorkspaceAgentSelected(agentItem.item.pane)
-                          ? $r('app.color.orca_selected')
+                          ? appAccent.selectedBg
                           : Color.Transparent
                       )
                     },
@@ -645,14 +646,14 @@ struct WorkspaceCardItemView {
     .width('100%')
     .backgroundColor(
       (this.isWorkspaceSelected() || this.isFocused)
-        ? $r('app.color.orca_selected')
+        ? appAccent.selectedBg
         : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
     )
     .stateStyles({
       normal: {
         .backgroundColor(
           (this.isWorkspaceSelected() || this.isFocused)
-            ? $r('app.color.orca_selected')
+            ? appAccent.selectedBg
             : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
         )
       },

@@ -37,6 +37,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct FilesScreen {
@@ -250,13 +251,13 @@ export struct FilesScreen {
     return $r('sys.symbol.doc_text');
   }
 
-  private entryIconColor(entry: FileNodeEntry): Resource {
+  private entryIconColor(entry: FileNodeEntry): ResourceColor {
     if (entry.isDir) {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     const kind = classifyFilePreviewKind(entry.path);
     if (kind === 'image' || kind === 'svg' || kind === 'html') {
-      return $r('app.color.orca_blue');
+      return appAccent.accent;
     }
     if (kind === 'pdf') {
       return $r('app.color.orca_destructive');
@@ -264,9 +265,9 @@ export struct FilesScreen {
     return $r('app.color.orca_muted');
   }
 
-  private entryIconBg(entry: FileNodeEntry): Resource {
+  private entryIconBg(entry: FileNodeEntry): ResourceColor {
     if (entry.isDir) {
-      return $r('app.color.orca_skill_token_bg');
+      return appAccent.tokenBg;
     }
     const kind = classifyFilePreviewKind(entry.path);
     if (kind === 'image' || kind === 'svg' || kind === 'html') {

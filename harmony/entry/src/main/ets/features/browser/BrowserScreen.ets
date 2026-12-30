@@ -13,6 +13,7 @@ import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct BrowserScreen {
@@ -150,7 +151,7 @@ export struct BrowserScreen {
         Progress({ value: this.progress, total: 100, type: ProgressType.Linear })
           .width('100%')
           .height(2)
-          .color($r('app.color.orca_blue'))
+          .color(appAccent.accent)
       }
 
       if (this.pageError) {

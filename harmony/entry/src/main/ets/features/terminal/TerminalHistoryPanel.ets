@@ -22,6 +22,7 @@ import {
   orcaScrollBarState,
   orcaScrollBarWidth
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type HistoryScope = 'workspace' | 'project' | 'all';
 export type HistorySortOrder = 'newest' | 'oldest';
@@ -372,7 +373,7 @@ export struct TerminalHistoryPanel {
               .padding({ left: 14, right: 14 })
               .backgroundColor(
                 this.historyAgentFilter === agentId
-                  ? $r('app.color.orca_button_primary_bg')
+                  ? appAccent.primaryBg
                   : $r('app.color.orca_composer_control')
               )
               .border({ width: 0.5, color: $r('app.color.orca_border') })

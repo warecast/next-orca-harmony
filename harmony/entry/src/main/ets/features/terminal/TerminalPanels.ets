@@ -35,6 +35,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { QuickCommandDraft, QuickCommandEditor } from './QuickCommandEditor';
 import { HistoryScope, HistorySortOrder, TerminalHistoryPanel } from './TerminalHistoryPanel';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type TerminalPanelKind = 'rename' | 'quick' | 'editQuick' | 'history' | 'layout';
 export { HistoryScope, HistorySortOrder, QuickCommandDraft };
@@ -268,7 +269,7 @@ export struct TerminalPanels {
                 showDivider: true,
                 leadingSymbol: OrcaIcons.WORKSPACE,
                 leadingSymbolColor: this.currentSplitLayout === 'auto'
-                  ? $r('app.color.orca_blue')
+                  ? appAccent.accent
                   : $r('app.color.orca_muted'),
                 onTap: () => this.onSelectLayout('auto')
               })
@@ -279,7 +280,7 @@ export struct TerminalPanels {
                 showDivider: true,
                 leadingSymbol: $r('sys.symbol.open_sidebar'),
                 leadingSymbolColor: this.currentSplitLayout === 'side-by-side'
-                  ? $r('app.color.orca_blue')
+                  ? appAccent.accent
                   : $r('app.color.orca_muted'),
                 onTap: () => this.onSelectLayout('side-by-side')
               })
@@ -291,7 +292,7 @@ export struct TerminalPanels {
               showDivider: false,
               leadingSymbol: $r('sys.symbol.square_stack_3d'),
               leadingSymbolColor: this.currentSplitLayout === 'stacked'
-                ? $r('app.color.orca_blue')
+                ? appAccent.accent
                 : $r('app.color.orca_muted'),
               onTap: () => this.onSelectLayout('stacked')
             })
@@ -404,7 +405,7 @@ export struct TerminalPanels {
               .height(OrcaTouch.ICON_BUTTON)
               .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
               .accessibilityText(t('terminal.panels.newQuickAction'))
-              .backgroundColor($r('app.color.orca_button_primary_bg'))
+              .backgroundColor(appAccent.primaryBg)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
               .hoverEffect(HoverEffect.Scale)
               .onClick(() => {

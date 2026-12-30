@@ -1,4 +1,5 @@
 import { t } from '../i18n/harmony-i18n';
+import { appAccent } from './AppAccentTheme';
 import { appLifecycleBus } from '../transport/network-monitor';
 import { BANNER_TRANSITION } from './OrcaMotion';
 import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
@@ -72,9 +73,9 @@ export function liveStateToPillTone(state: OrcaLiveState): OrcaPillTone {
   return 'muted';
 }
 
-export function resolveLiveStateColor(state: OrcaLiveState): Resource {
+export function resolveLiveStateColor(state: OrcaLiveState): ResourceColor {
   if (state === 'working') {
-    return $r('app.color.orca_blue');
+    return appAccent.accent;
   }
   if (state === 'monitoring') {
     return $r('app.color.orca_status_purple');
@@ -219,7 +220,7 @@ const sharedActivityClock: SharedActivityPulseClock = new SharedActivityPulseClo
 export struct OrcaActivityGlyph {
   @Param state: OrcaLiveState = 'idle';
   @Param glyphSize: number = 14;
-  @Param accentColor: Resource | null = null;
+  @Param accentColor: ResourceColor | null = null;
 
   private readonly pulseClock: SharedActivityPulseClock = sharedActivityClock;
   private activeSlot: 'none' | 'wave' | 'halo' = 'none';
@@ -263,7 +264,7 @@ export struct OrcaActivityGlyph {
     this.activeSlot = desired;
   }
 
-  private resolveColor(): Resource {
+  private resolveColor(): ResourceColor {
     if (this.accentColor !== null) {
       return this.accentColor;
     }

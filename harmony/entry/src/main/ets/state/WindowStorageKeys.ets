@@ -1,4 +1,5 @@
 import { BreakpointType } from '../navigation/Routes';
+import { appAccent } from '../ui/AppAccentTheme';
 import { getWindowMetrics } from './WindowMetricsState';
 
 export class WINDOW_STORAGE_KEYS {
@@ -89,6 +90,7 @@ function syncMetricBoolean(key: string, value: boolean): void {
     if (metrics.isDarkMode !== value) {
       metrics.isDarkMode = value;
     }
+    appAccent.setDarkMode(value);
   } else if (key === WINDOW_STORAGE_KEYS.APP_FOREGROUND) {
     if (metrics.appForeground !== value) {
       metrics.appForeground = value;

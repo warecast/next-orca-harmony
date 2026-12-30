@@ -2,6 +2,7 @@ import { BreakpointType } from '../navigation/Routes';
 import { systemKits } from '../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import { OrcaFeedback, OrcaSpacing, OrcaTouch, OrcaTypography, safeBottomInset } from './OrcaTheme';
+import { appAccent } from './AppAccentTheme';
 
 export function filterSheetPadding(metrics: WindowMetricsState): Padding {
   const compact = metrics.windowBreakpoint === 'sm';
@@ -96,7 +97,7 @@ export struct OrcaSheetHeader {
             .backgroundColor(Color.Transparent)
             .fontSize($r('app.float.orca_navaction_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.actionDestructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'))
+            .fontColor(this.actionDestructive ? $r('app.color.orca_destructive') : appAccent.accent)
             .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
             .enabled(this.actionEnabled)

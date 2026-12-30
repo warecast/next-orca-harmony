@@ -58,6 +58,7 @@ import {
   HomeTabControlStrip,
   resolveSelectedHostName
 } from './HomeTabControlStrip';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export interface AgentGroupBucket {
   key: string;
@@ -403,7 +404,7 @@ struct AgentRowItem {
         Text(t('home.harmony.markRead'))
           .fontSize($r('app.float.orca_badge_size'))
           .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_blue'))
+          .fontColor(appAccent.accent)
           .maxLines(1)
           .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
       }
@@ -550,7 +551,7 @@ struct AgentRowItem {
               )
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
                 .padding({ left: 10, right: 10, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
                 .borderRadius(OrcaRadius.PILL)
                 .backgroundColor($r('app.color.orca_accent'))
@@ -580,14 +581,14 @@ struct AgentRowItem {
       .opacity(this.rowOffline() ? 0.55 : 1)
       .backgroundColor(
         (this.isRowSelected() || this.isFocused)
-          ? $r('app.color.orca_selected')
+          ? appAccent.selectedBg
           : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
       )
       .stateStyles({
         normal: {
           .backgroundColor(
             (this.isRowSelected() || this.isFocused)
-              ? $r('app.color.orca_selected')
+              ? appAccent.selectedBg
               : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
           )
         },

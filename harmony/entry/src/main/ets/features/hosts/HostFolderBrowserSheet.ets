@@ -33,6 +33,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function isChineseLocale(): boolean {
   return getHarmonyLocale().toLowerCase().startsWith('zh');
@@ -272,11 +273,11 @@ export struct HostFolderBrowserSheet {
             LoadingProgress()
               .width(OrcaIconSize.MD)
               .height(OrcaIconSize.MD)
-              .color($r('app.color.orca_blue'))
+              .color(appAccent.accent)
           } else {
             SymbolGlyph($r('sys.symbol.arrow_up'))
               .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
         }
         .width(32)
@@ -336,7 +337,7 @@ export struct HostFolderBrowserSheet {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph($r(entry.isGitRepo ? 'sys.symbol.folder_fill' : 'sys.symbol.folder'))
             .fontSize(OrcaIconSize.LG)
-            .fontColor([entry.isGitRepo ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+            .fontColor([entry.isGitRepo ? appAccent.accent : $r('app.color.orca_muted')])
         }
         .width(32)
         .height(32)
@@ -363,7 +364,7 @@ export struct HostFolderBrowserSheet {
           LoadingProgress()
             .width(OrcaIconSize.MD)
             .height(OrcaIconSize.MD)
-            .color($r('app.color.orca_blue'))
+            .color(appAccent.accent)
         } else {
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(OrcaIconSize.SM)

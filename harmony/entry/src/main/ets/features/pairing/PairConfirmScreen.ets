@@ -24,6 +24,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { t } from '../../i18n/harmony-i18n';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct PairConfirmScreen {
@@ -122,12 +123,12 @@ export struct PairConfirmScreen {
                   Stack({ alignContent: Alignment.Center }) {
                     SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
                       .fontSize(OrcaIconSize.XXL)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                   }
                   .width(44)
                   .height(44)
                   .borderRadius(OrcaRadius.CONTROL)
-                  .backgroundColor($r('app.color.orca_skill_token_bg'))
+                  .backgroundColor(appAccent.tokenBg)
 
                   Column({ space: OrcaSpacing.XXS }) {
                     Text(this.store.displayHostName('', this.activeOfferHostName()))

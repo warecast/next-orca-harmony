@@ -10,6 +10,7 @@ import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
 import { OrcaSheetHeader } from '../../ui/OrcaSheet';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 import { formatEffortMenuLabel } from './model-pill-display';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function formatTokenCount(tokens: number): string {
   if (tokens >= 1000000) {
@@ -25,7 +26,7 @@ function formatTokenCount(tokens: number): string {
 }
 
 @Builder
-function addActionRow(symbol: Resource, iconColor: Resource, label: string, onTap: () => void) {
+function addActionRow(symbol: Resource, iconColor: ResourceColor, label: string, onTap: () => void) {
   Row({ space: OrcaSpacing.MD }) {
     SymbolGlyph(symbol)
       .fontSize(OrcaIconSize.LG)
@@ -81,7 +82,7 @@ export struct AddToMessageSheet {
             OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
               addActionRow(
                 $r('sys.symbol.picture'),
-                $r('app.color.orca_blue'),
+                appAccent.accent,
                 t('session.composer.photos'),
                 () => {
                   this.onClose();
@@ -96,7 +97,7 @@ export struct AddToMessageSheet {
 
               addActionRow(
                 OrcaIcons.FILES,
-                $r('app.color.orca_blue'),
+                appAccent.accent,
                 t('session.composer.files'),
                 () => {
                   this.onClose();
@@ -109,7 +110,7 @@ export struct AddToMessageSheet {
           OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
             addActionRow(
               OrcaIcons.MD_NOTE,
-              $r('app.color.orca_skill_token'),
+              appAccent.token,
               t('session.composer.workspaceFile'),
               () => {
                 this.onClose();
@@ -124,7 +125,7 @@ export struct AddToMessageSheet {
 
             addActionRow(
               OrcaIcons.AGENT,
-              $r('app.color.orca_skill_token'),
+              appAccent.token,
               t('session.composer.skillsAndCommands'),
               () => {
                 this.onClose();
@@ -140,7 +141,7 @@ export struct AddToMessageSheet {
               isOn: this.planFirst,
               grouped: true,
               leadingSymbol: OrcaIcons.PLAN,
-              leadingSymbolColor: $r('app.color.orca_blue'),
+              leadingSymbolColor: appAccent.accent,
               onChange: (isOn: boolean) => {
                 this.onTogglePlanFirst(isOn);
               }
@@ -250,7 +251,7 @@ export struct ModelEffortSheet {
                 } else {
                   SymbolGlyph(OrcaIcons.MODEL)
                     .fontSize(OrcaIconSize.LG)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                 }
                 Column({ space: OrcaSpacing.XXS }) {
                   Text(this.currentModelLabel)
@@ -375,7 +376,7 @@ export struct PermissionModeSheet {
                   showDivider: idx < (this.sessionOptions?.permissionModes.length ?? 0) - 1,
                   leadingSymbol: OrcaIcons.PERMISSION,
                   leadingSymbolColor: mode.id === this.sessionOptions?.currentPermissionMode
-                    ? $r('app.color.orca_blue')
+                    ? appAccent.accent
                     : $r('app.color.orca_muted'),
                   onTap: () => {
                     if (mode.id !== this.sessionOptions?.currentPermissionMode) {
@@ -459,7 +460,7 @@ export struct ContextUsageSheet {
                     .color(
                       this.sessionOptions.contextUsage.percent >= 80
                         ? $r('app.color.orca_question')
-                        : $r('app.color.orca_blue')
+                        : appAccent.accent
                     )
                     .backgroundColor($r('app.color.orca_separator'))
                     .style({ strokeWidth: 3.5 })
@@ -487,7 +488,7 @@ export struct ContextUsageSheet {
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_button_primary_fg'))
-                    .backgroundColor($r('app.color.orca_button_primary_bg'))
+                    .backgroundColor(appAccent.primaryBg)
                     .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
                     .stateEffect(false)
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })

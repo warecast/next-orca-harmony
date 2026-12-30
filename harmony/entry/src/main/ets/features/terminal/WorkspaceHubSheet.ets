@@ -18,6 +18,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct WorkspaceHubSheet {
@@ -227,7 +228,7 @@ export struct WorkspaceHubSheet {
       Stack({ alignContent: Alignment.Center }) {
         SymbolGlyph(symbol)
           .fontSize(OrcaIconSize.MD)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
       }
       .width(30)
       .height(30)
@@ -303,7 +304,7 @@ export struct WorkspaceHubSheet {
     .backgroundColor(
       this.newTabExpanded
         ? $r('app.color.orca_composer_control')
-        : $r('app.color.orca_button_primary_bg')
+        : appAccent.primaryBg
     )
     .border(this.newTabExpanded ? { width: 0.5, color: $r('app.color.orca_border') } : { width: 0 })
     .stateEffect(false)
@@ -428,7 +429,7 @@ export struct WorkspaceHubSheet {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(OrcaIcons.CHAT)
             .fontSize(OrcaIconSize.MD)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
         }
         .width(30)
         .height(30)
@@ -615,14 +616,14 @@ export struct WorkspaceHubSheet {
               SymbolGlyph(OrcaIcons.CHAT)
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([
-                  this.isBotChatActive(chat) ? $r('app.color.orca_blue') : $r('app.color.orca_muted')
+                  this.isBotChatActive(chat) ? appAccent.accent : $r('app.color.orca_muted')
                 ])
 
               Row({ space: OrcaSpacing.XSM }) {
                 Text(chat.title || (chat.home ? t('terminal.hub.homeChat') : t('terminal.hub.chat')))
                   .fontSize($r('app.float.orca_footnote_size'))
                   .fontWeight(this.isBotChatActive(chat) ? FontWeight.Bold : FontWeight.Medium)
-                  .fontColor(this.isBotChatActive(chat) ? $r('app.color.orca_blue') : $r('app.color.orca_foreground'))
+                  .fontColor(this.isBotChatActive(chat) ? appAccent.accent : $r('app.color.orca_foreground'))
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
@@ -646,7 +647,7 @@ export struct WorkspaceHubSheet {
               if (this.isBotChatActive(chat)) {
                 SymbolGlyph($r('sys.symbol.checkmark'))
                   .fontSize(OrcaIconSize.MD)
-                  .fontColor([$r('app.color.orca_blue')])
+                  .fontColor([appAccent.accent])
               }
 
               if (!chat.home && this.onCloseBotChat) {
@@ -670,7 +671,7 @@ export struct WorkspaceHubSheet {
             .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
             .stateStyles({
               normal: {
-                .backgroundColor(this.isBotChatActive(chat) ? $r('app.color.orca_selected') : Color.Transparent)
+                .backgroundColor(this.isBotChatActive(chat) ? appAccent.selectedBg : Color.Transparent)
               },
               pressed: {
                 .backgroundColor($r('app.color.orca_pressed'))
@@ -719,7 +720,7 @@ export struct WorkspaceHubSheet {
         Row({ space: OrcaSpacing.XS }) {
           SymbolGlyph(OrcaIcons.FILES)
             .fontSize(OrcaIconSize.MD)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
           Text(t('session.screen.files'))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontWeight(FontWeight.Medium)
@@ -745,7 +746,7 @@ export struct WorkspaceHubSheet {
           Row({ space: OrcaSpacing.XS }) {
             SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
               .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
             Text(t('sourceControl.harmony.title'))
               .fontSize($r('app.float.orca_footnote_size'))
               .fontWeight(FontWeight.Medium)
@@ -903,7 +904,7 @@ export struct WorkspaceHubSheet {
                     .fontSize(OrcaIconSize.LG)
                     .fontColor([
                       tab.id === this.currentSessionId
-                        ? $r('app.color.orca_blue')
+                        ? appAccent.accent
                         : $r('app.color.orca_muted')
                     ])
                 }
@@ -914,7 +915,7 @@ export struct WorkspaceHubSheet {
                     .fontWeight(tab.id === this.currentSessionId ? FontWeight.Bold : FontWeight.Medium)
                     .fontColor(
                       tab.id === this.currentSessionId
-                        ? $r('app.color.orca_blue')
+                        ? appAccent.accent
                         : $r('app.color.orca_foreground')
                     )
                     .maxLines(1)
@@ -933,7 +934,7 @@ export struct WorkspaceHubSheet {
                 if (tab.id === this.currentSessionId) {
                   SymbolGlyph($r('sys.symbol.checkmark'))
                     .fontSize(OrcaIconSize.MD)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                 }
 
                 if (this.onCloseSession) {
@@ -957,7 +958,7 @@ export struct WorkspaceHubSheet {
               .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
               .stateStyles({
                 normal: {
-                  .backgroundColor(tab.id === this.currentSessionId ? $r('app.color.orca_selected') : Color.Transparent)
+                  .backgroundColor(tab.id === this.currentSessionId ? appAccent.selectedBg : Color.Transparent)
                 },
                 pressed: {
                   .backgroundColor($r('app.color.orca_pressed'))

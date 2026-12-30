@@ -33,6 +33,7 @@ import {
 import { OrcaSpacing } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 struct SettingsDestinationRow {
@@ -40,7 +41,7 @@ struct SettingsDestinationRow {
   @Param subtitle: string = '';
   @Param trailingValue: string = '';
   @Param leadingSymbol: Resource = $r('sys.symbol.gearshape');
-  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param leadingSymbolColor: ResourceColor | null = null;
   @Param trailingDotColor: Resource | null = null;
   @Param selected: boolean = false;
   @Event onTap: () => void = () => {};
@@ -59,7 +60,7 @@ struct SettingsDestinationRow {
       })
     }
     .width('100%')
-    .backgroundColor(this.selected ? $r('app.color.orca_selected') : Color.Transparent)
+    .backgroundColor(this.selected ? appAccent.selectedBg : Color.Transparent)
   }
 }
 
@@ -256,7 +257,7 @@ export struct SettingsMenuSections {
             : t('hosts.devices.noPaired'),
           trailingDotColor: this.totalHostCount > 0 ? this.deviceStatusDotColor() : null,
           leadingSymbol: $r('sys.symbol.desktop'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
         })
@@ -266,7 +267,7 @@ export struct SettingsMenuSections {
           subtitle: t('settings.harmony.menu.terminalSubtitle'),
           trailingValue: `${this.store.terminalFont}pt`,
           leadingSymbol: OrcaIcons.TUI,
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
         })
@@ -276,7 +277,7 @@ export struct SettingsMenuSections {
           subtitle: t('settings.harmony.menu.protocolsSubtitle'),
           trailingValue: this.protocolsTrailingText(),
           leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_PROTOCOLS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_PROTOCOLS)
         })
@@ -287,7 +288,7 @@ export struct SettingsMenuSections {
           trailingValue: this.tailscaleTrailingText(),
           trailingDotColor: this.tailscaleStatusDotColor(),
           leadingSymbol: $r('sys.symbol.link'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_TAILSCALE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TAILSCALE)
         })
@@ -298,7 +299,7 @@ export struct SettingsMenuSections {
           title: t('settings.menuItems.appearance'),
           trailingValue: this.appearanceTrailingText(),
           leadingSymbol: $r('sys.symbol.paintpalette'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_APPEARANCE)
         })
@@ -309,7 +310,7 @@ export struct SettingsMenuSections {
             ? t('settings.harmony.menu.on')
             : t('settings.harmony.menu.off'),
           leadingSymbol: $r('sys.symbol.bell_fill'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           selected: this.isRouteSelected(ROUTE_SETTINGS_NOTIFICATIONS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_NOTIFICATIONS)
         })

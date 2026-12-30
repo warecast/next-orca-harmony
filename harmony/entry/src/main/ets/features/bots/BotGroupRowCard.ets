@@ -12,6 +12,7 @@ import {
   responsiveSecondaryLine,
   responsiveSecondarySize
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_BOT_GROUP: BotGroupRecord = {
   id: '',
@@ -69,7 +70,7 @@ export struct BotGroupRowCard {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(OrcaIcons.CHAT)
             .fontSize(OrcaIconSize.MD)
-            .fontColor([this.dimmed ? $r('app.color.orca_muted') : $r('app.color.orca_blue')])
+            .fontColor([this.dimmed ? $r('app.color.orca_muted') : appAccent.accent])
         }
         .width(GROUP_AVATAR_SIZE)
         .height(GROUP_AVATAR_SIZE)
@@ -159,7 +160,7 @@ export struct BotGroupRowCard {
     })
     .backgroundColor(
       this.isSelected
-        ? $r('app.color.orca_selected')
+        ? appAccent.selectedBg
         : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
     )
     .alignItems(VerticalAlign.Top)
@@ -167,7 +168,7 @@ export struct BotGroupRowCard {
       normal: {
         .backgroundColor(
           this.isSelected
-            ? $r('app.color.orca_selected')
+            ? appAccent.selectedBg
             : (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
         )
       },

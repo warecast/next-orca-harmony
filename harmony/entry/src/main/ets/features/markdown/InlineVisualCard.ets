@@ -22,6 +22,7 @@ import {
   OrcaTypography,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const VISUAL_INITIAL_HEIGHT_VP: number = 220;
 const VISUAL_INLINE_MAX_HEIGHT_VP: number = 2400;
@@ -539,7 +540,7 @@ export struct InlineVisualCard {
       Row({ space: OrcaSpacing.SM }) {
         SymbolGlyph(OrcaIcons.USAGE)
           .fontSize(OrcaIconSize.MD)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
         Text(this.displayTitle())
           .layoutWeight(1)
           .constraintSize({ minWidth: 0 })
@@ -665,7 +666,7 @@ export struct InlineVisualCard {
           .alignItems(HorizontalAlign.Start)
           SymbolGlyph($r('sys.symbol.arrow_clockwise'))
             .fontSize(OrcaIconSize.SM)
-            .fontColor([$r('app.color.orca_blue')])
+            .fontColor([appAccent.accent])
         }
         .width('100%')
         .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
@@ -683,7 +684,7 @@ export struct InlineVisualCard {
           Row({ space: OrcaSpacing.XS }) {
             SymbolGlyph(OrcaIcons.USAGE)
               .fontSize(OrcaIconSize.XS)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
             Text(this.displayTitle())
               .layoutWeight(1)
               .constraintSize({ minWidth: 0 })

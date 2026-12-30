@@ -18,6 +18,7 @@ import {
   responsiveSecondarySize
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_BOT_ROW: HomeRow = {
   title: '',
@@ -228,7 +229,7 @@ export struct BotRowCard {
               .width(7)
               .height(7)
               .borderRadius(99)
-              .backgroundColor($r('app.color.orca_blue'))
+              .backgroundColor(appAccent.accent)
           }
 
           Text(this.row.title)
@@ -358,7 +359,7 @@ export struct BotRowCard {
     })
     .backgroundColor(
       this.isSelected
-        ? $r('app.color.orca_selected')
+        ? appAccent.selectedBg
         : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
     )
     .borderRadius(this.embedded ? 0 : {
@@ -372,7 +373,7 @@ export struct BotRowCard {
       normal: {
         .backgroundColor(
           this.isSelected
-            ? $r('app.color.orca_selected')
+            ? appAccent.selectedBg
             : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
         )
       },

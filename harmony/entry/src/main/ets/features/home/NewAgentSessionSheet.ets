@@ -26,6 +26,7 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct NewAgentSessionSheet {
@@ -299,11 +300,11 @@ export struct NewAgentSessionSheet {
             Row({ space: OrcaSpacing.XS }) {
               SymbolGlyph($r('sys.symbol.plus'))
                 .fontSize(OrcaIconSize.SM)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
               Text(t('home.createSession.newWorkspaceEllipsis'))
                 .fontSize($r('app.float.orca_buttoncompact_size'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
             }
             .alignItems(VerticalAlign.Center)
           }

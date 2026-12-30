@@ -23,6 +23,7 @@ import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
 import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { SidebarHerdrHostRow } from '../herdr/HerdrNativeRows';
 import { StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 struct SidebarHostRow {
@@ -37,7 +38,7 @@ struct SidebarHostRow {
 
   private rowBackground(): ResourceColor {
     if (this.isSelected) {
-      return $r('app.color.orca_selected');
+      return appAccent.selectedBg;
     }
     if (this.hovered || this.isFocused) {
       return $r('app.color.orca_pressed');
@@ -434,7 +435,7 @@ export struct DeviceSidebar {
         .borderRadius(OrcaRadius.SURFACE)
         .backgroundColor(
           this.store.catalogHost === ''
-            ? $r('app.color.orca_selected')
+            ? appAccent.selectedBg
             : ((this.allDevicesHovered || this.focusedIndex === 0) ? $r('app.color.orca_pressed') : Color.Transparent)
         )
         .border({
@@ -445,7 +446,7 @@ export struct DeviceSidebar {
           normal: {
             .backgroundColor(
               this.store.catalogHost === ''
-                ? $r('app.color.orca_selected')
+                ? appAccent.selectedBg
                 : ((this.allDevicesHovered || this.focusedIndex === 0) ? $r('app.color.orca_pressed') : Color.Transparent)
             )
           },

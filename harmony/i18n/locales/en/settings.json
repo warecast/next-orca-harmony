@@ -96,6 +96,11 @@
             "sunrise": "Sunrise",
             "graphite": "Graphite"
           }
+        },
+        "accent": {
+          "sectionTitle": "App Accent",
+          "footer": "Updates buttons, links, active states, and tinted icons across the app. Follow Icon matches your active PodPilot icon.",
+          "switched": "Switched to {{name}}"
         }
       },
       "defaultAgentView": {

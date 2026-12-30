@@ -40,6 +40,7 @@ import {
 import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID, stripMarkdownPreview } from './FeedActionCard';
 import { HerdrFeedRow } from '../herdr/HerdrNativeRows';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 let lastNeedsYouSkeletonRows: number = 2;
 let lastRunningSkeletonRows: number = 2;
@@ -921,7 +922,7 @@ export struct FeedTabView {
                               Row({ space: OrcaSpacing.MD }) {
                                 SymbolGlyph(this.searchEntryIcon(entry.kind))
                                   .fontSize(OrcaIconSize.LG)
-                                  .fontColor([entry.offline ? $r('app.color.orca_muted') : $r('app.color.orca_blue')])
+                                  .fontColor([entry.offline ? $r('app.color.orca_muted') : appAccent.accent])
                                 Column({ space: 2 }) {
                                   Text(this.store.maskText(entry.title))
                                     .fontSize($r('app.float.orca_rowtitle_size'))

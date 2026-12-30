@@ -8,6 +8,7 @@ import {
   OrcaSettingsSection
 } from '../../ui/OrcaSettingsShell';
 import { OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const FONT_KINDS: ('system' | 'serif' | 'mono')[] = ['system', 'serif', 'mono'];
 const LINE_SPACINGS: ('compact' | 'default' | 'relaxed')[] = ['compact', 'default', 'relaxed'];
@@ -134,7 +135,7 @@ export struct ChatSettings {
             step: 1
           })
             .width('100%')
-            .selectedColor($r('app.color.orca_blue'))
+            .selectedColor(appAccent.accent)
             .onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.Moving || mode === SliderChangeMode.End || mode === SliderChangeMode.Click) {
                 this.store.settingsState.setChatFontSize(value);
@@ -171,7 +172,7 @@ export struct ChatSettings {
                 )
                 .backgroundColor(
                   this.store.settingsState.chatFontFamily === kind
-                    ? $r('app.color.orca_button_primary_bg')
+                    ? appAccent.primaryBg
                     : Color.Transparent
                 )
                 .borderRadius(OrcaRadius.PILL)
@@ -217,7 +218,7 @@ export struct ChatSettings {
                 )
                 .backgroundColor(
                   this.store.settingsState.chatLineSpacing === spacing
-                    ? $r('app.color.orca_button_primary_bg')
+                    ? appAccent.primaryBg
                     : Color.Transparent
                 )
                 .borderRadius(OrcaRadius.PILL)

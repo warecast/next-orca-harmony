@@ -24,6 +24,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct BotChatsHistorySheet {
@@ -119,7 +120,7 @@ export struct BotChatsHistorySheet {
                 .fontSize(OrcaIconSize.MD)
                 .fontColor([
                   this.isChatCurrent(chat)
-                    ? $r('app.color.orca_blue')
+                    ? appAccent.accent
                     : (chat.lastAsked ? $r('app.color.orca_question') : $r('app.color.orca_muted'))
                 ])
             }
@@ -136,7 +137,7 @@ export struct BotChatsHistorySheet {
                   .fontWeight(this.isChatCurrent(chat) || chat.lastAsked ? FontWeight.Bold : FontWeight.Medium)
                   .fontColor(
                     this.isChatCurrent(chat)
-                      ? $r('app.color.orca_blue')
+                      ? appAccent.accent
                       : (chat.closed ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
                   )
                   .maxLines(1)
@@ -164,7 +165,7 @@ export struct BotChatsHistorySheet {
             if (this.isChatCurrent(chat)) {
               SymbolGlyph($r('sys.symbol.checkmark'))
                 .fontSize(OrcaIconSize.MD)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
             } else {
               SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
                 .fontSize(OrcaIconSize.SM)
@@ -176,7 +177,7 @@ export struct BotChatsHistorySheet {
           .padding({ left: 14, right: 14, top: 10, bottom: 10 })
           .stateStyles({
             normal: {
-              .backgroundColor(this.isChatCurrent(chat) ? $r('app.color.orca_selected') : Color.Transparent)
+              .backgroundColor(this.isChatCurrent(chat) ? appAccent.selectedBg : Color.Transparent)
             },
             pressed: {
               .backgroundColor($r('app.color.orca_pressed'))
@@ -209,7 +210,7 @@ export struct BotChatsHistorySheet {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph(OrcaIcons.HISTORY)
               .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)
@@ -247,7 +248,7 @@ export struct BotChatsHistorySheet {
           .width(36)
           .height(36)
           .padding(0)
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .accessibilityText(t('bots.harmony.chatsSheet.newChat'))
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
           .onClick(() => {
@@ -433,7 +434,7 @@ export struct BotAutomationsSheet {
     return OrcaIcons.QUICK_COMMANDS;
   }
 
-  private automationLeadingColor(item: BotAutomationEntry): Resource {
+  private automationLeadingColor(item: BotAutomationEntry): ResourceColor {
     if (item.failing) {
       return $r('app.color.orca_destructive');
     }
@@ -447,7 +448,7 @@ export struct BotAutomationsSheet {
     if (kind === 'wait') {
       return $r('app.color.orca_muted');
     }
-    return $r('app.color.orca_blue');
+    return appAccent.accent;
   }
 
   private compactNextRunLabel(item: BotAutomationEntry): string {
@@ -529,7 +530,7 @@ export struct BotAutomationsSheet {
 
         if (!item.isWait && this.resolvedTriggerKind(item) !== 'tidy') {
           Toggle({ type: ToggleType.Switch, isOn: item.enabled })
-            .selectedColor($r('app.color.orca_blue'))
+            .selectedColor(appAccent.accent)
             .enabled(!this.busyAutomationId)
             .onChange((isOn: boolean) => {
               if (isOn !== item.enabled) {
@@ -612,7 +613,7 @@ export struct BotAutomationsSheet {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph(OrcaIcons.AUTOMATIONS)
               .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)

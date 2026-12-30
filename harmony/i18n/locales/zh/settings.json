@@ -96,6 +96,11 @@
             "sunrise": "晨曦橙",
             "graphite": "石墨黑"
           }
+        },
+        "accent": {
+          "sectionTitle": "应用配色",
+          "footer": "切换应用内的按钮、链接、选中态与图标强调色；“跟随图标”会自动匹配当前 PodPilot 桌面图标。",
+          "switched": "已切换为 {{name}}"
         }
       },
       "defaultAgentView": {

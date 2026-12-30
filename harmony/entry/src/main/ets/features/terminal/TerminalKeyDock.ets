@@ -38,6 +38,7 @@ import {
   resolveTerminalDockLayout,
   TerminalDockLayout
 } from './terminal-dock-layout';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface DpadPopupStateEvent {
   isVisible: boolean;
@@ -71,7 +72,7 @@ const SEMANTIC_SHORTCUT_ROWS: SemanticShortcutSpec[][] = [
 const DPAD_POPUP_NO_SHADOW: ShadowOptions = { radius: -1, color: Color.Transparent };
 const MODIFIER_GLOW_SHADOW: ShadowOptions = {
   radius: 8,
-  color: $r('app.color.orca_skill_token_bg'),
+  color: appAccent.tokenBg,
   offsetX: 0,
   offsetY: 0
 };
@@ -967,12 +968,12 @@ export struct TerminalKeyDock {
               )
               .backgroundColor(
                 this.isModifierActive(id)
-                  ? $r('app.color.orca_blue')
+                  ? appAccent.accent
                   : $r('app.color.orca_composer_control')
               )
               .border({
                 width: this.isModifierActive(id) ? 1 : 0.5,
-                color: this.isModifierActive(id) ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+                color: this.isModifierActive(id) ? appAccent.accent : $r('app.color.orca_border')
               })
               .shadow(this.isModifierActive(id) ? MODIFIER_GLOW_SHADOW : NO_SHADOW)
               .stateEffect(false)
@@ -1235,7 +1236,7 @@ export struct TerminalKeyDock {
       .padding(0)
       .fontSize($r('app.float.orca_code_size'))
       .maxFontScale(1.25)
-      .backgroundColor(this.drawerTab === index ? $r('app.color.orca_button_primary_bg') : Color.Transparent)
+      .backgroundColor(this.drawerTab === index ? appAccent.primaryBg : Color.Transparent)
       .fontColor(this.drawerTab === index ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_foreground'))
       .focusable(false)
       .onClick(() => {
@@ -1381,7 +1382,7 @@ export struct TerminalKeyDock {
             .padding({ left: 14, right: 14 })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
-            .backgroundColor($r('app.color.orca_button_primary_bg'))
+            .backgroundColor(appAccent.primaryBg)
             .fontColor($r('app.color.orca_button_primary_fg'))
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
             .hoverEffect(HoverEffect.Scale)
@@ -1485,7 +1486,7 @@ export struct TerminalKeyDock {
           .height(32)
           .padding(0)
           .responseRegion({ x: -6, y: -6, width: 44, height: 44 })
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
           .hoverEffect(HoverEffect.Scale)
           .focusable(false)
@@ -1649,7 +1650,7 @@ export struct TerminalKeyDock {
                 .responseRegion({ x: -4, y: -4, width: 44, height: 44 })
                 .backgroundColor(
                   this.dpadOpen
-                    ? $r('app.color.orca_button_primary_bg')
+                    ? appAccent.primaryBg
                     : $r('app.color.orca_composer_control')
                 )
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
@@ -1690,7 +1691,7 @@ export struct TerminalKeyDock {
                   .fontWeight(this.isModifierActive(id) ? FontWeight.Bold : FontWeight.Medium)
                   .backgroundColor(
                     this.isModifierActive(id)
-                      ? $r('app.color.orca_blue')
+                      ? appAccent.accent
                       : $r('app.color.orca_composer_control')
                   )
                   .fontColor(
@@ -1700,7 +1701,7 @@ export struct TerminalKeyDock {
                   )
                   .border({
                     width: this.isModifierActive(id) ? 1 : 0.5,
-                    color: this.isModifierActive(id) ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+                    color: this.isModifierActive(id) ? appAccent.accent : $r('app.color.orca_border')
                   })
                   .shadow(this.isModifierActive(id) ? MODIFIER_GLOW_SHADOW : NO_SHADOW)
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -1761,13 +1762,13 @@ export struct TerminalKeyDock {
         .accessibilityText(t('terminal.keyDock.toggleMarkdownMode'))
         .backgroundColor(
           this.markdownComposerEnabled && this.keyboardOpen
-            ? $r('app.color.orca_blue')
+            ? appAccent.accent
             : $r('app.color.orca_composer_control')
         )
         .border({
           width: this.markdownComposerEnabled && this.keyboardOpen ? 1 : 0.5,
           color: this.markdownComposerEnabled && this.keyboardOpen
-            ? $r('app.color.orca_blue')
+            ? appAccent.accent
             : $r('app.color.orca_border')
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -1796,7 +1797,7 @@ export struct TerminalKeyDock {
         .accessibilityText(t('terminal.keyDock.moreKeys'))
         .backgroundColor(
           this.moreOpen
-            ? $r('app.color.orca_button_primary_bg')
+            ? appAccent.primaryBg
             : $r('app.color.orca_composer_control')
         )
         .border({ width: 0.5, color: $r('app.color.orca_border') })
@@ -1824,7 +1825,7 @@ export struct TerminalKeyDock {
         .responseRegion({ x: -4, y: -4, width: 44, height: 44 })
         .backgroundColor(
           !this.markdownComposerEnabled && this.keyboardOpen
-            ? $r('app.color.orca_button_primary_bg')
+            ? appAccent.primaryBg
             : $r('app.color.orca_composer_control')
         )
         .border({ width: 0.5, color: $r('app.color.orca_border') })

@@ -28,6 +28,7 @@ import {
 import { EmptyStateView } from '../../ui/StatusViews';
 import { buildGitFileStatsLabel, isBranchCompareDiffReady } from './source-control-model';
 import { scText } from './source-control-labels';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct SourceControlCompareView {
@@ -195,7 +196,7 @@ export struct SourceControlCompareView {
             Row({ space: OrcaSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
                 .fontSize(OrcaIconSize.MD)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
               Text(`${this.snapshot.baseRef} ... ${this.snapshot.compareRef || this.currentBranch || 'HEAD'}`)
                 .fontSize($r('app.float.orca_footnote_size'))
                 .fontFamily(OrcaTypography.MONO_FAMILY)

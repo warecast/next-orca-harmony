@@ -23,6 +23,7 @@ import {
 import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
 import { OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const DESKTOP_GATEWAY_ENV_TEMPLATE: string = `ORCA_PUSH_GATEWAY_URL=${EFFECTIVE_PUSH_GATEWAY_URL}`;
 
@@ -303,7 +304,7 @@ export struct NotificationSettings {
           .width('100%')
           .padding(OrcaSpacing.LG)
           .borderRadius(OrcaRadius.CARD)
-          .backgroundColor($r('app.color.orca_skill_token_bg'))
+          .backgroundColor(appAccent.tokenBg)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
 
           this.selfHostedGuideStep(
@@ -538,7 +539,7 @@ export struct NotificationSettings {
           title: t('settings.harmony.notifications.selfHostedGuideTitle'),
           subtitle: t('settings.harmony.notifications.selfHostedGuideSubtitle'),
           leadingSymbol: $r('sys.symbol.doc_text'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             this.selfHostedGuideOpen = true;

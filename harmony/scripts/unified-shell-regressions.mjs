@@ -16,6 +16,11 @@ import {
   resolveTerminalThemeSelection,
   TERMINAL_COLOR_THEMES
 } from '../entry/src/main/ets/features/terminal/terminal-color-themes.ts'
+import {
+  accentThemeIdForAppIcon,
+  APP_ACCENT_THEMES,
+  resolveAppAccentTokens
+} from '../entry/src/main/ets/ui/app-accent-themes.ts'
 
 // 1. Single high-craft shell invariant + static isolation gate.
 {
@@ -325,6 +330,68 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(devicesSrc.includes('herdrStore.refreshAllHosts()'), true)
   assert.equal(devicesSrc.includes('tmuxStore.onNetworkAvailable()'), true)
   assert.equal(orcaCardSrc.includes("label: 'Orca'"), true)
+}
+
+// 8. Dynamic app accent themes & static zero-hardcoded-accent gate.
+{
+  const hexRe = /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
+  assert.equal(APP_ACCENT_THEMES.length, 7)
+  for (const spec of APP_ACCENT_THEMES) {
+    assert.match(spec.swatchLight, hexRe)
+    assert.match(spec.swatchDark, hexRe)
+    if (spec.light) {
+      for (const v of Object.values(spec.light)) {
+        assert.match(v, hexRe)
+      }
+    }
+    if (spec.dark) {
+      for (const v of Object.values(spec.dark)) {
+        assert.match(v, hexRe)
+      }
+    }
+  }
+  assert.equal(accentThemeIdForAppIcon('lagoon'), 'lagoon')
+  assert.equal(accentThemeIdForAppIcon('aurora'), 'aurora')
+  assert.equal(accentThemeIdForAppIcon('sunrise'), 'sunrise')
+  assert.equal(accentThemeIdForAppIcon('graphite'), 'graphite')
+  assert.equal(accentThemeIdForAppIcon('midnight'), 'midnight')
+  assert.equal(accentThemeIdForAppIcon('daylight'), 'midnight')
+
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#28B8A4')
+  assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#D93848')
+  assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#3B52E6')
+  assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#5B73FF')
+
+  const { readdirSync } = await import('node:fs')
+  const banned = [
+    "$r('app.color.orca_blue')",
+    '$r("app.color.orca_blue")',
+    "$r('app.color.orca_button_primary_bg')",
+    '$r("app.color.orca_button_primary_bg")',
+    "$r('app.color.orca_selected')",
+    '$r("app.color.orca_selected")',
+    "$r('app.color.orca_skill_token')",
+    '$r("app.color.orca_skill_token")',
+    "$r('app.color.orca_skill_token_bg')",
+    '$r("app.color.orca_skill_token_bg")'
+  ]
+  const scanDir = (dir) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name)
+      if (ent.isDirectory()) {
+        if (ent.name === 'formability') {
+          continue
+        }
+        scanDir(full)
+      } else if (ent.name.endsWith('.ets')) {
+        const text = readFileSync(full, 'utf8')
+        for (const token of banned) {
+          assert.equal(text.includes(token), false, `${full} still contains ${token}`)
+        }
+      }
+    }
+  }
+  scanDir(path.resolve('harmony/entry/src/main/ets'))
 }
 
 console.log(

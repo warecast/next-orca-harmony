@@ -18,6 +18,7 @@ import {
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct OrcaSettings {
@@ -81,7 +82,7 @@ export struct OrcaSettings {
     .alignItems(VerticalAlign.Center)
     .backgroundColor(
       this.isChatDefaultView() === isChat
-        ? $r('app.color.orca_button_primary_bg')
+        ? appAccent.primaryBg
         : Color.Transparent
     )
     .borderRadius(OrcaRadius.PILL)
@@ -128,7 +129,7 @@ export struct OrcaSettings {
           title: t('settings.harmony.chat.title'),
           trailingValue: `${this.store.settingsState.chatFontSize}pt`,
           leadingSymbol: OrcaIcons.CHAT,
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_CHAT)
         })
@@ -137,7 +138,7 @@ export struct OrcaSettings {
           title: t('home.tabs.workspaces'),
           trailingValue: this.store.hosts.length > 0 ? String(this.workspaceCount) : '',
           leadingSymbol: $r('sys.symbol.folder'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_WORKSPACES)
         })
@@ -145,7 +146,7 @@ export struct OrcaSettings {
         SettingsRowItem({
           title: t('home.tabs.usage'),
           leadingSymbol: $r('sys.symbol.histogram'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_USAGE)
         })
@@ -162,7 +163,7 @@ export struct OrcaSettings {
             : t('settings.harmony.orca.notPaired'),
           trailingDotColor: this.hostStatusDotColor(),
           leadingSymbol: $r('sys.symbol.desktop'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             if (this.store.hosts.length === 0) {
@@ -177,7 +178,7 @@ export struct OrcaSettings {
           title: t('settings.harmony.orca.offlinePushTitle'),
           subtitle: t('settings.harmony.orca.offlinePushSubtitle'),
           leadingSymbol: $r('sys.symbol.bell_fill'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_NOTIFICATIONS)
         })

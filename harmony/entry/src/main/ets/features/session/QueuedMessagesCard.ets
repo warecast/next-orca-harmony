@@ -9,6 +9,7 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export type QueuedMessageState = 'queued' | 'verifying' | 'sending' | 'paused' | 'failed' | 'returned';
 
@@ -266,7 +267,7 @@ export struct QueuedMessagesCard {
                 .fontSize(OrcaIconSize.SM)
                 .fontColor([
                   this.editingItemId === item.id
-                    ? $r('app.color.orca_blue')
+                    ? appAccent.accent
                     : $r('app.color.orca_muted')
                 ])
             }
@@ -274,7 +275,7 @@ export struct QueuedMessagesCard {
             .height(30)
             .padding(0)
             .backgroundColor(
-              this.editingItemId === item.id ? $r('app.color.orca_selected') : Color.Transparent
+              this.editingItemId === item.id ? appAccent.selectedBg : Color.Transparent
             )
             .responseRegion({ x: -7, y: -7, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
             .enabled(this.isItemEditEnabled(item))
@@ -328,7 +329,7 @@ export struct QueuedMessagesCard {
       }
       .width('100%')
       .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-      .backgroundColor(this.editingItemId === item.id ? $r('app.color.orca_selected') : Color.Transparent)
+      .backgroundColor(this.editingItemId === item.id ? appAccent.selectedBg : Color.Transparent)
       .alignItems(VerticalAlign.Center)
     }
     .width('100%')
@@ -444,7 +445,7 @@ export struct QueuedMessagesCard {
             .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
             .backgroundColor(
               this.isSendAllEnabled()
-                ? $r('app.color.orca_button_primary_bg')
+                ? appAccent.primaryBg
                 : $r('app.color.orca_composer_control')
             )
             .border(this.isSendAllEnabled() ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })

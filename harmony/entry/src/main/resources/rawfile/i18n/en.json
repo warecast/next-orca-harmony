@@ -2414,6 +2414,11 @@
         "whatsNewTitle": "What's New (v{{version}})"
       },
       "appearance": {
+        "accent": {
+          "footer": "Updates buttons, links, active states, and tinted icons across the app. Follow Icon matches your active PodPilot icon.",
+          "sectionTitle": "App Accent",
+          "switched": "Switched to {{name}}"
+        },
         "appIcon": {
           "footer": "Choose a desktop icon style for PodPilot. Changes apply immediately on HarmonyOS 7+.",
           "names": {

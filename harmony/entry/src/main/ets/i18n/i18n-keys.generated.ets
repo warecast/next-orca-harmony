@@ -2038,6 +2038,9 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.versionLabel"
   | "settings.harmony.about.whatsNewEmpty"
   | "settings.harmony.about.whatsNewTitle"
+  | "settings.harmony.appearance.accent.footer"
+  | "settings.harmony.appearance.accent.sectionTitle"
+  | "settings.harmony.appearance.accent.switched"
   | "settings.harmony.appearance.appIcon.footer"
   | "settings.harmony.appearance.appIcon.names.aurora"
   | "settings.harmony.appearance.appIcon.names.daylight"
@@ -4904,6 +4907,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.versionLabel": "Version",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
   "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
+  "settings.harmony.appearance.accent.footer": "Updates buttons, links, active states, and tinted icons across the app. Follow Icon matches your active PodPilot icon.",
+  "settings.harmony.appearance.accent.sectionTitle": "App Accent",
+  "settings.harmony.appearance.accent.switched": "Switched to {{name}}",
   "settings.harmony.appearance.appIcon.footer": "Choose a desktop icon style for PodPilot. Changes apply immediately on HarmonyOS 7+.",
   "settings.harmony.appearance.appIcon.names.aurora": "Aurora",
   "settings.harmony.appearance.appIcon.names.daylight": "Daylight",

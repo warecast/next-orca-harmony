@@ -6,6 +6,7 @@ import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaTextField } from '../../ui/OrcaPrimitives';
 import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
 import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct DemoModeSettings {
@@ -124,7 +125,7 @@ export struct DemoModeSettings {
           Row({ space: OrcaSpacing.SM }) {
             SymbolGlyph($r('sys.symbol.eye_slash'))
               .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
             Text(t('settings.harmony.demoMode.maskingHeadline'))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Medium)

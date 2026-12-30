@@ -10,6 +10,7 @@ import { OrcaBadgeIconButton, OrcaIconButton } from '../../ui/OrcaPrimitives';
 import { OrcaActivityGlyph, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
 import { OrcaIconSize, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { BotAvatarView } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct SessionHeaderBar {
@@ -212,7 +213,7 @@ export struct SessionHeaderBar {
             symbolStartIcon: new SymbolGlyphModifier(
               this.alwaysShowFullMessages ? $r('sys.symbol.checkmark_circle_fill') : OrcaIcons.PLAN
             ).fontColor([
-              this.alwaysShowFullMessages ? $r('app.color.orca_blue') : $r('app.color.orca_foreground')
+              this.alwaysShowFullMessages ? appAccent.accent : $r('app.color.orca_foreground')
             ]),
             content: t('session.screen.alwaysShowFullMessages')
           })
@@ -302,7 +303,7 @@ export struct SessionHeaderBar {
             symbolStartIcon: new SymbolGlyphModifier(
               this.alwaysShowFullMessages ? $r('sys.symbol.checkmark_circle_fill') : OrcaIcons.PLAN
             ).fontColor([
-              this.alwaysShowFullMessages ? $r('app.color.orca_blue') : $r('app.color.orca_foreground')
+              this.alwaysShowFullMessages ? appAccent.accent : $r('app.color.orca_foreground')
             ]),
             content: t('session.screen.alwaysShowFullMessages')
           })

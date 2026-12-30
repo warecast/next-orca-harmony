@@ -28,6 +28,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 import { TmuxTerminalContent } from './TmuxTerminalScreen';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function tmuxStatusLabel(status: TmuxConnectionStatus): string {
   if (status === 'ready') {
@@ -279,11 +280,11 @@ export struct TmuxHostScreen {
           .backgroundColor(
             rect.attention === 'needs_you'
               ? $r('app.color.orca_question_tint')
-              : (rect.active ? $r('app.color.orca_selected') : $r('app.color.orca_surface_raised'))
+              : (rect.active ? appAccent.selectedBg : $r('app.color.orca_surface_raised'))
           )
           .border({
             width: rect.active ? 1.5 : 0.5,
-            color: rect.active ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+            color: rect.active ? appAccent.accent : $r('app.color.orca_border')
           })
           .onClick(() => this.openPane(rect.paneId))
         }, (rect: TmuxPaneRect) => `${rect.paneId}:${rect.x}:${rect.y}:${rect.w}:${rect.h}:${rect.active}:${rect.attention}`)

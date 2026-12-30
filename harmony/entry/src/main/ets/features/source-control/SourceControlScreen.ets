@@ -69,6 +69,7 @@ import {
 import { SourceControlCompareView } from './SourceControlCompareView';
 import { SourceControlHistoryView } from './SourceControlHistoryView';
 import { scText } from './source-control-labels';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 type SourceControlTab = 'changes' | 'history' | 'compare';
 
@@ -771,7 +772,7 @@ export struct SourceControlScreen {
                     Text(this.selectedCommit?.shortId ?? '')
                       .fontSize($r('app.float.orca_meta_size'))
                       .fontFamily(OrcaTypography.MONO_FAMILY)
-                      .fontColor($r('app.color.orca_blue'))
+                      .fontColor(appAccent.accent)
                     if (this.selectedCommit?.author) {
                       Text(this.selectedCommit?.author ?? '')
                         .fontSize($r('app.float.orca_meta_size'))
@@ -909,7 +910,7 @@ export struct SourceControlScreen {
         label: entry.staged
           ? t('sourceControl.harmony.unstage')
           : t('sourceControl.harmony.stage'),
-        bgColor: entry.staged ? $r('app.color.orca_question') : $r('app.color.orca_blue'),
+        bgColor: entry.staged ? $r('app.color.orca_question') : appAccent.accent,
         fgColor: entry.staged ? $r('app.color.orca_on_question') : $r('app.color.orca_button_primary_fg'),
         a11yLabel: entry.staged
           ? t('sourceControl.harmony.unstageFile')
@@ -1050,7 +1051,7 @@ export struct SourceControlScreen {
                   Row({ space: OrcaSpacing.SM }) {
                     SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
                       .fontSize(OrcaIconSize.LG)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                     Column({ space: OrcaSpacing.XXS }) {
                       Text(this.branch)
                         .fontSize($r('app.float.orca_rowtitle_size'))

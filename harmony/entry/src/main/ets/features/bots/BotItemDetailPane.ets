@@ -45,6 +45,7 @@ import {
 import { BotAvatarView } from '../../ui/StatusViews';
 import { BotItemStatusPill, EMPTY_BOT_ITEM } from './BotItemStatusPill';
 import { BotVoiceDictationController } from './bot-voice-dictation';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct BotItemDetailPane {
@@ -716,7 +717,7 @@ export struct BotItemDetailPane {
                   )
                     .fontSize($r('app.float.orca_footnote_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_blue'))
+                    .fontColor(appAccent.accent)
                     .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
                     .onClick(() => {
                       systemKits.haptics.impact('selection');
@@ -807,7 +808,7 @@ export struct BotItemDetailPane {
                     Row({ space: OrcaSpacing.SM }) {
                       SymbolGlyph($r('sys.symbol.checkmark'))
                         .fontSize(OrcaIconSize.SM)
-                        .fontColor([$r('app.color.orca_blue')])
+                        .fontColor([appAccent.accent])
                       Text(`${stepDecision.question}: ${this.multiPicks[String(stepIdx)] ?? ''}`)
                         .layoutWeight(1)
                         .fontSize($r('app.float.orca_footnote_size'))
@@ -817,7 +818,7 @@ export struct BotItemDetailPane {
                       Text(t('bots.harmony.itemDetail.change'))
                         .fontSize($r('app.float.orca_meta_size'))
                         .fontWeight(FontWeight.Medium)
-                        .fontColor($r('app.color.orca_blue'))
+                        .fontColor(appAccent.accent)
                         .onClick(() => {
                           systemKits.haptics.impact('selection');
                           this.multiReopened = stepIdx;
@@ -843,7 +844,7 @@ export struct BotItemDetailPane {
                       Text(t('bots.harmony.itemDetail.change'))
                         .fontSize($r('app.float.orca_meta_size'))
                         .fontWeight(FontWeight.Medium)
-                        .fontColor($r('app.color.orca_blue'))
+                        .fontColor(appAccent.accent)
                         .onClick(() => this.skipMultiStep(stepIdx, false))
                     }
                     .width('100%')
@@ -891,7 +892,7 @@ export struct BotItemDetailPane {
                             )
                             .backgroundColor(
                               reply.recommended
-                                ? $r('app.color.orca_blue')
+                                ? appAccent.accent
                                 : $r('app.color.orca_accent')
                             )
                             .borderRadius(OrcaRadius.PILL)
@@ -928,7 +929,7 @@ export struct BotItemDetailPane {
                         .backgroundColor($r('app.color.orca_button_secondary_bg'))
                         .border({
                           width: reply.recommended ? 1 : 0.5,
-                          color: reply.recommended ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+                          color: reply.recommended ? appAccent.accent : $r('app.color.orca_border')
                         })
                         .alignItems(VerticalAlign.Center)
                         .enabled(!this.busy)
@@ -1044,7 +1045,7 @@ export struct BotItemDetailPane {
                           )
                           .backgroundColor(
                             reply.recommended
-                              ? $r('app.color.orca_blue')
+                              ? appAccent.accent
                               : $r('app.color.orca_accent')
                           )
                           .borderRadius(OrcaRadius.PILL)
@@ -1081,7 +1082,7 @@ export struct BotItemDetailPane {
                       .backgroundColor($r('app.color.orca_button_secondary_bg'))
                       .border({
                         width: reply.recommended ? 1 : 0.5,
-                        color: reply.recommended ? $r('app.color.orca_blue') : $r('app.color.orca_border')
+                        color: reply.recommended ? appAccent.accent : $r('app.color.orca_border')
                       })
                       .alignItems(VerticalAlign.Center)
                       .enabled(!this.busy)
@@ -1216,12 +1217,12 @@ export struct BotItemDetailPane {
                 Row({ space: OrcaSpacing.XSM }) {
                   SymbolGlyph(OrcaIcons.CHAT)
                     .fontSize(OrcaIconSize.SM)
-                    .fontColor([$r('app.color.orca_blue')])
+                    .fontColor([appAccent.accent])
                   Text(this.item.chatTitle || t('bots.harmony.chatsSheet.home'))
                     .layoutWeight(1)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
                     .fontWeight(FontWeight.Medium)
-                    .fontColor(this.item.chatId ? $r('app.color.orca_blue') : $r('app.color.orca_foreground'))
+                    .fontColor(this.item.chatId ? appAccent.accent : $r('app.color.orca_foreground'))
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                   if (this.item.chatId) {
@@ -1278,11 +1279,11 @@ export struct BotItemDetailPane {
               Row({ space: OrcaSpacing.XSM }) {
                 SymbolGlyph($r('sys.symbol.clock'))
                   .fontSize(OrcaIconSize.SM)
-                  .fontColor([$r('app.color.orca_blue')])
+                  .fontColor([appAccent.accent])
                 Text(this.showEarlierLabel(this.activityFoldSplit().earlier.length))
                   .fontSize($r('app.float.orca_footnote_size'))
                   .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_blue'))
+                  .fontColor(appAccent.accent)
               }
               .width('100%')
               .constraintSize({ minHeight: 40 })

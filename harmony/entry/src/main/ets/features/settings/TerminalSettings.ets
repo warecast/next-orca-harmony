@@ -43,6 +43,7 @@ import {
   OrcaSpacing,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const FONT_FAMILIES: string[] = [OrcaTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
 const SPLIT_LAYOUTS: string[] = ['auto', 'horizontal', 'vertical'];
@@ -221,7 +222,7 @@ export struct TerminalSettings {
       if (this.selectedColorTheme === spec.id) {
         SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
           .fontSize(16)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
       }
     }
     .layoutWeight(1)
@@ -230,13 +231,13 @@ export struct TerminalSettings {
     .borderRadius(OrcaRadius.CONTROL)
     .backgroundColor(
       this.selectedColorTheme === spec.id
-        ? $r('app.color.orca_selected')
+        ? appAccent.selectedBg
         : $r('app.color.orca_panel')
     )
     .border({
       width: this.selectedColorTheme === spec.id ? 1.5 : 0.5,
       color: this.selectedColorTheme === spec.id
-        ? $r('app.color.orca_blue')
+        ? appAccent.accent
         : $r('app.color.orca_border')
     })
     .alignItems(VerticalAlign.Center)
@@ -457,7 +458,7 @@ export struct TerminalSettings {
             step: 1
           })
             .width('100%')
-            .selectedColor($r('app.color.orca_blue'))
+            .selectedColor(appAccent.accent)
             .onChange((value: number, mode: SliderChangeMode) => {
               if (mode === SliderChangeMode.End || mode === SliderChangeMode.Click || mode === SliderChangeMode.Moving) {
                 this.store.setTerminalFont(Math.round(value));
@@ -521,7 +522,7 @@ export struct TerminalSettings {
                   )
                   .backgroundColor(
                     (this.store.splitLayout || 'auto') === itemWrap.item
-                      ? $r('app.color.orca_button_primary_bg')
+                      ? appAccent.primaryBg
                       : Color.Transparent
                   )
                   .borderRadius(OrcaRadius.PILL)
@@ -667,7 +668,7 @@ export struct TerminalSettings {
                   .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_blue'))
+                  .fontColor(appAccent.accent)
                   .backgroundColor($r('app.color.orca_composer_control'))
                   .border({ width: 0.5, color: $r('app.color.orca_border') })
                   .hoverEffect(HoverEffect.Highlight)

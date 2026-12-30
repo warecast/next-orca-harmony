@@ -37,7 +37,13 @@ import { OrcaSettingsDivider, OrcaSettingsPage, OrcaSettingsSection } from '../.
 import { orcaSheetOptions } from '../../ui/OrcaSheet';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { TabOrderSheet } from '../home/TabOrderSheet';
-import { OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
+import {
+  APP_ACCENT_THEMES,
+  AppAccentThemeSpec,
+  resolveAppAccentTokens
+} from '../../ui/app-accent-themes';
 
 function buildLocaleOptions(): string[] {
   const options: string[] = ['system'];
@@ -62,6 +68,18 @@ const APP_ICON_ROWS: AppIconOption[][] = [
   APP_ICON_CATALOG.slice(0, 3),
   APP_ICON_CATALOG.slice(3, 6)
 ];
+const ACCENT_THEME_ROWS: AppAccentThemeSpec[][] = buildAccentRows(APP_ACCENT_THEMES, 2);
+
+function buildAccentRows(
+  items: ReadonlyArray<AppAccentThemeSpec>,
+  size: number
+): AppAccentThemeSpec[][] {
+  const rows: AppAccentThemeSpec[][] = [];
+  for (let i = 0; i < items.length; i += size) {
+    rows.push(items.slice(i, i + size));
+  }
+  return rows;
+}
 
 function appIconLabel(iconId: string): string {
   switch (iconId) {
@@ -111,6 +129,7 @@ export struct AppearanceSettings {
       const res = await applyAppIcon(iconId);
       if (res.ok) {
         this.activeIconId = res.activeId;
+        appAccent.onAppIconChanged(res.activeId);
         showToastMessage(t('settings.harmony.appearance.appIcon.switched'), 1800, this.getUIContext());
       } else {
         showToastMessage(
@@ -198,6 +217,87 @@ export struct AppearanceSettings {
     }
   }
 
+  private accentLabel(spec: AppAccentThemeSpec): string {
+    return this.isZh() ? spec.nameZh : spec.nameEn;
+  }
+
+  private accentSwatchColor(spec: AppAccentThemeSpec): string {
+    if (spec.id === 'follow-icon') {
+      return resolveAppAccentTokens('follow-icon', appAccent.isDark, this.activeIconId).accent;
+    }
+    return appAccent.isDark ? spec.swatchDark : spec.swatchLight;
+  }
+
+  private selectAccentTheme(spec: AppAccentThemeSpec): void {
+    this.store.kits?.haptics.impact('selection');
+    let ctx: common.Context | undefined = undefined;
+    try {
+      ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    } catch {
+      ctx = undefined;
+    }
+    appAccent.setThemeId(spec.id, ctx);
+    showToastMessage(
+      t('settings.harmony.appearance.accent.switched', buildI18nParams('name', this.accentLabel(spec))),
+      1600,
+      this.getUIContext()
+    );
+  }
+
+  @Builder
+  private accentThemeTile(spec: AppAccentThemeSpec) {
+    Row({ space: OrcaSpacing.SM }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(24)
+          .height(24)
+          .borderRadius(12)
+          .backgroundColor(this.accentSwatchColor(spec))
+          .border({ width: 0.5, color: '#33808080' })
+        if (spec.id === 'follow-icon') {
+          SymbolGlyph($r('sys.symbol.wand_and_stars'))
+            .fontSize(12)
+            .fontColor([Color.White])
+        } else if (appAccent.themeId === spec.id) {
+          Row()
+            .width(8)
+            .height(8)
+            .borderRadius(4)
+            .backgroundColor(Color.White)
+        }
+      }
+      .width(26)
+      .height(26)
+
+      Text(this.accentLabel(spec))
+        .fontSize($r('app.float.orca_buttoncompact_size'))
+        .fontWeight(appAccent.themeId === spec.id ? FontWeight.Bold : FontWeight.Medium)
+        .fontColor($r('app.color.orca_foreground'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+
+      if (appAccent.themeId === spec.id) {
+        SymbolGlyph($r('sys.symbol.checkmark'))
+          .fontSize(14)
+          .fontColor([appAccent.accent])
+      }
+    }
+    .layoutWeight(1)
+    .height(46)
+    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+    .borderRadius(OrcaRadius.CONTROL)
+    .backgroundColor(appAccent.themeId === spec.id ? appAccent.selectedBg : $r('app.color.orca_panel'))
+    .border({
+      width: appAccent.themeId === spec.id ? 1.5 : 0.5,
+      color: appAccent.themeId === spec.id ? appAccent.accent : $r('app.color.orca_border')
+    })
+    .alignItems(VerticalAlign.Center)
+    .hoverEffect(HoverEffect.Highlight)
+    .accessibilityGroup(true)
+    .onClick(() => this.selectAccentTheme(spec))
+  }
+
   build() {
     Column() {
       OrcaSettingsPage({
@@ -224,7 +324,7 @@ export struct AppearanceSettings {
                         .border({
                           width: this.activeIconId === opt.id ? 2 : 0.5,
                           color: this.activeIconId === opt.id
-                            ? $r('app.color.orca_blue')
+                            ? appAccent.accent
                             : $r('app.color.orca_border')
                         })
                       if (this.activeIconId === opt.id) {
@@ -236,7 +336,7 @@ export struct AppearanceSettings {
                         .width(18)
                         .height(18)
                         .borderRadius(9)
-                        .backgroundColor($r('app.color.orca_blue'))
+                        .backgroundColor(appAccent.accent)
                         .margin({ top: -4, right: -4 })
                       }
                     }
@@ -248,7 +348,7 @@ export struct AppearanceSettings {
                       .fontWeight(this.activeIconId === opt.id ? FontWeight.Medium : FontWeight.Regular)
                       .fontColor(
                         this.activeIconId === opt.id
-                          ? $r('app.color.orca_blue')
+                          ? appAccent.accent
                           : $r('app.color.orca_foreground')
                       )
                       .maxLines(1)
@@ -275,6 +375,27 @@ export struct AppearanceSettings {
             bottom: OrcaSpacing.MD
           })
         }
+      }
+
+      OrcaSettingsSection({
+        title: t('settings.harmony.appearance.accent.sectionTitle'),
+        footer: t('settings.harmony.appearance.accent.footer'),
+        cardPadding: OrcaSpacing.MD
+      }) {
+        Column({ space: OrcaSpacing.SM }) {
+          ForEach(ACCENT_THEME_ROWS, (row: AppAccentThemeSpec[], rowIdx: number) => {
+            Row({ space: OrcaSpacing.SM }) {
+              ForEach(row, (spec: AppAccentThemeSpec) => {
+                this.accentThemeTile(spec)
+              }, (spec: AppAccentThemeSpec) => `accent:${spec.id}:${appAccent.themeId === spec.id ? 1 : 0}:${appAccent.isDark ? 1 : 0}:${this.activeIconId}`)
+              if (row.length < 2) {
+                Column().layoutWeight(1)
+              }
+            }
+            .width('100%')
+          }, (_row: AppAccentThemeSpec[], rowIdx: number) => `accent-row:${rowIdx}:${appAccent.themeId}:${appAccent.isDark ? 1 : 0}:${this.activeIconId}`)
+        }
+        .width('100%')
       }
 
       OrcaSettingsSection({
@@ -376,7 +497,7 @@ export struct AppearanceSettings {
           title: t('settings.harmony.appearance.bottomTabOrder'),
           subtitle: t('settings.harmony.appearance.bottomTabOrderDesc'),
           leadingSymbol: $r('sys.symbol.line_3_horizontal'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             this.tabOrderSheetOpen = true;

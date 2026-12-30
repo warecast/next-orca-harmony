@@ -2414,6 +2414,11 @@
         "whatsNewTitle": "本版更新说明（v{{version}}）"
       },
       "appearance": {
+        "accent": {
+          "footer": "切换应用内的按钮、链接、选中态与图标强调色；“跟随图标”会自动匹配当前 PodPilot 桌面图标。",
+          "sectionTitle": "应用配色",
+          "switched": "已切换为 {{name}}"
+        },
         "appIcon": {
           "footer": "选择 PodPilot 的桌面图标风格，切换后立即生效。",
           "names": {

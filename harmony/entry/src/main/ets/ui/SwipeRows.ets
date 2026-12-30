@@ -1,4 +1,5 @@
 import { systemKits } from '../platform/system-kits-facade';
+import { appAccent } from './AppAccentTheme';
 import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
 
 @ComponentV2
@@ -13,7 +14,7 @@ export struct SettingsRowItem {
   @Param grouped: boolean = false;
   @Param cornerRadius: number = 16;
   @Param leadingSymbol: Resource | null = null;
-  @Param leadingSymbolColor: Resource = $r('app.color.orca_blue');
+  @Param leadingSymbolColor: ResourceColor | null = null;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
@@ -23,7 +24,7 @@ export struct SettingsRowItem {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(OrcaIconSize.MD)
-            .fontColor([this.destructive ? $r('app.color.orca_destructive') : this.leadingSymbolColor])
+            .fontColor([this.destructive ? $r('app.color.orca_destructive') : (this.leadingSymbolColor ?? appAccent.accent)])
         }
         .width(28)
         .height(28)
@@ -122,7 +123,7 @@ export struct SwipeActionPill {
       .fontSize(OrcaTypography.BUTTON_COMPACT)
       .fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.orca_button_primary_fg'))
-      .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_primary_bg'))
+      .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : appAccent.primaryBg)
       .stateEffect(false)
       .stateStyles({
         normal: {
@@ -147,19 +148,19 @@ export struct OrcaSwipeActionButton {
   @Param symbol: Resource = $r('sys.symbol.trash');
   @Param label: string = '';
   @Param destructive: boolean = false;
-  @Param bgColor: Resource | null = null;
-  @Param fgColor: Resource | null = null;
+  @Param bgColor: ResourceColor | null = null;
+  @Param fgColor: ResourceColor | null = null;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
-  private resolveBg(): Resource {
+  private resolveBg(): ResourceColor {
     if (this.bgColor !== null) {
       return this.bgColor;
     }
-    return this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_primary_bg');
+    return this.destructive ? $r('app.color.orca_destructive') : appAccent.primaryBg;
   }
 
-  private resolveFg(): Resource {
+  private resolveFg(): ResourceColor {
     if (this.fgColor !== null) {
       return this.fgColor;
     }

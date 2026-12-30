@@ -34,6 +34,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const MASCOT_KEYS: string[] = PICKABLE_BOT_MASCOT_IDS.length > 0
   ? PICKABLE_BOT_MASCOT_IDS
@@ -249,7 +250,7 @@ export struct NewBotSheet {
                     .border({
                       width: this.selectedMascot === key ? 2 : 0.5,
                       color: this.selectedMascot === key
-                        ? $r('app.color.orca_blue')
+                        ? appAccent.accent
                         : $r('app.color.orca_border')
                     })
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -369,7 +370,7 @@ export struct NewBotSheet {
                       if (this.selectedHostId === host.id) {
                         SymbolGlyph($r('sys.symbol.checkmark'))
                           .fontSize(OrcaIconSize.LG)
-                          .fontColor([$r('app.color.orca_blue')])
+                          .fontColor([appAccent.accent])
                       }
                     }
                     .width('100%')

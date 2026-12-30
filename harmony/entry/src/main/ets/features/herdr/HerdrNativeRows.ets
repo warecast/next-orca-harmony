@@ -15,6 +15,7 @@ import {
   OrcaTypography
 } from '../../ui/OrcaTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_UNIFIED_ITEM: UnifiedInboxItem = {
   key: '',
@@ -145,7 +146,7 @@ export struct HerdrFeedRow {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.desktop'))
               .fontSize(OrcaIconSize.LG)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
           .width(36)
           .height(36)
@@ -484,7 +485,7 @@ export struct HerdrProjectSectionHeader {
 
         SymbolGlyph($r('sys.symbol.folder'))
           .fontSize(OrcaIconSize.SM)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
 
         Text(this.name)
           .fontSize($r('app.float.orca_sectionheader_size'))
@@ -521,7 +522,7 @@ export struct HerdrProjectSectionHeader {
       Button({ type: ButtonType.Circle }) {
         SymbolGlyph($r('sys.symbol.plus'))
           .fontSize(OrcaIconSize.SM)
-          .fontColor([$r('app.color.orca_blue')])
+          .fontColor([appAccent.accent])
       }
       .width(30)
       .height(30)
@@ -572,7 +573,7 @@ export struct HerdrWorkspaceProjectCard {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.folder_fill'))
               .fontSize(OrcaIconSize.MD)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)
@@ -633,7 +634,7 @@ export struct HerdrWorkspaceProjectCard {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.plus'))
               .fontSize(OrcaIconSize.SM)
-              .fontColor([$r('app.color.orca_blue')])
+              .fontColor([appAccent.accent])
           }
           .width(30)
           .height(30)
@@ -677,7 +678,7 @@ export struct HerdrWorkspaceProjectCard {
             )
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_blue'))
+              .fontColor(appAccent.accent)
               .width('100%')
               .textAlign(TextAlign.Center)
               .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })

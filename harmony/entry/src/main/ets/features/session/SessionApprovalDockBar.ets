@@ -9,6 +9,7 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 interface QuickApprovalPair {
   allow: ApprovalChoice;
@@ -157,7 +158,7 @@ export struct SessionApprovalDockBar {
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Bold)
             .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-            .backgroundColor($r('app.color.orca_button_primary_bg'))
+            .backgroundColor(appAccent.primaryBg)
             .fontColor($r('app.color.orca_button_primary_fg'))
             .enabled(this.canAnswerQuick(this.primaryApproval()!))
             .responseRegion({ x: -2, y: -7, width: '108%', height: OrcaTouch.ICON_BUTTON })
@@ -180,7 +181,7 @@ export struct SessionApprovalDockBar {
           .fontSize($r('app.float.orca_badge_size'))
           .fontWeight(FontWeight.Bold)
           .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .fontColor($r('app.color.orca_button_primary_fg'))
           .responseRegion({ x: -2, y: -7, width: '108%', height: OrcaTouch.ICON_BUTTON })
           .stateEffect(false)

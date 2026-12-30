@@ -23,6 +23,7 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export interface HarnessSwitchModelOption {
   id: string;
@@ -379,7 +380,7 @@ export struct HarnessSwitchSheet {
                 .fontSize($r('app.float.orca_badge_size'))
                 .lineHeight($r('app.float.orca_badge_line'))
                 .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_blue'))
+                .fontColor(appAccent.accent)
               Text(this.stagedSummaryText())
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -486,7 +487,7 @@ export struct HarnessSwitchSheet {
                     if (entry.agentId === this.selectedAgentId) {
                       SymbolGlyph($r('sys.symbol.checkmark'))
                         .fontSize(OrcaIconSize.MD)
-                        .fontColor([$r('app.color.orca_blue')])
+                        .fontColor([appAccent.accent])
                     }
                   }
                   .width('100%')
@@ -567,7 +568,7 @@ export struct HarnessSwitchSheet {
                         if (model.id === this.selectedModelId) {
                           SymbolGlyph($r('sys.symbol.checkmark'))
                             .fontSize(OrcaIconSize.MD)
-                            .fontColor([$r('app.color.orca_blue')])
+                            .fontColor([appAccent.accent])
                         }
                       }
                       .width('100%')

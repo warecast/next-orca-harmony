@@ -6,6 +6,7 @@ import { rpc } from '@kit.IPCKit';
 import { pushCommon, pushService } from '@kit.PushKit';
 import { computeBreakpoint } from '../navigation/Routes';
 import { registerFallbackUIContext } from '../ui/Feedback';
+import { appAccent } from '../ui/AppAccentTheme';
 import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
 import { nextNotificationTapIntent, notificationRoutes } from '../notifications/notification-route';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
@@ -220,6 +221,10 @@ export default class EntryAbility extends UIAbility {
       WINDOW_STORAGE_KEYS.IS_DARK_MODE,
       this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
     );
+    appAccent.init(
+      this.context,
+      this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+    );
     void systemKits.init(this.context).then(() => {
       const updatedMode = this.context.config?.colorMode ?? this.currentColorMode;
       if (updatedMode !== this.currentColorMode) {
@@ -334,6 +339,7 @@ export default class EntryAbility extends UIAbility {
     registerTailscaleBridge(embeddedTailscaleBridge);
     try {
       windowStage.loadContent('pages/Index', () => {
+        appAccent.applySystemTheme();
         if (this.mainWin) {
           if (this.is2in1Device()) {
             this.apply2in1WindowPolicy(this.mainWin);

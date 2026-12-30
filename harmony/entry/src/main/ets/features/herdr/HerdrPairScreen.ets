@@ -32,6 +32,7 @@ import {
   safeBottomInset
 } from '../../ui/OrcaTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct HerdrPairScreen {
@@ -243,7 +244,7 @@ export struct HerdrPairScreen {
         },
         secondaryButton: {
           value: t('herdr.pair.trustAndConnect'),
-          fontColor: isMismatch ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
+          fontColor: isMismatch ? $r('app.color.orca_destructive') : appAccent.accent,
           action: () => {
             const fp = challenge.fingerprint;
             this.pendingChallenge = null;
@@ -429,7 +430,7 @@ export struct HerdrPairScreen {
                   Row({ space: OrcaSpacing.SM }) {
                     SymbolGlyph($r('sys.symbol.key'))
                       .fontSize(OrcaIconSize.MD)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                     Text(t('herdr.pair.deviceKeyTitle'))
                       .fontSize($r('app.float.orca_rowtitle_size'))
                       .fontWeight(FontWeight.Medium)

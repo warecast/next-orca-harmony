@@ -16,6 +16,7 @@ import {
   normalizeHomeTabOrder,
   resolveEffectiveHiddenHomeTabs
 } from './home-tab-order';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function findHomeTabItem(tabId: string): HomeTabItem | undefined {
   for (let i = 0; i < HOME_TABS.length; i++) {
@@ -133,7 +134,7 @@ export struct TabOrderSheet {
 
                   if (isHideableHomeTab(tabId)) {
                     Toggle({ type: ToggleType.Switch, isOn: this.isTabVisible(tabId) })
-                      .selectedColor($r('app.color.orca_blue'))
+                      .selectedColor(appAccent.accent)
                       .onChange((isOn: boolean) => {
                         if (isOn !== this.isTabVisible(tabId)) {
                           this.toggleTabVisible(tabId, isOn);

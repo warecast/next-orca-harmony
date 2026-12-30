@@ -38,6 +38,7 @@ import {
   OrcaTouch,
   OrcaTypography
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct AboutSettings {
@@ -247,7 +248,7 @@ export struct AboutSettings {
             title: getAboutLegalCopy(this.store.language).privacyTitle,
             subtitle: getAboutLegalCopy(this.store.language).privacySubtitle,
             leadingSymbol: $r('sys.symbol.checkmark_shield_fill'),
-            leadingSymbolColor: $r('app.color.orca_blue'),
+            leadingSymbolColor: appAccent.accent,
             grouped: true,
             onTap: () => this.openLegalDocument('privacy')
           })

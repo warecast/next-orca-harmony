@@ -9,6 +9,7 @@ import { OrcaSearchHeader } from '../../ui/StatusViews';
 import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
 import { WorkspacesTabView } from './WorkspacesTabView';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct WorkspacesScreen {
@@ -97,7 +98,7 @@ export struct WorkspacesScreen {
         iconSize: OrcaIconSize.LG,
         buttonSize: OrcaTouch.ICON_BUTTON,
         glass: true,
-        iconColor: $r('app.color.orca_blue'),
+        iconColor: appAccent.accent,
         a11yLabel: t('home.harmony.newWorkspace'),
         onTap: () => this.openNewWorkspace()
       })

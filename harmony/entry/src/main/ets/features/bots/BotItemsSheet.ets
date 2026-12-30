@@ -42,6 +42,7 @@ import {
 } from '../../ui/OrcaTheme';
 import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
 import { BotItemDetailPane } from './BotItemDetailPane';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 function isSameOpenAsk(a: BotItemOpenAsk | undefined, b: BotItemOpenAsk | null): boolean {
   if (!a && !b) {
@@ -816,7 +817,7 @@ export struct BotItemsSheet {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph(OrcaIcons.ITEMS)
                 .fontSize(OrcaIconSize.LG)
-                .fontColor([$r('app.color.orca_blue')])
+                .fontColor([appAccent.accent])
             }
             .width(34)
             .height(34)

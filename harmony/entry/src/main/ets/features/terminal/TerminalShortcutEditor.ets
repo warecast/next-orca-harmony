@@ -3,6 +3,7 @@ import { phoneKey } from '../../mobile/orca-mobile';
 import { OrcaToggleRow } from '../../ui/OrcaFormRows';
 import { OrcaFilterChip, OrcaTextField } from '../../ui/OrcaPrimitives';
 import { OrcaFeedback, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TerminalShortcutEditor {
@@ -54,7 +55,7 @@ export struct TerminalShortcutEditor {
           .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
           .fontSize($r('app.float.orca_rowsubtitle_size'))
           .fontWeight(FontWeight.Medium)
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .fontColor($r('app.color.orca_button_primary_fg'))
           .enabled(this.canAddKey())
           .opacity(this.canAddKey() ? 1 : OrcaFeedback.DISABLED_OPACITY)

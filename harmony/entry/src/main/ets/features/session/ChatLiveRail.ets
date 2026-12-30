@@ -14,6 +14,7 @@ import {
   orcaScrollBarWidth,
   safeBottomInset
 } from '../../ui/OrcaTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 export interface ChatLiveRailPill {
   id: string;
@@ -43,7 +44,7 @@ export struct ChatLiveRail {
                   } else if (pill.kind === 'plan') {
                     SymbolGlyph($r('sys.symbol.list_checkmask'))
                       .fontSize(OrcaIconSize.XS)
-                      .fontColor([$r('app.color.orca_blue')])
+                      .fontColor([appAccent.accent])
                   } else {
                     SymbolGlyph($r('sys.symbol.bolt'))
                       .fontSize(OrcaIconSize.XS)
@@ -151,7 +152,7 @@ export struct ChatLiveActivitySheet {
                       } else if (pill.kind === 'plan') {
                         SymbolGlyph($r('sys.symbol.list_checkmask'))
                           .fontSize(OrcaIconSize.SM)
-                          .fontColor([$r('app.color.orca_blue')])
+                          .fontColor([appAccent.accent])
                       } else {
                         SymbolGlyph($r('sys.symbol.bolt'))
                           .fontSize(OrcaIconSize.SM)

@@ -22,6 +22,7 @@ import {
 import { OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct ProtocolsSettings {
@@ -229,7 +230,7 @@ export struct ProtocolsSettings {
           trailingValue: this.countTrailing(this.herdrHostCount, this.herdrReadyCount),
           trailingDotColor: this.countDotColor(this.herdrHostCount, this.herdrReadyCount),
           leadingSymbol: OrcaIcons.TUI,
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             if (this.herdrHostCount === 0) {
@@ -246,7 +247,7 @@ export struct ProtocolsSettings {
           trailingValue: this.countTrailing(this.tmuxHostCount, this.tmuxReadyCount),
           trailingDotColor: this.countDotColor(this.tmuxHostCount, this.tmuxReadyCount),
           leadingSymbol: OrcaIcons.TERMINAL,
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {
             if (this.tmuxHostCount === 0) {
@@ -263,7 +264,7 @@ export struct ProtocolsSettings {
           trailingValue: this.countTrailing(this.store.hosts.length, this.orcaConnectedCount),
           trailingDotColor: this.countDotColor(this.store.hosts.length, this.orcaConnectedCount),
           leadingSymbol: $r('sys.symbol.desktop'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_ORCA)
         })
@@ -313,7 +314,7 @@ export struct ProtocolsSettings {
           trailingDotColor: $r('app.color.orca_done'),
           showChevron: false,
           leadingSymbol: $r('sys.symbol.doc_text'),
-          leadingSymbolColor: $r('app.color.orca_blue'),
+          leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => {}
         })

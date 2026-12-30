@@ -45,6 +45,7 @@ import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { UsageTabView } from './UsageTabView';
 import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
 import { WorkspacesTabView } from './WorkspacesTabView';
+import { appAccent } from '../../ui/AppAccentTheme';
 
 class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   private readonly smallWidthVp: number;
@@ -829,7 +830,7 @@ export struct HomeScreen {
                 maxCount: 99,
                 position: BadgePosition.RightTop,
                 style: {
-                  badgeColor: $r('app.color.orca_blue'),
+                  badgeColor: appAccent.accent,
                   badgeSize: 14,
                   fontSize: 9,
                   color: $r('app.color.orca_button_primary_fg')
@@ -892,7 +893,7 @@ export struct HomeScreen {
               .width(40)
               .height(40)
               .padding(0)
-              .backgroundColor($r('app.color.orca_button_primary_bg'))
+              .backgroundColor(appAccent.primaryBg)
               .accessibilityText(
                 this.activeTab === HOME_TAB_BOTS
                   ? t('home.harmony.newBot')
@@ -932,7 +933,7 @@ export struct HomeScreen {
               .combine(TransitionEffect.scale({ x: 0.88, y: 0.88 }).animation({ duration: 140, curve: Curve.EaseOut }))
           )
           .stateEffect(false)
-          .backgroundColor($r('app.color.orca_button_primary_bg'))
+          .backgroundColor(appAccent.primaryBg)
           .stateStyles({
             normal: {
               .opacity(1)

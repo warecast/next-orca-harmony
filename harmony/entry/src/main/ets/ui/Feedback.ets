@@ -11,6 +11,7 @@ import {
 import { t } from '../i18n/harmony-i18n';
 import { BANNER_TRANSITION } from './OrcaMotion';
 import { OrcaIconSize, OrcaRadius, OrcaTypography } from './OrcaTheme';
+import { appAccent } from './AppAccentTheme';
 
 export interface ConfirmDialogOptions {
   title: string;
@@ -95,7 +96,7 @@ export function showAlertMessage(
       buttons: [
         {
           text: resolvedConfirmLabel,
-          color: $r('app.color.orca_blue'),
+          color: appAccent.accent,
           primary: true
         }
       ]
@@ -121,7 +122,7 @@ export function showConfirmDialog(options: ConfirmDialogOptions, uiContext?: UIC
       },
       {
         text: options.confirmLabel,
-        color: options.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_blue'),
+        color: options.destructive ? $r('app.color.orca_destructive') : appAccent.accent,
         primary: !options.destructive
       }
     ];
@@ -295,7 +296,7 @@ export struct SnackBarBanner {
             Text(this.actionLabel)
               .fontSize(OrcaTypography.BUTTON_COMPACT)
               .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_blue'))
+              .fontColor(appAccent.accent)
               .maxLines(1)
               .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
           }
