@@ -30,7 +30,7 @@
       "pairComputer": "配对设备"
     },
     "emptyState": {
-      "connectComputer": "连接你的设备",
+      "connectComputer": "连接远程主机",
       "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr / tmux 远程主机。"
     },
     "screen": {
@@ -47,7 +47,7 @@
       "displayUsed": "已用",
       "displayRemaining": "剩余",
       "connectDesktop": "请连接 {{desktop}}，才能查看 Agent 账户使用情况",
-      "pairComputer": "请先配对一台电脑，才能查看 Agent 账户使用情况"
+      "pairComputer": "请先配对一台 Orca 桌面端主机，才能查看 Agent 账户用量"
     },
     "empty": {
       "feed": "当前没有需要处理或运行中的动态",
@@ -126,8 +126,8 @@
       "onlineProgress": "{{online}}/{{total}} 台在线",
       "closeSidebar": "关闭侧边栏",
       "allDevices": "全部设备",
-      "noPairedDevices": "尚未配对设备",
-      "addNewDevice": "添加新设备",
+      "noPairedDevices": "尚未添加主机",
+      "addNewDevice": "添加主机",
       "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
       "diagnosticsTitle": "连接诊断",
       "host": "设备名称",
@@ -306,7 +306,7 @@
       "skip": "跳过",
       "skipA11y": "跳过引导",
       "welcomeTitle": "欢迎使用 PodPilot",
-      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一掌控 Orca、Herdr 与 tmux 等主机的终端、智能体与工作会话，并持续扩展 Rex 等协议。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一操控 Orca、Herdr、tmux 等远程主机的终端与智能体，并持续扩展 Rex 等新协议。",
       "pairingTitle": "多协议加密直连",
       "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
       "notifyTitle": "开启 Agent 审批与完成通知",
@@ -314,11 +314,11 @@
       "enableNotifications": "允许通知",
       "notificationsUpdated": "已配置通知权限",
       "next": "下一步",
-      "pairNow": "立即配对设备",
-      "continueHome": "稍后配对，进入主页"
+      "pairNow": "立即连接主机",
+      "continueHome": "稍后设置，进入主页"
     },
     "pairing": {
-      "subtitle": "端到端加密直连配对",
+      "subtitle": "扫码配对 Orca，或通过 SSH 接入远程主机",
       "scanFailed": "扫码未完成，可重新扫描或粘贴配对码",
       "clipboardEmpty": "剪贴板为空",
       "clipboardDenied": "未获得剪贴板授权",

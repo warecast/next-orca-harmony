@@ -1,9 +1,9 @@
 {
   "herdr": {
     "sectionTitle": "Herdr (hc)",
-    "sectionSubtitle": "SSH 直连或 Tailscale · 零账号终端运行时",
+    "sectionSubtitle": "SSH 直连或 Tailscale · 无需注册账号",
     "pair": {
-      "entryTitle": "连接 Herdr (hc) 主机",
+      "entryTitle": "连接 Herdr 主机（SSH）",
       "entrySubtitle": "SSH 直连或 Tailscale · 本地 Ed25519 密钥",
       "title": "添加 Herdr 主机",
       "editTitle": "编辑 Herdr 主机",
@@ -44,12 +44,12 @@
       "errorAuthFailed": "SSH 认证失败，请确认本机公钥已写入目标主机 authorized_keys。",
       "errorAuthFailedPassword": "SSH 认证失败，请检查用户名与密码（若服务器禁用了密码登录，请切换为 SSH 公钥）。",
       "keyBootstrappedToast": "已自动安装本机公钥，后续将免密连接",
-      "errorHcMissing": "远端主机未找到 hc 命令，请先安装 herdr-core (hc) 后重试。",
+      "errorHcMissing": "远端主机未找到 hc 命令，请先安装 Herdr (hc) 后重试。",
       "errorTailscaleNotRunning": "内置 Tailscale 未运行，请先在设置中启用 Tailscale。",
       "hostKeyUnknownTitle": "信任 SSH 主机指纹？",
       "hostKeyMismatchTitle": "警告：主机指纹已变更！",
       "hostKeyUnknownBody": "首次连接该主机，请核对下方指纹与服务端一致后再信任。",
-      "hostKeyMismatchBody": "该主机返回了与此前钉扎记录不同的 SSH 密钥。仅在确认重装系统或轮换密钥后继续。",
+      "hostKeyMismatchBody": "该主机的 SSH 指纹与此前保存的记录不一致。仅在确认主机重装或更换密钥后继续。",
       "trustAndConnect": "信任并连接"
     },
     "host": {
@@ -68,7 +68,7 @@
       "emptyAll": "暂无终端记录",
       "emptySubtitle": "新建一个 Shell 或模板会话即可开始。",
       "selectTerminalTitle": "选择一个终端",
-      "selectTerminalSubtitle": "从左侧收件箱点选会话即可实时接管。",
+      "selectTerminalSubtitle": "从左侧列表选择一个会话即可实时接入。",
       "badgeNeedsYou": "待你处理",
       "badgeWorking": "运行中",
       "badgeError": "出错",
@@ -81,7 +81,7 @@
       "deleteConfirmTitle": "移除 Herdr 主机？",
       "deleteConfirmBody": "仅从 PodPilot 移除配置，远端正在运行的终端不受影响。",
       "killConfirmTitle": "结束终端进程？",
-      "killConfirmBody": "将向该终端发送 hangup/terminate/kill 信号。",
+      "killConfirmBody": "将强制结束该远程终端进程，未保存的内容可能丢失。",
       "newSheetTitle": "新建终端",
       "plainShell": "普通 Shell",
       "plainShellDesc": "启动远端主机默认交互式 Shell",

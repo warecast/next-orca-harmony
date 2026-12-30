@@ -5,8 +5,8 @@
       "addHost": "添加 tmux 主机 (SSH)"
     },
     "pair": {
-      "entryTitle": "连接 tmux (SSH)",
-      "entrySubtitle": "接入远端 tmux 会话、窗口与窗格",
+      "entryTitle": "连接 tmux 主机（SSH）",
+      "entrySubtitle": "连接远端 tmux 会话、窗口与窗格",
       "title": "添加 tmux 主机",
       "editTitle": "编辑 tmux 主机",
       "host": "主机 / IP",
@@ -33,7 +33,7 @@
       "copyKey": "复制公钥安装命令",
       "keyCopied": "已复制安装命令",
       "testAndSave": "测试并保存",
-      "saving": "正在连接...",
+      "saving": "正在连接…",
       "errorHostRequired": "请输入主机地址。",
       "errorUsernameRequired": "请输入用户名。",
       "errorInvalidPort": "端口需在 1–65535 之间。",
@@ -47,8 +47,8 @@
     },
     "host": {
       "statusReady": "已连接",
-      "statusConnecting": "正在连接...",
-      "statusReconnecting": "重连中...",
+      "statusConnecting": "连接中…",
+      "statusReconnecting": "重连中…",
       "statusAuthFailed": "认证失败",
       "statusMissing": "未找到 tmux",
       "statusError": "连接异常",
@@ -73,7 +73,7 @@
       "edit": "编辑",
       "emptyPanes": "暂未发现 tmux 窗格。",
       "paneMap": "窗格分布",
-      "passwordReconnectHint": "密码认证主机：请点编辑重新输入密码连接。"
+      "passwordReconnectHint": "若密码已变更，请点击“编辑”更新密码后重连。"
     },
     "terminal": {
       "title": "tmux 终端",

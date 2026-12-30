@@ -238,6 +238,19 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(meTabSrc.includes('herdrStore'), true)
   assert.equal(meTabSrc.includes('tmuxStore'), true)
   assert.equal(terminalSrc.includes('if (this.store.hosts.length > 0)'), true)
+
+  const zhSettings = readFileSync(path.resolve('harmony/i18n/locales/zh/settings.json'), 'utf8')
+  const enSettings = readFileSync(path.resolve('harmony/i18n/locales/en/settings.json'), 'utf8')
+  const zhHerdr = readFileSync(path.resolve('harmony/i18n/locales/zh/herdr.json'), 'utf8')
+  const enHerdr = readFileSync(path.resolve('harmony/i18n/locales/en/herdr.json'), 'utf8')
+  for (const term of ['后端专属', 'Backend-Specific', 'liborca_tsnet.so']) {
+    assert.equal(zhSettings.includes(term), false, `zh/settings.json must not contain "${term}"`)
+    assert.equal(enSettings.includes(term), false, `en/settings.json must not contain "${term}"`)
+  }
+  for (const term of ['钉扎记录', 'hangup/terminate/kill', '零账号终端运行时']) {
+    assert.equal(zhHerdr.includes(term), false, `zh/herdr.json must not contain "${term}"`)
+    assert.equal(enHerdr.includes(term), false, `en/herdr.json must not contain "${term}"`)
+  }
 }
 
 console.log(

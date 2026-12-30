@@ -20,7 +20,7 @@
       "pairComputer": "Pair a device"
     },
     "emptyState": {
-      "connectComputer": "Connect your device",
+      "connectComputer": "Connect a Remote Host",
       "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect a Herdr / tmux host over SSH."
     },
     "screen": {
@@ -112,8 +112,8 @@
       "onlineProgress": "{{online}}/{{total}} online",
       "closeSidebar": "Close sidebar",
       "allDevices": "All Devices",
-      "noPairedDevices": "No paired devices yet",
-      "addNewDevice": "Add New Device",
+      "noPairedDevices": "No hosts added yet",
+      "addNewDevice": "Add Host",
       "addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
       "diagnosticsTitle": "Connection diagnostics",
       "host": "Device",
@@ -300,11 +300,11 @@
       "enableNotifications": "Enable Notifications",
       "notificationsUpdated": "Notification preference updated",
       "next": "Next",
-      "pairNow": "Pair a Device Now",
-      "continueHome": "Continue to Home"
+      "pairNow": "Connect a Host Now",
+      "continueHome": "Set Up Later"
     },
     "pairing": {
-      "subtitle": "Direct E2EE Pairing",
+      "subtitle": "Pair Orca Desktop or connect remote SSH hosts",
       "scanFailed": "Scan cancelled or failed",
       "clipboardEmpty": "Clipboard is empty",
       "clipboardDenied": "Clipboard authorization failed",

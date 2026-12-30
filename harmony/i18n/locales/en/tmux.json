@@ -5,8 +5,8 @@
       "addHost": "Add tmux Host (SSH)"
     },
     "pair": {
-      "entryTitle": "Connect tmux (SSH)",
-      "entrySubtitle": "Attach to remote tmux sessions, windows, and panes",
+      "entryTitle": "Connect tmux Host (SSH)",
+      "entrySubtitle": "Connect to remote tmux sessions, windows, and panes",
       "title": "Add tmux Host",
       "editTitle": "Edit tmux Host",
       "host": "Host / IP",
@@ -33,7 +33,7 @@
       "copyKey": "Copy Key Install Command",
       "keyCopied": "Install command copied",
       "testAndSave": "Test & Save",
-      "saving": "Connecting...",
+      "saving": "Connecting…",
       "errorHostRequired": "Host is required.",
       "errorUsernameRequired": "Username is required.",
       "errorInvalidPort": "Port must be between 1 and 65535.",
@@ -47,8 +47,8 @@
     },
     "host": {
       "statusReady": "Connected",
-      "statusConnecting": "Connecting...",
-      "statusReconnecting": "Reconnecting...",
+      "statusConnecting": "Connecting…",
+      "statusReconnecting": "Reconnecting…",
       "statusAuthFailed": "Auth Failed",
       "statusMissing": "tmux Not Found",
       "statusError": "Error",
@@ -64,7 +64,7 @@
       "save": "Save",
       "splitH": "Split →",
       "splitV": "Split ↓",
-      "killPane": "Kill Pane",
+      "killPane": "Close Pane",
       "killPaneConfirm": "Close pane {{pane}}?",
       "removeHost": "Remove Host",
       "removeHostConfirm": "Remove {{name}} from PodPilot?",
@@ -73,7 +73,7 @@
       "edit": "Edit",
       "emptyPanes": "No tmux panes found yet.",
       "paneMap": "Pane Map",
-      "passwordReconnectHint": "Password-only host: re-open Edit to reconnect."
+      "passwordReconnectHint": "If your password changed, tap Edit to update it and reconnect."
     },
     "terminal": {
       "title": "tmux Terminal",

@@ -1,9 +1,9 @@
 {
   "herdr": {
     "sectionTitle": "Herdr (hc)",
-    "sectionSubtitle": "SSH direct or Tailscale · Zero-account terminal runtime",
+    "sectionSubtitle": "Direct SSH or Tailscale · No account required",
     "pair": {
-      "entryTitle": "Connect Herdr (hc) host",
+      "entryTitle": "Connect Herdr Host (SSH)",
       "entrySubtitle": "Direct SSH or Tailscale · Local Ed25519 key",
       "title": "Add Herdr host",
       "editTitle": "Edit Herdr host",
@@ -44,12 +44,12 @@
       "errorAuthFailed": "SSH authentication failed. Ensure this device key is in authorized_keys.",
       "errorAuthFailedPassword": "SSH authentication failed. Check your username and password (or switch to SSH Key if password login is disabled on this server).",
       "keyBootstrappedToast": "Device SSH key installed — future logins are passwordless",
-      "errorHcMissing": "hc was not found on the remote host. Install herdr-core (hc) and retry.",
+      "errorHcMissing": "hc was not found on the remote host. Install Herdr (hc) and retry.",
       "errorTailscaleNotRunning": "Embedded Tailscale is not running. Start Tailscale in Settings first.",
       "hostKeyUnknownTitle": "Trust SSH host key?",
       "hostKeyMismatchTitle": "Warning: Host key changed!",
       "hostKeyUnknownBody": "First connection to this host. Verify the fingerprint matches your server before trusting it.",
-      "hostKeyMismatchBody": "This host presented a different SSH key than the pinned one. Only proceed if you reinstalled or rotated the server key.",
+      "hostKeyMismatchBody": "This host presented a different SSH key than previously saved. Only continue if you reinstalled or rotated the server key.",
       "trustAndConnect": "Trust & Connect"
     },
     "host": {
@@ -68,7 +68,7 @@
       "emptyAll": "No terminals found",
       "emptySubtitle": "Start a new shell or template session to get going.",
       "selectTerminalTitle": "Select a terminal",
-      "selectTerminalSubtitle": "Pick a session from the inbox to attach live.",
+      "selectTerminalSubtitle": "Pick a session from the list to connect live.",
       "badgeNeedsYou": "Needs you",
       "badgeWorking": "Working",
       "badgeError": "Error",
@@ -81,7 +81,7 @@
       "deleteConfirmTitle": "Remove Herdr host?",
       "deleteConfirmBody": "Removes this host from PodPilot. Running terminals on the server stay alive.",
       "killConfirmTitle": "Kill terminal?",
-      "killConfirmBody": "Sends hangup/terminate/kill to this terminal process.",
+      "killConfirmBody": "Forcefully stops this remote terminal process. Unsaved work may be lost.",
       "newSheetTitle": "New terminal",
       "plainShell": "Plain shell",
       "plainShellDesc": "Start the host default interactive shell",
