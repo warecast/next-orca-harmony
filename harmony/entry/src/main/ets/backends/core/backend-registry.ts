@@ -4,7 +4,8 @@ import {
   type BackendKind,
   capabilityFlag,
   HERDR_BACKEND_DESCRIPTOR,
-  ORCA_BACKEND_DESCRIPTOR
+  ORCA_BACKEND_DESCRIPTOR,
+  TMUX_BACKEND_DESCRIPTOR
 } from './backend-types'
 
 function normalizeKind(kind: BackendKind): string {
@@ -67,6 +68,7 @@ export function createDefaultBackendRegistry(): BackendRegistry {
   const registry = new BackendRegistry()
   registry.register(ORCA_BACKEND_DESCRIPTOR)
   registry.register(HERDR_BACKEND_DESCRIPTOR)
+  registry.register(TMUX_BACKEND_DESCRIPTOR)
   return registry
 }
 

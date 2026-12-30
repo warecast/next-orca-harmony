@@ -94,7 +94,7 @@ export const HERDR_BACKEND_DESCRIPTOR: BackendDescriptor = {
   enabled: true
 }
 
-// Reserved descriptors kept invisible (enabled: false) until their protocol drivers ship.
+// Active tmux control-mode (-C) SSH backend.
 export const TMUX_BACKEND_DESCRIPTOR: BackendDescriptor = {
   kind: BACKEND_TMUX,
   displayName: 'tmux',
@@ -109,7 +109,7 @@ export const TMUX_BACKEND_DESCRIPTOR: BackendDescriptor = {
     offlinePush: false,
     osc7501Status: true
   },
-  enabled: false
+  enabled: true
 }
 
 export const REX_BACKEND_DESCRIPTOR: BackendDescriptor = {
