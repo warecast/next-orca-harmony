@@ -1,6 +1,6 @@
 # PodPilot Product Contract
 
-Solo/indie multi-protocol HarmonyOS NEXT client for local-first remote AI agents and terminals (`warecast/next-orca-harmony`; built on `stablyai/orca` with pluggable backend protocols starting with Orca and Herdr).
+`PodPilot — Remote Terminal & Agent Manager`（远程终端与智能体管理）：solo/indie multi-protocol HarmonyOS NEXT client for local-first remote terminals and AI agents (`warecast/next-orca-harmony`; built-in Orca, Herdr, and tmux backends with extensible protocol registry).
 
 ## Origin & Small Core
 
@@ -8,9 +8,12 @@ Solo/indie multi-protocol HarmonyOS NEXT client for local-first remote AI agents
 - **First-Class Core**:
   1. Multi-form-factor native HarmonyOS UI (Phone, Tablet split view, Foldable / Floating window, light/dark modes).
   2. Multi-path encrypted transport (LAN direct, embedded `liborca_tsnet.so`, SSH/`tsnet` bridge, encrypted relay, offline queue).
-  3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca` and `Herdr` backends, extensible to `tmux` and future protocols without duplicating UI shells.
+  3. Pluggable protocol layer (`BackendRegistry` + `BackendCapabilities`): built-in `Orca`, `Herdr`, and `tmux` (`tmux -C` control mode) backends, extensible to future protocols without duplicating UI shells.
   4. Native OS integrations (`FormKit`, `LiveViewKit`, `PushKit`, `CoreSpeechKit`, `UserAuthenticationKit`, `ScanKit`, `AppLinkingKit`).
 - **Brand Policy**:
+  - **Pod** = 群组、独立舱体 → independent terminals, agents, and work sessions (also retains the whale-pod heritage from early Orca support).
+  - **Pilot** = 驾驶员、领航员 → remote control, management, and scheduling across hosts.
+  - Official subtitle: `Remote Terminal & Agent Manager` / `远程终端与智能体管理` (disambiguates PodPilot from Kubernetes Pod).
   - Retain neutral product name `PodPilot` and bundle ID `io.github.warecast.nextorca` across multi-protocol releases (avoiding upstream trademark conflicts and ICP/copyright re-filing).
 - **Explicit Non-Goals**:
   - No embedded local shell execution or public LLM inference service on device.

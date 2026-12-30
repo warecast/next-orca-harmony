@@ -1,7 +1,7 @@
 {
   name: 'entry',
   version: '1.0.0',
-  description: 'PodPilot — HarmonyOS client for Orca entry module',
+  description: 'PodPilot — Remote Terminal & Agent Manager entry module',
   main: '',
   license: 'Apache-2.0',
   dependencies: {

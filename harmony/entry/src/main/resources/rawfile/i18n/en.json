@@ -1173,7 +1173,7 @@
     },
     "emptyState": {
       "connectComputer": "Connect your device",
-      "openSettingsMobile": "Open Orca Desktop on your device, then go to Settings → Mobile."
+      "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect a Herdr / tmux host over SSH."
     },
     "feed": {
       "access": "Access",
@@ -1272,11 +1272,11 @@
       "notifyBody": "Receive timely HarmonyOS notifications when agents need approval, ask questions, or complete work.",
       "notifyTitle": "Stay Notified on Agent Approvals",
       "pairNow": "Pair a Device Now",
-      "pairingBody": "Open Orca on your desktop → Settings → Mobile, scan the QR code or paste the pairing code, and verify the public key fingerprint.",
-      "pairingTitle": "Direct E2EE Pairing",
+      "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr and tmux hosts over SSH / Tailscale.",
+      "pairingTitle": "Multi-Protocol Direct Connection",
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
-      "welcomeBody": "Monitor and control your Orca desktop workspaces, AI agents, and terminals from HarmonyOS.",
+      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts from HarmonyOS.",
       "welcomeTitle": "Welcome to PodPilot"
     },
     "pairing": {
@@ -1310,7 +1310,7 @@
       "tasks": "Tasks"
     },
     "sidebar": {
-      "addDeviceSubtitle": "Connect a desktop Orca via QR code or pairing code",
+      "addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
       "addNewDevice": "Add New Device",
       "allDevices": "All Devices",
       "capabilities": "Capabilities",
@@ -1732,8 +1732,8 @@
       "emptyOfflineTitle": "Waiting for host",
       "emptyReadySubtitle": "{{online}} hosts online · Ready for a new task",
       "emptyReadyTitle": "All agents idle",
-      "emptyUnpairedSubtitle": "Pair a host to monitor and jump into agent runs",
-      "emptyUnpairedTitle": "Connect Orca Desktop",
+      "emptyUnpairedSubtitle": "Pair Orca Desktop or add an SSH host to pilot agents and terminals",
+      "emptyUnpairedTitle": "Connect a Remote Host",
       "heroApprovalLabel": "Pending",
       "heroOfflineLabel": "Offline",
       "heroReadyLabel": "All Clear",
@@ -1764,7 +1764,7 @@
       "tabBots": "Bots",
       "tabFeed": "Feed",
       "title": "PodPilot",
-      "unpairedStatus": "Tap to scan and pair your Orca Desktop"
+      "unpairedStatus": "Tap to connect a remote host (Orca, Herdr, or tmux)"
     }
   },
   "pullRequest": {
@@ -2394,7 +2394,7 @@
         "appName": "PodPilot",
         "baseline": "Baseline {{baseline}}",
         "bundleNameLabel": "Bundle Name",
-        "communityNotice": "PodPilot is an unofficial community HarmonyOS client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+        "communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and extensible backends). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
         "icpFilingLabel": "APP Filing",
         "licenseLabel": "License",
         "mobileProtocol": "Mobile Protocol",
@@ -2402,7 +2402,7 @@
         "replayOnboarding": "Replay Onboarding",
         "repositoryLabel": "Repository",
         "sdkLabel": "HarmonyOS SDK",
-        "subtitle": "HarmonyOS client for Orca — remote AI agents & terminals",
+        "subtitle": "Remote Terminal & Agent Manager",
         "summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
         "upstreamLabel": "Based On",
         "version": "Version {{version}}",
@@ -2653,7 +2653,7 @@
         "errorMissingHost": "Enter a valid domain or IP",
         "errorQueryOrFragment": "Don't include ? query or # fragment",
         "errorUnsupportedCredentials": "Don't include a username or password",
-        "multiDeviceBody": "Sign in to Tailscale or your own Headscale server to connect directly to all Orca devices on your network.\nSign in here first, then scan a QR code or paste a pairing code for any new device.",
+        "multiDeviceBody": "Sign in to Tailscale or your own Headscale server to connect directly to your remote hosts (Orca, Herdr, tmux, etc.) on your network.\nSign in here first, then pair or add any host on your tailnet.",
         "multiDeviceHeadline": "One sign-in for all devices",
         "multiDeviceTitle": "How It Works",
         "officialServerSummary": "Official (Default)",

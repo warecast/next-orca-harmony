@@ -4,12 +4,12 @@
 
 # PodPilot
 
-**本地优先的多协议鸿蒙远程 AI Agent 与终端客户端**  
-_Multi-protocol HarmonyOS client for local-first remote AI agents & terminals (Orca, Herdr, and extensible SSH backends)_
+**远程终端与智能体管理 · 本地优先多协议鸿蒙客户端**  
+_PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tmux & extensible backends)_
 
 > **非官方社区声明 / Unofficial Notice**  
-> **PodPilot** 是支持多协议的独立开源鸿蒙（HarmonyOS NEXT）客户端，当前内置 **Orca**（基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca)）与 **Herdr**（SSH 加密桥接），后续按统一协议契约扩展 `tmux` 等后端；与 Lovecast Inc. / Stably AI 或其他上游项目无隶属或官方合作关系。  
-> **PodPilot** is an independent open-source HarmonyOS client for local-first remote AI agents and terminals, supporting **Orca** (built on [`stablyai/orca`](https://github.com/stablyai/orca), MIT License) and **Herdr** (over SSH/`tsnet`), with an extensible backend architecture for `tmux` and future protocols. It is not affiliated with or endorsed by Lovecast Inc. / Stably AI or other upstream projects.
+> **PodPilot** 是支持多协议的独立开源鸿蒙（HarmonyOS NEXT）客户端，当前内置 **Orca**（基于 MIT 协议的开源项目 [`stablyai/orca`](https://github.com/stablyai/orca)）、**Herdr**（SSH / `tsnet` 加密桥接）与 **tmux**（SSH `tmux -C` 控制模式），后续按统一协议契约扩展更多后端；与 Lovecast Inc. / Stably AI 或其他上游项目无隶属或官方合作关系。  
+> **PodPilot** is an independent open-source HarmonyOS client for local-first remote terminals and AI agents, supporting **Orca** (built on [`stablyai/orca`](https://github.com/stablyai/orca), MIT License), **Herdr** (over SSH/`tsnet`), and **tmux** (`tmux -C` control mode over SSH), with an extensible backend architecture for future protocols. It is not affiliated with or endorsed by Lovecast Inc. / Stably AI or other upstream projects.
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.0%2B%20(API%2020%2B)-0A59F7?style=flat" alt="HarmonyOS 6.0+ (API 20+)" />
@@ -36,13 +36,22 @@ _Multi-protocol HarmonyOS client for local-first remote AI agents & terminals (O
 
 ---
 
+## 为什么叫 PodPilot
+
+- **Pod**（群组、独立舱体）：对应一个个独立的终端、智能体（Agent）与工作会话；同时“Pod”也带有“鲸群”的含义，保留了项目最初支持 Orca 时的历史渊源。
+- **Pilot**（驾驶员、领航员）：代表在手机、平板与折叠屏上远程操控、管理与调度多个工作单元。
+- **副标题定位**：使用 `PodPilot — Remote Terminal & Agent Manager` / `远程终端与智能体管理`，明确区分于 Kubernetes Pod，聚焦个人开发者的统一移动端远程工作平台。
+
+---
+
 ## 核心功能
 
+- **多协议统一接入**：内置 `Orca` 桌面端、`Herdr`（SSH / `tsnet`）与 `tmux`（`tmux -C` 控制模式）后端，基于统一收件箱聚合状态，并按各后端能力自适应展示界面入口。
 - **动态与快捷审批**：按待处理、未读与运行中聚合会话动态，卡片内展开命令或提问详情，支持一键回复与撤销。
-- **会话、图表与终端**：支持多主机原生对话、排队消息、沙箱交互图表、Markdown 表格/公式/链接渲染、语音听写、远程终端与 Git 差异查看。
-- **Bot 与群聊**：支持 Bot 群组与多话题切换、跨主机 `@` 提及、成员管理（需桌面端支持）以及支线会话直达。
+- **会话、图表与终端**：支持多主机原生对话、排队消息、沙箱交互图表、Markdown 表格/公式/链接渲染、语音听写、远程终端与 Git 差异查看（结构化会话与交互图表需对应后端支持）。
+- **Bot 与群聊**：支持 Bot 群组与多话题切换、跨主机 `@` 提及、成员管理（需 Orca 桌面端支持）以及支线会话直达。
 - **工作区、任务与文件**：统一管理多主机工作区（搜索、筛选、新建、克隆目录浏览、归档与排序），支持任务跨标签同步与图片/音频/PDF/代码预览及分享。
-- **加密直连与离线队列**：支持局域网直连、内置 `liborca_tsnet.so` 私有组网与中继自动切换，断网时消息本地排队、重连后继续发送，并提供只读离线缓存与用量查询。
+- **加密直连与离线队列**：支持局域网直连、内置 `liborca_tsnet.so` 私有组网、SSH 密钥直连（含主机指纹首次确认校验）与中继自动切换，断网时消息本地排队、重连后继续发送，并提供只读离线缓存与用量查询。
 
 ## 鸿蒙原生能力
 
@@ -126,10 +135,10 @@ Release 附件 `entry-default-unsigned.hap` 已内置原生库与前端资源，
 
 ## 使用说明与已知限制
 
-1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的桌面端 Orca 主机上，客户端不内置本地 Shell 或公网大模型推理服务。
+1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的个人桌面端或远程主机（Orca / Herdr / tmux 等）上，客户端不内置本地 Shell 或公网大模型推理服务。
 2. **权限与隐私**：仅申请 `INTERNET`、`GET_NETWORK_INFO`、`VIBRATE`、`ACCESS_BIOMETRIC`、`PRIVACY_WINDOW`、`DETECT_GESTURE`、`MICROPHONE` 7 项常规权限；诊断日志默认关闭，剪贴板读取使用系统 `PasteButton` 临时授权。
 3. **实况窗与后台**：实况窗正式权益尚未开通前，非白名单设备自动回退至本地通知与应用内状态提示；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
-4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。
+4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖 Orca 桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。
 
 ---
 

@@ -56,7 +56,7 @@ const PRIVACY_CONSENT_ZH: PrivacyConsentCopy = {
   subtitle: 'PodPilot（io.github.warecast.nextorca）',
   summaryLead: '欢迎使用 PodPilot。我们高度重视您的隐私与数据安全，坚持本地优先（Local-First）原则。在您继续使用前，请阅读并确认以下核心要点：',
   highlights: [
-    '本地优先与零中心化内容采集：PodPilot 仅作为连接您自有桌面端工作区的移动控制端，不运营云端大模型推理服务，不向开发者服务器上传终端会话、AI 对话内容、项目代码或配对凭据。',
+    '本地优先与零中心化内容采集：PodPilot（远程终端与智能体管理）仅作为连接您自有远程主机与工作区（如 Orca、Herdr、tmux 等）的移动控制端，不运营云端大模型推理服务，不向开发者服务器上传终端会话、AI 对话内容、项目代码或配对凭据。',
     '最小化权限说明：应用仅在必要场景使用网络访问（INTERNET）、网络状态检测（GET_NETWORK_INFO）、触感反馈（VIBRATE）、本地生物特征解锁（ACCESS_BIOMETRIC）、防截屏隐私窗口（PRIVACY_WINDOW）、握持姿态感知（DETECT_GESTURE）及用户主动触发的语音听写（MICROPHONE）共 7 项常规权限。',
     '诊断日志默认关闭：本地诊断日志与崩溃信息采集默认关闭（opt-in），仅在您同意本政策并在「设置 → 诊断与反馈」手动开启后于设备本地留存，未同意前不会初始化采集服务。'
   ],
@@ -74,7 +74,7 @@ const PRIVACY_CONSENT_EN: PrivacyConsentCopy = {
   subtitle: 'PodPilot (io.github.warecast.nextorca)',
   summaryLead: 'Welcome to PodPilot. We follow a strict local-first architecture to protect your privacy and workspace data. Before continuing, please review the key points below:',
   highlights: [
-    'Local-First Architecture: PodPilot connects directly to your self-hosted desktop workspace. We do not operate cloud LLM inference services or upload terminal sessions, AI chats, source code, or pairing credentials to developer servers.',
+    'Local-First Architecture: PodPilot (Remote Terminal & Agent Manager) connects directly to your self-hosted remote hosts and workspaces (such as Orca, Herdr, and tmux). We do not operate cloud LLM inference services or upload terminal sessions, AI chats, source code, or pairing credentials to developer servers.',
     'Minimal Permissions (7 Total): Only network access (INTERNET), network state monitoring (GET_NETWORK_INFO), local haptics (VIBRATE), optional biometric lock (ACCESS_BIOMETRIC), optional anti-screenshot privacy window (PRIVACY_WINDOW), local holding-hand gesture adaptation (DETECT_GESTURE), and user-initiated speech dictation (MICROPHONE) are used when needed.',
     'Diagnostic Logging Off by Default: Local diagnostic logs and fault capture are disabled by default (opt-in) and never initialized prior to your consent. You can enable, disable, or clear local logs anytime in Settings.'
   ],
@@ -112,11 +112,11 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
   sections: [
     {
       heading: '一、核心原则与信息收集说明',
-      body: 'PodPilot 是面向个人开发者的本地优先（Local-First）移动客户端，用于远程查看与操控用户自有桌面端 Orca / PodPilot 工作区。\n\n开发者不运营中心化云端账号系统，也不运营公网大模型推理服务。您的终端会话内容、AI 对话消息、代码仓库文件、工作区配置及设备配对密钥均仅在您的移动设备与您授权的个人桌面端之间传输，或保存在移动设备本地应用沙箱中，不会上传至开发者服务器。'
+      body: 'PodPilot（远程终端与智能体管理）是面向个人开发者的本地优先（Local-First）多协议移动客户端，用于远程查看与操控用户自有主机上的工作区、终端与智能体会话（支持 Orca、Herdr、tmux 及后续兼容后端）。\n\n开发者不运营中心化云端账号系统，也不运营公网大模型推理服务。您的终端会话内容、AI 对话消息、代码仓库文件、工作区配置、SSH 密钥及设备配对凭据均仅在您的移动设备与您授权的个人主机之间传输，或保存在移动设备本地应用沙箱中，不会上传至开发者服务器。'
     },
     {
       heading: '二、系统权限使用清单（共 7 项）',
-      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道或加密中继通道中与您已配对的个人桌面端通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人工作区，不提供公网代理或跨境流量转发服务。当沙箱内系统 DNS 不可用时，该组件可能回退使用公共 DNS（223.5.5.5 / 1.1.1.1 / 8.8.8.8）以解析控制面与中继节点域名。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与桌面端的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.PRIVACY_WINDOW（隐私窗口）：仅当您在「设置 → 安全」中手动开启防截屏隐私模式时使用，用于阻止系统截屏、录屏及多任务卡片预览敏感终端与代码画面，不收集任何数据。\n\n6. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n7. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
+      body: '1. ohos.permission.INTERNET（网络访问）：用于在局域网直连、私有组网通道、SSH 或加密中继通道中与您已配对或已添加的个人远程主机通信。内嵌私有组网组件（liborca_tsnet.so）仅在应用沙箱用户态运行并连接您的私人主机，不提供公网代理或跨境流量转发服务。当沙箱内系统 DNS 不可用时，该组件可能回退使用公共 DNS（223.5.5.5 / 1.1.1.1 / 8.8.8.8）以解析控制面与中继节点域名。\n\n2. ohos.permission.GET_NETWORK_INFO（获取网络状态）：用于监听 Wi-Fi / 蜂窝网络切换事件，以便在网络变化时自动恢复与远程主机的连接。\n\n3. ohos.permission.VIBRATE（振动反馈）：用于在终端按键、审批操作与消息提示时提供本地触感反馈，可在「设置 → 通用 / 辅助体验」中关闭。\n\n4. ohos.permission.ACCESS_BIOMETRIC（生物特征认证）：仅当您在「设置 → 安全」中手动开启生物特征锁时使用。指纹或面容验证全程由 HarmonyOS 系统 UserAuthenticationKit 在本地安全环境完成，本应用无法读取、存储或上传任何生物特征数据。\n\n5. ohos.permission.PRIVACY_WINDOW（隐私窗口）：仅当您在「设置 → 安全」中手动开启防截屏隐私模式时使用，用于阻止系统截屏、录屏及多任务卡片预览敏感终端与代码画面，不收集任何数据。\n\n6. ohos.permission.DETECT_GESTURE（姿态感知）：用于感知设备左右手握持姿态以自适应界面交互布局（如悬浮栏左右手位置调整），仅在设备本地处理，不会采集、存储或上传任何传感器数据。\n\n7. ohos.permission.MICROPHONE（麦克风）：仅在您主动点击输入框语音听写按钮时请求授权并调用系统 CoreSpeechKit 进行语音转文字。本应用不留存原始录音文件，也不向开发者服务器上传任何语音音频。'
     },
     {
       heading: '三、本地诊断日志与故障信息（默认关闭）',
@@ -128,7 +128,7 @@ const PRIVACY_POLICY_ZH: LegalDocumentContent = {
     },
     {
       heading: '五、数据存储、安全与您的权利',
-      body: '• 本地存储：已配对主机配对密钥经系统 HUKS 硬件级 AES-256-GCM 加密存储，会话缓存、草稿与偏好设置保存在应用私有沙箱中，且应用已禁用系统云备份恢复以避免敏感凭据外泄。\n• 数据控制：您可以通过解除主机配对、清除本地诊断日志或卸载应用，随时彻底删除全部本地存储数据。\n• 未成年人保护：本应用主要面向具备开发能力的技术用户，不会主动向未成年人收集任何个人信息。'
+      body: '• 本地存储：已配对主机的配对密钥与 SSH 凭据经系统 HUKS 硬件级 AES-256-GCM 加密存储，会话缓存、草稿与偏好设置保存在应用私有沙箱中，且应用已禁用系统云备份恢复以避免敏感凭据外泄。\n• 数据控制：您可以通过解除主机配对或移除 SSH 主机、清除本地诊断日志或卸载应用，随时彻底删除全部本地存储数据。\n• 未成年人保护：本应用主要面向具备开发能力的技术用户，不会主动向未成年人收集任何个人信息。'
     },
     {
       heading: '六、政策更新与联系我们',
@@ -144,11 +144,11 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
   sections: [
     {
       heading: '1. Local-First Principle & Data Collection',
-      body: 'PodPilot is a local-first mobile client designed for developers to monitor and control their self-hosted desktop Orca / PodPilot workspaces.\n\nWe do not operate a centralized user account backend or cloud LLM inference service. Terminal sessions, AI chat transcripts, repository files, workspace configurations, and pairing credentials remain strictly between your mobile device and your own authorized desktop hosts, stored only inside your device app sandbox.'
+      body: 'PodPilot — Remote Terminal & Agent Manager is a local-first multi-protocol mobile client designed for developers to monitor and control workspaces, terminals, and AI agent sessions on their self-hosted remote hosts (supporting Orca, Herdr, tmux, and future compatible backends).\n\nWe do not operate a centralized user account backend or cloud LLM inference service. Terminal sessions, AI chat transcripts, repository files, workspace configurations, SSH keys, and pairing credentials remain strictly between your mobile device and your own authorized hosts, stored only inside your device app sandbox.'
     },
     {
       heading: '2. Permissions Used (7 Permissions Total)',
-      body: '1. ohos.permission.INTERNET: Used to communicate with your paired desktop workspaces over LAN, private mesh, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own paired desktop and does not provide public proxy services. If system DNS is unavailable inside the sandbox, it may fall back to public DNS resolvers (223.5.5.5 / 1.1.1.1 / 8.8.8.8) to resolve control-plane and relay endpoints.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active desktop connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.PRIVACY_WINDOW: Used only if you manually enable Privacy Screen in Settings -> Security to block screenshots, screen recordings, and app-switcher previews of sensitive terminal or workspace content; collects no data.\n\n6. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n7. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
+      body: '1. ohos.permission.INTERNET: Used to communicate with your paired or added remote hosts over LAN, private mesh, SSH, or encrypted relay channels. The embedded private mesh component (liborca_tsnet.so) runs strictly in app-sandboxed userspace to reach your own hosts and does not provide public proxy services. If system DNS is unavailable inside the sandbox, it may fall back to public DNS resolvers (223.5.5.5 / 1.1.1.1 / 8.8.8.8) to resolve control-plane and relay endpoints.\n\n2. ohos.permission.GET_NETWORK_INFO: Used to detect Wi-Fi and cellular connectivity transitions so active host connections can recover smoothly.\n\n3. ohos.permission.VIBRATE: Used for local tactile feedback on terminal keys, approvals, and interactions. You can disable haptics in Settings.\n\n4. ohos.permission.ACCESS_BIOMETRIC: Used only if you manually enable Biometric Lock in Settings -> Security. Authentication is handled locally by HarmonyOS UserAuthenticationKit; PodPilot never accesses, stores, or transmits biometric templates.\n\n5. ohos.permission.PRIVACY_WINDOW: Used only if you manually enable Privacy Screen in Settings -> Security to block screenshots, screen recordings, and app-switcher previews of sensitive terminal or workspace content; collects no data.\n\n6. ohos.permission.DETECT_GESTURE: Used to detect left/right-hand holding posture for adaptive UI layout (such as floating action bar alignment). Processing occurs strictly on-device without storing or uploading sensor data.\n\n7. ohos.permission.MICROPHONE: Requested only when you actively trigger voice dictation in the composer, processed via HarmonyOS CoreSpeechKit. PodPilot does not store raw audio recordings or upload audio to developer servers.'
     },
     {
       heading: '3. Local Diagnostic Logs & Fault Capture (Opt-In)',
@@ -160,7 +160,7 @@ const PRIVACY_POLICY_EN: LegalDocumentContent = {
     },
     {
       heading: '5. Local Storage, Security & Your Rights',
-      body: '• Local Storage: Paired host credentials are encrypted using HarmonyOS HUKS AES-256-GCM; caches, drafts, and settings stay inside the app sandbox, with cloud backup/restore disabled to protect local keys.\n• Your Control: You can unpair hosts, clear diagnostic logs, or uninstall the app at any time to permanently erase all local data.\n• Children Privacy: This developer tool is not directed at children under the age of 13 (or the equivalent minimum age in your jurisdiction).'
+      body: '• Local Storage: Paired host credentials and SSH keys/passwords are encrypted using HarmonyOS HUKS AES-256-GCM; caches, drafts, and settings stay inside the app sandbox, with cloud backup/restore disabled to protect local keys.\n• Your Control: You can unpair or remove hosts, clear diagnostic logs, or uninstall the app at any time to permanently erase all local data.\n• Children Privacy: This developer tool is not directed at children under the age of 13 (or the equivalent minimum age in your jurisdiction).'
     },
     {
       heading: '6. Policy Updates & Contact',
@@ -180,11 +180,11 @@ const TERMS_OF_SERVICE_ZH: LegalDocumentContent = {
     },
     {
       heading: '二、软件功能与服务性质',
-      body: 'PodPilot 是用于连接和管理用户自有桌面端工作区的开源客户端工具，提供设备配对、终端交互、AI 会话查看与审批、工作区浏览等能力。本应用本身不提供云端算力、不托管第三方大模型账号，也不对您桌面端运行的具体命令行工具或 AI 代理输出负责。'
+      body: 'PodPilot（远程终端与智能体管理）是用于连接和管理用户自有远程主机、桌面端工作区、终端与智能体会话（如 Orca、Herdr、tmux 等）的开源多协议客户端工具，提供设备配对与 SSH 接入、终端交互、AI 会话查看与审批、工作区浏览等能力。本应用本身不提供云端算力、不托管第三方大模型账号，也不对您远程主机上运行的具体命令行工具或 AI 代理输出负责。'
     },
     {
       heading: '三、用户行为规范与安全责任',
-      body: '• 您应确保仅将本应用连接至您拥有合法访问权与操作权的桌面端主机及代码仓库。\n• 请妥善保管配对码、设备访问令牌及桌面端凭据，建议在公共或共享使用设备时于「设置 → 安全」启用生物特征锁。\n• 您不得利用本应用从事任何违反适用法律法规、侵犯他人知识产权或未经授权访问他人计算机系统的行为。'
+      body: '• 您应确保仅将本应用连接至您拥有合法访问权与操作权的远程主机、桌面端设备及代码仓库。\n• 请妥善保管配对码、SSH 密钥、设备访问令牌及主机凭据，建议在公共或共享使用设备时于「设置 → 安全」启用生物特征锁。\n• 您不得利用本应用从事任何违反适用法律法规、侵犯他人知识产权或未经授权访问他人计算机系统的行为。'
     },
     {
       heading: '四、开源许可、商标声明与免责声明',
@@ -208,11 +208,11 @@ const TERMS_OF_SERVICE_EN: LegalDocumentContent = {
     },
     {
       heading: '2. Scope of the Application',
-      body: 'PodPilot is an open-source HarmonyOS client for pairing with and controlling your self-hosted desktop workspaces, including terminal sessions, agent approvals, and workspace file browsing. PodPilot does not provide hosted compute or cloud AI inference services and is not responsible for outputs produced by third-party tools or models running on your desktop.'
+      body: 'PodPilot — Remote Terminal & Agent Manager is an open-source multi-protocol HarmonyOS client for connecting to and controlling your self-hosted remote hosts, desktop workspaces, terminal sessions, and AI agent workflows (such as Orca, Herdr, and tmux), including pairing/SSH access, agent approvals, and workspace file browsing. PodPilot does not provide hosted compute or cloud AI inference services and is not responsible for outputs produced by third-party tools or models running on your hosts.'
     },
     {
       heading: '3. User Responsibilities & Security',
-      body: '• You represent that you have authorization to access every desktop host, repository, and service you connect through PodPilot.\n• You are responsible for safeguarding your pairing codes, device tokens, and device access (we recommend enabling Biometric Lock in Settings -> Security).\n• You must not use PodPilot for unlawful activities, unauthorized system access, or infringement of third-party rights.'
+      body: '• You represent that you have authorization to access every remote host, desktop device, repository, and service you connect through PodPilot.\n• You are responsible for safeguarding your pairing codes, SSH keys, device tokens, and host access (we recommend enabling Biometric Lock in Settings -> Security).\n• You must not use PodPilot for unlawful activities, unauthorized system access, or infringement of third-party rights.'
     },
     {
       heading: '4. Open-Source License, Trademarks & Disclaimer',

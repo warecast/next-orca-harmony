@@ -19,11 +19,11 @@ If the vulnerability affects upstream Orca desktop/mobile core (`stablyai/orca`)
 
 ## Threat Model & Scope
 
-PodPilot is a local-first HarmonyOS client that connects to user-authorized Orca desktop hosts over direct LAN, embedded userspace Tailscale (`liborca_tsnet.so`), or end-to-end encrypted relay channels.
+PodPilot is a local-first multi-protocol HarmonyOS client that connects to user-authorized remote hosts (Orca, Herdr, tmux, and extensible backends) over direct LAN, SSH, embedded userspace Tailscale (`liborca_tsnet.so`), or end-to-end encrypted relay channels.
 
 ### In Scope
 
-- **Credential & local storage boundary leaks**: paired host tokens (HUKS-encrypted), relay resume tokens, or embedded Tailscale keys leaking to another app, backup target, log export, or untrusted remote party
+- **Credential & local storage boundary leaks**: paired host tokens or SSH device keys (HUKS-encrypted), host-key TOFU pins, relay resume tokens, or embedded Tailscale keys leaking to another app, backup target, log export, or untrusted remote party
 - **IPC / Ability / Deep link / Push boundary bypasses**: an external app, malicious deep link, crafted `Want`, or untrusted push payload executing remote agent/terminal inputs or privileged actions without user confirmation
 - **WebView sandbox escapes**: terminal, Markdown, visual card, file preview, or in-app browser WebViews reading arbitrary app sandbox files or bypassing network/protocol restrictions
 - **Push gateway abuse or bypass**: unauthorized cross-host device deletion, quota bypass, or unauthenticated access on `cloud/apps/push`

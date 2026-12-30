@@ -1173,7 +1173,7 @@
     },
     "emptyState": {
       "connectComputer": "连接你的设备",
-      "openSettingsMobile": "在设备上打开 Orca 桌面端，然后前往“设置” → “移动端”"
+      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr / tmux 远程主机。"
     },
     "feed": {
       "access": "访问请求",
@@ -1272,11 +1272,11 @@
       "notifyBody": "当 Agent 需要审批、提问或任务完成时，第一时间收到鸿蒙系统通知并直达对应会话。",
       "notifyTitle": "开启 Agent 审批与完成通知",
       "pairNow": "立即配对设备",
-      "pairingBody": "在 Orca 桌面端打开 设置 → 移动端，扫描二维码或粘贴配对码并核对公钥指纹即可完成配对。",
-      "pairingTitle": "端到端加密直连配对",
+      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
+      "pairingTitle": "多协议加密直连",
       "skip": "跳过",
       "skipA11y": "跳过引导",
-      "welcomeBody": "在鸿蒙手机、折叠屏与平板上随时监控并控制你的 Orca 桌面工作区、AI Agent 与终端。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一掌控来自 Orca、Herdr 与 tmux 主机的终端、智能体与工作会话。",
       "welcomeTitle": "欢迎使用 PodPilot"
     },
     "pairing": {
@@ -1310,7 +1310,7 @@
       "tasks": "任务"
     },
     "sidebar": {
-      "addDeviceSubtitle": "通过二维码或配对码连接 Orca 桌面端",
+      "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
       "addNewDevice": "添加新设备",
       "allDevices": "全部设备",
       "capabilities": "已协商能力",
@@ -1732,8 +1732,8 @@
       "emptyOfflineTitle": "等待设备连线",
       "emptyReadySubtitle": "{{online}} 台设备在线 · 随时可派发任务",
       "emptyReadyTitle": "所有 Agent 已空闲",
-      "emptyUnpairedSubtitle": "配对桌面端后即可在此直览并直达 Agent 任务",
-      "emptyUnpairedTitle": "连接 Orca 桌面端",
+      "emptyUnpairedSubtitle": "配对 Orca 或接入 SSH 主机后即可直览并操控终端与智能体",
+      "emptyUnpairedTitle": "连接远程主机",
       "heroApprovalLabel": "待审批",
       "heroOfflineLabel": "未连线",
       "heroReadyLabel": "全部就绪",
@@ -1764,7 +1764,7 @@
       "tabBots": "Bot",
       "tabFeed": "动态",
       "title": "PodPilot",
-      "unpairedStatus": "轻触扫码配对你的 Orca 桌面端"
+      "unpairedStatus": "轻触连接远程主机（Orca / Herdr / tmux）"
     }
   },
   "pullRequest": {
@@ -2394,7 +2394,7 @@
         "appName": "PodPilot",
         "baseline": "基线 {{baseline}}",
         "bundleNameLabel": "应用包名",
-        "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。",
+        "communityNotice": "PodPilot 是独立的开源多协议鸿蒙客户端，用于远程终端与智能体管理（支持 Orca、Herdr、tmux 及可扩展后端）。其中 Orca 适配基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 及其他上游项目无隶属关系。",
         "icpFilingLabel": "APP 备案号",
         "licenseLabel": "开源协议",
         "mobileProtocol": "移动协议",
@@ -2402,7 +2402,7 @@
         "replayOnboarding": "重新查看新手引导",
         "repositoryLabel": "开源仓库",
         "sdkLabel": "HarmonyOS SDK",
-        "subtitle": "适配 Orca 桌面端的鸿蒙 AI Agent 与终端客户端",
+        "subtitle": "远程终端与智能体管理",
         "summaryLine": "{{version}} · API {{api}} · 协议 v{{protocol}}",
         "upstreamLabel": "上游项目",
         "version": "版本 {{version}}",
@@ -2653,7 +2653,7 @@
         "errorMissingHost": "请输入有效的域名或 IP",
         "errorQueryOrFragment": "地址不能包含 ? 参数或 # 锚点",
         "errorUnsupportedCredentials": "地址不能包含用户名或密码",
-        "multiDeviceBody": "登录 Tailscale 或自建 Headscale 后，应用会自动通过内网直连同一网络下的所有 Orca 设备。\n配对新设备前先在此登录，即可直接扫码或粘贴配对码连接。",
+        "multiDeviceBody": "登录 Tailscale 或自建 Headscale 后，应用会自动通过内网直连同一网络下的所有远程主机（Orca、Herdr、tmux 等）。\n配对或添加新主机前先在此登录，即可直接通过私有组网连接。",
         "multiDeviceHeadline": "登录一次，畅连全部设备",
         "multiDeviceTitle": "使用说明",
         "officialServerSummary": "官方默认",

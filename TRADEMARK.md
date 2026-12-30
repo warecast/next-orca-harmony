@@ -6,7 +6,7 @@ PodPilot's **source code** is open source (`harmony/` under [Apache-2.0](./harmo
 
 The following identifiers and visual assets are reserved by the PodPilot maintainers (`warecast`) and are **excluded** from the Apache-2.0 / MIT code grants:
 
-- The **PodPilot** product name and official logos/icons (`harmony/AppScope/resources/base/media/foreground.png`, `harmony/entry/src/main/resources/base/media/startIcon.png`, `docs/assets/store-icon-216.png`).
+- The **PodPilot** product name and official logos/icons (`harmony/AppScope/resources/base/media/` including default and alternate PodPilot Glass icons, `harmony/entry/src/main/resources/base/media/startIcon.png`, `docs/assets/store-icon-216.png`).
 - Official store listing screenshots and promotional artwork under `docs/assets/`.
 - Official distribution identifiers: HarmonyOS bundle name `io.github.warecast.nextorca` and domain `podpilot.cn`.
 
@@ -35,4 +35,4 @@ When maintaining a public fork or self-hosted distribution, review and replace:
 
 ## Third-Party Marks
 
-"Orca", `orca.dev`, and related official marks belong to Lovecast Inc. / Stably AI. PodPilot is an independent community HarmonyOS client and is not affiliated with or endorsed by Lovecast Inc. / Stably AI.
+"Orca", `orca.dev`, and related official marks belong to Lovecast Inc. / Stably AI. Third-party protocol and tool names such as "Herdr", "tmux", and "Tailscale" belong to their respective owners. PodPilot is an independent multi-protocol community HarmonyOS client and is not affiliated with or endorsed by Lovecast Inc. / Stably AI or those projects.

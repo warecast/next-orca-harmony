@@ -242,7 +242,7 @@
         "embeddedTitle": "Connection",
         "multiDeviceTitle": "How It Works",
         "multiDeviceHeadline": "One sign-in for all devices",
-        "multiDeviceBody": "Sign in to Tailscale or your own Headscale server to connect directly to all Orca devices on your network.\nSign in here first, then scan a QR code or paste a pairing code for any new device.",
+        "multiDeviceBody": "Sign in to Tailscale or your own Headscale server to connect directly to your remote hosts (Orca, Herdr, tmux, etc.) on your network.\nSign in here first, then pair or add any host on your tailnet.",
         "advancedSectionTitle": "Custom Server (Headscale)",
         "advancedSectionFooter": "Optional. Leave as default for official Tailscale.",
         "controlServerTitle": "Custom Server",
@@ -293,7 +293,7 @@
       },
       "about": {
         "appName": "PodPilot",
-        "subtitle": "HarmonyOS client for Orca — remote AI agents & terminals",
+        "subtitle": "Remote Terminal & Agent Manager",
         "version": "Version {{version}}",
         "summaryLine": "{{version}} · API {{api}} · Protocol v{{protocol}}",
         "baseline": "Baseline {{baseline}}",
@@ -308,7 +308,7 @@
         "licenseLabel": "License",
         "upstreamLabel": "Based On",
         "icpFilingLabel": "APP Filing",
-        "communityNotice": "PodPilot is an unofficial community HarmonyOS client for Orca, built on top of stablyai/orca (MIT License) and not affiliated with Lovecast Inc. / Stably AI.",
+        "communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and extensible backends). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
         "whatsNewTitle": "What's New (v{{version}})",
         "whatsNewEmpty": "No release notes available for this build."
       }

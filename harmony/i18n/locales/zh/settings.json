@@ -242,7 +242,7 @@
         "embeddedTitle": "连接状态",
         "multiDeviceTitle": "使用说明",
         "multiDeviceHeadline": "登录一次，畅连全部设备",
-        "multiDeviceBody": "登录 Tailscale 或自建 Headscale 后，应用会自动通过内网直连同一网络下的所有 Orca 设备。\n配对新设备前先在此登录，即可直接扫码或粘贴配对码连接。",
+        "multiDeviceBody": "登录 Tailscale 或自建 Headscale 后，应用会自动通过内网直连同一网络下的所有远程主机（Orca、Herdr、tmux 等）。\n配对或添加新主机前先在此登录，即可直接通过私有组网连接。",
         "advancedSectionTitle": "自建服务器（Headscale）",
         "advancedSectionFooter": "使用官方 Tailscale 无需配置；自建 Headscale 可在此填写地址或登录密钥。",
         "controlServerTitle": "自定义服务器",
@@ -293,7 +293,7 @@
       },
       "about": {
         "appName": "PodPilot",
-        "subtitle": "适配 Orca 桌面端的鸿蒙 AI Agent 与终端客户端",
+        "subtitle": "远程终端与智能体管理",
         "version": "版本 {{version}}",
         "summaryLine": "{{version}} · API {{api}} · 协议 v{{protocol}}",
         "baseline": "基线 {{baseline}}",
@@ -308,7 +308,7 @@
         "licenseLabel": "开源协议",
         "upstreamLabel": "上游项目",
         "icpFilingLabel": "APP 备案号",
-        "communityNotice": "PodPilot 是适配 Orca 桌面端的非官方社区鸿蒙客户端，基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 无隶属关系。",
+        "communityNotice": "PodPilot 是独立的开源多协议鸿蒙客户端，用于远程终端与智能体管理（支持 Orca、Herdr、tmux 及可扩展后端）。其中 Orca 适配基于 MIT 协议开源项目 stablyai/orca 构建，与 Lovecast Inc. / Stably AI 及其他上游项目无隶属关系。",
         "whatsNewTitle": "本版更新说明（v{{version}}）",
         "whatsNewEmpty": "暂无本版本更新说明。"
       }

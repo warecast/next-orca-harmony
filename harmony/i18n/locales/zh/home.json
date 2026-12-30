@@ -31,7 +31,7 @@
     },
     "emptyState": {
       "connectComputer": "连接你的设备",
-      "openSettingsMobile": "在设备上打开 Orca 桌面端，然后前往“设置” → “移动端”"
+      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr / tmux 远程主机。"
     },
     "screen": {
       "removeComputerTitle": "移除设备"
@@ -128,7 +128,7 @@
       "allDevices": "全部设备",
       "noPairedDevices": "尚未配对设备",
       "addNewDevice": "添加新设备",
-      "addDeviceSubtitle": "通过二维码或配对码连接 Orca 桌面端",
+      "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
       "diagnosticsTitle": "连接诊断",
       "host": "设备名称",
       "endpoint": "连接地址",
@@ -306,9 +306,9 @@
       "skip": "跳过",
       "skipA11y": "跳过引导",
       "welcomeTitle": "欢迎使用 PodPilot",
-      "welcomeBody": "在鸿蒙手机、折叠屏与平板上随时监控并控制你的 Orca 桌面工作区、AI Agent 与终端。",
-      "pairingTitle": "端到端加密直连配对",
-      "pairingBody": "在 Orca 桌面端打开 设置 → 移动端，扫描二维码或粘贴配对码并核对公钥指纹即可完成配对。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一掌控来自 Orca、Herdr 与 tmux 主机的终端、智能体与工作会话。",
+      "pairingTitle": "多协议加密直连",
+      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
       "notifyTitle": "开启 Agent 审批与完成通知",
       "notifyBody": "当 Agent 需要审批、提问或任务完成时，第一时间收到鸿蒙系统通知并直达对应会话。",
       "enableNotifications": "允许通知",
