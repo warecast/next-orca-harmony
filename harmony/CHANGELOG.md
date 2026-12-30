@@ -5,6 +5,30 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.6] - 2026-12-30
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复手机端推理强度切换闪关问题
+
+#### 体验优化
+
+- 极简输入栏新增推理强度快捷入口
+- 升级多项底层依赖修复安全告警
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fix reasoning effort menu closing on phone keyboard dismiss
+
+#### Improvements
+
+- Add quick reasoning effort button to compact composer bar
+- Update dependencies to resolve security advisories
+
 ## [2026.12.5] - 2026-12-30
 
 ### 中文更新说明
