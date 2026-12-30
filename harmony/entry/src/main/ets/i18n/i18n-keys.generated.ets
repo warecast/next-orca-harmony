@@ -834,6 +834,7 @@ export type HarmonyI18nKey =
   | "herdr.terminal.photoUploaded"
   | "herdr.workspaces.moreCount"
   | "herdr.workspaces.sectionTitle"
+  | "home.agents.multiProtocolSection"
   | "home.agentsFilter.all"
   | "home.agentsFilter.groupAgent"
   | "home.agentsFilter.groupDevice"
@@ -942,6 +943,7 @@ export type HarmonyI18nKey =
   | "home.empty.default"
   | "home.empty.feed"
   | "home.empty.workspaces"
+  | "home.emptyState.connectAnyHostSubtitle"
   | "home.emptyState.connectComputer"
   | "home.emptyState.openSettingsMobile"
   | "home.feed.access"
@@ -976,6 +978,9 @@ export type HarmonyI18nKey =
   | "home.feed.send"
   | "home.feed.sending"
   | "home.feed.startAction"
+  | "home.feed.startAddHost"
+  | "home.feed.startAddHostSubtitle"
+  | "home.feed.startMultiProtocolHosts"
   | "home.feed.startNewAgent"
   | "home.feed.startNewBot"
   | "home.feed.startNewWorkspace"
@@ -1128,6 +1133,7 @@ export type HarmonyI18nKey =
   | "home.workspaces.hideFolders"
   | "home.workspaces.hideFoldersDesc"
   | "home.workspaces.meEntrySubtitle"
+  | "home.workspaces.multiProtocolSection"
   | "home.workspaces.needsYouCount"
   | "home.workspaces.newWorkspace"
   | "home.workspaces.noMatchingSubtitle"
@@ -2111,6 +2117,19 @@ export type HarmonyI18nKey =
   | "settings.harmony.appearance.appIcon.switched"
   | "settings.harmony.appearance.bottomTabOrder"
   | "settings.harmony.appearance.bottomTabOrderDesc"
+  | "settings.harmony.appearance.cardMeta.fields.cwd"
+  | "settings.harmony.appearance.cardMeta.fields.diff"
+  | "settings.harmony.appearance.cardMeta.fields.host"
+  | "settings.harmony.appearance.cardMeta.fields.pr"
+  | "settings.harmony.appearance.cardMeta.fields.status"
+  | "settings.harmony.appearance.cardMeta.fields.worktree"
+  | "settings.harmony.appearance.cardMeta.footer"
+  | "settings.harmony.appearance.cardMeta.previewTitle"
+  | "settings.harmony.appearance.cardMeta.reset"
+  | "settings.harmony.appearance.cardMeta.sectionTitle"
+  | "settings.harmony.appearance.cardMeta.slotHidden"
+  | "settings.harmony.appearance.cardMeta.slotLeft"
+  | "settings.harmony.appearance.cardMeta.slotRight"
   | "settings.harmony.appearance.compactFolders"
   | "settings.harmony.appearance.compactFoldersDesc"
   | "settings.harmony.appearance.displayAndLanguage"
@@ -2472,6 +2491,10 @@ export type HarmonyI18nKey =
   | "ssh.pair.labelUsername"
   | "ssh.pair.pathDirect"
   | "ssh.pair.pathTailscale"
+  | "ssh.pair.protocolHint.herdr"
+  | "ssh.pair.protocolHint.rex"
+  | "ssh.pair.protocolHint.ssh"
+  | "ssh.pair.protocolHint.tmux"
   | "ssh.pair.statusError"
   | "ssh.pair.title"
   | "ssh.pair.trustAndConnect"
@@ -3813,6 +3836,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.terminal.photoUploaded": "Uploaded to {{path}}",
   "herdr.workspaces.moreCount": "+{{count}} more",
   "herdr.workspaces.sectionTitle": "Herdr Projects",
+  "home.agents.multiProtocolSection": "Multi-Protocol Terminals",
   "home.agentsFilter.all": "All",
   "home.agentsFilter.groupAgent": "Agent",
   "home.agentsFilter.groupDevice": "Device",
@@ -3921,8 +3945,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.empty.default": "Nothing here yet",
   "home.empty.feed": "Nothing needing attention or running",
   "home.empty.workspaces": "No workspaces yet",
+  "home.emptyState.connectAnyHostSubtitle": "Connect Orca, Herdr, Rex, tmux, or SSH hosts to manage terminals and agents anywhere.",
   "home.emptyState.connectComputer": "Connect a Remote Host",
-  "home.emptyState.openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect a Herdr / tmux host over SSH.",
+  "home.emptyState.openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect Herdr, Rex, tmux, or SSH hosts.",
   "home.feed.access": "Access",
   "home.feed.actionFailed": "Action failed; please retry.",
   "home.feed.allActivity": "All Activity",
@@ -3955,6 +3980,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.feed.send": "Send",
   "home.feed.sending": "Sending…",
   "home.feed.startAction": "Start",
+  "home.feed.startAddHost": "Add Remote Host",
+  "home.feed.startAddHostSubtitle": "Orca, Herdr, Rex, tmux & SSH",
+  "home.feed.startMultiProtocolHosts": "Open Remote Host",
   "home.feed.startNewAgent": "New Agent Session",
   "home.feed.startNewBot": "New Bot",
   "home.feed.startNewWorkspace": "New Workspace",
@@ -4015,11 +4043,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.onboarding.notifyBody": "Receive timely HarmonyOS notifications when agents need approval, ask questions, or complete work.",
   "home.onboarding.notifyTitle": "Stay Notified on Agent Approvals",
   "home.onboarding.pairNow": "Connect a Host Now",
-  "home.onboarding.pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr and tmux hosts over SSH / Tailscale.",
+  "home.onboarding.pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr, Rex, tmux, and SSH hosts over SSH / Tailscale.",
   "home.onboarding.pairingTitle": "Multi-Protocol Direct Connection",
   "home.onboarding.skip": "Skip",
   "home.onboarding.skipA11y": "Skip onboarding",
-  "home.onboarding.welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts (with extensible support for protocols like Rex) from HarmonyOS.",
+  "home.onboarding.welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, Rex, tmux, and SSH hosts from HarmonyOS.",
   "home.onboarding.welcomeTitle": "Welcome to PodPilot",
   "home.pairing.clipboardDenied": "Clipboard authorization failed",
   "home.pairing.clipboardDeniedManual": "Clipboard authorization failed; tap Paste again or long-press the field below to paste",
@@ -4045,7 +4073,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.pairing.tailnetTitle": "Pairing a Tailnet device? Open Tailscale Settings",
   "home.screen.removeComputerTitle": "Remove device",
   "home.sections.tasks": "Tasks",
-  "home.sidebar.addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
+  "home.sidebar.addDeviceSubtitle": "Pair Orca Desktop, or connect Herdr, Rex, tmux & SSH",
   "home.sidebar.addNewDevice": "Add Host",
   "home.sidebar.allDevices": "All Hosts",
   "home.sidebar.capabilities": "Capabilities",
@@ -4107,6 +4135,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.workspaces.hideFolders": "Hide folder workspaces",
   "home.workspaces.hideFoldersDesc": "Show Git worktrees only",
   "home.workspaces.meEntrySubtitle": "Browse and manage workspaces and folders across devices",
+  "home.workspaces.multiProtocolSection": "Multi-Protocol Projects",
   "home.workspaces.needsYouCount": "{{count}} needs you",
   "home.workspaces.newWorkspace": "New Workspace",
   "home.workspaces.noMatchingSubtitle": "Try clearing filters or changing your search query",
@@ -4439,7 +4468,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "platform.widget.tabBots": "Bots",
   "platform.widget.tabFeed": "Feed",
   "platform.widget.title": "PodPilot",
-  "platform.widget.unpairedStatus": "Tap to connect a remote host (Orca, Herdr, or tmux)",
+  "platform.widget.unpairedStatus": "Tap to connect a remote host (Orca / Herdr / Rex / tmux / SSH)",
   "pullRequest.prActionsState.methodMerge": "Create merge commit",
   "pullRequest.prActionsState.methodRebase": "Rebase and merge",
   "pullRequest.prActionsState.methodSquash": "Squash and merge",
@@ -5090,6 +5119,19 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.appearance.appIcon.switched": "App icon updated",
   "settings.harmony.appearance.bottomTabOrder": "Bottom Tab Bar",
   "settings.harmony.appearance.bottomTabOrderDesc": "Reorder tabs below Feed",
+  "settings.harmony.appearance.cardMeta.fields.cwd": "Directory",
+  "settings.harmony.appearance.cardMeta.fields.diff": "Diff Count",
+  "settings.harmony.appearance.cardMeta.fields.host": "Device",
+  "settings.harmony.appearance.cardMeta.fields.pr": "PR",
+  "settings.harmony.appearance.cardMeta.fields.status": "Status",
+  "settings.harmony.appearance.cardMeta.fields.worktree": "Worktree",
+  "settings.harmony.appearance.cardMeta.footer": "Choose whether metadata appears on the left, right, or hidden below Feed, Agent, and Bot titles. Unavailable fields hide automatically.",
+  "settings.harmony.appearance.cardMeta.previewTitle": "Preview",
+  "settings.harmony.appearance.cardMeta.reset": "Reset Layout",
+  "settings.harmony.appearance.cardMeta.sectionTitle": "Card Info Layout",
+  "settings.harmony.appearance.cardMeta.slotHidden": "Hide",
+  "settings.harmony.appearance.cardMeta.slotLeft": "Left",
+  "settings.harmony.appearance.cardMeta.slotRight": "Right",
   "settings.harmony.appearance.compactFolders": "Compact folders",
   "settings.harmony.appearance.compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
@@ -5379,7 +5421,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.terminal.restoreAfter30m": "After 30 minutes",
   "settings.harmony.terminal.restoreAfter5m": "After 5 minutes",
   "settings.harmony.terminal.splitLayout": "Split layout",
-  "settings.harmony.terminal.themeFooter": "Applies live across Orca, Herdr, and tmux terminals. Auto uses PodPilot Midnight / Daylight.",
+  "settings.harmony.terminal.themeFooter": "Applies live across Orca, Herdr, Rex, tmux, and SSH terminals. Auto uses PodPilot Midnight / Daylight.",
   "settings.harmony.terminal.themeSection": "Terminal Theme",
   "settings.harmony.terminal.themeSelected": "Switched to {{name}}",
   "settings.harmony.terminal.typography": "Typography",
@@ -5451,6 +5493,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "ssh.pair.labelUsername": "Username",
   "ssh.pair.pathDirect": "Direct / LAN",
   "ssh.pair.pathTailscale": "Tailscale",
+  "ssh.pair.protocolHint.herdr": "Connect over SSH to Herdr (hc) multi-terminal daemon on a remote host.",
+  "ssh.pair.protocolHint.rex": "Connect over SSH to Rex (rex) session blocks on a remote host.",
+  "ssh.pair.protocolHint.ssh": "Zero remote daemon required — direct interactive SSH PTY shell.",
+  "ssh.pair.protocolHint.tmux": "Connect over SSH Control Mode to remote tmux sessions and panes.",
   "ssh.pair.statusError": "Connection error",
   "ssh.pair.title": "Add SSH Host",
   "ssh.pair.trustAndConnect": "Trust & Connect",

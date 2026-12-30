@@ -11,8 +11,8 @@ import {
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
-import { AppIcons } from '../../ui/AppIcons';
 import { AppSecondaryButton } from '../../ui/AppPrimitives';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import {
   AppSettingsDivider,
   AppSettingsPage,
@@ -109,16 +109,7 @@ export struct ProtocolsSettings {
   }
 
   private iconForBackend(kind: BackendKind): Resource {
-    if (kind === 'herdr') {
-      return AppIcons.TUI;
-    }
-    if (kind === 'tmux') {
-      return AppIcons.TERMINAL;
-    }
-    if (kind === 'rex') {
-      return $r('sys.symbol.slider_horizontal_2_square_fill');
-    }
-    return $r('sys.symbol.computer_host_fill');
+    return resolveProtocolVisualMeta(kind).symbol;
   }
 
   private keyTitleForBackend(plugin: BackendPlugin): string {

@@ -22,6 +22,7 @@ import {
   AppTextField
 } from '../../ui/AppPrimitives';
 import {
+  AppIconSize,
   contentMaxWidth,
   horizontalInset,
   AppRadius,
@@ -31,6 +32,8 @@ import {
   appScrollBarWidth,
   safeBottomInset
 } from '../../ui/AppTheme';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -210,6 +213,40 @@ export struct SshPairScreen {
 
       Scroll() {
         Column({ space: AppSpacing.MD }) {
+          if (this.backend.length > 0) {
+            AppGroupedCard({ cardPadding: AppSpacing.MD }) {
+              Row({ space: AppSpacing.MD }) {
+                PodPilotGlassIcon({
+                  symbol: resolveProtocolVisualMeta(this.backend).symbol,
+                  badgeSize: 40,
+                  glyphSize: AppIconSize.LG,
+                  variant: 'vivid',
+                  showGlow: true
+                })
+                Column({ space: 2 }) {
+                  Text(this.displayName())
+                    .fontSize($r('app.float.orca_rowtitle_size'))
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.orca_foreground'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  if (tDynamic(`ssh.pair.protocolHint.${this.backend}`, undefined, '').length > 0) {
+                    Text(tDynamic(`ssh.pair.protocolHint.${this.backend}`, undefined, ''))
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .lineHeight($r('app.float.orca_meta_line'))
+                      .fontColor($r('app.color.orca_muted'))
+                      .maxLines(2)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  }
+                }
+                .layoutWeight(1)
+                .alignItems(HorizontalAlign.Start)
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+            }
+          }
+
           if (this.errorText.length > 0) {
             AppGroupedCard() {
               Text(this.errorText)

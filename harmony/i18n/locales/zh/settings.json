@@ -102,6 +102,23 @@
           "sectionTitle": "应用配色",
           "footer": "内置与 6 款 PodPilot 玻璃图标同源的配色方案，切换后同步更新画布、卡片与玻璃质感组件；自定义配色将在后续版本提供。",
           "switched": "已切换为 {{name}}"
+        },
+        "cardMeta": {
+          "sectionTitle": "卡片信息布局",
+          "footer": "自定义动态、Agent 与 Bot 卡片标题下方的左右信息位；当前后端未提供的字段会自动隐藏。",
+          "previewTitle": "效果预览",
+          "slotLeft": "左侧",
+          "slotRight": "右侧",
+          "slotHidden": "隐藏",
+          "reset": "恢复默认布局",
+          "fields": {
+            "host": "设备名",
+            "cwd": "工作目录",
+            "status": "运行状态",
+            "worktree": "Worktree",
+            "diff": "文件改动数",
+            "pr": "PR"
+          }
         }
       },
       "defaultAgentView": {
@@ -211,7 +228,7 @@
         "layoutVertical": "上下",
         "typography": "字体与排版",
         "themeSection": "终端配色",
-        "themeFooter": "配色方案将实时同步至 Orca、Herdr 与 tmux 终端；“跟随应用”默认使用 PodPilot 午夜 / 日光配色。",
+        "themeFooter": "配色方案将实时同步至 Orca、Herdr、Rex、tmux 与 SSH 终端；“跟随应用”默认使用 PodPilot 午夜 / 日光配色。",
         "themeSelected": "已切换为 {{name}}",
         "fontSize": "字号 {{size}}",
         "fontFamily": "终端字体",

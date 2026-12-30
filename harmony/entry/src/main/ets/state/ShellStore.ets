@@ -432,11 +432,13 @@ export class ShellStore {
         continue;
       }
       const stats = p.getHostStats();
+      const pluginHosts = p.listHosts().map((h: UnifiedHostSummary) => h.name);
       extras.push({
         hostCount: stats.hostCount,
         onlineHostCount: stats.onlineHostCount,
         activeCount: stats.activeCount,
-        pendingCount: stats.pendingCount
+        pendingCount: stats.pendingCount,
+        hostNames: pluginHosts
       });
       const focus = p.collectWidgetFocusItems(4);
       for (let j = 0; j < focus.length && items.length < 8; j++) {

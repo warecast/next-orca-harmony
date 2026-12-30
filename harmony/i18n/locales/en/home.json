@@ -21,7 +21,11 @@
     },
     "emptyState": {
       "connectComputer": "Connect a Remote Host",
-      "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect a Herdr / tmux host over SSH."
+      "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect Herdr, Rex, tmux, or SSH hosts.",
+      "connectAnyHostSubtitle": "Connect Orca, Herdr, Rex, tmux, or SSH hosts to manage terminals and agents anywhere."
+    },
+    "agents": {
+      "multiProtocolSection": "Multi-Protocol Terminals"
     },
     "screen": {
       "removeComputerTitle": "Remove device"
@@ -114,7 +118,7 @@
       "allDevices": "All Hosts",
       "noPairedDevices": "No hosts added yet",
       "addNewDevice": "Add Host",
-      "addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
+      "addDeviceSubtitle": "Pair Orca Desktop, or connect Herdr, Rex, tmux & SSH",
       "diagnosticsTitle": "Connection diagnostics",
       "host": "Device",
       "endpoint": "Endpoint",
@@ -164,6 +168,9 @@
       "startNewWorkspace": "New Workspace",
       "startNewAgent": "New Agent Session",
       "startNewBot": "New Bot",
+      "startMultiProtocolHosts": "Open Remote Host",
+      "startAddHost": "Add Remote Host",
+      "startAddHostSubtitle": "Orca, Herdr, Rex, tmux & SSH",
       "startQuickBots": "Side chat with Bot",
       "crossHostResults": "Across devices",
       "offlineHostsFooter": "Offline: {{hosts}}",
@@ -208,6 +215,7 @@
       "createFirstSubtitle": "Create a new workspace to start coding",
       "newWorkspace": "New Workspace",
       "noOnDevice": "No workspaces on this device",
+      "multiProtocolSection": "Multi-Protocol Projects",
       "searchResults": "Search Results",
       "recentWorkspaces": "Recent Workspaces"
     },
@@ -292,9 +300,9 @@
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
       "welcomeTitle": "Welcome to PodPilot",
-      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts (with extensible support for protocols like Rex) from HarmonyOS.",
+      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, Rex, tmux, and SSH hosts from HarmonyOS.",
       "pairingTitle": "Multi-Protocol Direct Connection",
-      "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr and tmux hosts over SSH / Tailscale.",
+      "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr, Rex, tmux, and SSH hosts over SSH / Tailscale.",
       "notifyTitle": "Stay Notified on Agent Approvals",
       "notifyBody": "Receive timely HarmonyOS notifications when agents need approval, ask questions, or complete work.",
       "enableNotifications": "Enable Notifications",

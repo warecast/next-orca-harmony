@@ -31,7 +31,11 @@
     },
     "emptyState": {
       "connectComputer": "连接远程主机",
-      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr / tmux 远程主机。"
+      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr、Rex、tmux 与 SSH 远程主机。",
+      "connectAnyHostSubtitle": "支持 Orca、Herdr、Rex、tmux 与 SSH，随时随地管理远程终端与智能体。"
+    },
+    "agents": {
+      "multiProtocolSection": "多协议终端"
     },
     "screen": {
       "removeComputerTitle": "移除设备"
@@ -128,7 +132,7 @@
       "allDevices": "全部主机",
       "noPairedDevices": "尚未添加主机",
       "addNewDevice": "添加主机",
-      "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
+      "addDeviceSubtitle": "配对 Orca 桌面端，或通过 SSH 接入 Herdr / Rex / tmux / SSH",
       "diagnosticsTitle": "连接诊断",
       "host": "设备名称",
       "endpoint": "连接地址",
@@ -178,6 +182,9 @@
       "startNewWorkspace": "新建工作区",
       "startNewAgent": "新建 Agent 会话",
       "startNewBot": "新建 Bot",
+      "startMultiProtocolHosts": "快速打开远程主机",
+      "startAddHost": "添加远程主机",
+      "startAddHostSubtitle": "支持 Orca、Herdr、Rex、tmux 与 SSH",
       "startQuickBots": "直达 Bot 对话",
       "crossHostResults": "跨设备搜索结果",
       "offlineHostsFooter": "离线设备：{{hosts}}",
@@ -222,6 +229,7 @@
       "createFirstSubtitle": "点击下方按钮创建你的第一个工作区",
       "newWorkspace": "新建工作区",
       "noOnDevice": "该设备暂无工作区",
+      "multiProtocolSection": "多协议项目",
       "searchResults": "搜索结果",
       "recentWorkspaces": "最近工作区"
     },
@@ -306,9 +314,9 @@
       "skip": "跳过",
       "skipA11y": "跳过引导",
       "welcomeTitle": "欢迎使用 PodPilot",
-      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一操控 Orca、Herdr、tmux 等远程主机的终端与智能体，并持续扩展 Rex 等新协议。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一操控 Orca、Herdr、Rex、tmux 与 SSH 主机的终端与智能体。",
       "pairingTitle": "多协议加密直连",
-      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
+      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr、Rex、tmux 与 SSH 远程主机。",
       "notifyTitle": "开启 Agent 审批与完成通知",
       "notifyBody": "当 Agent 需要审批、提问或任务完成时，第一时间收到鸿蒙系统通知并直达对应会话。",
       "enableNotifications": "允许通知",

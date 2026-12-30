@@ -250,9 +250,15 @@ export type LiveViewPhase = 'running' | 'approval' | 'completed' | 'error';
 export type LiveViewSupportIssue = 'none' | 'system-disabled' | 'no-entitlement';
 
 export interface LiveViewSessionItem {
+  backend?: string;
   title: string;
   agentName: string;
+  agentType?: string;
   hostName?: string;
+  cwd?: string;
+  detail?: string;
+  worktree?: string;
+  pr?: string;
   phase: LiveViewPhase;
   isBot?: boolean;
 }
@@ -553,6 +559,12 @@ export type OrcaWidgetItemTone = 'attention' | 'running' | 'done' | 'idle';
 
 export interface OrcaWidgetFocusItem {
   backend?: string;
+  agentType?: string;
+  hostName?: string;
+  cwd?: string;
+  detail?: string;
+  worktree?: string;
+  pr?: string;
   title: string;
   subtitle: string;
   tone: OrcaWidgetItemTone;
@@ -570,6 +582,8 @@ export interface OrcaCardSummaryInput {
   onlineHostCount?: number;
   activeAgents: number;
   pendingApprovals: number;
+  completedCount?: number;
+  hostSummary?: string;
   statusText?: string;
   items?: OrcaWidgetFocusItem[];
 }

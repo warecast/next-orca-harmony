@@ -125,7 +125,7 @@ Release 附件 `entry-default-unsigned.hap` 已内置原生库与前端资源，
 
 ## 使用说明与已知限制
 
-1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的个人桌面端或远程主机（Orca / Herdr / tmux 等）上，客户端不内置本地 Shell 或公网大模型推理服务。
+1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的个人桌面端或远程主机（Orca / Herdr / Rex / tmux / SSH 等）上，客户端不内置本地 Shell 或公网大模型推理服务。
 2. **权限与隐私**：仅申请 `INTERNET`、`GET_NETWORK_INFO`、`VIBRATE`、`ACCESS_BIOMETRIC`、`PRIVACY_WINDOW`、`DETECT_GESTURE`、`MICROPHONE` 7 项常规权限；诊断日志默认关闭，剪贴板读取使用系统 `PasteButton` 临时授权。
 3. **实况窗与后台**：实况窗正式权益尚未开通前，非白名单设备自动回退至本地通知与应用内状态提示；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
 4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖 Orca 桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。

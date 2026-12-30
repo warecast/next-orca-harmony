@@ -1,5 +1,7 @@
 export type LiveViewCardDensity = 'single' | 'miniCards' | 'twoLine' | 'compactOneLine'
 
+export type LiveViewVisualMode = 'large' | 'small'
+
 export type LiveViewPhaseKind = 'running' | 'approval' | 'completed' | 'error'
 
 export type LiveViewRowBrief = {
@@ -40,6 +42,37 @@ export const LIVE_VIEW_DOT_ERROR = 'live_view_dot_error.png'
  * - 2 sessions -> two-line rows (title + agent/host subtitle) when height >= 68vp
  * - 3+ sessions -> compact single-line rows (up to 3 rows + overflow pill)
  */
+export function resolveLiveViewVisualMode(availableHeightVp: number): LiveViewVisualMode {
+  return availableHeightVp > 0 && availableHeightVp < 68 ? 'small' : 'large'
+}
+
+export function computeAttentionCount(counts: LiveViewHeaderCounts): number {
+  return Math.max(0, counts.approvalCount + counts.errorCount)
+}
+
+export function formatHostSummary(hostNames: readonly string[], fallback: string = ''): string {
+  const unique: string[] = []
+  const seen = new Set<string>()
+  for (let i = 0; i < hostNames.length; i++) {
+    const clean = hostNames[i].trim()
+    if (!clean) {
+      continue
+    }
+    const key = clean.toLowerCase()
+    if (!seen.has(key)) {
+      seen.add(key)
+      unique.push(clean)
+    }
+  }
+  if (unique.length === 0) {
+    return fallback.trim()
+  }
+  if (unique.length === 1) {
+    return unique[0]
+  }
+  return `${unique[0]} +${unique.length - 1}`
+}
+
 export function resolveLiveViewCardDensity(
   sessionCount: number,
   availableHeightVp: number,

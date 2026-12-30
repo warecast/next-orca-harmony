@@ -50,7 +50,12 @@ export struct MeTabView {
 
   private openSettingsRoute(route: string): void {
     this.activeSettingsRoute = route;
-    this.shell.openRoute({ kind: 'settings', route: route });
+    const bp = this.effectiveBreakpoint();
+    this.shell.openRoute({
+      kind: 'settings',
+      route: route,
+      replaceRoot: this.inSplitPane || bp === 'lg' || bp === 'xl'
+    });
   }
 
   private hasAnyPairedHost(): boolean {

@@ -257,6 +257,10 @@ export class TmuxBackendPlugin implements BackendPlugin {
         }
         items.push({
           backend: BACKEND_TMUX,
+          agentType: p.currentCommand || '',
+          hostName: th.name,
+          cwd: p.currentPath || '',
+          detail: p.status?.msg || '',
           title: `${p.paneId} · ${p.currentCommand || p.title || 'shell'}`,
           subtitle: th.name,
           tone: bucket === 'needs_you' ? 'attention' : 'running',

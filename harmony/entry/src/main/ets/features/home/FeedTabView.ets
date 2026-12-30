@@ -1,5 +1,7 @@
 import { FeedItemModel } from '../../backends/orca/services/feed-action-service';
+import { CardMetaValues, cardMetaSlotsKey } from '../../application/card-meta-slots';
 import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/feed-quick-search';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
   filterUnifiedByQuery,
   HerdrFeedBuckets,
@@ -9,7 +11,7 @@ import {
 import { BackendKind } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
-import { HomeRow } from '../../mobile/orca-mobile';
+import { ComputerCard, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { FeedCardActionStrip, FeedQuickActionOption } from '../../platform/contracts';
@@ -702,6 +704,61 @@ export struct FeedTabView {
     })
   }
 
+  private lookupWorkspaceCard(hostId: string, workspaceId: string): ComputerCard | null {
+    if (!workspaceId) {
+      return null;
+    }
+    const groups = this.store.catalogStore.workspaceGroups;
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      if (hostId && grp.hostId !== hostId) {
+        continue;
+      }
+      for (let j = 0; j < grp.flatCards.length; j++) {
+        if (grp.flatCards[j].id === workspaceId) {
+          return grp.flatCards[j];
+        }
+      }
+    }
+    return null;
+  }
+
+  private lookupCachedDiffCount(hostId: string, workspaceId: string): number | undefined {
+    if (!hostId || !workspaceId) {
+      return undefined;
+    }
+    const list = this.store.catalogStore.hostCatalogs.get(hostId);
+    if (!list) {
+      return undefined;
+    }
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === workspaceId) {
+        const raw = list[i].raw as Record<string, Object>;
+        if (typeof raw['changedFiles'] === 'number' && Number.isFinite(raw['changedFiles'] as number)) {
+          return raw['changedFiles'] as number;
+        }
+        if (typeof raw['diffCount'] === 'number' && Number.isFinite(raw['diffCount'] as number)) {
+          return raw['diffCount'] as number;
+        }
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  private metaValuesForFeedItem(item: FeedItemModel): CardMetaValues {
+    const masked = this.maskedFeedItem(item);
+    const card = this.lookupWorkspaceCard(item.hostId, item.workspace);
+    const rawCwd = card?.path ? abbreviateWorkspacePath(this.store.maskText(card.path)) : (card?.repo || masked.subtitle);
+    return {
+      host: masked.hostName,
+      cwd: rawCwd,
+      worktree: card?.branch ?? '',
+      diffCount: this.lookupCachedDiffCount(item.hostId, item.workspace),
+      pr: card?.pr ?? ''
+    };
+  }
+
   @Builder
   private feedSectionCard(section: string) {
     ListItem() {
@@ -720,6 +777,8 @@ export struct FeedTabView {
                 FeedActionCard({
                   item: this.maskedFeedItem(item),
                   embedded: true,
+                  cardMetaSlots: this.shell.settingsState.cardMetaSlots,
+                  metaValues: this.metaValuesForFeedItem(item),
                   onOpenBody: () => {
                     void this.store.openFeedItem(item);
                   },
@@ -736,7 +795,7 @@ export struct FeedTabView {
               }
               .width('100%')
             },
-            (item: FeedItemModel, idx: number) => feedItemRenderKey(item, idx)
+            (item: FeedItemModel, idx: number) => `${feedItemRenderKey(item, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
           )
 
           ForEach(
@@ -751,6 +810,8 @@ export struct FeedTabView {
                 }
                 UnifiedFeedRow({
                   item: hItem,
+                  embedded: true,
+                  cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                   onOpen: () => {
                     this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                     this.onOpenProtocolTerminal(hItem.backend, hItem.hostId, hItem.terminalAddress);
@@ -759,7 +820,7 @@ export struct FeedTabView {
               }
               .width('100%')
             },
-            (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${hItem.preview}`
+            (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${hItem.preview}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
           )
         }
       }
@@ -786,7 +847,7 @@ export struct FeedTabView {
           EmptyStateView({
             symbolIcon: $r('sys.symbol.desktop'),
             title: t('home.emptyState.connectComputer'),
-            subtitle: t('home.emptyState.openSettingsMobile'),
+            subtitle: t('home.emptyState.connectAnyHostSubtitle'),
             actionLabel: t('home.computers.pairComputer'),
             actionSymbol: $r('sys.symbol.qrcode'),
             dockActionsBottom: true,

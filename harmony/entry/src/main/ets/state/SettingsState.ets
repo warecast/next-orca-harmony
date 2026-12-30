@@ -19,8 +19,18 @@ import {
 } from '../application/terminal-font-scale';
 import { AppRouteCommand } from '../navigation/Routes';
 import {
+  CardMetaField,
+  CardMetaSlotTarget,
+  CardMetaSlotsConfig,
+  assignCardMetaFieldSlot,
+  cloneCardMetaSlots,
+  defaultCardMetaSlots,
+  normalizeCardMetaSlots
+} from '../application/card-meta-slots';
+import {
   DefaultAgentViewPreference,
   FontScalePreference,
+  loadCardMetaSlots,
   loadDefaultAgentView,
   loadFontScalePreference,
   loadHiddenHomeTabs,
@@ -29,6 +39,7 @@ import {
   normalizeUiLanguagePreference,
   resolveFontSizeScaleValue,
   sanitizeFontScale,
+  saveCardMetaSlots,
   saveDefaultAgentView,
   saveFontScalePreference,
   saveHiddenHomeTabs
@@ -119,6 +130,7 @@ export class SettingsState {
   @Trace defaultAgentView: DefaultAgentViewPreference = 'terminal';
   @Trace fontScalePreference: FontScalePreference = 'system';
   @Trace systemFontScale: number = 1.0;
+  @Trace cardMetaSlots: CardMetaSlotsConfig = defaultCardMetaSlots();
 
   private context: common.UIAbilityContext | null = null;
   private kits: SystemKitsFacade | null = null;
@@ -170,6 +182,7 @@ export class SettingsState {
     const storedSystemScale = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
     this.systemFontScale = sanitizeFontScale(storedSystemScale ?? context.config?.fontSizeScale, 1.0);
     this.fontScalePreference = loadFontScalePreference(context);
+    this.cardMetaSlots = loadCardMetaSlots(context);
 
     if (saved) {
       this.themeIndex = saved.theme === 'light' ? 1 : saved.theme === 'dark' ? 2 : 0;
@@ -493,6 +506,22 @@ export class SettingsState {
     void this.kits?.settings.patch({ homeTabOrder: [] });
     void saveHiddenHomeTabs(null, this.context ?? undefined);
     this.bridge.notify();
+  }
+
+  setCardMetaSlots(config: CardMetaSlotsConfig): void {
+    const clean = normalizeCardMetaSlots(config);
+    this.cardMetaSlots = cloneCardMetaSlots(clean);
+    void saveCardMetaSlots(clean, this.context ?? undefined);
+    void this.kits?.refreshWidgetLocale();
+    this.bridge.notify();
+  }
+
+  setCardMetaFieldSlot(field: CardMetaField, target: CardMetaSlotTarget): void {
+    this.setCardMetaSlots(assignCardMetaFieldSlot(this.cardMetaSlots, field, target));
+  }
+
+  resetCardMetaSlots(): void {
+    this.setCardMetaSlots(defaultCardMetaSlots());
   }
 
   setChatFontSize(size: number): void {

@@ -280,6 +280,10 @@ export class HerdrBackendPlugin implements BackendPlugin {
           : (bucket === 'working' ? 'running' : 'done');
         items.push({
           backend: BACKEND_HERDR,
+          agentType: term.status?.app || term.template || '',
+          hostName: hh.name,
+          cwd: term.foregroundCwd || term.cwd || '',
+          detail: term.status?.msg || '',
           title: herdrDisplayTitle(term),
           subtitle: hh.name,
           tone,

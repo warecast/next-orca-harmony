@@ -6,7 +6,13 @@ import {
   matchesBotSearchText,
   normalizeBotSearchQuery
 } from '../../backends/orca/services/bot-management-service';
+import {
+  CardMetaSlotsConfig,
+  DEFAULT_CARD_META_SLOTS,
+  cardMetaSlotsKey
+} from '../../application/card-meta-slots';
 import { selectInlineBotChats } from '../../application/bot-chat-tree';
+import { ShellStore } from '../../state/ShellStore';
 import {
   BotGroupRecord,
   formatGroupLatestPreview,
@@ -164,6 +170,7 @@ struct BotGroupSectionHeader {
 
 @ComponentV2
 struct BotHostCardList {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param hostId: string = '';
   @Param fallbackHostName: string = '';
@@ -567,6 +574,7 @@ struct BotHostCardList {
                     expandable: !!row.botId,
                     expanded: !!row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId),
                     expandLoading: !!row.botId && this.store.isBotChatsLoading(this.hostId, row.botId),
+                    cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                     onSelect: () => this.onOpenBotRow(row),
                     onToggleExpand: () => {
                       if (row.botId) {
@@ -582,7 +590,7 @@ struct BotHostCardList {
                 }
                 .width('100%')
               },
-              (row: HomeRow, idx: number) => this.botRowExpandKey(row, idx)
+              (row: HomeRow, idx: number) => `${this.botRowExpandKey(row, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
             )
           }
         }
@@ -600,6 +608,7 @@ struct BotHostCardList {
 
 @ComponentV2
 export struct BotsTabView {
+  @Param shell: ShellStore = new ShellStore();
   @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
@@ -935,6 +944,7 @@ export struct BotsTabView {
                   }) {
                     ListItem() {
                       BotHostCardList({
+                        shell: this.shell,
                         store: this.store,
                         hostId: group.hostId,
                         fallbackHostName: group.hostName,

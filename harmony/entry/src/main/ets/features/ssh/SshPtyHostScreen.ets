@@ -102,6 +102,7 @@ export struct SshPtyHostScreen {
         fontSize: this.fontSize,
         fontFamily: this.fontFamily,
         isDark: this.isDark,
+        hideHeader: true,
         onFontSizeChange: (size: number) => this.onFontSizeChange(size),
         onOpenLink: (url: string) => this.onOpenLink(url)
       })

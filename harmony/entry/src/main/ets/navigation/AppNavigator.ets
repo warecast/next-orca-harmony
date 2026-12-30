@@ -105,7 +105,12 @@ export class AppNavigator implements AppRouteDispatcher {
     } else if (command.kind === 'browser') {
       this.push(ROUTE_BROWSER, new BrowserRouteParam(command.initialUrl, command.title ?? ''));
     } else if (command.kind === 'settings') {
-      this.push(command.route || ROUTE_SETTINGS);
+      const target = command.route || ROUTE_SETTINGS;
+      if (command.replaceRoot === true) {
+        this.replaceRoot(target, undefined, false);
+      } else {
+        this.push(target);
+      }
     } else if (command.kind === 'pair' || command.kind === 'confirm' || command.kind === 'mcp') {
       this.push(command.kind);
     } else if (command.kind === 'protocol-pair') {
@@ -175,6 +180,19 @@ export class AppNavigator implements AppRouteDispatcher {
 
   replace(name: string, param?: Object, animated: boolean = true): void {
     this.pathStack.replacePathByName(name, param ?? null, animated);
+    this.onStackChanged();
+  }
+
+  replaceRoot(name: string, param?: Object, animated: boolean = false): void {
+    const names = this.pathStack.getAllPathName();
+    if (names.length === 1 && names[0] === name) {
+      if (param !== undefined && param !== null) {
+        this.replace(name, param, animated);
+      }
+      return;
+    }
+    this.pathStack.clear(false);
+    this.pathStack.pushPathByName(name, param ?? null, animated);
     this.onStackChanged();
   }
 

@@ -1,5 +1,10 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { sanitizeActivityDetail } from '../../backends/orca/services/activity-ranking';
+import {
+  CardMetaSlotsConfig,
+  CardMetaValues,
+  DEFAULT_CARD_META_SLOTS
+} from '../../application/card-meta-slots';
 import { isFeedContextLong } from '../../application/feed-context-text';
 import {
   FeedItemModel,
@@ -14,12 +19,11 @@ import {
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { buildI18nParams } from '../../state/SettingsState';
+import { AgentStatusAvatar, AgentStatusRingWrapper } from '../../ui/AgentStatusAvatar';
 import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import { AppIcons } from '../../ui/AppIcons';
-import { AppStatusPill } from '../../ui/AppPrimitives';
 import {
   normalizeAppLiveState,
-  AppActivityPill,
   AppLiveState
 } from '../../ui/AppStatusIndicator';
 import {
@@ -29,7 +33,7 @@ import {
   AppTouch,
   AppTypography
 } from '../../ui/AppTheme';
-import { StatusDot } from '../../ui/StatusViews';
+import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
 import { BotAvatarView } from '../bots/BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -116,6 +120,8 @@ const EMPTY_FEED_ITEM: FeedItemModel = {
 export struct FeedActionCard {
   @Param item: FeedItemModel = EMPTY_FEED_ITEM;
   @Param embedded: boolean = false;
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
+  @Param metaValues: CardMetaValues | null = null;
   @Event onOpenBody: () => void = () => {};
   @Event onSelectOption: (option: FeedQuickActionOption) => void = () => {};
   @Event onToggleOption: (optionId: string) => void = () => {};
@@ -410,71 +416,82 @@ export struct FeedActionCard {
     return s.options.filter((o: FeedQuickActionOption) => o.detail.trim().length === 0);
   }
 
-  @Builder
-  private avatarStatusDot() {
-    Stack({ alignContent: Alignment.Center }) {
-      StatusDot({
-        state: this.resolvedDotState(),
-        dotSize: 8
-      })
+  private resolvedMetaValues(): CardMetaValues {
+    const base = this.metaValues;
+    return {
+      host: base?.host ?? this.item.hostName,
+      cwd: base?.cwd ?? this.item.subtitle,
+      statusLabel: base?.statusLabel ?? this.statusPillLabel(),
+      statusState: base?.statusState ?? this.statusPillState(),
+      statusSolid: base?.statusSolid ?? (this.isNeedsYou() || this.isFailedState()),
+      worktree: base?.worktree ?? '',
+      diffCount: base?.diffCount,
+      pr: base?.pr ?? ''
+    };
+  }
+
+  private isBotItem(): boolean {
+    return (
+      this.item.sourceKind === 'bot' ||
+      this.item.sourceKind === 'bot-access' ||
+      this.item.botId.length > 0 ||
+      this.item.mascot.length > 0 ||
+      this.item.avatarUri.length > 0
+    );
+  }
+
+  private resolvedAvatarState(): string {
+    if (this.item.offline) {
+      return 'offline';
     }
-    .width(14)
-    .height(14)
-    .borderRadius(7)
-    .backgroundColor($r('app.color.orca_card'))
-    .border({ width: 1.5, color: $r('app.color.orca_card') })
-    .translate({ x: 3, y: 3 })
+    if (this.item.paused) {
+      return 'idle';
+    }
+    if (this.isFailedState()) {
+      return 'error';
+    }
+    if (this.isNeedsYou()) {
+      return 'needs_you';
+    }
+    return this.resolvedDotState();
+  }
+
+  @Builder
+  private botAvatarInner() {
+    BotAvatarView({
+      avatarUri: this.item.avatarUri || this.item.row.avatarUri || '',
+      hostId: this.item.row.hostId || this.item.hostId || '',
+      executionHostId: this.item.row.executionHostId ?? '',
+      uploadBotId: this.item.row.uploadBotId ?? '',
+      avatarVersion: this.item.row.avatarVersion ?? '',
+      mascot: this.item.mascot || this.item.row.mascot || '',
+      avatarColor: this.item.avatarColor || this.item.row.avatarColor || '',
+      avatarText: this.item.avatarText || this.item.row.avatarText || '',
+      avatarSize: 34
+    })
   }
 
   @Builder
   private leadingAvatar() {
-    Stack({ alignContent: Alignment.BottomEnd }) {
-      if (
-        this.item.sourceKind === 'bot' ||
-        this.item.sourceKind === 'bot-access' ||
-        this.item.botId.length > 0 ||
-        this.item.mascot.length > 0 ||
-        this.item.avatarUri.length > 0
-      ) {
-        BotAvatarView({
-          avatarUri: this.item.avatarUri || this.item.row.avatarUri || '',
-          hostId: this.item.row.hostId || this.item.hostId || '',
-          executionHostId: this.item.row.executionHostId ?? '',
-          uploadBotId: this.item.row.uploadBotId ?? '',
-          avatarVersion: this.item.row.avatarVersion ?? '',
-          mascot: this.item.mascot || this.item.row.mascot || '',
-          avatarColor: this.item.avatarColor || this.item.row.avatarColor || '',
-          avatarText: this.item.avatarText || this.item.row.avatarText || '',
-          avatarSize: 36
-        })
-      } else if (this.item.agentType && resolveAgentIcon(this.item.agentType) !== undefined) {
-        Stack({ alignContent: Alignment.Center }) {
-          Image(resolveAgentIcon(this.item.agentType) as Resource)
-            .width(22)
-            .height(22)
-        }
-        .width(36)
-        .height(36)
-        .borderRadius(AppRadius.SURFACE)
-        .backgroundColor($r('app.color.orca_accent'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-      } else {
-        Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(AppIcons.AGENT)
-            .fontSize(AppIconSize.LG)
-            .fontColor([appAccent.accent])
-        }
-        .width(36)
-        .height(36)
-        .borderRadius(AppRadius.SURFACE)
-        .backgroundColor($r('app.color.orca_accent'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+    if (this.isBotItem()) {
+      AgentStatusRingWrapper({
+        state: this.resolvedAvatarState(),
+        avatarSize: 34,
+        cutoutColor: $r('app.color.orca_card'),
+        dimmed: this.item.offline || this.item.paused
+      }) {
+        this.botAvatarInner()
       }
-
-      this.avatarStatusDot()
+    } else {
+      AgentStatusAvatar({
+        state: this.resolvedAvatarState(),
+        agentIcon: this.item.agentType ? resolveAgentIcon(this.item.agentType) : undefined,
+        fallbackSymbol: AppIcons.AGENT,
+        avatarSize: 34,
+        cutoutColor: $r('app.color.orca_card'),
+        dimmed: this.item.offline
+      })
     }
-    .width(38)
-    .height(38)
   }
 
   @Builder
@@ -817,38 +834,11 @@ export struct FeedActionCard {
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            if (this.showStatusPill() || this.item.subtitle) {
-              Row({ space: AppSpacing.XSM }) {
-                if (this.showStatusPill()) {
-                  if (this.isNeedsYou()) {
-                    AppStatusPill({
-                      label: this.statusPillLabel(),
-                      tone: 'destructive',
-                      solid: true
-                    })
-                  } else {
-                    AppActivityPill({
-                      state: this.statusPillState(),
-                      label: this.statusPillLabel(),
-                      compact: true
-                    })
-                  }
-                }
-
-                if (this.item.subtitle) {
-                  Text(this.item.subtitle)
-                    .layoutWeight(1)
-                    .fontSize($r('app.float.orca_meta_size'))
-                    .lineHeight($r('app.float.orca_meta_line'))
-                    .fontColor($r('app.color.orca_muted'))
-                    .maxLines(1)
-                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-              }
-              .width('100%')
-              .alignItems(VerticalAlign.Center)
-            }
+            CardMetaSlotRow({
+              config: this.cardMetaSlots,
+              values: this.resolvedMetaValues(),
+              compact: true
+            })
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)

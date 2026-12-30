@@ -349,16 +349,20 @@ export struct HomeScreen {
     this.triggerPrimaryFab();
   }
 
-  private shouldShowPrimaryFab(): boolean {
-    if (this.shouldShowThumbBar()) {
+  private shouldShowTopBarCreateAction(tabIndex: number): boolean {
+    if (this.shouldShowThumbBar() && this.activeTab === tabIndex) {
       return false;
     }
-    if (this.activeTab === HOME_TAB_BOTS) {
+    if (tabIndex === HOME_TAB_BOTS) {
       return this.store.hosts.length > 0;
     }
-    if (this.activeTab === HOME_TAB_AGENTS || this.activeTab === HOME_TAB_WORKSPACES) {
+    if (tabIndex === HOME_TAB_AGENTS || tabIndex === HOME_TAB_WORKSPACES) {
       return this.store.connectedIds.length > 0;
     }
+    return false;
+  }
+
+  private shouldShowPrimaryFab(): boolean {
     return false;
   }
 
@@ -440,13 +444,15 @@ export struct HomeScreen {
       sidebarActive: this.store.deviceSidebarOpen,
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
       compactThumbBarActive: this.shouldShowThumbBar() && this.activeTab === tabIndex,
+      showPrimaryCreateAction: this.shouldShowTopBarCreateAction(tabIndex),
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar(),
       onOpenPairSheet: () => this.store.openPairingSheet(),
       onOpenFeedStart: () => {
         this.pendingFeedStartTarget = '';
         this.showFeedStartSheet = true;
-      }
+      },
+      onTriggerPrimaryCreate: () => this.triggerPrimaryFab()
     })
   }
 
@@ -590,8 +596,9 @@ export struct HomeScreen {
   @Builder
   feedStartSheetBuilder() {
     FeedStartSheet({
+      shell: this.shell,
       store: this.store,
-      rev: this.store.rev,
+      rev: this.rev,
       breakpoint: this.metrics.windowBreakpoint,
       onClose: () => {
         this.pendingFeedStartTarget = '';
@@ -608,6 +615,16 @@ export struct HomeScreen {
           void this.store.openBotDetail(row.hostId, row.botId);
           this.store.openRoute({ kind: 'bot-detail', hostId: row.hostId, botId: row.botId });
         }
+      },
+      onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
+        this.pendingFeedStartTarget = '';
+        this.showFeedStartSheet = false;
+        this.onOpenProtocolHost(backend, hostId);
+      },
+      onOpenAddHost: () => {
+        this.pendingFeedStartTarget = '';
+        this.showFeedStartSheet = false;
+        this.store.openPairingSheet();
       }
     })
   }
@@ -665,6 +682,7 @@ export struct HomeScreen {
       Column() {
         this.tabPageHeader(HOME_TAB_BOTS)
         BotsTabView({
+          shell: this.shell,
           store: this.store,
           rev: this.activeTab === HOME_TAB_BOTS ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,

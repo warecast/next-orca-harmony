@@ -217,7 +217,9 @@ export function projectTmuxPaneToUnified(
     workspace: sessionLabel,
     pane: pane.paneId,
     terminalAddress: pane.paneId,
-    orcaFeedId: ''
+    orcaFeedId: '',
+    agentType: pane.currentCommand || '',
+    cwd: cwdShort
   }
 }
 

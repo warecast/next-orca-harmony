@@ -36,7 +36,13 @@
       "errorInvalidPort": "Port must be between 1 and 65535.",
       "errorPasswordRequired": "SSH password is required.",
       "errorKeyMissing": "Device SSH key is unavailable.",
-      "errorAuthFailed": "Authentication failed. Check your password or device key."
+      "errorAuthFailed": "Authentication failed. Check your password or device key.",
+      "protocolHint": {
+        "herdr": "Connect over SSH to Herdr (hc) multi-terminal daemon on a remote host.",
+        "rex": "Connect over SSH to Rex (rex) session blocks on a remote host.",
+        "tmux": "Connect over SSH Control Mode to remote tmux sessions and panes.",
+        "ssh": "Zero remote daemon required — direct interactive SSH PTY shell."
+      }
     },
     "host": {
       "statusOnline": "Connected",

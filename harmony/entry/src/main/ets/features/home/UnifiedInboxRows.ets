@@ -1,22 +1,26 @@
 import { UnifiedHostStatus, UnifiedHostSummary } from '../../backends/core/backend-plugin';
 import {
+  CardMetaSlotsConfig,
+  CardMetaValues,
+  DEFAULT_CARD_META_SLOTS,
+  cardMetaSlotsKey
+} from '../../application/card-meta-slots';
+import {
   formatUnifiedAge,
   UNIFIED_RECENT_DONE_WINDOW_MS,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { t } from '../../i18n/harmony-i18n';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
+import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
 import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
-import {
-  AppIconSize,
-  AppRadius,
-  AppSpacing,
-  AppTouch,
-  AppTypography
-} from '../../ui/AppTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
+import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { StatusDot } from '../../ui/StatusViews';
-import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_UNIFIED_ITEM: UnifiedInboxItem = {
   key: '',
@@ -103,7 +107,7 @@ function hostDotState(status: UnifiedHostStatus): string {
 }
 
 function hostStatusSummary(host: UnifiedHostSummary): string {
-  const prefix = host.backend ? host.backend.toUpperCase() : 'SSH';
+  const prefix = resolveProtocolVisualMeta(host.backend).label;
   if (host.status === 'ready') {
     return `${prefix} · ${t('herdr.host.statusOnline')}`;
   }
@@ -122,9 +126,50 @@ function hostStatusSummary(host: UnifiedHostSummary): string {
   return `${prefix} · ${t('herdr.host.statusOffline')}`;
 }
 
+function unifiedStatusLabel(item: UnifiedInboxItem): string {
+  if (item.attention === 'needs_you') {
+    return blockedBadgeLabel(item);
+  }
+  if (item.attention === 'error') {
+    return t('herdr.host.badgeError');
+  }
+  if (item.attention === 'working') {
+    return t('herdr.host.badgeWorking');
+  }
+  if (item.attention === 'done') {
+    return t('herdr.host.badgeDone');
+  }
+  return '';
+}
+
+function unifiedMetaValues(item: UnifiedInboxItem): CardMetaValues {
+  const hostText = item.hostName
+    ? `${resolveProtocolVisualMeta(item.backend).label} · ${item.hostName}`
+    : resolveProtocolVisualMeta(item.backend).label;
+  return {
+    host: hostText,
+    cwd: item.cwd || item.subtitle || '',
+    statusLabel: unifiedStatusLabel(item),
+    statusState: attentionLiveState(item.attention),
+    statusSolid: item.attention === 'needs_you' || item.attention === 'error',
+    worktree: item.worktree ?? '',
+    diffCount: item.diffCount,
+    pr: item.prNumber ?? ''
+  };
+}
+
+function unifiedAvatarIcon(item: UnifiedInboxItem): Resource | undefined {
+  if (!item.agentType) {
+    return undefined;
+  }
+  return resolveAgentIcon(item.agentType);
+}
+
 @ComponentV2
 export struct UnifiedFeedRow {
   @Param item: UnifiedInboxItem = EMPTY_UNIFIED_ITEM;
+  @Param embedded: boolean = false;
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
   @Event onOpen: () => void = () => {};
 
   @Local private hovered: boolean = false;
@@ -153,37 +198,22 @@ export struct UnifiedFeedRow {
   build() {
     Column({ space: AppSpacing.SM }) {
       Row({ space: AppSpacing.MD }) {
-        Stack({ alignContent: Alignment.BottomEnd }) {
-          Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph($r('sys.symbol.desktop'))
-              .fontSize(AppIconSize.LG)
-              .fontColor([appAccent.accent])
-          }
-          .width(36)
-          .height(36)
-          .borderRadius(AppRadius.SURFACE)
-          .backgroundColor($r('app.color.orca_accent'))
-          .border({ width: 0.5, color: $r('app.color.orca_border') })
+        AgentStatusAvatar({
+          state: attentionLiveState(this.item.attention),
+          agentIcon: unifiedAvatarIcon(this.item),
+          fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
+          avatarSize: 34,
+          cutoutColor: $r('app.color.orca_card')
+        })
 
-          Stack({ alignContent: Alignment.Center }) {
-            StatusDot({
-              state: attentionDotState(this.item.attention),
-              dotSize: 8
-            })
-          }
-          .width(12)
-          .height(12)
-          .borderRadius(6)
-          .backgroundColor($r('app.color.orca_card'))
-        }
-        .width(38)
-        .height(38)
-
-        Column({ space: 2 }) {
-          Row({ space: AppSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
+          Row({ space: AppSpacing.SM }) {
             Text(this.item.title)
               .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
+              .lineHeight($r('app.float.orca_rowtitle_line'))
+              .fontWeight((this.item.attention === 'needs_you' || this.item.attention === 'error')
+                ? FontWeight.Bold
+                : FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -194,43 +224,18 @@ export struct UnifiedFeedRow {
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontColor(this.isFreshDone() ? $r('app.color.orca_done') : $r('app.color.orca_muted'))
                 .maxLines(1)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .flexShrink(0)
-            }
-
-            if (this.item.attention === 'needs_you') {
-              AppStatusPill({
-                label: blockedBadgeLabel(this.item),
-                tone: 'question',
-                solid: true
-              })
-            } else if (this.item.attention === 'error') {
-              AppStatusPill({
-                label: t('herdr.host.badgeError'),
-                tone: 'destructive',
-                solid: true
-              })
-            } else if (this.item.attention === 'working') {
-              AppActivityPill({
-                state: 'working',
-                label: t('herdr.host.badgeWorking')
-              })
-            } else if (this.item.attention === 'done') {
-              AppActivityPill({
-                state: 'completed',
-                label: t('herdr.host.badgeDone'),
-                compact: true
-              })
             }
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
 
-          Text(this.metaLine())
-            .fontSize($r('app.float.orca_meta_size'))
-            .fontColor($r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
+          CardMetaSlotRow({
+            config: this.cardMetaSlots,
+            values: unifiedMetaValues(this.item),
+            compact: true
+          })
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -241,24 +246,45 @@ export struct UnifiedFeedRow {
       if (this.item.preview.length > 0) {
         Text(this.item.preview)
           .fontSize($r('app.float.orca_rowsubtitle_size'))
-          .fontColor($r('app.color.orca_foreground'))
+          .lineHeight($r('app.float.orca_rowsubtitle_line'))
+          .fontColor($r('app.color.orca_muted'))
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .margin({ top: AppSpacing.XXS })
           .width('100%')
       }
     }
     .width('100%')
-    .padding(AppSpacing.MD)
-    .borderRadius(AppRadius.CARD)
-    .backgroundColor(this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
-    .border({
-      width: this.item.attention === 'needs_you' ? 1 : 0.5,
-      color: this.item.attention === 'needs_you'
-        ? $r('app.color.orca_question')
-        : $r('app.color.orca_border')
-    })
+    .padding(
+      this.embedded
+        ? { left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD }
+        : AppSpacing.MD
+    )
+    .alignItems(HorizontalAlign.Start)
+    .borderRadius(this.embedded ? 0 : AppRadius.CARD)
+    .backgroundColor(
+      this.embedded
+        ? (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+        : (this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
+    )
+    .border(
+      this.embedded
+        ? { width: 0, color: Color.Transparent }
+        : {
+          width: this.item.attention === 'needs_you' ? 1 : 0.5,
+          color: this.item.attention === 'needs_you'
+            ? $r('app.color.orca_question')
+            : $r('app.color.orca_border')
+        }
+    )
     .stateStyles({
-      normal: { .backgroundColor(this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card')) },
+      normal: {
+        .backgroundColor(
+          this.embedded
+            ? (this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
+            : (this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
+        )
+      },
       pressed: { .backgroundColor($r('app.color.orca_pressed')) }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
@@ -267,6 +293,7 @@ export struct UnifiedFeedRow {
       this.hovered = hovered;
     })
     .accessibilityGroup(true)
+    .accessibilityText(`${this.item.title} ${this.metaLine()}`)
     .onClick(() => {
       systemKits.haptics.impact('selection');
       this.onOpen();
@@ -278,6 +305,7 @@ export struct UnifiedFeedRow {
 export struct UnifiedAgentRow {
   @Param item: UnifiedInboxItem = EMPTY_UNIFIED_ITEM;
   @Param grouped: boolean = true;
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
   @Event onOpen: () => void = () => {};
 
   @Local private hovered: boolean = false;
@@ -294,55 +322,71 @@ export struct UnifiedAgentRow {
     );
   }
 
+  private agentMetaValues(): CardMetaValues {
+    const base = unifiedMetaValues(this.item);
+    if (this.isStaleDone()) {
+      base.statusState = 'idle';
+      base.statusSolid = false;
+    }
+    return base;
+  }
+
   build() {
-    Row({ space: AppSpacing.MD }) {
-      StatusDot({
-        state: attentionDotState(this.item.attention),
-        dotSize: 8
-      })
+    Column({ space: AppSpacing.XS }) {
+      Row({ space: AppSpacing.MD }) {
+        AgentStatusAvatar({
+          state: this.isStaleDone() ? 'idle' : attentionLiveState(this.item.attention),
+          agentIcon: unifiedAvatarIcon(this.item),
+          fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
+          avatarSize: 32,
+          cutoutColor: $r('app.color.orca_card')
+        })
 
-      Column({ space: 2 }) {
-        Text(this.item.title)
-          .fontSize($r('app.float.orca_rowtitle_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_foreground'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Column({ space: 3 }) {
+          Row({ space: AppSpacing.SM }) {
+            Text(this.item.title)
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+
+            if (this.ageLabel().length > 0) {
+              Text(this.ageLabel())
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor(
+                  this.item.attention === 'done' && !this.isStaleDone()
+                    ? $r('app.color.orca_done')
+                    : $r('app.color.orca_muted')
+                )
+                .maxLines(1)
+                .flexShrink(0)
+            }
+          }
           .width('100%')
+          .alignItems(VerticalAlign.Center)
 
-        Text(this.item.subtitle || this.item.hostName)
+          CardMetaSlotRow({
+            config: this.cardMetaSlots,
+            values: this.agentMetaValues(),
+            compact: true
+          })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if (this.item.preview.length > 0) {
+        Text(this.item.preview)
           .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
           .fontColor($r('app.color.orca_muted'))
-          .fontFamily(AppTypography.MONO_FAMILY)
-          .maxLines(1)
+          .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
-      }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-
-      if (this.ageLabel().length > 0) {
-        Text(this.ageLabel())
-          .fontSize($r('app.float.orca_meta_size'))
-          .fontColor(
-            this.item.attention === 'done' && !this.isStaleDone()
-              ? $r('app.color.orca_done')
-              : $r('app.color.orca_muted')
-          )
-          .maxLines(1)
-          .flexShrink(0)
-      }
-
-      if (this.isStaleDone()) {
-        AppActivityPill({
-          state: 'idle',
-          label: t('herdr.host.badgeDone'),
-          compact: true
-        })
-      } else {
-        AppActivityPill({
-          state: attentionLiveState(this.item.attention)
-        })
       }
     }
     .width('100%')
@@ -353,6 +397,7 @@ export struct UnifiedAgentRow {
       top: AppSpacing.SM,
       bottom: AppSpacing.SM
     })
+    .alignItems(HorizontalAlign.Start)
     .borderRadius(this.grouped ? 0 : AppRadius.CARD)
     .backgroundColor(
       this.hovered
@@ -445,45 +490,117 @@ export struct UnifiedSidebarHostRow {
 @ComponentV2
 export struct UnifiedHostSectionCard {
   @Param title: string = '';
+  @Param backend: string = '';
+  @Param hostName: string = '';
+  @Param subtitle: string = '';
+  @Param needsYouCount: number = 0;
+  @Param workingCount: number = 0;
   @Param items: UnifiedInboxItem[] = [];
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
   @Event onOpenItem: (item: UnifiedInboxItem) => void = () => {};
 
+  private metaLine(): string {
+    const parts: string[] = [];
+    if (this.backend.length > 0) {
+      parts.push(resolveProtocolVisualMeta(this.backend).label);
+    }
+    if (this.hostName.length > 0) {
+      parts.push(this.hostName);
+    }
+    if (this.subtitle.length > 0) {
+      parts.push(this.subtitle);
+    }
+    return parts.join(' · ');
+  }
+
   build() {
-    AppGroupedCard() {
+    AppGroupedCard({ cardPadding: 0 }) {
       Column({ space: 0 }) {
         Row({ space: AppSpacing.SM }) {
-          SymbolGlyph($r('sys.symbol.folder_fill'))
-            .fontSize(AppIconSize.MD)
-            .fontColor([appAccent.accent])
-          Text(this.title)
-            .fontSize($r('app.float.orca_rowtitle_size'))
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_foreground'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-          Text(String(this.items.length))
-            .fontSize($r('app.float.orca_meta_size'))
-            .fontColor($r('app.color.orca_muted'))
+          PodPilotGlassIcon({
+            symbol: this.backend.length > 0
+              ? resolveProtocolVisualMeta(this.backend).symbol
+              : $r('sys.symbol.folder_fill'),
+            badgeSize: 34,
+            glyphSize: AppIconSize.MD,
+            variant: this.needsYouCount > 0 ? 'vivid' : 'tinted',
+            showGlow: this.needsYouCount > 0
+          })
+
+          Column({ space: 2 }) {
+            Row({ space: AppSpacing.XS }) {
+              Text(this.title)
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+
+              if (this.needsYouCount > 0) {
+                AppStatusPill({
+                  label: String(this.needsYouCount),
+                  tone: 'question',
+                  solid: true
+                })
+              } else if (this.workingCount > 0) {
+                AppActivityPill({
+                  state: 'working',
+                  label: String(this.workingCount),
+                  compact: true
+                })
+              } else {
+                Text(String(this.items.length))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontColor($r('app.color.orca_muted'))
+                  .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+                  .borderRadius(AppRadius.PILL)
+                  .backgroundColor($r('app.color.orca_accent'))
+                  .flexShrink(0)
+              }
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            if (this.metaLine().length > 0) {
+              Text(this.metaLine())
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .width('100%')
+            }
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
         .padding({
           left: AppSpacing.MD,
           right: AppSpacing.MD,
-          top: AppSpacing.MD,
+          top: AppSpacing.SM,
           bottom: AppSpacing.SM
         })
+        .alignItems(VerticalAlign.Center)
 
         ForEach(
           this.items,
           (item: UnifiedInboxItem) => {
-            UnifiedAgentRow({
-              item,
-              grouped: true,
-              onOpen: () => this.onOpenItem(item)
-            })
+            Column() {
+              Divider()
+                .color($r('app.color.orca_separator'))
+                .strokeWidth(0.5)
+                .margin({ left: 44 })
+              UnifiedAgentRow({
+                item,
+                grouped: true,
+                cardMetaSlots: this.cardMetaSlots,
+                onOpen: () => this.onOpenItem(item)
+              })
+            }
+            .width('100%')
           },
-          (item: UnifiedInboxItem) => `${item.key}:${item.attention}:${item.activityAt}`
+          (item: UnifiedInboxItem) => `${item.key}:${item.attention}:${item.activityAt}:${cardMetaSlotsKey(this.cardMetaSlots)}`
         )
       }
       .width('100%')

@@ -28,15 +28,18 @@ export struct HomeTopBar {
   @Param sidebarActive: boolean = false;
   @Param searchTrigger: number = 0;
   @Param compactThumbBarActive: boolean = false;
+  @Param showPrimaryCreateAction: boolean = false;
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
   @Event onOpenFeedStart: () => void = () => {};
+  @Event onTriggerPrimaryCreate: () => void = () => {};
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
   @Local private resetTrigger: number = 0;
   @Local private addDeviceBounce: number = 0;
   @Local private feedStartBounce: number = 0;
+  @Local private primaryCreateBounce: number = 0;
 
   @Monitor('activeTab')
   onTabChanged(): void {
@@ -99,6 +102,20 @@ export struct HomeTopBar {
           onTap: () => {
             this.feedStartBounce++;
             this.onOpenFeedStart();
+          }
+        })
+      } else if (!this.compactThumbBarActive && this.showPrimaryCreateAction) {
+        AppIconButton({
+          symbol: $r('sys.symbol.plus'),
+          iconSize: AppIconSize.XL,
+          buttonSize: AppTouch.ICON_BUTTON,
+          bounceTrigger: this.primaryCreateBounce,
+          a11yLabel: this.activeTab === HOME_TAB_BOTS
+            ? t('home.harmony.newBot')
+            : t('home.harmony.newAgentSession'),
+          onTap: () => {
+            this.primaryCreateBounce++;
+            this.onTriggerPrimaryCreate();
           }
         })
       }

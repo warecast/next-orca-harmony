@@ -598,63 +598,58 @@ export struct HerdrWorkspaceProjectCard {
                 .fontColor($r('app.color.orca_foreground'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .flexShrink(1)
+                .layoutWeight(1)
 
-              Text(`Herdr · ${this.group.hostName}`)
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontColor($r('app.color.orca_text_tertiary'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .flexShrink(1)
+              if (this.group.needsYouCount > 0) {
+                AppStatusPill({
+                  label: this.summaryLabel(),
+                  tone: 'question',
+                  solid: true
+                })
+              } else if (this.group.workingCount > 0) {
+                AppActivityPill({
+                  state: 'working',
+                  label: this.summaryLabel(),
+                  compact: true
+                })
+              } else if (this.group.activeCount > 0) {
+                AppStatusPill({
+                  label: this.summaryLabel(),
+                  tone: 'muted'
+                })
+              }
+
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph($r('sys.symbol.plus'))
+                  .fontSize(AppIconSize.SM)
+                  .fontColor([appAccent.accent])
+              }
+              .width(30)
+              .height(30)
+              .padding(0)
+              .backgroundColor($r('app.color.orca_accent'))
+              .accessibilityText(t('herdr.group.newInProject'))
+              .onClick(() => {
+                systemKits.haptics.impact('selection');
+                this.onNewInProject(this.group.hostId, this.group.path);
+              })
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            if (this.group.path.length > 0) {
-              Text(abbreviateHerdrCwd(this.group.path))
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontColor($r('app.color.orca_muted'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .width('100%')
-            }
+            Text(
+              this.group.path.length > 0
+                ? `Herdr · ${this.group.hostName} · ${abbreviateHerdrCwd(this.group.path)}`
+                : `Herdr · ${this.group.hostName}`
+            )
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
-
-          if (this.group.needsYouCount > 0) {
-            AppStatusPill({
-              label: this.summaryLabel(),
-              tone: 'question',
-              solid: true
-            })
-          } else if (this.group.workingCount > 0) {
-            AppActivityPill({
-              state: 'working',
-              label: this.summaryLabel(),
-              compact: true
-            })
-          } else if (this.group.activeCount > 0) {
-            AppStatusPill({
-              label: this.summaryLabel(),
-              tone: 'muted'
-            })
-          }
-
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(AppIconSize.SM)
-              .fontColor([appAccent.accent])
-          }
-          .width(30)
-          .height(30)
-          .padding(0)
-          .backgroundColor($r('app.color.orca_accent'))
-          .accessibilityText(t('herdr.group.newInProject'))
-          .onClick(() => {
-            systemKits.haptics.impact('selection');
-            this.onNewInProject(this.group.hostId, this.group.path);
-          })
         }
         .width('100%')
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })

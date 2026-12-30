@@ -24,6 +24,9 @@ import {
   ExternalWidgetContributions,
   WidgetFocusItemLike
 } from '../../application/multi-backend-widget-summary';
+import { cardMetaSlotsKey } from '../../application/card-meta-slots';
+import { formatHostSummary } from '../../liveview/live-view-card-layout';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
   assembleMultiBackendWidgetSummary,
   buildWidgetSyncSignature,
@@ -88,6 +91,12 @@ interface RecentCompletedLiveViewEntry {
   key: string;
   item: LiveViewSessionItem;
   completedAt: number;
+}
+
+interface CachedWorkspaceMeta {
+  cwd: string;
+  worktree: string;
+  pr: string;
 }
 
 function isStaleOfflineStateWord(stateWord: string | undefined): boolean {
@@ -426,6 +435,30 @@ export class FeedStore {
     return 'idle';
   }
 
+  private lookupCachedWorkspaceMeta(hostId: string, workspaceId: string): CachedWorkspaceMeta {
+    if (!workspaceId) {
+      return { cwd: '', worktree: '', pr: '' };
+    }
+    const groups = this.catalogStore.workspaceGroups;
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      if (hostId && grp.hostId !== hostId) {
+        continue;
+      }
+      for (let j = 0; j < grp.flatCards.length; j++) {
+        const card = grp.flatCards[j];
+        if (card.id === workspaceId) {
+          return {
+            cwd: card.path ? abbreviateWorkspacePath(card.path) : (card.repo || ''),
+            worktree: card.branch ?? '',
+            pr: card.pr ?? ''
+          };
+        }
+      }
+    }
+    return { cwd: '', worktree: '', pr: '' };
+  }
+
   private collectWidgetFocusItems(): OrcaWidgetFocusItem[] {
     const maxItems = 4;
     const items: OrcaWidgetFocusItem[] = [];
@@ -440,7 +473,13 @@ export class FeedStore {
       worktreeId: string,
       paneKey: string,
       targetTab: string,
-      canCancel: boolean
+      canCancel: boolean,
+      agentType: string,
+      hostName: string,
+      cwd: string,
+      detail: string,
+      worktree: string,
+      pr: string
     ): void => {
       const cleanTitle = title.trim();
       if (!cleanTitle) {
@@ -452,6 +491,12 @@ export class FeedStore {
       }
       seenKeys.add(dedupeKey);
       items.push({
+        agentType: agentType.trim(),
+        hostName: hostName.trim(),
+        cwd: cwd.trim(),
+        detail: detail.trim(),
+        worktree: worktree.trim(),
+        pr: pr.trim(),
         title: cleanTitle,
         subtitle: subtitle.trim(),
         tone,
@@ -470,9 +515,13 @@ export class FeedStore {
         continue;
       }
       const tone = this.resolveWidgetItemTone(item.row, item.sourceKind === 'bot', item.category);
-      const subtitle = item.hostName && item.subtitle && !item.subtitle.includes(item.hostName)
-        ? `${item.hostName} · ${item.subtitle}`
-        : (item.subtitle || item.hostName || item.detail);
+      const displayHost = this.catalogStore.displayHostName(item.hostId, item.hostName);
+      const wsMeta = this.lookupCachedWorkspaceMeta(item.hostId, item.row.workspace || item.workspace || '');
+      const cwd = wsMeta.cwd || item.subtitle || '';
+      const detail = this.catalogStore.maskText(item.detail || '');
+      const subtitle = displayHost && item.subtitle && !item.subtitle.includes(displayHost)
+        ? `${displayHost} · ${item.subtitle}`
+        : (item.subtitle || displayHost || detail);
       const targetTab = item.sourceKind === 'agent' ? 'agents' : 'bots';
       const worktreeId = item.row.workspace || item.workspace || '';
       const paneKey = item.row.pane || item.pane || '';
@@ -486,7 +535,13 @@ export class FeedStore {
         worktreeId,
         paneKey,
         targetTab,
-        canCancel
+        canCancel,
+        item.agentType || item.botAgent || '',
+        displayHost,
+        cwd,
+        detail,
+        wsMeta.worktree,
+        wsMeta.pr
       );
     }
 
@@ -502,10 +557,14 @@ export class FeedStore {
           if (tone !== 'attention' && tone !== 'running') {
             continue;
           }
-          const hostName = row.desktopName || hostNames.get(row.hostId ?? '') || '';
-          const subtitle = hostName && row.detail && !row.detail.includes(hostName)
-            ? `${hostName} · ${row.detail}`
-            : (row.detail || hostName);
+          const rawHostName = row.desktopName || hostNames.get(row.hostId ?? '') || '';
+          const displayHost = this.catalogStore.displayHostName(row.hostId ?? '', rawHostName);
+          const wsMeta = this.lookupCachedWorkspaceMeta(row.hostId ?? '', row.workspace || '');
+          const cwd = wsMeta.cwd || row.place || '';
+          const detail = this.catalogStore.maskText(row.detail || '');
+          const subtitle = displayHost && detail && !detail.includes(displayHost)
+            ? `${displayHost} · ${detail}`
+            : (detail || displayHost);
           const canCancel = tone === 'running' && targetTab === 'agents';
           pushCandidate(
             row.title || row.agentType || 'Agent',
@@ -516,7 +575,13 @@ export class FeedStore {
             row.workspace || '',
             row.pane || '',
             targetTab,
-            canCancel
+            canCancel,
+            row.agentType || row.botAgent || '',
+            displayHost,
+            cwd,
+            detail,
+            wsMeta.worktree,
+            wsMeta.pr
           );
         }
       };
@@ -545,10 +610,28 @@ export class FeedStore {
     const onlineHostCount = this.catalogStore.connectedIds.length;
     const activeAgents = this.activeAgentCount + this.activeBotCount;
     const pendingApprovals = this.feedNeedsYou;
+    const completedCount = this.feedItems.filter((it: FeedItemModel) => it.category === 'unread').length;
+    const onlineHostNames: string[] = [];
+    for (let i = 0; i < this.catalogStore.hosts.length; i++) {
+      const h = this.catalogStore.hosts[i];
+      if (this.catalogStore.connectedIds.includes(h.id)) {
+        onlineHostNames.push(this.catalogStore.displayHostName(h.id, h.name));
+      }
+    }
+    const fallbackHostNames: string[] = onlineHostNames.length > 0
+      ? onlineHostNames
+      : this.catalogStore.hosts.map((h: PairedHost) => this.catalogStore.displayHostName(h.id, h.name));
+    const hostSummary = formatHostSummary(fallbackHostNames);
     const items = this.collectWidgetFocusItems();
 
     const orcaItems: WidgetFocusItemLike[] = items.map((it: OrcaWidgetFocusItem): WidgetFocusItemLike => ({
       backend: it.backend ?? 'orca',
+      agentType: it.agentType,
+      hostName: it.hostName,
+      cwd: it.cwd,
+      detail: it.detail,
+      worktree: it.worktree,
+      pr: it.pr,
       title: it.title,
       subtitle: it.subtitle,
       tone: it.tone,
@@ -564,6 +647,9 @@ export class FeedStore {
       onlineHostCount,
       activeAgents,
       pendingApprovals,
+      completedCount,
+      hostSummary,
+      cardMetaSlotsKey: cardMetaSlotsKey(this.settingsState.cardMetaSlots),
       language: this.settingsState.language,
       items: orcaItems
     };
@@ -596,6 +682,12 @@ export class FeedStore {
     const merged = assembleMultiBackendWidgetSummary(syncInput, external, 4);
     const mergedItems: OrcaWidgetFocusItem[] = merged.items.map((it: WidgetFocusItemLike): OrcaWidgetFocusItem => ({
       backend: it.backend,
+      agentType: it.agentType,
+      hostName: it.hostName,
+      cwd: it.cwd,
+      detail: it.detail,
+      worktree: it.worktree,
+      pr: it.pr,
       title: it.title,
       subtitle: it.subtitle,
       tone: it.tone,
@@ -611,6 +703,8 @@ export class FeedStore {
       onlineHostCount: merged.onlineHostCount,
       activeAgents: merged.activeAgents,
       pendingApprovals: merged.pendingApprovals,
+      completedCount: merged.completedCount ?? 0,
+      hostSummary: merged.hostSummary ?? hostSummary,
       items: mergedItems
     });
   }
@@ -874,6 +968,10 @@ export class FeedStore {
       paneKey: string;
       agentName: string;
       agentType: string;
+      cwd?: string;
+      detail?: string;
+      worktree?: string;
+      pr?: string;
       botId?: string;
       botMascot?: string;
       isBot: boolean;
@@ -906,17 +1004,23 @@ export class FeedStore {
       const title = rawTitle && rawTitle !== agentName
         ? rawTitle
         : ((row?.workspace || tracked.worktreeId || '').trim() || t('settings.harmony.about.appName'));
+      const displayTrackedHost = this.catalogStore.displayHostName(tracked.hostId, tracked.hostName);
+      const trackedWsMeta = this.lookupCachedWorkspaceMeta(tracked.hostId, tracked.worktreeId);
       addCandidate({
         key: `${tracked.hostId}:${tracked.paneKey || tracked.worktreeId}`,
         backend: BACKEND_ORCA,
         priority: waiting ? 0 : 1,
         activityAt: Date.now(),
         hostId: tracked.hostId,
-        hostName: tracked.hostName,
+        hostName: displayTrackedHost,
         worktreeId: tracked.worktreeId,
         paneKey: tracked.paneKey,
         agentName: agentName,
         agentType: row?.agentType || tracked.agentType || '',
+        cwd: trackedWsMeta.cwd || row?.place || '',
+        detail: this.catalogStore.maskText(row?.detail || tracked.statusText || ''),
+        worktree: trackedWsMeta.worktree,
+        pr: trackedWsMeta.pr,
         botId: row?.botId ?? tracked.botId,
         botMascot: row?.mascot ?? tracked.botMascot,
         isBot: tracked.isBot === true,
@@ -956,17 +1060,23 @@ export class FeedStore {
         const title = rawTitle && rawTitle !== agentName
           ? rawTitle
           : ((row.workspace || '').trim() || t('settings.harmony.about.appName'));
+        const displayHostName = this.catalogStore.displayHostName(hostId, hostName);
+        const wsMeta = this.lookupCachedWorkspaceMeta(hostId, worktreeId);
         addCandidate({
           key: dedupKey,
           backend: BACKEND_ORCA,
           priority: priority,
           activityAt: row.activityAt ?? 0,
           hostId: hostId,
-          hostName: hostName,
+          hostName: displayHostName,
           worktreeId: worktreeId,
           paneKey: paneKey,
           agentName: agentName,
           agentType: row.agentType || row.botAgent || '',
+          cwd: wsMeta.cwd || row.place || '',
+          detail: this.catalogStore.maskText(row.detail || ''),
+          worktree: wsMeta.worktree,
+          pr: wsMeta.pr,
           botId: row.botId,
           botMascot: row.mascot,
           isBot: isBot,
@@ -1027,9 +1137,15 @@ export class FeedStore {
 
     const primary = selection.primary;
     const sessions: LiveViewSessionItem[] = selection.sessions.map((entry: LiveViewCandidateRecord): LiveViewSessionItem => ({
+      backend: entry.backend,
       title: entry.title,
       agentName: entry.agentName,
+      agentType: entry.agentType,
       hostName: entry.hostName,
+      cwd: entry.cwd,
+      detail: entry.detail,
+      worktree: entry.worktree,
+      pr: entry.pr,
       phase: entry.phase,
       isBot: entry.isBot
     }));

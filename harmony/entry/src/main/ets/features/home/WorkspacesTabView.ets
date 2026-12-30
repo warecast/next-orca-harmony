@@ -680,6 +680,9 @@ struct WorkspaceCardItemView {
 interface ExternalWorkspaceGroup {
   key: string;
   title: string;
+  backend: string;
+  hostName: string;
+  path: string;
   items: UnifiedInboxItem[];
   needsYouCount: number;
   workingCount: number;
@@ -887,7 +890,10 @@ export struct WorkspacesTabView {
       if (!grp) {
         grp = {
           key,
-          title: item.hostName ? `${rawName} · ${item.hostName}` : rawName,
+          title: rawName,
+          backend: item.backend,
+          hostName: item.hostName,
+          path: projectPath,
           items: [],
           needsYouCount: 0,
           workingCount: 0,
@@ -918,7 +924,7 @@ export struct WorkspacesTabView {
     Column() {
       Column() {
         SectionHeaderView({
-          title: t('settings.harmony.protocols.title'),
+          title: t('home.workspaces.multiProtocolSection'),
           countText: String(this.externalWorkspaceGroups().length)
         })
       }
@@ -1569,7 +1575,13 @@ export struct WorkspacesTabView {
                       Column() {
                         UnifiedHostSectionCard({
                           title: pGroup.title,
+                          backend: pGroup.backend,
+                          hostName: pGroup.hostName,
+                          subtitle: abbreviateWorkspacePath(pGroup.path),
+                          needsYouCount: pGroup.needsYouCount,
+                          workingCount: pGroup.workingCount,
                           items: pGroup.items,
+                          cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                           onOpenItem: (item: UnifiedInboxItem) => {
                             this.onOpenProtocolTerminal(
                               item.backend,

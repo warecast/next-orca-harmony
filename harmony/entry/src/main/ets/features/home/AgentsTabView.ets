@@ -7,19 +7,27 @@ import {
 } from '../../backends/orca/services/activity-ranking';
 import { RelayedServerTooLargeEntry } from '../../backends/orca/services/host-relay-servers-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
+import {
+  CardMetaSlotsConfig,
+  CardMetaValues,
+  DEFAULT_CARD_META_SLOTS,
+  cardMetaSlotsKey
+} from '../../application/card-meta-slots';
+import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
-import { HomeRow } from '../../mobile/orca-mobile';
+import { ComputerCard, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
+import { AgentStatusAvatar, AgentStatusRingWrapper } from '../../ui/AgentStatusAvatar';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppMotion, appContextMenuOptions } from '../../ui/AppMotion';
-import { AppFilterChip, AppSkeletonCard, AppStatusPill } from '../../ui/AppPrimitives';
-import { AppActivityPill, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
+import { AppFilterChip, AppSkeletonCard } from '../../ui/AppPrimitives';
+import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
 import {
   AppIconSize,
   AppRadius,
@@ -178,6 +186,7 @@ struct AgentBucketCardList {
   @Param bucketKey: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
   @Param focusedRowId: string = '';
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
   @Event onOpenRow: (row: HomeRow) => void = () => {};
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
@@ -211,12 +220,13 @@ struct AgentBucketCardList {
                 row: row,
                 isChild: false,
                 isFocused: !!this.focusedRowId && agentRowId(row) === this.focusedRowId,
+                cardMetaSlots: this.cardMetaSlots,
                 onOpenRow: (r: HomeRow) => this.onOpenRow(r)
               })
             }
             .width('100%')
           },
-          (row: HomeRow, idx: number) => agentRowRenderKey(`agent:${this.bucketKey}`, this.store, row, idx)
+          (row: HomeRow, idx: number) => `${agentRowRenderKey(`agent:${this.bucketKey}`, this.store, row, idx)}:${cardMetaSlotsKey(this.cardMetaSlots)}`
         )
       }
       .width('100%')
@@ -252,6 +262,7 @@ struct AgentRowItem {
   @Param row: HomeRow = EMPTY_AGENT_ROW;
   @Param isChild: boolean = false;
   @Param isFocused: boolean = false;
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
   @Event onOpenRow: (row: HomeRow) => void = () => {};
 
   @Local private hovered: boolean = false;
@@ -381,19 +392,6 @@ struct AgentRowItem {
         .borderRadius(AppRadius.PILL)
         .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
     }
-    if ((this.row.needsYou ?? 0) > 0 && !this.rowOffline()) {
-      AppStatusPill({
-        label: String(this.row.needsYou),
-        tone: 'destructive',
-        solid: true
-      })
-    } else if (!this.rowOffline() && (this.row.state === 'working' || this.row.state === 'monitoring' || this.row.state === 'running')) {
-      AppActivityPill({
-        state: normalizeAppLiveState(this.row.state),
-        label: this.row.stateWord || '',
-        compact: true
-      })
-    }
     if (this.row.unread && this.row.hostId && !this.rowOffline()) {
       Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
         Text(t('home.harmony.markRead'))
@@ -422,149 +420,236 @@ struct AgentRowItem {
     }
   }
 
+  private resolvedAvatarState(): string {
+    if (this.rowOffline()) {
+      return 'offline';
+    }
+    if ((this.row.needsYou ?? 0) > 0) {
+      return 'needs_you';
+    }
+    if (this.row.state === 'failed' || this.row.state === 'error' || this.row.group === 'failed') {
+      return 'error';
+    }
+    return this.row.state || 'idle';
+  }
+
+  private resolvedStatusLabel(): string {
+    if (this.rowOffline()) {
+      return t('home.harmony.offline');
+    }
+    if ((this.row.needsYou ?? 0) > 0) {
+      return `${t('common.status.needsYou')} ${this.row.needsYou}`;
+    }
+    const word = this.visibleAgentStateWord(this.row);
+    if (word.length > 0) {
+      return word;
+    }
+    const state = this.resolvedAvatarState();
+    if (state === 'working' || state === 'running') {
+      return t('common.status.working');
+    }
+    if (state === 'done' || state === 'completed') {
+      return t('common.status.done');
+    }
+    if (state === 'error') {
+      return t('common.status.error');
+    }
+    return '';
+  }
+
+  private lookupWorkspaceCard(row: HomeRow): ComputerCard | null {
+    if (!row.workspace) {
+      return null;
+    }
+    const groups = this.store.catalogStore.workspaceGroups;
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      if (row.hostId && grp.hostId !== row.hostId) {
+        continue;
+      }
+      for (let j = 0; j < grp.flatCards.length; j++) {
+        if (grp.flatCards[j].id === row.workspace) {
+          return grp.flatCards[j];
+        }
+      }
+    }
+    return null;
+  }
+
+  private lookupCachedDiffCount(row: HomeRow): number | undefined {
+    if (!row.hostId || !row.workspace) {
+      return undefined;
+    }
+    const list = this.store.catalogStore.hostCatalogs.get(row.hostId);
+    if (!list) {
+      return undefined;
+    }
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === row.workspace) {
+        const raw = list[i].raw as Record<string, Object>;
+        if (typeof raw['changedFiles'] === 'number' && Number.isFinite(raw['changedFiles'] as number)) {
+          return raw['changedFiles'] as number;
+        }
+        if (typeof raw['diffCount'] === 'number' && Number.isFinite(raw['diffCount'] as number)) {
+          return raw['diffCount'] as number;
+        }
+        return undefined;
+      }
+    }
+    return undefined;
+  }
+
+  private agentMetaValues(): CardMetaValues {
+    const card = this.lookupWorkspaceCard(this.row);
+    const hostLabel = this.row.desktopName
+      ? this.store.displayHostName(this.row.hostId ?? '', this.row.desktopName)
+      : (this.row.executionHost ? this.store.maskText(this.row.executionHost) : '');
+    const cwdLabel = card?.path
+      ? abbreviateWorkspacePath(this.store.maskText(card.path))
+      : (this.row.place || card?.repo || '');
+    return {
+      host: hostLabel,
+      cwd: cwdLabel,
+      statusLabel: this.resolvedStatusLabel(),
+      statusState: this.resolvedAvatarState(),
+      statusSolid: (this.row.needsYou ?? 0) > 0 || this.resolvedAvatarState() === 'error',
+      worktree: card?.branch ?? '',
+      diffCount: this.lookupCachedDiffCount(this.row),
+      pr: card?.pr ?? ''
+    };
+  }
+
+  @Builder
+  private agentBotAvatarInner() {
+    BotAvatarView({
+      avatarUri: this.row.avatarUri ?? '',
+      mascot: this.row.mascot ?? '',
+      avatarColor: this.row.avatarColor ?? '',
+      avatarText: this.row.avatarText ?? '',
+      avatarSize: this.isChild ? 26 : 32
+    })
+  }
+
   build() {
     Column() {
-      Row({ space: 10 }) {
-        if (this.isChild) {
-          Column()
-            .width(2)
-            .height(34)
-            .borderRadius(1)
-            .backgroundColor($r('app.color.orca_border'))
-            .margin({ left: 10, right: 2 })
-        }
-
-        Stack() {
-          StatusDot({
-            state: this.rowOffline() ? 'idle' : (this.row.state || 'working'),
-            dotSize: this.isChild ? 7 : 8
-          })
-        }
-        .width(20)
-        .height((this.row.unread && this.row.hostId && !this.rowOffline()) ? 32 : 22)
-        .alignContent(Alignment.Center)
-
-        Column({ space: 3 }) {
-          Row({ space: AppSpacing.XSM }) {
-            if (this.row.unread && !this.rowOffline()) {
-              SymbolGlyph($r('sys.symbol.bell_fill'))
-                .fontSize(AppIconSize.SM)
-                .fontColor([$r('app.color.orca_question')])
-            }
-            Text(this.row.title)
-              .layoutWeight(1)
-              .constraintSize({ minWidth: 0 })
-              .fontSize(this.isChild ? $r('app.float.orca_code_size') : $r('app.float.orca_rowtitle_size'))
-              .fontWeight((this.row.unread && !this.rowOffline()) ? FontWeight.Bold : FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .maxLines(this.compact ? 2 : 1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            if (this.row.age) {
-              Text(this.row.age)
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontColor($r('app.color.orca_muted'))
-            }
-            if (!this.compact) {
-              this.rowActions()
-            }
+      Column({ space: AppSpacing.XS }) {
+        Row({ space: 10 }) {
+          if (this.isChild) {
+            Column()
+              .width(2)
+              .height(34)
+              .borderRadius(1)
+              .backgroundColor($r('app.color.orca_border'))
+              .margin({ left: 10, right: 2 })
           }
-          .width('100%')
-          .constraintSize({ minHeight: (this.row.unread && this.row.hostId && !this.rowOffline() && !this.compact) ? 32 : 22 })
-          .alignItems(VerticalAlign.Center)
 
-          if (
-            this.compact &&
-            (
-              this.row.forked ||
-              ((this.row.needsYou ?? 0) > 0 && !this.rowOffline()) ||
-              (!this.rowOffline() && (this.row.state === 'working' || this.row.state === 'monitoring' || this.row.state === 'running')) ||
-              (this.row.unread && this.row.hostId && !this.rowOffline())
-            )
-          ) {
-            Flex({
-              wrap: FlexWrap.Wrap,
-              alignItems: ItemAlign.Center,
-              space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XS) }
+          if (this.row.botAgent) {
+            AgentStatusRingWrapper({
+              state: this.resolvedAvatarState(),
+              avatarSize: this.isChild ? 26 : 32,
+              cutoutColor: $r('app.color.orca_card'),
+              dimmed: this.rowOffline()
             }) {
-              this.rowActions()
+              this.agentBotAvatarInner()
             }
-            .width('100%')
-          }
-
-          if (this.visibleAgentStateWord(this.row) || this.visibleAgentDetail(this.row)) {
-            Text() {
-              if (this.visibleAgentStateWord(this.row)) {
-                Span(this.visibleAgentStateWord(this.row))
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor(this.stateWordColor(this.row))
-                if (this.visibleAgentDetail(this.row)) {
-                  Span(' · ')
-                    .fontColor($r('app.color.orca_muted'))
-                }
-              }
-              if (this.visibleAgentDetail(this.row)) {
-                Span(this.store.maskText(this.visibleAgentDetail(this.row)))
-                  .fontColor($r('app.color.orca_muted'))
-              }
-            }
-            .fontSize($r('app.float.orca_rowsubtitle_size'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .width('100%')
-          }
-
-          if (this.row.agentType || this.row.botAgent || this.agentPlaceLine(this.row)) {
-            Row({ space: AppSpacing.XSM }) {
-              if (this.row.botAgent) {
-                BotAvatarView({
-                  avatarUri: this.row.avatarUri ?? '',
-                  mascot: this.row.mascot ?? '',
-                  avatarColor: this.row.avatarColor ?? '',
-                  avatarText: this.row.avatarText ?? '',
-                  avatarSize: 15
-                })
-              } else if (this.row.agentType && resolveAgentIcon(this.row.agentType) !== undefined) {
-                Image(resolveAgentIcon(this.row.agentType) as Resource)
-                  .width(AppIconSize.SM)
-                  .height(AppIconSize.SM)
-              }
-              Text(this.agentPlaceLine(this.row) || this.row.agentType || '')
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontColor($r('app.color.orca_muted'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .layoutWeight(1)
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-          }
-
-          if (!this.isChild && ((this.row.workerCount ?? 0) > 0 || (this.row.workers && this.row.workers.length > 0))) {
-            Row() {
-              Text(
-                `${t('home.harmony.workersCount', buildI18nParams('count', this.row.workerCount ?? this.row.workers?.length ?? 0))} ${this.store.catalogStore.expandedCoordinators.includes(agentRowId(this.row)) ? '⌃' : '⌄'}`
-              )
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor(appAccent.accent)
-                .padding({ left: 10, right: 10, top: AppSpacing.XS, bottom: AppSpacing.XS })
-                .borderRadius(AppRadius.PILL)
-                .backgroundColor($r('app.color.orca_accent'))
-            }
-            .constraintSize({ minHeight: 44 })
-            .alignItems(VerticalAlign.Center)
-            .onClick(() => {
-              this.store.kits?.haptics.impact('selection');
-              this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
-                this.store.toggleCoordinatorExpanded(agentRowId(this.row));
-              });
+          } else {
+            AgentStatusAvatar({
+              state: this.resolvedAvatarState(),
+              agentIcon: this.row.agentType ? resolveAgentIcon(this.row.agentType) : undefined,
+              fallbackSymbol: AppIcons.AGENT,
+              avatarSize: this.isChild ? 26 : 32,
+              cutoutColor: $r('app.color.orca_card'),
+              dimmed: this.rowOffline()
             })
           }
+
+          Column({ space: 3 }) {
+            Row({ space: AppSpacing.XSM }) {
+              if (this.row.unread && !this.rowOffline()) {
+                SymbolGlyph($r('sys.symbol.bell_fill'))
+                  .fontSize(AppIconSize.SM)
+                  .fontColor([$r('app.color.orca_question')])
+              }
+              Text(this.row.title)
+                .layoutWeight(1)
+                .constraintSize({ minWidth: 0 })
+                .fontSize(this.isChild ? $r('app.float.orca_code_size') : $r('app.float.orca_rowtitle_size'))
+                .fontWeight((this.row.unread && !this.rowOffline()) ? FontWeight.Bold : FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxLines(this.compact ? 2 : 1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              if (this.row.age) {
+                Text(this.row.age)
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontColor($r('app.color.orca_muted'))
+              }
+              if (!this.compact) {
+                this.rowActions()
+              }
+            }
+            .width('100%')
+            .constraintSize({ minHeight: (this.row.unread && this.row.hostId && !this.rowOffline() && !this.compact) ? 32 : 22 })
+            .alignItems(VerticalAlign.Center)
+
+            if (
+              this.compact &&
+              (this.row.forked || (this.row.unread && this.row.hostId && !this.rowOffline()))
+            ) {
+              Flex({
+                wrap: FlexWrap.Wrap,
+                alignItems: ItemAlign.Center,
+                space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XS) }
+              }) {
+                this.rowActions()
+              }
+              .width('100%')
+            }
+
+            CardMetaSlotRow({
+              config: this.cardMetaSlots,
+              values: this.agentMetaValues(),
+              compact: true
+            })
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
         }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
+        .alignItems(VerticalAlign.Center)
+        .width('100%')
+
+        if (this.visibleAgentDetail(this.row)) {
+          Text(this.store.maskText(this.visibleAgentDetail(this.row)))
+            .fontSize($r('app.float.orca_rowsubtitle_size'))
+            .lineHeight($r('app.float.orca_rowsubtitle_line'))
+            .fontColor($r('app.color.orca_muted'))
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
+
+        if (!this.isChild && ((this.row.workerCount ?? 0) > 0 || (this.row.workers && this.row.workers.length > 0))) {
+          Row() {
+            Text(
+              `${t('home.harmony.workersCount', buildI18nParams('count', this.row.workerCount ?? this.row.workers?.length ?? 0))} ${this.store.catalogStore.expandedCoordinators.includes(agentRowId(this.row)) ? '⌃' : '⌄'}`
+            )
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor(appAccent.accent)
+              .padding({ left: 10, right: 10, top: AppSpacing.XS, bottom: AppSpacing.XS })
+              .borderRadius(AppRadius.PILL)
+              .backgroundColor($r('app.color.orca_accent'))
+          }
+          .constraintSize({ minHeight: 44 })
+          .alignItems(VerticalAlign.Center)
+          .onClick(() => {
+            this.store.kits?.haptics.impact('selection');
+            this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
+              this.store.toggleCoordinatorExpanded(agentRowId(this.row));
+            });
+          })
+        }
       }
-      .alignItems(VerticalAlign.Top)
+      .alignItems(HorizontalAlign.Start)
       .width('100%')
       .constraintSize({ minHeight: this.isChild ? 52 : 62 })
       .padding({
@@ -612,12 +697,13 @@ struct AgentRowItem {
                   row: worker,
                   isChild: true,
                   isFocused: false,
+                  cardMetaSlots: this.cardMetaSlots,
                   onOpenRow: (r: HomeRow) => this.onOpenRow(r)
                 })
               }
               .width('100%')
             },
-            (worker: HomeRow, idx: number) => agentRowRenderKey(`worker:${agentRowId(this.row)}`, this.store, worker, idx)
+            (worker: HomeRow, idx: number) => `${agentRowRenderKey(`worker:${agentRowId(this.row)}`, this.store, worker, idx)}:${cardMetaSlotsKey(this.cardMetaSlots)}`
           )
         }
         .width('100%')
@@ -1099,6 +1185,7 @@ export struct AgentsTabView {
                         bucketKey: bucketItem.item.key,
                         fallbackBreakpoint: this.breakpoint,
                         focusedRowId: this.focusedAgentRowId(),
+                        cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                         onOpenRow: (r: HomeRow) => this.openAgentRow(r)
                       })
                     }
@@ -1153,12 +1240,13 @@ export struct AgentsTabView {
                                 row: row,
                                 isChild: false,
                                 isFocused: this.isAgentRowFocused(row),
+                                cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                 onOpenRow: (r: HomeRow) => this.openAgentRow(r)
                               })
                             }
                             .width('100%')
                           },
-                          (row: HomeRow, idx: number) => agentRowRenderKey('idle', this.store, row, idx)
+                          (row: HomeRow, idx: number) => `${agentRowRenderKey('idle', this.store, row, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
                         )
                       }
                     }
@@ -1178,28 +1266,33 @@ export struct AgentsTabView {
               if (this.visibleExternalHosts().length > 0) {
                 ListItem() {
                   Row({ space: AppSpacing.XS }) {
-                    Text(t('settings.harmony.protocols.title'))
+                    Text(t('home.agents.multiProtocolSection'))
                       .fontSize($r('app.float.orca_meta_size'))
                       .fontWeight(FontWeight.Medium)
                       .fontColor($r('app.color.orca_muted'))
+                      .maxLines(1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
                       .layoutWeight(1)
-                    AppFilterChip({
-                      label: t('herdr.group.byProject'),
-                      selected: this.effectiveExternalGroupMode() === 'project',
-                      onTap: () => {
-                        this.externalGroupMode = 'project';
-                        if (this.store.groupBy === 'desktop') {
-                          this.store.setAgentGroupBy('project');
+                    Row({ space: AppSpacing.XS }) {
+                      AppFilterChip({
+                        label: t('herdr.group.byProject'),
+                        selected: this.effectiveExternalGroupMode() === 'project',
+                        onTap: () => {
+                          this.externalGroupMode = 'project';
+                          if (this.store.groupBy === 'desktop') {
+                            this.store.setAgentGroupBy('project');
+                          }
                         }
-                      }
-                    })
-                    AppFilterChip({
-                      label: t('herdr.group.byHost'),
-                      selected: this.effectiveExternalGroupMode() === 'host',
-                      onTap: () => {
-                        this.externalGroupMode = 'host';
-                      }
-                    })
+                      })
+                      AppFilterChip({
+                        label: t('herdr.group.byHost'),
+                        selected: this.effectiveExternalGroupMode() === 'host',
+                        onTap: () => {
+                          this.externalGroupMode = 'host';
+                        }
+                      })
+                    }
+                    .flexShrink(0)
                   }
                   .width('100%')
                   .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
@@ -1230,6 +1323,7 @@ export struct AgentsTabView {
                                     UnifiedAgentRow({
                                       item: hItem,
                                       grouped: true,
+                                      cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                       onOpen: () => {
                                         this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                                         this.onOpenProtocolTerminal(
@@ -1242,7 +1336,7 @@ export struct AgentsTabView {
                                   }
                                   .width('100%')
                                 },
-                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
+                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
                               )
                             }
                             .width('100%')
@@ -1281,6 +1375,7 @@ export struct AgentsTabView {
                                     UnifiedAgentRow({
                                       item: hItem,
                                       grouped: true,
+                                      cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                       onOpen: () => {
                                         this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
                                         this.onOpenProtocolTerminal(
@@ -1293,7 +1388,7 @@ export struct AgentsTabView {
                                   }
                                   .width('100%')
                                 },
-                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
+                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
                               )
                             } else {
                               Row({ space: AppSpacing.SM }) {
@@ -1341,7 +1436,7 @@ export struct AgentsTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 88)
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 40)
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

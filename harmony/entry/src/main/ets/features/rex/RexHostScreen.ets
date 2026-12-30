@@ -18,8 +18,9 @@ import {
   AppSecondaryButton,
   AppStatusPill
 } from '../../ui/AppPrimitives';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { AppIconSize, AppSpacing, safeBottomInset } from '../../ui/AppTheme';
-import { StatusDot } from '../../ui/StatusViews';
+import { EmptyStateView, StatusDot } from '../../ui/StatusViews';
 import { SshHostSplitShell } from '../ssh/SshHostShell';
 import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 
@@ -58,6 +59,7 @@ export struct RexHostScreen {
 
   @Local private selectedSessionId: string = '';
   @Local private activeTargetId: string = '';
+  @Local private containerWidthVp: number = 0;
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
 
@@ -112,7 +114,7 @@ export struct RexHostScreen {
   }
 
   private useSplitLayout(): boolean {
-    return !this.disableInnerSplit && this.metrics.windowWidthVp >= 840;
+    return !this.disableInnerSplit && this.containerWidthVp >= 720;
   }
 
   aboutToAppear(): void {
@@ -234,10 +236,16 @@ export struct RexHostScreen {
         }
 
         if (this.visibleBlocks().length === 0) {
-          Text(t('rex.host.emptyBlocks'))
-            .fontSize($r('app.float.orca_footnote_size'))
-            .fontColor($r('app.color.orca_muted'))
-            .padding({ top: AppSpacing.LG })
+          EmptyStateView({
+            symbolIcon: resolveProtocolVisualMeta('rex').symbol,
+            title: t('rex.host.emptyBlocks'),
+            subtitle: rexStatusLabel(this.connStatus),
+            actionLabel: t('rex.host.refresh'),
+            actionSymbol: $r('sys.symbol.arrow_clockwise'),
+            onAction: () => {
+              void this.ensureConnected();
+            }
+          })
         } else {
           Column({ space: AppSpacing.XS }) {
             ForEach(this.visibleBlocks(), (blk: RexBlockSummary) => {
@@ -270,7 +278,7 @@ export struct RexHostScreen {
                   AppIconButton({
                     symbol: $r('sys.symbol.trash'),
                     iconSize: AppIconSize.SM,
-                    buttonSize: 30,
+                    buttonSize: 36,
                     iconColor: $r('app.color.orca_destructive'),
                     a11yLabel: t('rex.host.actionKill'),
                     onTap: () => this.confirmCloseBlock(blk)
@@ -331,9 +339,16 @@ export struct RexHostScreen {
         onOpenLink: this.onOpenLink
       })
     } else {
-      Text(t('rex.host.emptyBlocks'))
-        .fontSize($r('app.float.orca_footnote_size'))
-        .fontColor($r('app.color.orca_muted'))
+      EmptyStateView({
+        symbolIcon: resolveProtocolVisualMeta('rex').symbol,
+        title: t('rex.host.emptyBlocks'),
+        subtitle: rexStatusLabel(this.connStatus),
+        actionLabel: t('rex.host.refresh'),
+        actionSymbol: $r('sys.symbol.arrow_clockwise'),
+        onAction: () => {
+          void this.ensureConnected();
+        }
+      })
     }
   }
 
@@ -343,6 +358,9 @@ export struct RexHostScreen {
       subtitle: rexStatusLabel(this.connStatus),
       isSplit: this.useSplitLayout(),
       onBack: () => this.onBack(),
+      onContainerWidthChange: (widthVp: number) => {
+        this.containerWidthVp = widthVp;
+      },
       listPane: () => {
         this.hostListColumn();
       },

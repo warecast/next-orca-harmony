@@ -571,6 +571,69 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
       `${rel} must not render legacy orca_laptop/orca_bell hero images`
     )
   }
+
+  // 10. Post-refactor 5-protocol UI/UX consistency invariants.
+  const protoMetaSrc = read('harmony/entry/src/main/ets/ui/AppProtocolMeta.ets')
+  for (const kind of ["'orca'", "'herdr'", "'rex'", "'tmux'", "'ssh'"]) {
+    assert.equal(protoMetaSrc.includes(kind), true, `AppProtocolMeta must define ${kind}`)
+  }
+  assert.equal(
+    /(?:import|export)[\s\S]*?from\s+['"][^'"]*backends\//.test(protoMetaSrc),
+    false,
+    'AppProtocolMeta must stay pure in ui/'
+  )
+
+  const unifiedRowsSrc = read('harmony/entry/src/main/ets/features/home/UnifiedInboxRows.ets')
+  assert.equal(unifiedRowsSrc.includes('@Param embedded: boolean'), true)
+  const feedTabSrc = read('harmony/entry/src/main/ets/features/home/FeedTabView.ets')
+  assert.equal(feedTabSrc.includes('embedded: true'), true)
+
+  for (const rel of [
+    'harmony/entry/src/main/ets/features/home/WorkspacesTabView.ets',
+    'harmony/entry/src/main/ets/features/home/AgentsTabView.ets'
+  ]) {
+    assert.equal(
+      read(rel).includes("t('settings.harmony.protocols.title')"),
+      false,
+      `${rel} must not reuse settings.harmony.protocols.title as section header`
+    )
+  }
+
+  const sshPtySrc = read('harmony/entry/src/main/ets/features/ssh/SshPtyHostScreen.ets')
+  assert.equal(sshPtySrc.includes('hideHeader: true'), true)
+
+  const rexHostSrc = read('harmony/entry/src/main/ets/features/rex/RexHostScreen.ets')
+  assert.equal(rexHostSrc.includes('EmptyStateView('), true)
+  assert.equal(rexHostSrc.includes('containerWidthVp >= 720'), true)
+
+  const homeScreenFinal = read('harmony/entry/src/main/ets/features/home/HomeScreen.ets')
+  assert.equal(homeScreenFinal.includes('showPrimaryCreateAction:'), true)
+
+  const dispatcherSrc = read('harmony/entry/src/main/ets/app/ProtocolHostDispatcher.ets')
+  assert.equal(dispatcherSrc.includes('@Param disableInnerSplit: boolean'), true)
+  assert.equal(
+    (dispatcherSrc.match(/disableInnerSplit: this\.disableInnerSplit/g) || []).length >= 3,
+    true,
+    'ProtocolHostDispatcher must forward disableInnerSplit to Herdr, Rex, and tmux'
+  )
+  const indexSrc = read('harmony/entry/src/main/ets/pages/Index.ets')
+  assert.equal(
+    indexSrc.includes(
+      'disableInnerSplit: !this.splitSidebarCollapsed && (this.isXlSplit() || (this.isSplitEligible() && this.navDepth > 0))'
+    ),
+    true,
+    'Index.ets must disable inner split whenever outer Navigation is in Split mode (lg + xl)'
+  )
+
+  const tmuxHostSrc = read('harmony/entry/src/main/ets/features/tmux/TmuxHostScreen.ets')
+  assert.equal(tmuxHostSrc.includes('containerWidthVp >= 720'), true)
+  assert.equal(tmuxHostSrc.includes('EmptyStateView('), true)
+
+  const sshPairSrc = read('harmony/entry/src/main/ets/features/ssh/SshPairScreen.ets')
+  assert.equal(sshPairSrc.includes('resolveProtocolVisualMeta'), true)
+
+  const onboardingSrc = read('harmony/entry/src/main/ets/features/onboarding/OnboardingScreen.ets')
+  assert.equal(onboardingSrc.includes('resolveProtocolVisualMeta'), true)
 }
 
 console.log(

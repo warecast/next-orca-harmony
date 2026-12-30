@@ -21,6 +21,7 @@ export struct ProtocolHostDispatcher {
   @Param isDark: boolean = true;
   @Param breakpoint: BreakpointType = 'sm';
   @Param initialNewCwd: string = '';
+  @Param disableInnerSplit: boolean = false;
   @Event onBack: () => void = () => {};
   @Event onEditHost: (backend: BackendKind, hostId: string) => void = () => {};
   @Event onOpenTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
@@ -35,6 +36,7 @@ export struct ProtocolHostDispatcher {
         fontSize: this.fontSize,
         fontFamily: this.fontFamily,
         isDark: this.isDark,
+        disableInnerSplit: this.disableInnerSplit,
         initialNewCwd: this.initialNewCwd,
         onBack: () => this.onBack(),
         onEditHost: (id: string) => this.onEditHost(BACKEND_HERDR, id),
@@ -61,6 +63,7 @@ export struct ProtocolHostDispatcher {
         fontSize: this.fontSize,
         fontFamily: this.fontFamily,
         isDark: this.isDark,
+        disableInnerSplit: this.disableInnerSplit,
         onBack: () => this.onBack(),
         onEditHost: (id: string) => this.onEditHost(BACKEND_REX, id),
         onOpenTerminal: (id: string, targetId: string) => this.onOpenTerminal(BACKEND_REX, id, targetId),
@@ -74,6 +77,7 @@ export struct ProtocolHostDispatcher {
         fontSize: this.fontSize,
         fontFamily: this.fontFamily,
         isDark: this.isDark,
+        disableInnerSplit: this.disableInnerSplit,
         onBack: () => this.onBack(),
         onEditHost: (id: string) => this.onEditHost(BACKEND_TMUX, id),
         onOpenTerminal: (id: string, paneId: string) => this.onOpenTerminal(BACKEND_TMUX, id, paneId),

@@ -102,6 +102,23 @@
           "sectionTitle": "App Accent",
           "footer": "Curated glass palettes matched 1:1 to all 6 PodPilot icons, updating canvases, cards, and frosted surfaces live. Custom palettes are planned for a future update.",
           "switched": "Switched to {{name}}"
+        },
+        "cardMeta": {
+          "sectionTitle": "Card Info Layout",
+          "footer": "Choose whether metadata appears on the left, right, or hidden below Feed, Agent, and Bot titles. Unavailable fields hide automatically.",
+          "previewTitle": "Preview",
+          "slotLeft": "Left",
+          "slotRight": "Right",
+          "slotHidden": "Hide",
+          "reset": "Reset Layout",
+          "fields": {
+            "host": "Device",
+            "cwd": "Directory",
+            "status": "Status",
+            "worktree": "Worktree",
+            "diff": "Diff Count",
+            "pr": "PR"
+          }
         }
       },
       "defaultAgentView": {
@@ -211,7 +228,7 @@
         "layoutVertical": "Vertical",
         "typography": "Typography",
         "themeSection": "Terminal Theme",
-        "themeFooter": "Applies live across Orca, Herdr, and tmux terminals. Auto uses PodPilot Midnight / Daylight.",
+        "themeFooter": "Applies live across Orca, Herdr, Rex, tmux, and SSH terminals. Auto uses PodPilot Midnight / Daylight.",
         "themeSelected": "Switched to {{name}}",
         "fontSize": "Font size {{size}}",
         "fontFamily": "Font family",

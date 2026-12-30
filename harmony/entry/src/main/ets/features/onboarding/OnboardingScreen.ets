@@ -1,9 +1,11 @@
+import { LengthMetrics } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ShellStore } from '../../state/ShellStore';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/AppMotion';
 import { AppPrimaryButton, AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { PodPilotBrandEmblem, PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
   AppFeedback,
@@ -123,6 +125,22 @@ export struct OnboardingScreen {
                 .lineHeight($r('app.float.orca_body_line'))
                 .fontColor($r('app.color.orca_muted'))
                 .textAlign(TextAlign.Center)
+
+              Flex({
+                wrap: FlexWrap.Wrap,
+                justifyContent: FlexAlign.Center,
+                space: { main: LengthMetrics.vp(AppSpacing.XS), cross: LengthMetrics.vp(AppSpacing.XS) }
+              }) {
+                ForEach(['orca', 'herdr', 'rex', 'tmux', 'ssh'], (kind: string) => {
+                  AppStatusPill({
+                    label: resolveProtocolVisualMeta(kind).label,
+                    leadingSymbol: resolveProtocolVisualMeta(kind).symbol,
+                    tone: 'accent'
+                  })
+                }, (kind: string) => kind)
+              }
+              .width('100%')
+              .margin({ top: AppSpacing.SM })
             }
             .width('100%')
             .alignItems(HorizontalAlign.Center)
@@ -208,7 +226,7 @@ export struct OnboardingScreen {
           } else {
             AppPrimaryButton({
               label: t('home.onboarding.pairNow'),
-              leadingSymbol: $r('sys.symbol.qrcode'),
+              leadingSymbol: $r('sys.symbol.plus_circle_fill'),
               onTap: () => {
                 this.shell.completeOnboarding();
                 this.onStartPair();

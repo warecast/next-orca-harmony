@@ -16,6 +16,10 @@ export type LiveViewCandidateRecord = {
   paneKey: string
   agentName: string
   agentType: string
+  cwd?: string
+  detail?: string
+  worktree?: string
+  pr?: string
   botId?: string
   botMascot?: string
   isBot: boolean
@@ -57,6 +61,10 @@ export function selectUnifiedLiveViewSnapshot(
       paneKey: ext.paneKey,
       agentName: ext.agentName,
       agentType: ext.agentType,
+      cwd: ext.cwd,
+      detail: ext.detail,
+      worktree: ext.worktree,
+      pr: ext.pr,
       isBot: ext.isBot,
       title: ext.title,
       phase: ext.phase,

@@ -26,9 +26,10 @@ import {
   AppSpacing,
   safeBottomInset
 } from '../../ui/AppTheme';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { BACKEND_TMUX } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
-import { StatusDot } from '../../ui/StatusViews';
+import { EmptyStateView, StatusDot } from '../../ui/StatusViews';
 import { SshHostSplitShell } from '../ssh/SshHostShell';
 import { SshTerminalContent } from '../ssh/SshTerminalScreen';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -76,6 +77,7 @@ export struct TmuxHostScreen {
   @Local private newSessionName: string = '';
   @Local private showRenameWindow: boolean = false;
   @Local private renameWindowName: string = '';
+  @Local private containerWidthVp: number = 0;
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
 
@@ -184,7 +186,7 @@ export struct TmuxHostScreen {
   }
 
   private useSplitLayout(): boolean {
-    return !this.disableInnerSplit && this.metrics.windowWidthVp >= 840;
+    return !this.disableInnerSplit && this.containerWidthVp >= 720;
   }
 
   aboutToAppear(): void {
@@ -587,9 +589,16 @@ export struct TmuxHostScreen {
         onOpenLink: this.onOpenLink
       })
     } else {
-      Text(t('tmux.host.emptyPanes'))
-        .fontSize($r('app.float.orca_footnote_size'))
-        .fontColor($r('app.color.orca_muted'))
+      EmptyStateView({
+        symbolIcon: resolveProtocolVisualMeta('tmux').symbol,
+        title: t('tmux.host.emptyPanes'),
+        subtitle: tmuxStatusLabel(this.connStatus),
+        actionLabel: t('tmux.host.refresh'),
+        actionSymbol: $r('sys.symbol.arrow_clockwise'),
+        onAction: () => {
+          void this.ensureConnected();
+        }
+      })
     }
   }
 
@@ -599,6 +608,9 @@ export struct TmuxHostScreen {
       subtitle: tmuxStatusLabel(this.connStatus),
       isSplit: this.useSplitLayout(),
       onBack: () => this.onBack(),
+      onContainerWidthChange: (widthVp: number) => {
+        this.containerWidthVp = widthVp;
+      },
       listPane: () => {
         this.hostListColumn();
       },

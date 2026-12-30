@@ -1048,6 +1048,9 @@
     }
   },
   "home": {
+    "agents": {
+      "multiProtocolSection": "Multi-Protocol Terminals"
+    },
     "agentsFilter": {
       "all": "All",
       "groupAgent": "Agent",
@@ -1173,8 +1176,9 @@
       "workspaces": "No workspaces yet"
     },
     "emptyState": {
+      "connectAnyHostSubtitle": "Connect Orca, Herdr, Rex, tmux, or SSH hosts to manage terminals and agents anywhere.",
       "connectComputer": "Connect a Remote Host",
-      "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect a Herdr / tmux host over SSH."
+      "openSettingsMobile": "Pair an Orca Desktop host via QR/code, or connect Herdr, Rex, tmux, or SSH hosts."
     },
     "feed": {
       "access": "Access",
@@ -1209,6 +1213,9 @@
       "send": "Send",
       "sending": "Sending…",
       "startAction": "Start",
+      "startAddHost": "Add Remote Host",
+      "startAddHostSubtitle": "Orca, Herdr, Rex, tmux & SSH",
+      "startMultiProtocolHosts": "Open Remote Host",
       "startNewAgent": "New Agent Session",
       "startNewBot": "New Bot",
       "startNewWorkspace": "New Workspace",
@@ -1273,11 +1280,11 @@
       "notifyBody": "Receive timely HarmonyOS notifications when agents need approval, ask questions, or complete work.",
       "notifyTitle": "Stay Notified on Agent Approvals",
       "pairNow": "Connect a Host Now",
-      "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr and tmux hosts over SSH / Tailscale.",
+      "pairingBody": "Pair an Orca Desktop via QR code or pairing code with E2EE fingerprint verification, or connect directly to Herdr, Rex, tmux, and SSH hosts over SSH / Tailscale.",
       "pairingTitle": "Multi-Protocol Direct Connection",
       "skip": "Skip",
       "skipA11y": "Skip onboarding",
-      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, and tmux hosts (with extensible support for protocols like Rex) from HarmonyOS.",
+      "welcomeBody": "Remote Terminal & Agent Manager — monitor and pilot your workspaces, AI agents, and terminals across Orca, Herdr, Rex, tmux, and SSH hosts from HarmonyOS.",
       "welcomeTitle": "Welcome to PodPilot"
     },
     "pairing": {
@@ -1311,7 +1318,7 @@
       "tasks": "Tasks"
     },
     "sidebar": {
-      "addDeviceSubtitle": "Pair an Orca Desktop host, or connect Herdr / tmux over SSH",
+      "addDeviceSubtitle": "Pair Orca Desktop, or connect Herdr, Rex, tmux & SSH",
       "addNewDevice": "Add Host",
       "allDevices": "All Hosts",
       "capabilities": "Capabilities",
@@ -1381,6 +1388,7 @@
       "hideFolders": "Hide folder workspaces",
       "hideFoldersDesc": "Show Git worktrees only",
       "meEntrySubtitle": "Browse and manage workspaces and folders across devices",
+      "multiProtocolSection": "Multi-Protocol Projects",
       "needsYouCount": "{{count}} needs you",
       "newWorkspace": "New Workspace",
       "noMatchingSubtitle": "Try clearing filters or changing your search query",
@@ -1767,7 +1775,7 @@
       "tabBots": "Bots",
       "tabFeed": "Feed",
       "title": "PodPilot",
-      "unpairedStatus": "Tap to connect a remote host (Orca, Herdr, or tmux)"
+      "unpairedStatus": "Tap to connect a remote host (Orca / Herdr / Rex / tmux / SSH)"
     }
   },
   "pullRequest": {
@@ -2505,6 +2513,23 @@
         },
         "bottomTabOrder": "Bottom Tab Bar",
         "bottomTabOrderDesc": "Reorder tabs below Feed",
+        "cardMeta": {
+          "fields": {
+            "cwd": "Directory",
+            "diff": "Diff Count",
+            "host": "Device",
+            "pr": "PR",
+            "status": "Status",
+            "worktree": "Worktree"
+          },
+          "footer": "Choose whether metadata appears on the left, right, or hidden below Feed, Agent, and Bot titles. Unavailable fields hide automatically.",
+          "previewTitle": "Preview",
+          "reset": "Reset Layout",
+          "sectionTitle": "Card Info Layout",
+          "slotHidden": "Hide",
+          "slotLeft": "Left",
+          "slotRight": "Right"
+        },
         "compactFolders": "Compact folders",
         "compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
         "displayAndLanguage": "Display & Language",
@@ -2816,7 +2841,7 @@
         "restoreAfter30m": "After 30 minutes",
         "restoreAfter5m": "After 5 minutes",
         "splitLayout": "Split layout",
-        "themeFooter": "Applies live across Orca, Herdr, and tmux terminals. Auto uses PodPilot Midnight / Daylight.",
+        "themeFooter": "Applies live across Orca, Herdr, Rex, tmux, and SSH terminals. Auto uses PodPilot Midnight / Daylight.",
         "themeSection": "Terminal Theme",
         "themeSelected": "Switched to {{name}}",
         "typography": "Typography",
@@ -2905,6 +2930,12 @@
       "labelUsername": "Username",
       "pathDirect": "Direct / LAN",
       "pathTailscale": "Tailscale",
+      "protocolHint": {
+        "herdr": "Connect over SSH to Herdr (hc) multi-terminal daemon on a remote host.",
+        "rex": "Connect over SSH to Rex (rex) session blocks on a remote host.",
+        "ssh": "Zero remote daemon required — direct interactive SSH PTY shell.",
+        "tmux": "Connect over SSH Control Mode to remote tmux sessions and panes."
+      },
       "statusError": "Connection error",
       "title": "Add SSH Host",
       "trustAndConnect": "Trust & Connect"

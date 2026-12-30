@@ -1048,6 +1048,9 @@
     }
   },
   "home": {
+    "agents": {
+      "multiProtocolSection": "多协议终端"
+    },
     "agentsFilter": {
       "all": "全部",
       "groupAgent": "按 Agent 类型",
@@ -1173,8 +1176,9 @@
       "workspaces": "暂无工作区"
     },
     "emptyState": {
+      "connectAnyHostSubtitle": "支持 Orca、Herdr、Rex、tmux 与 SSH，随时随地管理远程终端与智能体。",
       "connectComputer": "连接远程主机",
-      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr / tmux 远程主机。"
+      "openSettingsMobile": "扫码或粘贴配对码连接 Orca 桌面端，或通过 SSH 接入 Herdr、Rex、tmux 与 SSH 远程主机。"
     },
     "feed": {
       "access": "访问请求",
@@ -1209,6 +1213,9 @@
       "send": "发送",
       "sending": "正在发送…",
       "startAction": "新建或启动",
+      "startAddHost": "添加远程主机",
+      "startAddHostSubtitle": "支持 Orca、Herdr、Rex、tmux 与 SSH",
+      "startMultiProtocolHosts": "快速打开远程主机",
       "startNewAgent": "新建 Agent 会话",
       "startNewBot": "新建 Bot",
       "startNewWorkspace": "新建工作区",
@@ -1273,11 +1280,11 @@
       "notifyBody": "当 Agent 需要审批、提问或任务完成时，第一时间收到鸿蒙系统通知并直达对应会话。",
       "notifyTitle": "开启 Agent 审批与完成通知",
       "pairNow": "立即连接主机",
-      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr 与 tmux 远程主机。",
+      "pairingBody": "支持扫码或配对码端到端加密连接 Orca 桌面端，也支持通过 SSH 与私有组网直连 Herdr、Rex、tmux 与 SSH 远程主机。",
       "pairingTitle": "多协议加密直连",
       "skip": "跳过",
       "skipA11y": "跳过引导",
-      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一操控 Orca、Herdr、tmux 等远程主机的终端与智能体，并持续扩展 Rex 等新协议。",
+      "welcomeBody": "远程终端与智能体管理——在鸿蒙手机、折叠屏与平板上统一操控 Orca、Herdr、Rex、tmux 与 SSH 主机的终端与智能体。",
       "welcomeTitle": "欢迎使用 PodPilot"
     },
     "pairing": {
@@ -1311,7 +1318,7 @@
       "tasks": "任务"
     },
     "sidebar": {
-      "addDeviceSubtitle": "扫码配对 Orca 桌面端，或通过 SSH 添加 Herdr / tmux 主机",
+      "addDeviceSubtitle": "配对 Orca 桌面端，或通过 SSH 接入 Herdr / Rex / tmux / SSH",
       "addNewDevice": "添加主机",
       "allDevices": "全部主机",
       "capabilities": "已协商能力",
@@ -1381,6 +1388,7 @@
       "hideFolders": "隐藏文件夹工作区",
       "hideFoldersDesc": "仅展示 Git 工作区",
       "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",
+      "multiProtocolSection": "多协议项目",
       "needsYouCount": "{{count}} 项待你处理",
       "newWorkspace": "新建工作区",
       "noMatchingSubtitle": "尝试修改搜索词或清除筛选条件",
@@ -1767,7 +1775,7 @@
       "tabBots": "Bot",
       "tabFeed": "动态",
       "title": "PodPilot",
-      "unpairedStatus": "轻触连接远程主机（Orca / Herdr / tmux）"
+      "unpairedStatus": "轻触连接远程主机（Orca / Herdr / Rex / tmux / SSH）"
     }
   },
   "pullRequest": {
@@ -2505,6 +2513,23 @@
         },
         "bottomTabOrder": "底部导航栏顺序",
         "bottomTabOrderDesc": "自定义「动态」右侧的标签顺序",
+        "cardMeta": {
+          "fields": {
+            "cwd": "工作目录",
+            "diff": "文件改动数",
+            "host": "设备名",
+            "pr": "PR",
+            "status": "运行状态",
+            "worktree": "Worktree"
+          },
+          "footer": "自定义动态、Agent 与 Bot 卡片标题下方的左右信息位；当前后端未提供的字段会自动隐藏。",
+          "previewTitle": "效果预览",
+          "reset": "恢复默认布局",
+          "sectionTitle": "卡片信息布局",
+          "slotHidden": "隐藏",
+          "slotLeft": "左侧",
+          "slotRight": "右侧"
+        },
         "compactFolders": "折叠单级目录",
         "compactFoldersDesc": "将连续仅含单个子目录的空文件夹合并显示为一行（如 src/main/ets）",
         "displayAndLanguage": "显示与语言",
@@ -2816,7 +2841,7 @@
         "restoreAfter30m": "30 分钟后恢复桌面尺寸",
         "restoreAfter5m": "5 分钟后恢复桌面尺寸",
         "splitLayout": "分屏布局",
-        "themeFooter": "配色方案将实时同步至 Orca、Herdr 与 tmux 终端；“跟随应用”默认使用 PodPilot 午夜 / 日光配色。",
+        "themeFooter": "配色方案将实时同步至 Orca、Herdr、Rex、tmux 与 SSH 终端；“跟随应用”默认使用 PodPilot 午夜 / 日光配色。",
         "themeSection": "终端配色",
         "themeSelected": "已切换为 {{name}}",
         "typography": "字体与排版",
@@ -2905,6 +2930,12 @@
       "labelUsername": "用户名",
       "pathDirect": "局域网 / 直连",
       "pathTailscale": "Tailscale",
+      "protocolHint": {
+        "herdr": "通过 SSH 接入远程主机上的 Herdr (hc) 多终端守护进程。",
+        "rex": "通过 SSH 接入远程主机上的 Rex (rex) 会话块运行时。",
+        "ssh": "零服务端依赖，通过标准 SSH PTY 直连任意远程终端。",
+        "tmux": "通过 SSH Control Mode 接入远程主机上的 tmux 会话与窗格。"
+      },
       "statusError": "连接异常",
       "title": "添加 SSH 主机",
       "trustAndConnect": "信任并连接"

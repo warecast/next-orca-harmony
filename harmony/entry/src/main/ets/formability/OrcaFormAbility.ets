@@ -3,8 +3,13 @@ import { preferences } from '@kit.ArkData';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { formBindingData, FormExtensionAbility, formInfo, formProvider } from '@kit.FormKit';
+import {
+  CardMetaSlotsConfig,
+  summarizeCardMetaSlots
+} from '../application/card-meta-slots';
+import { formatHostSummary } from '../liveview/live-view-card-layout';
 import { getHarmonyLocale, setHarmonyLocaleSync, t } from '../i18n/harmony-i18n';
-import { SettingsStore } from '../persistence/settings-store';
+import { loadCardMetaSlots, SettingsStore } from '../persistence/settings-store';
 import {
   OrcaCardSummaryInput,
   OrcaWidgetFocusItem,
@@ -31,6 +36,9 @@ export interface OrcaCardFormData {
   onlineHostCount: number;
   activeAgents: number;
   pendingApprovals: number;
+  completedCount: number;
+  attentionCount: number;
+  hostSummary: string;
   heroNumber: string;
   heroLabel: string;
   heroTone: string;
@@ -53,6 +61,11 @@ export interface OrcaCardFormData {
   item0PaneKey: string;
   item0TargetTab: string;
   item0CanCancel: boolean;
+  item0AgentType: string;
+  item0LeftMeta: string;
+  item0RightMeta: string;
+  item0StatusSide: string;
+  item0Detail: string;
   item1Title: string;
   item1Subtitle: string;
   item1Tone: string;
@@ -63,6 +76,11 @@ export interface OrcaCardFormData {
   item1PaneKey: string;
   item1TargetTab: string;
   item1CanCancel: boolean;
+  item1AgentType: string;
+  item1LeftMeta: string;
+  item1RightMeta: string;
+  item1StatusSide: string;
+  item1Detail: string;
   item2Title: string;
   item2Subtitle: string;
   item2Tone: string;
@@ -73,6 +91,11 @@ export interface OrcaCardFormData {
   item2PaneKey: string;
   item2TargetTab: string;
   item2CanCancel: boolean;
+  item2AgentType: string;
+  item2LeftMeta: string;
+  item2RightMeta: string;
+  item2StatusSide: string;
+  item2Detail: string;
   item3Title: string;
   item3Subtitle: string;
   item3Tone: string;
@@ -83,6 +106,11 @@ export interface OrcaCardFormData {
   item3PaneKey: string;
   item3TargetTab: string;
   item3CanCancel: boolean;
+  item3AgentType: string;
+  item3LeftMeta: string;
+  item3RightMeta: string;
+  item3StatusSide: string;
+  item3Detail: string;
   stopActionLabel: string;
   emptyTitle: string;
   emptySubtitle: string;
@@ -103,6 +131,8 @@ interface PersistedWidgetSummary {
   onlineHostCount: number;
   activeAgents: number;
   pendingApprovals: number;
+  completedCount: number;
+  hostSummary: string;
   customStatusText: string;
   updatedAt: string;
   items: OrcaWidgetFocusItem[];
@@ -138,6 +168,8 @@ function buildDefaultSummary(): PersistedWidgetSummary {
     onlineHostCount: 0,
     activeAgents: 0,
     pendingApprovals: 0,
+    completedCount: 0,
+    hostSummary: '',
     customStatusText: '',
     updatedAt: formatClock(),
     items: []
@@ -169,6 +201,12 @@ function sanitizeFocusItem(raw: Record<string, Object>): OrcaWidgetFocusItem | n
   const paneKey = typeof raw['paneKey'] === 'string' ? (raw['paneKey'] as string) : '';
   return {
     backend: backend || undefined,
+    agentType: typeof raw['agentType'] === 'string' ? (raw['agentType'] as string).trim() : '',
+    hostName: typeof raw['hostName'] === 'string' ? (raw['hostName'] as string).trim() : '',
+    cwd: typeof raw['cwd'] === 'string' ? (raw['cwd'] as string).trim() : '',
+    detail: typeof raw['detail'] === 'string' ? (raw['detail'] as string).trim() : '',
+    worktree: typeof raw['worktree'] === 'string' ? (raw['worktree'] as string).trim() : '',
+    pr: typeof raw['pr'] === 'string' ? (raw['pr'] as string).trim() : '',
     title,
     subtitle: typeof raw['subtitle'] === 'string' ? (raw['subtitle'] as string).trim() : '',
     tone,
@@ -212,6 +250,12 @@ function parseSummaryRecord(parsed: Record<string, Object>): PersistedWidgetSumm
     pendingApprovals: typeof parsed['pendingApprovals'] === 'number'
       ? Math.max(0, Math.floor(parsed['pendingApprovals'] as number))
       : 0,
+    completedCount: typeof parsed['completedCount'] === 'number'
+      ? Math.max(0, Math.floor(parsed['completedCount'] as number))
+      : 0,
+    hostSummary: typeof parsed['hostSummary'] === 'string'
+      ? (parsed['hostSummary'] as string).trim()
+      : '',
     customStatusText: typeof parsed['customStatusText'] === 'string'
       ? (parsed['customStatusText'] as string)
       : '',
@@ -414,10 +458,49 @@ function buildStatusText(summary: PersistedWidgetSummary): string {
   return t('platform.widget.unpairedStatus');
 }
 
+interface PrecomputedWidgetMeta {
+  left: string;
+  right: string;
+  statusSide: string;
+  detail: string;
+}
+
+function precomputeWidgetItemMeta(
+  item: OrcaWidgetFocusItem | null,
+  slots: CardMetaSlotsConfig
+): PrecomputedWidgetMeta {
+  if (!item) {
+    return { left: '', right: '', statusSide: 'r', detail: '' };
+  }
+  const badge = item.badge || defaultBadgeForTone(item.tone);
+  const statusState = item.tone === 'attention'
+    ? 'needs_you'
+    : (item.tone === 'running' ? 'working' : (item.tone === 'done' ? 'completed' : 'idle'));
+  const summary = summarizeCardMetaSlots(slots, {
+    host: item.hostName || '',
+    cwd: item.cwd || item.subtitle || '',
+    statusLabel: badge,
+    statusState,
+    statusSolid: item.tone === 'attention',
+    worktree: item.worktree || '',
+    pr: item.pr || ''
+  });
+  const statusSide = summary.statusSide === 'left'
+    ? 'l'
+    : (summary.statusSide === 'right' ? 'r' : 'h');
+  return {
+    left: summary.leftText,
+    right: summary.rightText,
+    statusSide,
+    detail: (item.detail || '').trim()
+  };
+}
+
 function toCardFormData(
   summary: PersistedWidgetSummary,
   dimension: number,
-  widgetCallToken: string
+  widgetCallToken: string,
+  slots: CardMetaSlotsConfig
 ): OrcaCardFormData {
   const heroTone = resolveHeroTone(summary);
   let heroNumber = '';
@@ -462,6 +545,22 @@ function toCardFormData(
   const item1 = summary.items.length > 1 ? summary.items[1] : null;
   const item2 = summary.items.length > 2 ? summary.items[2] : null;
   const item3 = summary.items.length > 3 ? summary.items[3] : null;
+  const meta0 = precomputeWidgetItemMeta(item0, slots);
+  const meta1 = precomputeWidgetItemMeta(item1, slots);
+  const meta2 = precomputeWidgetItemMeta(item2, slots);
+  const meta3 = precomputeWidgetItemMeta(item3, slots);
+  const itemHostNames: string[] = [];
+  for (let i = 0; i < summary.items.length; i++) {
+    if (summary.items[i].hostName) {
+      itemHostNames.push(summary.items[i].hostName as string);
+    }
+  }
+  const hostSummary = summary.hostSummary.trim().length > 0
+    ? summary.hostSummary.trim()
+    : formatHostSummary(itemHostNames);
+  const completedCount = summary.completedCount > 0
+    ? summary.completedCount
+    : summary.items.filter((it: OrcaWidgetFocusItem) => it.tone === 'done').length;
 
   let emptyTitle = '';
   let emptySubtitle = '';
@@ -492,6 +591,9 @@ function toCardFormData(
     onlineHostCount: summary.onlineHostCount,
     activeAgents: summary.activeAgents,
     pendingApprovals: summary.pendingApprovals,
+    completedCount,
+    attentionCount: summary.pendingApprovals,
+    hostSummary,
     heroNumber,
     heroLabel,
     heroTone,
@@ -514,6 +616,11 @@ function toCardFormData(
     item0PaneKey: item0 ? item0.paneKey : '',
     item0TargetTab: item0 ? item0.targetTab : 'feed',
     item0CanCancel: item0 ? (item0.tone === 'running' && item0.canCancel === true) : false,
+    item0AgentType: item0?.agentType ?? '',
+    item0LeftMeta: meta0.left,
+    item0RightMeta: meta0.right,
+    item0StatusSide: meta0.statusSide,
+    item0Detail: meta0.detail,
     item1Title: item1 ? item1.title : '',
     item1Subtitle: item1 ? item1.subtitle : '',
     item1Tone: item1 ? item1.tone : 'idle',
@@ -524,6 +631,11 @@ function toCardFormData(
     item1PaneKey: item1 ? item1.paneKey : '',
     item1TargetTab: item1 ? item1.targetTab : 'feed',
     item1CanCancel: item1 ? (item1.tone === 'running' && item1.canCancel === true) : false,
+    item1AgentType: item1?.agentType ?? '',
+    item1LeftMeta: meta1.left,
+    item1RightMeta: meta1.right,
+    item1StatusSide: meta1.statusSide,
+    item1Detail: meta1.detail,
     item2Title: item2 ? item2.title : '',
     item2Subtitle: item2 ? item2.subtitle : '',
     item2Tone: item2 ? item2.tone : 'idle',
@@ -534,6 +646,11 @@ function toCardFormData(
     item2PaneKey: item2 ? item2.paneKey : '',
     item2TargetTab: item2 ? item2.targetTab : 'feed',
     item2CanCancel: item2 ? (item2.tone === 'running' && item2.canCancel === true) : false,
+    item2AgentType: item2?.agentType ?? '',
+    item2LeftMeta: meta2.left,
+    item2RightMeta: meta2.right,
+    item2StatusSide: meta2.statusSide,
+    item2Detail: meta2.detail,
     item3Title: item3 ? item3.title : '',
     item3Subtitle: item3 ? item3.subtitle : '',
     item3Tone: item3 ? item3.tone : 'idle',
@@ -544,6 +661,11 @@ function toCardFormData(
     item3PaneKey: item3 ? item3.paneKey : '',
     item3TargetTab: item3 ? item3.targetTab : 'feed',
     item3CanCancel: item3 ? (item3.tone === 'running' && item3.canCancel === true) : false,
+    item3AgentType: item3?.agentType ?? '',
+    item3LeftMeta: meta3.left,
+    item3RightMeta: meta3.right,
+    item3StatusSide: meta3.statusSide,
+    item3Detail: meta3.detail,
     stopActionLabel: t('platform.widget.stopAction'),
     emptyTitle,
     emptySubtitle,
@@ -571,12 +693,13 @@ async function pushSummaryToAllForms(
   let updatedCount = 0;
 
   const callToken = getOrCreateWidgetCallToken(context);
+  const slots = loadCardMetaSlots(context);
   for (let i = 0; i < state.formIds.length; i++) {
     const formId = state.formIds[i];
     const dim = typeof state.dimensions[formId] === 'number'
       ? state.dimensions[formId]
       : formInfo.FormDimension.Dimension_2_4;
-    const payload = toCardFormData(state.summary, dim, callToken);
+    const payload = toCardFormData(state.summary, dim, callToken, slots);
     try {
       await formProvider.updateForm(formId, formBindingData.createFormBindingData(payload));
       updatedCount += 1;
@@ -628,6 +751,12 @@ export async function syncOrcaWidgetSummary(
       if (raw && raw.title.trim().length > 0) {
         items.push({
           backend: raw.backend,
+          agentType: raw.agentType,
+          hostName: raw.hostName,
+          cwd: raw.cwd,
+          detail: raw.detail,
+          worktree: raw.worktree,
+          pr: raw.pr,
           title: raw.title.trim(),
           subtitle: raw.subtitle.trim(),
           tone: raw.tone,
@@ -648,6 +777,8 @@ export async function syncOrcaWidgetSummary(
     onlineHostCount,
     activeAgents: Math.max(0, Math.floor(input.activeAgents)),
     pendingApprovals: Math.max(0, Math.floor(input.pendingApprovals)),
+    completedCount: Math.max(0, Math.floor(input.completedCount ?? 0)),
+    hostSummary: (input.hostSummary ?? '').trim(),
     customStatusText: input.statusText && input.statusText.trim().length > 0 ? input.statusText.trim() : '',
     updatedAt: formatClock(),
     items
@@ -689,7 +820,12 @@ export default class OrcaFormAbility extends FormExtensionAbility {
       writeWidgetStateSync(this.context, state);
     }
 
-    const data = toCardFormData(state.summary, dimension, getOrCreateWidgetCallToken(this.context));
+    const data = toCardFormData(
+      state.summary,
+      dimension,
+      getOrCreateWidgetCallToken(this.context),
+      loadCardMetaSlots(this.context)
+    );
     return formBindingData.createFormBindingData(data);
   }
 
@@ -734,7 +870,12 @@ export default class OrcaFormAbility extends FormExtensionAbility {
     const dim = typeof state.dimensions[formId] === 'number'
       ? state.dimensions[formId]
       : formInfo.FormDimension.Dimension_2_4;
-    const data = toCardFormData(state.summary, dim, getOrCreateWidgetCallToken(this.context));
+    const data = toCardFormData(
+      state.summary,
+      dim,
+      getOrCreateWidgetCallToken(this.context),
+      loadCardMetaSlots(this.context)
+    );
     try {
       formProvider.updateForm(formId, formBindingData.createFormBindingData(data)).catch(() => {});
     } catch {

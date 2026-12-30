@@ -21,6 +21,11 @@ export type UnifiedInboxItem = {
   pane: string
   terminalAddress: string
   orcaFeedId: string
+  agentType?: string
+  cwd?: string
+  worktree?: string
+  prNumber?: string
+  diffCount?: number
 }
 
 export type UnifiedAttentionSummary = {

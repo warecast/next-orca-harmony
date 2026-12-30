@@ -1175,6 +1175,7 @@ struct Index {
           isDark: this.isEffectiveDark(),
           breakpoint: this.breakpoint,
           initialNewCwd: (param as ProtocolHostRouteParam | null)?.initialNewCwd ?? '',
+          disableInnerSplit: !this.splitSidebarCollapsed && (this.isXlSplit() || (this.isSplitEligible() && this.navDepth > 0)),
           onBack: () => {
             this.nav.pop();
           },
@@ -1313,7 +1314,7 @@ struct Index {
             this.nav.pop();
           },
           onStartPair: () => {
-            this.nav.replace(ROUTE_PAIR);
+            this.nav.replace(ROUTE_SETTINGS_PROTOCOLS);
           }
         })
       }
@@ -1352,7 +1353,7 @@ struct Index {
             onStartPair: () => {
               this.showOnboarding = false;
               this.ensureSplitDetailRoot();
-              this.nav.push(ROUTE_PAIR);
+              this.nav.push(ROUTE_SETTINGS_PROTOCOLS);
             }
           })
         }

@@ -258,6 +258,8 @@ export function projectRexBlockToUnified(
     workspace: block.sessionId,
     pane: block.blockId,
     terminalAddress: `${block.sessionId}/${block.blockId}`,
-    orcaFeedId: ''
+    orcaFeedId: '',
+    agentType: block.flavor || '',
+    cwd: block.cwd || ''
   }
 }

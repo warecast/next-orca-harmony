@@ -240,6 +240,10 @@ export class RexBackendPlugin implements BackendPlugin {
       const it = items[i];
       out.push({
         backend: BACKEND_REX,
+        agentType: it.agentType || '',
+        hostName: it.hostName,
+        cwd: it.cwd || it.subtitle || '',
+        detail: it.preview || '',
         title: it.title,
         subtitle: it.hostName,
         tone: it.attention === 'needs_you' ? 'attention' : (it.attention === 'working' ? 'running' : 'done'),

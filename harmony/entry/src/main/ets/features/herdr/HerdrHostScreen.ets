@@ -29,6 +29,7 @@ import {
   AppTextField
 } from '../../ui/AppPrimitives';
 import { appSheetOptions } from '../../ui/AppSheet';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import {
   horizontalInset,
   AppIconSize,
@@ -609,12 +610,13 @@ export struct HerdrHostScreen {
       }
       .scrollable(ScrollDirection.Horizontal)
       .scrollBar(BarState.Off)
+      .fadingEdge(true)
       .width('100%')
 
       if (this.filteredTerminals.length === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: $r('sys.symbol.desktop'),
+            symbolIcon: resolveProtocolVisualMeta('herdr').symbol,
             title: this.showAll ? t('herdr.host.emptyAll') : t('herdr.host.emptyActive'),
             subtitle: t('herdr.host.emptySubtitle'),
             actionLabel: this.connStatus === 'ready' ? t('herdr.host.newTerminal') : t('hosts.devices.reconnect'),

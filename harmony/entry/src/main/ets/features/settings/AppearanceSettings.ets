@@ -31,10 +31,19 @@ import {
   getActiveAppIconId,
   isAlternateIconSupported
 } from '../../platform/app-icon-service';
+import {
+  ALL_CARD_META_FIELDS,
+  CardMetaField,
+  CardMetaSlotTarget,
+  CardMetaValues,
+  getCardMetaFieldSlot
+} from '../../application/card-meta-slots';
 import { showToastMessage } from '../../ui/Feedback';
+import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
 import { AppSettingsDivider, AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
 import { appSheetOptions } from '../../ui/AppSheet';
+import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { TabOrderSheet } from '../home/TabOrderSheet';
 import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
@@ -71,6 +80,7 @@ const APP_ICON_ROWS: AppIconOption[][] = [
 ];
 const FOLLOW_ICON_THEME_SPEC: AppAccentThemeSpec = APP_ACCENT_THEMES[0];
 const COLOR_ACCENT_THEME_ROWS: AppAccentThemeSpec[][] = buildAccentRows(APP_ACCENT_THEMES.slice(1), 2);
+const CARD_META_SLOT_TARGETS: ReadonlyArray<CardMetaSlotTarget> = ['left', 'right', 'hidden'];
 
 function buildAccentRows(
   items: ReadonlyArray<AppAccentThemeSpec>,
@@ -222,6 +232,162 @@ export struct AppearanceSettings {
 
   private accentLabel(spec: AppAccentThemeSpec): string {
     return this.isZh() ? spec.nameZh : spec.nameEn;
+  }
+
+  private cardMetaFieldLabel(field: CardMetaField): string {
+    return t(`settings.harmony.appearance.cardMeta.fields.${field}`);
+  }
+
+  private cardMetaTargetLabel(target: CardMetaSlotTarget): string {
+    if (target === 'left') {
+      return t('settings.harmony.appearance.cardMeta.slotLeft');
+    }
+    if (target === 'right') {
+      return t('settings.harmony.appearance.cardMeta.slotRight');
+    }
+    return t('settings.harmony.appearance.cardMeta.slotHidden');
+  }
+
+  private previewCardMetaValues(): CardMetaValues {
+    return {
+      host: 'Demo Box',
+      cwd: '…/podpilot-core',
+      statusLabel: t('common.status.working'),
+      statusState: 'working',
+      statusSolid: false,
+      worktree: 'feat/sync',
+      diffCount: 3,
+      pr: '#142'
+    };
+  }
+
+  @Builder
+  private cardMetaPreviewCard() {
+    Column({ space: AppSpacing.XS }) {
+      Text(t('settings.harmony.appearance.cardMeta.previewTitle'))
+        .fontSize(AppTypography.META)
+        .fontColor($r('app.color.orca_muted'))
+        .width('100%')
+
+      Column({ space: AppSpacing.XS }) {
+        Row({ space: AppSpacing.MD }) {
+          AgentStatusAvatar({
+            state: 'working',
+            fallbackSymbol: $r('sys.symbol.AI_square_stack_fill'),
+            avatarSize: 32,
+            cutoutColor: $r('app.color.orca_panel')
+          })
+
+          Column({ space: 3 }) {
+            Row({ space: AppSpacing.SM }) {
+              Text(this.isZh() ? '优化多协议状态同步' : 'Refine multi-protocol sync')
+                .layoutWeight(1)
+                .fontSize($r('app.float.orca_rowtitle_size'))
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.orca_foreground'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+              Text('2m')
+                .fontSize($r('app.float.orca_meta_size'))
+                .fontColor($r('app.color.orca_text_tertiary'))
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Center)
+
+            CardMetaSlotRow({
+              config: this.shell.settingsState.cardMetaSlots,
+              values: this.previewCardMetaValues(),
+              compact: true
+            })
+          }
+          .layoutWeight(1)
+          .alignItems(HorizontalAlign.Start)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Center)
+
+        Text(this.isZh() ? '已完成 3 个文件校验，等待确认合并。' : 'Checked 3 files, ready to review.')
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
+          .fontColor($r('app.color.orca_muted'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+      }
+      .width('100%')
+      .padding(AppSpacing.MD)
+      .borderRadius(AppRadius.SURFACE)
+      .backgroundColor($r('app.color.orca_panel'))
+      .border({ width: 0.5, color: $r('app.color.orca_border') })
+    }
+    .width('100%')
+    .padding({
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: AppSpacing.MD,
+      bottom: AppSpacing.MD
+    })
+  }
+
+  @Builder
+  private cardMetaFieldRow(field: CardMetaField) {
+    Row({ space: AppSpacing.SM }) {
+      Text(this.cardMetaFieldLabel(field))
+        .layoutWeight(1)
+        .fontSize($r('app.float.orca_rowtitle_size'))
+        .fontColor($r('app.color.orca_foreground'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+
+      Row({ space: 4 }) {
+        ForEach(
+          CARD_META_SLOT_TARGETS.slice(),
+          (target: CardMetaSlotTarget) => {
+            Text(this.cardMetaTargetLabel(target))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontWeight(
+                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
+                  ? FontWeight.Medium
+                  : FontWeight.Regular
+              )
+              .fontColor(
+                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
+                  ? appAccent.accent
+                  : $r('app.color.orca_muted')
+              )
+              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
+              .borderRadius(AppRadius.PILL)
+              .backgroundColor(
+                getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
+                  ? appAccent.selectedBg
+                  : $r('app.color.orca_panel')
+              )
+              .border({
+                width: 0.5,
+                color: getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field) === target
+                  ? appAccent.accent
+                  : $r('app.color.orca_border')
+              })
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+              .onClick(() => {
+                this.shell.kits?.haptics.impact('selection');
+                this.shell.settingsState.setCardMetaFieldSlot(field, target);
+              })
+          },
+          (target: CardMetaSlotTarget) => `${field}:${target}:${getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field)}`
+        )
+      }
+      .flexShrink(0)
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 46 })
+    .padding({
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: AppSpacing.XS,
+      bottom: AppSpacing.XS
+    })
+    .alignItems(VerticalAlign.Center)
   }
 
   private previewTokens(spec: AppAccentThemeSpec): AppAccentTokens {
@@ -610,6 +776,46 @@ export struct AppearanceSettings {
           right: AppSpacing.LG,
           top: AppSpacing.MD,
           bottom: AppSpacing.MD
+        })
+      }
+
+      AppSettingsSection({
+        title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
+        footer: t('settings.harmony.appearance.cardMeta.footer')
+      }) {
+        this.cardMetaPreviewCard()
+        AppSettingsDivider()
+
+        ForEach(
+          ALL_CARD_META_FIELDS.slice(),
+          (field: CardMetaField, idx: number) => {
+            Column() {
+              if (idx > 0) {
+                AppSettingsDivider()
+              }
+              this.cardMetaFieldRow(field)
+            }
+            .width('100%')
+          },
+          (field: CardMetaField) => `card-meta-field:${field}:${getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field)}`
+        )
+
+        AppSettingsDivider()
+
+        Row() {
+          Text(t('settings.harmony.appearance.cardMeta.reset'))
+            .fontSize($r('app.float.orca_rowtitle_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor(appAccent.accent)
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 46 })
+        .justifyContent(FlexAlign.Center)
+        .alignItems(VerticalAlign.Center)
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+        .onClick(() => {
+          this.shell.kits?.haptics.impact('selection');
+          this.shell.settingsState.resetCardMetaSlots();
         })
       }
 

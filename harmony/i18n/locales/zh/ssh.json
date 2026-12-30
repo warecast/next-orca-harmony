@@ -36,7 +36,13 @@
       "errorInvalidPort": "端口需在 1–65535 之间。",
       "errorPasswordRequired": "请输入 SSH 密码。",
       "errorKeyMissing": "设备 SSH 密钥不可用。",
-      "errorAuthFailed": "认证失败，请检查密码或设备密钥。"
+      "errorAuthFailed": "认证失败，请检查密码或设备密钥。",
+      "protocolHint": {
+        "herdr": "通过 SSH 接入远程主机上的 Herdr (hc) 多终端守护进程。",
+        "rex": "通过 SSH 接入远程主机上的 Rex (rex) 会话块运行时。",
+        "tmux": "通过 SSH Control Mode 接入远程主机上的 tmux 会话与窗格。",
+        "ssh": "零服务端依赖，通过标准 SSH PTY 直连任意远程终端。"
+      }
     },
     "host": {
       "statusOnline": "已连接",

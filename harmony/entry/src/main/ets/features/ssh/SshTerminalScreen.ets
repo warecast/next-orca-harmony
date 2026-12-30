@@ -72,6 +72,7 @@ export struct SshTerminalContent {
   @Param fontWeight: number = 400;
   @Param isDark: boolean = true;
   @Param showBack: boolean = false;
+  @Param hideHeader: boolean = false;
   @Event onBack: () => void = () => {};
   @Event onFontSizeChange: (size: number) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
@@ -270,7 +271,7 @@ export struct SshTerminalContent {
         AppIconButton({
           symbol: $r('sys.symbol.stop_circle'),
           iconSize: AppIconSize.SM,
-          buttonSize: 32,
+          buttonSize: 36,
           a11yLabel: t('ssh.host.actionInterrupt'),
           onTap: () => {
             void this.handleInterrupt();
@@ -282,7 +283,7 @@ export struct SshTerminalContent {
         AppIconButton({
           symbol: $r('sys.symbol.trash'),
           iconSize: AppIconSize.SM,
-          buttonSize: 32,
+          buttonSize: 36,
           iconColor: $r('app.color.orca_destructive'),
           a11yLabel: t('ssh.host.actionKill'),
           onTap: () => this.confirmKill()
@@ -294,7 +295,7 @@ export struct SshTerminalContent {
 
   build() {
     Column() {
-      if (!this.immersive) {
+      if (!this.immersive && !this.hideHeader) {
         if (this.showBack) {
           PageHeaderBar({
             title: this.snapshot.title,

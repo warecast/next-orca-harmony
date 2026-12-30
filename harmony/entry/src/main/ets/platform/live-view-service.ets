@@ -3,9 +3,12 @@ import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
 import { liveViewManager } from '@kit.LiveViewKit';
 import { appLog } from './diagnostic-log-service';
 import { t } from '../i18n/harmony-i18n';
+import { summarizeCardMetaSlots } from '../application/card-meta-slots';
 import {
+  computeAttentionCount,
   computeLiveViewHeaderCounts,
   computeLiveViewOverflowBreakdown,
+  formatHostSummary,
   formatLiveViewCapsuleTitle,
   formatLiveViewExpandedSubtitle,
   formatLiveViewExpandedTitle,
@@ -14,6 +17,7 @@ import {
   resolveLiveViewCapsuleDotAsset
 } from '../liveview/live-view-card-layout';
 import { stripMarkdownForNotification } from '../notifications/notification-text-formatter';
+import { loadCardMetaSlots } from '../persistence/settings-store';
 import {
   KitOperationResult,
   LiveViewAgentPayload,
@@ -28,14 +32,20 @@ interface CompactCustomSessionItem {
   s: string;
   p: LiveViewPhase;
   a: string;
+  at: string;
+  b: string;
   h: string;
+  l: string;
+  r: string;
+  ss: string;
+  d: string;
 }
 
 const LIVE_VIEW_EVENT = 'PROGRESS';
 const DEFAULT_LIVE_VIEW_ID = 402601;
 const KEEP_TIME_COMPLETED_SEC = 15;
 const KEEP_TIME_ERROR_SEC = 30;
-const PODPILOT_CAPSULE_ICON = 'live_view_orca_badge.png';
+const PODPILOT_CAPSULE_ICON = 'live_view_podpilot_badge.png';
 const CUSTOM_CARD_ABILITY_NAME = 'OrcaLiveViewCardAbility';
 const MAX_SEQUENCE = 2147483647;
 const INVALID_SYSTEM_SEQUENCE = 4294967295;
@@ -62,9 +72,10 @@ export class HarmonyLiveViewService implements LiveViewService {
   private cachedBundleName: string = '';
   private supportIssue: LiveViewSupportIssue = 'none';
   private customCardDisabled: boolean = false;
+  private context: common.Context | null = null;
 
-  setContext(_context: common.Context): void {
-    // Capsule icons use bundled rawfile assets; no resourceManager lookup required
+  setContext(context: common.Context): void {
+    this.context = context;
   }
 
   getSupportIssue(): LiveViewSupportIssue {
@@ -721,13 +732,43 @@ export class HarmonyLiveViewService implements LiveViewService {
     }));
     const counts = computeLiveViewHeaderCounts(allRowBriefs, payload.phase, totalCount);
     const overflow = computeLiveViewOverflowBreakdown(visibleRowBriefs, counts);
-    const compactSessions: CompactCustomSessionItem[] = visibleSessions.map((item: LiveViewSessionItem): CompactCustomSessionItem => ({
-      t: this.sanitizeText(item.title, item.agentName || 'PodPilot', 36),
-      s: this.capsuleLabelFor(item.phase),
-      p: item.phase,
-      a: this.sanitizeText(item.agentName, 'PodPilot', 20),
-      h: (item.hostName || '').trim().slice(0, 20)
-    }));
+    const slots = loadCardMetaSlots(this.context ?? undefined);
+    const distinctHosts: string[] = [];
+    for (let i = 0; i < sessions.length; i++) {
+      if (sessions[i].hostName) {
+        distinctHosts.push(sessions[i].hostName as string);
+      }
+    }
+    const hostSummary = formatHostSummary(distinctHosts, payload.hostName || '');
+    const compactSessions: CompactCustomSessionItem[] = visibleSessions.map((item: LiveViewSessionItem): CompactCustomSessionItem => {
+      const statusLabel = this.capsuleLabelFor(item.phase);
+      const statusState = item.phase === 'approval'
+        ? 'needs_you'
+        : (item.phase === 'completed' ? 'completed' : (item.phase === 'error' ? 'error' : 'working'));
+      const meta = summarizeCardMetaSlots(slots, {
+        host: (item.hostName || '').trim(),
+        cwd: (item.cwd || '').trim(),
+        statusLabel,
+        statusState,
+        statusSolid: item.phase === 'approval' || item.phase === 'error',
+        worktree: (item.worktree || '').trim(),
+        pr: (item.pr || '').trim()
+      });
+      const ss = meta.statusSide === 'left' ? 'l' : (meta.statusSide === 'right' ? 'r' : 'h');
+      return {
+        t: this.sanitizeText(item.title, item.agentName || 'PodPilot', 36),
+        s: statusLabel,
+        p: item.phase,
+        a: this.sanitizeText(item.agentName, 'PodPilot', 20),
+        at: (item.agentType || item.agentName || '').trim().slice(0, 24),
+        b: (item.backend || payload.backend || '').trim().slice(0, 12),
+        h: (item.hostName || '').trim().slice(0, 20),
+        l: meta.leftText.slice(0, 32),
+        r: meta.rightText.slice(0, 24),
+        ss,
+        d: item.detail ? this.sanitizeText(item.detail, '', 64) : ''
+      };
+    });
 
     const params: Record<string, string> = {};
     params['phase'] = payload.phase;
@@ -735,6 +776,7 @@ export class HarmonyLiveViewService implements LiveViewService {
     params['sessionTitle'] = this.sanitizeText(payload.title, payload.agentName || 'PodPilot', 48);
     params['agentName'] = this.sanitizeText(payload.agentName, 'PodPilot', 48);
     params['hostName'] = (payload.hostName || '').trim().slice(0, 48);
+    params['hostSummary'] = hostSummary.slice(0, 32);
     params['statusText'] = this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 64);
     params['approvalLabel'] = this.capsuleLabelFor('approval');
     params['runningLabel'] = this.capsuleLabelFor('running');
@@ -746,6 +788,9 @@ export class HarmonyLiveViewService implements LiveViewService {
     params['isBot'] = payload.isBot ? '1' : '0';
     params['sessionsJson'] = compactSessions.length > 0 ? JSON.stringify(compactSessions) : '';
     params['totalCount'] = String(totalCount);
+    params['doneCount'] = String(counts.completedCount);
+    params['runningCount'] = String(counts.runningCount);
+    params['attentionCount'] = String(computeAttentionCount(counts));
     params['overflowCount'] = String(overflowCount);
     params['hiddenCompletedCount'] = String(overflow.hiddenCompleted);
     params['hiddenUnfinishedCount'] = String(overflow.hiddenUnfinished);

@@ -96,7 +96,7 @@
       "pendingApprovalsStatus": "{{count}} 项审批待确认 · 点击进入 Bot",
       "activeAgentsStatus": "{{activeAgents}} 个 Agent 正在运行 · {{hostCount}} 台已配对",
       "readyHostsStatus": "无阻塞任务",
-      "unpairedStatus": "轻触连接远程主机（Orca / Herdr / tmux）",
+      "unpairedStatus": "轻触连接远程主机（Orca / Herdr / Rex / tmux / SSH）",
       "badgePending": "待审批 {{count}}",
       "badgeActive": "{{count}} 活跃",
       "metricComputersShort": "设备",

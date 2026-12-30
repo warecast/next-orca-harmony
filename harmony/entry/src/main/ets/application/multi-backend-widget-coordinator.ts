@@ -10,6 +10,9 @@ export type WidgetSyncInput = {
   onlineHostCount: number
   activeAgents: number
   pendingApprovals: number
+  completedCount?: number
+  hostSummary?: string
+  cardMetaSlotsKey?: string
   language: string
   items: WidgetFocusItemLike[]
 }
@@ -18,7 +21,7 @@ export function buildWidgetSyncSignature(input: WidgetSyncInput): string {
   const itemSig = input.items
     .map(
       (item: WidgetFocusItemLike) =>
-        `${item.title}|${item.subtitle}|${item.tone}|${item.badge}|${item.hostId}|${item.worktreeId}|${item.paneKey}|${item.canCancel ? '1' : '0'}`
+        `${item.title}|${item.subtitle}|${item.tone}|${item.badge}|${item.agentType ?? ''}|${item.hostName ?? ''}|${item.cwd ?? ''}|${item.detail ?? ''}|${item.worktree ?? ''}|${item.pr ?? ''}|${item.hostId}|${item.worktreeId}|${item.paneKey}|${item.canCancel ? '1' : '0'}`
     )
     .join(';')
   return [
@@ -26,6 +29,9 @@ export function buildWidgetSyncSignature(input: WidgetSyncInput): string {
     String(input.onlineHostCount),
     String(input.activeAgents),
     String(input.pendingApprovals),
+    String(input.completedCount ?? 0),
+    input.hostSummary ?? '',
+    input.cardMetaSlotsKey ?? '',
     input.language,
     itemSig
   ].join('::')
@@ -42,6 +48,8 @@ export function assembleMultiBackendWidgetSummary(
       onlineHostCount: input.onlineHostCount,
       activeAgents: input.activeAgents,
       pendingApprovals: input.pendingApprovals,
+      completedCount: input.completedCount,
+      hostSummary: input.hostSummary,
       items: input.items
     },
     external.extras,

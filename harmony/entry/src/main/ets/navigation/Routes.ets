@@ -88,6 +88,7 @@ export interface BrowserRouteCommand {
 export interface SettingsRouteCommand {
   kind: 'settings';
   route?: string;
+  replaceRoot?: boolean;
 }
 
 export interface ProtocolPairRouteCommand {

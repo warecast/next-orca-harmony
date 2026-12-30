@@ -1,12 +1,16 @@
 import { sanitizeActivityDetail } from '../../backends/orca/services/activity-ranking';
+import {
+  CardMetaSlotsConfig,
+  CardMetaValues,
+  DEFAULT_CARD_META_SLOTS
+} from '../../application/card-meta-slots';
 import { formatBotCountBadge } from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
+import { AgentStatusRingWrapper } from '../../ui/AgentStatusAvatar';
 import { AppStatusPill } from '../../ui/AppPrimitives';
-import { AppActivityPill, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
   AppIconSize,
   AppRadius,
@@ -17,7 +21,7 @@ import {
   responsiveSecondaryLine,
   responsiveSecondarySize
 } from '../../ui/AppTheme';
-import { StatusDot } from '../../ui/StatusViews';
+import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
 import { BotAvatarView } from './BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -44,6 +48,8 @@ export struct BotRowCard {
   @Param expandable: boolean = false;
   @Param expanded: boolean = false;
   @Param expandLoading: boolean = false;
+  @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
+  @Param metaValues: CardMetaValues | null = null;
   @Event onSelect: () => void = () => {};
   @Event onToggleExpand: () => void = () => {};
   @Local private hovered: boolean = false;
@@ -120,10 +126,6 @@ export struct BotRowCard {
       this.visibleStateWord().length === 0;
   }
 
-  private resolvedAgentIcon(): Resource | undefined {
-    return resolveAgentIcon(this.resolvedBotAgent());
-  }
-
   private previewText(): string {
     const rowOffline = this.isRowOffline();
     const pausedPillShown = this.row.paused === true && !((this.row.needsYou ?? 0) > 0 && !rowOffline);
@@ -188,166 +190,190 @@ export struct BotRowCard {
     return parts.join(', ');
   }
 
+  private resolvedAvatarState(): string {
+    if (this.isRowOffline()) {
+      return 'offline';
+    }
+    if (this.row.paused) {
+      return 'idle';
+    }
+    if ((this.row.needsYou ?? 0) > 0) {
+      return 'needs_you';
+    }
+    const raw = (this.row.state || this.row.dot || '').toLowerCase();
+    if (raw === 'failed' || raw === 'error') {
+      return 'error';
+    }
+    if (raw === 'working' || raw === 'monitoring' || raw === 'running') {
+      return raw;
+    }
+    if (raw === 'done' || raw === 'completed' || raw === 'active') {
+      return 'completed';
+    }
+    return 'idle';
+  }
+
+  private resolvedStatusLabel(): string {
+    if (this.isRowOffline()) {
+      return t('bots.harmony.row.offline');
+    }
+    if (this.row.paused) {
+      return t('bots.harmony.row.paused');
+    }
+    if ((this.row.needsYou ?? 0) > 0) {
+      return `${t('common.status.needsYou')} ${formatBotCountBadge(this.row.needsYou ?? 0)}`;
+    }
+    if (this.isActiveRunning()) {
+      return this.row.stateWord || t('common.status.working');
+    }
+    const word = this.visibleStateWord();
+    if (word.length > 0) {
+      return word;
+    }
+    const state = this.resolvedAvatarState();
+    if (state === 'completed') {
+      return t('common.status.done');
+    }
+    if (state === 'error') {
+      return t('common.status.error');
+    }
+    return '';
+  }
+
+  private resolvedMetaValues(): CardMetaValues {
+    const base = this.metaValues;
+    return {
+      host: base?.host ?? (this.computerSubtitleOverride || this.row.desktopName || ''),
+      cwd: base?.cwd ?? (this.row.place || this.resolvedBotAgent()),
+      statusLabel: base?.statusLabel ?? this.resolvedStatusLabel(),
+      statusState: base?.statusState ?? this.resolvedAvatarState(),
+      statusSolid: base?.statusSolid ?? ((this.row.needsYou ?? 0) > 0 || this.resolvedAvatarState() === 'error'),
+      worktree: base?.worktree ?? '',
+      diffCount: base?.diffCount,
+      pr: base?.pr ?? ''
+    };
+  }
+
+  @Builder
+  private botAvatarInner() {
+    BotAvatarView({
+      avatarUri: this.row.avatarUri ?? '',
+      hostId: this.row.hostId ?? '',
+      executionHostId: this.row.executionHostId ?? '',
+      uploadBotId: this.row.uploadBotId ?? '',
+      avatarVersion: this.row.avatarVersion ?? '',
+      mascot: this.row.mascot ?? '',
+      avatarColor: this.row.avatarColor ?? '',
+      avatarText: this.row.avatarText ?? '',
+      avatarSize: 32
+    })
+  }
+
   build() {
-    Row({ space: AppSpacing.MD }) {
-      Stack({ alignContent: Alignment.BottomEnd }) {
-        BotAvatarView({
-          avatarUri: this.row.avatarUri ?? '',
-          hostId: this.row.hostId ?? '',
-          executionHostId: this.row.executionHostId ?? '',
-          uploadBotId: this.row.uploadBotId ?? '',
-          avatarVersion: this.row.avatarVersion ?? '',
-          mascot: this.row.mascot ?? '',
-          avatarColor: this.row.avatarColor ?? '',
-          avatarText: this.row.avatarText ?? '',
-          avatarSize: 32
-        })
-          .opacity(this.isRowDimmed() ? 0.55 : 1)
-
-        if (this.resolvedDotState().length > 0) {
-          Stack({ alignContent: Alignment.Center }) {
-            StatusDot({
-              state: this.resolvedDotState(),
-              dotSize: 8
-            })
-          }
-          .width(14)
-          .height(14)
-          .borderRadius(AppRadius.PILL)
-          .backgroundColor($r('app.color.orca_card'))
-          .border({ width: 1.5, color: $r('app.color.orca_card') })
-          .translate({ x: 3, y: 3 })
-        }
-      }
-      .width(34)
-      .height(34)
-      .margin({ top: AppSpacing.XXS })
-
-      Column({ space: 3 }) {
-        Row({ space: AppSpacing.XSM }) {
-          if (this.row.unread && !this.isRowDimmed()) {
-            Row()
-              .width(7)
-              .height(7)
-              .borderRadius(99)
-              .backgroundColor(appAccent.accent)
-          }
-
-          Text(this.row.title)
-            .layoutWeight(1)
-            .fontSize(responsiveRowTitleSize(this.breakpoint))
-            .lineHeight(responsiveRowTitleLine(this.breakpoint))
-            .fontWeight(this.row.unread ? FontWeight.Bold : FontWeight.Medium)
-            .fontColor(this.isRowDimmed() ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
-            .opacity(this.isRowDimmed() ? 0.78 : 1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-
-          if (this.row.age && this.row.age.length > 0) {
-            Text(this.row.age)
-              .fontSize($r('app.float.orca_meta_size'))
-              .lineHeight($r('app.float.orca_meta_line'))
-              .fontColor($r('app.color.orca_text_tertiary'))
-              .maxLines(1)
-              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-              .opacity(this.isRowDimmed() ? 0.7 : 1)
-          }
-
-          if ((this.row.needsYou ?? 0) > 0 && !this.isRowOffline()) {
-            AppStatusPill({
-              label: formatBotCountBadge(this.row.needsYou ?? 0),
-              tone: 'destructive',
-              solid: true
-            })
-          } else if (this.row.paused) {
-            AppStatusPill({
-              label: t('bots.harmony.row.paused'),
-              tone: 'muted'
-            })
-          } else if (this.isActiveRunning()) {
-            AppActivityPill({
-              state: normalizeAppLiveState(this.row.state || this.row.dot || 'working'),
-              label: this.row.stateWord || '',
-              compact: true
-            })
-          }
-        }
-        .width('100%')
-        .constraintSize({ minHeight: 22 })
-        .alignItems(VerticalAlign.Center)
-
-        if (this.previewText().length > 0) {
-          Text(this.previewText())
-            .width('100%')
-            .fontSize(responsiveSecondarySize(this.breakpoint))
-            .lineHeight(responsiveSecondaryLine(this.breakpoint))
-            .fontColor(
-              this.row.asking && !this.isRowDimmed()
-                ? $r('app.color.orca_question_text')
-                : (this.row.unread && !this.isRowDimmed()
-                  ? $r('app.color.orca_foreground')
-                  : (this.isIdleFallback()
-                    ? $r('app.color.orca_text_tertiary')
-                    : $r('app.color.orca_muted')))
-            )
-            .fontWeight(
-              (this.row.asking || this.row.unread) && !this.isRowDimmed()
-                ? FontWeight.Medium
-                : FontWeight.Normal
-            )
-            .opacity(this.isRowDimmed() ? 0.7 : 1)
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
+    Column({ space: AppSpacing.XS }) {
+      Row({ space: AppSpacing.MD }) {
+        AgentStatusRingWrapper({
+          state: this.resolvedAvatarState(),
+          avatarSize: 32,
+          cutoutColor: $r('app.color.orca_card'),
+          dimmed: this.isRowDimmed()
+        }) {
+          this.botAvatarInner()
         }
 
-        if (this.metadataLine().length > 0) {
+        Column({ space: 3 }) {
           Row({ space: AppSpacing.XSM }) {
-            if (this.resolvedAgentIcon() !== undefined) {
-              Image(this.resolvedAgentIcon() as Resource)
-                .width(AppIconSize.SM)
-                .height(AppIconSize.SM)
-                .opacity(this.isRowDimmed() ? 0.7 : 1)
+            if (this.row.unread && !this.isRowDimmed()) {
+              Row()
+                .width(7)
+                .height(7)
+                .borderRadius(99)
+                .backgroundColor(appAccent.accent)
             }
-            Text(this.metadataLine())
-              .fontSize($r('app.float.orca_meta_size'))
-              .lineHeight($r('app.float.orca_meta_line'))
-              .fontColor($r('app.color.orca_muted'))
-              .opacity(this.isRowDimmed() ? 0.7 : 1)
+
+            Text(this.row.title)
+              .layoutWeight(1)
+              .fontSize(responsiveRowTitleSize(this.breakpoint))
+              .lineHeight(responsiveRowTitleLine(this.breakpoint))
+              .fontWeight(this.row.unread ? FontWeight.Bold : FontWeight.Medium)
+              .fontColor(this.isRowDimmed() ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
+              .opacity(this.isRowDimmed() ? 0.78 : 1)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .layoutWeight(1)
+
+            if (this.row.age && this.row.age.length > 0) {
+              Text(this.row.age)
+                .fontSize($r('app.float.orca_meta_size'))
+                .lineHeight($r('app.float.orca_meta_line'))
+                .fontColor($r('app.color.orca_text_tertiary'))
+                .maxLines(1)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                .opacity(this.isRowDimmed() ? 0.7 : 1)
+            }
           }
           .width('100%')
+          .constraintSize({ minHeight: 22 })
           .alignItems(VerticalAlign.Center)
+
+          CardMetaSlotRow({
+            config: this.cardMetaSlots,
+            values: this.resolvedMetaValues(),
+            compact: true
+          })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+
+        if (this.expandable) {
+          Stack({ alignContent: Alignment.Center }) {
+            if (this.expandLoading) {
+              LoadingProgress()
+                .width(AppIconSize.SM)
+                .height(AppIconSize.SM)
+                .color($r('app.color.orca_muted'))
+            } else {
+              SymbolGlyph(this.expanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
+                .fontSize(AppIconSize.SM)
+                .fontColor([$r('app.color.orca_muted')])
+            }
+          }
+          .width(28)
+          .height(28)
+          .borderRadius(AppRadius.PILL)
+          .backgroundColor(this.expanded ? $r('app.color.orca_accent') : Color.Transparent)
+          .responseRegion({ x: -8, y: -8, width: 44, height: 44 })
+          .accessibilityText(this.expanded ? t('bots.harmony.row.collapseChats') : t('bots.harmony.row.expandChats'))
+          .onClick(() => {
+            systemKits.haptics.impact('selection');
+            this.onToggleExpand();
+          })
         }
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
 
-      if (this.expandable) {
-        Stack({ alignContent: Alignment.Center }) {
-          if (this.expandLoading) {
-            LoadingProgress()
-              .width(AppIconSize.SM)
-              .height(AppIconSize.SM)
-              .color($r('app.color.orca_muted'))
-          } else {
-            SymbolGlyph(this.expanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-              .fontSize(AppIconSize.SM)
-              .fontColor([$r('app.color.orca_muted')])
-          }
-        }
-        .width(28)
-        .height(28)
-        .borderRadius(AppRadius.PILL)
-        .backgroundColor(this.expanded ? $r('app.color.orca_accent') : Color.Transparent)
-        .margin({ top: AppSpacing.XXS })
-        .responseRegion({ x: -8, y: -8, width: 44, height: 44 })
-        .accessibilityText(this.expanded ? t('bots.harmony.row.collapseChats') : t('bots.harmony.row.expandChats'))
-        .onClick(() => {
-          systemKits.haptics.impact('selection');
-          this.onToggleExpand();
-        })
+      if (this.previewText().length > 0) {
+        Text(this.previewText())
+          .width('100%')
+          .fontSize(responsiveSecondarySize(this.breakpoint))
+          .lineHeight(responsiveSecondaryLine(this.breakpoint))
+          .fontColor(
+            this.row.asking && !this.isRowDimmed()
+              ? $r('app.color.orca_question_text')
+              : (this.row.unread && !this.isRowDimmed()
+                ? $r('app.color.orca_foreground')
+                : (this.isIdleFallback()
+                  ? $r('app.color.orca_text_tertiary')
+                  : $r('app.color.orca_muted')))
+          )
+          .fontWeight(
+            (this.row.asking || this.row.unread) && !this.isRowDimmed()
+              ? FontWeight.Medium
+              : FontWeight.Normal
+          )
+          .opacity(this.isRowDimmed() ? 0.7 : 1)
+          .maxLines(2)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
     }
     .width('100%')
@@ -369,7 +395,7 @@ export struct BotRowCard {
       bottomLeft: this.last ? AppRadius.CARD : 0,
       bottomRight: this.last ? AppRadius.CARD : 0
     })
-    .alignItems(VerticalAlign.Top)
+    .alignItems(HorizontalAlign.Start)
     .stateStyles({
       normal: {
         .backgroundColor(

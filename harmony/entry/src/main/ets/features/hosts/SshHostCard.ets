@@ -6,9 +6,9 @@ import { BreakpointType } from '../../navigation/Routes';
 import { isDemoShowcaseHostId } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { AppInlineBanner } from '../../ui/AppFormRows';
-import { AppIcons } from '../../ui/AppIcons';
 import { appContextMenuOptions } from '../../ui/AppMotion';
 import { AppStatusPill } from '../../ui/AppPrimitives';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
   AppIconSize,
@@ -287,7 +287,7 @@ export struct SshHostCardUpper {
         Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
-              symbol: this.protocol === 'herdr' ? AppIcons.TUI : AppIcons.TERMINAL,
+              symbol: resolveProtocolVisualMeta(this.protocol).symbol,
               badgeSize: 42,
               glyphSize: AppIconSize.XL,
               variant: this.status === 'ready' ? 'vivid' : 'muted',

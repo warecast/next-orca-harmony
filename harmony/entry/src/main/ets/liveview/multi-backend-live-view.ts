@@ -13,6 +13,10 @@ export type ExternalLiveViewCandidate = {
   paneKey: string
   agentName: string
   agentType: string
+  cwd?: string
+  detail?: string
+  worktree?: string
+  pr?: string
   isBot: boolean
   title: string
   phase: ExternalLiveViewPhase
@@ -67,7 +71,11 @@ export function projectUnifiedItemsToLiveViewCandidates(
       worktreeId: item.workspace,
       paneKey: item.terminalAddress || item.pane,
       agentName: label,
-      agentType: label,
+      agentType: item.agentType || label,
+      cwd: item.cwd || item.subtitle || '',
+      detail: item.preview || '',
+      worktree: item.worktree || '',
+      pr: item.prNumber || '',
       isBot: false,
       title: item.title || item.hostName || label,
       phase

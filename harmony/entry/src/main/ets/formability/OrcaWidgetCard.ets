@@ -1,12 +1,12 @@
+import { resolveAgentIcon } from '../mobile/agent-icons';
+
 const widgetStorage: LocalStorage = new LocalStorage();
 
-const WIDGET_HERO_FP: number = 34;
 const WIDGET_TITLE_COMPACT_FP: number = 12;
-const WIDGET_TITLE_FP: number = 13;
-const WIDGET_ITEM_TITLE_FP: number = 13;
+const WIDGET_ITEM_TITLE_FP: number = 12.5;
 const WIDGET_EMPTY_TITLE_FP: number = 14;
-const WIDGET_BODY_FP: number = 11;
-const WIDGET_MICRO_FP: number = 10;
+const WIDGET_BODY_FP: number = 10.5;
+const WIDGET_MICRO_FP: number = 9.5;
 
 @Entry(widgetStorage)
 @Component
@@ -16,6 +16,9 @@ struct OrcaWidgetCard {
   @LocalStorageProp('onlineHostCount') onlineHostCount: number = 0;
   @LocalStorageProp('activeAgents') activeAgents: number = 0;
   @LocalStorageProp('pendingApprovals') pendingApprovals: number = 0;
+  @LocalStorageProp('completedCount') completedCount: number = 0;
+  @LocalStorageProp('attentionCount') attentionCount: number = 0;
+  @LocalStorageProp('hostSummary') hostSummary: string = '';
   @LocalStorageProp('heroNumber') heroNumber: string = '';
   @LocalStorageProp('heroLabel') heroLabel: string = '';
   @LocalStorageProp('heroTone') heroTone: string = 'offline';
@@ -39,6 +42,11 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item0PaneKey') item0PaneKey: string = '';
   @LocalStorageProp('item0TargetTab') item0TargetTab: string = 'feed';
   @LocalStorageProp('item0CanCancel') item0CanCancel: boolean = false;
+  @LocalStorageProp('item0AgentType') item0AgentType: string = '';
+  @LocalStorageProp('item0LeftMeta') item0LeftMeta: string = '';
+  @LocalStorageProp('item0RightMeta') item0RightMeta: string = '';
+  @LocalStorageProp('item0StatusSide') item0StatusSide: string = 'r';
+  @LocalStorageProp('item0Detail') item0Detail: string = '';
 
   @LocalStorageProp('item1Title') item1Title: string = '';
   @LocalStorageProp('item1Subtitle') item1Subtitle: string = '';
@@ -50,6 +58,11 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item1PaneKey') item1PaneKey: string = '';
   @LocalStorageProp('item1TargetTab') item1TargetTab: string = 'feed';
   @LocalStorageProp('item1CanCancel') item1CanCancel: boolean = false;
+  @LocalStorageProp('item1AgentType') item1AgentType: string = '';
+  @LocalStorageProp('item1LeftMeta') item1LeftMeta: string = '';
+  @LocalStorageProp('item1RightMeta') item1RightMeta: string = '';
+  @LocalStorageProp('item1StatusSide') item1StatusSide: string = 'r';
+  @LocalStorageProp('item1Detail') item1Detail: string = '';
 
   @LocalStorageProp('item2Title') item2Title: string = '';
   @LocalStorageProp('item2Subtitle') item2Subtitle: string = '';
@@ -61,6 +74,11 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item2PaneKey') item2PaneKey: string = '';
   @LocalStorageProp('item2TargetTab') item2TargetTab: string = 'feed';
   @LocalStorageProp('item2CanCancel') item2CanCancel: boolean = false;
+  @LocalStorageProp('item2AgentType') item2AgentType: string = '';
+  @LocalStorageProp('item2LeftMeta') item2LeftMeta: string = '';
+  @LocalStorageProp('item2RightMeta') item2RightMeta: string = '';
+  @LocalStorageProp('item2StatusSide') item2StatusSide: string = 'r';
+  @LocalStorageProp('item2Detail') item2Detail: string = '';
 
   @LocalStorageProp('item3Title') item3Title: string = '';
   @LocalStorageProp('item3Subtitle') item3Subtitle: string = '';
@@ -72,6 +90,11 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item3PaneKey') item3PaneKey: string = '';
   @LocalStorageProp('item3TargetTab') item3TargetTab: string = 'feed';
   @LocalStorageProp('item3CanCancel') item3CanCancel: boolean = false;
+  @LocalStorageProp('item3AgentType') item3AgentType: string = '';
+  @LocalStorageProp('item3LeftMeta') item3LeftMeta: string = '';
+  @LocalStorageProp('item3RightMeta') item3RightMeta: string = '';
+  @LocalStorageProp('item3StatusSide') item3StatusSide: string = 'r';
+  @LocalStorageProp('item3Detail') item3Detail: string = '';
 
   @LocalStorageProp('stopActionLabel') stopActionLabel: string = 'Stop';
   @LocalStorageProp('emptyTitle') emptyTitle: string = '';
@@ -126,55 +149,23 @@ struct OrcaWidgetCard {
   }
 
   private focusHostId(index: number): string {
-    if (index === 0) {
-      return this.item0HostId;
-    }
-    if (index === 1) {
-      return this.item1HostId;
-    }
-    if (index === 2) {
-      return this.item2HostId;
-    }
-    return this.item3HostId;
+    return index === 0 ? this.item0HostId : (index === 1 ? this.item1HostId :
+      (index === 2 ? this.item2HostId : this.item3HostId));
   }
 
   private focusWorktreeId(index: number): string {
-    if (index === 0) {
-      return this.item0WorktreeId;
-    }
-    if (index === 1) {
-      return this.item1WorktreeId;
-    }
-    if (index === 2) {
-      return this.item2WorktreeId;
-    }
-    return this.item3WorktreeId;
+    return index === 0 ? this.item0WorktreeId : (index === 1 ? this.item1WorktreeId :
+      (index === 2 ? this.item2WorktreeId : this.item3WorktreeId));
   }
 
   private focusPaneKey(index: number): string {
-    if (index === 0) {
-      return this.item0PaneKey;
-    }
-    if (index === 1) {
-      return this.item1PaneKey;
-    }
-    if (index === 2) {
-      return this.item2PaneKey;
-    }
-    return this.item3PaneKey;
+    return index === 0 ? this.item0PaneKey : (index === 1 ? this.item1PaneKey :
+      (index === 2 ? this.item2PaneKey : this.item3PaneKey));
   }
 
   private focusTargetTab(index: number): string {
-    if (index === 0) {
-      return this.item0TargetTab;
-    }
-    if (index === 1) {
-      return this.item1TargetTab;
-    }
-    if (index === 2) {
-      return this.item2TargetTab;
-    }
-    return this.item3TargetTab;
+    return index === 0 ? this.item0TargetTab : (index === 1 ? this.item1TargetTab :
+      (index === 2 ? this.item2TargetTab : this.item3TargetTab));
   }
 
   private focusCanCancel(index: number): boolean {
@@ -217,16 +208,33 @@ struct OrcaWidgetCard {
   }
 
   private focusBackend(index: number): string {
-    if (index === 0) {
-      return this.item0Backend;
-    }
-    if (index === 1) {
-      return this.item1Backend;
-    }
-    if (index === 2) {
-      return this.item2Backend;
-    }
-    return this.item3Backend;
+    return index === 0 ? this.item0Backend : (index === 1 ? this.item1Backend :
+      (index === 2 ? this.item2Backend : this.item3Backend));
+  }
+
+  private focusAgentType(index: number): string {
+    return index === 0 ? this.item0AgentType : (index === 1 ? this.item1AgentType :
+      (index === 2 ? this.item2AgentType : this.item3AgentType));
+  }
+
+  private focusLeftMeta(index: number): string {
+    return index === 0 ? this.item0LeftMeta : (index === 1 ? this.item1LeftMeta :
+      (index === 2 ? this.item2LeftMeta : this.item3LeftMeta));
+  }
+
+  private focusRightMeta(index: number): string {
+    return index === 0 ? this.item0RightMeta : (index === 1 ? this.item1RightMeta :
+      (index === 2 ? this.item2RightMeta : this.item3RightMeta));
+  }
+
+  private focusStatusSide(index: number): string {
+    return index === 0 ? this.item0StatusSide : (index === 1 ? this.item1StatusSide :
+      (index === 2 ? this.item2StatusSide : this.item3StatusSide));
+  }
+
+  private focusDetail(index: number): string {
+    return index === 0 ? this.item0Detail : (index === 1 ? this.item1Detail :
+      (index === 2 ? this.item2Detail : this.item3Detail));
   }
 
   private openFocusItem(index: number): void {
@@ -251,6 +259,24 @@ struct OrcaWidgetCard {
       return;
     }
     this.openTab(targetTab || 'feed');
+  }
+
+  private effectiveDoneCount(): number {
+    return this.completedCount > 0 ? this.completedCount : 0;
+  }
+
+  private effectiveAttentionCount(): number {
+    return this.attentionCount > 0 ? this.attentionCount : this.pendingApprovals;
+  }
+
+  private effectiveHostLabel(): string {
+    if (this.hostSummary && this.hostSummary.trim().length > 0) {
+      return this.hostSummary.trim();
+    }
+    if (this.onlineBadge && this.onlineBadge.trim().length > 0) {
+      return this.onlineBadge.trim();
+    }
+    return this.title;
   }
 
   private toneDotColor(tone: string): Resource {
@@ -309,101 +335,316 @@ struct OrcaWidgetCard {
       (index === 2 ? this.item2Badge : this.item3Badge));
   }
 
-  // Builder value arguments are snapshots. Read changing LocalStorage props inside the row.
-  @Builder
-  private focusRow(index: number, large: boolean = false) {
-    Row({ space: 10 }) {
-      Column()
-        .width(6)
-        .height(6)
-        .borderRadius(3)
-        .backgroundColor(this.toneDotColor(this.focusTone(index)))
+  private fallbackSymbolForBackend(backend: string): Resource {
+    const b = backend.trim().toLowerCase();
+    if (b === 'herdr' || b === 'tmux' || b === 'ssh' || b === 'rex') {
+      return $r('sys.symbol.code_square');
+    }
+    return $r('sys.symbol.AI_square_stack_fill');
+  }
 
-      Column({ space: 2 }) {
-        Text(this.focusTitle(index))
-          .fontSize(WIDGET_ITEM_TITLE_FP)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_foreground'))
+  @Builder
+  private widgetRingCounter(kind: string, count: number, compact: boolean = false) {
+    Row({ space: compact ? 3 : 4 }) {
+      if (kind === 'running') {
+        Progress({ value: 30, total: 100, type: ProgressType.Ring })
+          .width(compact ? 14 : 16)
+          .height(compact ? 14 : 16)
+          .color($r('app.color.orca_blue'))
+          .backgroundColor($r('app.color.orca_border'))
+          .style({ strokeWidth: 2, enableScanEffect: false })
+      } else if (kind === 'done') {
+        Stack({ alignContent: Alignment.Center }) {
+          Row()
+            .width(compact ? 13 : 15)
+            .height(compact ? 13 : 15)
+            .borderRadius(99)
+            .border({ width: 1.4, color: $r('app.color.orca_done') })
+          Row()
+            .width(compact ? 5 : 6)
+            .height(compact ? 5 : 6)
+            .borderRadius(99)
+            .backgroundColor($r('app.color.orca_done'))
+        }
+        .width(compact ? 14 : 16)
+        .height(compact ? 14 : 16)
+      } else {
+        Stack({ alignContent: Alignment.Center }) {
+          Row()
+            .width(compact ? 13 : 15)
+            .height(compact ? 13 : 15)
+            .borderRadius(99)
+            .border({ width: 1.4, color: $r('app.color.orca_question') })
+          Text('!')
+            .fontSize(compact ? 8 : 9)
+            .fontWeight(FontWeight.Bolder)
+            .fontColor($r('app.color.orca_question'))
+            .lineHeight(compact ? 9 : 10)
+        }
+        .width(compact ? 14 : 16)
+        .height(compact ? 14 : 16)
+      }
+
+      Text(String(count))
+        .fontSize(compact ? 12 : 13)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(count > 0 ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+        .maxLines(1)
+    }
+    .opacity(count > 0 ? 1 : 0.45)
+    .alignItems(VerticalAlign.Center)
+    .onClick(() => {
+      this.openTab(kind === 'running' ? 'agents' : 'feed');
+    })
+  }
+
+  @Builder
+  private widgetAgentAvatar(tone: string, agentType: string, backend: string, size: number) {
+    Stack({ alignContent: Alignment.BottomEnd }) {
+      Stack({ alignContent: Alignment.Center }) {
+        if (tone === 'running') {
+          Progress({ value: 28, total: 100, type: ProgressType.Ring })
+            .width(size + 5)
+            .height(size + 5)
+            .color($r('app.color.orca_blue'))
+            .backgroundColor($r('app.color.orca_border'))
+            .style({ strokeWidth: 2, enableScanEffect: false })
+        } else {
+          Row()
+            .width(size + 5)
+            .height(size + 5)
+            .borderRadius(99)
+            .border({ width: 1.2, color: this.toneDotColor(tone) })
+            .opacity(tone === 'done' ? 0.65 : 0.8)
+        }
+
+        Stack({ alignContent: Alignment.Center }) {
+          if (resolveAgentIcon(agentType) !== undefined) {
+            Image(resolveAgentIcon(agentType) as Resource)
+              .width(Math.round(size * 0.6))
+              .height(Math.round(size * 0.6))
+              .objectFit(ImageFit.Contain)
+          } else {
+            SymbolGlyph(this.fallbackSymbolForBackend(backend))
+              .fontSize(Math.round(size * 0.56))
+              .fontColor([this.toneDotColor(tone)])
+          }
+        }
+        .width(size)
+        .height(size)
+        .borderRadius(99)
+        .backgroundColor(this.toneSurfaceBg(tone))
+      }
+      .width(size + 5)
+      .height(size + 5)
+
+      if (tone !== 'running') {
+        Stack({ alignContent: Alignment.Center }) {
+          Stack({ alignContent: Alignment.Center }) {
+            if (tone === 'attention') {
+              Text('!')
+                .fontSize(7)
+                .fontWeight(FontWeight.Bolder)
+                .fontColor(Color.White)
+                .lineHeight(9)
+                .textAlign(TextAlign.Center)
+            }
+          }
+          .width(tone === 'attention' ? 10 : 7)
+          .height(tone === 'attention' ? 10 : 7)
+          .borderRadius(99)
+          .backgroundColor(this.toneDotColor(tone))
+        }
+        .width(12)
+        .height(12)
+        .borderRadius(99)
+        .backgroundColor($r('app.color.orca_card'))
+      }
+    }
+    .width(size + 5)
+    .height(size + 5)
+    .flexShrink(0)
+  }
+
+  @Builder
+  private widgetStatusPill(label: string, tone: string) {
+    Text(label)
+      .fontSize(WIDGET_MICRO_FP)
+      .fontWeight(FontWeight.Medium)
+      .fontColor(this.toneBadgeFg(tone))
+      .backgroundColor(this.toneSurfaceBg(tone))
+      .padding({ left: 6, right: 6, top: 1, bottom: 1 })
+      .borderRadius(99)
+      .maxLines(1)
+      .flexShrink(0)
+  }
+
+  // Feed-like card shared by 2x4 and 4x4 desktop widgets.
+  @Builder
+  private widgetFeedCard(index: number, large: boolean = false) {
+    Column({ space: 3 }) {
+      Row({ space: 8 }) {
+        this.widgetAgentAvatar(
+          this.focusTone(index),
+          this.focusAgentType(index),
+          this.focusBackend(index),
+          large ? 28 : 24
+        )
+
+        Column({ space: 2 }) {
+          Row({ space: 6 }) {
+            Text(this.focusTitle(index))
+              .fontSize(WIDGET_ITEM_TITLE_FP)
+              .fontWeight(this.focusTone(index) === 'attention' ? FontWeight.Bold : FontWeight.Medium)
+              .fontColor($r('app.color.orca_foreground'))
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+
+            if (large && this.focusCanCancel(index)) {
+              Row({ space: 3 }) {
+                SymbolGlyph($r('sys.symbol.square_fill'))
+                  .fontSize(7)
+                  .fontColor([$r('app.color.orca_destructive')])
+                Text(this.stopActionLabel || 'Stop')
+                  .fontSize(WIDGET_MICRO_FP)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_destructive'))
+                  .maxLines(1)
+              }
+              .padding({ left: 7, right: 7, top: 2, bottom: 2 })
+              .borderRadius(10)
+              .backgroundColor($r('app.color.orca_diff_deleted_bg'))
+              .alignItems(VerticalAlign.Center)
+              .onClick(() => {
+                this.requestCancelAgentTurn(index);
+              })
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+
+          Row({ space: 5 }) {
+            Row({ space: 4 }) {
+              if (this.focusStatusSide(index) === 'l' && this.focusBadge(index)) {
+                this.widgetStatusPill(this.focusBadge(index), this.focusTone(index))
+              }
+              Text(this.focusLeftMeta(index) || this.focusSubtitle(index))
+                .fontSize(WIDGET_BODY_FP)
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                .layoutWeight(1)
+            }
+            .layoutWeight(1)
+            .alignItems(VerticalAlign.Center)
+
+            if (this.focusRightMeta(index) || (this.focusStatusSide(index) === 'r' && this.focusBadge(index))) {
+              Row({ space: 4 }) {
+                if (this.focusRightMeta(index)) {
+                  Text(this.focusRightMeta(index))
+                    .fontSize(WIDGET_MICRO_FP)
+                    .fontColor($r('app.color.orca_muted'))
+                    .maxLines(1)
+                }
+                if (this.focusStatusSide(index) === 'r' && this.focusBadge(index)) {
+                  this.widgetStatusPill(this.focusBadge(index), this.focusTone(index))
+                }
+              }
+              .flexShrink(0)
+              .alignItems(VerticalAlign.Center)
+            }
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      if ((large || this.itemCount === 1) && this.focusDetail(index).length > 0) {
+        Text(this.focusDetail(index))
+          .fontSize(WIDGET_BODY_FP)
+          .fontColor($r('app.color.orca_muted'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        if (this.focusSubtitle(index)) {
-          Text(this.focusSubtitle(index))
-            .fontSize(WIDGET_BODY_FP)
-            .fontColor($r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
+          .width('100%')
       }
-      .layoutWeight(1)
-      .alignItems(HorizontalAlign.Start)
-
-      if (large && this.focusCanCancel(index)) {
-        Row({ space: 4 }) {
-          SymbolGlyph($r('sys.symbol.square_fill'))
-            .fontSize(8)
-            .fontColor([$r('app.color.orca_destructive')])
-          Text(this.stopActionLabel || 'Stop')
-            .fontSize(WIDGET_MICRO_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor($r('app.color.orca_destructive'))
-            .maxLines(1)
-        }
-        .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-        .borderRadius(10)
-        .backgroundColor($r('app.color.orca_diff_deleted_bg'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.requestCancelAgentTurn(index);
-        })
-      } else if (this.focusBadge(index)) {
-        Text(this.focusBadge(index))
-          .fontSize(WIDGET_MICRO_FP)
-          .fontWeight(FontWeight.Medium)
-          .fontColor(this.toneBadgeFg(this.focusTone(index)))
-          .maxLines(1)
-      }
-
-      SymbolGlyph($r('sys.symbol.chevron_right'))
-        .fontSize(11)
-        .fontColor([$r('app.color.orca_text_tertiary')])
     }
     .width('100%')
     .layoutWeight((!large || this.itemCount >= 3) ? 1 : 0)
-    .constraintSize((!large || this.itemCount >= 3) ? { minHeight: 44 } : { minHeight: 54, maxHeight: 58 })
-    .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+    .padding({ left: 9, right: 9, top: 6, bottom: 6 })
     .borderRadius(12)
     .backgroundColor(this.toneSurfaceBg(this.focusTone(index)))
-    .alignItems(VerticalAlign.Center)
+    .alignItems(HorizontalAlign.Start)
+    .justifyContent(FlexAlign.Center)
     .onClick(() => {
       this.openFocusItem(index);
     })
   }
 
   @Builder
-  private buildCompactCard() {
-    Column() {
-      // Top row: indicator + brand + online status
-      Row({ space: 6 }) {
-        Column()
-          .width(7)
-          .height(7)
-          .borderRadius(4)
-          .backgroundColor(this.toneDotColor(this.heroTone))
+  private widgetSummaryHeader() {
+    Row({ space: 8 }) {
+      Row({ space: 10 }) {
+        this.widgetRingCounter('done', this.effectiveDoneCount(), false)
+        this.widgetRingCounter('running', this.activeAgents, false)
+        this.widgetRingCounter('attention', this.effectiveAttentionCount(), false)
+      }
+      .alignItems(VerticalAlign.Center)
+      .flexShrink(0)
 
-        Text(this.title)
-          .fontSize(WIDGET_TITLE_COMPACT_FP)
+      Blank()
+
+      Row({ space: 4 }) {
+        SymbolGlyph($r('sys.symbol.desktop'))
+          .fontSize(11)
+          .fontColor([$r('app.color.orca_muted')])
+        Text(this.effectiveHostLabel())
+          .fontSize(WIDGET_BODY_FP)
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .flexShrink(1)
+        if (this.updatedAt) {
+          SymbolGlyph($r('sys.symbol.arrow_clockwise'))
+            .fontSize(10)
+            .fontColor([$r('app.color.orca_text_tertiary')])
+        }
+      }
+      .padding({ left: 4, right: 2, top: 2, bottom: 2 })
+      .alignItems(VerticalAlign.Center)
+      .flexShrink(1)
+      .onClick(() => {
+        this.requestSilentRefresh();
+      })
+    }
+    .width('100%')
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
+  private buildCompactCard() {
+    Column() {
+      // Top row: brand + device name
+      Row({ space: 5 }) {
+        Text(this.title)
+          .fontSize(WIDGET_TITLE_COMPACT_FP)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
           .layoutWeight(1)
 
-        if (this.onlineBadge) {
-          Text(this.onlineBadge)
+        if (this.hostSummary) {
+          Text(this.hostSummary)
             .fontSize(WIDGET_MICRO_FP)
-            .fontColor($r('app.color.orca_text_tertiary'))
+            .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .constraintSize({ maxWidth: 68 })
         }
       }
       .width('100%')
@@ -411,53 +652,22 @@ struct OrcaWidgetCard {
 
       Blank()
 
-      // Middle hero anchor
-      if (this.heroNumber) {
-        Row({ space: 6 }) {
-          Text(this.heroNumber)
-            .fontSize(WIDGET_HERO_FP)
-            .fontWeight(FontWeight.Bold)
-            .fontColor(this.toneBadgeFg(this.heroTone))
-            .lineHeight(38)
-            .maxLines(1)
-          Text(this.heroLabel)
-            .fontSize(WIDGET_TITLE_COMPACT_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.toneBadgeFg(this.heroTone))
-            .margin({ bottom: 4 })
-            .maxLines(1)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Bottom)
-      } else {
-        Row({ space: 6 }) {
-          SymbolGlyph(this.heroTone === 'ready'
-            ? $r('sys.symbol.checkmark_circle_fill')
-            : $r('sys.symbol.dot_grid_2x2'))
-            .fontSize(18)
-            .fontColor([this.heroTone === 'ready' ? $r('app.color.orca_done') : $r('app.color.orca_muted')])
-          Text(this.heroLabel || this.title)
-            .fontSize(16)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.orca_foreground'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
+      // Middle: 3 status-ring counters (完成 / 运行中 / 需要注意)
+      Row({ space: 10 }) {
+        this.widgetRingCounter('done', this.effectiveDoneCount(), true)
+        this.widgetRingCounter('running', this.activeAgents, true)
+        this.widgetRingCounter('attention', this.effectiveAttentionCount(), true)
       }
+      .width('100%')
+      .justifyContent(FlexAlign.SpaceBetween)
+      .alignItems(VerticalAlign.Center)
 
       Blank()
 
-      // Bottom single-line focus cue
-      Row({ space: 5 }) {
+      // Bottom: single-line latest focus cue
+      Row({ space: 6 }) {
         if (this.itemCount > 0 && this.item0Title) {
-          Column()
-            .width(5)
-            .height(5)
-            .borderRadius(3)
-            .backgroundColor(this.toneDotColor(this.item0Tone))
+          this.widgetAgentAvatar(this.item0Tone, this.item0AgentType, this.item0Backend, 16)
           Text(this.item0Title)
             .fontSize(WIDGET_BODY_FP)
             .fontWeight(FontWeight.Medium)
@@ -492,59 +702,14 @@ struct OrcaWidgetCard {
 
   @Builder
   private buildWideCard() {
-    Column({ space: 10 }) {
-      // Minimal top header
-      Row({ space: 7 }) {
-        Column()
-          .width(7)
-          .height(7)
-          .borderRadius(4)
-          .backgroundColor(this.toneDotColor(this.heroTone))
-
-        Text(this.title)
-          .fontSize(WIDGET_TITLE_FP)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.orca_foreground'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-
-        if (this.headerBadge) {
-          Text(this.headerBadge)
-            .fontSize(WIDGET_MICRO_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.toneBadgeFg(this.heroTone))
-            .maxLines(1)
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-            .borderRadius(10)
-            .backgroundColor(this.toneSurfaceBg(this.heroTone))
-        }
-
-        if (this.updatedAt) {
-          Row({ space: 3 }) {
-            Text(this.updatedAt)
-              .fontSize(WIDGET_MICRO_FP)
-              .fontColor($r('app.color.orca_text_tertiary'))
-              .maxLines(1)
-            SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-              .fontSize(10)
-              .fontColor([$r('app.color.orca_text_tertiary')])
-          }
-          .padding({ left: 4, right: 2, top: 2, bottom: 2 })
-          .alignItems(VerticalAlign.Center)
-          .onClick(() => {
-            this.requestSilentRefresh();
-          })
-        }
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
+    Column({ space: 8 }) {
+      this.widgetSummaryHeader()
 
       if (this.itemCount > 0 && this.item0Title) {
-        Column({ space: 7 }) {
-          this.focusRow(0)
+        Column({ space: 6 }) {
+          this.widgetFeedCard(0, false)
           if (this.itemCount > 1 && this.item1Title) {
-            this.focusRow(1)
+            this.widgetFeedCard(1, false)
           }
         }
         .width('100%')
@@ -558,12 +723,12 @@ struct OrcaWidgetCard {
               .fontSize(20)
               .fontColor([this.heroTone === 'ready' ? $r('app.color.orca_done') : $r('app.color.orca_blue')])
           }
-          .width(40)
-          .height(40)
+          .width(38)
+          .height(38)
           .borderRadius(12)
           .backgroundColor(this.toneSurfaceBg(this.heroTone === 'ready' ? 'running' : this.heroTone))
 
-          Column({ space: 3 }) {
+          Column({ space: 2 }) {
             Text(this.emptyTitle || this.heroLabel || this.title)
               .fontSize(WIDGET_EMPTY_TITLE_FP)
               .fontWeight(FontWeight.Bold)
@@ -573,7 +738,7 @@ struct OrcaWidgetCard {
             Text(this.emptySubtitle || this.statusText)
               .fontSize(WIDGET_BODY_FP)
               .fontColor($r('app.color.orca_muted'))
-              .maxLines(2)
+              .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .layoutWeight(1)
@@ -585,7 +750,7 @@ struct OrcaWidgetCard {
                 .fontSize(WIDGET_BODY_FP)
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_button_primary_fg'))
-                .padding({ left: 11, right: 11, top: 7, bottom: 7 })
+                .padding({ left: 10, right: 10, top: 6, bottom: 6 })
                 .borderRadius(14)
                 .backgroundColor($r('app.color.orca_blue'))
                 .onClick(() => {
@@ -594,26 +759,18 @@ struct OrcaWidgetCard {
 
               Stack({ alignContent: Alignment.Center }) {
                 SymbolGlyph($r('sys.symbol.mic_fill'))
-                  .fontSize(14)
+                  .fontSize(13)
                   .fontColor([$r('app.color.orca_foreground')])
               }
-              .width(32)
-              .height(32)
-              .borderRadius(16)
+              .width(30)
+              .height(30)
+              .borderRadius(15)
               .backgroundColor($r('app.color.orca_translucent_fill'))
               .onClick(() => {
                 this.openQuickUri('orca://quick/voice', 'agents');
               })
             }
             .alignItems(VerticalAlign.Center)
-          } else if (this.openActionLabel) {
-            Text(this.openActionLabel)
-              .fontSize(WIDGET_BODY_FP)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_button_primary_fg'))
-              .padding({ left: 12, right: 12, top: 7, bottom: 7 })
-              .borderRadius(14)
-              .backgroundColor($r('app.color.orca_blue'))
           }
         }
         .width('100%')
@@ -639,129 +796,20 @@ struct OrcaWidgetCard {
 
   @Builder
   private buildLargeCard() {
-    Column({ space: 10 }) {
-      // Header: status dot + PodPilot + summary pill + silent refresh
-      Row({ space: 7 }) {
-        Column()
-          .width(7)
-          .height(7)
-          .borderRadius(4)
-          .backgroundColor(this.toneDotColor(this.heroTone))
+    Column({ space: 9 }) {
+      this.widgetSummaryHeader()
 
-        Text(this.title)
-          .fontSize(WIDGET_EMPTY_TITLE_FP)
-          .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.orca_foreground'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .layoutWeight(1)
-
-        if (this.headerBadge) {
-          Text(this.headerBadge)
-            .fontSize(WIDGET_MICRO_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.toneBadgeFg(this.heroTone))
-            .maxLines(1)
-            .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-            .borderRadius(10)
-            .backgroundColor(this.toneSurfaceBg(this.heroTone))
-        }
-
-        if (this.updatedAt) {
-          Row({ space: 3 }) {
-            Text(this.updatedAt)
-              .fontSize(WIDGET_MICRO_FP)
-              .fontColor($r('app.color.orca_text_tertiary'))
-              .maxLines(1)
-            SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-              .fontSize(10)
-              .fontColor([$r('app.color.orca_text_tertiary')])
-          }
-          .padding({ left: 4, right: 2, top: 2, bottom: 2 })
-          .alignItems(VerticalAlign.Center)
-          .onClick(() => {
-            this.requestSilentRefresh();
-          })
-        }
-      }
-      .width('100%')
-      .alignItems(VerticalAlign.Center)
-
-      // Subtle inline summary strip (no heavy tiles)
-      Row({ space: 8 }) {
-        Row({ space: 5 }) {
-          Column()
-            .width(5)
-            .height(5)
-            .borderRadius(3)
-            .backgroundColor(this.onlineHostCount > 0 ? $r('app.color.orca_done') : $r('app.color.orca_text_tertiary'))
-          Text(this.summaryDevicesText || this.onlineBadge)
-            .fontSize(WIDGET_BODY_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.onlineHostCount > 0 ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.openTab('feed');
-        })
-
-        Row({ space: 5 }) {
-          Column()
-            .width(5)
-            .height(5)
-            .borderRadius(3)
-            .backgroundColor(this.activeAgents > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_text_tertiary'))
-          Text(this.summaryRunningText)
-            .fontSize(WIDGET_BODY_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.activeAgents > 0 ? $r('app.color.orca_skill_token') : $r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.openTab('agents');
-        })
-
-        Row({ space: 5 }) {
-          Column()
-            .width(5)
-            .height(5)
-            .borderRadius(3)
-            .backgroundColor(this.pendingApprovals > 0 ? $r('app.color.orca_question') : $r('app.color.orca_text_tertiary'))
-          Text(this.summaryApprovalsText)
-            .fontSize(WIDGET_BODY_FP)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.pendingApprovals > 0 ? $r('app.color.orca_question_text') : $r('app.color.orca_muted'))
-            .maxLines(1)
-            .textOverflow({ overflow: TextOverflow.Ellipsis })
-        }
-        .alignItems(VerticalAlign.Center)
-        .onClick(() => {
-          this.openTab('feed');
-        })
-      }
-      .width('100%')
-      .justifyContent(FlexAlign.SpaceBetween)
-      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
-      .borderRadius(10)
-      .backgroundColor($r('app.color.orca_translucent_fill'))
-      .alignItems(VerticalAlign.Center)
-
-      // Main body: up to 4 focus rows with inline Stop on running Agent rows
       if (this.itemCount > 0 && this.item0Title) {
         Column({ space: 7 }) {
-          this.focusRow(0, true)
+          this.widgetFeedCard(0, true)
           if (this.itemCount > 1 && this.item1Title) {
-            this.focusRow(1, true)
+            this.widgetFeedCard(1, true)
           }
           if (this.itemCount > 2 && this.item2Title) {
-            this.focusRow(2, true)
+            this.widgetFeedCard(2, true)
           }
           if (this.itemCount > 3 && this.item3Title) {
-            this.focusRow(3, true)
+            this.widgetFeedCard(3, true)
           }
           if (this.itemCount < 3) {
             Blank()
@@ -833,14 +881,6 @@ struct OrcaWidgetCard {
               })
             }
             .alignItems(VerticalAlign.Center)
-          } else if (this.openActionLabel) {
-            Text(this.openActionLabel)
-              .fontSize(WIDGET_BODY_FP)
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_button_primary_fg'))
-              .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-              .borderRadius(16)
-              .backgroundColor($r('app.color.orca_blue'))
           }
         }
         .width('100%')

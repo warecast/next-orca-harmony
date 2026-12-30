@@ -1,6 +1,11 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import {
+  CardMetaSlotsConfig,
+  defaultCardMetaSlots,
+  normalizeCardMetaSlots
+} from '../application/card-meta-slots';
+import {
   DEFAULT_NOTIFICATION_DELIVERY,
   TERMINAL_MAX_FONT_PX,
   TERMINAL_MIN_FONT_PX
@@ -25,6 +30,39 @@ const CUSTOM_KEYS_KEY = 'terminal_custom_keys_v1';
 const DEFAULT_AGENT_VIEW_KEY = 'default_agent_view_v1';
 const FONT_SCALE_KEY = 'app_font_scale_v1';
 const DISMISSED_RELAY_NOTICES_KEY = 'dismissed_relay_notices_v1';
+const CARD_META_SLOTS_KEY = 'card_meta_slots_v1';
+
+export function loadCardMetaSlots(context?: common.Context): CardMetaSlotsConfig {
+  if (!context) {
+    return defaultCardMetaSlots();
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const raw = store.getSync(CARD_META_SLOTS_KEY, '') as Object;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return defaultCardMetaSlots();
+    }
+    return normalizeCardMetaSlots(JSON.parse(raw) as Object);
+  } catch {
+    return defaultCardMetaSlots();
+  }
+}
+
+export async function saveCardMetaSlots(
+  config: CardMetaSlotsConfig,
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    store.putSync(CARD_META_SLOTS_KEY, JSON.stringify(normalizeCardMetaSlots(config)));
+    await store.flush();
+  } catch {
+    // Best-effort persistence for card metadata slot configuration
+  }
+}
 
 export function loadDismissedRelayedHostNoticeKeys(context?: common.Context): string[] {
   if (!context) {

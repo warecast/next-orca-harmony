@@ -316,6 +316,8 @@ export function projectHerdrTerminalToUnified(
     workspace: herdrDisplayCwd(term),
     pane: '',
     terminalAddress: term.address,
-    orcaFeedId: ''
+    orcaFeedId: '',
+    agentType: term.status?.app || term.template || '',
+    cwd
   }
 }

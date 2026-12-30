@@ -96,7 +96,7 @@
       "pendingApprovalsStatus": "{{count}} pending approvals · Tap to open Bots",
       "activeAgentsStatus": "{{activeAgents}} agents running · {{hostCount}} paired",
       "readyHostsStatus": "No blocked tasks",
-      "unpairedStatus": "Tap to connect a remote host (Orca, Herdr, or tmux)",
+      "unpairedStatus": "Tap to connect a remote host (Orca / Herdr / Rex / tmux / SSH)",
       "badgePending": "{{count}} pending",
       "badgeActive": "{{count}} active",
       "metricComputersShort": "Devices",
