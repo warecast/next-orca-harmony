@@ -55,6 +55,7 @@ const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
   'state/WindowStorageKeys.ets',
   'state/DataSource.ets',
   'application/terminal-font-scale.ts',
+  'backends/core/structured-agent-port.ts',
   'navigation/Routes.ets',
   'navigation/AppNavigator.ets',
   'application/unified-inbox.ts',

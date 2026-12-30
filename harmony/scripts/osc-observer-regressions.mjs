@@ -9,6 +9,7 @@ import {
   TerminalOscObserver,
   unwrapTmuxDcsPassthrough
 } from '../entry/src/main/ets/backends/core/terminal-osc-observer.ts'
+import { parseOsc7577Payload } from '../entry/src/main/ets/backends/core/osc7577-resume-parse.ts'
 
 // 1. Payload parsing & normalization across all states.
 {
@@ -160,6 +161,29 @@ import {
   assert.equal(decodeOsc52ClipboardText('not!base64=='), null)
   assert.equal(decodeOsc52ClipboardText('AA=='), null) // NUL byte rejected
   assert.equal(decodeOsc52ClipboardText('A'.repeat(4 * (MAX_OSC52_BYTES + 1))), null)
+}
+
+// 5. OSC 7577 Program Resume structured payload parser & safety cap.
+{
+  // Base64('["claude","--resume","s1"]') = 'WyJjbGF1ZGUiLCItLXJlc3VtZSIsInMxIl0='
+  // Base64('/tmp/app') = 'L3RtcC9hcHA='
+  const parsed = parseOsc7577Payload(
+    'pid=4242:time=2026-12-30T12:00:00Z:argv=WyJjbGF1ZGUiLCItLXJlc3VtZSIsInMxIl0=:cwd=L3RtcC9hcHA=:mac=abcdef',
+    900
+  )
+  assert.deepEqual(parsed, {
+    pid: 4242,
+    time: '2026-12-30T12:00:00Z',
+    argv: ['claude', '--resume', 's1'],
+    cwd: '/tmp/app',
+    mac: 'abcdef',
+    clear: false,
+    raw: 'pid=4242:time=2026-12-30T12:00:00Z:argv=WyJjbGF1ZGUiLCItLXJlc3VtZSIsInMxIl0=:cwd=L3RtcC9hcHA=:mac=abcdef',
+    observedAt: 900
+  })
+  assert.equal(parseOsc7577Payload('pid=4242:clear=1', 901)?.clear, true)
+  assert.equal(parseOsc7577Payload(`pid=1:cwd=${'A'.repeat(4100)}`, 902), null)
+  assert.equal(parseOsc7577Payload('no-equals-here', 903), null)
 }
 
 console.log('Universal OSC 7501/7577/52 observer invariants passed')

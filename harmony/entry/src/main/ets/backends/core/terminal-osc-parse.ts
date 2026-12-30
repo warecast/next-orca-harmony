@@ -151,9 +151,10 @@ export function parseOsc7501Payload(body: string, nowMs: number = 0): Osc7501Sta
   let id = ''
   let progress: number | undefined = undefined
   const usesLegacySemicolon = trimmed.includes(';')
-  const sep = usesLegacySemicolon ? ';' : ':'
   const preferBase64 = !usesLegacySemicolon
-  const parts = trimmed.split(sep)
+  const parts = usesLegacySemicolon
+    ? trimmed.split(';')
+    : trimmed.split(/:(?=[A-Za-z_][A-Za-z0-9_]{0,15}=)/)
   for (let i = 0; i < parts.length; i++) {
     const part = parts[i]
     const eqIdx = part.indexOf('=')

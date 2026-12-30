@@ -27,6 +27,10 @@ import {
   mergeLiveViewCandidates,
   projectUnifiedItemsToLiveViewCandidates
 } from '../entry/src/main/ets/liveview/multi-backend-live-view.ts'
+import {
+  mapStructuredEventToAttention,
+  normalizeStructuredPermissionRequest
+} from '../entry/src/main/ets/backends/core/structured-agent-port.ts'
 
 // 1. Secret envelope backward compatibility: dot (Orca/Herdr) and v1-colon (tmux).
 {
@@ -440,6 +444,71 @@ import {
   assert.deepEqual(
     merged.map((m) => m.key),
     ['herdr:h1:t1', 'orca:o1', 'tmux:t1:%0', 'ssh:s1:pty']
+  )
+}
+
+// 10. ACP-aligned StructuredAgentPort normalization and attention mapping.
+{
+  assert.equal(
+    normalizeStructuredPermissionRequest('acp', '', 'r1', 'Write file', '', [], 100),
+    null
+  )
+  const req = normalizeStructuredPermissionRequest(
+    'acp',
+    'sess-1',
+    'req-9',
+    '',
+    'Run pnpm test',
+    [
+      { id: 'allow', label: 'Allow once', kind: 'allow_once' },
+      { id: '', label: 'Bad option', kind: 'custom' },
+      { id: 'deny', label: 'Deny', kind: 'deny' }
+    ],
+    200
+  )
+  assert.deepEqual(req, {
+    requestId: 'req-9',
+    backend: 'acp',
+    sessionId: 'sess-1',
+    title: 'Permission required',
+    detail: 'Run pnpm test',
+    options: [
+      { id: 'allow', label: 'Allow once', kind: 'allow_once' },
+      { id: 'deny', label: 'Deny', kind: 'deny' }
+    ],
+    observedAt: 200
+  })
+  assert.equal(
+    mapStructuredEventToAttention({
+      backend: 'acp',
+      sessionId: 's1',
+      kind: 'state_update',
+      text: '',
+      state: 'blocked',
+      observedAt: 1
+    }),
+    'needs_you'
+  )
+  assert.equal(
+    mapStructuredEventToAttention({
+      backend: 'acp',
+      sessionId: 's1',
+      kind: 'agent_message_chunk',
+      text: 'hi',
+      observedAt: 2
+    }),
+    'working'
+  )
+  assert.equal(
+    mapStructuredEventToAttention({
+      backend: 'acp',
+      sessionId: 's1',
+      kind: 'state_update',
+      text: '',
+      state: 'done',
+      observedAt: 3
+    }),
+    'done'
   )
 }
 

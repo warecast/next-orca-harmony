@@ -601,6 +601,28 @@ export class HerdrClient {
     await this.sendRpc('terminal.interrupt', params);
   }
 
+  async getTerminal(address: string): Promise<Object> {
+    const params: Record<string, Object> = {};
+    params['terminal'] = address;
+    return await this.sendRpc('terminal.get', params);
+  }
+
+  async readTerminal(address: string, lines?: number): Promise<Object> {
+    const params: Record<string, Object> = {};
+    params['terminal'] = address;
+    if (lines !== undefined && lines >= 0) {
+      params['lines'] = Math.floor(lines);
+    }
+    return await this.sendRpc('terminal.read', params);
+  }
+
+  async sendKeys(address: string, keys: string[]): Promise<void> {
+    const params: Record<string, Object> = {};
+    params['terminal'] = address;
+    params['keys'] = keys;
+    await this.sendRpc('terminal.keys', params);
+  }
+
   async killTerminal(address: string): Promise<void> {
     const params: Record<string, Object> = {};
     params['terminal'] = address;
