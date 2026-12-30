@@ -3,7 +3,6 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { AppStore, HostSummary, connectionStateLabel } from '../../state/AppStore';
-import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ActionSheetOption, showAlertMessage, showConfirmDialog, showNativeActionSheet } from '../../ui/Feedback';
@@ -182,18 +181,12 @@ export struct DeviceSidebar {
   }
 
   private herdrHosts(): HerdrHostRecord[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
-    }
     const _rev = herdrStore.rev;
     void _rev;
     return herdrStore.listHosts();
   }
 
   private tmuxHosts(): TmuxHostRecord[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
-    }
     const _rev = tmuxStore.rev;
     void _rev;
     return tmuxStore.listHosts();

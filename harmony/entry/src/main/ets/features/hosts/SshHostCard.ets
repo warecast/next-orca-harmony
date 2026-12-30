@@ -2,6 +2,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { SshHostRecord } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import { isDemoShowcaseHostId } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
 import { OrcaIcons } from '../../ui/OrcaIcons';
@@ -194,7 +195,10 @@ export struct SshHostCardUpper {
   @Event onRemove: () => void = () => {};
 
   private displayName(): string {
-    return this.demoMode ? (this.protocol === 'herdr' ? 'Herdr Host' : 'tmux Host') : this.host.name;
+    if (this.demoMode && !isDemoShowcaseHostId(this.host.id)) {
+      return this.protocol === 'herdr' ? 'Herdr Host' : 'tmux Host';
+    }
+    return this.host.name;
   }
 
   private fingerprintLine(): string {

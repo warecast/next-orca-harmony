@@ -104,8 +104,10 @@ import {
   connectionStateLabel,
   HostSummary
 } from './CatalogStore';
+import { herdrStore } from '../backends/herdr/herdr-session-store';
+import { tmuxStore } from '../backends/tmux/tmux-session-store';
 import { isDemoModeEffective, isDemoShowcaseHostId } from './demo-mode-mask';
-import { buildDemoShowcaseDataset } from './demo-showcase-data';
+import { buildDemoHerdrShowcaseDataset, buildDemoShowcaseDataset } from './demo-showcase-data';
 import { FeedActionHooks, FeedStore } from './FeedStore';
 import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionStore } from './SessionStore';
 import { SettingsState, StoreBridge, StoreNotifyScope } from './SettingsState';
@@ -568,6 +570,8 @@ export class AppStore {
       return false;
     }
     const dataset = buildDemoShowcaseDataset(this.settingsState.language);
+    herdrStore.setDemoShowcase(buildDemoHerdrShowcaseDataset(this.settingsState.language));
+    tmuxStore.setDemoSuppressed(true);
     this.catalogStore.applyDemoShowcase(dataset);
     this.feedStore.applyDemoShowcaseStrips(dataset.feedStrips);
     this.usageStore.applyDemoShowcase(dataset.usageSnapshotsByHost, dataset.usageStatsByHost);
@@ -605,6 +609,8 @@ export class AppStore {
     }
     this.stopLiveSyncTimer();
     this.sessionStore.stopChat();
+    herdrStore.setDemoShowcase(null);
+    tmuxStore.setDemoSuppressed(false);
     this.feedStore.clearDemoShowcaseState();
     this.usageStore.restoreFromDemoShowcase();
     const realHosts = this.service

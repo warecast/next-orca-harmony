@@ -448,17 +448,38 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(hostCardSrc.includes("effect: 'hierarchical'"), true)
   assert.equal(sshCardSrc.includes("effect: 'hierarchical'"), true)
 
-  for (const rel of [
-    'harmony/entry/src/main/ets/features/home/WorkspacesTabView.ets',
-    'harmony/entry/src/main/ets/features/home/AgentsTabView.ets',
-    'harmony/entry/src/main/ets/features/home/FeedTabView.ets',
-    'harmony/entry/src/main/ets/features/home/DeviceSidebar.ets'
+  const herdrStoreSrc = read('harmony/entry/src/main/ets/backends/herdr/herdr-session-store.ets')
+  assert.equal(herdrStoreSrc.includes('setDemoShowcase('), true)
+  assert.equal(herdrStoreSrc.includes('demoShowcaseEnabled'), true)
+
+  const tmuxStoreSrc = read('harmony/entry/src/main/ets/backends/tmux/tmux-session-store.ets')
+  assert.equal(tmuxStoreSrc.includes('setDemoSuppressed('), true)
+  assert.equal(tmuxStoreSrc.includes('demoSuppressed'), true)
+
+  const appStoreSrc = read('harmony/entry/src/main/ets/state/AppStore.ets')
+  assert.equal(appStoreSrc.includes('herdrStore.setDemoShowcase('), true)
+  assert.equal(appStoreSrc.includes('tmuxStore.setDemoSuppressed('), true)
+
+  const demoDataSrc = read('harmony/entry/src/main/ets/state/demo-showcase-data.ets')
+  const tailscaleSrc = read('harmony/entry/src/main/ets/features/hosts/TailscaleSection.ets')
+  const sessionStoreSrc = read('harmony/entry/src/main/ets/state/SessionStore.ets')
+  assert.equal(demoDataSrc.includes('podpilot-core'), true)
+  assert.equal(demoDataSrc.includes('Herdr Dev Box'), true)
+  for (const [label, src] of [
+    ['demo-showcase-data.ets', demoDataSrc],
+    ['TailscaleSection.ets', tailscaleSrc],
+    ['SessionStore.ets', sessionStoreSrc]
   ]) {
-    assert.equal(
-      read(rel).includes('isDemoModeEffective('),
-      true,
-      `${rel} must suppress real Herdr/tmux sessions in Demo Mode`
-    )
+    for (const forbidden of [
+      'podpilot-ios',
+      'SyncQueueStore.swift',
+      'swift test',
+      'swift build',
+      '/Users/demo',
+      "os: 'macOS'"
+    ]) {
+      assert.equal(src.includes(forbidden), false, `${label} must not contain "${forbidden}"`)
+    }
   }
 
   const glassAdopters = [

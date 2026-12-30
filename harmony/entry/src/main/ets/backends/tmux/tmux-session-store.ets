@@ -86,6 +86,15 @@ export class TmuxSessionStore {
   private readonly lastPaneAttention: Map<string, string> = new Map();
   private clipboardListener: ((text: string) => void) | null = null;
   private externalHooks: TmuxExternalHooks = {};
+  private demoSuppressed: boolean = false;
+
+  setDemoSuppressed(suppressed: boolean): void {
+    if (this.demoSuppressed === suppressed) {
+      return;
+    }
+    this.demoSuppressed = suppressed;
+    this.bump();
+  }
 
   setClipboardListener(listener: ((text: string) => void) | null): void {
     this.clipboardListener = listener;
@@ -126,10 +135,16 @@ export class TmuxSessionStore {
   }
 
   listHosts(): TmuxHostRecord[] {
+    if (this.demoSuppressed) {
+      return [];
+    }
     return this.hostStore ? this.hostStore.listHosts() : [];
   }
 
   getHost(hostId: string): TmuxHostRecord | undefined {
+    if (this.demoSuppressed) {
+      return undefined;
+    }
     return this.hostStore ? this.hostStore.getHost(hostId) : undefined;
   }
 
@@ -209,6 +224,9 @@ export class TmuxSessionStore {
   }
 
   getUnifiedInboxItems(): UnifiedInboxItem[] {
+    if (this.demoSuppressed) {
+      return [];
+    }
     const hosts = this.listHosts();
     const out: UnifiedInboxItem[] = [];
     for (let h = 0; h < hosts.length; h++) {
@@ -338,6 +356,9 @@ export class TmuxSessionStore {
   }
 
   connectAllIdleHosts(): void {
+    if (this.demoSuppressed) {
+      return;
+    }
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
@@ -348,6 +369,9 @@ export class TmuxSessionStore {
   }
 
   onNetworkAvailable(): void {
+    if (this.demoSuppressed) {
+      return;
+    }
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];

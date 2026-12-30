@@ -17,6 +17,8 @@ import {
   HerdrTerminalInfo,
   sortHerdrTerminalsForInbox
 } from './herdr-protocol';
+import { isDemoShowcaseHostId } from '../../state/demo-mode-mask';
+import { DemoHerdrShowcaseDataset } from '../../state/demo-showcase-data';
 import { HerdrTerminalStreamDriver } from './herdr-terminal-stream-driver';
 
 export type HerdrConnectionStatus =
@@ -83,6 +85,32 @@ export class HerdrSessionStore {
   private readonly lastTerminalAttention: Map<string, string> = new Map();
   private clipboardListener: ((text: string) => void) | null = null;
   private externalHooks: HerdrExternalHooks = {};
+  private demoShowcaseEnabled: boolean = false;
+  private demoHosts: HerdrHostRecord[] = [];
+  private demoTerminalsByHost: Map<string, Map<string, HerdrTerminalInfo>> = new Map();
+  private demoTemplatesByHost: Map<string, HerdrTemplateInfo[]> = new Map();
+  private demoMachinesByHost: Map<string, HerdrMachineInfo[]> = new Map();
+
+  setDemoShowcase(dataset: DemoHerdrShowcaseDataset | null): void {
+    if (!dataset) {
+      if (!this.demoShowcaseEnabled) {
+        return;
+      }
+      this.demoShowcaseEnabled = false;
+      this.demoHosts = [];
+      this.demoTerminalsByHost = new Map();
+      this.demoTemplatesByHost = new Map();
+      this.demoMachinesByHost = new Map();
+      this.bump();
+      return;
+    }
+    this.demoShowcaseEnabled = true;
+    this.demoHosts = dataset.hosts.slice();
+    this.demoTerminalsByHost = dataset.terminalsByHost;
+    this.demoTemplatesByHost = dataset.templatesByHost;
+    this.demoMachinesByHost = dataset.machinesByHost;
+    this.bump();
+  }
 
   setClipboardListener(listener: ((text: string) => void) | null): void {
     this.clipboardListener = listener;
@@ -123,18 +151,30 @@ export class HerdrSessionStore {
   }
 
   listHosts(): HerdrHostRecord[] {
+    if (this.demoShowcaseEnabled) {
+      return this.demoHosts.slice();
+    }
     return this.hostStore ? this.hostStore.listHosts() : [];
   }
 
   getHost(hostId: string): HerdrHostRecord | undefined {
+    if (this.demoShowcaseEnabled) {
+      return this.demoHosts.find((h: HerdrHostRecord) => h.id === hostId);
+    }
     return this.hostStore ? this.hostStore.getHost(hostId) : undefined;
   }
 
   getStatus(hostId: string): HerdrConnectionStatus {
+    if (this.demoShowcaseEnabled) {
+      return this.demoHosts.some((h: HerdrHostRecord) => h.id === hostId) ? 'ready' : 'idle';
+    }
     return this.statuses.get(hostId) ?? 'idle';
   }
 
   getError(hostId: string): string {
+    if (this.demoShowcaseEnabled) {
+      return '';
+    }
     return this.errors.get(hostId) ?? '';
   }
 
@@ -160,7 +200,9 @@ export class HerdrSessionStore {
   }
 
   getInboxTerminals(hostId: string): HerdrTerminalInfo[] {
-    const map = this.terminalsByHost.get(hostId);
+    const map = this.demoShowcaseEnabled
+      ? this.demoTerminalsByHost.get(hostId)
+      : this.terminalsByHost.get(hostId);
     if (!map) {
       return [];
     }
@@ -168,19 +210,30 @@ export class HerdrSessionStore {
   }
 
   getTerminal(hostId: string, address: string): HerdrTerminalInfo | undefined {
-    return this.terminalsByHost.get(hostId)?.get(address);
+    const map = this.demoShowcaseEnabled
+      ? this.demoTerminalsByHost.get(hostId)
+      : this.terminalsByHost.get(hostId);
+    return map?.get(address);
   }
 
   getTemplates(hostId: string): HerdrTemplateInfo[] {
-    return (this.templatesByHost.get(hostId) ?? []).slice();
+    const src = this.demoShowcaseEnabled
+      ? this.demoTemplatesByHost.get(hostId)
+      : this.templatesByHost.get(hostId);
+    return (src ?? []).slice();
   }
 
   getMachines(hostId: string): HerdrMachineInfo[] {
-    return (this.machinesByHost.get(hostId) ?? []).slice();
+    const src = this.demoShowcaseEnabled
+      ? this.demoMachinesByHost.get(hostId)
+      : this.machinesByHost.get(hostId);
+    return (src ?? []).slice();
   }
 
   getAttentionCounts(hostId: string): HerdrAttentionCounts {
-    const map = this.terminalsByHost.get(hostId);
+    const map = this.demoShowcaseEnabled
+      ? this.demoTerminalsByHost.get(hostId)
+      : this.terminalsByHost.get(hostId);
     if (!map) {
       return { needsYou: 0, working: 0, error: 0, total: 0 };
     }
@@ -234,6 +287,9 @@ export class HerdrSessionStore {
   }
 
   connectAllIdleHosts(): void {
+    if (this.demoShowcaseEnabled) {
+      return;
+    }
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const h = hosts[i];
@@ -244,6 +300,9 @@ export class HerdrSessionStore {
   }
 
   onNetworkAvailable(): void {
+    if (this.demoShowcaseEnabled) {
+      return;
+    }
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const h = hosts[i];
@@ -260,6 +319,9 @@ export class HerdrSessionStore {
   }
 
   async refreshAllHosts(): Promise<void> {
+    if (this.demoShowcaseEnabled) {
+      return;
+    }
     const hosts = this.listHosts();
     const tasks: Promise<void>[] = [];
     for (let i = 0; i < hosts.length; i++) {
@@ -439,6 +501,9 @@ export class HerdrSessionStore {
   }
 
   async connectHost(hostId: string): Promise<HerdrHostKeyChallenge | null> {
+    if (this.demoShowcaseEnabled || isDemoShowcaseHostId(hostId)) {
+      return null;
+    }
     if (!this.hostStore) {
       return null;
     }
@@ -579,6 +644,9 @@ export class HerdrSessionStore {
   }
 
   async refreshMetadata(hostId: string): Promise<void> {
+    if (this.demoShowcaseEnabled || isDemoShowcaseHostId(hostId)) {
+      return;
+    }
     const client = this.clients.get(hostId);
     if (!client || !client.isConnected()) {
       return;
@@ -615,6 +683,9 @@ export class HerdrSessionStore {
   }
 
   async disconnectHost(hostId: string): Promise<void> {
+    if (this.demoShowcaseEnabled || isDemoShowcaseHostId(hostId)) {
+      return;
+    }
     this.userDisconnected.add(hostId);
     this.clearReconnectTimer(hostId);
     this.reconnectAttempts.delete(hostId);
@@ -629,6 +700,9 @@ export class HerdrSessionStore {
   }
 
   async removeHost(hostId: string): Promise<void> {
+    if (this.demoShowcaseEnabled || isDemoShowcaseHostId(hostId)) {
+      return;
+    }
     await this.disconnectHost(hostId);
     this.terminalsByHost.delete(hostId);
     this.templatesByHost.delete(hostId);

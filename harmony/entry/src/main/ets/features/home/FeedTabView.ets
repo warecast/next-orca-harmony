@@ -145,9 +145,6 @@ export struct FeedTabView {
   }
 
   private herdrHostsCount(): number {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return 0;
-    }
     const _rev = herdrStore.rev;
     const _tmuxRev = tmuxStore.rev;
     void _rev;
@@ -156,9 +153,6 @@ export struct FeedTabView {
   }
 
   private herdrFeedBuckets(): HerdrFeedBuckets {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return { needsYou: [], running: [] };
-    }
     const _rev = herdrStore.rev;
     const _tmuxRev = tmuxStore.rev;
     void _rev;

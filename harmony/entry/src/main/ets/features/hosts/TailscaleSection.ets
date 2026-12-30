@@ -31,7 +31,7 @@ const DEMO_PEERS: TailscalePeer[] = [
     dnsName: 'demo-workstation.demo-tailnet.ts.net.',
     tailscaleIps: ['100.64.12.14'],
     online: true,
-    os: 'macOS'
+    os: 'linux'
   },
   {
     id: 'demo-peer-2',
