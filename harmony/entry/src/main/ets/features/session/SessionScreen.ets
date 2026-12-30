@@ -4,7 +4,7 @@ import { loadSessions, SessionTab, Workspace } from '../../application/agent-cat
 import { OrcaTerminalStreamDriver } from '../../backends/orca/orca-terminal-stream-driver';
 import { isFolderWorkspaceId } from '../../application/workspace-actions-service';
 import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
-import { DesktopSpeechService } from '../../application/desktop-speech-service';
+import { DesktopSpeechService } from '../../backends/orca/services/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
 import {
   ChatBackgroundTaskItem,

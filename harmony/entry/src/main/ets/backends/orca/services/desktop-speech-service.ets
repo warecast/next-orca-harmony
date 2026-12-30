@@ -1,9 +1,9 @@
 import { audio } from '@kit.AudioKit';
 import { BusinessError } from '@kit.BasicServicesKit';
-import { t } from '../i18n/harmony-i18n';
-import { readResult } from '../protocol/reply-readers';
-import { toBase64 } from '../security/byte-codec';
-import { DirectTransport } from '../transport/direct-transport';
+import { t } from '../../../i18n/harmony-i18n';
+import { readResult } from '../../../protocol/reply-readers';
+import { toBase64 } from '../../../security/byte-codec';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 const DICTATION_SAMPLE_RATE = 16000;
 const PCM_BYTES_PER_SAMPLE = 2;

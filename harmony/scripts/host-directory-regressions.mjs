@@ -41,11 +41,14 @@ function tDynamic(_key, _params, fallback) {
 }
 `
 
-const mod = await loadEtsWithStubs('../entry/src/main/ets/application/host-directory-service.ets', {
-  '../i18n/harmony-i18n': sharedStub,
-  '../protocol/reply-readers': '',
-  '../transport/direct-transport': ''
-})
+const mod = await loadEtsWithStubs(
+  '../entry/src/main/ets/backends/orca/services/host-directory-service.ets',
+  {
+    '../i18n/harmony-i18n': sharedStub,
+    '../protocol/reply-readers': '',
+    '../transport/direct-transport': ''
+  }
+)
 
 const {
   isHostDrivePath,

@@ -1,6 +1,6 @@
-import { tDynamic } from '../i18n/harmony-i18n';
-import { readResult, RpcRefusal, RpcResponse } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
+import { tDynamic } from '../../../i18n/harmony-i18n';
+import { readResult, RpcRefusal, RpcResponse } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
 
 export type HostDirectoryPathFlavor = 'posix' | 'win32';
 

@@ -6,7 +6,7 @@ import {
   HostDirectoryReadOptions,
   hostFolderBaseName,
   readHostDirectory
-} from '../../application/host-directory-service';
+} from '../../backends/orca/services/host-directory-service';
 import { getHarmonyLocale, I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';

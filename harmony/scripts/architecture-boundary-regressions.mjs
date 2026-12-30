@@ -55,6 +55,8 @@ const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
   'state/WindowStorageKeys.ets',
   'state/DataSource.ets',
   'application/terminal-font-scale.ts',
+  'application/multi-backend-widget-coordinator.ts',
+  'application/multi-backend-liveview-coordinator.ts',
   'backends/core/structured-agent-port.ts',
   'navigation/Routes.ets',
   'navigation/AppNavigator.ets',

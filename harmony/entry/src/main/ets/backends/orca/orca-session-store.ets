@@ -39,7 +39,7 @@ import { HostConnectionService } from '../../application/host-connection-service
 import {
   resolveWorkspaceConnectionId,
   uploadTerminalClipboardAttachment
-} from '../../application/terminal-attachment-service';
+} from './services/terminal-attachment-service';
 import {
   buildTerminalAttachmentPasteWrites,
   TERMINAL_CLIPBOARD_UPLOAD_MAX_BYTES

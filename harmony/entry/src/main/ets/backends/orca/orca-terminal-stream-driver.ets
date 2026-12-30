@@ -1,5 +1,5 @@
 import { SessionCommandService } from '../../application/session-command-service';
-import { TerminalSessionService, TerminalStreamState } from '../../application/terminal-session-service';
+import { TerminalSessionService, TerminalStreamState } from './services/terminal-session-service';
 import {
   TerminalGestureInputOutcome,
   TerminalStreamDriver,

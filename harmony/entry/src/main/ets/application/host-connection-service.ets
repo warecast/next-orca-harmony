@@ -24,10 +24,10 @@ import {
   PathHealthSnapshot
 } from '../transport/transport-types';
 import { loadWorkspaces, Workspace } from './agent-catalog-service';
-import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from './host-dial-service';
+import { AUTH_REJECTION_BUDGET, HostDialService, hostIdForPublicKey, numberField, stringArrayField } from '../backends/orca/services/host-dial-service';
 import { BotChangeNotice, HostClientEventsSync } from './host-client-events-sync';
-import { HostDirectProbeService } from './host-direct-probe-service';
-import { HostNotificationSync, PushTestResult } from './host-notification-sync';
+import { HostDirectProbeService } from '../backends/orca/services/host-direct-probe-service';
+import { HostNotificationSync, PushTestResult } from '../backends/orca/services/host-notification-sync';
 import {
   HostPairedServerAsksService,
   PairedServerAskCard,

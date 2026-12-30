@@ -7,11 +7,11 @@ import {
   resolveTerminalViewportResubscribe,
   TerminalOutputAckController,
   TerminalViewportResubscribeBudget
-} from '../mobile/orca-mobile';
-import { t } from '../i18n/harmony-i18n';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { toRpcClientPort } from '../transport/rpc-client-port-adapter';
+} from '../../../mobile/orca-mobile';
+import { t } from '../../../i18n/harmony-i18n';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
 
 export type TerminalStreamState = 'idle' | 'opening' | 'live' | 'ended' | 'error';
 

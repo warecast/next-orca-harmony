@@ -1,14 +1,14 @@
-import { appLog } from '../platform/diagnostic-log-service';
-import { PushKitService } from '../platform/contracts';
-import { LocalNotificationController } from '../notifications/local-notification-controller';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { PushKitService } from '../../../platform/contracts';
+import { LocalNotificationController } from '../../../notifications/local-notification-controller';
 import {
   encodeHmsCompatToken,
   shouldFallbackToAndroidHmsRegistration
-} from '../notifications/push-route-resolution';
-import { PairedHost } from '../persistence/host-store';
-import { readResult } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { LogicalRpcTransport } from '../transport/logical-transport';
+} from '../../../notifications/push-route-resolution';
+import { PairedHost } from '../../../persistence/host-store';
+import { readResult } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
 
 interface NotificationSubscribeParams {
   includeDesktopSuppressed: boolean;

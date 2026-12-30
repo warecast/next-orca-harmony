@@ -1,14 +1,14 @@
 import { BusinessError } from '@kit.BasicServicesKit';
-import { I18nParams, t } from '../i18n/harmony-i18n';
-import { appLog } from '../platform/diagnostic-log-service';
-import { isTailscaleEndpoint, RelayRetryDelays } from '../mobile/orca-mobile';
-import { HostStore, PairedHost } from '../persistence/host-store';
-import { evaluateCompat } from '../protocol/protocol-version';
-import { readResult, readStatus } from '../protocol/reply-readers';
-import { hostFingerprint, randomBytes } from '../security/byte-codec';
-import { PairingOffer, PairingRelay } from '../security/pairing-codec';
-import { ConnectionState, DirectTransport } from '../transport/direct-transport';
-import { LogicalRpcTransport } from '../transport/logical-transport';
+import { I18nParams, t } from '../../../i18n/harmony-i18n';
+import { appLog } from '../../../platform/diagnostic-log-service';
+import { isTailscaleEndpoint, RelayRetryDelays } from '../../../mobile/orca-mobile';
+import { HostStore, PairedHost } from '../../../persistence/host-store';
+import { evaluateCompat } from '../../../protocol/protocol-version';
+import { readResult, readStatus } from '../../../protocol/reply-readers';
+import { hostFingerprint, randomBytes } from '../../../security/byte-codec';
+import { PairingOffer, PairingRelay } from '../../../security/pairing-codec';
+import { ConnectionState, DirectTransport } from '../../../transport/direct-transport';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
 import {
   DialAuthFailedError,
   DialCancelledError,
@@ -17,20 +17,20 @@ import {
   MultipathDialResult,
   RelayAuthFailedError,
   RelayDirectorBackoffError
-} from '../transport/multipath-dialer';
-import { networkMonitor } from '../transport/network-monitor';
-import { PathHealthStore } from '../transport/path-health';
-import { RelayOuterError, RelayTransport, resolveInviteMovedFromDirector } from '../transport/relay-transport';
-import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../transport/tailscale-bridge';
+} from '../../../transport/multipath-dialer';
+import { networkMonitor } from '../../../transport/network-monitor';
+import { PathHealthStore } from '../../../transport/path-health';
+import { RelayOuterError, RelayTransport, resolveInviteMovedFromDirector } from '../../../transport/relay-transport';
+import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
 import {
   classifyDirectPath,
   ConnectionPath,
   isLoopbackEndpoint,
   isUnreachableFromPhone,
   MobileRelayEndpoint
-} from '../transport/transport-types';
+} from '../../../transport/transport-types';
 import { TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS } from './host-direct-probe-service';
-import { HostRelayLeaseService, ProvisionedRelayInfo } from '../backends/orca/services/host-relay-lease-service';
+import { HostRelayLeaseService, ProvisionedRelayInfo } from '../../../backends/orca/services/host-relay-lease-service';
 
 export const AUTH_REJECTION_BUDGET = 3;
 // First drop right after foreground return is usually an OS-killed background socket; redial without backoff.

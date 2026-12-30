@@ -2,12 +2,12 @@ import {
   normalizeClipboardUploadBase64,
   sliceClipboardUploadChunks,
   TERMINAL_CLIPBOARD_SINGLE_FRAME_FALLBACK_BASE64_CHARS
-} from '../features/terminal/terminal-attachment-paste';
-import { t } from '../i18n/harmony-i18n';
-import { isMethodNotFoundError } from '../mobile/orca-mobile';
-import { readResult, RpcRefusal, RpcResponse } from '../protocol/reply-readers';
-import { DirectTransport } from '../transport/direct-transport';
-import { Workspace } from './agent-catalog-service';
+} from '../../../features/terminal/terminal-attachment-paste';
+import { t } from '../../../i18n/harmony-i18n';
+import { isMethodNotFoundError } from '../../../mobile/orca-mobile';
+import { readResult, RpcRefusal, RpcResponse } from '../../../protocol/reply-readers';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { Workspace } from '../../../application/agent-catalog-service';
 
 function readClipboardPathResult(response: RpcResponse): string {
   if (!response.ok) {

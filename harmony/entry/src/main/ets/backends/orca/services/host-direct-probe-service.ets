@@ -1,28 +1,28 @@
-import { t } from '../i18n/harmony-i18n';
-import { appLog } from '../platform/diagnostic-log-service';
+import { t } from '../../../i18n/harmony-i18n';
+import { appLog } from '../../../platform/diagnostic-log-service';
 import {
   directProbeTimeoutMsForEndpoint,
   DirectReturnProbe,
   isTailscaleEndpoint,
   ProbeRpcClient,
   vpnCandidates
-} from '../mobile/orca-mobile';
-import { HostStore, PairedHost } from '../persistence/host-store';
-import { readResult, readStatus } from '../protocol/reply-readers';
-import { PairingOffer } from '../security/pairing-codec';
-import { embeddedTailscaleService } from '../tailscale/embedded-tailscale-service';
-import { TailscalePeer } from '../tailscale/tailscale-types';
-import { DirectTransport } from '../transport/direct-transport';
-import { LogicalRpcTransport } from '../transport/logical-transport';
-import { networkMonitor } from '../transport/network-monitor';
-import { PathHealthStore } from '../transport/path-health';
-import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../transport/tailscale-bridge';
+} from '../../../mobile/orca-mobile';
+import { HostStore, PairedHost } from '../../../persistence/host-store';
+import { readResult, readStatus } from '../../../protocol/reply-readers';
+import { PairingOffer } from '../../../security/pairing-codec';
+import { embeddedTailscaleService } from '../../../tailscale/embedded-tailscale-service';
+import { TailscalePeer } from '../../../tailscale/tailscale-types';
+import { DirectTransport } from '../../../transport/direct-transport';
+import { LogicalRpcTransport } from '../../../transport/logical-transport';
+import { networkMonitor } from '../../../transport/network-monitor';
+import { PathHealthStore } from '../../../transport/path-health';
+import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
 import {
   classifyDirectPath,
   ConnectionPath,
   isDirectMeaningfullyFaster,
   isUnreachableFromPhone
-} from '../transport/transport-types';
+} from '../../../transport/transport-types';
 
 export const TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS = 12000;
 const TAILSCALE_DISCOVERY_COOLDOWN_MS = 60000;

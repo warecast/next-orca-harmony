@@ -22,17 +22,19 @@ import {
 } from '../../application/home-catalog';
 import {
   ExternalWidgetContributions,
-  ExtraBackendHostStats,
-  mergeMultiBackendWidgetSummary,
   WidgetFocusItemLike
 } from '../../application/multi-backend-widget-summary';
+import {
+  assembleMultiBackendWidgetSummary,
+  buildWidgetSyncSignature,
+  WidgetSyncInput
+} from '../../application/multi-backend-widget-coordinator';
+import {
+  LiveViewCandidateRecord,
+  selectUnifiedLiveViewSnapshot
+} from '../../application/multi-backend-liveview-coordinator';
 import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { BACKEND_ORCA } from '../core/backend-types';
-import {
-  ExternalLiveViewCandidate,
-  mergeLiveViewCandidates,
-  projectUnifiedItemsToLiveViewCandidates
-} from '../../liveview/multi-backend-live-view';
 import { HostConnectionService } from '../../application/host-connection-service';
 import { t } from '../../i18n/harmony-i18n';
 import {
@@ -545,19 +547,27 @@ export class FeedStore {
     const pendingApprovals = this.feedNeedsYou;
     const items = this.collectWidgetFocusItems();
 
-    const itemSig = items
-      .map((item: OrcaWidgetFocusItem) =>
-        `${item.title}|${item.subtitle}|${item.tone}|${item.badge}|${item.hostId}|${item.worktreeId}|${item.paneKey}|${item.canCancel ? '1' : '0'}`
-      )
-      .join(';');
-    const signature = [
-      String(hostCount),
-      String(onlineHostCount),
-      String(activeAgents),
-      String(pendingApprovals),
-      this.settingsState.language,
-      itemSig
-    ].join('::');
+    const orcaItems: WidgetFocusItemLike[] = items.map((it: OrcaWidgetFocusItem): WidgetFocusItemLike => ({
+      backend: it.backend ?? 'orca',
+      title: it.title,
+      subtitle: it.subtitle,
+      tone: it.tone,
+      badge: it.badge,
+      hostId: it.hostId,
+      worktreeId: it.worktreeId,
+      paneKey: it.paneKey,
+      targetTab: it.targetTab,
+      canCancel: it.canCancel
+    }));
+    const syncInput: WidgetSyncInput = {
+      hostCount,
+      onlineHostCount,
+      activeAgents,
+      pendingApprovals,
+      language: this.settingsState.language,
+      items: orcaItems
+    };
+    const signature = buildWidgetSyncSignature(syncInput);
 
     if (!immediate && signature === this.lastFormWidgetSignature) {
       return;
@@ -583,24 +593,7 @@ export class FeedStore {
     const external: ExternalWidgetContributions = this.externalWidgetProvider
       ? this.externalWidgetProvider()
       : emptyExternal;
-    const orcaItems: WidgetFocusItemLike[] = items.map((it: OrcaWidgetFocusItem): WidgetFocusItemLike => ({
-      backend: it.backend ?? 'orca',
-      title: it.title,
-      subtitle: it.subtitle,
-      tone: it.tone,
-      badge: it.badge,
-      hostId: it.hostId,
-      worktreeId: it.worktreeId,
-      paneKey: it.paneKey,
-      targetTab: it.targetTab,
-      canCancel: it.canCancel
-    }));
-    const merged = mergeMultiBackendWidgetSummary(
-      { hostCount, onlineHostCount, activeAgents, pendingApprovals, items: orcaItems },
-      external.extras,
-      external.items,
-      4
-    );
+    const merged = assembleMultiBackendWidgetSummary(syncInput, external, 4);
     const mergedItems: OrcaWidgetFocusItem[] = merged.items.map((it: WidgetFocusItemLike): OrcaWidgetFocusItem => ({
       backend: it.backend,
       title: it.title,
@@ -1001,47 +994,8 @@ export class FeedStore {
     const externalRaw: UnifiedInboxItem[] = this.externalLiveViewProvider
       ? this.externalLiveViewProvider()
       : [];
-    const externalProjected: ExternalLiveViewCandidate[] =
-      projectUnifiedItemsToLiveViewCandidates(externalRaw);
-    const externalEntries: LiveViewCandidateEntry[] = [];
-    for (let i = 0; i < externalProjected.length; i++) {
-      const ext = externalProjected[i];
-      externalEntries.push({
-        key: ext.key,
-        backend: ext.backend,
-        priority: ext.priority,
-        activityAt: ext.activityAt,
-        hostId: ext.hostId,
-        hostName: ext.hostName,
-        worktreeId: ext.worktreeId,
-        paneKey: ext.paneKey,
-        agentName: ext.agentName,
-        agentType: ext.agentType,
-        isBot: ext.isBot,
-        title: ext.title,
-        phase: ext.phase,
-        startedAtMs: ext.activityAt > 0 ? ext.activityAt : now
-      });
-    }
-    const mergedCandidates = mergeLiveViewCandidates(collected, externalEntries);
-
-    const hasActiveWork = mergedCandidates.some((item: LiveViewCandidateEntry) =>
-      item.phase === 'approval' || item.phase === 'running'
-    );
-    if (!hasActiveWork || mergedCandidates.length === 0) {
-      return null;
-    }
-
-    const recentCompletedEntries: LiveViewCandidateEntry[] = [];
-    const mergedSeenKeys: Set<string> = new Set();
-    for (let i = 0; i < mergedCandidates.length; i++) {
-      mergedSeenKeys.add(mergedCandidates[i].key);
-    }
+    const recentCompletedEntries: LiveViewCandidateRecord[] = [];
     this.liveViewRecentCompleted.forEach((recent: RecentCompletedLiveViewEntry) => {
-      if (mergedSeenKeys.has(recent.key)) {
-        return;
-      }
-      mergedSeenKeys.add(recent.key);
       recentCompletedEntries.push({
         key: recent.key,
         backend: BACKEND_ORCA,
@@ -1060,9 +1014,19 @@ export class FeedStore {
       });
     });
 
-    const finalCandidates = mergeLiveViewCandidates(mergedCandidates, recentCompletedEntries);
-    const primary = finalCandidates[0];
-    const sessions: LiveViewSessionItem[] = finalCandidates.slice(0, 16).map((entry: LiveViewCandidateEntry): LiveViewSessionItem => ({
+    const selection = selectUnifiedLiveViewSnapshot(
+      collected,
+      externalRaw,
+      recentCompletedEntries,
+      now,
+      16
+    );
+    if (!selection) {
+      return null;
+    }
+
+    const primary = selection.primary;
+    const sessions: LiveViewSessionItem[] = selection.sessions.map((entry: LiveViewCandidateRecord): LiveViewSessionItem => ({
       title: entry.title,
       agentName: entry.agentName,
       hostName: entry.hostName,
@@ -1089,7 +1053,7 @@ export class FeedStore {
       startedAtMs: primary.startedAtMs,
       sound: this.settingsState.notifySound,
       sessions: sessions,
-      totalSessionCount: finalCandidates.length
+      totalSessionCount: selection.totalSessionCount
     };
   }
 
