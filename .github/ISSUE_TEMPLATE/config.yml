@@ -5,4 +5,4 @@ contact_links:
     about: Please report security vulnerabilities privately via GitHub Security Advisories / 请勿公开提交安全漏洞，请通过私密渠道上报。
   - name: Upstream Orca Desktop & Core / 上游 Orca 桌面端与核心问题
     url: https://github.com/stablyai/orca/issues/new/choose
-    about: Report Orca desktop app or core protocol issues upstream / 桌面端及核心协议问题请提交至上游仓库 stablyai/orca。
+    about: Report Orca desktop app or Orca core protocol issues upstream (PodPilot client, Herdr, and tmux issues stay in this repo) / 仅 Orca 桌面端及核心协议问题提交至上游仓库 stablyai/orca；PodPilot 客户端及 Herdr/tmux 问题请直接在本仓反馈。

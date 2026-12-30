@@ -1,13 +1,13 @@
 # Contributing to PodPilot (HarmonyOS)
 
-Thanks for contributing to **PodPilot** (`warecast/next-orca-harmony`), an unofficial community HarmonyOS client for Orca. Issues and pull requests in **Chinese or English** are both welcome.
+Thanks for contributing to **PodPilot** (`warecast/next-orca-harmony`), an independent open-source multi-protocol HarmonyOS client (Remote Terminal & Agent Manager) supporting Orca, Herdr, tmux, and extensible backends. Issues and pull requests in **Chinese or English** are both welcome.
 
 Found a security vulnerability? Do not open a public issue or PR; report it privately as described in [`SECURITY.md`](./SECURITY.md).
 
 ## Scope & Upstream Boundary
 
-- **Active surfaces in this repository**: `harmony/` (ArkTS/ArkUI client, `harmony/mobile-adapter/`, `harmony/tailscale-go/`, `harmony/i18n/`, `harmony/scripts/`) and `cloud/apps/push/` (HMS push gateway).
-- **Upstream baseline**: `src/`, `mobile/`, `docs/` (outside `harmony/`), and root `package.json` track [`stablyai/orca`](https://github.com/stablyai/orca). Please file desktop app or core protocol bugs/requests upstream at [`stablyai/orca`](https://github.com/stablyai/orca/issues/new/choose).
+- **Active surfaces in this repository**: `harmony/` (ArkTS/ArkUI multi-protocol client including `backends/core`, `orca`, `herdr`, `tmux`, `harmony/mobile-adapter/`, `harmony/tailscale-go/` shared SSH/`tsnet` bridge, `harmony/i18n/`, `harmony/scripts/`) and `cloud/apps/push/` (HMS push gateway).
+- **Upstream baseline**: `src/`, `mobile/`, `docs/` (outside `harmony/`), and root `package.json` track [`stablyai/orca`](https://github.com/stablyai/orca). Please file Orca desktop app or Orca core protocol bugs/requests upstream at [`stablyai/orca`](https://github.com/stablyai/orca/issues/new/choose).
 
 ## Local Setup
 

@@ -1,5 +1,5 @@
 name: Bug report / 问题反馈
-description: Report a problem with PodPilot (HarmonyOS) / 反馈 PodPilot 鸿蒙端问题
+description: Report a problem with PodPilot (HarmonyOS · 远程终端与智能体管理) / 反馈 PodPilot 鸿蒙端问题
 title: '[Bug]: '
 type: Bug
 labels:
@@ -8,7 +8,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        感谢反馈 **PodPilot (HarmonyOS)** 问题。请尽量补充可复现步骤，**切勿粘贴个人 IP、密钥、令牌、配对码或未脱敏日志**。
+        感谢反馈 **PodPilot（HarmonyOS · 远程终端与智能体管理）** 问题。请尽量补充可复现步骤，**切勿粘贴个人 IP、密钥、令牌、配对码或未脱敏日志**。
 
         Please describe the issue with clear repro steps. **Never paste private IPs, keys, tokens, pairing codes, or unredacted logs.**
 
@@ -23,6 +23,18 @@ body:
         - 源码构建
     validations:
       required: true
+
+  - type: dropdown
+    id: backend_protocol
+    attributes:
+      label: 后端协议 / Backend Protocol
+      options:
+        - Orca Desktop
+        - Herdr (SSH)
+        - tmux (SSH)
+        - 通用 / General (UI / 通知 / 设置等)
+    validations:
+      required: false
 
   - type: dropdown
     id: device_form
