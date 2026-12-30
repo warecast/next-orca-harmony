@@ -2376,9 +2376,12 @@ export type HarmonyI18nKey =
   | "sourceControl.harmony.unstageFile"
   | "sourceControl.harmony.unstaged"
   | "ssh.host.actionInterrupt"
+  | "ssh.host.actionKill"
   | "ssh.host.badgeDone"
   | "ssh.host.badgeNeedsYou"
   | "ssh.host.badgeWorking"
+  | "ssh.host.killConfirmBody"
+  | "ssh.host.killConfirmTitle"
   | "ssh.host.removeHost"
   | "ssh.host.removeHostConfirm"
   | "ssh.host.statusAuthFailed"
@@ -2419,6 +2422,10 @@ export type HarmonyI18nKey =
   | "ssh.sectionTitle"
   | "ssh.settings.subtitle"
   | "ssh.sidebar.addHost"
+  | "ssh.terminal.copySuccess"
+  | "ssh.terminal.interrupted"
+  | "ssh.terminal.photoTooLarge"
+  | "ssh.terminal.photoUploaded"
   | "tasks.comments.empty"
   | "tasks.comments.member"
   | "tasks.comments.post"
@@ -5084,7 +5091,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.menu.on": "On",
   "settings.harmony.menu.orcaDesktopSubtitle": "Default view · Chat · Workspaces · Usage",
   "settings.harmony.menu.orcaDesktopTitle": "Orca Desktop",
-  "settings.harmony.menu.protocolsSubtitle": "Orca · Herdr · tmux · Rex",
+  "settings.harmony.menu.protocolsSubtitle": "Orca · Herdr · tmux · SSH · Rex",
   "settings.harmony.menu.protocolsTitle": "Protocols & Keys",
   "settings.harmony.menu.securityAndDiagnostics": "Security & Diagnostics",
   "settings.harmony.menu.securitySubtitle": "Require biometric/PIN before sensitive actions",
@@ -5176,7 +5183,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.protocols.keyNotGenerated": "Not generated yet",
   "settings.harmony.protocols.orcaSubtitle": "Direct LAN, Tailscale, or encrypted relay",
   "settings.harmony.protocols.osc52Active": "Active",
-  "settings.harmony.protocols.osc52Subtitle": "Sync copied text from Herdr & tmux terminals",
+  "settings.harmony.protocols.osc52Subtitle": "Sync copied text from Herdr, tmux & SSH terminals",
   "settings.harmony.protocols.osc52Title": "OSC 52 Clipboard Sync",
   "settings.harmony.protocols.rexBadge": "Planned",
   "settings.harmony.protocols.rexSubtitle": "Lightweight remote terminal protocol, coming in a future release",
@@ -5292,9 +5299,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "sourceControl.harmony.unstageFile": "Unstage file",
   "sourceControl.harmony.unstaged": "Unstaged",
   "ssh.host.actionInterrupt": "Interrupt",
+  "ssh.host.actionKill": "Close",
   "ssh.host.badgeDone": "Done",
   "ssh.host.badgeNeedsYou": "Needs you",
   "ssh.host.badgeWorking": "Working",
+  "ssh.host.killConfirmBody": "End the running process in this terminal?",
+  "ssh.host.killConfirmTitle": "Close Terminal?",
   "ssh.host.removeHost": "Remove Host",
   "ssh.host.removeHostConfirm": "Remove {{name}} from PodPilot?",
   "ssh.host.statusAuthFailed": "Auth Failed",
@@ -5335,6 +5345,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "ssh.sectionTitle": "SSH Hosts",
   "ssh.settings.subtitle": "Direct interactive PTY terminal over built-in SSH",
   "ssh.sidebar.addHost": "Add SSH Host",
+  "ssh.terminal.copySuccess": "Copied to clipboard",
+  "ssh.terminal.interrupted": "Sent Ctrl+C",
+  "ssh.terminal.photoTooLarge": "File exceeds the upload size limit.",
+  "ssh.terminal.photoUploaded": "Uploaded to {{path}}",
   "tasks.comments.empty": "No comments yet",
   "tasks.comments.member": "Member",
   "tasks.comments.post": "Post Comment",

@@ -1,7 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
+import { ShellStore } from '../../state/ShellStore';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/AppMotion';
 import { AppPrimaryButton, AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import { PodPilotBrandEmblem, PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
@@ -17,7 +17,7 @@ import { t } from '../../i18n/harmony-i18n';
 
 @ComponentV2
 export struct OnboardingScreen {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Event onFinish: () => void = () => {};
   @Event onStartPair: () => void = () => {};
@@ -32,7 +32,7 @@ export struct OnboardingScreen {
       const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
       await notificationManager.requestEnableNotification(ctx);
       this.notificationRequested = true;
-      this.store.kits?.haptics.notify('success');
+      this.shell.kits?.haptics.notify('success');
     } catch {
       this.notificationRequested = true;
     }
@@ -71,8 +71,8 @@ export struct OnboardingScreen {
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .accessibilityText(t('home.onboarding.skipA11y'))
             .onClick(() => {
-              this.store.kits?.haptics.impact('light');
-              this.store.completeOnboarding();
+              this.shell.kits?.haptics.impact('light');
+              this.shell.completeOnboarding();
               this.onFinish();
             })
         }
@@ -210,14 +210,14 @@ export struct OnboardingScreen {
               label: t('home.onboarding.pairNow'),
               leadingSymbol: $r('sys.symbol.qrcode'),
               onTap: () => {
-                this.store.completeOnboarding();
+                this.shell.completeOnboarding();
                 this.onStartPair();
               }
             })
             AppSecondaryButton({
               label: t('home.onboarding.continueHome'),
               onTap: () => {
-                this.store.completeOnboarding();
+                this.shell.completeOnboarding();
                 this.onFinish();
               }
             })

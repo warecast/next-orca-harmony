@@ -167,7 +167,7 @@ export struct SshTerminalContent {
     systemKits.haptics.impact('medium');
     try {
       await actions.interrupt(this.hostId, this.effectiveTargetId());
-      showToastMessage(t('herdr.terminal.interrupted'), 1600, this.getUIContext());
+      showToastMessage(t('ssh.terminal.interrupted'), 1600, this.getUIContext());
     } catch (err) {
       showToastMessage(err instanceof Error ? err.message : String(err), 2000, this.getUIContext());
     }
@@ -180,14 +180,14 @@ export struct SshTerminalContent {
     }
     try {
       this.getUIContext().showAlertDialog({
-        title: t('herdr.host.killConfirmTitle'),
-        message: t('herdr.host.killConfirmBody'),
+        title: t('ssh.host.killConfirmTitle'),
+        message: t('ssh.host.killConfirmBody'),
         primaryButton: {
           value: t('common.cancel'),
           action: () => {}
         },
         secondaryButton: {
-          value: t('herdr.host.actionKill'),
+          value: t('ssh.host.actionKill'),
           fontColor: $r('app.color.orca_destructive'),
           action: () => {
             void actions.kill?.(this.hostId, this.effectiveTargetId()).then(() => {
@@ -216,7 +216,7 @@ export struct SshTerminalContent {
       }
       const item: PickedAttachment = picked[0];
       if (item.sizeBytes > MAX_UPLOAD_BYTES) {
-        showToastMessage(t('herdr.terminal.photoTooLarge'), 2200, this.getUIContext());
+        showToastMessage(t('ssh.terminal.photoTooLarge'), 2200, this.getUIContext());
         return;
       }
       const file = fileIo.openSync(item.uri, fileIo.OpenMode.READ_ONLY);
@@ -224,7 +224,7 @@ export struct SshTerminalContent {
       try {
         const size = fileIo.statSync(file.fd).size;
         if (size > MAX_UPLOAD_BYTES) {
-          showToastMessage(t('herdr.terminal.photoTooLarge'), 2200, this.getUIContext());
+          showToastMessage(t('ssh.terminal.photoTooLarge'), 2200, this.getUIContext());
           return;
         }
         const buf = new ArrayBuffer(size);
@@ -242,7 +242,7 @@ export struct SshTerminalContent {
       if (remotePath.length > 0) {
         this.draftText = this.draftText.length > 0 ? `${this.draftText} ${remotePath}` : remotePath;
         showToastMessage(
-          t('herdr.terminal.photoUploaded', buildI18nParams('path', remotePath)),
+          t('ssh.terminal.photoUploaded', buildI18nParams('path', remotePath)),
           2200,
           this.getUIContext()
         );
@@ -288,7 +288,7 @@ export struct SshTerminalContent {
               symbol: $r('sys.symbol.stop_circle'),
               iconSize: AppIconSize.SM,
               buttonSize: 32,
-              a11yLabel: t('herdr.host.actionInterrupt'),
+              a11yLabel: t('ssh.host.actionInterrupt'),
               onTap: () => {
                 void this.handleInterrupt();
               }
@@ -301,7 +301,7 @@ export struct SshTerminalContent {
               iconSize: AppIconSize.SM,
               buttonSize: 32,
               iconColor: $r('app.color.orca_destructive'),
-              a11yLabel: t('herdr.host.actionKill'),
+              a11yLabel: t('ssh.host.actionKill'),
               onTap: () => this.confirmKill()
             })
           }
@@ -376,7 +376,7 @@ export struct SshTerminalContent {
           try {
             const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
             pasteboard.getSystemPasteboard().setDataSync(data);
-            showToastMessage(t('tmux.terminal.copySuccess'), 1600, this.getUIContext());
+            showToastMessage(t('ssh.terminal.copySuccess'), 1600, this.getUIContext());
           } catch {
             // Ignore clipboard errors
           }

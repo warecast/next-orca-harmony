@@ -747,7 +747,6 @@ export struct HomeScreen {
         this.tabPageHeader(HOME_TAB_ME)
         MeTabView({
           shell: this.shell,
-          store: this.store,
           rev: this.activeTab === HOME_TAB_ME ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),

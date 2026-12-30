@@ -1,7 +1,6 @@
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { showToastMessage } from '../../ui/Feedback';
@@ -24,7 +23,6 @@ import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 @ComponentV2
 export struct MeTabView {
   @Param shell: ShellStore = new ShellStore();
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
@@ -52,7 +50,7 @@ export struct MeTabView {
 
   private openSettingsRoute(route: string): void {
     this.activeSettingsRoute = route;
-    this.store.openRoute({ kind: 'settings', route: route });
+    this.shell.openRoute({ kind: 'settings', route: route });
   }
 
   private hasAnyPairedHost(): boolean {
@@ -68,12 +66,12 @@ export struct MeTabView {
     this.refreshInFlight = true;
     this.refreshing = true;
     try {
-      await this.store.refreshAllHosts();
+      await this.shell.refreshAllHosts();
       this.shell.onNetworkAvailable('orca');
       if (embeddedTailscaleService.isAvailable()) {
         void embeddedTailscaleService.refreshStatus();
       }
-      if (!this.store.demoModeEnabled) {
+      if (!this.shell.demoModeEnabled) {
         showToastMessage(
           t('hosts.tab.refreshed'),
           1800,
@@ -130,7 +128,7 @@ export struct MeTabView {
         })
         .accessibilityGroup(true)
         .onClick(() => {
-          this.store.kits?.haptics.impact('selection');
+          this.shell.kits?.haptics.impact('selection');
           this.onOpenPairSheet();
         })
 

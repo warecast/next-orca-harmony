@@ -50,7 +50,16 @@
       "badgeDone": "已完成",
       "removeHost": "移除主机",
       "removeHostConfirm": "确定移除 {{name}}？",
-      "actionInterrupt": "中断"
+      "actionInterrupt": "中断",
+      "actionKill": "关闭",
+      "killConfirmTitle": "关闭终端？",
+      "killConfirmBody": "将终止当前终端中的运行进程。"
+    },
+    "terminal": {
+      "interrupted": "已发送中断信号",
+      "copySuccess": "已复制到剪贴板",
+      "photoTooLarge": "文件超出上传大小限制。",
+      "photoUploaded": "已上传至 {{path}}"
     }
   }
 }

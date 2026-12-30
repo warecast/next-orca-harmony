@@ -2560,7 +2560,7 @@
         "on": "已开启",
         "orcaDesktopSubtitle": "默认视图 · 聊天排版 · 工作区 · 用量",
         "orcaDesktopTitle": "Orca 桌面端",
-        "protocolsSubtitle": "Orca · Herdr · tmux · Rex",
+        "protocolsSubtitle": "Orca · Herdr · tmux · SSH · Rex",
         "protocolsTitle": "协议与密钥",
         "securityAndDiagnostics": "安全与诊断",
         "securitySubtitle": "移除设备或高风险操作前验证指纹/人脸",
@@ -2658,7 +2658,7 @@
         "keyNotGenerated": "尚未生成",
         "orcaSubtitle": "局域网直连、Tailscale 或加密中继",
         "osc52Active": "已启用",
-        "osc52Subtitle": "在 Herdr 与 tmux 中自动同步远端复制内容",
+        "osc52Subtitle": "在 Herdr、tmux 与 SSH 终端中自动同步远端复制内容",
         "osc52Title": "OSC 52 剪贴板同步",
         "rexBadge": "规划中",
         "rexSubtitle": "轻量级远程终端协议，计划后续版本支持",
@@ -2795,9 +2795,12 @@
   "ssh": {
     "host": {
       "actionInterrupt": "中断",
+      "actionKill": "关闭",
       "badgeDone": "已完成",
       "badgeNeedsYou": "待处理",
       "badgeWorking": "运行中",
+      "killConfirmBody": "将终止当前终端中的运行进程。",
+      "killConfirmTitle": "关闭终端？",
       "removeHost": "移除主机",
       "removeHostConfirm": "确定移除 {{name}}？",
       "statusAuthFailed": "认证失败",
@@ -2844,6 +2847,12 @@
     },
     "sidebar": {
       "addHost": "添加 SSH 主机"
+    },
+    "terminal": {
+      "copySuccess": "已复制到剪贴板",
+      "interrupted": "已发送中断信号",
+      "photoTooLarge": "文件超出上传大小限制。",
+      "photoUploaded": "已上传至 {{path}}"
     }
   },
   "tasks": {

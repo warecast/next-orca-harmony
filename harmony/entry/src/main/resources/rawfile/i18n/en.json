@@ -2560,7 +2560,7 @@
         "on": "On",
         "orcaDesktopSubtitle": "Default view · Chat · Workspaces · Usage",
         "orcaDesktopTitle": "Orca Desktop",
-        "protocolsSubtitle": "Orca · Herdr · tmux · Rex",
+        "protocolsSubtitle": "Orca · Herdr · tmux · SSH · Rex",
         "protocolsTitle": "Protocols & Keys",
         "securityAndDiagnostics": "Security & Diagnostics",
         "securitySubtitle": "Require biometric/PIN before sensitive actions",
@@ -2658,7 +2658,7 @@
         "keyNotGenerated": "Not generated yet",
         "orcaSubtitle": "Direct LAN, Tailscale, or encrypted relay",
         "osc52Active": "Active",
-        "osc52Subtitle": "Sync copied text from Herdr & tmux terminals",
+        "osc52Subtitle": "Sync copied text from Herdr, tmux & SSH terminals",
         "osc52Title": "OSC 52 Clipboard Sync",
         "rexBadge": "Planned",
         "rexSubtitle": "Lightweight remote terminal protocol, coming in a future release",
@@ -2795,9 +2795,12 @@
   "ssh": {
     "host": {
       "actionInterrupt": "Interrupt",
+      "actionKill": "Close",
       "badgeDone": "Done",
       "badgeNeedsYou": "Needs you",
       "badgeWorking": "Working",
+      "killConfirmBody": "End the running process in this terminal?",
+      "killConfirmTitle": "Close Terminal?",
       "removeHost": "Remove Host",
       "removeHostConfirm": "Remove {{name}} from PodPilot?",
       "statusAuthFailed": "Auth Failed",
@@ -2844,6 +2847,12 @@
     },
     "sidebar": {
       "addHost": "Add SSH Host"
+    },
+    "terminal": {
+      "copySuccess": "Copied to clipboard",
+      "interrupted": "Sent Ctrl+C",
+      "photoTooLarge": "File exceeds the upload size limit.",
+      "photoUploaded": "Uploaded to {{path}}"
     }
   },
   "tasks": {

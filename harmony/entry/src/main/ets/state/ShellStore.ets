@@ -54,6 +54,7 @@ export interface ShellSettingsBridge {
   setWindowPrivacyModeEnabled(enabled: boolean): void;
   setBanner(message: string, isError?: boolean): void;
   notify(): void;
+  refreshAllHosts(): Promise<void>;
 }
 
 export interface ShellChromeBridge {
@@ -206,6 +207,12 @@ export class ShellStore {
 
   notify(): void {
     this.settingsBridge?.notify();
+  }
+
+  async refreshAllHosts(): Promise<void> {
+    if (this.settingsBridge) {
+      await this.settingsBridge.refreshAllHosts();
+    }
   }
 
   get language(): string {

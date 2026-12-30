@@ -50,7 +50,16 @@
       "badgeDone": "Done",
       "removeHost": "Remove Host",
       "removeHostConfirm": "Remove {{name}} from PodPilot?",
-      "actionInterrupt": "Interrupt"
+      "actionInterrupt": "Interrupt",
+      "actionKill": "Close",
+      "killConfirmTitle": "Close Terminal?",
+      "killConfirmBody": "End the running process in this terminal?"
+    },
+    "terminal": {
+      "interrupted": "Sent Ctrl+C",
+      "copySuccess": "Copied to clipboard",
+      "photoTooLarge": "File exceeds the upload size limit.",
+      "photoUploaded": "Uploaded to {{path}}"
     }
   }
 }

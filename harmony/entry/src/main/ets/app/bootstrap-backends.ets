@@ -94,6 +94,10 @@ class OrcaShellSettingsBridge implements ShellSettingsBridge {
   notify(): void {
     this.orca.notify();
   }
+
+  async refreshAllHosts(): Promise<void> {
+    await this.orca.refreshAllHosts();
+  }
 }
 
 class OrcaShellChromeBridge implements ShellChromeBridge {

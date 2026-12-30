@@ -6,8 +6,8 @@ import {
   isLocalDevOriginUrl,
   normalizeBrowserTargetUrl
 } from '../../security/webview-url-guard';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
+import { ShellStore } from '../../state/ShellStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppIconButton } from '../../ui/AppPrimitives';
@@ -17,7 +17,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct BrowserScreen {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore = new ShellStore();
   @Param rev: number = 0;
   @Param initialUrl: string = 'http://localhost:3000';
   @Event onBack: () => void = () => {};
@@ -127,7 +127,7 @@ export struct BrowserScreen {
           })
           .onSubmit(() => this.navigateTo(this.urlInput))
 
-        if (this.store.kits) {
+        if (this.shell.kits) {
           AppIconButton({
             symbol: $r('sys.symbol.share'),
             iconSize: AppIconSize.LG,
@@ -135,7 +135,7 @@ export struct BrowserScreen {
             glass: true,
             a11yLabel: t('session.browser.shareUrl'),
             onTap: () => {
-              void this.store.kits?.share.shareText({
+              void this.shell.kits?.share.shareText({
                 title: t('session.browser.shareTitle'),
                 text: this.currentUrl
               });

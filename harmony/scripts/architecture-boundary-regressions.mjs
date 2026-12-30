@@ -218,7 +218,7 @@ function checkRule7BackendIsolation(files) {
   return violations
 }
 
-const GENERIC_SETTINGS_FILES = new Set([
+const PROTOCOL_AGNOSTIC_SHELL_UI_FILES = new Set([
   'features/settings/SettingsScreen.ets',
   'features/settings/SettingsMenuSections.ets',
   'features/settings/AppearanceSettings.ets',
@@ -226,13 +226,17 @@ const GENERIC_SETTINGS_FILES = new Set([
   'features/settings/SecuritySettings.ets',
   'features/settings/TailscaleSettings.ets',
   'features/settings/DemoModeSettings.ets',
-  'features/settings/AboutSettings.ets'
+  'features/settings/AboutSettings.ets',
+  'features/home/TabOrderSheet.ets',
+  'features/browser/BrowserScreen.ets',
+  'features/onboarding/OnboardingScreen.ets',
+  'features/hosts/MeTabView.ets'
 ])
 
 function checkRule8GenericSettingsPurity(files) {
   const violations = []
   for (const [relPath, source] of Object.entries(files)) {
-    if (!GENERIC_SETTINGS_FILES.has(relPath)) {
+    if (!PROTOCOL_AGNOSTIC_SHELL_UI_FILES.has(relPath)) {
       continue
     }
     for (const spec of extractImportSpecifiers(source)) {

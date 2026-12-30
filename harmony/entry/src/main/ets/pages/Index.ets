@@ -1210,7 +1210,7 @@ struct Index {
         })
       } else if (name === ROUTE_BROWSER) {
         BrowserScreen({
-          store: this.store,
+          shell: this.shell,
           initialUrl: (param as BrowserRouteParam | null)?.initialUrl ?? 'http://localhost:3000',
           onBack: () => {
             this.nav.pop();
@@ -1297,7 +1297,7 @@ struct Index {
         })
       } else if (name === ROUTE_ONBOARDING) {
         OnboardingScreen({
-          store: this.store,
+          shell: this.shell,
           onFinish: () => {
             this.nav.pop();
           },
@@ -1333,7 +1333,7 @@ struct Index {
       if (this.showOnboarding) {
         Column() {
           OnboardingScreen({
-            store: this.store,
+            shell: this.shell,
             onFinish: () => {
               this.showOnboarding = false;
               this.ensureSplitDetailRoot();
