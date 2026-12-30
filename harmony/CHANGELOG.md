@@ -5,6 +5,34 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.7] - 2026-12-30
+
+### 中文更新说明
+
+#### 新增功能
+
+- 支持 Herdr 与 tmux 多协议远程主机
+- 统一收件箱聚合多后端终端与待处理提醒
+- 外观设置新增 6 款 PodPilot Glass 图标切换
+- 支持 SSH 密码自动安装设备公钥与指纹校验
+
+#### 功能更新
+
+- 更新应用定位与引导文案为远程终端与智能体管理
+
+### English Release Notes
+
+#### New Features
+
+- Add Herdr and tmux multi-protocol host support
+- Aggregate multi-backend terminals and alerts in Feed
+- Add 6 selectable PodPilot Glass icons in Appearance
+- Support SSH password key bootstrap and host-key verification
+
+#### Updates
+
+- Update app positioning to Remote Terminal & Agent Manager
+
 ## [2026.12.6] - 2026-12-30
 
 ### 中文更新说明

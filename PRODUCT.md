@@ -31,7 +31,7 @@
 - Maintained by `1 human + Agents` with community contributions; recurring ops automation (upstream tracking, triage, AGC copy drafts) lives in the private local `podpilot-ops` repo.
 - **Dual-track cadence (`Asia/Shanghai`)**:
   - AppTest beta: at most 1 build/day, weekday `10:30–14:30` window.
-  - AppGallery release: weekly Wednesday `09:30–11:30` **Promote-only** from a beta RC soaked >= 24h (hotfix only for P0).
+  - AppGallery release: weekly Wednesday `09:30–11:30` **Promote-only** from a Monday `14:30`-cutoff beta RC soaked >= 24h in AppTest (hotfix only for P0).
 - **Sustainability**: purely voluntary donations (`SPONSOR.md`: Afdian / WeChat Tip QR) with no paid feature unlocks or SLA. Any future optional hosted service (e.g. relay/push gateway) stays strictly opt-in and non-essential for self-hosters.
 
 ## Current Milestones & Focus (2027)
