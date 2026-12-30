@@ -2415,7 +2415,7 @@
       },
       "appearance": {
         "accent": {
-          "footer": "Updates buttons, links, active states, and tinted icons across the app. Follow Icon matches your active PodPilot icon.",
+          "footer": "Updates the page canvas, card borders, duo-tone gradient buttons, icon wells, and active states. Follow Icon matches your active PodPilot icon.",
           "sectionTitle": "App Accent",
           "switched": "Switched to {{name}}"
         },

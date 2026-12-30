@@ -55,7 +55,7 @@ export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false
 @ComponentV2
 export struct OrcaGroupedCard {
   @Param cardRadius: number = OrcaRadius.CARD;
-  @Param cardColor: ResourceColor = $r('app.color.orca_card');
+  @Param cardColor: ResourceColor | null = null;
   @Param showBorder: boolean = true;
   @Param cardPadding: number = 0;
   @BuilderParam content: () => void = this.defaultContent;
@@ -70,9 +70,9 @@ export struct OrcaGroupedCard {
     }
     .width('100%')
     .padding(this.cardPadding)
-    .backgroundColor(this.cardColor)
+    .backgroundColor(this.cardColor ?? appAccent.cardBg)
     .borderRadius(this.cardRadius)
-    .border(this.showBorder ? { width: 0.5, color: $r('app.color.orca_border') } : { width: 0 })
+    .border(this.showBorder ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
     .clip(true)
   }
 }
@@ -122,7 +122,18 @@ export struct OrcaPrimaryButton {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.buttonHeight)
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
-    .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : appAccent.primaryBg)
+    .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : Color.Transparent)
+    .linearGradient(this.destructive ? undefined : {
+      angle: 135,
+      colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+    })
+    .shadow(this.destructive ? { radius: 0, color: Color.Transparent } : {
+      radius: 14,
+      color: appAccent.glowColor,
+      offsetX: 0,
+      offsetY: 4
+    })
+    .clip(true)
     .enabled(this.isEnabled && !this.loading)
     .opacity(this.isEnabled && !this.loading ? 1 : OrcaFeedback.DISABLED_OPACITY)
     .stateEffect(false)
@@ -256,7 +267,7 @@ export struct OrcaIconButton {
     .padding(0)
     .backgroundColor(this.resolvedBackground())
     .backgroundBlurStyle(this.glass ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
-    .border(this.glass ? { width: 0.5, color: $r('app.color.orca_border') } : { width: 0 })
+    .border(this.glass ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
     .enabled(this.isEnabled)
     .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
     .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
@@ -530,13 +541,17 @@ export struct OrcaFilterChip {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.chipHeight)
     .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-    .backgroundColor(this.bgColor())
-    .border(this.selected ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .backgroundColor(this.selected ? Color.Transparent : this.bgColor())
+    .linearGradient(this.selected ? {
+      angle: 135,
+      colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+    } : undefined)
+    .clip(true)
+    .border(this.selected ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
     .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })
     .stateEffect(false)
     .stateStyles({
       normal: {
-        .backgroundColor(this.bgColor())
         .opacity(1)
       },
       pressed: {

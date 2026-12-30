@@ -893,7 +893,13 @@ export struct HomeScreen {
               .width(40)
               .height(40)
               .padding(0)
-              .backgroundColor(appAccent.primaryBg)
+              .backgroundColor(Color.Transparent)
+              .linearGradient({
+                angle: 135,
+                colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+              })
+              .shadow({ radius: 12, color: appAccent.glowColor, offsetX: 0, offsetY: 4 })
+              .clip(true)
               .accessibilityText(
                 this.activeTab === HOME_TAB_BOTS
                   ? t('home.harmony.newBot')
@@ -933,7 +939,12 @@ export struct HomeScreen {
               .combine(TransitionEffect.scale({ x: 0.88, y: 0.88 }).animation({ duration: 140, curve: Curve.EaseOut }))
           )
           .stateEffect(false)
-          .backgroundColor(appAccent.primaryBg)
+          .backgroundColor(Color.Transparent)
+          .linearGradient({
+            angle: 135,
+            colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+          })
+          .clip(true)
           .stateStyles({
             normal: {
               .opacity(1)
@@ -942,7 +953,7 @@ export struct HomeScreen {
               .opacity(0.86)
             }
           })
-          .shadow(OrcaShadow.FAB)
+          .shadow({ radius: 20, color: appAccent.glowColor, offsetX: 0, offsetY: 8 })
           .accessibilityText(
             this.activeTab === HOME_TAB_BOTS
               ? t('home.harmony.newBot')
@@ -1004,7 +1015,7 @@ export struct HomeScreen {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+    .backgroundColor(appAccent.pageBg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onAreaChange((_old: Area, area: Area) => {
       const rawWidth = Number(area.width);

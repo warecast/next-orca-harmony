@@ -9,10 +9,18 @@ export type AppAccentThemeId =
 
 export type AppAccentTokens = {
   accent: string
+  accentSecondary: string
   primaryBg: string
+  gradientStart: string
+  gradientEnd: string
+  glowColor: string
   selectedBg: string
   token: string
   tokenBg: string
+  pageBg: string
+  cardBg: string
+  panelBg: string
+  cardBorder: string
 }
 
 export type AppAccentThemeSpec = {
@@ -21,147 +29,150 @@ export type AppAccentThemeSpec = {
   nameEn: string
   swatchLight: string
   swatchDark: string
+  swatchStart: string
+  swatchEnd: string
+  swatchBgLight: string
+  swatchBgDark: string
   light: AppAccentTokens | null
   dark: AppAccentTokens | null
 }
 
 export const DEFAULT_APP_ACCENT_THEME_ID: AppAccentThemeId = 'midnight'
 
+function parseTokens(spec: string): AppAccentTokens {
+  const c = spec.split(' ')
+  return {
+    accent: c[0],
+    accentSecondary: c[1],
+    primaryBg: c[0],
+    gradientStart: c[2],
+    gradientEnd: c[3],
+    glowColor: c[4],
+    selectedBg: c[5],
+    token: c[6],
+    tokenBg: c[7],
+    pageBg: c[8],
+    cardBg: c[9],
+    panelBg: c[10],
+    cardBorder: c[11]
+  }
+}
+
 export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
   {
     id: 'follow-icon',
     nameZh: '跟随图标',
     nameEn: 'Follow Icon',
-    swatchLight: '#3B52E6',
-    swatchDark: '#5B73FF',
+    swatchLight: '#3452E6',
+    swatchDark: '#6E85FF',
+    swatchStart: '#3B6CFF',
+    swatchEnd: '#A855F7',
+    swatchBgLight: '#F1F4FF',
+    swatchBgDark: '#05091A',
     light: null,
     dark: null
   },
   {
     id: 'midnight',
-    nameZh: '午夜靛蓝',
-    nameEn: 'Midnight Indigo',
-    swatchLight: '#3B52E6',
-    swatchDark: '#5B73FF',
-    light: {
-      accent: '#3B52E6',
-      primaryBg: '#3B52E6',
-      selectedBg: '#1A3B52E6',
-      token: '#3146CC',
-      tokenBg: '#1F3B52E6'
-    },
-    dark: {
-      accent: '#5B73FF',
-      primaryBg: '#5B73FF',
-      selectedBg: '#2E5B73FF',
-      token: '#9AA8FF',
-      tokenBg: '#335B73FF'
-    }
+    nameZh: '午夜蓝',
+    nameEn: 'Midnight',
+    swatchLight: '#3452E6',
+    swatchDark: '#6E85FF',
+    swatchStart: '#3B6CFF',
+    swatchEnd: '#A855F7',
+    swatchBgLight: '#F1F4FF',
+    swatchBgDark: '#05091A',
+    light: parseTokens(
+      '#3452E6 #8B3DFF #2E5BFF #8B3DFF #403452E6 #1F3452E6 #2B45CC #243452E6 #F1F4FF #FFFFFF #E9EEFF #243452E6'
+    ),
+    dark: parseTokens(
+      '#6E85FF #B87DFF #3B6CFF #A855F7 #525B73FF #336E85FF #A8B8FF #336E85FF #05091A #101733 #0B1126 #336E85FF'
+    )
   },
   {
     id: 'lagoon',
     nameZh: '湖光青',
-    nameEn: 'Lagoon Teal',
-    swatchLight: '#0E7C6B',
-    swatchDark: '#28B8A4',
-    light: {
-      accent: '#0E7C6B',
-      primaryBg: '#0E7C6B',
-      selectedBg: '#1A0E7C6B',
-      token: '#0B6356',
-      tokenBg: '#1F0E7C6B'
-    },
-    dark: {
-      accent: '#28B8A4',
-      primaryBg: '#178F7E',
-      selectedBg: '#2E28B8A4',
-      token: '#6CE3D2',
-      tokenBg: '#3328B8A4'
-    }
+    nameEn: 'Lagoon',
+    swatchLight: '#0B8579',
+    swatchDark: '#28E0B9',
+    swatchStart: '#00C6E0',
+    swatchEnd: '#2EE89E',
+    swatchBgLight: '#EDFBF8',
+    swatchBgDark: '#02141E',
+    light: parseTokens(
+      '#0B8579 #00A8C6 #009BB8 #10B981 #3D0B8579 #1F0B8579 #08695F #240B8579 #EDFBF8 #FFFFFF #E0F6F1 #260B8579'
+    ),
+    dark: parseTokens(
+      '#28E0B9 #38D9F5 #00C6E0 #2EE89E #5200C6E0 #3328E0B9 #7AF0D8 #3328E0B9 #02141E #0A222E #061A24 #3328E0B9'
+    )
   },
   {
     id: 'aurora',
     nameZh: '极光紫',
-    nameEn: 'Aurora Violet',
-    swatchLight: '#6D3AE6',
-    swatchDark: '#9C7CFF',
-    light: {
-      accent: '#6D3AE6',
-      primaryBg: '#6D3AE6',
-      selectedBg: '#1A6D3AE6',
-      token: '#5829C7',
-      tokenBg: '#1F6D3AE6'
-    },
-    dark: {
-      accent: '#9C7CFF',
-      primaryBg: '#7C5CFF',
-      selectedBg: '#2E9C7CFF',
-      token: '#C4B2FF',
-      tokenBg: '#339C7CFF'
-    }
+    nameEn: 'Aurora',
+    swatchLight: '#7636E8',
+    swatchDark: '#B585FF',
+    swatchStart: '#5B6BFF',
+    swatchEnd: '#D95BFF',
+    swatchBgLight: '#F7F1FF',
+    swatchBgDark: '#130422',
+    light: parseTokens(
+      '#7636E8 #C026D3 #5B3DF5 #C026D3 #407636E8 #1F7636E8 #5F24C7 #247636E8 #F7F1FF #FFFFFF #EFE5FF #267636E8'
+    ),
+    dark: parseTokens(
+      '#B585FF #E47BFF #5B6BFF #D95BFF #52A855F7 #38B585FF #D4B8FF #38B585FF #130422 #220E38 #1A0A2B #38B585FF'
+    )
   },
   {
     id: 'sunrise',
-    nameZh: '晨曦珊瑚',
-    nameEn: 'Sunrise Coral',
-    swatchLight: '#D93848',
-    swatchDark: '#FB6F7E',
-    light: {
-      accent: '#D93848',
-      primaryBg: '#D93848',
-      selectedBg: '#1AD93848',
-      token: '#B82836',
-      tokenBg: '#1FD93848'
-    },
-    dark: {
-      accent: '#FB6F7E',
-      primaryBg: '#E14959',
-      selectedBg: '#2EFB6F7E',
-      token: '#FFA3AD',
-      tokenBg: '#33FB6F7E'
-    }
+    nameZh: '晨曦橙',
+    nameEn: 'Sunrise',
+    swatchLight: '#DF3D52',
+    swatchDark: '#FF7D70',
+    swatchStart: '#FF8524',
+    swatchEnd: '#F43F7A',
+    swatchBgLight: '#FFF5EE',
+    swatchBgDark: '#1A090D',
+    light: parseTokens(
+      '#DF3D52 #FF7018 #FF7018 #E12D6A #40EC3B7A #1FDF3D52 #B82B3E #24DF3D52 #FFF5EE #FFFFFF #FFEAE0 #26DF3D52'
+    ),
+    dark: parseTokens(
+      '#FF7D70 #FF9E44 #FF8524 #F43F7A #52F43F7A #38FF7D70 #FFB3A8 #38FF7D70 #1A090D #2C1219 #220D13 #38FF7D70'
+    )
   },
   {
     id: 'graphite',
-    nameZh: '石墨灰',
+    nameZh: '石墨黑',
     nameEn: 'Graphite',
-    swatchLight: '#3F4752',
-    swatchDark: '#A0A9B5',
-    light: {
-      accent: '#3F4752',
-      primaryBg: '#3F4752',
-      selectedBg: '#1A3F4752',
-      token: '#2E353E',
-      tokenBg: '#1F3F4752'
-    },
-    dark: {
-      accent: '#A0A9B5',
-      primaryBg: '#525B68',
-      selectedBg: '#2EA0A9B5',
-      token: '#C5CDD8',
-      tokenBg: '#33A0A9B5'
-    }
+    swatchLight: '#343B46',
+    swatchDark: '#C2CBD6',
+    swatchStart: '#4E5663',
+    swatchEnd: '#86909E',
+    swatchBgLight: '#F2F3F6',
+    swatchBgDark: '#030406',
+    light: parseTokens(
+      '#343B46 #646E7D #2C323B #5B6470 #33343B46 #1A343B46 #282E38 #1F343B46 #F2F3F6 #FFFFFF #E7E9EE #24343B46'
+    ),
+    dark: parseTokens(
+      '#C2CBD6 #8B95A3 #4E5663 #86909E #47687382 #2EC2CBD6 #DCE3EC #2EC2CBD6 #030406 #14171D #0D0F14 #2EFFFFFF'
+    )
   },
   {
     id: 'ocean',
     nameZh: '晴空蓝',
-    nameEn: 'Classic Blue',
-    swatchLight: '#1D63DC',
-    swatchDark: '#4B8BFF',
-    light: {
-      accent: '#1D63DC',
-      primaryBg: '#1D63DC',
-      selectedBg: '#1A1D63DC',
-      token: '#164FB3',
-      tokenBg: '#1F1D63DC'
-    },
-    dark: {
-      accent: '#4B8BFF',
-      primaryBg: '#3276F2',
-      selectedBg: '#2E4B8BFF',
-      token: '#8AB4FF',
-      tokenBg: '#334B8BFF'
-    }
+    nameEn: 'Ocean',
+    swatchLight: '#156CE0',
+    swatchDark: '#4FB8FF',
+    swatchStart: '#22B8FF',
+    swatchEnd: '#4B7BFF',
+    swatchBgLight: '#EEF6FF',
+    swatchBgDark: '#051221',
+    light: parseTokens(
+      '#156CE0 #0284C7 #0284C7 #2563EB #3D156CE0 #1F156CE0 #0F54B5 #24156CE0 #EEF6FF #FFFFFF #E2F0FF #24156CE0'
+    ),
+    dark: parseTokens(
+      '#4FB8FF #7098FF #22B8FF #4B7BFF #5222B8FF #334FB8FF #99D6FF #334FB8FF #051221 #0E2138 #09182B #334FB8FF'
+    )
   }
 ]
 

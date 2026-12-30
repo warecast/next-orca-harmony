@@ -242,7 +242,8 @@ export struct SshHostCardUpper {
             .width(40)
             .height(40)
             .borderRadius(14)
-            .backgroundColor($r('app.color.orca_accent'))
+            .backgroundColor(this.status === 'ready' ? appAccent.tokenBg : $r('app.color.orca_accent'))
+            .border(this.status === 'ready' ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
 
             Stack({ alignContent: Alignment.Center }) {
               StatusDot({
@@ -253,7 +254,7 @@ export struct SshHostCardUpper {
             .width(14)
             .height(14)
             .borderRadius(7)
-            .backgroundColor($r('app.color.orca_card'))
+            .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
           .width(40)
@@ -401,7 +402,7 @@ export struct SshHostCardUpper {
       .width('100%')
       .padding(this.breakpoint === 'sm' ? OrcaSpacing.SM : 10)
       .borderRadius(OrcaRadius.SURFACE)
-      .backgroundColor($r('app.color.orca_panel'))
+      .backgroundColor(appAccent.panelBg)
       .alignItems(HorizontalAlign.Start)
 
       if (this.shouldShowBanner() && sshDiagnosticMessage(this.protocol, this.status, this.errorText).length > 0) {
@@ -447,10 +448,16 @@ export struct SshHostCardActions {
       .layoutWeight(1)
       .height(38)
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
-      .backgroundColor(appAccent.primaryBg)
+      .backgroundColor(Color.Transparent)
+      .linearGradient({
+        angle: 135,
+        colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+      })
+      .shadow({ radius: 10, color: appAccent.glowColor, offsetX: 0, offsetY: 3 })
+      .clip(true)
       .stateEffect(false)
       .stateStyles({
-        normal: { .backgroundColor(appAccent.primaryBg) },
+        normal: { .opacity(1) },
         pressed: { .opacity(0.86) }
       })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
@@ -573,9 +580,9 @@ export struct SshHostCard {
     }
     .width('100%')
     .padding(responsiveCardPadding(this.breakpoint))
-    .backgroundColor($r('app.color.orca_card'))
+    .backgroundColor(appAccent.cardBg)
     .borderRadius(OrcaRadius.CARD)
-    .border({ width: 0.5, color: $r('app.color.orca_border') })
+    .border({ width: 0.5, color: appAccent.cardBorder })
     .hoverEffect(HoverEffect.Highlight)
     .accessibilityGroup(true)
     .bindContextMenu(

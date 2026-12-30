@@ -1,5 +1,6 @@
 import { BreakpointType } from '../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
+import { appAccent } from './AppAccentTheme';
 import { OrcaGroupedCard } from './OrcaPrimitives';
 import {
   OrcaSpacing,
@@ -69,7 +70,7 @@ export struct OrcaSettingsPage {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+    .backgroundColor(appAccent.pageBg)
   }
 }
 

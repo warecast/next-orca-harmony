@@ -47,11 +47,19 @@ export class AppAccentState {
   @Trace themeId: AppAccentThemeId = DEFAULT_APP_ACCENT_THEME_ID;
   @Trace activeIconId: string = APP_ICON_DEFAULT_ID;
   @Trace isDark: boolean = false;
-  @Trace accent: string = '#3B52E6';
-  @Trace primaryBg: string = '#3B52E6';
-  @Trace selectedBg: string = '#1A3B52E6';
-  @Trace token: string = '#3146CC';
-  @Trace tokenBg: string = '#1F3B52E6';
+  @Trace accent: string = '#3452E6';
+  @Trace accentSecondary: string = '#8B3DFF';
+  @Trace primaryBg: string = '#3452E6';
+  @Trace gradientStart: string = '#2E5BFF';
+  @Trace gradientEnd: string = '#8B3DFF';
+  @Trace glowColor: string = '#403452E6';
+  @Trace selectedBg: string = '#1F3452E6';
+  @Trace token: string = '#2B45CC';
+  @Trace tokenBg: string = '#243452E6';
+  @Trace pageBg: string = '#F1F4FF';
+  @Trace cardBg: string = '#FFFFFF';
+  @Trace panelBg: string = '#E9EEFF';
+  @Trace cardBorder: string = '#243452E6';
 
   private context: common.Context | null = null;
   private initialized: boolean = false;
@@ -118,10 +126,18 @@ export class AppAccentState {
   private recompute(): void {
     const tokens = resolveAppAccentTokens(this.themeId, this.isDark, this.activeIconId);
     this.accent = tokens.accent;
+    this.accentSecondary = tokens.accentSecondary;
     this.primaryBg = tokens.primaryBg;
+    this.gradientStart = tokens.gradientStart;
+    this.gradientEnd = tokens.gradientEnd;
+    this.glowColor = tokens.glowColor;
     this.selectedBg = tokens.selectedBg;
     this.token = tokens.token;
     this.tokenBg = tokens.tokenBg;
+    this.pageBg = tokens.pageBg;
+    this.cardBg = tokens.cardBg;
+    this.panelBg = tokens.panelBg;
+    this.cardBorder = tokens.cardBorder;
     this.applySystemTheme();
   }
 

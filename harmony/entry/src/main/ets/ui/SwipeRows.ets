@@ -28,8 +28,9 @@ export struct SettingsRowItem {
         }
         .width(28)
         .height(28)
-        .borderRadius(7)
-        .backgroundColor($r('app.color.orca_accent'))
+        .borderRadius(8)
+        .backgroundColor(this.destructive ? $r('app.color.orca_diff_deleted_bg') : appAccent.tokenBg)
+        .border(this.destructive ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
       }
       Column({ space: 2 }) {
         Text(this.title)
@@ -87,12 +88,12 @@ export struct SettingsRowItem {
     .width('100%')
     .constraintSize({ minHeight: 52 })
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+    .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
     .borderRadius(this.grouped ? 0 : this.cornerRadius)
     .clip(!this.grouped)
     .stateStyles({
       normal: {
-        .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+        .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
       },
       pressed: {
         .backgroundColor($r('app.color.orca_pressed'))

@@ -221,11 +221,24 @@ export struct AppearanceSettings {
     return this.isZh() ? spec.nameZh : spec.nameEn;
   }
 
-  private accentSwatchColor(spec: AppAccentThemeSpec): string {
+  private accentSwatchColors(spec: AppAccentThemeSpec): AppAccentThemeSpec {
     if (spec.id === 'follow-icon') {
-      return resolveAppAccentTokens('follow-icon', appAccent.isDark, this.activeIconId).accent;
+      const tokens = resolveAppAccentTokens('follow-icon', appAccent.isDark, this.activeIconId);
+      return {
+        id: spec.id,
+        nameZh: spec.nameZh,
+        nameEn: spec.nameEn,
+        swatchLight: tokens.accent,
+        swatchDark: tokens.accent,
+        swatchStart: tokens.gradientStart,
+        swatchEnd: tokens.gradientEnd,
+        swatchBgLight: tokens.pageBg,
+        swatchBgDark: tokens.pageBg,
+        light: spec.light,
+        dark: spec.dark
+      };
     }
-    return appAccent.isDark ? spec.swatchDark : spec.swatchLight;
+    return spec;
   }
 
   private selectAccentTheme(spec: AppAccentThemeSpec): void {
@@ -245,29 +258,100 @@ export struct AppearanceSettings {
   }
 
   @Builder
+  private accentHeroPreview() {
+    Row({ space: OrcaSpacing.MD }) {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(28)
+          .height(28)
+          .borderRadius(14)
+          .backgroundColor(appAccent.gradientStart)
+          .opacity(0.92)
+          .translate({ x: -7, y: 0 })
+        Row()
+          .width(28)
+          .height(28)
+          .borderRadius(14)
+          .backgroundColor(appAccent.gradientEnd)
+          .opacity(0.84)
+          .translate({ x: 7, y: 0 })
+      }
+      .width(48)
+      .height(34)
+
+      Column({ space: 2 }) {
+        Text('PodPilot Glass')
+          .fontSize($r('app.float.orca_rowtitle_size'))
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.orca_foreground'))
+          .maxLines(1)
+        Text(this.isZh() ? '双色玻璃按钮 · 氛围画布 · 发光描边' : 'Duo-tone glass · Atmospheric canvas')
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor($r('app.color.orca_muted'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Row() {
+        Text(this.isZh() ? '预览' : 'Live')
+          .fontSize(12)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(Color.White)
+      }
+      .height(28)
+      .padding({ left: 12, right: 12 })
+      .borderRadius(OrcaRadius.PILL)
+      .linearGradient({
+        angle: 135,
+        colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+      })
+      .shadow({ radius: 10, color: appAccent.glowColor, offsetX: 0, offsetY: 3 })
+      .clip(true)
+    }
+    .width('100%')
+    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 12, bottom: 12 })
+    .borderRadius(OrcaRadius.SURFACE)
+    .backgroundColor(appAccent.pageBg)
+    .border({ width: 0.5, color: appAccent.cardBorder })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
   private accentThemeTile(spec: AppAccentThemeSpec) {
     Row({ space: OrcaSpacing.SM }) {
       Stack({ alignContent: Alignment.Center }) {
         Row()
-          .width(24)
-          .height(24)
-          .borderRadius(12)
-          .backgroundColor(this.accentSwatchColor(spec))
-          .border({ width: 0.5, color: '#33808080' })
+          .width(16)
+          .height(16)
+          .borderRadius(8)
+          .backgroundColor(this.accentSwatchColors(spec).swatchStart)
+          .opacity(0.95)
+          .translate({ x: -5, y: 0 })
+        Row()
+          .width(16)
+          .height(16)
+          .borderRadius(8)
+          .backgroundColor(this.accentSwatchColors(spec).swatchEnd)
+          .opacity(0.86)
+          .translate({ x: 5, y: 0 })
         if (spec.id === 'follow-icon') {
           SymbolGlyph($r('sys.symbol.wand_and_stars'))
-            .fontSize(12)
+            .fontSize(10)
             .fontColor([Color.White])
-        } else if (appAccent.themeId === spec.id) {
-          Row()
-            .width(8)
-            .height(8)
-            .borderRadius(4)
-            .backgroundColor(Color.White)
         }
       }
-      .width(26)
+      .width(38)
       .height(26)
+      .borderRadius(8)
+      .backgroundColor(
+        appAccent.isDark
+          ? this.accentSwatchColors(spec).swatchBgDark
+          : this.accentSwatchColors(spec).swatchBgLight
+      )
+      .border({ width: 0.5, color: '#33808080' })
+      .clip(true)
 
       Text(this.accentLabel(spec))
         .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -278,19 +362,19 @@ export struct AppearanceSettings {
         .layoutWeight(1)
 
       if (appAccent.themeId === spec.id) {
-        SymbolGlyph($r('sys.symbol.checkmark'))
-          .fontSize(14)
+        SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
+          .fontSize(16)
           .fontColor([appAccent.accent])
       }
     }
     .layoutWeight(1)
-    .height(46)
+    .height(48)
     .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
     .borderRadius(OrcaRadius.CONTROL)
-    .backgroundColor(appAccent.themeId === spec.id ? appAccent.selectedBg : $r('app.color.orca_panel'))
+    .backgroundColor(appAccent.themeId === spec.id ? appAccent.selectedBg : appAccent.panelBg)
     .border({
       width: appAccent.themeId === spec.id ? 1.5 : 0.5,
-      color: appAccent.themeId === spec.id ? appAccent.accent : $r('app.color.orca_border')
+      color: appAccent.themeId === spec.id ? appAccent.accent : appAccent.cardBorder
     })
     .alignItems(VerticalAlign.Center)
     .hoverEffect(HoverEffect.Highlight)
@@ -383,6 +467,7 @@ export struct AppearanceSettings {
         cardPadding: OrcaSpacing.MD
       }) {
         Column({ space: OrcaSpacing.SM }) {
+          this.accentHeroPreview()
           ForEach(ACCENT_THEME_ROWS, (row: AppAccentThemeSpec[], rowIdx: number) => {
             Row({ space: OrcaSpacing.SM }) {
               ForEach(row, (spec: AppAccentThemeSpec) => {

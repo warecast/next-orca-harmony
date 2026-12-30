@@ -357,10 +357,13 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(accentThemeIdForAppIcon('midnight'), 'midnight')
   assert.equal(accentThemeIdForAppIcon('daylight'), 'midnight')
 
-  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#28B8A4')
-  assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#D93848')
-  assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#3B52E6')
-  assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#5B73FF')
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#28E0B9')
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').gradientStart, '#00C6E0')
+  assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#DF3D52')
+  assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#3452E6')
+  assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#6E85FF')
+  assert.equal(resolveAppAccentTokens('aurora', true, 'midnight').pageBg, '#130422')
+  assert.equal(resolveAppAccentTokens('sunrise', true, 'midnight').pageBg, '#1A090D')
 
   const { readdirSync } = await import('node:fs')
   const banned = [

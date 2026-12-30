@@ -22,6 +22,7 @@ import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
 import { OrcaMotion } from '../ui/OrcaMotion';
 import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
+import { appAccent } from '../ui/AppAccentTheme';
 import {
   OrcaIconSize,
   OrcaRadius,
@@ -911,8 +912,8 @@ struct Index {
         .width(72)
         .height(72)
         .borderRadius(OrcaRadius.CARD)
-        .backgroundColor($r('app.color.orca_card'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .backgroundColor(appAccent.cardBg)
+        .border({ width: 0.5, color: appAccent.cardBorder })
 
         Column({ space: OrcaSpacing.XSM }) {
           Text(t('settings.harmony.about.appName'))
@@ -1641,7 +1642,7 @@ struct Index {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor($r('app.color.orca_grouped'))
+        .backgroundColor(appAccent.pageBg)
       } else if (name === ROUTE_ONBOARDING) {
         OnboardingScreen({
           store: this.store,
@@ -1655,7 +1656,7 @@ struct Index {
       }
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.orca_background'))
+    .backgroundColor(appAccent.pageBg)
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
     .onBackPressed(() => {
       if (name === ROUTE_SESSION && this.store.onSessionBackRequest) {

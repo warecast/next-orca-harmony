@@ -21,7 +21,8 @@ struct FormRowLeadingBadge {
     .width(32)
     .height(32)
     .borderRadius(OrcaRadius.TILE)
-    .backgroundColor($r('app.color.orca_accent'))
+    .backgroundColor(appAccent.tokenBg)
+    .border({ width: 0.5, color: appAccent.cardBorder })
   }
 }
 
@@ -114,7 +115,7 @@ export struct OrcaToggleRow {
         left: OrcaSpacing.LG, right: OrcaSpacing.LG,
         top: this.compact ? OrcaSpacing.XSM : 10, bottom: this.compact ? OrcaSpacing.XSM : 10
       })
-      .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
+      .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
       .borderRadius(this.grouped ? 0 : OrcaRadius.SURFACE)
       .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
       .hoverEffect(HoverEffect.Highlight)

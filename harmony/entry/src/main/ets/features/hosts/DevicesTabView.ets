@@ -636,9 +636,9 @@ export struct DevicesTabView {
                   .justifyContent(FlexAlign.SpaceBetween)
                   .alignItems(HorizontalAlign.Start)
                   .padding(responsiveCardPadding(this.effectiveBreakpoint()))
-                  .backgroundColor($r('app.color.orca_card'))
+                  .backgroundColor(appAccent.cardBg)
                   .borderRadius(OrcaRadius.CARD)
-                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .border({ width: 0.5, color: appAccent.cardBorder })
                   .hoverEffect(HoverEffect.Highlight)
                   .accessibilityGroup(true)
                   .bindContextMenu(
@@ -822,9 +822,9 @@ export struct DevicesTabView {
                               .justifyContent(FlexAlign.SpaceBetween)
                               .alignItems(HorizontalAlign.Start)
                               .padding(responsiveCardPadding(this.effectiveBreakpoint()))
-                              .backgroundColor($r('app.color.orca_card'))
+                              .backgroundColor(appAccent.cardBg)
                               .borderRadius(OrcaRadius.CARD)
-                              .border({ width: 0.5, color: $r('app.color.orca_border') })
+                              .border({ width: 0.5, color: appAccent.cardBorder })
                               .hoverEffect(HoverEffect.Highlight)
                               .accessibilityGroup(true)
                               .bindContextMenu(
@@ -879,7 +879,7 @@ export struct DevicesTabView {
     }
     .width('100%')
     .height('100%')
-    .backgroundColor($r('app.color.orca_grouped'))
+    .backgroundColor(appAccent.pageBg)
     .onAreaChange((_old: Area, area: Area) => {
       const nextWidth = Number(area.width);
       if (nextWidth > 0 && nextWidth !== this.localWidthVp) {

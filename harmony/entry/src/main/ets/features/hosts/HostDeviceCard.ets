@@ -160,7 +160,8 @@ export struct HostDeviceCardUpper {
             .width(40)
             .height(40)
             .borderRadius(14)
-            .backgroundColor($r('app.color.orca_accent'))
+            .backgroundColor(this.effectiveSummary.connected ? appAccent.tokenBg : $r('app.color.orca_accent'))
+            .border(this.effectiveSummary.connected ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
 
             Stack({ alignContent: Alignment.Center }) {
               StatusDot({
@@ -171,7 +172,7 @@ export struct HostDeviceCardUpper {
             .width(14)
             .height(14)
             .borderRadius(7)
-            .backgroundColor($r('app.color.orca_card'))
+            .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
           .width(40)
@@ -348,7 +349,7 @@ export struct HostDeviceCardUpper {
       .width('100%')
       .padding(this.breakpoint === 'sm' ? OrcaSpacing.SM : 10)
       .borderRadius(OrcaRadius.SURFACE)
-      .backgroundColor($r('app.color.orca_panel'))
+      .backgroundColor(appAccent.panelBg)
       .alignItems(HorizontalAlign.Start)
 
       // Full diagnostic / error banner when disconnected or auth-failed
@@ -393,11 +394,17 @@ export struct HostDeviceCardActions {
       .layoutWeight(1)
       .height(38)
       .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
-      .backgroundColor(appAccent.primaryBg)
+      .backgroundColor(Color.Transparent)
+      .linearGradient({
+        angle: 135,
+        colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
+      })
+      .shadow({ radius: 10, color: appAccent.glowColor, offsetX: 0, offsetY: 3 })
+      .clip(true)
       .stateEffect(false)
       .stateStyles({
         normal: {
-          .backgroundColor(appAccent.primaryBg)
+          .opacity(1)
         },
         pressed: {
           .opacity(0.86)
@@ -537,9 +544,9 @@ export struct HostDeviceCard {
     }
     .width('100%')
     .padding(responsiveCardPadding(this.breakpoint))
-    .backgroundColor(this.embedded ? Color.Transparent : $r('app.color.orca_card'))
+    .backgroundColor(this.embedded ? Color.Transparent : appAccent.cardBg)
     .borderRadius(this.embedded ? 0 : OrcaRadius.CARD)
-    .border(this.embedded ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
+    .border(this.embedded ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
     .hoverEffect(HoverEffect.Highlight)
     .accessibilityGroup(true)
     .bindContextMenu(
