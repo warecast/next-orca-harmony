@@ -13,7 +13,7 @@ overrides:
   # expo-module-scripts@56.x and @expo/* still request glob ^13.0.0; GHSA-qxr8-q827-836c is fixed in 14.0.6.
   'glob@>=13.0.5 <=14.0.5': ^14.0.6
   # @expo/fingerprint and @typescript-eslint/typescript-estree still require minimatch 10.x; GHSA-c859-jr93-m5j4 is fixed in 11.0.8, GHSA-3924-r96c-gp9w in 11.0.10.
-  'minimatch@>=7.4.0 <=11.0.9': ^11.0.10
+  'minimatch@>=7.4.0 <=11.0.24': ^11.0.25
   # Resolve domutils, css-what, and semver Dependabot alerts.
   'domutils@>=1.0.0 <=4.0.2': ^4.1.0
   'css-what@>=2.0.0 <8.1.0': ^8.1.0
