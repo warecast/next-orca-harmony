@@ -1,27 +1,27 @@
 import { BreakpointType } from '../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import { appAccent } from './AppAccentTheme';
-import { OrcaGroupedCard } from './OrcaPrimitives';
+import { AppGroupedCard } from './AppPrimitives';
 import {
-  OrcaSpacing,
+  AppSpacing,
   contentMaxWidth,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from './OrcaTheme';
+} from './AppTheme';
 import { PageHeaderBar } from './StatusViews';
 
 export const SETTINGS_DIVIDER_INSET_TEXT: number = 16;
 export const SETTINGS_DIVIDER_INSET_ICON: number = 56;
 
 @ComponentV2
-export struct OrcaSettingsPage {
+export struct AppSettingsPage {
   @Param title: string = '';
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Param showBack: boolean = true;
-  @Param sectionGap: number = OrcaSpacing.LG;
+  @Param sectionGap: number = AppSpacing.LG;
   @BuilderParam content: () => void = this.defaultContent;
   @Event onBack: () => void = () => {};
 
@@ -53,8 +53,8 @@ export struct OrcaSettingsPage {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
             right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
-            top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+            top: AppSpacing.SM,
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           })
         }
         .width('100%')
@@ -63,8 +63,8 @@ export struct OrcaSettingsPage {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .fadingEdge(false)
       .edgeEffect(EdgeEffect.Spring)
     }
@@ -75,7 +75,7 @@ export struct OrcaSettingsPage {
 }
 
 @ComponentV2
-export struct OrcaSettingsSection {
+export struct AppSettingsSection {
   @Param title: string = '';
   @Param footer: string = '';
   @Param cardPadding: number = 0;
@@ -95,10 +95,10 @@ export struct OrcaSettingsSection {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.XSM })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.XSM })
       }
 
-      OrcaGroupedCard({
+      AppGroupedCard({
         cardPadding: this.cardPadding,
         showBorder: this.showBorder
       }) {
@@ -111,7 +111,7 @@ export struct OrcaSettingsSection {
           .lineHeight($r('app.float.orca_meta_line'))
           .fontColor($r('app.color.orca_muted'))
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XSM })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XSM })
       }
     }
     .width('100%')
@@ -120,9 +120,9 @@ export struct OrcaSettingsSection {
 }
 
 @ComponentV2
-export struct OrcaSettingsDivider {
+export struct AppSettingsDivider {
   @Param insetLeft: number = SETTINGS_DIVIDER_INSET_TEXT;
-  @Param insetRight: number = OrcaSpacing.LG;
+  @Param insetRight: number = AppSpacing.LG;
 
   build() {
     Divider()

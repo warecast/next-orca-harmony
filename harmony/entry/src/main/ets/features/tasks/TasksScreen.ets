@@ -22,30 +22,30 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { BasicDataSource } from '../../state/DataSource';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar } from '../../ui/Feedback';
-import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard
-} from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppSecondaryButton,
+  AppSkeletonCard
+} from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
 import {
   chunkGridRows,
   emptyGridSlotIndices,
   floatingTabBottomClearance,
   gridLanes,
   horizontalInset,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import {
   EmptyStateView,
-  OrcaSearchHeader,
+  AppSearchHeader,
   PageHeaderBar,
   SectionHeaderView
 } from '../../ui/StatusViews';
@@ -388,7 +388,7 @@ export struct TasksScreen {
       })
 
       if (this.connectedHostsList.length > 0) {
-        OrcaSearchHeader({
+        AppSearchHeader({
           breakpoint: this.effectiveBreakpoint(),
           searchQuery: this.storeSearchQuery,
           searchPlaceholder: t('tasks.harmony.searchPlaceholder'),
@@ -422,12 +422,12 @@ export struct TasksScreen {
 
   @Builder
   private providerQuickStrip() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       if (this.visibleProviders.length > 1) {
         Scroll() {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             ForEach(this.visibleProviders, (p: TasksProvider) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: taskProviderLabel(p),
                 selected: this.provider === p,
                 onTap: () => {
@@ -438,7 +438,7 @@ export struct TasksScreen {
               })
             }, (p: TasksProvider) => `strip:${p}`)
 
-            OrcaFilterChip({
+            AppFilterChip({
               label: this.filterSummaryText(),
               selected: this.activeFilterCount > 0,
               leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
@@ -450,8 +450,8 @@ export struct TasksScreen {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.XS,
-            bottom: OrcaSpacing.XS
+            top: AppSpacing.XS,
+            bottom: AppSpacing.XS
           })
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -460,14 +460,14 @@ export struct TasksScreen {
         .width('100%')
       } else {
         Scroll() {
-          Row({ space: OrcaSpacing.SM }) {
-            OrcaFilterChip({
+          Row({ space: AppSpacing.SM }) {
+            AppFilterChip({
               label: taskProviderLabel(this.provider),
               selected: true,
               onTap: () => {}
             })
 
-            OrcaFilterChip({
+            AppFilterChip({
               label: this.filterSummaryText(),
               selected: this.activeFilterCount > 0,
               leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
@@ -479,8 +479,8 @@ export struct TasksScreen {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.XS,
-            bottom: OrcaSpacing.XS
+            top: AppSpacing.XS,
+            bottom: AppSpacing.XS
           })
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -490,7 +490,7 @@ export struct TasksScreen {
       }
     }
     .width('100%')
-    .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+    .padding({ top: AppSpacing.XS, bottom: AppSpacing.XS })
   }
 
   @Builder
@@ -555,30 +555,30 @@ export struct TasksScreen {
 
         if (this.store.tasksNotice) {
           Column() {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.store.tasksNotice,
               tone: 'warning',
-              cardRadius: OrcaRadius.SURFACE
+              cardRadius: AppRadius.SURFACE
             })
           }
           .width('100%')
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            bottom: OrcaSpacing.XS
+            bottom: AppSpacing.XS
           })
         }
 
         if (this.store.tasksLoading && this.filteredTaskItems.length === 0) {
-          Column({ space: OrcaSpacing.MD }) {
-            OrcaSkeletonCard({ rowCount: 5, showAvatar: false })
+          Column({ space: AppSpacing.MD }) {
+            AppSkeletonCard({ rowCount: 5, showAvatar: false })
           }
           .width('100%')
           .layoutWeight(1)
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.SM
+            top: AppSpacing.SM
           })
         } else {
           Refresh({ refreshing: this.refreshing!! }) {
@@ -632,7 +632,7 @@ export struct TasksScreen {
                     })
                   }
                   ListItem() {
-                    OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+                    AppGroupedCard({ cardRadius: AppRadius.CARD }) {
                       ForEach(section.items, (item: TaskItemEntry, idx: number) => {
                         if (idx > 0) {
                           Divider()
@@ -660,13 +660,13 @@ export struct TasksScreen {
                 right: horizontalInset(this.effectiveBreakpoint()),
                 bottom: this.embeddedInTab
                   ? floatingTabBottomClearance(getWindowMetrics().navIndicatorHeightVp)
-                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
               })
-              .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-              .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .edgeEffect(EdgeEffect.Spring)
             } else {
-              List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+              List({ space: AppSpacing.SM, scroller: this.listScroller }) {
                 if (this.currentTaskLanes <= 1) {
                   LazyForEach(this.taskSource, (item: TaskItemEntry) => {
                     ListItem() {
@@ -683,7 +683,7 @@ export struct TasksScreen {
                       Flex({
                         direction: FlexDirection.Row,
                         alignItems: ItemAlign.Stretch,
-                        space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                        space: { main: LengthMetrics.vp(AppSpacing.MD) }
                       }) {
                         ForEach(row, (item: TaskItemEntry) => {
                           Column() {
@@ -694,9 +694,9 @@ export struct TasksScreen {
                           }
                           .layoutWeight(1)
                           .alignItems(HorizontalAlign.Start)
-                          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 13, bottom: 13 })
+                          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 13, bottom: 13 })
                           .backgroundColor($r('app.color.orca_card'))
-                          .borderRadius(OrcaRadius.CARD)
+                          .borderRadius(AppRadius.CARD)
                           .border({ width: 0.5, color: $r('app.color.orca_border') })
                           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.985 })
                           .hoverEffect(HoverEffect.Highlight)
@@ -726,16 +726,16 @@ export struct TasksScreen {
                   ListItem() {
                     Row() {
                       if (this.store.tasksLoadingMore) {
-                        OrcaLoadingBanner({
+                        AppLoadingBanner({
                           message: t('tasks.harmony.loadingMore'),
                           compact: true,
                           inline: true
                         })
                       } else {
-                        OrcaSecondaryButton({
+                        AppSecondaryButton({
                           label: t('tasks.harmony.loadMore'),
                           fullWidth: false,
-                          buttonHeight: OrcaTouch.COMPACT_CHIP,
+                          buttonHeight: AppTouch.COMPACT_CHIP,
                           onTap: () => {
                             void this.store.loadMoreTasks();
                           }
@@ -743,7 +743,7 @@ export struct TasksScreen {
                       }
                     }
                     .width('100%')
-                    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.LG })
+                    .padding({ top: AppSpacing.SM, bottom: AppSpacing.LG })
                     .justifyContent(FlexAlign.Center)
                   }
                 }
@@ -756,13 +756,13 @@ export struct TasksScreen {
               .padding({
                 left: horizontalInset(this.effectiveBreakpoint()),
                 right: horizontalInset(this.effectiveBreakpoint()),
-                top: OrcaSpacing.XS,
+                top: AppSpacing.XS,
                 bottom: this.embeddedInTab
                   ? floatingTabBottomClearance(getWindowMetrics().navIndicatorHeightVp)
-                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+                  : safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
               })
-              .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-              .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+              .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .edgeEffect(EdgeEffect.Spring)
               .onReachEnd(() => {
                 if (this.store.tasksHasMore && !this.store.tasksLoadingMore && !this.store.tasksLoading) {
@@ -781,7 +781,7 @@ export struct TasksScreen {
         .bindSheet(
           this.detailOpen!!,
           this.taskDetailSheetBuilder(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
             this.detailOpen = false;
           })
         )
@@ -789,7 +789,7 @@ export struct TasksScreen {
         .bindSheet(
           this.filterSheetOpen!!,
           this.filterSheetBuilder(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
             this.filterSheetOpen = false;
           })
         )

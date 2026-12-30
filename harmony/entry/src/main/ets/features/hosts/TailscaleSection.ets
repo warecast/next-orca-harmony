@@ -12,14 +12,14 @@ import {
   tailscaleStatusLabel
 } from '../../tailscale/tailscale-types';
 import { showConfirmDialog, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner, OrcaToggleRow } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppToggleRow } from '../../ui/AppFormRows';
 import {
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
-import { OrcaSettingsDivider } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
+import { AppSettingsDivider } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { TailscalePeerRow } from './TailscalePeerRow';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -336,7 +336,7 @@ export struct TailscaleSection {
 
   build() {
     Column({ space: 0 }) {
-      OrcaToggleRow({
+      AppToggleRow({
         title: t('hosts.tailscale.title'),
         subtitle: t('hosts.tailscale.subtitle'),
         isOn: this.isDemoShowcase() ? true : this.tailscaleEnabled,
@@ -347,11 +347,11 @@ export struct TailscaleSection {
           void this.toggleEnabled(isOn);
         }
       })
-      OrcaSettingsDivider()
+      AppSettingsDivider()
 
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         // Status & Server badge row
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           StatusDot({
             state: this.dotState(),
             dotSize: 8
@@ -370,7 +370,7 @@ export struct TailscaleSection {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (this.isCustomServer()) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.customServerHost(),
               tone: 'purple',
               leadingSymbol: $r('sys.symbol.link')
@@ -384,16 +384,16 @@ export struct TailscaleSection {
         if (this.effectiveState() === 'running' && (this.effectiveSelfIp().length > 0 || this.effectiveTailnet().length > 0 || this.effectivePeers().length > 0)) {
           Column({ space: 0 }) {
             if (this.effectiveSelfIp().length > 0) {
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Text(t('hosts.tailscale.selfIpLabel'))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .maxLines(1)
                 Blank()
-                Row({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.XS }) {
                   Text(this.effectiveSelfIp())
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .maxLines(1)
@@ -402,7 +402,7 @@ export struct TailscaleSection {
                     .flexShrink(1)
                   if (!this.isDemoShowcase()) {
                     SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([appAccent.accent])
                   }
                 }
@@ -412,7 +412,7 @@ export struct TailscaleSection {
               }
               .width('100%')
               .constraintSize({ minHeight: 42 })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
               .alignItems(VerticalAlign.Center)
               .stateStyles({
                 normal: { .backgroundColor(Color.Transparent) },
@@ -429,9 +429,9 @@ export struct TailscaleSection {
 
             if (this.effectiveTailnet().length > 0) {
               if (this.effectiveSelfIp().length > 0) {
-                OrcaSettingsDivider({ insetLeft: OrcaSpacing.MD, insetRight: OrcaSpacing.MD })
+                AppSettingsDivider({ insetLeft: AppSpacing.MD, insetRight: AppSpacing.MD })
               }
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Text(t('hosts.tailscale.tailnetLabel'))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_muted'))
@@ -439,7 +439,7 @@ export struct TailscaleSection {
                 Blank()
                 Text(this.effectiveTailnet())
                   .fontSize($r('app.float.orca_meta_size'))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontColor($r('app.color.orca_foreground'))
                   .maxLines(1)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -448,15 +448,15 @@ export struct TailscaleSection {
               }
               .width('100%')
               .constraintSize({ minHeight: 38 })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
               .alignItems(VerticalAlign.Center)
             }
 
             if (this.effectivePeers().length > 0) {
               if (this.effectiveSelfIp().length > 0 || this.effectiveTailnet().length > 0) {
-                OrcaSettingsDivider({ insetLeft: OrcaSpacing.MD, insetRight: OrcaSpacing.MD })
+                AppSettingsDivider({ insetLeft: AppSpacing.MD, insetRight: AppSpacing.MD })
               }
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Text(t('hosts.tailscale.peersLabel'))
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontColor($r('app.color.orca_muted'))
@@ -467,12 +467,12 @@ export struct TailscaleSection {
                   .fontColor($r('app.color.orca_foreground'))
                   .maxLines(1)
                 SymbolGlyph(this.peersExpanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width('100%')
               .constraintSize({ minHeight: 40 })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
               .alignItems(VerticalAlign.Center)
               .stateStyles({
                 normal: { .backgroundColor(Color.Transparent) },
@@ -485,7 +485,7 @@ export struct TailscaleSection {
               })
 
               if (this.peersExpanded) {
-                OrcaSettingsDivider({ insetLeft: OrcaSpacing.MD, insetRight: OrcaSpacing.MD })
+                AppSettingsDivider({ insetLeft: AppSpacing.MD, insetRight: AppSpacing.MD })
                 Column({ space: 0 }) {
                   Repeat<TailscalePeer>(this.effectivePeers())
                     .each((itemWrap: RepeatItem<TailscalePeer>) => {
@@ -506,17 +506,17 @@ export struct TailscaleSection {
           }
           .width('100%')
           .backgroundColor($r('app.color.orca_panel'))
-          .borderRadius(OrcaRadius.CONTROL)
+          .borderRadius(AppRadius.CONTROL)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
           .clip(true)
         }
 
         // Needs Auth card
         if (!this.isDemoShowcase() && embeddedTailscaleService.isAvailable() && this.snapshot.authUrl.length > 0 && this.snapshot.state !== 'running') {
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.link'))
-                .fontSize(OrcaIconSize.MD)
+                .fontSize(AppIconSize.MD)
                 .fontColor([appAccent.accent])
               Text(t('hosts.tailscale.authRequiredTitle'))
                 .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -531,18 +531,18 @@ export struct TailscaleSection {
 
             Text(this.snapshot.authUrl)
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .width('100%')
 
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Column() {
-                OrcaPrimaryButton({
+                AppPrimaryButton({
                   label: t('hosts.tailscale.openLogin'),
                   leadingSymbol: $r('sys.symbol.arrow_up_right'),
-                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  buttonHeight: AppTouch.COMPACT_CHIP,
                   isEnabled: !this.busy,
                   loading: this.busy,
                   onTap: () => {
@@ -552,41 +552,41 @@ export struct TailscaleSection {
               }
               .layoutWeight(1)
 
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('hosts.tailscale.copyUrl'),
                 leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
                 fullWidth: false,
-                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                buttonHeight: AppTouch.COMPACT_CHIP,
                 onTap: () => this.copyAuthUrl()
               })
             }
             .width('100%')
           }
           .width('100%')
-          .padding(OrcaSpacing.MD)
+          .padding(AppSpacing.MD)
           .backgroundColor($r('app.color.orca_panel'))
-          .borderRadius(OrcaRadius.CONTROL)
+          .borderRadius(AppRadius.CONTROL)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
           .alignItems(HorizontalAlign.Start)
         }
 
         // Actionable Error state
         if (this.hasErrorState()) {
-          Column({ space: OrcaSpacing.SM }) {
-            OrcaInlineBanner({
+          Column({ space: AppSpacing.SM }) {
+            AppInlineBanner({
               title: this.errorHeadline(),
               message: this.effectiveErrorMessage(),
               tone: 'error',
-              cardRadius: OrcaRadius.CONTROL
+              cardRadius: AppRadius.CONTROL
             })
 
             if (embeddedTailscaleService.isAvailable()) {
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Column() {
-                  OrcaPrimaryButton({
+                  AppPrimaryButton({
                     label: t('hosts.tailscale.retry'),
                     leadingSymbol: $r('sys.symbol.arrow_clockwise'),
-                    buttonHeight: OrcaTouch.COMPACT_CHIP,
+                    buttonHeight: AppTouch.COMPACT_CHIP,
                     isEnabled: !this.busy,
                     loading: this.busy,
                     onTap: () => {
@@ -597,11 +597,11 @@ export struct TailscaleSection {
                 .layoutWeight(1)
 
                 if (this.onEditServer !== undefined) {
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('hosts.tailscale.editServer'),
                     leadingSymbol: $r('sys.symbol.gearshape'),
                     fullWidth: false,
-                    buttonHeight: OrcaTouch.COMPACT_CHIP,
+                    buttonHeight: AppTouch.COMPACT_CHIP,
                     isEnabled: !this.busy,
                     onTap: () => {
                       if (this.onEditServer) {
@@ -618,13 +618,13 @@ export struct TailscaleSection {
         } else if (!this.isDemoShowcase() && embeddedTailscaleService.isAvailable()) {
           // Standard Sign-In / Log-Out action row (when not showing Auth card or Error card)
           if (this.snapshot.authUrl.length === 0 && this.snapshot.state !== 'running') {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Column() {
-                OrcaPrimaryButton({
+                AppPrimaryButton({
                   label: this.busy || this.snapshot.state === 'starting'
                     ? t('hosts.tailscale.preparingLogin')
                     : t('hosts.tailscale.signIn'),
-                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  buttonHeight: AppTouch.COMPACT_CHIP,
                   isEnabled: !this.busy,
                   loading: this.busy || this.snapshot.state === 'starting',
                   onTap: () => {
@@ -636,12 +636,12 @@ export struct TailscaleSection {
             }
             .width('100%')
           } else if (this.snapshot.state === 'running') {
-            Row({ space: OrcaSpacing.SM }) {
-              OrcaSecondaryButton({
+            Row({ space: AppSpacing.SM }) {
+              AppSecondaryButton({
                 label: t('hosts.tailscale.logout'),
                 fullWidth: false,
                 destructive: true,
-                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                buttonHeight: AppTouch.COMPACT_CHIP,
                 isEnabled: !this.busy,
                 onTap: () => {
                   this.confirmLogout();
@@ -654,15 +654,15 @@ export struct TailscaleSection {
 
         // Non-error informational note
         if (this.note.length > 0 && !this.noteIsError && !this.isDemoShowcase()) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.note,
             tone: 'info',
-            cardRadius: OrcaRadius.CONTROL
+            cardRadius: AppRadius.CONTROL
           })
         }
       }
       .width('100%')
-      .padding(OrcaSpacing.LG)
+      .padding(AppSpacing.LG)
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')

@@ -13,25 +13,26 @@ import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { connectionPathLabel } from '../../transport/transport-types';
 import { NewAgentSessionSheet } from '../home/NewAgentSessionSheet';
 import { showConfirmDialog, showHarmonySnackBar } from '../../ui/Feedback';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaFilterChip, OrcaIconButton, OrcaPrimaryButton } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+import { appContextMenuOptions } from '../../ui/AppMotion';
+import { AppFilterChip, AppIconButton, AppPrimaryButton } from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
-  OrcaActivityGlyph,
-  OrcaActivityPill,
-  normalizeOrcaLiveState
-} from '../../ui/OrcaStatusIndicator';
+  AppActivityGlyph,
+  AppActivityPill,
+  normalizeAppLiveState
+} from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, EmptyStateView, OfflineBanner, PageHeaderBar } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { EmptyStateView, OfflineBanner, PageHeaderBar } from '../../ui/StatusViews';
+import { BotAvatarView } from '../bots/BotAvatarView';
 import { HostNetworkSheet } from './HostNetworkSheet';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -155,7 +156,7 @@ export struct HostScreen {
   @Builder
   shareQrSheet() {
     Column({ space: 0 }) {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('hosts.detail.shareQrTitle'),
         actionLabel: t('home.harmony.done'),
         onAction: () => {
@@ -168,12 +169,12 @@ export struct HostScreen {
           Image(this.qrPixelMap)
             .width(200)
             .height(200)
-            .borderRadius(OrcaRadius.SURFACE)
+            .borderRadius(AppRadius.SURFACE)
             .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
         Text(this.store.maskText(this.qrDeepLink))
           .fontSize($r('app.float.orca_meta_size'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
+          .fontFamily(AppTypography.MONO_FAMILY)
           .fontColor($r('app.color.orca_muted'))
           .textAlign(TextAlign.Center)
           .copyOption(CopyOptions.LocalDevice)
@@ -188,7 +189,7 @@ export struct HostScreen {
             return {};
           })
         if (this.store.kits) {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: t('common.share'),
             leadingSymbol: $r('sys.symbol.share'),
             onTap: () => {
@@ -201,10 +202,10 @@ export struct HostScreen {
         }
       }
       .padding({
-        left: OrcaSpacing.XL,
-        right: OrcaSpacing.XL,
-        top: OrcaSpacing.LGX,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.XL,
+        right: AppSpacing.XL,
+        top: AppSpacing.LGX,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
       })
       .width('100%')
       .alignItems(HorizontalAlign.Center)
@@ -224,7 +225,7 @@ export struct HostScreen {
   @Builder
   newChatSheet() {
     Column({ space: 0 }) {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('hosts.detail.newChatTitle'),
         cancelLabel: t('common.cancel'),
         onCancel: () => {
@@ -232,7 +233,7 @@ export struct HostScreen {
         }
       })
 
-      Column({ space: OrcaSpacing.LG }) {
+      Column({ space: AppSpacing.LG }) {
         Select(this.store.chatWorkspaces().map((w: Workspace): SelectOption => ({ value: w.name })))
           .selected(Math.max(0, this.store.chatWorkspaces().findIndex((w: Workspace) => w.id === this.createWorkspaceId)))
           .value(this.store.chatWorkspaces().find((w: Workspace) => w.id === this.createWorkspaceId)?.name ?? '')
@@ -252,7 +253,7 @@ export struct HostScreen {
             }
           })
 
-        OrcaPrimaryButton({
+        AppPrimaryButton({
           label: this.store.creatingChat
             ? t('hosts.detail.creating')
             : t('hosts.detail.createAndOpen'),
@@ -273,10 +274,10 @@ export struct HostScreen {
         })
       }
       .padding({
-        left: OrcaSpacing.XL,
-        right: OrcaSpacing.XL,
-        top: OrcaSpacing.LGX,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.XL,
+        right: AppSpacing.XL,
+        top: AppSpacing.LGX,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
       })
       .width('100%')
     }
@@ -299,21 +300,21 @@ export struct HostScreen {
 
   @Builder
   computerHeading(key: string) {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       if (key === 'pinned') {
-        Image($r('app.media.orca_pin')).width(OrcaIconSize.XS).height(OrcaIconSize.XS)
+        Image($r('app.media.orca_pin')).width(AppIconSize.XS).height(AppIconSize.XS)
       }
       Text(this.sectionTitle(key)).fontSize($r('app.float.orca_sectionheader_size')).fontColor($r('app.color.orca_muted'))
       Text(String(this.sectionCount(key))).fontSize($r('app.float.orca_meta_size')).fontColor($r('app.color.orca_muted'))
       Blank()
       Image($r('app.media.orca_next'))
-        .width(OrcaIconSize.SM)
-        .height(OrcaIconSize.SM)
+        .width(AppIconSize.SM)
+        .height(AppIconSize.SM)
         .rotate({ angle: this.store.foldedSections.includes(key) ? 0 : 90 })
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: OrcaSpacing.SM })
-    .borderRadius(OrcaRadius.CONTROL)
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: AppSpacing.SM })
+    .borderRadius(AppRadius.CONTROL)
     .stateStyles({
       normal: {
         .backgroundColor(Color.Transparent)
@@ -335,9 +336,9 @@ export struct HostScreen {
 
   @Builder
   worktreeCard(card: ComputerCard) {
-    Row({ space: OrcaSpacing.SM }) {
-      Column({ space: OrcaSpacing.XS }) {
-        OrcaActivityGlyph({ state: normalizeOrcaLiveState(card.state), glyphSize: 13 })
+    Row({ space: AppSpacing.SM }) {
+      Column({ space: AppSpacing.XS }) {
+        AppActivityGlyph({ state: normalizeAppLiveState(card.state), glyphSize: 13 })
         if (card.unread) {
           Image($r('app.media.orca_bell')).width(10).height(10)
         }
@@ -355,17 +356,17 @@ export struct HostScreen {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .flexShrink(1)
           if (card.pr) {
-            Row({ space: OrcaSpacing.XXS }) {
+            Row({ space: AppSpacing.XXS }) {
               Image($r('app.media.orca_pr')).width(10).height(10)
               Text(card.pr)
-                .fontSize(OrcaTypography.BADGE)
-                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontSize(AppTypography.BADGE)
+                .lineHeight(AppTypography.BADGE_LINE)
                 .fontColor($r('app.color.orca_foreground'))
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             }
             .backgroundColor($r('app.color.orca_accent'))
-            .borderRadius(OrcaRadius.PILL)
-            .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: 1, bottom: 1 })
+            .borderRadius(AppRadius.PILL)
+            .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: 1, bottom: 1 })
           }
           Blank()
           if (card.count > 0) {
@@ -375,12 +376,12 @@ export struct HostScreen {
         .width('100%')
 
         if (card.host || card.repo || card.meta) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             if (card.host) {
               Image($r('app.media.orca_laptop')).width(11).height(11)
               Text(card.host)
-                .fontSize(OrcaTypography.BADGE)
-                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontSize(AppTypography.BADGE)
+                .lineHeight(AppTypography.BADGE_LINE)
                 .fontColor($r('app.color.orca_muted'))
                 .flexShrink(1)
                 .constraintSize({ minWidth: 0 })
@@ -405,14 +406,14 @@ export struct HostScreen {
         }
 
         if (card.compactAgents) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             if (this.store.unfoldedAgents.includes(card.id)) {
               Text(`${card.agents.filter((entry: CardAgent) => entry.depth === 0).length} ${this.store.tabLabel(2)}`)
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontColor($r('app.color.orca_button_secondary_fg'))
             } else {
               ForEach(card.agents.filter((entry: CardAgent) => entry.depth === 0).slice(0, 3), (entry: CardAgent) => {
-                OrcaActivityGlyph({ state: normalizeOrcaLiveState(entry.state), glyphSize: 11 })
+                AppActivityGlyph({ state: normalizeAppLiveState(entry.state), glyphSize: 11 })
                 if (AGENT_ICONS[entry.agent]) {
                   Image(AGENT_ICONS[entry.agent]).width(13).height(13).accessibilityText(entry.agent)
                 }
@@ -424,13 +425,13 @@ export struct HostScreen {
               }
             }
             Image($r('app.media.orca_next'))
-              .width(OrcaIconSize.XS)
-              .height(OrcaIconSize.XS)
+              .width(AppIconSize.XS)
+              .height(AppIconSize.XS)
               .rotate({ angle: this.store.unfoldedAgents.includes(card.id) ? 90 : 0 })
           }
           .constraintSize({ minHeight: 24 })
-          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
-          .borderRadius(OrcaRadius.PILL)
+          .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
           .stateStyles({
             normal: {
@@ -451,15 +452,15 @@ export struct HostScreen {
 
         if (!card.compactAgents || this.store.unfoldedAgents.includes(card.id)) {
           ForEach(card.agents, (agent: CardAgent) => {
-            Row({ space: OrcaSpacing.XS }) {
-              OrcaActivityGlyph({ state: normalizeOrcaLiveState(agent.state), glyphSize: 11 })
+            Row({ space: AppSpacing.XS }) {
+              AppActivityGlyph({ state: normalizeAppLiveState(agent.state), glyphSize: 11 })
               if (agent.agent && AGENT_ICONS[agent.agent]) {
                 Image(AGENT_ICONS[agent.agent]).width(13).height(13).accessibilityText(agent.agent)
               } else if (agent.agent) {
                 Text(agent.agent.slice(0, 1).toUpperCase())
-                  .fontSize(OrcaTypography.BADGE)
+                  .fontSize(AppTypography.BADGE)
                   .fontColor($r('app.color.orca_foreground'))
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                   .width(13)
                   .textAlign(TextAlign.Center)
               }
@@ -470,13 +471,13 @@ export struct HostScreen {
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               Text(agent.age)
-                .fontSize(OrcaTypography.BADGE)
-                .lineHeight(OrcaTypography.BADGE_LINE)
+                .fontSize(AppTypography.BADGE)
+                .lineHeight(AppTypography.BADGE_LINE)
                 .fontColor($r('app.color.orca_muted'))
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             }
             .width('100%')
-            .padding({ left: agent.depth * 12, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+            .padding({ left: agent.depth * 12, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
             .borderRadius(8)
             .stateStyles({
               normal: {
@@ -503,8 +504,8 @@ export struct HostScreen {
     }
     .width('100%')
     .alignItems(VerticalAlign.Top)
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-    .borderRadius(OrcaRadius.CARD)
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
+    .borderRadius(AppRadius.CARD)
     .border({
       width: card.active ? 1 : 0.5,
       color: card.active ? appAccent.accent : $r('app.color.orca_border')
@@ -541,7 +542,7 @@ export struct HostScreen {
         this.openingWorkspace = false;
       });
     })
-    .bindContextMenu(this.workspaceContextMenu(card), ResponseType.LongPress, orcaContextMenuOptions())
+    .bindContextMenu(this.workspaceContextMenu(card), ResponseType.LongPress, appContextMenuOptions())
   }
 
   @Builder
@@ -574,34 +575,34 @@ export struct HostScreen {
 
   @Builder
   private headerTrailing() {
-    Row({ space: OrcaSpacing.SM }) {
-      OrcaIconButton({
+    Row({ space: AppSpacing.SM }) {
+      AppIconButton({
         symbol: $r('sys.symbol.gearshape'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         glass: true,
         a11yLabel: t('hosts.detail.networkSettingsA11y'),
         onTap: () => {
           this.networkSheetOpen = true;
         }
       })
-      // Use native Button directly so .bindMenu is not shadowed by OrcaIconButton's inner Button.onClick
+      // Use native Button directly so .bindMenu is not shadowed by AppIconButton's inner Button.onClick
       Button({ type: ButtonType.Circle }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-            .fontSize(OrcaIconSize.XL)
+            .fontSize(AppIconSize.XL)
             .fontWeight(FontWeight.Medium)
             .fontColor([$r('app.color.orca_button_secondary_fg')])
         }
-        .width(OrcaTouch.ICON_BUTTON)
-        .height(OrcaTouch.ICON_BUTTON)
+        .width(AppTouch.ICON_BUTTON)
+        .height(AppTouch.ICON_BUTTON)
       }
-      .width(OrcaTouch.ICON_BUTTON)
-      .height(OrcaTouch.ICON_BUTTON)
+      .width(AppTouch.ICON_BUTTON)
+      .height(AppTouch.ICON_BUTTON)
       .padding(0)
       .backgroundColor($r('app.color.orca_button_secondary_bg'))
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
-      .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+      .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
       .stateEffect(false)
       .stateStyles({
         normal: {
@@ -646,7 +647,7 @@ export struct HostScreen {
       Refresh({ refreshing: this.refreshing!! }) {
         List({ scroller: this.listScroller }) {
           ListItem() {
-            Column({ space: OrcaSpacing.XSM }) {
+            Column({ space: AppSpacing.XSM }) {
               Text(this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? ''))
                 .fontSize($r('app.float.orca_pagetitle_size'))
                 .fontWeight(FontWeight.Bold)
@@ -654,9 +655,9 @@ export struct HostScreen {
               Flex({
                 wrap: FlexWrap.Wrap,
                 alignItems: ItemAlign.Center,
-                space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+                space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.XS) }
               }) {
-                OrcaActivityPill({
+                AppActivityPill({
                   state: this.store.connectedIds.includes(this.store.currentHost?.id ?? '') ? 'completed' : 'offline',
                   label: this.store.computerPlatform['platform'] === 'darwin' ? 'macOS' :
                     this.store.computerPlatform['platform'] === 'win32' ? 'Windows' :
@@ -665,21 +666,21 @@ export struct HostScreen {
                 })
 
                 if (this.store.currentHost) {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     Text(connectionPathLabel(this.store.hostPath(this.store.currentHost?.id ?? ''), this.store.language))
                       .fontSize($r('app.float.orca_badge_size'))
                       .fontWeight(FontWeight.Medium)
                       .fontColor(appAccent.accent)
-                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     SymbolGlyph($r('sys.symbol.chevron_right'))
-                      .fontSize(OrcaIconSize.XS)
+                      .fontSize(AppIconSize.XS)
                       .fontColor([$r('app.color.orca_muted')])
                   }
                   .constraintSize({ minHeight: 34 })
-                  .padding({ left: 10, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                  .borderRadius(OrcaRadius.PILL)
+                  .padding({ left: 10, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
+                  .borderRadius(AppRadius.PILL)
                   .backgroundColor($r('app.color.orca_button_secondary_bg'))
-                  .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+                  .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
                   .stateStyles({
                     normal: {
                       .backgroundColor($r('app.color.orca_button_secondary_bg'))
@@ -700,9 +701,9 @@ export struct HostScreen {
               // Quick workspace tool bar (Files, MCP, Browser, Tasks)
               if (this.store.connectedIds.includes(this.store.currentHost?.id ?? '')) {
                 Scroll() {
-                  Row({ space: OrcaSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     if (this.activeWorkspace()) {
-                      OrcaFilterChip({
+                      AppFilterChip({
                         label: t('hosts.detail.files'),
                         chipHeight: 36,
                         onTap: () => {
@@ -713,7 +714,7 @@ export struct HostScreen {
                         }
                       })
                       if (!isFolderWorkspaceId(this.activeWorkspace()!.id)) {
-                        OrcaFilterChip({
+                        AppFilterChip({
                           label: t('sourceControl.harmony.title'),
                           chipHeight: 36,
                           onTap: () => {
@@ -725,17 +726,17 @@ export struct HostScreen {
                         })
                       }
                     }
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: 'MCP',
                       chipHeight: 36,
                       onTap: () => this.onOpenMcp()
                     })
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: t('hosts.detail.browser'),
                       chipHeight: 36,
                       onTap: () => this.onOpenBrowser('http://localhost:3000')
                     })
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: t('home.sections.tasks'),
                       chipHeight: 36,
                       onTap: () => this.onOpenTasks()
@@ -746,12 +747,12 @@ export struct HostScreen {
                 .scrollBar(BarState.Off)
                 .fadingEdge(true)
                 .width('100%')
-                .margin({ top: OrcaSpacing.SM })
+                .margin({ top: AppSpacing.SM })
               }
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: 14 })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: 14 })
           }
 
           if (this.store.hostBots().length > 0) {
@@ -761,7 +762,7 @@ export struct HostScreen {
             if (!this.store.foldedSections.includes('bots')) {
               ForEach(this.store.hostBots().slice(0, this.store.allHostBots ? undefined : 3), (bot: HomeRow) => {
                 ListItem() {
-                  Row({ space: OrcaSpacing.MD }) {
+                  Row({ space: AppSpacing.MD }) {
                     BotAvatarView({
                       avatarUri: bot.avatarUri ?? '',
                       mascot: bot.mascot ?? '',
@@ -785,9 +786,9 @@ export struct HostScreen {
                     .alignItems(HorizontalAlign.Start)
                   }
                   .width('100%')
-                  .padding({ left: 14, right: 14, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                  .padding({ left: 14, right: 14, top: AppSpacing.MD, bottom: AppSpacing.MD })
                   .backgroundColor($r('app.color.orca_card'))
-                  .borderRadius(OrcaRadius.CARD)
+                  .borderRadius(AppRadius.CARD)
                   .border({ width: 0.5, color: $r('app.color.orca_border') })
                   .stateStyles({
                     normal: {
@@ -817,7 +818,7 @@ export struct HostScreen {
                     }
                   })
                 }
-                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.SM })
+                .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.SM })
               }, (bot: HomeRow, idx: number) => `bot:${idx}:${bot.workspace}:${bot.pane}`)
               if (this.store.hostBots().length > 3) {
                 ListItem() {
@@ -832,8 +833,8 @@ export struct HostScreen {
                       .fontColor(appAccent.accent)
                       .backgroundColor($r('app.color.orca_button_secondary_bg'))
                       .padding({ left: 14, right: 14 })
-                      .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
-                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                      .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
+                      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                       .stateEffect(false)
                       .stateStyles({
                         normal: {
@@ -851,7 +852,7 @@ export struct HostScreen {
                       })
                   }
                   .width('100%')
-                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XXS, bottom: OrcaSpacing.SM })
+                  .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XXS, bottom: AppSpacing.SM })
                 }
               }
             }
@@ -864,7 +865,7 @@ export struct HostScreen {
                   ListItem() {
                     this.worktreeCard(card)
                   }
-                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.SM })
+                  .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.SM })
                 }, (card: ComputerCard) => card.id)
               }
             }
@@ -884,8 +885,8 @@ export struct HostScreen {
         .cachedCount(6)
         .chainAnimation(true)
         .fadingEdge(true)
-        .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
         .edgeEffect(EdgeEffect.Spring)
         .onVisibleAreaChange([0], (visible: boolean) => {
           clearInterval(this.refreshTimer);
@@ -898,7 +899,7 @@ export struct HostScreen {
       .width('100%')
       .onRefreshing(() => void this.handleRefresh())
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Search({
           value: this.store.workspaceSearch,
           placeholder: t('hostScreen.hostBottomBar.search')
@@ -911,10 +912,10 @@ export struct HostScreen {
             this.store.notify();
           })
 
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.plus'),
-          iconSize: OrcaIconSize.LG,
-          buttonSize: OrcaTouch.ICON_BUTTON,
+          iconSize: AppIconSize.LG,
+          buttonSize: AppTouch.ICON_BUTTON,
           active: true,
           iconColor: $r('app.color.orca_button_primary_fg'),
           isEnabled: this.store.chatWorkspaces().length > 0 && !this.store.creatingChat,
@@ -927,23 +928,23 @@ export struct HostScreen {
           }
         })
           .backgroundColor(appAccent.primaryBg)
-          .borderRadius(OrcaRadius.PILL)
-          .bindSheet(this.createSheet!!, this.newChatSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
+          .borderRadius(AppRadius.PILL)
+          .bindSheet(this.createSheet!!, this.newChatSheet(), appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.SM,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.MD)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.SM,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.MD)
       })
 
       Column().width(0).height(0)
-        .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint))
+        .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), appSheetOptions(getWindowMetrics().windowBreakpoint))
       Column().width(0).height(0)
-        .bindSheet(this.qrSheetOpen!!, this.shareQrSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
+        .bindSheet(this.qrSheetOpen!!, this.shareQrSheet(), appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT))
       Column().width(0).height(0)
-        .bindSheet(this.networkSheetOpen!!, this.networkSheet(), orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE))
+        .bindSheet(this.networkSheetOpen!!, this.networkSheet(), appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE))
     }
     .width('100%')
     .height('100%')

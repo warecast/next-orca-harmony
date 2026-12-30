@@ -2,11 +2,11 @@ import { t } from '../i18n/harmony-i18n';
 import { getWindowMetrics, WindowMetricsState } from '../state/WindowMetricsState';
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
-import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
-import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
+import { AppPillTone, AppToneColors, resolveAppPillColors } from './AppPrimitives';
+import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
 import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
-export type OrcaBannerTone = 'info' | 'warning' | 'error' | 'success';
+export type AppBannerTone = 'info' | 'warning' | 'error' | 'success';
 
 @ComponentV2
 struct FormRowLeadingBadge {
@@ -17,7 +17,7 @@ struct FormRowLeadingBadge {
     PodPilotGlassIcon({
       symbol: this.symbol,
       badgeSize: 32,
-      glyphSize: OrcaIconSize.LG,
+      glyphSize: AppIconSize.LG,
       variant: 'tinted',
       iconColor: this.iconColor
     })
@@ -33,12 +33,12 @@ struct FormRowTextColumn {
   @Param subtitleMaxLines: number = 4;
 
   build() {
-    Column({ space: OrcaSpacing.XXS }) {
+    Column({ space: AppSpacing.XXS }) {
       Text(this.title)
         .fontSize($r('app.float.orca_rowtitle_size'))
         .lineHeight($r('app.float.orca_rowtitle_line'))
         .fontWeight(this.titleBold ? FontWeight.Medium : FontWeight.Normal)
-        .fontFamily(this.monospaceTitle ? OrcaTypography.MONO_FAMILY : undefined)
+        .fontFamily(this.monospaceTitle ? AppTypography.MONO_FAMILY : undefined)
         .fontColor($r('app.color.orca_foreground'))
         .maxLines(2)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -57,7 +57,7 @@ struct FormRowTextColumn {
 }
 
 @ComponentV2
-export struct OrcaToggleRow {
+export struct AppToggleRow {
   @Param title: string = '';
   @Param subtitle: string = '';
   @Param isOn: boolean = false;
@@ -80,7 +80,7 @@ export struct OrcaToggleRow {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         if (this.leadingSymbol !== null) {
           FormRowLeadingBadge({
             symbol: this.leadingSymbol,
@@ -108,14 +108,14 @@ export struct OrcaToggleRow {
           })
       }
       .width('100%')
-      .constraintSize({ minHeight: this.compact ? OrcaTouch.MIN_TARGET : 56 })
+      .constraintSize({ minHeight: this.compact ? AppTouch.MIN_TARGET : 56 })
       .padding({
-        left: OrcaSpacing.LG, right: OrcaSpacing.LG,
-        top: this.compact ? OrcaSpacing.XSM : 10, bottom: this.compact ? OrcaSpacing.XSM : 10
+        left: AppSpacing.LG, right: AppSpacing.LG,
+        top: this.compact ? AppSpacing.XSM : 10, bottom: this.compact ? AppSpacing.XSM : 10
       })
       .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
-      .borderRadius(this.grouped ? 0 : OrcaRadius.SURFACE)
-      .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+      .borderRadius(this.grouped ? 0 : AppRadius.SURFACE)
+      .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
       .hoverEffect(HoverEffect.Highlight)
       .accessibilityGroup(true)
       .accessibilityText(this.a11yLabel || this.title)
@@ -124,7 +124,7 @@ export struct OrcaToggleRow {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: this.leadingSymbol !== null ? 60 : OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .margin({ left: this.leadingSymbol !== null ? 60 : AppSpacing.LG, right: AppSpacing.LG })
       }
     }
     .width('100%')
@@ -132,7 +132,7 @@ export struct OrcaToggleRow {
 }
 
 @ComponentV2
-export struct OrcaSelectRow {
+export struct AppSelectRow {
   @Param title: string = '';
   @Param subtitle: string = '';
   @Param selected: boolean = false;
@@ -153,7 +153,7 @@ export struct OrcaSelectRow {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         if (this.leadingSymbol !== null) {
           FormRowLeadingBadge({
             symbol: this.leadingSymbol,
@@ -170,19 +170,19 @@ export struct OrcaSelectRow {
 
         if (this.selected) {
           SymbolGlyph($r('sys.symbol.checkmark'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([appAccent.accent])
         }
       }
       .width('100%')
-      .constraintSize({ minHeight: this.compact ? OrcaTouch.MIN_TARGET : 52 })
+      .constraintSize({ minHeight: this.compact ? AppTouch.MIN_TARGET : 52 })
       .padding({
-        left: OrcaSpacing.LG, right: OrcaSpacing.LG,
-        top: this.compact ? OrcaSpacing.XSM : 10, bottom: this.compact ? OrcaSpacing.XSM : 10
+        left: AppSpacing.LG, right: AppSpacing.LG,
+        top: this.compact ? AppSpacing.XSM : 10, bottom: this.compact ? AppSpacing.XSM : 10
       })
       .backgroundColor(this.grouped ? Color.Transparent : $r('app.color.orca_card'))
-      .borderRadius(this.grouped ? 0 : OrcaRadius.SURFACE)
-      .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+      .borderRadius(this.grouped ? 0 : AppRadius.SURFACE)
+      .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
       .enabled(this.isEnabled)
       .stateStyles({
         normal: {
@@ -208,7 +208,7 @@ export struct OrcaSelectRow {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: this.leadingSymbol !== null ? 60 : OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .margin({ left: this.leadingSymbol !== null ? 60 : AppSpacing.LG, right: AppSpacing.LG })
       }
     }
     .width('100%')
@@ -216,18 +216,18 @@ export struct OrcaSelectRow {
 }
 
 @ComponentV2
-export struct OrcaInlineBanner {
+export struct AppInlineBanner {
   @Param message: string = '';
   @Param title: string = '';
-  @Param tone: OrcaBannerTone = 'info';
+  @Param tone: AppBannerTone = 'info';
   @Param actionLabel: string = '';
   @Param symbol: Resource | null = null;
-  @Param cardRadius: number = OrcaRadius.SURFACE;
+  @Param cardRadius: number = AppRadius.SURFACE;
   @Param dismissible: boolean = false;
   @Event onAction: () => void = () => {};
   @Event onDismiss: () => void = () => {};
 
-  private mappedPillTone(): OrcaPillTone {
+  private mappedPillTone(): AppPillTone {
     if (this.tone === 'error') {
       return 'destructive';
     }
@@ -240,8 +240,8 @@ export struct OrcaInlineBanner {
     return 'accent';
   }
 
-  private toneColors(): OrcaToneColors {
-    return resolveOrcaPillColors(this.mappedPillTone(), false);
+  private toneColors(): AppToneColors {
+    return resolveAppPillColors(this.mappedPillTone(), false);
   }
 
   private resolvedSymbol(): Resource {
@@ -280,12 +280,12 @@ export struct OrcaInlineBanner {
 
   build() {
     if (this.message || this.title) {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         SymbolGlyph(this.resolvedSymbol())
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([this.resolvedIconColor()])
 
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           if (this.title) {
             Text(this.title)
               .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -310,13 +310,13 @@ export struct OrcaInlineBanner {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_button_secondary_fg'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
             .height(32)
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .flexShrink(0)
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
-            .responseRegion({ x: -4, y: -6, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -4, y: -6, width: '100%', height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
               normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -334,14 +334,14 @@ export struct OrcaInlineBanner {
         if (this.dismissible) {
           Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
             SymbolGlyph($r('sys.symbol.xmark'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_muted')])
           }
             .width(28)
             .height(28)
             .flexShrink(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
               normal: { .backgroundColor(Color.Transparent) },
@@ -357,7 +357,7 @@ export struct OrcaInlineBanner {
         }
       }
       .width('100%')
-      .padding({ left: 14, right: 14, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      .padding({ left: 14, right: 14, top: AppSpacing.MD, bottom: AppSpacing.MD })
       .backgroundColor($r('app.color.orca_card'))
       .borderRadius(this.cardRadius)
       .border({ width: 0.5, color: this.resolvedBorderColor() })
@@ -367,17 +367,17 @@ export struct OrcaInlineBanner {
 }
 
 @ComponentV2
-export struct OrcaLoadingBanner {
+export struct AppLoadingBanner {
   @Param message: string = '';
   @Param compact: boolean = false;
   @Param inline: boolean = false;
-  @Param cardRadius: number = OrcaRadius.SURFACE;
+  @Param cardRadius: number = AppRadius.SURFACE;
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       LoadingProgress()
-        .width(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
-        .height(this.compact ? OrcaIconSize.MD : OrcaIconSize.LG)
+        .width(this.compact ? AppIconSize.MD : AppIconSize.LG)
+        .height(this.compact ? AppIconSize.MD : AppIconSize.LG)
         .color(appAccent.accent)
 
       if (this.message) {
@@ -401,12 +401,12 @@ export struct OrcaLoadingBanner {
     }
     .width(this.inline ? undefined : '100%')
     .padding(this.inline
-      ? { top: OrcaSpacing.XS, bottom: OrcaSpacing.XS }
+      ? { top: AppSpacing.XS, bottom: AppSpacing.XS }
       : {
-          left: OrcaSpacing.MD,
-          right: OrcaSpacing.MD,
-          top: this.compact ? OrcaSpacing.SM : OrcaSpacing.MD,
-          bottom: this.compact ? OrcaSpacing.SM : OrcaSpacing.MD
+          left: AppSpacing.MD,
+          right: AppSpacing.MD,
+          top: this.compact ? AppSpacing.SM : AppSpacing.MD,
+          bottom: this.compact ? AppSpacing.SM : AppSpacing.MD
         })
     .backgroundColor(this.inline ? Color.Transparent : $r('app.color.orca_card'))
     .borderRadius(this.inline ? 0 : this.cardRadius)

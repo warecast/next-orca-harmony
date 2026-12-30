@@ -3,20 +3,20 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton
-} from '../../ui/OrcaPrimitives';
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton
+} from '../../ui/AppPrimitives';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 import {
   getPrivacyConsentCopy,
   LegalDocumentKind,
@@ -50,7 +50,7 @@ export struct PrivacyConsentDialog {
     }
     const usableHeight = Math.max(
       240,
-      windowHeight - this.windowMetrics.statusBarHeightVp - this.windowMetrics.navIndicatorHeightVp - OrcaSpacing.LG * 2
+      windowHeight - this.windowMetrics.statusBarHeightVp - this.windowMetrics.navIndicatorHeightVp - AppSpacing.LG * 2
     );
     // Reserve height for header, dividers, and the two footer buttons so they never clip on short/landscape screens.
     return Math.max(120, Math.floor(usableHeight * 0.88 - 260));
@@ -66,19 +66,19 @@ export struct PrivacyConsentDialog {
         .hitTestBehavior(HitTestMode.Block)
 
       Column({ space: 0 }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.MD }) {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-                .fontSize(OrcaIconSize.XXL)
+                .fontSize(AppIconSize.XXL)
                 .fontColor([appAccent.accent])
             }
             .width(44)
             .height(44)
-            .borderRadius(OrcaRadius.CONTROL)
+            .borderRadius(AppRadius.CONTROL)
             .backgroundColor(appAccent.selectedBg)
 
-            Column({ space: OrcaSpacing.XXS }) {
+            Column({ space: AppSpacing.XXS }) {
               Text(this.copy().title)
                 .fontSize($r('app.float.orca_navtitle_size'))
                 .lineHeight($r('app.float.orca_navtitle_line'))
@@ -100,10 +100,10 @@ export struct PrivacyConsentDialog {
         .width('100%')
         .flexShrink(0)
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.LGX,
-          bottom: OrcaSpacing.MD
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.LGX,
+          bottom: AppSpacing.MD
         })
 
         Divider()
@@ -111,21 +111,21 @@ export struct PrivacyConsentDialog {
           .strokeWidth(0.5)
 
         Scroll() {
-          Column({ space: OrcaSpacing.MD }) {
+          Column({ space: AppSpacing.MD }) {
             Text(this.copy().summaryLead)
               .fontSize($r('app.float.orca_body_size'))
               .lineHeight($r('app.float.orca_body_line'))
               .fontColor($r('app.color.orca_foreground'))
               .width('100%')
 
-            OrcaGroupedCard({
-              cardRadius: OrcaRadius.SURFACE,
+            AppGroupedCard({
+              cardRadius: AppRadius.SURFACE,
               cardColor: $r('app.color.orca_grouped'),
-              cardPadding: OrcaSpacing.MD
+              cardPadding: AppSpacing.MD
             }) {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 ForEach(this.copy().highlights, (item: string, idx: number) => {
-                  Row({ space: OrcaSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     Text('•')
                       .fontSize($r('app.float.orca_rowsubtitle_size'))
                       .fontWeight(FontWeight.Bold)
@@ -143,7 +143,7 @@ export struct PrivacyConsentDialog {
               .width('100%')
             }
 
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text() {
                 Span(this.copy().promptPrefix)
                   .fontColor($r('app.color.orca_muted'))
@@ -174,12 +174,12 @@ export struct PrivacyConsentDialog {
 
               Flex({
                 wrap: FlexWrap.Wrap,
-                space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+                space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
               }) {
                 Button({ type: ButtonType.Capsule }) {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([appAccent.accent])
                     Text(this.copy().privacyLinkLabel)
                       .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -189,13 +189,13 @@ export struct PrivacyConsentDialog {
                   }
                   .alignItems(VerticalAlign.Center)
                 }
-                .height(OrcaTouch.COMPACT_CHIP)
-                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                .height(AppTouch.COMPACT_CHIP)
+                .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                 .backgroundColor(appAccent.selectedBg)
                 .stateEffect(false)
                 .stateStyles({
                   normal: { .opacity(1) },
-                  pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+                  pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
                 })
                 .onClick(() => {
                   systemKits.haptics.impact('selection');
@@ -203,9 +203,9 @@ export struct PrivacyConsentDialog {
                 })
 
                 Button({ type: ButtonType.Capsule }) {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.doc_text'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([appAccent.accent])
                     Text(this.copy().termsLinkLabel)
                       .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -215,13 +215,13 @@ export struct PrivacyConsentDialog {
                   }
                   .alignItems(VerticalAlign.Center)
                 }
-                .height(OrcaTouch.COMPACT_CHIP)
-                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                .height(AppTouch.COMPACT_CHIP)
+                .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                 .backgroundColor(appAccent.selectedBg)
                 .stateEffect(false)
                 .stateStyles({
                   normal: { .opacity(1) },
-                  pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+                  pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
                 })
                 .onClick(() => {
                   systemKits.haptics.impact('selection');
@@ -229,39 +229,39 @@ export struct PrivacyConsentDialog {
                 })
               }
               .width('100%')
-              .margin({ top: OrcaSpacing.XS })
+              .margin({ top: AppSpacing.XS })
             }
             .width('100%')
           }
           .width('100%')
           .padding({
-            left: OrcaSpacing.LGX,
-            right: OrcaSpacing.LGX,
-            top: OrcaSpacing.MD,
-            bottom: OrcaSpacing.MD
+            left: AppSpacing.LGX,
+            right: AppSpacing.LGX,
+            top: AppSpacing.MD,
+            bottom: AppSpacing.MD
           })
         }
         .constraintSize({ maxHeight: this.scrollMaxHeight() })
         .flexShrink(1)
         .width('100%')
         .scrollable(ScrollDirection.Vertical)
-        .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .edgeEffect(EdgeEffect.Spring)
 
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
 
-        Column({ space: OrcaSpacing.SM }) {
-          OrcaPrimaryButton({
+        Column({ space: AppSpacing.SM }) {
+          AppPrimaryButton({
             label: this.copy().agreeLabel,
             loading: this.accepting,
             isEnabled: !this.accepting,
             onTap: () => this.onAccept()
           })
 
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: this.copy().declineLabel,
             isEnabled: !this.accepting,
             onTap: () => this.onDecline()
@@ -270,27 +270,27 @@ export struct PrivacyConsentDialog {
         .width('100%')
         .flexShrink(0)
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.MD,
-          bottom: OrcaSpacing.LGX
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.MD,
+          bottom: AppSpacing.LGX
         })
       }
       .width('100%')
       .constraintSize({ maxWidth: 460, maxHeight: '88%' })
       .backgroundColor($r('app.color.orca_card'))
-      .borderRadius(OrcaRadius.FLOATING)
+      .borderRadius(AppRadius.FLOATING)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
-      .shadow(OrcaShadow.FLOATING)
+      .shadow(AppShadow.FLOATING)
       .clip(true)
     }
     .width('100%')
     .height('100%')
     .padding({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      top: this.windowMetrics.statusBarHeightVp + OrcaSpacing.LG,
-      bottom: this.windowMetrics.navIndicatorHeightVp + OrcaSpacing.LG
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: this.windowMetrics.statusBarHeightVp + AppSpacing.LG,
+      bottom: this.windowMetrics.navIndicatorHeightVp + AppSpacing.LG
     })
   }
 }

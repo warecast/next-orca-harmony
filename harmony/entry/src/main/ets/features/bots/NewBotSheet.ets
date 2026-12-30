@@ -14,26 +14,27 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaMotion } from '../../ui/OrcaMotion';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppMotion } from '../../ui/AppMotion';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextArea,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextArea,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { StatusDot } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const MASCOT_KEYS: string[] = PICKABLE_BOT_MASCOT_IDS.length > 0
@@ -144,7 +145,7 @@ export struct NewBotSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('bots.harmony.newSheet.title'),
         cancelLabel: t('common.cancel'),
         actionLabel: this.submitting
@@ -158,23 +159,23 @@ export struct NewBotSheet {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
+        Column({ space: AppSpacing.LG }) {
           if (this.errorText.length > 0) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.errorText,
               tone: 'error'
             })
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               Row({ space: 14 }) {
                 BotAvatarView({
                   mascot: this.selectedMascot,
                   avatarColor: this.selectedColor,
                   avatarSize: 56
                 })
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   Text(t('bots.harmony.newSheet.avatarTitle'))
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)
@@ -189,7 +190,7 @@ export struct NewBotSheet {
               .width('100%')
 
               Scroll() {
-                Row({ space: OrcaSpacing.XSM }) {
+                Row({ space: AppSpacing.XSM }) {
                   ForEach(AVATAR_SWATCHES, (swatch: string) => {
                     Stack({ alignContent: Alignment.Center }) {
                       Row()
@@ -208,7 +209,7 @@ export struct NewBotSheet {
                     }
                     .width(44)
                     .height(44)
-                    .borderRadius(OrcaRadius.PILL)
+                    .borderRadius(AppRadius.PILL)
                     .border({
                       width: this.selectedColor === swatch ? 2 : 0,
                       color: $r('app.color.orca_foreground')
@@ -217,13 +218,13 @@ export struct NewBotSheet {
                     .accessibilityText(swatch)
                     .onClick(() => {
                       systemKits.haptics.impact('selection');
-                      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SNAPPY }, () => {
+                      this.getUIContext().animateTo({ curve: AppMotion.SPRING_SNAPPY }, () => {
                         this.selectedColor = swatch;
                       });
                     })
                   }, (swatch: string) => swatch)
                 }
-                .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                .padding({ top: AppSpacing.XXS, bottom: AppSpacing.XXS })
               }
               .scrollable(ScrollDirection.Horizontal)
               .scrollBar(BarState.Off)
@@ -231,14 +232,14 @@ export struct NewBotSheet {
               .width('100%')
 
               Scroll() {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   ForEach(MASCOT_KEYS, (key: string) => {
                     Stack({ alignContent: Alignment.Center }) {
                       if (BOT_MASCOTS[key]) {
                         Image(BOT_MASCOTS[key])
                           .width(36)
                           .height(36)
-                          .borderRadius(OrcaRadius.TILE)
+                          .borderRadius(AppRadius.TILE)
                           .backgroundColor(
                             this.selectedMascot === key ? this.selectedColor : $r('app.color.orca_accent')
                           )
@@ -246,7 +247,7 @@ export struct NewBotSheet {
                     }
                     .width(46)
                     .height(46)
-                    .borderRadius(OrcaRadius.SURFACE)
+                    .borderRadius(AppRadius.SURFACE)
                     .border({
                       width: this.selectedMascot === key ? 2 : 0.5,
                       color: this.selectedMascot === key
@@ -257,13 +258,13 @@ export struct NewBotSheet {
                     .accessibilityText(this.mascotA11yLabel(key))
                     .onClick(() => {
                       systemKits.haptics.impact('selection');
-                      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SNAPPY }, () => {
+                      this.getUIContext().animateTo({ curve: AppMotion.SPRING_SNAPPY }, () => {
                         this.selectedMascot = key;
                       });
                     })
                   }, (key: string) => key)
                 }
-                .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                .padding({ top: AppSpacing.XXS, bottom: AppSpacing.XXS })
               }
               .scrollable(ScrollDirection.Horizontal)
               .scrollBar(BarState.Off)
@@ -273,27 +274,27 @@ export struct NewBotSheet {
             .width('100%')
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
-              OrcaTextField({
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
+              AppTextField({
                 value: this.botName,
                 label: t('bots.harmony.newSheet.identity'),
                 placeholder: t('bots.harmony.newSheet.namePlaceholder'),
                 maxLength: 64,
-                fieldRadius: OrcaRadius.SURFACE,
+                fieldRadius: AppRadius.SURFACE,
                 fieldBg: $r('app.color.orca_sheet_group'),
                 onChange: (val: string) => {
                   this.botName = val;
                 }
               })
 
-              OrcaTextArea({
+              AppTextArea({
                 value: this.purpose,
                 label: t('bots.harmony.newSheet.purposeLabel'),
                 placeholder: t('bots.harmony.newSheet.purposePlaceholder'),
                 maxLength: 1200,
                 areaHeight: 104,
-                fieldRadius: OrcaRadius.SURFACE,
+                fieldRadius: AppRadius.SURFACE,
                 fieldBg: $r('app.color.orca_sheet_group'),
                 onChange: (val: string) => {
                   this.purpose = val;
@@ -303,7 +304,7 @@ export struct NewBotSheet {
             .width('100%')
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
             Column({ space: 10 }) {
               Text(t('bots.harmony.newSheet.agent'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
@@ -313,7 +314,7 @@ export struct NewBotSheet {
 
               Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
                 ForEach(this.enabledAgents(), (agent: ChatAgent) => {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: agent.label,
                     selected: this.selectedAgentId === agent.id,
                     onTap: () => {
@@ -327,7 +328,7 @@ export struct NewBotSheet {
             .width('100%')
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
             Column({ space: 10 }) {
               Text(t('bots.harmony.newSheet.runsOn'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
@@ -340,16 +341,16 @@ export struct NewBotSheet {
                   .fontSize($r('app.float.orca_footnote_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .width('100%')
-                  .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                  .padding({ top: AppSpacing.XS, bottom: AppSpacing.XS })
               } else {
-                Column({ space: OrcaSpacing.XSM }) {
+                Column({ space: AppSpacing.XSM }) {
                   ForEach(this.store.hosts, (host: PairedHost) => {
                     Row({ space: 10 }) {
                       StatusDot({
                         state: this.store.connectedIds.includes(host.id) ? 'connected' : 'inactive',
                         dotSize: 8
                       })
-                      Column({ space: OrcaSpacing.XXS }) {
+                      Column({ space: AppSpacing.XXS }) {
                         Text(this.store.displayHostName(host.id, host.name))
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .fontWeight(this.selectedHostId === host.id ? FontWeight.Bold : FontWeight.Medium)
@@ -369,14 +370,14 @@ export struct NewBotSheet {
 
                       if (this.selectedHostId === host.id) {
                         SymbolGlyph($r('sys.symbol.checkmark'))
-                          .fontSize(OrcaIconSize.LG)
+                          .fontSize(AppIconSize.LG)
                           .fontColor([appAccent.accent])
                       }
                     }
                     .width('100%')
                     .constraintSize({ minHeight: 52 })
-                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-                    .borderRadius(OrcaRadius.SURFACE)
+                    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+                    .borderRadius(AppRadius.SURFACE)
                     .backgroundColor(
                       this.selectedHostId === host.id
                         ? $r('app.color.orca_accent')
@@ -406,20 +407,20 @@ export struct NewBotSheet {
           }
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: OrcaSpacing.XL })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: AppSpacing.XL })
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Column() {
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.cancel'),
             onTap: () => this.onClose()
           })
@@ -427,7 +428,7 @@ export struct NewBotSheet {
         .layoutWeight(1)
 
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.submitting
               ? t('bots.harmony.newSheet.creating')
               : t('bots.harmony.newSheet.create'),
@@ -442,10 +443,10 @@ export struct NewBotSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LGX)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     }

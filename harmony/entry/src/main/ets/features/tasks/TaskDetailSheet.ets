@@ -19,26 +19,26 @@ import {
   showNativeActionSheet,
   showToastMessage
 } from '../../ui/Feedback';
-import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSkeletonCard,
-  OrcaTextArea,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppGroupedCard,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSkeletonCard,
+  AppTextArea,
+  AppTextField
+} from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { taskProviderLabel } from './TaskRowCard';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -424,7 +424,7 @@ export struct TaskDetailSheet {
 
   @Builder
   private factRow(label: string, value: string, accent: boolean = false, onTap?: () => void) {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       Text(label)
         .fontSize($r('app.float.orca_footnote_size'))
         .fontColor($r('app.color.orca_muted'))
@@ -439,13 +439,13 @@ export struct TaskDetailSheet {
         .copyOption(CopyOptions.LocalDevice)
       if (onTap) {
         SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
     .width('100%')
     .constraintSize({ minHeight: 42 })
-    .padding({ left: 14, right: 14, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .padding({ left: 14, right: 14, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .onClick(() => {
       if (onTap) {
         onTap();
@@ -455,16 +455,16 @@ export struct TaskDetailSheet {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.SM }) {
-        OrcaIconButton({
+      Row({ space: AppSpacing.SM }) {
+        AppIconButton({
           symbol: $r('sys.symbol.xmark'),
-          iconSize: OrcaIconSize.MD,
+          iconSize: AppIconSize.MD,
           glass: true,
           a11yLabel: t('common.close'),
           onTap: () => this.onClose()
         })
 
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           Text(this.displayKey() || t('tasks.harmony.detail.title'))
             .fontSize($r('app.float.orca_navtitle_size'))
             .fontWeight(FontWeight.Bold)
@@ -482,10 +482,10 @@ export struct TaskDetailSheet {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Center)
 
-        Row({ space: OrcaSpacing.XS }) {
-          OrcaIconButton({
+        Row({ space: AppSpacing.XS }) {
+          AppIconButton({
             symbol: $r('sys.symbol.arrow_clockwise'),
-            iconSize: OrcaIconSize.LG,
+            iconSize: AppIconSize.LG,
             a11yLabel: t('common.refresh'),
             onTap: () => {
               if (this.item) {
@@ -494,16 +494,16 @@ export struct TaskDetailSheet {
             }
           })
 
-          OrcaIconButton({
+          AppIconButton({
             symbol: $r('sys.symbol.share'),
-            iconSize: OrcaIconSize.LG,
+            iconSize: AppIconSize.LG,
             a11yLabel: t('tasks.harmony.detail.moreActions'),
             onTap: () => this.showMoreActions()
           })
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
@@ -520,21 +520,21 @@ export struct TaskDetailSheet {
       } else {
         Scroll() {
           Column({ space: 14 }) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
                 Flex({
                   wrap: FlexWrap.Wrap,
                   alignItems: ItemAlign.Center,
-                  space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+                  space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.XS) }
                 }) {
                   Text(this.providerLabel())
                     .fontSize($r('app.float.orca_badge_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_muted'))
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .padding({ left: 9, right: 9, top: 3, bottom: 3 })
                     .backgroundColor($r('app.color.orca_accent'))
-                    .borderRadius(OrcaRadius.PILL)
+                    .borderRadius(AppRadius.PILL)
 
                   if (this.displayState()) {
                     Row({ space: 5 }) {
@@ -543,11 +543,11 @@ export struct TaskDetailSheet {
                         .fontSize($r('app.float.orca_badge_size'))
                         .fontWeight(FontWeight.Medium)
                         .fontColor(this.statusBadgeColor())
-                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     }
                     .padding({ left: 9, right: 9, top: 3, bottom: 3 })
                     .backgroundColor($r('app.color.orca_accent'))
-                    .borderRadius(OrcaRadius.PILL)
+                    .borderRadius(AppRadius.PILL)
                   }
 
                   if (this.detail?.mergeable) {
@@ -557,10 +557,10 @@ export struct TaskDetailSheet {
                       .fontColor(this.detail.mergeable.toUpperCase() === 'MERGEABLE'
                         ? $r('app.color.orca_done')
                         : $r('app.color.orca_question'))
-                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                       .padding({ left: 9, right: 9, top: 3, bottom: 3 })
                       .backgroundColor($r('app.color.orca_accent'))
-                      .borderRadius(OrcaRadius.PILL)
+                      .borderRadius(AppRadius.PILL)
                   }
 
                   if (this.item.age) {
@@ -590,7 +590,7 @@ export struct TaskDetailSheet {
                         .fontColor($r('app.color.orca_foreground'))
                         .padding({ left: 9, right: 9, top: 3, bottom: 3 })
                         .backgroundColor($r('app.color.orca_accent'))
-                        .borderRadius(OrcaRadius.PILL)
+                        .borderRadius(AppRadius.PILL)
                         .border({ width: 0.5, color: $r('app.color.orca_border') })
                     }, (lbl: string, i: number) => `lbl:${i}:${lbl}`)
                   }
@@ -602,7 +602,7 @@ export struct TaskDetailSheet {
             }
 
             if (this.item.repoName || this.displayAssignees() || this.item.branchName || this.displayUrl()) {
-              OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+              AppGroupedCard({ cardRadius: AppRadius.CARD }) {
                 if (this.item.repoName) {
                   this.factRow(t('tasks.harmony.detail.repository'), this.item.repoName)
                 }
@@ -627,10 +627,10 @@ export struct TaskDetailSheet {
             }
 
             if (this.detailLoading && !this.detail) {
-              OrcaSkeletonCard({ rowCount: 3, showAvatar: false })
+              AppSkeletonCard({ rowCount: 3, showAvatar: false })
             } else {
-              OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-                Column({ space: OrcaSpacing.SM }) {
+              AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+                Column({ space: AppSpacing.SM }) {
                   Text(t('tasks.harmony.detail.description'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
@@ -655,9 +655,9 @@ export struct TaskDetailSheet {
                 .alignItems(HorizontalAlign.Start)
               }
 
-              OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+              AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
                 Column({ space: 10 }) {
-                  Row({ space: OrcaSpacing.XSM }) {
+                  Row({ space: AppSpacing.XSM }) {
                     Text(t('tasks.comments.title'))
                       .fontSize($r('app.float.orca_sectionheader_size'))
                       .fontWeight(FontWeight.Medium)
@@ -666,7 +666,7 @@ export struct TaskDetailSheet {
                       .fontSize($r('app.float.orca_sectionheader_size'))
                       .fontColor($r('app.color.orca_muted'))
                     if (this.detailLoading) {
-                      OrcaLoadingBanner({ compact: true, inline: true })
+                      AppLoadingBanner({ compact: true, inline: true })
                     }
                   }
                   .width('100%')
@@ -676,12 +676,12 @@ export struct TaskDetailSheet {
                       .fontSize($r('app.float.orca_footnote_size'))
                       .fontColor($r('app.color.orca_muted'))
                       .width('100%')
-                      .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                      .padding({ top: AppSpacing.XS, bottom: AppSpacing.XS })
                   } else {
-                    Column({ space: OrcaSpacing.SM }) {
+                    Column({ space: AppSpacing.SM }) {
                       ForEach(this.displayComments(), (c: TaskCommentModel, idx: number) => {
-                        Column({ space: OrcaSpacing.XS }) {
-                          Row({ space: OrcaSpacing.SM }) {
+                        Column({ space: AppSpacing.XS }) {
+                          Row({ space: AppSpacing.SM }) {
                             Text(c.author || t('tasks.comments.member'))
                               .fontSize($r('app.float.orca_footnote_size'))
                               .fontWeight(FontWeight.Medium)
@@ -705,21 +705,21 @@ export struct TaskDetailSheet {
                             .copyOption(CopyOptions.LocalDevice)
                         }
                         .width('100%')
-                        .padding(OrcaSpacing.MD)
+                        .padding(AppSpacing.MD)
                         .backgroundColor($r('app.color.orca_panel'))
-                        .borderRadius(OrcaRadius.SURFACE)
+                        .borderRadius(AppRadius.SURFACE)
                         .border({ width: 0.5, color: $r('app.color.orca_border') })
                       }, (c: TaskCommentModel, idx: number) => `comment:${c.id || idx}:${c.createdAt}`)
                     }
                     .width('100%')
                   }
 
-                  Column({ space: OrcaSpacing.SM }) {
-                    OrcaTextArea({
+                  Column({ space: AppSpacing.SM }) {
+                    AppTextArea({
                       value: this.commentDraft,
                       placeholder: t('tasks.comments.writePlaceholder'),
                       areaHeight: 88,
-                      fieldRadius: OrcaRadius.SURFACE,
+                      fieldRadius: AppRadius.SURFACE,
                       fieldBg: $r('app.color.orca_panel'),
                       onChange: (val: string) => {
                         this.commentDraft = val;
@@ -728,7 +728,7 @@ export struct TaskDetailSheet {
 
                     Row() {
                       Blank()
-                      OrcaPrimaryButton({
+                      AppPrimaryButton({
                         label: this.commentBusy ? t('tasks.comments.sending') : t('tasks.comments.post'),
                         fullWidth: false,
                         buttonHeight: 38,
@@ -740,16 +740,16 @@ export struct TaskDetailSheet {
                     .width('100%')
                   }
                   .width('100%')
-                  .padding({ top: OrcaSpacing.XS })
+                  .padding({ top: AppSpacing.XS })
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
               }
             }
 
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Text(t('tasks.workspaceOptions.title'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
@@ -762,17 +762,17 @@ export struct TaskDetailSheet {
                     .fontColor(appAccent.accent)
                 }
                 .width('100%')
-                .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+                .padding({ top: AppSpacing.XXS, bottom: AppSpacing.XXS })
                 .onClick(() => {
                   systemKits.haptics.impact('selection');
                   this.showWorkspaceOptions = !this.showWorkspaceOptions;
                 })
 
                 if (!this.showWorkspaceOptions) {
-                  Row({ space: OrcaSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     Image($r('app.media.orca_folder'))
-                      .width(OrcaIconSize.MD)
-                      .height(OrcaIconSize.MD)
+                      .width(AppIconSize.MD)
+                      .height(AppIconSize.MD)
                       .opacity(0.75)
                     Text(`${this.selectedRepoName()} · ${this.selectedAgent}`)
                       .fontSize($r('app.float.orca_footnote_size'))
@@ -783,7 +783,7 @@ export struct TaskDetailSheet {
                   }
                   .width('100%')
                 } else {
-                  Column({ space: OrcaSpacing.XSM }) {
+                  Column({ space: AppSpacing.XSM }) {
                     Text(t('tasks.workspaceOptions.targetRepo'))
                       .fontSize($r('app.float.orca_footnote_size'))
                       .fontColor($r('app.color.orca_muted'))
@@ -809,7 +809,7 @@ export struct TaskDetailSheet {
                   }
                   .width('100%')
 
-                  Column({ space: OrcaSpacing.XSM }) {
+                  Column({ space: AppSpacing.XSM }) {
                     Text(t('tasks.workspaceOptions.startupAgent'))
                       .fontSize($r('app.float.orca_footnote_size'))
                       .fontColor($r('app.color.orca_muted'))
@@ -819,7 +819,7 @@ export struct TaskDetailSheet {
                       space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
                     }) {
                       ForEach(this.agentChoices(), (agent: ChatAgent) => {
-                        OrcaFilterChip({
+                        AppFilterChip({
                           label: agent.label,
                           selected: this.selectedAgent === agent.id,
                           chipHeight: 36,
@@ -833,15 +833,15 @@ export struct TaskDetailSheet {
                   }
                   .width('100%')
 
-                  Column({ space: OrcaSpacing.XSM }) {
+                  Column({ space: AppSpacing.XSM }) {
                     Text(t('tasks.workspaceOptions.setupHook'))
                       .fontSize($r('app.float.orca_footnote_size'))
                       .fontColor($r('app.color.orca_muted'))
                       .width('100%')
-                    Row({ space: OrcaSpacing.XSM }) {
+                    Row({ space: AppSpacing.XSM }) {
                       ForEach(SETUP_OPTIONS, (opt: SetupOptionItem) => {
                         Column() {
-                          OrcaFilterChip({
+                          AppFilterChip({
                             label: t(opt.labelKey),
                             selected: this.setupDecision === opt.id,
                             fullWidth: true,
@@ -858,12 +858,12 @@ export struct TaskDetailSheet {
                   }
                   .width('100%')
 
-                  OrcaTextField({
+                  AppTextField({
                     value: this.workspaceName,
                     label: t('tasks.workspaceOptions.workspaceName'),
                     placeholder: t('tasks.workspaceOptions.workspaceNamePlaceholder'),
-                    fieldHeight: OrcaTouch.ICON_BUTTON,
-                    fieldRadius: OrcaRadius.SURFACE,
+                    fieldHeight: AppTouch.ICON_BUTTON,
+                    fieldRadius: AppRadius.SURFACE,
                     fieldBg: $r('app.color.orca_panel'),
                     onChange: (val: string) => {
                       this.workspaceName = val;
@@ -872,10 +872,10 @@ export struct TaskDetailSheet {
                 }
 
                 if (this.workspaceError) {
-                  OrcaInlineBanner({
+                  AppInlineBanner({
                     message: this.workspaceError,
                     tone: 'error',
-                    cardRadius: OrcaRadius.SURFACE
+                    cardRadius: AppRadius.SURFACE
                   })
                 }
               }
@@ -884,18 +884,18 @@ export struct TaskDetailSheet {
             }
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: OrcaSpacing.LGX })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: AppSpacing.LGX })
         }
         .layoutWeight(1)
         .width('100%')
-        .scrollBar(orcaScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+        .scrollBar(appScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+        .scrollBarWidth(appScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
         .edgeEffect(EdgeEffect.Spring)
 
         Column() {
           Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
           Row({ space: 10 }) {
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: this.createBusy
                 ? t('tasks.harmony.detail.startingWorkspace')
                 : t('tasks.harmony.detail.startInWorkspace'),
@@ -909,10 +909,10 @@ export struct TaskDetailSheet {
           }
           .width('100%')
           .padding({
-            left: OrcaSpacing.LG,
-            right: OrcaSpacing.LG,
+            left: AppSpacing.LG,
+            right: AppSpacing.LG,
             top: 10,
-            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LG)
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LG)
           })
         }
         .width('100%')

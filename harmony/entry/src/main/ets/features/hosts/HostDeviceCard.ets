@@ -6,18 +6,18 @@ import { hostFingerprint } from '../../security/byte-codec';
 import { OrcaBackendStore, HostSummary, connectionStateLabel } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { appContextMenuOptions } from '../../ui/AppMotion';
+import { AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   responsiveCardPadding
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
@@ -148,15 +148,15 @@ export struct HostDeviceCardUpper {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       // Header row: icon + name + overflow menu
-      Row({ space: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
               symbol: $r('sys.symbol.computer_host_fill'),
               badgeSize: 42,
-              glyphSize: OrcaIconSize.XL,
+              glyphSize: AppIconSize.XL,
               variant: this.effectiveSummary.connected ? 'vivid' : 'muted',
               showGlow: this.effectiveSummary.connected,
               effect: 'hierarchical',
@@ -187,7 +187,7 @@ export struct HostDeviceCardUpper {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(this.effectiveSummary.machineLine || this.store.displayEndpoint(this.host.endpoint, this.host.id))
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -196,12 +196,12 @@ export struct HostDeviceCardUpper {
           .alignItems(HorizontalAlign.Start)
 
           SymbolGlyph($r('sys.symbol.chevron_right'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
         .layoutWeight(1)
         .alignItems(VerticalAlign.Center)
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .padding({ top: 2, bottom: 2, right: 4 })
         .stateStyles({
           normal: { .backgroundColor(Color.Transparent) },
@@ -211,11 +211,11 @@ export struct HostDeviceCardUpper {
         .accessibilityText(`${this.store.displayHostName(this.host.id, this.host.name)} · ${t('hosts.tab.openHost')}`)
         .onClick(() => this.onOpenHost())
 
-        // Use native Button directly so .bindMenu is not shadowed by OrcaIconButton's inner Button.onClick
+        // Use native Button directly so .bindMenu is not shadowed by AppIconButton's inner Button.onClick
         Button({ type: ButtonType.Circle }) {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-              .fontSize(OrcaIconSize.XL)
+              .fontSize(AppIconSize.XL)
               .fontWeight(FontWeight.Medium)
               .fontColor([$r('app.color.orca_button_secondary_fg')])
           }
@@ -228,7 +228,7 @@ export struct HostDeviceCardUpper {
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
         .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+        .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
         .stateEffect(false)
         .stateStyles({
           normal: {
@@ -247,8 +247,8 @@ export struct HostDeviceCardUpper {
       .alignItems(VerticalAlign.Center)
 
       // Status + transport path + preference + workspaces pills
-      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) } }) {
-        OrcaActivityPill({
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XSM) } }) {
+        AppActivityPill({
           state: hostLiveState(this.effectiveSummary, this.reconnecting),
           label: this.reconnecting
             ? t('hosts.tab.reconnecting')
@@ -256,18 +256,18 @@ export struct HostDeviceCardUpper {
           compact: true
         })
 
-        OrcaStatusPill({
+        AppStatusPill({
           label: 'Orca',
           tone: 'accent'
         })
 
         if (this.effectiveSummary.connected && this.store.hostPath(this.host.id) !== null) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: connectionPathLabel(this.store.hostPath(this.host.id), this.store.language),
             tone: 'accent'
           })
           if ((this.effectiveSummary.latencyMs ?? 0) > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: `${this.effectiveSummary.latencyMs} ms`,
               tone: 'done'
             })
@@ -275,21 +275,21 @@ export struct HostDeviceCardUpper {
         }
 
         if (this.breakpoint !== 'sm' || !(this.effectiveSummary.connected && this.store.hostPath(this.host.id) !== null)) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: connectionPreferenceLabel(this.host.connectionPreference ?? 'auto', this.store.language),
             tone: 'muted'
           })
         }
 
         if (this.effectiveSummary.worktreeCount > 0) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: this.effectiveSummary.worktreeSummary,
             tone: 'muted'
           })
         }
 
         if (this.effectiveSummary.needsYouCount > 0) {
-          OrcaActivityPill({
+          AppActivityPill({
             state: 'needs_you',
             label: t('hosts.tab.needsYouBadge', buildI18nParams('count', this.effectiveSummary.needsYouCount)),
             solid: true,
@@ -300,43 +300,43 @@ export struct HostDeviceCardUpper {
       .width('100%')
 
       // Endpoint details (single active line on sm phones; full list on md/lg)
-      Column({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.XS }) {
         if (this.breakpoint === 'sm') {
           Text(this.activeEndpointLine())
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         } else {
           Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`)
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .wordBreak(WordBreak.BREAK_ALL)
           if (this.host.vpnEndpoint) {
             Text(`${t('hosts.networkSheet.privateMeshLabel')}: ${this.store.displayEndpoint(this.host.vpnEndpoint, this.host.id)}`)
               .fontSize($r('app.float.orca_badge_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .wordBreak(WordBreak.BREAK_ALL)
           }
           if (this.host.relay) {
             Text(`Orca Relay: ${this.store.displayEndpoint(this.host.relay.cellUrl, this.host.id)}`)
               .fontSize($r('app.float.orca_badge_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .wordBreak(WordBreak.BREAK_ALL)
           }
         }
         if (this.hostKeyFingerprint().length > 0) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_muted')])
             Text(`${t('app.pairConfirm.fingerprint')}: ${this.hostKeyFingerprint()}`)
               .fontSize($r('app.float.orca_badge_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .copyOption(CopyOptions.LocalDevice)
               .maxLines(1)
@@ -347,17 +347,17 @@ export struct HostDeviceCardUpper {
         }
       }
       .width('100%')
-      .padding(this.breakpoint === 'sm' ? OrcaSpacing.SM : 10)
-      .borderRadius(OrcaRadius.SURFACE)
+      .padding(this.breakpoint === 'sm' ? AppSpacing.SM : 10)
+      .borderRadius(AppRadius.SURFACE)
       .backgroundColor(appAccent.panelBg)
       .alignItems(HorizontalAlign.Start)
 
       // Full diagnostic / error banner when disconnected or auth-failed
       if (!this.effectiveSummary.connected && !this.store.demoModeEnabled) {
-        OrcaInlineBanner({
+        AppInlineBanner({
           message: hostOfflineDiagnosticText(this.store, this.host, this.effectiveSummary),
           tone: this.effectiveSummary.state === 'auth-failed' ? 'error' : 'warning',
-          cardRadius: OrcaRadius.SURFACE
+          cardRadius: AppRadius.SURFACE
         })
       }
     }
@@ -374,11 +374,11 @@ export struct HostDeviceCardActions {
   @Event onReconnect: () => void = () => {};
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.folder'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_button_primary_fg')])
           Text(t('hosts.tab.openHost'))
             .fontSize($r('app.float.orca_meta_size'))
@@ -386,14 +386,14 @@ export struct HostDeviceCardActions {
             .fontColor($r('app.color.orca_button_primary_fg'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .height(38)
-      .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
       .backgroundColor(Color.Transparent)
       .linearGradient({
         angle: 150,
@@ -417,20 +417,20 @@ export struct HostDeviceCardActions {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.gearshape'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([appAccent.accent])
           Text(t('hosts.tab.settingsShort'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor(appAccent.accent)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .height(38)
-      .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
       .backgroundColor($r('app.color.orca_button_secondary_bg'))
       .stateEffect(false)
       .stateStyles({
@@ -453,7 +453,7 @@ export struct HostDeviceCardActions {
       )
         .layoutWeight(1)
         .height(38)
-        .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+        .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
@@ -470,7 +470,7 @@ export struct HostDeviceCardActions {
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
         .hoverEffect(HoverEffect.Highlight)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .onClick(() => this.onReconnect())
     }
     .width('100%')
@@ -518,7 +518,7 @@ export struct HostDeviceCard {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       HostDeviceCardUpper({
         store: this.store,
         host: this.host,
@@ -545,14 +545,14 @@ export struct HostDeviceCard {
     .width('100%')
     .padding(responsiveCardPadding(this.breakpoint))
     .backgroundColor(this.embedded ? Color.Transparent : appAccent.cardBg)
-    .borderRadius(this.embedded ? 0 : OrcaRadius.CARD)
+    .borderRadius(this.embedded ? 0 : AppRadius.CARD)
     .border(this.embedded ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
     .hoverEffect(HoverEffect.Highlight)
     .accessibilityGroup(true)
     .bindContextMenu(
       this.useLongPressActionSheet ? undefined : this.hostOverflowMenu(),
       ResponseType.LongPress,
-      orcaContextMenuOptions()
+      appContextMenuOptions()
     )
     .gesture(
       this.useLongPressActionSheet

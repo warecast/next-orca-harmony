@@ -13,24 +13,24 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { TailscalePeer } from '../../tailscale/tailscale-types';
 import { showToastMessage } from '../../ui/Feedback';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
+import { AppToggleRow } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextField
+} from '../../ui/AppPrimitives';
 import {
   contentMaxWidth,
   horizontalInset,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -208,20 +208,20 @@ export struct SshPairScreen {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.errorText.length > 0) {
-            OrcaGroupedCard() {
+            AppGroupedCard() {
               Text(this.errorText)
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontColor($r('app.color.orca_destructive'))
-                .padding(OrcaSpacing.MD)
+                .padding(AppSpacing.MD)
                 .width('100%')
             }
           }
 
           if (this.pendingChallenge !== null) {
-            OrcaGroupedCard() {
-              Column({ space: OrcaSpacing.SM }) {
+            AppGroupedCard() {
+              Column({ space: AppSpacing.SM }) {
                 Text(
                   this.pendingChallenge.errorCode === 'host_key_mismatch'
                     ? t('herdr.pair.hostKeyMismatchTitle')
@@ -233,17 +233,17 @@ export struct SshPairScreen {
                   .width('100%')
                 Text(`${this.pendingChallenge.keyType} · ${this.pendingChallenge.fingerprint}`)
                   .fontSize($r('app.float.orca_meta_size'))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontColor($r('app.color.orca_foreground'))
                   .width('100%')
-                Row({ space: OrcaSpacing.SM }) {
-                  OrcaSecondaryButton({
+                Row({ space: AppSpacing.SM }) {
+                  AppSecondaryButton({
                     label: t('common.cancel'),
                     onTap: () => {
                       this.pendingChallenge = null;
                     }
                   })
-                  OrcaPrimaryButton({
+                  AppPrimaryButton({
                     label: t('herdr.pair.trustAndConnect'),
                     onTap: () => {
                       const fp = this.pendingChallenge?.fingerprint ?? '';
@@ -253,14 +253,14 @@ export struct SshPairScreen {
                 }
                 .width('100%')
               }
-              .padding(OrcaSpacing.MD)
+              .padding(AppSpacing.MD)
               .width('100%')
             }
           }
 
-          OrcaGroupedCard() {
-            Column({ space: OrcaSpacing.MD }) {
-              OrcaTextField({
+          AppGroupedCard() {
+            Column({ space: AppSpacing.MD }) {
+              AppTextField({
                 label: t('herdr.pair.labelName'),
                 value: this.name,
                 placeholder: this.host || this.displayName(),
@@ -268,7 +268,7 @@ export struct SshPairScreen {
                   this.name = val;
                 }
               })
-              OrcaTextField({
+              AppTextField({
                 label: t('herdr.pair.labelHost'),
                 value: this.host,
                 placeholder: '192.168.1.10',
@@ -276,7 +276,7 @@ export struct SshPairScreen {
                   this.host = val;
                 }
               })
-              OrcaTextField({
+              AppTextField({
                 label: t('herdr.pair.labelPort'),
                 value: this.portText,
                 placeholder: '22',
@@ -284,7 +284,7 @@ export struct SshPairScreen {
                   this.portText = val;
                 }
               })
-              OrcaTextField({
+              AppTextField({
                 label: t('herdr.pair.labelUsername'),
                 value: this.username,
                 placeholder: 'user',
@@ -295,11 +295,11 @@ export struct SshPairScreen {
 
               if (this.peers.length > 0) {
                 Scroll() {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     ForEach(
                       this.peers,
                       (peer: TailscalePeer) => {
-                        OrcaFilterChip({
+                        AppFilterChip({
                           label: peer.hostName || peer.dnsName || peer.tailscaleIps[0],
                           selected: this.host === peer.tailscaleIps[0],
                           onTap: () => {
@@ -320,15 +320,15 @@ export struct SshPairScreen {
                 .width('100%')
               }
 
-              Row({ space: OrcaSpacing.SM }) {
-                OrcaFilterChip({
+              Row({ space: AppSpacing.SM }) {
+                AppFilterChip({
                   label: t('herdr.pair.pathDirect'),
                   selected: this.dialVia === 'direct',
                   onTap: () => {
                     this.dialVia = 'direct';
                   }
                 })
-                OrcaFilterChip({
+                AppFilterChip({
                   label: t('herdr.pair.pathTailscale'),
                   selected: this.dialVia === 'tailscale',
                   onTap: () => {
@@ -338,15 +338,15 @@ export struct SshPairScreen {
               }
               .width('100%')
 
-              Row({ space: OrcaSpacing.SM }) {
-                OrcaFilterChip({
+              Row({ space: AppSpacing.SM }) {
+                AppFilterChip({
                   label: t('herdr.pair.authPassword'),
                   selected: this.authMethod === 'password',
                   onTap: () => {
                     this.authMethod = 'password';
                   }
                 })
-                OrcaFilterChip({
+                AppFilterChip({
                   label: t('herdr.pair.authKey'),
                   selected: this.authMethod === 'key',
                   onTap: () => {
@@ -357,7 +357,7 @@ export struct SshPairScreen {
               .width('100%')
 
               if (this.authMethod === 'password') {
-                OrcaTextField({
+                AppTextField({
                   label: t('herdr.pair.labelPassword'),
                   value: this.password,
                   placeholder: '••••••••',
@@ -366,7 +366,7 @@ export struct SshPairScreen {
                     this.password = val;
                   }
                 })
-                OrcaToggleRow({
+                AppToggleRow({
                   title: t('herdr.pair.bootstrapKeyTitle'),
                   isOn: this.bootstrapDeviceKey,
                   onChange: (checked: boolean) => {
@@ -374,18 +374,18 @@ export struct SshPairScreen {
                   }
                 })
               } else {
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   Text(
                     this.keyLoading
                       ? t('common.loading')
                       : (this.deviceFingerprint || t('settings.harmony.protocols.keyNotGenerated'))
                   )
                     .fontSize($r('app.float.orca_meta_size'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontColor(appAccent.accent)
                     .maxLines(2)
                     .width('100%')
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('settings.harmony.protocols.copyInstallCmd'),
                     isEnabled: this.authorizedKey.length > 0,
                     onTap: () => this.copyInstallCommand()
@@ -393,12 +393,12 @@ export struct SshPairScreen {
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
-                .padding(OrcaSpacing.SM)
-                .borderRadius(OrcaRadius.SURFACE)
+                .padding(AppSpacing.SM)
+                .borderRadius(AppRadius.SURFACE)
                 .backgroundColor($r('app.color.orca_surface_raised'))
               }
 
-              OrcaTextField({
+              AppTextField({
                 label: t('herdr.pair.labelRemoteCommand'),
                 value: this.remoteCommand,
                 placeholder: this.remoteCommandPlaceholder(),
@@ -407,11 +407,11 @@ export struct SshPairScreen {
                 }
               })
             }
-            .padding(OrcaSpacing.MD)
+            .padding(AppSpacing.MD)
             .width('100%')
           }
 
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.submitting ? t('common.loading') : tDynamic(this.keyStr('connectAction')),
             isEnabled: !this.submitting,
             onTap: () => {
@@ -424,14 +424,14 @@ export struct SshPairScreen {
         .padding({
           left: horizontalInset(this.effectiveBreakpoint(), false),
           right: horizontalInset(this.effectiveBreakpoint(), false),
-          top: OrcaSpacing.MD,
+          top: AppSpacing.MD,
           bottom: safeBottomInset(this.metrics.navIndicatorHeightVp)
         })
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.metrics.is2in1))
     }
     .width('100%')
     .height('100%')

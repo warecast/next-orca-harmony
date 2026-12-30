@@ -1,11 +1,11 @@
 import { t } from '../i18n/harmony-i18n';
 import { appAccent } from './AppAccentTheme';
 import { appLifecycleBus } from '../transport/network-monitor';
-import { BANNER_TRANSITION } from './OrcaMotion';
-import { OrcaPillTone, OrcaToneColors, resolveOrcaPillColors } from './OrcaPrimitives';
-import { OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTypography } from './OrcaTheme';
+import { BANNER_TRANSITION } from './AppMotion';
+import { AppPillTone, AppToneColors, resolveAppPillColors } from './AppPrimitives';
+import { AppRadius, AppShadow, AppSpacing, AppTypography } from './AppTheme';
 
-export type OrcaLiveState =
+export type AppLiveState =
   | 'working'
   | 'monitoring'
   | 'needs_you'
@@ -14,7 +14,7 @@ export type OrcaLiveState =
   | 'idle'
   | 'offline';
 
-export function normalizeOrcaLiveState(rawState: string): OrcaLiveState {
+export function normalizeAppLiveState(rawState: string): AppLiveState {
   const s = (rawState || '').trim().toLowerCase();
   if (
     s === 'working' ||
@@ -54,7 +54,7 @@ export function normalizeOrcaLiveState(rawState: string): OrcaLiveState {
   return 'idle';
 }
 
-export function liveStateToPillTone(state: OrcaLiveState): OrcaPillTone {
+export function liveStateToPillTone(state: AppLiveState): AppPillTone {
   if (state === 'needs_you') {
     return 'question';
   }
@@ -73,7 +73,7 @@ export function liveStateToPillTone(state: OrcaLiveState): OrcaPillTone {
   return 'muted';
 }
 
-export function resolveLiveStateColor(state: OrcaLiveState): ResourceColor {
+export function resolveLiveStateColor(state: AppLiveState): ResourceColor {
   if (state === 'working') {
     return appAccent.accent;
   }
@@ -95,7 +95,7 @@ export function resolveLiveStateColor(state: OrcaLiveState): ResourceColor {
   return $r('app.color.orca_muted');
 }
 
-export function defaultLiveStateLabel(state: OrcaLiveState): string {
+export function defaultLiveStateLabel(state: AppLiveState): string {
   if (state === 'working') {
     return t('common.status.working');
   }
@@ -217,8 +217,8 @@ class SharedActivityPulseClock {
 const sharedActivityClock: SharedActivityPulseClock = new SharedActivityPulseClock();
 
 @ComponentV2
-export struct OrcaActivityGlyph {
-  @Param state: OrcaLiveState = 'idle';
+export struct AppActivityGlyph {
+  @Param state: AppLiveState = 'idle';
   @Param glyphSize: number = 14;
   @Param accentColor: ResourceColor | null = null;
 
@@ -291,19 +291,19 @@ export struct OrcaActivityGlyph {
         Column()
           .width(this.barWidth())
           .height(this.barHeight(0))
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
           .animation({ duration: 240, curve: Curve.EaseInOut })
         Column()
           .width(this.barWidth())
           .height(this.barHeight(1))
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
           .animation({ duration: 240, curve: Curve.EaseInOut })
         Column()
           .width(this.barWidth())
           .height(this.barHeight(2))
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
           .animation({ duration: 240, curve: Curve.EaseInOut })
       }
@@ -364,8 +364,8 @@ export struct OrcaActivityGlyph {
 }
 
 @ComponentV2
-export struct OrcaActivityPill {
-  @Param state: OrcaLiveState = 'idle';
+export struct AppActivityPill {
+  @Param state: AppLiveState = 'idle';
   @Param label: string = '';
   @Param solid: boolean = false;
   @Param compact: boolean = false;
@@ -374,13 +374,13 @@ export struct OrcaActivityPill {
     return this.label || defaultLiveStateLabel(this.state);
   }
 
-  private pillColors(): OrcaToneColors {
-    return resolveOrcaPillColors(liveStateToPillTone(this.state), this.solid);
+  private pillColors(): AppToneColors {
+    return resolveAppPillColors(liveStateToPillTone(this.state), this.solid);
   }
 
   build() {
     Row({ space: this.compact ? 4 : 5 }) {
-      OrcaActivityGlyph({
+      AppActivityGlyph({
         state: this.state,
         glyphSize: this.compact ? 11 : 13,
         accentColor: this.pillColors().fg
@@ -393,7 +393,7 @@ export struct OrcaActivityPill {
         .flexShrink(1)
         .constraintSize({ minWidth: 0 })
         .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .padding({
@@ -404,7 +404,7 @@ export struct OrcaActivityPill {
     })
     .backgroundColor(this.pillColors().bg)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
-    .borderRadius(OrcaRadius.PILL)
+    .borderRadius(AppRadius.PILL)
     .alignItems(VerticalAlign.Center)
     .accessibilityGroup(true)
     .accessibilityText(this.resolvedLabel())
@@ -412,9 +412,9 @@ export struct OrcaActivityPill {
 }
 
 @ComponentV2
-export struct OrcaStreamingBanner {
+export struct AppStreamingBanner {
   @Param visible: boolean = true;
-  @Param state: OrcaLiveState = 'working';
+  @Param state: AppLiveState = 'working';
   @Param label: string = '';
   @Param detail: string = '';
   @Param compact: boolean = false;
@@ -434,8 +434,8 @@ export struct OrcaStreamingBanner {
 
   build() {
     if (this.visible) {
-      Row({ space: OrcaSpacing.SM }) {
-        OrcaActivityGlyph({
+      Row({ space: AppSpacing.SM }) {
+        AppActivityGlyph({
           state: this.state,
           glyphSize: this.compact ? 13 : 15
         })
@@ -445,7 +445,7 @@ export struct OrcaStreamingBanner {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
         if (this.detail) {
@@ -456,21 +456,21 @@ export struct OrcaStreamingBanner {
             .flexShrink(1)
             .constraintSize({ maxWidth: '45%' })
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
       .padding({
-        left: this.compact ? OrcaSpacing.MD : 14,
-        right: this.compact ? OrcaSpacing.MD : 14,
+        left: this.compact ? AppSpacing.MD : 14,
+        right: this.compact ? AppSpacing.MD : 14,
         top: this.compact ? 6 : 8,
         bottom: this.compact ? 6 : 8
       })
       .backgroundColor($r('app.color.orca_composer_surface'))
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
       .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-      .borderRadius(OrcaRadius.PILL)
-      .shadow(OrcaShadow.HAIRLINE)
+      .borderRadius(AppRadius.PILL)
+      .shadow(AppShadow.HAIRLINE)
       .alignItems(VerticalAlign.Center)
       .transition(BANNER_TRANSITION)
       .accessibilityGroup(true)

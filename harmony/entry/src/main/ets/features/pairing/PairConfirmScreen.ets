@@ -6,22 +6,22 @@ import { PairingOffer, PairingRelay } from '../../security/pairing-codec';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import {
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
   contentMaxWidth,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { t } from '../../i18n/harmony-i18n';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -117,20 +117,20 @@ export struct PairConfirmScreen {
         Column() {
           Column() {
             if (this.activeOffer() !== null) {
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LGX }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LGX }) {
               Column({ space: 14 }) {
-                Row({ space: OrcaSpacing.MD }) {
+                Row({ space: AppSpacing.MD }) {
                   Stack({ alignContent: Alignment.Center }) {
                     SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-                      .fontSize(OrcaIconSize.XXL)
+                      .fontSize(AppIconSize.XXL)
                       .fontColor([appAccent.accent])
                   }
                   .width(44)
                   .height(44)
-                  .borderRadius(OrcaRadius.CONTROL)
+                  .borderRadius(AppRadius.CONTROL)
                   .backgroundColor(appAccent.tokenBg)
 
-                  Column({ space: OrcaSpacing.XXS }) {
+                  Column({ space: AppSpacing.XXS }) {
                     Text(this.store.displayHostName('', this.activeOfferHostName()))
                       .fontSize($r('app.float.orca_chatheading1_size'))
                       .fontWeight(FontWeight.Bold)
@@ -147,14 +147,14 @@ export struct PairConfirmScreen {
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
 
-                Row({ space: OrcaSpacing.XSM }) {
-                  OrcaStatusPill({
+                Row({ space: AppSpacing.XSM }) {
+                  AppStatusPill({
                     label: this.activeOfferTransportLabel(),
                     tone: 'accent'
                   })
 
                   if (this.activeOfferRelay() && isTailscaleEndpoint(this.activeOfferEndpoint())) {
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: 'Tailscale',
                       tone: 'muted'
                     })
@@ -164,17 +164,17 @@ export struct PairConfirmScreen {
 
                 Column({ space: 4 }) {
                   Text(this.store.displayEndpoint(this.activeOfferEndpoint(), ''))
-                    .fontSize(OrcaTypography.CODE_DENSE)
-                    .lineHeight(OrcaTypography.CODE_DENSE_LINE)
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontSize(AppTypography.CODE_DENSE)
+                    .lineHeight(AppTypography.CODE_DENSE_LINE)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_muted'))
                     .wordBreak(WordBreak.BREAK_ALL)
 
                   if (this.activeOfferRelay()) {
                     Text(this.activeOfferRelaySummary())
-                      .fontSize(OrcaTypography.BADGE)
-                      .lineHeight(OrcaTypography.BADGE_LINE)
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontSize(AppTypography.BADGE)
+                      .lineHeight(AppTypography.BADGE_LINE)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_text_tertiary'))
                       .wordBreak(WordBreak.BREAK_ALL)
                   }
@@ -186,10 +186,10 @@ export struct PairConfirmScreen {
                   .color($r('app.color.orca_separator'))
                   .strokeWidth(0.5)
 
-                Column({ space: OrcaSpacing.SM }) {
-                  Row({ space: OrcaSpacing.XSM }) {
+                Column({ space: AppSpacing.SM }) {
+                  Row({ space: AppSpacing.XSM }) {
                     SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([$r('app.color.orca_done')])
                     Text(t('app.pairConfirm.fingerprint'))
                       .fontSize($r('app.float.orca_meta_size'))
@@ -202,16 +202,16 @@ export struct PairConfirmScreen {
                   Text(this.activeOfferFingerprint())
                     .fontSize($r('app.float.orca_chatheading1_size'))
                     .lineHeight($r('app.float.orca_chatheading1_line'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontWeight(FontWeight.Bold)
                     .letterSpacing(1.5)
                     .fontColor($r('app.color.orca_foreground'))
                     .textAlign(TextAlign.Center)
                     .width('100%')
-                    .padding(OrcaSpacing.LG)
+                    .padding(AppSpacing.LG)
                     .backgroundColor($r('app.color.orca_surface_raised'))
                     .border({ width: 0.5, color: $r('app.color.orca_border') })
-                    .borderRadius(OrcaRadius.CONTROL)
+                    .borderRadius(AppRadius.CONTROL)
                     .copyOption(CopyOptions.LocalDevice)
                     .draggable(true)
                     .onDragStart((event: DragEvent) => {
@@ -236,7 +236,7 @@ export struct PairConfirmScreen {
                 .alignItems(HorizontalAlign.Start)
 
                 Column({ space: 10 }) {
-                  OrcaPrimaryButton({
+                  AppPrimaryButton({
                     label: this.isBusyState()
                       ? t('home.pairing.connectingVerifying')
                       : t('home.pairing.fingerprintMatches'),
@@ -259,7 +259,7 @@ export struct PairConfirmScreen {
                     }
                   })
 
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('common.cancel'),
                     isEnabled: !this.isBusyState(),
                     onTap: () => {
@@ -268,7 +268,7 @@ export struct PairConfirmScreen {
                   })
                 }
                 .width('100%')
-                .margin({ top: OrcaSpacing.XS })
+                .margin({ top: AppSpacing.XS })
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
@@ -280,8 +280,8 @@ export struct PairConfirmScreen {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+            top: AppSpacing.SM,
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           })
         }
         .width('100%')
@@ -290,8 +290,8 @@ export struct PairConfirmScreen {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

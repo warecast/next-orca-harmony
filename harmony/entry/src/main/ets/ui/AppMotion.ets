@@ -24,7 +24,7 @@ export const STEP_SLIDE_TRANSITION: TransitionEffect = TransitionEffect.OPACITY
   .combine(TransitionEffect.translate({ x: 16 }))
   .animation({ curve: SPRING_SMOOTH });
 
-export function orcaContextMenuOptions(): ContextMenuOptions {
+export function appContextMenuOptions(): ContextMenuOptions {
   return {
     preview: MenuPreviewMode.IMAGE,
     hapticFeedbackMode: HapticFeedbackMode.ENABLED,
@@ -32,7 +32,7 @@ export function orcaContextMenuOptions(): ContextMenuOptions {
   };
 }
 
-export class OrcaMotion {
+export class AppMotion {
   static readonly SPRING_SNAPPY: ICurve = SPRING_SNAPPY;
   static readonly SPRING_SMOOTH: ICurve = SPRING_SMOOTH;
   static readonly SPRING_BOUNCY: ICurve = SPRING_BOUNCY;

@@ -13,15 +13,15 @@ import {
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const VISUAL_INITIAL_HEIGHT_VP: number = 220;
@@ -537,9 +537,9 @@ export struct InlineVisualCard {
   @Builder
   private fullscreenVisualBuilder() {
     Column({ space: 0 }) {
-      Row({ space: OrcaSpacing.SM }) {
-        SymbolGlyph(OrcaIcons.USAGE)
-          .fontSize(OrcaIconSize.MD)
+      Row({ space: AppSpacing.SM }) {
+        SymbolGlyph(AppIcons.USAGE)
+          .fontSize(AppIconSize.MD)
           .fontColor([appAccent.accent])
         Text(this.displayTitle())
           .layoutWeight(1)
@@ -550,8 +550,8 @@ export struct InlineVisualCard {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
-          SymbolGlyph(OrcaIcons.CLOSE)
-            .fontSize(OrcaIconSize.MD)
+          SymbolGlyph(AppIcons.CLOSE)
+            .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_foreground')])
         }
         .width(34)
@@ -565,10 +565,10 @@ export struct InlineVisualCard {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.MD,
-        top: Math.max(OrcaSpacing.MD, this.windowMetrics.statusBarHeightVp + OrcaSpacing.XS),
-        bottom: OrcaSpacing.SM
+        left: AppSpacing.LG,
+        right: AppSpacing.MD,
+        top: Math.max(AppSpacing.MD, this.windowMetrics.statusBarHeightVp + AppSpacing.XS),
+        bottom: AppSpacing.SM
       })
       .backgroundColor($r('app.color.orca_background'))
       .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_border') })
@@ -595,10 +595,10 @@ export struct InlineVisualCard {
       .width('100%')
       .layoutWeight(1)
       .padding({
-        left: OrcaSpacing.SM,
-        right: OrcaSpacing.SM,
-        top: OrcaSpacing.SM,
-        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.MD)
+        left: AppSpacing.SM,
+        right: AppSpacing.SM,
+        top: AppSpacing.SM,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.MD)
       })
       .backgroundColor($r('app.color.orca_chat_canvas'))
     }
@@ -610,11 +610,11 @@ export struct InlineVisualCard {
   build() {
     Column({ space: 0 }) {
       if (this.status === 'loading') {
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           if (this.title.trim().length > 0) {
-            Row({ space: OrcaSpacing.XS }) {
-              SymbolGlyph(OrcaIcons.USAGE)
-                .fontSize(OrcaIconSize.SM)
+            Row({ space: AppSpacing.XS }) {
+              SymbolGlyph(AppIcons.USAGE)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_muted')])
               Text(this.displayTitle())
                 .layoutWeight(1)
@@ -640,14 +640,14 @@ export struct InlineVisualCard {
           .alignItems(VerticalAlign.Center)
         }
         .width('100%')
-        .padding(OrcaSpacing.MD)
+        .padding(AppSpacing.MD)
         .backgroundColor($r('app.color.orca_chat_canvas'))
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       } else if (this.status === 'unavailable') {
-        Row({ space: OrcaSpacing.SM }) {
-          SymbolGlyph(OrcaIcons.USAGE)
-            .fontSize(OrcaIconSize.SM)
+        Row({ space: AppSpacing.SM }) {
+          SymbolGlyph(AppIcons.USAGE)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
           Column({ space: 2 }) {
             Text(t('chat.nativeChatVisual.unavailable'))
@@ -665,14 +665,14 @@ export struct InlineVisualCard {
           .constraintSize({ minWidth: 0 })
           .alignItems(HorizontalAlign.Start)
           SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([appAccent.accent])
         }
         .width('100%')
-        .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .backgroundColor($r('app.color.orca_panel'))
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .alignItems(VerticalAlign.Center)
         .accessibilityText(t('chat.nativeChatVisual.unavailable'))
@@ -681,9 +681,9 @@ export struct InlineVisualCard {
       } else {
         Column({ space: 0 }) {
           // Header sits above the visual frame so top-right interactive controls inside the chart are never obscured.
-          Row({ space: OrcaSpacing.XS }) {
-            SymbolGlyph(OrcaIcons.USAGE)
-              .fontSize(OrcaIconSize.XS)
+          Row({ space: AppSpacing.XS }) {
+            SymbolGlyph(AppIcons.USAGE)
+              .fontSize(AppIconSize.XS)
               .fontColor([appAccent.accent])
             Text(this.displayTitle())
               .layoutWeight(1)
@@ -693,15 +693,15 @@ export struct InlineVisualCard {
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             Button({ type: ButtonType.Normal, buttonStyle: ButtonStyleMode.NORMAL }) {
               SymbolGlyph($r('sys.symbol.arrow_up_right'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_muted')])
             }
             .width(28)
             .height(28)
-            .borderRadius(OrcaRadius.CONTROL)
+            .borderRadius(AppRadius.CONTROL)
             .backgroundColor(Color.Transparent)
             .accessibilityText(this.openFullscreenLabel())
             .onClick(() => {
@@ -710,7 +710,7 @@ export struct InlineVisualCard {
             })
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.XS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+          .padding({ left: AppSpacing.SM, right: AppSpacing.XS, top: AppSpacing.XS, bottom: AppSpacing.XS })
           .backgroundColor($r('app.color.orca_panel'))
           .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_border') })
           .alignItems(VerticalAlign.Center)
@@ -732,17 +732,17 @@ export struct InlineVisualCard {
             })
           }
           .width('100%')
-          .padding(OrcaSpacing.SM)
+          .padding(AppSpacing.SM)
           .backgroundColor($r('app.color.orca_chat_canvas'))
         }
         .width('100%')
         .clip(true)
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       }
     }
     .width('100%')
-    .margin({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+    .margin({ top: AppSpacing.XS, bottom: AppSpacing.XS })
     .bindContentCover(this.fullscreenOpen!!, this.fullscreenVisualBuilder(), {
       modalTransition: ModalTransition.DEFAULT,
       onDisappear: () => {

@@ -28,33 +28,33 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { DirectTransport } from '../../transport/direct-transport';
-import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppSkeletonCard,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
   contentMaxWidth,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  appScrollBarState,
+  appScrollBarWidth,
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
-import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
+import { AppSwipeActionButton } from '../../ui/SwipeRows';
 import {
   buildGitFileStatsLabel,
   classifyGitActionAvailability,
@@ -645,10 +645,10 @@ export struct SourceControlScreen {
           Text(line || ' ')
             .fontSize($r('app.float.orca_codedense_size'))
             .lineHeight($r('app.float.orca_codedense_line'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor(this.diffLineColor(line))
             .backgroundColor(this.diffLineBackground(line))
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 1, bottom: 1 })
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 1, bottom: 1 })
             .width('100%')
             .copyOption(CopyOptions.LocalDevice)
         }, (_line: string, idx: number) => String(idx))
@@ -659,21 +659,21 @@ export struct SourceControlScreen {
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
-    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .padding({ top: AppSpacing.SM, bottom: AppSpacing.SM })
     .margin({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LG)
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LG)
     })
     .backgroundColor($r('app.color.orca_chat_panel'))
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
 
   @Builder
   diffViewerSheet() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: this.diffPath,
         cancelLabel: t('common.close'),
         actionLabel: this.store.kits && this.diffContent ? t('common.share') : '',
@@ -691,10 +691,10 @@ export struct SourceControlScreen {
 
       if (this.diffLoading) {
         Column() {
-          OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
+          AppSkeletonCard({ rowCount: 4, showAvatar: false })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else {
         this.diffLinesPanel(this.diffContent)
       }
@@ -705,9 +705,9 @@ export struct SourceControlScreen {
 
   @Builder
   commitDetailSheet() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       if (this.commitDiffFilePath.length > 0) {
-        OrcaSheetHeader({
+        AppSheetHeader({
           title: this.commitDiffFilePath,
           cancelLabel: t('common.back'),
           actionLabel: this.store.kits && this.commitDiffContent ? t('common.share') : '',
@@ -726,15 +726,15 @@ export struct SourceControlScreen {
 
         if (this.commitDiffLoading) {
           Column() {
-            OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
+            AppSkeletonCard({ rowCount: 4, showAvatar: false })
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
         } else {
           this.diffLinesPanel(this.commitDiffContent)
         }
       } else {
-        OrcaSheetHeader({
+        AppSheetHeader({
           title: this.selectedCommit?.shortId || scText('sourceControl.harmony.commitDetailTitle', 'Commit', '提交详情'),
           cancelLabel: t('common.close'),
           onCancel: () => {
@@ -743,13 +743,13 @@ export struct SourceControlScreen {
         })
 
         Scroll() {
-          Column({ space: OrcaSpacing.MD }) {
+          Column({ space: AppSpacing.MD }) {
             if (this.selectedCommit !== null) {
-              OrcaGroupedCard({
-                cardRadius: OrcaRadius.SURFACE,
-                cardPadding: OrcaSpacing.MD
+              AppGroupedCard({
+                cardRadius: AppRadius.SURFACE,
+                cardPadding: AppSpacing.MD
               }) {
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   Text(
                     this.selectedCommit?.subject ||
                       scText('sourceControl.harmony.noCommitMessage', '(no commit message)', '（无提交说明）')
@@ -768,10 +768,10 @@ export struct SourceControlScreen {
                       .copyOption(CopyOptions.LocalDevice)
                   }
 
-                  Row({ space: OrcaSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     Text(this.selectedCommit?.shortId ?? '')
                       .fontSize($r('app.float.orca_meta_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor(appAccent.accent)
                     if (this.selectedCommit?.author) {
                       Text(this.selectedCommit?.author ?? '')
@@ -796,14 +796,14 @@ export struct SourceControlScreen {
             }
 
             if (this.commitCompareError) {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: this.commitCompareError,
                 tone: isGitMethodUnsupportedMessage(this.commitCompareError) ? 'warning' : 'error'
               })
             }
 
             if (this.commitCompareLoading) {
-              OrcaSkeletonCard({ rowCount: 4, showAvatar: true })
+              AppSkeletonCard({ rowCount: 4, showAvatar: true })
             } else if (this.commitCompareEntries().length > 0) {
               Text(
                 scText(
@@ -818,7 +818,7 @@ export struct SourceControlScreen {
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+              AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
                 Column() {
                   ForEach(this.commitCompareEntries(), (entry: GitComparedFileEntry, idx: number) => {
                     if (idx > 0) {
@@ -827,19 +827,19 @@ export struct SourceControlScreen {
                         .strokeWidth(0.5)
                         .margin({ left: 52 })
                     }
-                    Row({ space: OrcaSpacing.MD }) {
+                    Row({ space: AppSpacing.MD }) {
                       Text(entry.status)
                         .fontSize($r('app.float.orca_meta_size'))
-                        .fontFamily(OrcaTypography.MONO_FAMILY)
+                        .fontFamily(AppTypography.MONO_FAMILY)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(this.gitStatusColor(entry.status))
                         .width(24)
                         .height(24)
                         .textAlign(TextAlign.Center)
-                        .borderRadius(OrcaRadius.TILE)
+                        .borderRadius(AppRadius.TILE)
                         .backgroundColor($r('app.color.orca_composer_control'))
 
-                      Column({ space: OrcaSpacing.XXS }) {
+                      Column({ space: AppSpacing.XXS }) {
                         Text(entry.path)
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .fontWeight(FontWeight.Medium)
@@ -849,7 +849,7 @@ export struct SourceControlScreen {
                         if (buildGitFileStatsLabel(entry.added, entry.removed).length > 0) {
                           Text(buildGitFileStatsLabel(entry.added, entry.removed))
                             .fontSize($r('app.float.orca_meta_size'))
-                            .fontFamily(OrcaTypography.MONO_FAMILY)
+                            .fontFamily(AppTypography.MONO_FAMILY)
                             .fontColor($r('app.color.orca_muted'))
                         }
                       }
@@ -857,11 +857,11 @@ export struct SourceControlScreen {
                       .alignItems(HorizontalAlign.Start)
 
                       SymbolGlyph($r('sys.symbol.chevron_right'))
-                        .fontSize(OrcaIconSize.MD)
+                        .fontSize(AppIconSize.MD)
                         .fontColor([$r('app.color.orca_muted')])
                     }
                     .width('100%')
-                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+                    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: 10, bottom: 10 })
                     .backgroundColor($r('app.color.orca_card'))
                     .stateStyles({
                       normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -888,9 +888,9 @@ export struct SourceControlScreen {
           }
           .width('100%')
           .padding({
-            left: OrcaSpacing.LG,
-            right: OrcaSpacing.LG,
-            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LG)
+            left: AppSpacing.LG,
+            right: AppSpacing.LG,
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LG)
           })
           .alignItems(HorizontalAlign.Start)
         }
@@ -905,7 +905,7 @@ export struct SourceControlScreen {
   @Builder
   private stageSwipeBuilder(entry: GitChangeEntry) {
     Row() {
-      OrcaSwipeActionButton({
+      AppSwipeActionButton({
         symbol: $r(entry.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
         label: entry.staged
           ? t('sourceControl.harmony.unstage')
@@ -919,16 +919,16 @@ export struct SourceControlScreen {
       })
     }
     .height('100%')
-    .padding({ right: OrcaSpacing.XS })
+    .padding({ right: AppSpacing.XS })
     .alignItems(VerticalAlign.Center)
   }
 
   @Builder
   private remoteActionStrip() {
     Scroll() {
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         Column() {
-          OrcaFilterChip({
+          AppFilterChip({
             label: scText('sourceControl.harmony.fetch', 'Fetch', '获取'),
             leadingSymbol: $r('sys.symbol.arrow_clockwise'),
             chipHeight: 34,
@@ -940,10 +940,10 @@ export struct SourceControlScreen {
             }
           })
         }
-        .opacity(this.actionState().canFetch || this.busyAction === 'fetch' ? 1 : OrcaFeedback.DISABLED_OPACITY)
+        .opacity(this.actionState().canFetch || this.busyAction === 'fetch' ? 1 : AppFeedback.DISABLED_OPACITY)
 
         Column() {
-          OrcaFilterChip({
+          AppFilterChip({
             label: scText('sourceControl.harmony.pull', 'Pull', '拉取'),
             leadingSymbol: $r('sys.symbol.arrow_down'),
             badgeText: this.behind > 0 ? String(this.behind) : '',
@@ -956,11 +956,11 @@ export struct SourceControlScreen {
             }
           })
         }
-        .opacity(this.actionState().canPull || this.busyAction === 'pull' ? 1 : OrcaFeedback.DISABLED_OPACITY)
+        .opacity(this.actionState().canPull || this.busyAction === 'pull' ? 1 : AppFeedback.DISABLED_OPACITY)
 
         if (this.behind > 0) {
           Column() {
-            OrcaFilterChip({
+            AppFilterChip({
               label: scText('sourceControl.harmony.fastForward', 'Fast-forward', '快进'),
               leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
               chipHeight: 34,
@@ -972,11 +972,11 @@ export struct SourceControlScreen {
               }
             })
           }
-          .opacity(this.actionState().canFastForward || this.busyAction === 'fast-forward' ? 1 : OrcaFeedback.DISABLED_OPACITY)
+          .opacity(this.actionState().canFastForward || this.busyAction === 'fast-forward' ? 1 : AppFeedback.DISABLED_OPACITY)
         }
 
         Column() {
-          OrcaFilterChip({
+          AppFilterChip({
             label: this.actionState().shouldPublish
               ? scText('sourceControl.harmony.publish', 'Publish', '发布')
               : scText('sourceControl.harmony.push', 'Push', '推送'),
@@ -991,7 +991,7 @@ export struct SourceControlScreen {
             }
           })
         }
-        .opacity(this.actionState().canPush || this.busyAction === 'push' ? 1 : OrcaFeedback.DISABLED_OPACITY)
+        .opacity(this.actionState().canPush || this.busyAction === 'push' ? 1 : AppFeedback.DISABLED_OPACITY)
       }
     }
     .scrollable(ScrollDirection.Horizontal)
@@ -1000,16 +1000,16 @@ export struct SourceControlScreen {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       PageHeaderBar({
         title: t('sourceControl.harmony.title'),
         subtitle: this.workspaceName || this.branch,
         onBack: () => this.onBack()
       })
 
-      Column({ space: OrcaSpacing.SM }) {
-        Row({ space: OrcaSpacing.XS }) {
-          OrcaFilterChip({
+      Column({ space: AppSpacing.SM }) {
+        Row({ space: AppSpacing.XS }) {
+          AppFilterChip({
             label: scText('sourceControl.harmony.tabChanges', 'Changes', '变更'),
             badgeText: this.changes.length > 0 ? String(this.changes.length) : '',
             selected: this.activeTab === 'changes',
@@ -1017,7 +1017,7 @@ export struct SourceControlScreen {
             chipHeight: 36,
             onTap: () => this.selectTab('changes')
           })
-          OrcaFilterChip({
+          AppFilterChip({
             label: scText('sourceControl.harmony.tabHistory', 'History', '历史'),
             leadingSymbol: $r('sys.symbol.clock'),
             selected: this.activeTab === 'history',
@@ -1025,7 +1025,7 @@ export struct SourceControlScreen {
             chipHeight: 36,
             onTap: () => this.selectTab('history')
           })
-          OrcaFilterChip({
+          AppFilterChip({
             label: scText('sourceControl.harmony.tabCompare', 'Compare', '对比'),
             leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
             selected: this.activeTab === 'compare',
@@ -1043,16 +1043,16 @@ export struct SourceControlScreen {
         if (this.activeTab === 'changes') {
           if (this.branch) {
             Column() {
-              OrcaGroupedCard({
-                cardRadius: OrcaRadius.SURFACE,
-                cardPadding: OrcaSpacing.MD
+              AppGroupedCard({
+                cardRadius: AppRadius.SURFACE,
+                cardPadding: AppSpacing.MD
               }) {
-                Column({ space: OrcaSpacing.SM }) {
-                  Row({ space: OrcaSpacing.SM }) {
+                Column({ space: AppSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
-                      .fontSize(OrcaIconSize.LG)
+                      .fontSize(AppIconSize.LG)
                       .fontColor([appAccent.accent])
-                    Column({ space: OrcaSpacing.XXS }) {
+                    Column({ space: AppSpacing.XXS }) {
                       Text(this.branch)
                         .fontSize($r('app.float.orca_rowtitle_size'))
                         .fontWeight(FontWeight.Medium)
@@ -1062,7 +1062,7 @@ export struct SourceControlScreen {
                       if (this.upstreamName) {
                         Text(this.upstreamName)
                           .fontSize($r('app.float.orca_meta_size'))
-                          .fontFamily(OrcaTypography.MONO_FAMILY)
+                          .fontFamily(AppTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_muted'))
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -1072,10 +1072,10 @@ export struct SourceControlScreen {
                     .alignItems(HorizontalAlign.Start)
 
                     if (this.ahead > 0) {
-                      OrcaStatusPill({ label: `↑${this.ahead}`, tone: 'done' })
+                      AppStatusPill({ label: `↑${this.ahead}`, tone: 'done' })
                     }
                     if (this.behind > 0) {
-                      OrcaStatusPill({ label: `↓${this.behind}`, tone: 'question' })
+                      AppStatusPill({ label: `↓${this.behind}`, tone: 'question' })
                     }
                   }
                   .width('100%')
@@ -1095,7 +1095,7 @@ export struct SourceControlScreen {
 
           if (this.busyActionLabel().length > 0) {
             Column() {
-              OrcaLoadingBanner({
+              AppLoadingBanner({
                 message: this.busyActionLabel(),
                 compact: true
               })
@@ -1109,7 +1109,7 @@ export struct SourceControlScreen {
 
           if (this.statusReadError) {
             Column() {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: this.statusReadError,
                 tone: 'warning'
               })
@@ -1123,7 +1123,7 @@ export struct SourceControlScreen {
 
           if (this.errorText) {
             Column() {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: this.errorText,
                 tone: 'error',
                 dismissible: true,
@@ -1140,7 +1140,7 @@ export struct SourceControlScreen {
           }
 
           if (this.changes.length > 0 || this.didHitLimit) {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Text(
                 `${this.stagedPaths().length} ${t('sourceControl.harmony.staged')} · ${this.unstagedPaths().length} ${t('sourceControl.harmony.unstaged')}`
               )
@@ -1151,21 +1151,21 @@ export struct SourceControlScreen {
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
 
               if (this.unstagedPaths().length > 0 || this.didHitLimit) {
-                OrcaSecondaryButton({
+                AppSecondaryButton({
                   label: scText('sourceControl.harmony.stageAll', 'Stage all', '全部暂存'),
                   fullWidth: false,
                   buttonHeight: 32,
-                  horizontalPadding: OrcaSpacing.MD,
+                  horizontalPadding: AppSpacing.MD,
                   isEnabled: this.actionState().canStageAll,
                   onTap: () => this.runStageAll()
                 })
               }
               if (this.stagedPaths().length > 0) {
-                OrcaSecondaryButton({
+                AppSecondaryButton({
                   label: scText('sourceControl.harmony.unstageAll', 'Unstage all', '全部取消暂存'),
                   fullWidth: false,
                   buttonHeight: 32,
-                  horizontalPadding: OrcaSpacing.MD,
+                  horizontalPadding: AppSpacing.MD,
                   isEnabled: this.actionState().canUnstageAll,
                   onTap: () => this.runUnstageAll()
                 })
@@ -1183,14 +1183,14 @@ export struct SourceControlScreen {
             if (this.loading && this.changes.length === 0) {
               Scroll() {
                 Column() {
-                  OrcaSkeletonCard({ rowCount: 5, showAvatar: true })
+                  AppSkeletonCard({ rowCount: 5, showAvatar: true })
                 }
                 .width('100%')
                 .padding({
                   left: horizontalInset(this.effectiveBreakpoint()),
                   right: horizontalInset(this.effectiveBreakpoint()),
-                  top: OrcaSpacing.SM,
-                  bottom: OrcaSpacing.LG
+                  top: AppSpacing.SM,
+                  bottom: AppSpacing.LG
                 })
               }
               .width('100%')
@@ -1208,32 +1208,32 @@ export struct SourceControlScreen {
               .width('100%')
               .height('100%')
             } else {
-              List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+              List({ space: AppSpacing.SM, scroller: this.listScroller }) {
                 Repeat(this.changes)
                   .each((entryWrap: RepeatItem<GitChangeEntry>) => {
                     ListItem() {
-                      OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                        Row({ space: OrcaSpacing.MD }) {
+                      AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                        Row({ space: AppSpacing.MD }) {
                           Text(entryWrap.item.status)
                             .fontSize($r('app.float.orca_meta_size'))
-                            .fontFamily(OrcaTypography.MONO_FAMILY)
+                            .fontFamily(AppTypography.MONO_FAMILY)
                             .fontWeight(FontWeight.Bold)
                             .fontColor(this.gitStatusColor(entryWrap.item.status))
-                            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                             .width(26)
                             .height(26)
                             .textAlign(TextAlign.Center)
-                            .borderRadius(OrcaRadius.TILE)
+                            .borderRadius(AppRadius.TILE)
                             .backgroundColor($r('app.color.orca_composer_control'))
 
-                          Column({ space: OrcaSpacing.XS }) {
+                          Column({ space: AppSpacing.XS }) {
                             Text(entryWrap.item.path)
                               .fontSize($r('app.float.orca_rowtitle_size'))
                               .fontWeight(FontWeight.Medium)
                               .fontColor($r('app.color.orca_foreground'))
                               .maxLines(1)
                               .textOverflow({ overflow: TextOverflow.Ellipsis })
-                            OrcaStatusPill({
+                            AppStatusPill({
                               label: entryWrap.item.staged
                                 ? t('sourceControl.harmony.staged')
                                 : t('sourceControl.harmony.unstaged'),
@@ -1243,9 +1243,9 @@ export struct SourceControlScreen {
                           .layoutWeight(1)
                           .alignItems(HorizontalAlign.Start)
 
-                          OrcaIconButton({
+                          AppIconButton({
                             symbol: $r(entryWrap.item.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
-                            iconSize: OrcaIconSize.LG,
+                            iconSize: AppIconSize.LG,
                             buttonSize: 40,
                             glass: true,
                             a11yLabel: entryWrap.item.staged
@@ -1255,7 +1255,7 @@ export struct SourceControlScreen {
                           })
                         }
                         .width('100%')
-                        .padding({ left: 14, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+                        .padding({ left: 14, right: AppSpacing.MD, top: 10, bottom: 10 })
                         .backgroundColor($r('app.color.orca_card'))
                         .stateStyles({
                           normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -1282,16 +1282,16 @@ export struct SourceControlScreen {
                   .key((entry: GitChangeEntry) => `${entry.staged ? 'S' : 'U'}:${entry.path}`)
               }
               .cachedCount(6)
-              .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-              .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+              .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+              .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
               .width('100%')
               .height('100%')
               .edgeEffect(EdgeEffect.Spring)
               .padding({
                 left: horizontalInset(this.effectiveBreakpoint()),
                 right: horizontalInset(this.effectiveBreakpoint()),
-                top: OrcaSpacing.XS,
-                bottom: OrcaSpacing.LG
+                top: AppSpacing.XS,
+                bottom: AppSpacing.LG
               })
             }
           }
@@ -1363,13 +1363,13 @@ export struct SourceControlScreen {
 
       if (this.activeTab === 'changes') {
         Column() {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Column() {
-              OrcaTextField({
+              AppTextField({
                 value: this.commitMessage,
                 placeholder: t('sourceControl.harmony.commitPlaceholder'),
-                fieldHeight: OrcaTouch.ICON_BUTTON,
-                fieldRadius: OrcaRadius.SURFACE,
+                fieldHeight: AppTouch.ICON_BUTTON,
+                fieldRadius: AppRadius.SURFACE,
                 onChange: (v: string) => {
                   this.commitMessage = v;
                 }
@@ -1377,10 +1377,10 @@ export struct SourceControlScreen {
             }
             .layoutWeight(1)
 
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: this.committing ? t('sourceControl.harmony.committing') : t('sourceControl.harmony.commit'),
               fullWidth: false,
-              buttonHeight: OrcaTouch.ICON_BUTTON,
+              buttonHeight: AppTouch.ICON_BUTTON,
               loading: this.committing,
               isEnabled: !this.committing && this.busyAction.length === 0 && this.commitMessage.trim().length > 0 && this.changes.length > 0,
               onTap: () => void this.runCommit()
@@ -1396,7 +1396,7 @@ export struct SourceControlScreen {
           left: horizontalInset(this.effectiveBreakpoint()),
           right: horizontalInset(this.effectiveBreakpoint()),
           top: 10,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.MD)
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.MD)
         })
         .backgroundColor($r('app.color.orca_composer_surface'))
         .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
@@ -1406,7 +1406,7 @@ export struct SourceControlScreen {
         .bindSheet(
           this.diffSheetOpen!!,
           this.diffViewerSheet(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
             this.diffSheetOpen = false;
           })
         )
@@ -1415,7 +1415,7 @@ export struct SourceControlScreen {
         .bindSheet(
           this.commitDetailSheetOpen!!,
           this.commitDetailSheet(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
             this.commitDetailSheetOpen = false;
             this.commitDiffFilePath = '';
             this.commitDiffContent = '';

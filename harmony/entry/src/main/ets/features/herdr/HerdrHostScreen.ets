@@ -20,27 +20,27 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPillTone,
-  OrcaPrimaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppIconButton,
+  AppPillTone,
+  AppPrimaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
 import {
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
-import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
+import { AppSwipeActionButton } from '../../ui/SwipeRows';
 import { BACKEND_HERDR } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
 import { HerdrAgentRow, HerdrProjectSectionHeader } from './HerdrNativeRows';
@@ -101,7 +101,7 @@ function badgeLabelForTerm(term: HerdrTerminalInfo): string {
   return t('herdr.host.badgeIdle');
 }
 
-function badgeToneForTerm(term: HerdrTerminalInfo): OrcaPillTone {
+function badgeToneForTerm(term: HerdrTerminalInfo): AppPillTone {
   const bucket = classifyHerdrAttention(term);
   if (bucket === 'needs_you') {
     return 'question';
@@ -394,10 +394,10 @@ export struct HerdrHostScreen {
 
   @Builder
   private headerTrailing() {
-    Row({ space: OrcaSpacing.XS }) {
-      OrcaIconButton({
+    Row({ space: AppSpacing.XS }) {
+      AppIconButton({
         symbol: $r('sys.symbol.plus'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         glass: true,
         iconColor: appAccent.accent,
         isEnabled: this.connStatus === 'ready',
@@ -406,9 +406,9 @@ export struct HerdrHostScreen {
           this.newSheetOpen = true;
         }
       })
-      OrcaIconButton({
+      AppIconButton({
         symbol: $r('sys.symbol.ellipsis_circle'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         glass: true,
         a11yLabel: t('common.more'),
         onTap: () => {}
@@ -432,7 +432,7 @@ export struct HerdrHostScreen {
 
   @Builder
   private newTerminalSheet() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       Text(t('herdr.host.newSheetTitle'))
         .fontSize($r('app.float.orca_navtitle_size'))
         .fontWeight(FontWeight.Bold)
@@ -440,34 +440,34 @@ export struct HerdrHostScreen {
         .width('100%')
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           Flex({ wrap: FlexWrap.Wrap }) {
-            OrcaFilterChip({
+            AppFilterChip({
               label: t('herdr.host.plainShell'),
               selected: this.selectedTemplate.length === 0,
               onTap: () => { this.selectedTemplate = ''; }
             })
-              .margin({ right: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+              .margin({ right: AppSpacing.XS, bottom: AppSpacing.XS })
             ForEach(this.templates, (tpl: HerdrTemplateInfo) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: tpl.name,
                 selected: this.selectedTemplate === tpl.name,
                 onTap: () => { this.selectedTemplate = tpl.name; }
               })
-                .margin({ right: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                .margin({ right: AppSpacing.XS, bottom: AppSpacing.XS })
             }, (tpl: HerdrTemplateInfo) => tpl.name)
           }
           .width('100%')
 
           if (this.selectedTemplate.length > 0) {
-            OrcaTextField({
+            AppTextField({
               label: t('herdr.host.labelTask'),
               value: this.newTask,
               placeholder: t('herdr.host.placeholderTask'),
               onChange: (val: string) => { this.newTask = val; }
             })
           } else {
-            OrcaTextField({
+            AppTextField({
               label: t('herdr.host.customCommand'),
               value: this.customCommand,
               placeholder: t('herdr.host.placeholderCommand'),
@@ -476,14 +476,14 @@ export struct HerdrHostScreen {
             })
           }
 
-          OrcaTextField({
+          AppTextField({
             label: t('herdr.host.labelTermName'),
             value: this.newName,
             placeholder: t('herdr.host.placeholderTermName'),
             onChange: (val: string) => { this.newName = val; }
           })
 
-          OrcaTextField({
+          AppTextField({
             label: t('herdr.host.labelCwd'),
             value: this.newCwd,
             placeholder: t('herdr.host.placeholderCwd'),
@@ -491,7 +491,7 @@ export struct HerdrHostScreen {
             onChange: (val: string) => { this.newCwd = val; }
           })
 
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: t('herdr.host.launch'),
             loading: this.launching,
             isEnabled: !this.launching,
@@ -505,14 +505,14 @@ export struct HerdrHostScreen {
     }
     .width('100%')
     .height('100%')
-    .padding(OrcaSpacing.LG)
+    .padding(AppSpacing.LG)
     .backgroundColor($r('app.color.orca_grouped'))
   }
 
   @Builder
   private termSwipeActions(term: HerdrTerminalInfo) {
-    Row({ space: OrcaSpacing.XS }) {
-      OrcaSwipeActionButton({
+    Row({ space: AppSpacing.XS }) {
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.stop_circle'),
         label: t('herdr.host.actionInterrupt'),
         bgColor: appAccent.accent,
@@ -522,7 +522,7 @@ export struct HerdrHostScreen {
           void herdrStore.interruptTerminal(this.hostId, term.address).catch(() => {});
         }
       })
-      OrcaSwipeActionButton({
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.trash'),
         label: t('herdr.host.actionKill'),
         bgColor: $r('app.color.orca_destructive'),
@@ -532,7 +532,7 @@ export struct HerdrHostScreen {
       })
     }
     .height('100%')
-    .padding({ left: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.SM })
   }
 
   @Builder
@@ -552,7 +552,7 @@ export struct HerdrHostScreen {
     Column({ space: 0 }) {
       // Status banner if error / non-ready
       if (this.connStatus !== 'ready' && this.connError.length > 0) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           StatusDot({ state: statusDotForHost(this.connStatus), dotSize: 8 })
           Text(this.connError)
             .fontSize($r('app.float.orca_footnote_size'))
@@ -562,41 +562,41 @@ export struct HerdrHostScreen {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .backgroundColor($r('app.color.orca_diff_deleted_bg'))
       }
 
       // Filter chips (Active/All + federated machines)
       Scroll() {
-        Row({ space: OrcaSpacing.XS }) {
-          OrcaFilterChip({
+        Row({ space: AppSpacing.XS }) {
+          AppFilterChip({
             label: t('herdr.host.filterActive'),
             selected: !this.showAll,
             onTap: () => { this.showAll = false; }
           })
-          OrcaFilterChip({
+          AppFilterChip({
             label: t('herdr.host.filterAll'),
             selected: this.showAll,
             onTap: () => { this.showAll = true; }
           })
-          OrcaFilterChip({
+          AppFilterChip({
             label: t('herdr.group.byProject'),
             selected: this.groupMode === 'project',
             onTap: () => { this.groupMode = 'project'; }
           })
-          OrcaFilterChip({
+          AppFilterChip({
             label: t('herdr.group.flat'),
             selected: this.groupMode === 'flat',
             onTap: () => { this.groupMode = 'flat'; }
           })
           if (this.machines.length > 0) {
-            OrcaFilterChip({
+            AppFilterChip({
               label: t('herdr.host.filterAllMachines'),
               selected: this.selectedMachine.length === 0,
               onTap: () => { this.selectedMachine = ''; }
             })
             ForEach(this.machines, (m: HerdrMachineInfo) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: m.name,
                 selected: this.selectedMachine === m.name,
                 onTap: () => { this.selectedMachine = m.name; }
@@ -604,7 +604,7 @@ export struct HerdrHostScreen {
             }, (m: HerdrMachineInfo) => m.name)
           }
         }
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       }
       .scrollable(ScrollDirection.Horizontal)
       .scrollBar(BarState.Off)
@@ -629,10 +629,10 @@ export struct HerdrHostScreen {
         .layoutWeight(1)
         .width('100%')
         .justifyContent(FlexAlign.Center)
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else if (this.groupMode === 'project') {
         Refresh({ refreshing: this.refreshing!! }) {
-          List({ space: OrcaSpacing.MD }) {
+          List({ space: AppSpacing.MD }) {
             ForEach(
               this.projectGroups,
               (group: HerdrProjectGroup) => {
@@ -641,7 +641,7 @@ export struct HerdrHostScreen {
                 }) {
                   if (!this.isProjectCollapsed(group.key)) {
                     ListItem() {
-                      OrcaGroupedCard({ cardPadding: 0 }) {
+                      AppGroupedCard({ cardPadding: 0 }) {
                         ForEach(
                           group.items,
                           (item: UnifiedInboxItem, idx: number) => {
@@ -679,10 +679,10 @@ export struct HerdrHostScreen {
           .padding({
             left: horizontalInset(this.metrics.windowBreakpoint),
             right: horizontalInset(this.metrics.windowBreakpoint),
-            bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
           })
-          .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+          .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
           .edgeEffect(EdgeEffect.Spring)
         }
         .layoutWeight(1)
@@ -690,18 +690,18 @@ export struct HerdrHostScreen {
         .onRefreshing(() => void this.handleRefresh())
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
-          List({ space: OrcaSpacing.SM }) {
+          List({ space: AppSpacing.SM }) {
             ForEach(this.filteredTerminals, (term: HerdrTerminalInfo) => {
               ListItem() {
                 Column() {
-                  OrcaGroupedCard({
-                    cardPadding: OrcaSpacing.MD,
+                  AppGroupedCard({
+                    cardPadding: AppSpacing.MD,
                     cardColor: this.isSplitLayout && this.selectedAddress === term.address
                       ? $r('app.color.orca_accent')
                       : $r('app.color.orca_card')
                   }) {
-                    Column({ space: OrcaSpacing.XS }) {
-                      Row({ space: OrcaSpacing.SM }) {
+                    Column({ space: AppSpacing.XS }) {
+                      Row({ space: AppSpacing.SM }) {
                         StatusDot({ state: statusDotForTerm(term), dotSize: 8 })
                         Text(herdrDisplayTitle(term))
                           .fontSize($r('app.float.orca_rowtitle_size'))
@@ -710,7 +710,7 @@ export struct HerdrHostScreen {
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
                           .layoutWeight(1)
-                        OrcaStatusPill({
+                        AppStatusPill({
                           label: badgeLabelForTerm(term),
                           tone: badgeToneForTerm(term)
                         })
@@ -718,9 +718,9 @@ export struct HerdrHostScreen {
                       .width('100%')
                       .alignItems(VerticalAlign.Center)
 
-                      Row({ space: OrcaSpacing.XS }) {
+                      Row({ space: AppSpacing.XS }) {
                         Text(term.address)
-                          .fontFamily(OrcaTypography.MONO_FAMILY)
+                          .fontFamily(AppTypography.MONO_FAMILY)
                           .fontSize($r('app.float.orca_badge_size'))
                           .fontColor($r('app.color.orca_muted'))
                         if (abbreviateHerdrCwd(herdrDisplayCwd(term)).length > 0) {
@@ -728,7 +728,7 @@ export struct HerdrHostScreen {
                             .fontSize($r('app.float.orca_badge_size'))
                             .fontColor($r('app.color.orca_text_tertiary'))
                           Text(abbreviateHerdrCwd(herdrDisplayCwd(term)))
-                            .fontFamily(OrcaTypography.MONO_FAMILY)
+                            .fontFamily(AppTypography.MONO_FAMILY)
                             .fontSize($r('app.float.orca_badge_size'))
                             .fontColor($r('app.color.orca_muted'))
                             .maxLines(1)
@@ -769,10 +769,10 @@ export struct HerdrHostScreen {
           .padding({
             left: horizontalInset(this.metrics.windowBreakpoint),
             right: horizontalInset(this.metrics.windowBreakpoint),
-            bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
           })
-          .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+          .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
           .edgeEffect(EdgeEffect.Spring)
         }
         .layoutWeight(1)
@@ -861,6 +861,6 @@ export struct HerdrHostScreen {
         this.containerWidthVp = w;
       }
     })
-    .bindSheet(this.newSheetOpen!!, this.newTerminalSheet(), orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM))
+    .bindSheet(this.newSheetOpen!!, this.newTerminalSheet(), appSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM))
   }
 }

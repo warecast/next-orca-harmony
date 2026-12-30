@@ -4,18 +4,18 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { BotAvatarView } from '../bots/BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export type FeedStartTarget = 'workspace' | 'agent' | 'bot';
@@ -55,9 +55,9 @@ export struct FeedStartSheet {
           .strokeWidth(0.5)
           .margin({ left: 48 })
       }
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         SymbolGlyph(icon)
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([appAccent.accent])
         Text(title)
           .fontSize($r('app.float.orca_rowtitle_size'))
@@ -66,13 +66,13 @@ export struct FeedStartSheet {
           .layoutWeight(1)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-        SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-          .fontSize(OrcaIconSize.SM)
+        SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
       .constraintSize({ minHeight: 48 })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
@@ -88,33 +88,33 @@ export struct FeedStartSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('home.feed.startTitle'),
         cancelLabel: t('common.cancel'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
-          OrcaGroupedCard() {
+        Column({ space: AppSpacing.LG }) {
+          AppGroupedCard() {
             Column() {
-              this.actionRow(OrcaIcons.WORKSPACE, t('home.feed.startNewWorkspace'), 'workspace', false)
-              this.actionRow(OrcaIcons.AGENT, t('home.feed.startNewAgent'), 'agent', true)
-              this.actionRow(OrcaIcons.BOT, t('home.feed.startNewBot'), 'bot', true)
+              this.actionRow(AppIcons.WORKSPACE, t('home.feed.startNewWorkspace'), 'workspace', false)
+              this.actionRow(AppIcons.AGENT, t('home.feed.startNewAgent'), 'agent', true)
+              this.actionRow(AppIcons.BOT, t('home.feed.startNewBot'), 'bot', true)
             }
             .width('100%')
           }
 
           if (this.quickBots().length > 0) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text(t('home.feed.startQuickBots'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
-                .padding({ left: OrcaSpacing.XS })
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .padding({ left: AppSpacing.XS })
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
-              OrcaGroupedCard() {
+              AppGroupedCard() {
                 Column() {
                   ForEach(
                     this.quickBots(),
@@ -126,7 +126,7 @@ export struct FeedStartSheet {
                             .strokeWidth(0.5)
                             .margin({ left: 52 })
                         }
-                        Row({ space: OrcaSpacing.MD }) {
+                        Row({ space: AppSpacing.MD }) {
                           BotAvatarView({
                             avatarUri: row.avatarUri ?? '',
                             mascot: row.mascot ?? '',
@@ -154,13 +154,13 @@ export struct FeedStartSheet {
                           .layoutWeight(1)
                           .alignItems(HorizontalAlign.Start)
 
-                          SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                            .fontSize(OrcaIconSize.SM)
+                          SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+                            .fontSize(AppIconSize.SM)
                             .fontColor([$r('app.color.orca_muted')])
                         }
                         .width('100%')
                         .constraintSize({ minHeight: 50 })
-                        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
                         .alignItems(VerticalAlign.Center)
                         .stateStyles({
                           normal: { .backgroundColor(Color.Transparent) },
@@ -185,17 +185,17 @@ export struct FeedStartSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.SM,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.SM,
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
       .align(Alignment.TopStart)
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

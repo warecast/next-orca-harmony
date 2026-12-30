@@ -2,7 +2,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch } from '../../ui/AppTheme';
 import { OfflineBanner } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -54,13 +54,13 @@ export struct HomeTabControlStrip {
           onRetry: () => this.onRetry()
         })
       }
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       .width('100%')
 
       if (this.catalogHost && this.selectedHostName) {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           SymbolGlyph($r('sys.symbol.desktop'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([appAccent.accent])
           Text(this.store.displayHostName(this.catalogHost, this.selectedHostName))
             .fontSize($r('app.float.orca_meta_size'))
@@ -71,16 +71,16 @@ export struct HomeTabControlStrip {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           SymbolGlyph($r('sys.symbol.xmark'))
-            .fontSize(OrcaIconSize.XS)
+            .fontSize(AppIconSize.XS)
             .fontColor([$r('app.color.orca_muted')])
         }
         .constraintSize({ minHeight: 36, maxWidth: '100%' })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
-        .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.SM })
-        .borderRadius(OrcaRadius.PILL)
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
+        .margin({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.SM })
+        .borderRadius(AppRadius.PILL)
         .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
+        .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
         .stateStyles({
           normal: { .backgroundColor(this.chipHovered ? $r('app.color.orca_pressed') : $r('app.color.orca_card')) },
           pressed: { .backgroundColor($r('app.color.orca_pressed')) }

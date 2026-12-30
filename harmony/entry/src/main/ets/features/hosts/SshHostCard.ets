@@ -4,19 +4,19 @@ import { SshHostRecord } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { buildI18nParams } from '../../state/SettingsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { appContextMenuOptions } from '../../ui/AppMotion';
+import { AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   responsiveCardPadding
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -38,7 +38,7 @@ const EMPTY_SSH_HOST: SshHostRecord = {
   lastCoreVersion: ''
 };
 
-function sshLiveState(status: string, reconnecting: boolean): OrcaLiveState {
+function sshLiveState(status: string, reconnecting: boolean): AppLiveState {
   if (reconnecting || status === 'connecting' || status === 'reconnecting') {
     return 'working';
   }
@@ -234,14 +234,14 @@ export struct SshHostCardUpper {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      Row({ space: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
-              symbol: this.protocol === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL,
+              symbol: this.protocol === 'herdr' ? AppIcons.TUI : AppIcons.TERMINAL,
               badgeSize: 42,
-              glyphSize: OrcaIconSize.XL,
+              glyphSize: AppIconSize.XL,
               variant: this.status === 'ready' ? 'vivid' : 'muted',
               showGlow: this.status === 'ready',
               effect: 'hierarchical',
@@ -272,7 +272,7 @@ export struct SshHostCardUpper {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
             Text(maskedSshTarget(this.host, this.demoMode))
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -281,12 +281,12 @@ export struct SshHostCardUpper {
           .alignItems(HorizontalAlign.Start)
 
           SymbolGlyph($r('sys.symbol.chevron_right'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
         .layoutWeight(1)
         .alignItems(VerticalAlign.Center)
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .padding({ top: 2, bottom: 2, right: 4 })
         .stateStyles({
           normal: { .backgroundColor(Color.Transparent) },
@@ -299,7 +299,7 @@ export struct SshHostCardUpper {
         Button({ type: ButtonType.Circle }) {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-              .fontSize(OrcaIconSize.XL)
+              .fontSize(AppIconSize.XL)
               .fontWeight(FontWeight.Medium)
               .fontColor([$r('app.color.orca_button_secondary_fg')])
           }
@@ -312,7 +312,7 @@ export struct SshHostCardUpper {
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
         .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+        .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
         .stateEffect(false)
         .stateStyles({
           normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -326,37 +326,37 @@ export struct SshHostCardUpper {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) } }) {
-        OrcaActivityPill({
+      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XSM) } }) {
+        AppActivityPill({
           state: sshLiveState(this.status, this.reconnecting),
           label: sshStatusLabel(this.protocol, this.status, this.reconnecting),
           compact: true
         })
 
-        OrcaStatusPill({
+        AppStatusPill({
           label: this.protocol === 'herdr' ? 'Herdr' : (this.protocol === 'tmux' ? 'tmux' : this.protocol.toUpperCase()),
           tone: 'accent'
         })
 
-        OrcaStatusPill({
+        AppStatusPill({
           label: this.host.dialVia === 'tailscale' ? 'Tailscale' : 'SSH',
           tone: 'muted'
         })
 
-        OrcaStatusPill({
+        AppStatusPill({
           label: sshAuthLabel(this.protocol, this.host.authMethod),
           tone: 'muted'
         })
 
         if (this.activeCountLabel.length > 0) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: this.activeCountLabel,
             tone: 'muted'
           })
         }
 
         if (this.needsYouCount > 0) {
-          OrcaActivityPill({
+          AppActivityPill({
             state: 'needs_you',
             label: this.protocol === 'herdr'
               ? t('herdr.host.blockedCount', buildI18nParams('count', this.needsYouCount))
@@ -368,10 +368,10 @@ export struct SshHostCardUpper {
       }
       .width('100%')
 
-      Column({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.XS }) {
         Text(`SSH: ${maskedSshTarget(this.host, this.demoMode)}`)
           .fontSize($r('app.float.orca_badge_size'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
+          .fontFamily(AppTypography.MONO_FAMILY)
           .fontColor($r('app.color.orca_muted'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -379,20 +379,20 @@ export struct SshHostCardUpper {
         if (this.breakpoint !== 'sm' && this.host.remoteCommand.trim().length > 0) {
           Text(`${t('hosts.tab.remoteCommand')}: ${this.host.remoteCommand.trim()}`)
             .fontSize($r('app.float.orca_badge_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
 
         if (this.fingerprintLine().length > 0) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_muted')])
             Text(`${t('app.pairConfirm.fingerprint')}: ${this.fingerprintLine()}`)
               .fontSize($r('app.float.orca_badge_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .copyOption(CopyOptions.LocalDevice)
               .maxLines(1)
@@ -403,18 +403,18 @@ export struct SshHostCardUpper {
         }
       }
       .width('100%')
-      .padding(this.breakpoint === 'sm' ? OrcaSpacing.SM : 10)
-      .borderRadius(OrcaRadius.SURFACE)
+      .padding(this.breakpoint === 'sm' ? AppSpacing.SM : 10)
+      .borderRadius(AppRadius.SURFACE)
       .backgroundColor(appAccent.panelBg)
       .alignItems(HorizontalAlign.Start)
 
       if (this.shouldShowBanner() && sshDiagnosticMessage(this.protocol, this.status, this.errorText).length > 0) {
-        OrcaInlineBanner({
+        AppInlineBanner({
           message: sshDiagnosticMessage(this.protocol, this.status, this.errorText),
           tone: this.status === 'auth-failed' || this.status === 'hc-missing' || this.status === 'tmux-missing'
             ? 'error'
             : 'warning',
-          cardRadius: OrcaRadius.SURFACE
+          cardRadius: AppRadius.SURFACE
         })
       }
     }
@@ -431,11 +431,11 @@ export struct SshHostCardActions {
   @Event onReconnect: () => void = () => {};
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.folder'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_button_primary_fg')])
           Text(t('hosts.tab.openHost'))
             .fontSize($r('app.float.orca_meta_size'))
@@ -443,14 +443,14 @@ export struct SshHostCardActions {
             .fontColor($r('app.color.orca_button_primary_fg'))
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .height(38)
-      .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
       .backgroundColor(Color.Transparent)
       .linearGradient({
         angle: 150,
@@ -470,20 +470,20 @@ export struct SshHostCardActions {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 5 }) {
           SymbolGlyph($r('sys.symbol.gearshape'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([appAccent.accent])
           Text(t('tmux.host.edit'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor(appAccent.accent)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .justifyContent(FlexAlign.Center)
         .alignItems(VerticalAlign.Center)
       }
       .layoutWeight(1)
       .height(38)
-      .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
       .backgroundColor($r('app.color.orca_button_secondary_bg'))
       .stateEffect(false)
       .stateStyles({
@@ -502,7 +502,7 @@ export struct SshHostCardActions {
       )
         .layoutWeight(1)
         .height(38)
-        .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+        .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
@@ -515,7 +515,7 @@ export struct SshHostCardActions {
         })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
         .hoverEffect(HoverEffect.Highlight)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .onClick(() => this.onReconnect())
     }
     .width('100%')
@@ -555,7 +555,7 @@ export struct SshHostCard {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       SshHostCardUpper({
         protocol: this.protocol,
         host: this.host,
@@ -584,14 +584,14 @@ export struct SshHostCard {
     .width('100%')
     .padding(responsiveCardPadding(this.breakpoint))
     .backgroundColor(appAccent.cardBg)
-    .borderRadius(OrcaRadius.CARD)
+    .borderRadius(AppRadius.CARD)
     .border({ width: 0.5, color: appAccent.cardBorder })
     .hoverEffect(HoverEffect.Highlight)
     .accessibilityGroup(true)
     .bindContextMenu(
       this.hostOverflowMenu(),
       ResponseType.LongPress,
-      orcaContextMenuOptions()
+      appContextMenuOptions()
     )
   }
 }

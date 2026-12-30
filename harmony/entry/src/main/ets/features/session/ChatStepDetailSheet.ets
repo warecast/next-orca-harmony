@@ -3,17 +3,17 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaActivityGlyph } from '../../ui/OrcaStatusIndicator';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
+import { AppActivityGlyph } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 
 function stepDurationText(ms: number): string {
   if (!Number.isFinite(ms) || ms <= 0) {
@@ -59,8 +59,8 @@ export struct ChatStepDetailSheet {
 
   @Builder
   private sectionBlock(heading: string, bodyText: string, isError: boolean) {
-    Column({ space: OrcaSpacing.XS }) {
-      Row({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.XS }) {
+      Row({ space: AppSpacing.SM }) {
         Text(heading)
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
@@ -70,7 +70,7 @@ export struct ChatStepDetailSheet {
         Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
           Row({ space: 4 }) {
             SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_foreground')])
             Text(t('session.screen.copy'))
               .fontSize($r('app.float.orca_badge_size'))
@@ -88,18 +88,18 @@ export struct ChatStepDetailSheet {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      OrcaGroupedCard() {
+      AppGroupedCard() {
         Column() {
           Text(bodyText)
             .width('100%')
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontSize($r('app.float.orca_codedense_size'))
             .lineHeight($r('app.float.orca_codedense_line'))
             .fontColor(isError ? $r('app.color.orca_destructive') : $r('app.color.orca_foreground'))
             .copyOption(CopyOptions.LocalDevice)
         }
         .width('100%')
-        .padding(OrcaSpacing.MD)
+        .padding(AppSpacing.MD)
         .alignItems(HorizontalAlign.Start)
       }
     }
@@ -109,27 +109,27 @@ export struct ChatStepDetailSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.resolvedTitle(),
         cancelLabel: t('common.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.tool !== null) {
-            OrcaGroupedCard() {
-              Column({ space: OrcaSpacing.XS }) {
-                Row({ space: OrcaSpacing.SM }) {
+            AppGroupedCard() {
+              Column({ space: AppSpacing.XS }) {
+                Row({ space: AppSpacing.SM }) {
                   if (this.tool.state === 'running') {
-                    OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+                    AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
                   } else if (this.tool.isError || this.tool.state === 'failed') {
                     SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([$r('app.color.orca_destructive')])
                   } else {
                     SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
-                      .fontSize(OrcaIconSize.SM)
+                      .fontSize(AppIconSize.SM)
                       .fontColor([$r('app.color.orca_green')])
                   }
 
@@ -155,7 +155,7 @@ export struct ChatStepDetailSheet {
                 if (this.tool.summary) {
                   Text(this.maskText(this.tool.summary))
                     .width('100%')
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontSize($r('app.float.orca_codedense_size'))
                     .lineHeight($r('app.float.orca_codedense_line'))
                     .fontColor($r('app.color.orca_muted'))
@@ -163,7 +163,7 @@ export struct ChatStepDetailSheet {
                 }
               }
               .width('100%')
-              .padding(OrcaSpacing.MD)
+              .padding(AppSpacing.MD)
               .alignItems(HorizontalAlign.Start)
             }
 
@@ -182,17 +182,17 @@ export struct ChatStepDetailSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.SM,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.SM,
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
       .align(Alignment.TopStart)
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

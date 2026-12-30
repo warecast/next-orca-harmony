@@ -2,22 +2,22 @@ import { GitHistoryCommitItem } from '../../application/workspace-tools-service'
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
+  AppGroupedCard,
+  AppSecondaryButton,
+  AppSkeletonCard,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
 import {
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  appScrollBarState,
+  appScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography
+} from '../../ui/AppTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 import { buildGitFileStatsLabel, formatRelativeCommitTime } from './source-control-model';
 import { scText } from './source-control-labels';
@@ -62,10 +62,10 @@ export struct SourceControlHistoryView {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       if (this.errorText) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.errorText,
             tone: this.unsupported ? 'warning' : 'error'
           })
@@ -81,14 +81,14 @@ export struct SourceControlHistoryView {
         if (this.loading && this.items.length === 0) {
           Scroll() {
             Column() {
-              OrcaSkeletonCard({ rowCount: 6, showAvatar: false })
+              AppSkeletonCard({ rowCount: 6, showAvatar: false })
             }
             .width('100%')
             .padding({
               left: horizontalInset(this.breakpoint),
               right: horizontalInset(this.breakpoint),
-              top: OrcaSpacing.XS,
-              bottom: OrcaSpacing.LG
+              top: AppSpacing.XS,
+              bottom: AppSpacing.LG
             })
           }
           .width('100%')
@@ -110,13 +110,13 @@ export struct SourceControlHistoryView {
           .width('100%')
           .height('100%')
         } else {
-          List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+          List({ space: AppSpacing.SM, scroller: this.listScroller }) {
             Repeat(this.items)
               .each((commitWrap: RepeatItem<GitHistoryCommitItem>) => {
                 ListItem() {
-                  OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                    Row({ space: OrcaSpacing.MD }) {
-                      Column({ space: OrcaSpacing.XS }) {
+                  AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                    Row({ space: AppSpacing.MD }) {
+                      Column({ space: AppSpacing.XS }) {
                         Text(
                           commitWrap.item.subject ||
                             scText('sourceControl.harmony.noCommitMessage', '(no commit message)', '（无提交说明）')
@@ -128,18 +128,18 @@ export struct SourceControlHistoryView {
                           .maxLines(2)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-                        Row({ space: OrcaSpacing.SM }) {
+                        Row({ space: AppSpacing.SM }) {
                           Text(this.metaLine(commitWrap.item))
                             .fontSize($r('app.float.orca_meta_size'))
                             .lineHeight($r('app.float.orca_meta_line'))
-                            .fontFamily(OrcaTypography.MONO_FAMILY)
+                            .fontFamily(AppTypography.MONO_FAMILY)
                             .fontColor($r('app.color.orca_muted'))
                             .maxLines(1)
                             .textOverflow({ overflow: TextOverflow.Ellipsis })
                             .layoutWeight(1)
 
                           if (commitWrap.item.pushed === false) {
-                            OrcaStatusPill({
+                            AppStatusPill({
                               label: scText('sourceControl.harmony.unpushed', 'Unpushed', '未推送'),
                               tone: 'accent'
                             })
@@ -148,7 +148,7 @@ export struct SourceControlHistoryView {
                           if (this.statsText(commitWrap.item).length > 0) {
                             Text(this.statsText(commitWrap.item))
                               .fontSize($r('app.float.orca_meta_size'))
-                              .fontFamily(OrcaTypography.MONO_FAMILY)
+                              .fontFamily(AppTypography.MONO_FAMILY)
                               .fontColor($r('app.color.orca_muted'))
                               .maxLines(1)
                           }
@@ -160,11 +160,11 @@ export struct SourceControlHistoryView {
                       .alignItems(HorizontalAlign.Start)
 
                       SymbolGlyph($r('sys.symbol.chevron_right'))
-                        .fontSize(OrcaIconSize.MD)
+                        .fontSize(AppIconSize.MD)
                         .fontColor([$r('app.color.orca_muted')])
                     }
                     .width('100%')
-                    .padding({ left: 14, right: OrcaSpacing.MD, top: 12, bottom: 12 })
+                    .padding({ left: 14, right: AppSpacing.MD, top: 12, bottom: 12 })
                     .backgroundColor($r('app.color.orca_card'))
                     .stateStyles({
                       normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -185,7 +185,7 @@ export struct SourceControlHistoryView {
             if (this.hasMore) {
               ListItem() {
                 Row() {
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: this.loadingMore
                       ? scText('sourceControl.harmony.loadingMore', 'Loading…', '加载中…')
                       : scText('sourceControl.harmony.loadMoreCommits', 'Load more commits', '加载更多提交'),
@@ -195,21 +195,21 @@ export struct SourceControlHistoryView {
                   })
                 }
                 .width('100%')
-                .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.MD })
+                .padding({ top: AppSpacing.XS, bottom: AppSpacing.MD })
               }
             }
           }
           .cachedCount(8)
-          .scrollBar(orcaScrollBarState(this.breakpoint, this.windowMetrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.breakpoint, this.windowMetrics.is2in1))
+          .scrollBar(appScrollBarState(this.breakpoint, this.windowMetrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.windowMetrics.is2in1))
           .width('100%')
           .height('100%')
           .edgeEffect(EdgeEffect.Spring)
           .padding({
             left: horizontalInset(this.breakpoint),
             right: horizontalInset(this.breakpoint),
-            top: OrcaSpacing.XS,
-            bottom: OrcaSpacing.LG
+            top: AppSpacing.XS,
+            bottom: AppSpacing.LG
           })
         }
       }

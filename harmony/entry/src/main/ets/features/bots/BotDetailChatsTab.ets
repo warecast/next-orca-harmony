@@ -2,17 +2,18 @@ import { t } from '../../i18n/harmony-i18n';
 import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
 import {
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { EmptyStateView } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 
 @ComponentV2
 export struct BotDetailChatsTab {
@@ -30,7 +31,7 @@ export struct BotDetailChatsTab {
 
   build() {
     Scroll() {
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         if (!this.chatsSupported) {
           EmptyStateView({
             title: t('bots.harmony.detailScreen.chatsUnsupportedTitle'),
@@ -46,12 +47,12 @@ export struct BotDetailChatsTab {
             onAction: () => this.onOpenHomeChat()
           })
         } else {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD }) {
             ForEach(this.chats, (chat: BotChatEntry, index: number) => {
               if (index > 0) {
-                Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG })
+                Divider().color($r('app.color.orca_border')).strokeWidth(0.5).margin({ left: AppSpacing.LG })
               }
-              Row({ space: OrcaSpacing.MD }) {
+              Row({ space: AppSpacing.MD }) {
                 if (chat.home && (this.activeBot || this.botMascot)) {
                   BotAvatarView({
                     avatarUri: this.activeBot?.avatarUri ?? '',
@@ -61,8 +62,8 @@ export struct BotDetailChatsTab {
                     avatarSize: 32
                   })
                 }
-                Column({ space: OrcaSpacing.XS }) {
-                  Row({ space: OrcaSpacing.SM }) {
+                Column({ space: AppSpacing.XS }) {
+                  Row({ space: AppSpacing.SM }) {
                     Text(
                       chat.title || (chat.home
                         ? t('bots.chat.home')
@@ -77,7 +78,7 @@ export struct BotDetailChatsTab {
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                     if (chat.home) {
-                      OrcaStatusPill({
+                      AppStatusPill({
                         label: t('bots.harmony.chatsSheet.home'),
                         tone: 'accent'
                       })
@@ -104,12 +105,12 @@ export struct BotDetailChatsTab {
                 .alignItems(HorizontalAlign.Start)
 
                 SymbolGlyph($r('sys.symbol.chevron_right'))
-                  .fontSize(OrcaIconSize.MD)
+                  .fontSize(AppIconSize.MD)
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width('100%')
               .constraintSize({ minHeight: 62 })
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
               .stateStyles({
                 normal: { .backgroundColor(Color.Transparent) },
                 pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -131,15 +132,15 @@ export struct BotDetailChatsTab {
       .padding({
         left: horizontalInset(this.metrics.windowBreakpoint),
         right: horizontalInset(this.metrics.windowBreakpoint),
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
-    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

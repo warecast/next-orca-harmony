@@ -16,29 +16,29 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaMotion, orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaFilterChip, OrcaSkeletonCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppMotion, appContextMenuOptions } from '../../ui/AppMotion';
+import { AppFilterChip, AppSkeletonCard, AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 import {
-  BotAvatarView,
   EmptyStateView,
   SectionHeaderView,
   StatusDot
 } from '../../ui/StatusViews';
+import { BotAvatarView } from '../bots/BotAvatarView';
 import {
   filterUnifiedByQuery,
   sortUnifiedInbox,
@@ -222,7 +222,7 @@ struct AgentBucketCardList {
       }
       .width('100%')
       .backgroundColor($r('app.color.orca_card'))
-      .borderRadius(OrcaRadius.CARD)
+      .borderRadius(AppRadius.CARD)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .clip(true)
     }
@@ -333,8 +333,8 @@ struct AgentRowItem {
   private agentRowContextMenu(row: HomeRow) {
     Menu() {
       MenuItem({
-        symbolStartIcon: new SymbolGlyphModifier(OrcaIcons.CHAT)
-          .fontSize(OrcaIconSize.LG)
+        symbolStartIcon: new SymbolGlyphModifier(AppIcons.CHAT)
+          .fontSize(AppIconSize.LG)
           .fontColor([$r('app.color.orca_foreground')]),
         content: t('home.harmony.openSession')
       })
@@ -345,7 +345,7 @@ struct AgentRowItem {
           symbolStartIcon: new SymbolGlyphModifier(
             row.unread ? $r('sys.symbol.envelope_open') : $r('sys.symbol.bell_fill')
           )
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([$r('app.color.orca_foreground')]),
           content: row.unread ? t('home.harmony.markRead') : t('home.harmony.markUnread')
         })
@@ -358,7 +358,7 @@ struct AgentRowItem {
       if (row.clearable && row.hostId && !this.rowOffline(row)) {
         MenuItem({
           symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.trash'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([$r('app.color.orca_destructive')]),
           content: t('home.harmony.clearSession')
         })
@@ -379,18 +379,18 @@ struct AgentRowItem {
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
         .backgroundColor($r('app.color.orca_accent'))
-        .borderRadius(OrcaRadius.PILL)
-        .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+        .borderRadius(AppRadius.PILL)
+        .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
     }
     if ((this.row.needsYou ?? 0) > 0 && !this.rowOffline()) {
-      OrcaStatusPill({
+      AppStatusPill({
         label: String(this.row.needsYou),
         tone: 'destructive',
         solid: true
       })
     } else if (!this.rowOffline() && (this.row.state === 'working' || this.row.state === 'monitoring' || this.row.state === 'running')) {
-      OrcaActivityPill({
-        state: normalizeOrcaLiveState(this.row.state),
+      AppActivityPill({
+        state: normalizeAppLiveState(this.row.state),
         label: this.row.stateWord || '',
         compact: true
       })
@@ -402,14 +402,14 @@ struct AgentRowItem {
           .fontWeight(FontWeight.Medium)
           .fontColor(appAccent.accent)
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       }
         .height(32)
         .padding({ left: 10, right: 10 })
         .flexShrink(0)
         .stateEffect(false)
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
-        .responseRegion({ x: -4, y: -6, width: '108%', height: OrcaTouch.ICON_BUTTON })
+        .responseRegion({ x: -4, y: -6, width: '108%', height: AppTouch.ICON_BUTTON })
         .hoverEffect(HoverEffect.Highlight)
         .stateStyles({
           normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -446,10 +446,10 @@ struct AgentRowItem {
         .alignContent(Alignment.Center)
 
         Column({ space: 3 }) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             if (this.row.unread && !this.rowOffline()) {
               SymbolGlyph($r('sys.symbol.bell_fill'))
-                .fontSize(OrcaIconSize.SM)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_question')])
             }
             Text(this.row.title)
@@ -485,7 +485,7 @@ struct AgentRowItem {
             Flex({
               wrap: FlexWrap.Wrap,
               alignItems: ItemAlign.Center,
-              space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+              space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XS) }
             }) {
               this.rowActions()
             }
@@ -515,7 +515,7 @@ struct AgentRowItem {
           }
 
           if (this.row.agentType || this.row.botAgent || this.agentPlaceLine(this.row)) {
-            Row({ space: OrcaSpacing.XSM }) {
+            Row({ space: AppSpacing.XSM }) {
               if (this.row.botAgent) {
                 BotAvatarView({
                   avatarUri: this.row.avatarUri ?? '',
@@ -526,8 +526,8 @@ struct AgentRowItem {
                 })
               } else if (this.row.agentType && resolveAgentIcon(this.row.agentType) !== undefined) {
                 Image(resolveAgentIcon(this.row.agentType) as Resource)
-                  .width(OrcaIconSize.SM)
-                  .height(OrcaIconSize.SM)
+                  .width(AppIconSize.SM)
+                  .height(AppIconSize.SM)
               }
               Text(this.agentPlaceLine(this.row) || this.row.agentType || '')
                 .fontSize($r('app.float.orca_meta_size'))
@@ -548,15 +548,15 @@ struct AgentRowItem {
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor(appAccent.accent)
-                .padding({ left: 10, right: 10, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: 10, right: 10, top: AppSpacing.XS, bottom: AppSpacing.XS })
+                .borderRadius(AppRadius.PILL)
                 .backgroundColor($r('app.color.orca_accent'))
             }
             .constraintSize({ minHeight: 44 })
             .alignItems(VerticalAlign.Center)
             .onClick(() => {
               this.store.kits?.haptics.impact('selection');
-              this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+              this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
                 this.store.toggleCoordinatorExpanded(agentRowId(this.row));
               });
             })
@@ -598,7 +598,7 @@ struct AgentRowItem {
       .accessibilityGroup(true)
       .accessibilityText(this.row.title)
       .onClick(() => this.onOpenRow(this.row))
-      .bindContextMenu(this.agentRowContextMenu(this.row), ResponseType.LongPress, orcaContextMenuOptions())
+      .bindContextMenu(this.agentRowContextMenu(this.row), ResponseType.LongPress, appContextMenuOptions())
 
       if (!this.isChild && this.row.workers && this.row.workers.length > 0 && this.store.catalogStore.expandedCoordinators.includes(agentRowId(this.row))) {
         Column() {
@@ -978,24 +978,24 @@ export struct AgentsTabView {
       if (this.store.catalogStore.hosts.length === 0 && this.visibleExternalHosts().length === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: OrcaIcons.AGENT,
+            symbolIcon: AppIcons.AGENT,
             title: this.store.emptyTitle(HOME_TAB_AGENTS),
             subtitle: t('home.emptyState.openSettingsMobile')
           })
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: 84 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: 84 })
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ scroller: this.listScroller }) {
             if (this.unavailableRelayedNotices().length > 0) {
               ListItem() {
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   ForEach(
                     this.unavailableRelayedNotices(),
                     (entry: UnavailableRelayedHostNotice) => {
-                      OrcaInlineBanner({
+                      AppInlineBanner({
                         title: this.store.maskText(entry.label),
                         message: this.unavailableNoticeMessage(entry),
                         tone: entry.reason === 'update-needed' ? 'error' : 'warning',
@@ -1019,20 +1019,20 @@ export struct AgentsTabView {
                   left: horizontalInset(this.effectiveBreakpoint()),
                   right: horizontalInset(this.effectiveBreakpoint())
                 })
-                .margin({ top: OrcaSpacing.SM })
+                .margin({ top: AppSpacing.SM })
               }
               .width('100%')
             }
 
             if (this.store.catalogStore.tooLargeRelayedServers().length > 0) {
               ListItem() {
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   ForEach(
                     this.store.catalogStore.tooLargeRelayedServers(),
                     (entry: RelayedServerTooLargeEntry) => {
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         SymbolGlyph($r('sys.symbol.info_circle'))
-                          .fontSize(OrcaIconSize.SM)
+                          .fontSize(AppIconSize.SM)
                           .fontColor([$r('app.color.orca_muted')])
                         Text(`${this.store.maskText(entry.label)} · ${t('common.retry')}`)
                           .fontSize($r('app.float.orca_meta_size'))
@@ -1042,9 +1042,9 @@ export struct AgentsTabView {
                           .layoutWeight(1)
                       }
                       .width('100%')
-                      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
                       .backgroundColor($r('app.color.orca_card'))
-                      .borderRadius(OrcaRadius.SURFACE)
+                      .borderRadius(AppRadius.SURFACE)
                       .border({ width: 0.5, color: $r('app.color.orca_border') })
                       .onClick(() => {
                         void this.store.catalogStore.retryTooLargeRelayedServers(entry.desktopHostId);
@@ -1055,21 +1055,21 @@ export struct AgentsTabView {
                 }
                 .width('100%')
                 .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                .margin({ top: OrcaSpacing.SM })
+                .margin({ top: AppSpacing.SM })
               }
               .width('100%')
             }
 
             if (this.store.catalogStore.catalogLoading && this.agentBuckets.length === 0 && this.idleAgents.length === 0) {
               ListItem() {
-                Column({ space: OrcaSpacing.MD }) {
-                  OrcaSkeletonCard({ rowCount: 4 })
+                Column({ space: AppSpacing.MD }) {
+                  AppSkeletonCard({ rowCount: 4 })
                 }
                 .width('100%')
                 .padding({
                   left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
                   right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
-                  top: OrcaSpacing.MD
+                  top: AppSpacing.MD
                 })
               }
             } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0 && this.visibleExternalHosts().length === 0) {
@@ -1086,7 +1086,7 @@ export struct AgentsTabView {
                   }
                 })
               }
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
             } else {
               Repeat(this.agentBuckets)
                 .each((bucketItem: RepeatItem<AgentGroupBucket>) => {
@@ -1112,7 +1112,7 @@ export struct AgentsTabView {
                 ListItem() {
                   Column() {
                     Column() {
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         Text(t('agents.list.idleCount', buildI18nParams('count', this.idleAgents.length)))
                           .fontSize($r('app.float.orca_code_size'))
                           .fontWeight(FontWeight.Medium)
@@ -1124,7 +1124,7 @@ export struct AgentsTabView {
                       }
                       .width('100%')
                       .constraintSize({ minHeight: 48 })
-                      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
                       .stateStyles({
                         normal: { .backgroundColor(this.idleToggleHovered ? $r('app.color.orca_accent') : Color.Transparent) },
                         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -1136,7 +1136,7 @@ export struct AgentsTabView {
                       })
                       .onClick(() => {
                         this.store.kits?.haptics.impact('selection');
-                        this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+                        this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
                           this.store.catalogStore.idleOpen = !this.store.catalogStore.idleOpen;
                           this.store.notify();
                         });
@@ -1165,7 +1165,7 @@ export struct AgentsTabView {
                     }
                     .width('100%')
                     .backgroundColor($r('app.color.orca_card'))
-                    .borderRadius(OrcaRadius.CARD)
+                    .borderRadius(AppRadius.CARD)
                     .border({ width: 0.5, color: $r('app.color.orca_border') })
                     .clip(true)
                   }
@@ -1178,13 +1178,13 @@ export struct AgentsTabView {
 
               if (this.visibleExternalHosts().length > 0) {
                 ListItem() {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     Text(t('settings.harmony.protocols.title'))
                       .fontSize($r('app.float.orca_meta_size'))
                       .fontWeight(FontWeight.Medium)
                       .fontColor($r('app.color.orca_muted'))
                       .layoutWeight(1)
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: t('herdr.group.byProject'),
                       selected: this.effectiveExternalGroupMode() === 'project',
                       onTap: () => {
@@ -1194,7 +1194,7 @@ export struct AgentsTabView {
                         }
                       }
                     })
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: t('herdr.group.byHost'),
                       selected: this.effectiveExternalGroupMode() === 'host',
                       onTap: () => {
@@ -1204,7 +1204,7 @@ export struct AgentsTabView {
                   }
                   .width('100%')
                   .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                  .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XXS })
+                  .padding({ top: AppSpacing.SM, bottom: AppSpacing.XXS })
                   .alignItems(VerticalAlign.Center)
                 }
                 .width('100%')
@@ -1247,7 +1247,7 @@ export struct AgentsTabView {
                             }
                             .width('100%')
                             .backgroundColor($r('app.color.orca_card'))
-                            .borderRadius(OrcaRadius.CARD)
+                            .borderRadius(AppRadius.CARD)
                             .border({ width: 0.5, color: $r('app.color.orca_border') })
                             .clip(true)
                           }
@@ -1295,9 +1295,9 @@ export struct AgentsTabView {
                                 (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}`
                               )
                             } else {
-                              Row({ space: OrcaSpacing.SM }) {
+                              Row({ space: AppSpacing.SM }) {
                                 SymbolGlyph($r('sys.symbol.desktop'))
-                                  .fontSize(OrcaIconSize.MD)
+                                  .fontSize(AppIconSize.MD)
                                   .fontColor([$r('app.color.orca_muted')])
                                 Text(t('herdr.home.openHostHint'))
                                   .fontSize($r('app.float.orca_meta_size'))
@@ -1305,8 +1305,8 @@ export struct AgentsTabView {
                                   .layoutWeight(1)
                                   .maxLines(1)
                                   .textOverflow({ overflow: TextOverflow.Ellipsis })
-                                SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                                  .fontSize(OrcaIconSize.SM)
+                                SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+                                  .fontSize(AppIconSize.SM)
                                   .fontColor([$r('app.color.orca_muted')])
                               }
                               .width('100%')
@@ -1324,7 +1324,7 @@ export struct AgentsTabView {
                           }
                           .width('100%')
                           .backgroundColor($r('app.color.orca_card'))
-                          .borderRadius(OrcaRadius.CARD)
+                          .borderRadius(AppRadius.CARD)
                           .border({ width: 0.5, color: $r('app.color.orca_border') })
                           .clip(true)
                         }
@@ -1349,8 +1349,8 @@ export struct AgentsTabView {
             left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
             right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane)
           })
-          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])

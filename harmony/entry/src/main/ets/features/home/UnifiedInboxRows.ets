@@ -2,15 +2,15 @@ import { UnifiedHostStatus, UnifiedHostSummary } from '../../backends/core/backe
 import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -62,7 +62,7 @@ function attentionDotState(attention: string): string {
   return 'inactive';
 }
 
-function attentionLiveState(attention: string): OrcaLiveState {
+function attentionLiveState(attention: string): AppLiveState {
   if (attention === 'needs_you') {
     return 'needs_you';
   }
@@ -133,17 +133,17 @@ export struct UnifiedFeedRow {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.MD }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.desktop'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
           }
           .width(36)
           .height(36)
-          .borderRadius(OrcaRadius.SURFACE)
+          .borderRadius(AppRadius.SURFACE)
           .backgroundColor($r('app.color.orca_accent'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
 
@@ -162,7 +162,7 @@ export struct UnifiedFeedRow {
         .height(38)
 
         Column({ space: 2 }) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             Text(this.item.title)
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Medium)
@@ -172,19 +172,19 @@ export struct UnifiedFeedRow {
               .layoutWeight(1)
 
             if (this.item.attention === 'needs_you') {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: blockedBadgeLabel(this.item),
                 tone: 'question',
                 solid: true
               })
             } else if (this.item.attention === 'error') {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('herdr.host.badgeError'),
                 tone: 'destructive',
                 solid: true
               })
             } else if (this.item.attention === 'working') {
-              OrcaActivityPill({
+              AppActivityPill({
                 state: 'working',
                 label: t('herdr.host.badgeWorking')
               })
@@ -216,8 +216,8 @@ export struct UnifiedFeedRow {
       }
     }
     .width('100%')
-    .padding(OrcaSpacing.MD)
-    .borderRadius(OrcaRadius.CARD)
+    .padding(AppSpacing.MD)
+    .borderRadius(AppRadius.CARD)
     .backgroundColor(this.hovered ? $r('app.color.orca_accent') : $r('app.color.orca_card'))
     .border({
       width: this.item.attention === 'needs_you' ? 1 : 0.5,
@@ -251,7 +251,7 @@ export struct UnifiedAgentRow {
   @Local private hovered: boolean = false;
 
   build() {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       StatusDot({
         state: attentionDotState(this.item.attention),
         dotSize: 8
@@ -269,7 +269,7 @@ export struct UnifiedAgentRow {
         Text(this.item.subtitle || this.item.hostName)
           .fontSize($r('app.float.orca_meta_size'))
           .fontColor($r('app.color.orca_muted'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
+          .fontFamily(AppTypography.MONO_FAMILY)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
@@ -277,19 +277,19 @@ export struct UnifiedAgentRow {
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
 
-      OrcaActivityPill({
+      AppActivityPill({
         state: attentionLiveState(this.item.attention)
       })
     }
     .width('100%')
-    .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
+    .constraintSize({ minHeight: AppTouch.MIN_TARGET })
     .padding({
-      left: OrcaSpacing.MD,
-      right: OrcaSpacing.MD,
-      top: OrcaSpacing.SM,
-      bottom: OrcaSpacing.SM
+      left: AppSpacing.MD,
+      right: AppSpacing.MD,
+      top: AppSpacing.SM,
+      bottom: AppSpacing.SM
     })
-    .borderRadius(this.grouped ? 0 : OrcaRadius.CARD)
+    .borderRadius(this.grouped ? 0 : AppRadius.CARD)
     .backgroundColor(
       this.hovered
         ? $r('app.color.orca_accent')
@@ -328,7 +328,7 @@ export struct UnifiedSidebarHostRow {
       .width(18)
       .height(20)
 
-      Column({ space: OrcaSpacing.XXS }) {
+      Column({ space: AppSpacing.XXS }) {
         Text(this.host.name)
           .fontSize($r('app.float.orca_code_size'))
           .fontWeight(FontWeight.Medium)
@@ -345,7 +345,7 @@ export struct UnifiedSidebarHostRow {
       .layoutWeight(1)
 
       if (this.host.needsYouCount > 0) {
-        OrcaStatusPill({
+        AppStatusPill({
           label: String(this.host.needsYouCount),
           tone: 'question',
           solid: true
@@ -355,12 +355,12 @@ export struct UnifiedSidebarHostRow {
     .width('100%')
     .constraintSize({ minHeight: 54 })
     .padding({
-      left: OrcaSpacing.MD,
-      right: OrcaSpacing.MD,
-      top: OrcaSpacing.SM,
-      bottom: OrcaSpacing.SM
+      left: AppSpacing.MD,
+      right: AppSpacing.MD,
+      top: AppSpacing.SM,
+      bottom: AppSpacing.SM
     })
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .backgroundColor(this.hovered ? $r('app.color.orca_pressed') : Color.Transparent)
     .stateStyles({
       normal: { .backgroundColor(this.hovered ? $r('app.color.orca_pressed') : Color.Transparent) },
@@ -385,11 +385,11 @@ export struct UnifiedHostSectionCard {
   @Event onOpenItem: (item: UnifiedInboxItem) => void = () => {};
 
   build() {
-    OrcaGroupedCard() {
+    AppGroupedCard() {
       Column({ space: 0 }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           SymbolGlyph($r('sys.symbol.folder_fill'))
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([appAccent.accent])
           Text(this.title)
             .fontSize($r('app.float.orca_rowtitle_size'))
@@ -404,10 +404,10 @@ export struct UnifiedHostSectionCard {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.MD,
-          right: OrcaSpacing.MD,
-          top: OrcaSpacing.MD,
-          bottom: OrcaSpacing.SM
+          left: AppSpacing.MD,
+          right: AppSpacing.MD,
+          top: AppSpacing.MD,
+          bottom: AppSpacing.SM
         })
 
         ForEach(

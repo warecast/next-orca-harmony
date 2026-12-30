@@ -5,15 +5,15 @@ import { HerdrConnectionStatus } from '../../backends/herdr/herdr-session-store'
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { buildI18nParams } from '../../state/SettingsState';
-import { OrcaGroupedCard, OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -66,7 +66,7 @@ function herdrDotState(attention: string): string {
   return 'inactive';
 }
 
-function herdrLiveState(attention: string): OrcaLiveState {
+function herdrLiveState(attention: string): AppLiveState {
   if (attention === 'needs_you') {
     return 'needs_you';
   }
@@ -140,17 +140,17 @@ export struct HerdrFeedRow {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.MD }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.desktop'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
           }
           .width(36)
           .height(36)
-          .borderRadius(OrcaRadius.SURFACE)
+          .borderRadius(AppRadius.SURFACE)
           .backgroundColor($r('app.color.orca_accent'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
 
@@ -170,8 +170,8 @@ export struct HerdrFeedRow {
         .width(38)
         .height(38)
 
-        Column({ space: OrcaSpacing.XS }) {
-          Row({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.XS }) {
+          Row({ space: AppSpacing.SM }) {
             Text(this.item.title)
               .layoutWeight(1)
               .fontSize($r('app.float.orca_rowtitle_size'))
@@ -188,20 +188,20 @@ export struct HerdrFeedRow {
               .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_text_tertiary'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
 
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             if (this.item.attention === 'needs_you') {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: herdrBlockedLabel(this.item),
                 tone: 'destructive',
                 solid: true
               })
             } else if (this.item.attention === 'error') {
-              OrcaActivityPill({
+              AppActivityPill({
                 state: 'error',
                 label: t('herdr.host.badgeError'),
                 compact: true
@@ -214,7 +214,7 @@ export struct HerdrFeedRow {
               .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
           }
           .width('100%')
@@ -233,16 +233,16 @@ export struct HerdrFeedRow {
           .fontColor($r('app.color.orca_muted'))
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .margin({ top: OrcaSpacing.XXS })
+          .margin({ top: AppSpacing.XXS })
           .width('100%')
       }
     }
     .width('100%')
     .padding({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      top: OrcaSpacing.MD,
-      bottom: OrcaSpacing.MD
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: AppSpacing.MD,
+      bottom: AppSpacing.MD
     })
     .alignItems(HorizontalAlign.Start)
     .backgroundColor(this.hovered ? $r('app.color.orca_accent') : Color.Transparent)
@@ -277,7 +277,7 @@ export struct HerdrAgentRow {
   @Local private hovered: boolean = false;
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Stack({ alignContent: Alignment.Center }) {
         StatusDot({
           state: herdrDotState(this.item.attention),
@@ -288,8 +288,8 @@ export struct HerdrAgentRow {
       .height(20)
       .margin({ top: 1 })
 
-      Column({ space: OrcaSpacing.XXS }) {
-        Row({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.XXS }) {
+        Row({ space: AppSpacing.SM }) {
           Text(this.item.title)
             .layoutWeight(1)
             .fontSize($r('app.float.orca_rowtitle_size'))
@@ -299,13 +299,13 @@ export struct HerdrAgentRow {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (this.item.attention === 'needs_you') {
-            OrcaStatusPill({
+            AppStatusPill({
               label: herdrBlockedLabel(this.item),
               tone: 'question',
               solid: true
             })
           } else if (this.item.attention === 'working' || this.item.attention === 'error') {
-            OrcaActivityPill({
+            AppActivityPill({
               state: herdrLiveState(this.item.attention),
               label: this.item.attention === 'working' ? t('herdr.host.badgeWorking') : t('herdr.host.badgeError'),
               compact: true
@@ -325,9 +325,9 @@ export struct HerdrAgentRow {
         }
 
         if (this.item.subtitle.length > 0) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             SymbolGlyph($r('sys.symbol.desktop'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_muted')])
             Text(this.item.subtitle)
               .fontSize($r('app.float.orca_meta_size'))
@@ -404,7 +404,7 @@ export struct SidebarHerdrHostRow {
       .width(18)
       .height(20)
 
-      Column({ space: OrcaSpacing.XXS }) {
+      Column({ space: AppSpacing.XXS }) {
         Text(this.host.name)
           .fontSize($r('app.float.orca_code_size'))
           .fontWeight(FontWeight.Medium)
@@ -421,7 +421,7 @@ export struct SidebarHerdrHostRow {
       .layoutWeight(1)
 
       if (this.needsYouCount > 0) {
-        OrcaStatusPill({
+        AppStatusPill({
           label: String(this.needsYouCount),
           tone: 'question',
           solid: true
@@ -430,8 +430,8 @@ export struct SidebarHerdrHostRow {
     }
     .width('100%')
     .constraintSize({ minHeight: 54 })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-    .borderRadius(OrcaRadius.SURFACE)
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+    .borderRadius(AppRadius.SURFACE)
     .backgroundColor(this.rowBackground())
     .stateStyles({
       normal: { .backgroundColor(this.rowBackground()) },
@@ -477,14 +477,14 @@ export struct HerdrProjectSectionHeader {
   @Event onNewInProject: () => void = () => {};
 
   build() {
-    Row({ space: OrcaSpacing.XS }) {
-      Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XS }) {
+      Row({ space: AppSpacing.XSM }) {
         SymbolGlyph(this.collapsed ? $r('sys.symbol.chevron_right') : $r('sys.symbol.chevron_down'))
-          .fontSize(OrcaIconSize.XS)
+          .fontSize(AppIconSize.XS)
           .fontColor([$r('app.color.orca_muted')])
 
         SymbolGlyph($r('sys.symbol.folder'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([appAccent.accent])
 
         Text(this.name)
@@ -508,7 +508,7 @@ export struct HerdrProjectSectionHeader {
           .fontSize($r('app.float.orca_badge_size'))
           .fontColor($r('app.color.orca_muted'))
           .padding({ left: 6, right: 6, top: 1, bottom: 1 })
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_accent'))
       }
       .layoutWeight(1)
@@ -521,7 +521,7 @@ export struct HerdrProjectSectionHeader {
 
       Button({ type: ButtonType.Circle }) {
         SymbolGlyph($r('sys.symbol.plus'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([appAccent.accent])
       }
       .width(30)
@@ -529,14 +529,14 @@ export struct HerdrProjectSectionHeader {
       .padding(0)
       .backgroundColor(Color.Transparent)
       .accessibilityText(t('herdr.group.newInProject'))
-      .responseRegion({ x: -7, y: -7, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+      .responseRegion({ x: -7, y: -7, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
       .onClick(() => {
         systemKits.haptics.impact('selection');
         this.onNewInProject();
       })
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XXS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XXS })
+    .padding({ left: AppSpacing.XS, right: AppSpacing.XXS, top: AppSpacing.XS, bottom: AppSpacing.XXS })
     .alignItems(VerticalAlign.Center)
   }
 }
@@ -567,21 +567,21 @@ export struct HerdrWorkspaceProjectCard {
   }
 
   build() {
-    OrcaGroupedCard({ cardPadding: 0 }) {
+    AppGroupedCard({ cardPadding: 0 }) {
       Column({ space: 0 }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Stack({ alignContent: Alignment.Center }) {
             SymbolGlyph($r('sys.symbol.folder_fill'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)
-          .borderRadius(OrcaRadius.SURFACE)
+          .borderRadius(AppRadius.SURFACE)
           .backgroundColor($r('app.color.orca_accent'))
 
           Column({ space: 2 }) {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               Text(this.group.name)
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .fontWeight(FontWeight.Medium)
@@ -613,19 +613,19 @@ export struct HerdrWorkspaceProjectCard {
           .alignItems(HorizontalAlign.Start)
 
           if (this.group.needsYouCount > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.summaryLabel(),
               tone: 'question',
               solid: true
             })
           } else if (this.group.workingCount > 0) {
-            OrcaActivityPill({
+            AppActivityPill({
               state: 'working',
               label: this.summaryLabel(),
               compact: true
             })
           } else if (this.group.activeCount > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.summaryLabel(),
               tone: 'muted'
             })
@@ -633,7 +633,7 @@ export struct HerdrWorkspaceProjectCard {
 
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([appAccent.accent])
           }
           .width(30)
@@ -647,7 +647,7 @@ export struct HerdrWorkspaceProjectCard {
           })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .alignItems(VerticalAlign.Center)
 
         ForEach(
@@ -681,7 +681,7 @@ export struct HerdrWorkspaceProjectCard {
               .fontColor(appAccent.accent)
               .width('100%')
               .textAlign(TextAlign.Center)
-              .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ top: AppSpacing.SM, bottom: AppSpacing.SM })
               .onClick(() => {
                 systemKits.haptics.impact('selection');
                 this.expanded = !this.expanded;

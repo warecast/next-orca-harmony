@@ -13,19 +13,19 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog } from '../../ui/Feedback';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppGroupedCard,
+  AppIconButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { BACKEND_TMUX } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
 import { PageHeaderBar, StatusDot } from '../../ui/StatusViews';
@@ -251,7 +251,7 @@ export struct TmuxHostScreen {
 
   @Builder
   private paneMapSection() {
-    Column({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
       Text(t('tmux.host.paneMap'))
         .fontSize($r('app.float.orca_meta_size'))
         .fontColor($r('app.color.orca_muted'))
@@ -279,7 +279,7 @@ export struct TmuxHostScreen {
             y: `${Math.round(rect.y * 100)}%`
           })
           .padding(4)
-          .borderRadius(OrcaRadius.CONTROL)
+          .borderRadius(AppRadius.CONTROL)
           .backgroundColor(
             rect.attention === 'needs_you'
               ? $r('app.color.orca_question_tint')
@@ -294,7 +294,7 @@ export struct TmuxHostScreen {
       }
       .width('100%')
       .height(104)
-      .borderRadius(OrcaRadius.SURFACE)
+      .borderRadius(AppRadius.SURFACE)
       .backgroundColor($r('app.color.orca_grouped'))
     }
     .width('100%')
@@ -304,8 +304,8 @@ export struct TmuxHostScreen {
   @Builder
   private hostListColumn() {
     Scroll() {
-      Column({ space: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.MD }) {
+        Row({ space: AppSpacing.XS }) {
           StatusDot({
             state: this.connStatus === 'ready'
               ? 'connected'
@@ -319,36 +319,36 @@ export struct TmuxHostScreen {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
           if (this.connStatus !== 'ready' && this.connStatus !== 'connecting' && this.connStatus !== 'reconnecting') {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('tmux.host.reconnect'),
               fullWidth: false,
               buttonHeight: 32,
-              horizontalPadding: OrcaSpacing.MD,
+              horizontalPadding: AppSpacing.MD,
               onTap: () => { void this.ensureConnected(); }
             })
           }
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('tmux.host.refresh'),
             fullWidth: false,
             buttonHeight: 32,
-            horizontalPadding: OrcaSpacing.MD,
+            horizontalPadding: AppSpacing.MD,
             onTap: () => { void tmuxStore.refreshTopology(this.hostId); }
           })
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('tmux.host.newSession'),
             fullWidth: false,
             buttonHeight: 32,
-            horizontalPadding: OrcaSpacing.MD,
+            horizontalPadding: AppSpacing.MD,
             onTap: () => {
               this.showRenameWindow = false;
               this.showNewSession = !this.showNewSession;
             }
           })
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('tmux.host.newWindow'),
             fullWidth: false,
             buttonHeight: 32,
-            horizontalPadding: OrcaSpacing.MD,
+            horizontalPadding: AppSpacing.MD,
             onTap: () => { void tmuxStore.createWindow(this.hostId, this.activeSessionId()); }
           })
         }
@@ -356,21 +356,21 @@ export struct TmuxHostScreen {
         .alignItems(VerticalAlign.Center)
 
         if (this.showNewSession) {
-          OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          AppGroupedCard({ cardPadding: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Column() {
-                OrcaTextField({
+                AppTextField({
                   value: this.newSessionName,
                   placeholder: t('tmux.host.newSessionPlaceholder'),
                   onChange: (val: string) => { this.newSessionName = val; }
                 })
               }
               .layoutWeight(1)
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('tmux.host.create'),
                 fullWidth: false,
                 buttonHeight: 36,
-                horizontalPadding: OrcaSpacing.MD,
+                horizontalPadding: AppSpacing.MD,
                 onTap: () => {
                   const name = this.newSessionName;
                   this.newSessionName = '';
@@ -394,10 +394,10 @@ export struct TmuxHostScreen {
         if (this.sessions.length > 0) {
           Flex({
             wrap: FlexWrap.Wrap,
-            space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+            space: { main: LengthMetrics.vp(AppSpacing.XS), cross: LengthMetrics.vp(AppSpacing.XS) }
           }) {
             ForEach(this.sessions, (sess: TmuxSessionInfo) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: `${sess.name} (${sess.windows})`,
                 selected: this.activeSessionId() === sess.sessionId,
                 onTap: () => {
@@ -412,13 +412,13 @@ export struct TmuxHostScreen {
         }
 
         if (this.sessionWindows().length > 0) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             Flex({
               wrap: FlexWrap.Wrap,
-              space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+              space: { main: LengthMetrics.vp(AppSpacing.XS), cross: LengthMetrics.vp(AppSpacing.XS) }
             }) {
               ForEach(this.sessionWindows(), (win: TmuxWindowInfo) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: `${win.index}:${win.name}`,
                   selected: (this.selectedWindowId || this.sessionWindows()[0].windowId) === win.windowId,
                   onTap: () => {
@@ -429,9 +429,9 @@ export struct TmuxHostScreen {
               }, (win: TmuxWindowInfo) => `${win.windowId}:${win.index}:${win.name}`)
             }
             .layoutWeight(1)
-            OrcaIconButton({
+            AppIconButton({
               symbol: $r('sys.symbol.square_and_pencil'),
-              iconSize: OrcaIconSize.SM,
+              iconSize: AppIconSize.SM,
               buttonSize: 30,
               a11yLabel: t('tmux.host.renameWindow'),
               onTap: () => {
@@ -448,21 +448,21 @@ export struct TmuxHostScreen {
         }
 
         if (this.showRenameWindow) {
-          OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          AppGroupedCard({ cardPadding: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Column() {
-                OrcaTextField({
+                AppTextField({
                   value: this.renameWindowName,
                   placeholder: t('tmux.host.renameWindowPlaceholder'),
                   onChange: (val: string) => { this.renameWindowName = val; }
                 })
               }
               .layoutWeight(1)
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('tmux.host.save'),
                 fullWidth: false,
                 buttonHeight: 36,
-                horizontalPadding: OrcaSpacing.MD,
+                horizontalPadding: AppSpacing.MD,
                 onTap: () => {
                   const targetWinId = this.selectedWindowId || (this.sessionWindows().length > 0 ? this.sessionWindows()[0].windowId : '');
                   const nextName = this.renameWindowName;
@@ -486,14 +486,14 @@ export struct TmuxHostScreen {
           Text(t('tmux.host.emptyPanes'))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
-            .padding({ top: OrcaSpacing.LG })
+            .padding({ top: AppSpacing.LG })
         } else {
-          Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.XS }) {
             ForEach(this.visiblePanes(), (pane: TmuxPaneInfo) => {
-              OrcaGroupedCard({ cardPadding: OrcaSpacing.SM }) {
-                Row({ space: OrcaSpacing.SM }) {
+              AppGroupedCard({ cardPadding: AppSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Column({ space: 2 }) {
-                    Row({ space: OrcaSpacing.XS }) {
+                    Row({ space: AppSpacing.XS }) {
                       Text(`${pane.paneId} · ${pane.currentCommand || pane.title || 'shell'}`)
                         .fontSize($r('app.float.orca_code_size'))
                         .fontWeight(pane.active ? FontWeight.Bold : FontWeight.Medium)
@@ -501,12 +501,12 @@ export struct TmuxHostScreen {
                         .maxLines(1)
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                       if (this.paneAttention(pane) === 'needs_you') {
-                        OrcaStatusPill({
+                        AppStatusPill({
                           label: pane.status?.kind || 'bell',
                           tone: 'question'
                         })
                       } else if (this.paneAttention(pane) === 'working') {
-                        OrcaStatusPill({
+                        AppStatusPill({
                           label: pane.status?.msg || 'active',
                           tone: 'accent'
                         })
@@ -522,9 +522,9 @@ export struct TmuxHostScreen {
                   .alignItems(HorizontalAlign.Start)
                   .onClick(() => this.openPane(pane.paneId))
 
-                  OrcaIconButton({
+                  AppIconButton({
                     symbol: $r('sys.symbol.trash'),
-                    iconSize: OrcaIconSize.SM,
+                    iconSize: AppIconSize.SM,
                     buttonSize: 30,
                     iconColor: $r('app.color.orca_destructive'),
                     a11yLabel: t('tmux.host.killPane'),
@@ -539,9 +539,9 @@ export struct TmuxHostScreen {
           .width('100%')
         }
 
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Column() {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('tmux.host.edit'),
               onTap: () => this.onEditHost(this.hostId)
             })
@@ -549,7 +549,7 @@ export struct TmuxHostScreen {
           .layoutWeight(1)
 
           Column() {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('tmux.host.removeHost'),
               destructive: true,
               onTap: () => this.confirmRemoveHost()
@@ -561,10 +561,10 @@ export struct TmuxHostScreen {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.MD,
-        right: OrcaSpacing.MD,
-        top: OrcaSpacing.SM,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.MD,
+        right: AppSpacing.MD,
+        top: AppSpacing.SM,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .width('100%')

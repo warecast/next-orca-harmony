@@ -15,27 +15,27 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { FilePreviewSheet } from './FilePreviewSheet';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaSkeletonCard
-} from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppIconButton,
+  AppSkeletonCard
+} from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
 import {
   chunkGridRows,
   contentMaxWidth,
   emptyGridSlotIndices,
   gridLanes,
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -283,12 +283,12 @@ export struct FilesScreen {
   private fileEntryRowContent(entry: FileNodeEntry) {
     Stack({ alignContent: Alignment.Center }) {
       SymbolGlyph(this.entryIconResource(entry))
-        .fontSize(OrcaIconSize.LG)
+        .fontSize(AppIconSize.LG)
         .fontColor([this.entryIconColor(entry)])
     }
     .width(28)
     .height(28)
-    .borderRadius(OrcaRadius.TILE)
+    .borderRadius(AppRadius.TILE)
     .backgroundColor(this.entryIconBg(entry))
 
     Text(entry.name)
@@ -301,13 +301,13 @@ export struct FilesScreen {
 
     if (entry.isDir) {
       SymbolGlyph($r('sys.symbol.chevron_right'))
-        .fontSize(OrcaIconSize.SM)
+        .fontSize(AppIconSize.SM)
         .fontColor([$r('app.color.orca_text_tertiary')])
     } else if (entry.size > 0) {
       Text(formatByteSize(entry.size))
         .fontSize($r('app.float.orca_badge_size'))
         .fontColor($r('app.color.orca_text_tertiary'))
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
     }
   }
 
@@ -330,19 +330,19 @@ export struct FilesScreen {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       PageHeaderBar({
         title: t('files.harmony.screenTitle'),
         subtitle: this.workspaceName || this.rootPath || '/',
         onBack: () => this.onBack()
       })
 
-      Column({ space: OrcaSpacing.SM }) {
-        Row({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           if (this.currentDir) {
-            OrcaIconButton({
+            AppIconButton({
               symbol: $r('sys.symbol.arrow_up'),
-              iconSize: OrcaIconSize.LG,
+              iconSize: AppIconSize.LG,
               buttonSize: 40,
               glass: true,
               a11yLabel: t('files.harmony.parentDirectory'),
@@ -368,13 +368,13 @@ export struct FilesScreen {
                   Row({ space: 4 }) {
                     Text('/')
                       .fontSize($r('app.float.orca_meta_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_text_tertiary'))
                     Button(this.breadcrumbLabel(target), { type: ButtonType.Capsule })
                       .height(28)
                       .padding({ left: 10, right: 10 })
                       .fontSize($r('app.float.orca_meta_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontWeight(idx === this.breadcrumbTargets().length - 1 ? FontWeight.Medium : FontWeight.Normal)
                       .fontColor(
                         idx === this.breadcrumbTargets().length - 1
@@ -405,7 +405,7 @@ export struct FilesScreen {
             Text(this.rootPath ? abbreviateWorkspacePath(this.rootPath, 34) : '/')
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_text_tertiary'))
               .layoutWeight(1)
               .maxLines(1)
@@ -430,7 +430,7 @@ export struct FilesScreen {
 
         if (this.errorText) {
           Column() {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.errorText,
               tone: 'error'
             })
@@ -443,14 +443,14 @@ export struct FilesScreen {
           if (this.loading && this.entries.length === 0) {
             Scroll() {
               Column() {
-                OrcaSkeletonCard({ rowCount: 6, showAvatar: true })
+                AppSkeletonCard({ rowCount: 6, showAvatar: true })
               }
               .width('100%')
               .padding({
                 left: horizontalInset(this.effectiveBreakpoint()),
                 right: horizontalInset(this.effectiveBreakpoint()),
-                top: OrcaSpacing.SM,
-                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+                top: AppSpacing.SM,
+                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
               })
             }
             .width('100%')
@@ -468,17 +468,17 @@ export struct FilesScreen {
             .width('100%')
             .height('100%')
           } else {
-            List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+            List({ space: AppSpacing.SM, scroller: this.listScroller }) {
               if (this.effectiveLanes() <= 1) {
                 ForEach(this.visibleEntriesList, (entry: FileNodeEntry) => {
                   ListItem() {
-                    OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                      Row({ space: OrcaSpacing.MD }) {
+                    AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                      Row({ space: AppSpacing.MD }) {
                         this.fileEntryRowContent(entry)
                       }
                       .width('100%')
                       .constraintSize({ minHeight: 52 })
-                      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
                       .backgroundColor($r('app.color.orca_card'))
                       .stateStyles({
                         normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -502,18 +502,18 @@ export struct FilesScreen {
                       Flex({
                         direction: FlexDirection.Row,
                         alignItems: ItemAlign.Stretch,
-                        space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                        space: { main: LengthMetrics.vp(AppSpacing.MD) }
                       }) {
                         ForEach(row, (entry: FileNodeEntry) => {
-                          Row({ space: OrcaSpacing.MD }) {
+                          Row({ space: AppSpacing.MD }) {
                             this.fileEntryRowContent(entry)
                           }
                           .layoutWeight(1)
                           .alignItems(VerticalAlign.Center)
                           .constraintSize({ minHeight: 52 })
-                          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
                           .backgroundColor($r('app.color.orca_card'))
-                          .borderRadius(OrcaRadius.SURFACE)
+                          .borderRadius(AppRadius.SURFACE)
                           .border({ width: 0.5, color: $r('app.color.orca_border') })
                           .clip(true)
                           .stateStyles({
@@ -549,8 +549,8 @@ export struct FilesScreen {
               }
             }
             .cachedCount(6)
-            .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-            .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
             .chainAnimation(true)
             .fadingEdge(true)
             .width('100%')
@@ -559,8 +559,8 @@ export struct FilesScreen {
             .padding({
               left: horizontalInset(this.effectiveBreakpoint()),
               right: horizontalInset(this.effectiveBreakpoint()),
-              top: OrcaSpacing.XS,
-              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+              top: AppSpacing.XS,
+              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
             })
           }
         }
@@ -587,8 +587,8 @@ export struct FilesScreen {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.XS,
-            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.SM)
+            top: AppSpacing.XS,
+            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.SM)
           })
           .backgroundColor($r('app.color.orca_grouped'))
           .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
@@ -612,7 +612,7 @@ export struct FilesScreen {
     .bindSheet(
       this.previewOpen!!,
       this.filePreviewSheet(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE)
+      appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE)
     )
   }
 }

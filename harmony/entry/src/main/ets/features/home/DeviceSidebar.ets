@@ -7,17 +7,17 @@ import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ActionSheetOption, showAlertMessage, showConfirmDialog, showNativeActionSheet } from '../../ui/Feedback';
-import { OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
 import { BackendPlugin } from '../../backends/core/backend-plugin-runtime';
 import { BackendKind } from '../../backends/core/backend-types';
@@ -61,7 +61,7 @@ struct SidebarHostRow {
       .width(18)
       .height(20)
 
-      Column({ space: OrcaSpacing.XXS }) {
+      Column({ space: AppSpacing.XXS }) {
         Text(this.store.displayHostName(this.host.id, this.host.name))
           .fontSize($r('app.float.orca_code_size'))
           .fontWeight(this.isSelected ? FontWeight.Bold : FontWeight.Medium)
@@ -82,7 +82,7 @@ struct SidebarHostRow {
       .layoutWeight(1)
 
       if (this.store.hostNeedsYouCount(this.host.id) > 0) {
-        OrcaStatusPill({
+        AppStatusPill({
           label: String(this.store.hostNeedsYouCount(this.host.id)),
           tone: 'question',
           solid: true
@@ -91,8 +91,8 @@ struct SidebarHostRow {
     }
     .width('100%')
     .constraintSize({ minHeight: 54 })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-    .borderRadius(OrcaRadius.SURFACE)
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+    .borderRadius(AppRadius.SURFACE)
     .backgroundColor(this.rowBackground())
     .border({
       width: (this.isSelected || this.isFocused) ? 0.5 : 0,
@@ -381,14 +381,14 @@ export struct DeviceSidebar {
     Column() {
       // Header: collapse toggle (overlay) + "Devices" + online count
       Column() {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           if (!this.embedded) {
             Blank()
-              .width(OrcaTouch.ICON_BUTTON)
-              .height(OrcaTouch.ICON_BUTTON)
+              .width(AppTouch.ICON_BUTTON)
+              .height(AppTouch.ICON_BUTTON)
           }
 
-          Column({ space: OrcaSpacing.XXS }) {
+          Column({ space: AppSpacing.XXS }) {
             Text(t('home.sidebar.devices'))
               .fontSize($r('app.float.orca_detailtitle_size'))
               .fontWeight(FontWeight.Bold)
@@ -416,8 +416,8 @@ export struct DeviceSidebar {
         .height(56)
         .alignItems(VerticalAlign.Center)
         .padding({
-          left: (!this.embedded ? OrcaSpacing.MD : OrcaSpacing.LG) + this.metrics.cutoutLeftVp,
-          right: OrcaSpacing.MD
+          left: (!this.embedded ? AppSpacing.MD : AppSpacing.LG) + this.metrics.cutoutLeftVp,
+          right: AppSpacing.MD
         })
       }
       .width('100%')
@@ -429,7 +429,7 @@ export struct DeviceSidebar {
           PodPilotGlassIcon({
             symbol: $r('sys.symbol.desktop'),
             badgeSize: 30,
-            glyphSize: OrcaIconSize.MD,
+            glyphSize: AppIconSize.MD,
             variant: this.store.catalogHost === '' ? 'vivid' : 'muted'
           })
 
@@ -442,7 +442,7 @@ export struct DeviceSidebar {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (this.store.totalNeedsYouCount() + this.externalNeedsYouCount() > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: String(this.store.totalNeedsYouCount() + this.externalNeedsYouCount()),
               tone: 'question',
               solid: true
@@ -450,9 +450,9 @@ export struct DeviceSidebar {
           }
         }
         .width('100%')
-        .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-        .borderRadius(OrcaRadius.SURFACE)
+        .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+        .borderRadius(AppRadius.SURFACE)
         .backgroundColor(
           this.store.catalogHost === ''
             ? appAccent.selectedBg
@@ -485,21 +485,21 @@ export struct DeviceSidebar {
         })
       }
       .width('100%')
-      .padding({ left: 10, right: 10, bottom: OrcaSpacing.SM })
+      .padding({ left: 10, right: 10, bottom: AppSpacing.SM })
 
       Divider()
         .color($r('app.color.orca_separator'))
         .strokeWidth(0.5)
-        .margin({ left: 14, right: 14, bottom: OrcaSpacing.XSM })
+        .margin({ left: 14, right: 14, bottom: AppSpacing.XSM })
 
       // Paired Hosts List
-      List({ space: OrcaSpacing.XS, scroller: this.listScroller }) {
+      List({ space: AppSpacing.XS, scroller: this.listScroller }) {
         if (this.store.hosts.length === 0 && this.externalHosts().length === 0) {
           ListItem() {
             Text(t('home.sidebar.noPairedDevices'))
               .fontSize($r('app.float.orca_footnote_size'))
               .fontColor($r('app.color.orca_muted'))
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.LGX })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.LGX })
               .width('100%')
           }
         } else {
@@ -527,10 +527,10 @@ export struct DeviceSidebar {
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .padding({
-                  left: OrcaSpacing.LG,
-                  right: OrcaSpacing.LG,
-                  top: this.store.hosts.length > 0 ? OrcaSpacing.SM : OrcaSpacing.XXS,
-                  bottom: OrcaSpacing.XXS
+                  left: AppSpacing.LG,
+                  right: AppSpacing.LG,
+                  top: this.store.hosts.length > 0 ? AppSpacing.SM : AppSpacing.XXS,
+                  bottom: AppSpacing.XXS
                 })
                 .width('100%')
             }
@@ -557,8 +557,8 @@ export struct DeviceSidebar {
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       // Bottom-pinned "Add New Device" action
@@ -566,7 +566,7 @@ export struct DeviceSidebar {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-        OrcaSecondaryButton({
+        AppSecondaryButton({
           label: t('home.sidebar.addNewDevice'),
           leadingSymbol: $r('sys.symbol.plus'),
           onTap: () => this.openAddDeviceSheet()
@@ -574,9 +574,9 @@ export struct DeviceSidebar {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.MD,
-        right: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.MD)
+        left: AppSpacing.MD,
+        right: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.MD)
       })
     }
     .width('100%')
@@ -584,7 +584,7 @@ export struct DeviceSidebar {
     .backgroundColor($r('app.color.orca_panel'))
     .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     .border({ width: { right: 0.5 }, color: $r('app.color.orca_floating_border') })
-    .shadow(this.embedded ? undefined : OrcaShadow.FLOATING)
+    .shadow(this.embedded ? undefined : AppShadow.FLOATING)
     .focusable(true)
     .onKeyEvent((event: KeyEvent) => this.handleSidebarKeyEvent(event))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])

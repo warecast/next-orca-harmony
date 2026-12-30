@@ -13,15 +13,15 @@ import {
   TailscaleStateSnapshot
 } from '../../tailscale/tailscale-types';
 import { showConfirmDialog, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSettingsDivider } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSettingsDivider } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch } from '../../ui/AppTheme';
 
 export function localizeControlUrlError(code: TailscaleControlUrlErrorCode | null): string {
   switch (code) {
@@ -320,9 +320,9 @@ export struct TailscaleControlServerSection {
   build() {
     Column({ space: 0 }) {
       // Collapsible accordion header row
-      Row({ space: OrcaSpacing.MD }) {
-        Column({ space: OrcaSpacing.XXS }) {
-          Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.MD }) {
+        Column({ space: AppSpacing.XXS }) {
+          Row({ space: AppSpacing.SM }) {
             Text(t('settings.harmony.tailscale.controlServerTitle'))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -334,7 +334,7 @@ export struct TailscaleControlServerSection {
               .constraintSize({ minWidth: 0 })
 
             if (this.isCustomConfigured()) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('settings.harmony.tailscale.customBadge'),
                 tone: 'purple'
               })
@@ -355,12 +355,12 @@ export struct TailscaleControlServerSection {
         .alignItems(HorizontalAlign.Start)
 
         SymbolGlyph(this.expanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
       .constraintSize({ minHeight: 56 })
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
@@ -375,12 +375,12 @@ export struct TailscaleControlServerSection {
       })
 
       if (this.expanded) {
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           // Control Server URL field
-          Column({ space: OrcaSpacing.XS }) {
-            OrcaTextField({
+          Column({ space: AppSpacing.XS }) {
+            AppTextField({
               label: t('settings.harmony.tailscale.controlUrlLabel'),
               placeholder: OFFICIAL_TAILSCALE_CONTROL_URL,
               value: this.controlUrlDraft,
@@ -414,8 +414,8 @@ export struct TailscaleControlServerSection {
           .alignItems(HorizontalAlign.Start)
 
           // One-shot Pre-Auth Key field
-          Column({ space: OrcaSpacing.XS }) {
-            OrcaTextField({
+          Column({ space: AppSpacing.XS }) {
+            AppTextField({
               label: t('settings.harmony.tailscale.authKeyLabel'),
               placeholder: 'tskey-auth-...',
               value: this.authKeyDraft,
@@ -445,19 +445,19 @@ export struct TailscaleControlServerSection {
 
           // Warning notice when changing server while active
           if (this.hasUrlChanged() && this.isServiceActive()) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: t('settings.harmony.tailscale.switchActiveNotice'),
               tone: 'warning',
-              cardRadius: OrcaRadius.CONTROL
+              cardRadius: AppRadius.CONTROL
             })
           }
 
           // Action buttons
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Column() {
-              OrcaPrimaryButton({
+              AppPrimaryButton({
                 label: this.primaryButtonLabel(),
-                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                buttonHeight: AppTouch.COMPACT_CHIP,
                 isEnabled: this.canApply(),
                 loading: this.busy,
                 onTap: () => {
@@ -468,10 +468,10 @@ export struct TailscaleControlServerSection {
             .layoutWeight(1)
 
             if (this.canResetToOfficial()) {
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('settings.harmony.tailscale.resetOfficial'),
                 fullWidth: false,
-                buttonHeight: OrcaTouch.COMPACT_CHIP,
+                buttonHeight: AppTouch.COMPACT_CHIP,
                 isEnabled: !this.busy,
                 onTap: () => {
                   this.handleResetTap();
@@ -482,15 +482,15 @@ export struct TailscaleControlServerSection {
           .width('100%')
 
           if (this.statusNote.length > 0 && !this.isDemoShowcase()) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.statusNote,
               tone: this.statusNoteIsError ? 'error' : 'info',
-              cardRadius: OrcaRadius.CONTROL
+              cardRadius: AppRadius.CONTROL
             })
           }
         }
         .width('100%')
-        .padding(OrcaSpacing.LG)
+        .padding(AppSpacing.LG)
         .alignItems(HorizontalAlign.Start)
       }
     }

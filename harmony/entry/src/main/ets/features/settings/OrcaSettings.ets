@@ -8,14 +8,14 @@ import {
   ROUTE_SETTINGS_WORKSPACES
 } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+} from '../../ui/AppSettingsShell';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -56,9 +56,9 @@ export struct OrcaSettings {
 
   @Builder
   private defaultAgentViewSegment(isChat: boolean, label: string, symbol: Resource) {
-    Row({ space: OrcaSpacing.XS }) {
+    Row({ space: AppSpacing.XS }) {
       SymbolGlyph(symbol)
-        .fontSize(OrcaIconSize.SM)
+        .fontSize(AppIconSize.SM)
         .fontColor([
           this.isChatDefaultView() === isChat
             ? $r('app.color.orca_button_primary_fg')
@@ -68,7 +68,7 @@ export struct OrcaSettings {
         .fontSize($r('app.float.orca_buttoncompact_size'))
         .fontWeight(FontWeight.Medium)
         .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
         .fontColor(
           this.isChatDefaultView() === isChat
@@ -85,7 +85,7 @@ export struct OrcaSettings {
         ? appAccent.primaryBg
         : Color.Transparent
     )
-    .borderRadius(OrcaRadius.PILL)
+    .borderRadius(AppRadius.PILL)
     .hoverEffect(HoverEffect.Highlight)
     .onClick(() => {
       const target = isChat ? 'chat' : 'terminal';
@@ -97,20 +97,20 @@ export struct OrcaSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.orca.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({ title: t('settings.harmony.orca.defaultViewSection') }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XSM }) {
-            this.defaultAgentViewSegment(true, t('settings.harmony.defaultAgentView.chatUi'), OrcaIcons.CHAT)
-            this.defaultAgentViewSegment(false, t('settings.harmony.defaultAgentView.tui'), OrcaIcons.TUI)
+      AppSettingsSection({ title: t('settings.harmony.orca.defaultViewSection') }) {
+        Column({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.XSM }) {
+            this.defaultAgentViewSegment(true, t('settings.harmony.defaultAgentView.chatUi'), AppIcons.CHAT)
+            this.defaultAgentViewSegment(false, t('settings.harmony.defaultAgentView.tui'), AppIcons.TUI)
           }
           .width('100%')
           .padding(3)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_panel'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
 
@@ -121,19 +121,19 @@ export struct OrcaSettings {
             .width('100%')
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
       }
 
-      OrcaSettingsSection({ title: t('settings.harmony.orca.workspaceAndChatSection') }) {
+      AppSettingsSection({ title: t('settings.harmony.orca.workspaceAndChatSection') }) {
         SettingsRowItem({
           title: t('settings.harmony.chat.title'),
           trailingValue: `${this.store.settingsState.chatFontSize}pt`,
-          leadingSymbol: OrcaIcons.CHAT,
+          leadingSymbol: AppIcons.CHAT,
           leadingSymbolColor: appAccent.accent,
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_CHAT)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('home.tabs.workspaces'),
           trailingValue: this.store.hosts.length > 0 ? String(this.workspaceCount) : '',
@@ -142,7 +142,7 @@ export struct OrcaSettings {
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_WORKSPACES)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('home.tabs.usage'),
           leadingSymbol: $r('sys.symbol.histogram'),
@@ -152,7 +152,7 @@ export struct OrcaSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.orca.desktopSection'),
         footer: t('settings.harmony.orca.desktopFooter')
       }) {
@@ -173,7 +173,7 @@ export struct OrcaSettings {
             }
           }
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('settings.harmony.orca.offlinePushTitle'),
           subtitle: t('settings.harmony.orca.offlinePushSubtitle'),

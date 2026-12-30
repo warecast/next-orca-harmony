@@ -1,10 +1,10 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { TaskItemEntry } from '../../mobile/orca-mobile';
 import {
-  normalizeOrcaLiveState,
-  OrcaActivityPill
-} from '../../ui/OrcaStatusIndicator';
-import { OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+  normalizeAppLiveState,
+  AppActivityPill
+} from '../../ui/AppStatusIndicator';
+import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 
 const EMPTY_TASK_ITEM: TaskItemEntry = {
@@ -80,8 +80,8 @@ export struct TaskRowCard {
   }
 
   build() {
-    Column({ space: OrcaSpacing.XSM }) {
-      Row({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         StatusDot({ state: itemStatusDotState(this.item), dotSize: 8 })
 
         Text(taskProviderLabel(this.item.provider))
@@ -89,10 +89,10 @@ export struct TaskRowCard {
           .lineHeight($r('app.float.orca_badge_line'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+          .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
           .backgroundColor($r('app.color.orca_accent'))
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
 
         if (itemKeyLabel(this.item)) {
           Text(itemKeyLabel(this.item))
@@ -104,13 +104,13 @@ export struct TaskRowCard {
             .constraintSize({ minWidth: 0 })
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
 
         if (this.item.status) {
           Row() {
-            OrcaActivityPill({
-              state: normalizeOrcaLiveState(this.item.state || this.item.status),
+            AppActivityPill({
+              state: normalizeAppLiveState(this.item.state || this.item.status),
               label: this.item.status,
               compact: true
             })
@@ -141,7 +141,7 @@ export struct TaskRowCard {
         .width('100%')
 
       if (this.item.subtitle || this.item.assigneeName) {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           if (this.item.subtitle) {
             Text(this.item.subtitle)
               .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -173,9 +173,9 @@ export struct TaskRowCard {
               .fontSize($r('app.float.orca_badge_size'))
               .lineHeight($r('app.float.orca_badge_line'))
               .fontColor($r('app.color.orca_muted'))
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
               .backgroundColor($r('app.color.orca_panel'))
-              .borderRadius(OrcaRadius.PILL)
+              .borderRadius(AppRadius.PILL)
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .maxLines(1)
           }, (lbl: string, idx: number) => `row-lbl:${this.item.key}:${idx}:${lbl}`)
@@ -189,11 +189,11 @@ export struct TaskRowCard {
       this.bare
         ? 0
         : (this.embedded
-          ? { left: 14, right: 14, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD }
-          : { left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 13, bottom: 13 })
+          ? { left: 14, right: 14, top: AppSpacing.MD, bottom: AppSpacing.MD }
+          : { left: AppSpacing.LG, right: AppSpacing.LG, top: 13, bottom: 13 })
     )
     .backgroundColor((this.embedded || this.bare) ? Color.Transparent : $r('app.color.orca_card'))
-    .borderRadius((this.embedded || this.bare) ? 0 : OrcaRadius.CARD)
+    .borderRadius((this.embedded || this.bare) ? 0 : AppRadius.CARD)
     .border((this.embedded || this.bare) ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
     .clickEffect(this.bare ? undefined : { level: ClickEffectLevel.LIGHT, scale: 0.985 })
     .hoverEffect(this.bare ? HoverEffect.None : HoverEffect.Highlight)

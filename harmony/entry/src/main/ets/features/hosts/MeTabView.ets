@@ -5,19 +5,19 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { showToastMessage } from '../../ui/Feedback';
-import { OrcaGroupedCard, OrcaPrimaryButton } from '../../ui/OrcaPrimitives';
+import { AppGroupedCard, AppPrimaryButton } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   responsiveSectionGap
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { SettingsMenuSections } from '../settings/SettingsMenuSections';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 
@@ -88,17 +88,17 @@ export struct MeTabView {
 
   @Builder
   private deviceOverviewCard() {
-    OrcaGroupedCard() {
+    AppGroupedCard() {
       Column({ space: 0 }) {
-        Row({ space: OrcaSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           PodPilotGlassIcon({
             symbol: $r('sys.symbol.computer'),
             badgeSize: 46,
-            glyphSize: OrcaIconSize.XXL,
+            glyphSize: AppIconSize.XXL,
             variant: 'tinted'
           })
 
-          Column({ space: OrcaSpacing.XXS }) {
+          Column({ space: AppSpacing.XXS }) {
             Text(t('hosts.tab.noPairedDevices'))
               .fontSize($r('app.float.orca_navtitle_size'))
               .fontWeight(FontWeight.Bold)
@@ -117,7 +117,7 @@ export struct MeTabView {
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
-        .padding(OrcaSpacing.LG)
+        .padding(AppSpacing.LG)
         .alignItems(VerticalAlign.Center)
         .stateStyles({
           normal: { .backgroundColor(this.overviewHovered ? $r('app.color.orca_accent') : Color.Transparent) },
@@ -137,20 +137,20 @@ export struct MeTabView {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .margin({ left: AppSpacing.LG, right: AppSpacing.LG })
 
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: t('hosts.tab.addDevice'),
             leadingSymbol: $r('sys.symbol.plus'),
-            buttonHeight: OrcaTouch.COMPACT_CHIP,
+            buttonHeight: AppTouch.COMPACT_CHIP,
             onTap: () => {
               this.onOpenPairSheet();
             }
           })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
       }
       .width('100%')
     }
@@ -184,8 +184,8 @@ export struct MeTabView {
             .padding({
               left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
               right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
-              top: OrcaSpacing.MD,
-              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + OrcaSpacing.XL
+              top: AppSpacing.MD,
+              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + AppSpacing.XL
             })
           }
           .width('100%')
@@ -194,8 +194,8 @@ export struct MeTabView {
         .align(Alignment.TopStart)
         .width('100%')
         .height('100%')
-        .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(false)
         .edgeEffect(EdgeEffect.Spring)
       }

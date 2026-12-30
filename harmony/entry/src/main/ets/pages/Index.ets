@@ -24,20 +24,20 @@ import {
 } from '../persistence/launch-place-store';
 import { systemKits } from '../platform/system-kits-facade';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
-import { OrcaMotion } from '../ui/OrcaMotion';
-import { OrcaGroupedCard, OrcaIconButton, OrcaPrimaryButton, OrcaSecondaryButton } from '../ui/OrcaPrimitives';
+import { AppMotion } from '../ui/AppMotion';
+import { AppGroupedCard, AppIconButton, AppPrimaryButton, AppSecondaryButton } from '../ui/AppPrimitives';
 import { appAccent } from '../ui/AppAccentTheme';
 import { PodPilotBrandEmblem } from '../ui/PodPilotGlassIcon';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../ui/OrcaTheme';
-import { OrcaActivityGlyph, OrcaLiveState, normalizeOrcaLiveState } from '../ui/OrcaStatusIndicator';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../ui/AppTheme';
+import { AppActivityGlyph, AppLiveState, normalizeAppLiveState } from '../ui/AppStatusIndicator';
 import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { HomeRow, relativePathInsideRoot } from '../mobile/orca-mobile';
@@ -82,7 +82,7 @@ interface QuickResumeEntry {
   title: string;
   subtitle: string;
   age: string;
-  liveState: OrcaLiveState;
+  liveState: AppLiveState;
   needsYou: boolean;
   agentId: string;
   feedItem: FeedItemModel | null;
@@ -192,7 +192,7 @@ struct Index {
     }
     this.store.kits?.haptics.impact('selection');
     try {
-      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+      this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
         this.splitSidebarCollapsed = collapsed;
       });
     } catch {
@@ -788,7 +788,7 @@ struct Index {
         title: this.store.maskText(item.title || t('session.screen.terminal')),
         subtitle: subParts.join(' · '),
         age: item.age || '',
-        liveState: item.category === 'needs-you' ? 'needs_you' : normalizeOrcaLiveState(item.state),
+        liveState: item.category === 'needs-you' ? 'needs_you' : normalizeAppLiveState(item.state),
         needsYou: item.category === 'needs-you' || item.needsYou > 0,
         agentId: item.agentType || item.botAgent || '',
         feedItem: item,
@@ -825,7 +825,7 @@ struct Index {
         if (placeOrDetail) {
           subParts.push(this.store.maskText(placeOrDetail));
         }
-        const liveState = normalizeOrcaLiveState(row.state ?? '');
+        const liveState = normalizeAppLiveState(row.state ?? '');
         entries.push({
           key: `cat:${dedupeKey}:${row.state ?? ''}`,
           title: this.store.maskText(row.title || t('session.screen.terminal')),
@@ -871,7 +871,7 @@ struct Index {
         Column({ space: 20 }) {
         PodPilotBrandEmblem({ emblemSize: 76 })
 
-        Column({ space: OrcaSpacing.XSM }) {
+        Column({ space: AppSpacing.XSM }) {
           Text(t('settings.harmony.about.appName'))
             .fontSize($r('app.float.orca_pagetitle_size'))
             .fontWeight(FontWeight.Bold)
@@ -887,8 +887,8 @@ struct Index {
         .alignItems(HorizontalAlign.Center)
 
         if (this.quickResumeEntries().length > 0) {
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Text(
                 this.quickResumeEntries().some((item: QuickResumeEntry) => item.needsYou)
                   ? t('home.feed.needsYourAction')
@@ -898,35 +898,35 @@ struct Index {
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_text_tertiary'))
                 .maxLines(1)
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .layoutWeight(1)
               Text(String(this.quickResumeEntries().length))
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             }
             .width('100%')
-            .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.XS, right: AppSpacing.XS })
 
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD }) {
               ForEach(this.quickResumeEntries(), (entry: QuickResumeEntry, idx: number) => {
                 if (idx > 0) {
                   Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 48 })
                 }
-                Row({ space: OrcaSpacing.MD }) {
+                Row({ space: AppSpacing.MD }) {
                   if (entry.agentId && resolveAgentIcon(entry.agentId) !== undefined) {
                     Image(resolveAgentIcon(entry.agentId) as Resource)
-                      .width(OrcaIconSize.LG)
-                      .height(OrcaIconSize.LG)
+                      .width(AppIconSize.LG)
+                      .height(AppIconSize.LG)
                       .accessibilityText(entry.agentId)
                   } else {
-                    OrcaActivityGlyph({
+                    AppActivityGlyph({
                       state: entry.liveState,
                       glyphSize: 14
                     })
                   }
-                  Column({ space: OrcaSpacing.XXS }) {
+                  Column({ space: AppSpacing.XXS }) {
                     Text(entry.title)
                       .fontSize($r('app.float.orca_rowtitle_size'))
                       .fontWeight(FontWeight.Medium)
@@ -951,11 +951,11 @@ struct Index {
                       .fontColor($r('app.color.orca_question'))
                       .backgroundColor($r('app.color.orca_question_tint'))
                       .padding({ left: 7, right: 7, top: 3, bottom: 3 })
-                      .borderRadius(OrcaRadius.PILL)
+                      .borderRadius(AppRadius.PILL)
                       .maxLines(1)
-                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                   } else if (entry.liveState === 'working' || entry.liveState === 'monitoring') {
-                    OrcaActivityGlyph({
+                    AppActivityGlyph({
                       state: entry.liveState,
                       glyphSize: 12
                     })
@@ -964,16 +964,16 @@ struct Index {
                       .fontSize($r('app.float.orca_badge_size'))
                       .fontColor($r('app.color.orca_muted'))
                       .maxLines(1)
-                      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                   }
 
                   SymbolGlyph($r('sys.symbol.chevron_right'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([$r('app.color.orca_muted')])
                 }
                 .width('100%')
                 .constraintSize({ minHeight: 56 })
-                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+                .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
                 .alignItems(VerticalAlign.Center)
                 .stateStyles({
                   normal: { .backgroundColor(Color.Transparent) },
@@ -993,19 +993,19 @@ struct Index {
         }
 
         if (this.store.hosts.length > 0) {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD }) {
             ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
               if (idx > 0) {
                 Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 48 })
               }
-              Row({ space: OrcaSpacing.MD }) {
+              Row({ space: AppSpacing.MD }) {
                 StatusDot({
                   state: this.store.hostSummary(host).connected
                     ? 'connected'
                     : (this.store.hostSummary(host).state === 'auth-failed' ? 'auth-failed' : 'inactive'),
                   dotSize: 8
                 })
-                Column({ space: OrcaSpacing.XXS }) {
+                Column({ space: AppSpacing.XXS }) {
                   Text(this.store.displayHostName(host.id, host.name))
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)
@@ -1024,12 +1024,12 @@ struct Index {
                 .layoutWeight(1)
 
                 SymbolGlyph($r('sys.symbol.chevron_right'))
-                  .fontSize(OrcaIconSize.MD)
+                  .fontSize(AppIconSize.MD)
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width('100%')
               .constraintSize({ minHeight: 58 })
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
               .alignItems(VerticalAlign.Center)
               .stateStyles({
                 normal: { .backgroundColor(Color.Transparent) },
@@ -1046,9 +1046,9 @@ struct Index {
           }
         }
 
-        Row({ space: OrcaSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           Column() {
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('app.pairScan.scanCode'),
               leadingSymbol: $r('sys.symbol.qrcode'),
               onTap: () => void this.triggerScanPair()
@@ -1057,7 +1057,7 @@ struct Index {
           .layoutWeight(1)
 
           Column() {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('app.pairScan.pasteCode'),
               leadingSymbol: $r('sys.symbol.clipboard_sharing'),
               onTap: () => this.nav.push(ROUTE_PAIR)
@@ -1067,10 +1067,10 @@ struct Index {
         }
         .width('100%')
 
-        Row({ space: OrcaSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           if (this.store.connectedIds.length > 0) {
             Column() {
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('home.sections.tasks'),
                 onTap: () => {
                   const targetHostId = this.store.connectedIds[0];
@@ -1082,7 +1082,7 @@ struct Index {
             .layoutWeight(1)
           }
           Column() {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('common.settings'),
               onTap: () => this.nav.push(ROUTE_SETTINGS)
             })
@@ -1108,8 +1108,8 @@ struct Index {
     }
     .width('100%')
     .height('100%')
-    .scrollBar(orcaScrollBarState(this.breakpoint, this.is2in1))
-    .scrollBarWidth(orcaScrollBarWidth(this.breakpoint, this.is2in1))
+    .scrollBar(appScrollBarState(this.breakpoint, this.is2in1))
+    .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.is2in1))
     .fadingEdge(true)
     .edgeEffect(EdgeEffect.Spring)
     .backgroundColor($r('app.color.orca_background'))
@@ -1761,10 +1761,10 @@ struct Index {
           }
 
           if (this.shouldShowFloatingSidebarButton()) {
-            OrcaIconButton({
+            AppIconButton({
               symbol: this.deviceSidebarOpen ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
-              iconSize: OrcaIconSize.XL,
-              buttonSize: OrcaTouch.ICON_BUTTON,
+              iconSize: AppIconSize.XL,
+              buttonSize: AppTouch.ICON_BUTTON,
               active: this.deviceSidebarOpen,
               glass: true,
               bounceTrigger: this.sidebarBounce,
@@ -1775,8 +1775,8 @@ struct Index {
               }
             })
               .margin({
-                top: this.statusBarHeightVp + Math.floor((56 - OrcaTouch.ICON_BUTTON) / 2),
-                left: OrcaSpacing.MD + this.cutoutLeftVp
+                top: this.statusBarHeightVp + Math.floor((56 - AppTouch.ICON_BUTTON) / 2),
+                left: AppSpacing.MD + this.cutoutLeftVp
               })
               .zIndex(20)
           }

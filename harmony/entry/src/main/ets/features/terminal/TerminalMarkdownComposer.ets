@@ -4,20 +4,20 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showConfirmDialog } from '../../ui/Feedback';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/OrcaMotion';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaActivityGlyph } from '../../ui/OrcaStatusIndicator';
+import { AppIcons } from '../../ui/AppIcons';
+import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/AppMotion';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
+import { AppActivityGlyph } from '../../ui/AppStatusIndicator';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import {
   applyMarkdownFormat,
@@ -316,7 +316,7 @@ export struct TerminalMarkdownComposer {
         .padding({ left: 10, right: 10 })
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .backgroundColor(!this.previewMode ? appAccent.primaryBg : Color.Transparent)
         .fontColor(!this.previewMode ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
         .focusable(false)
@@ -335,7 +335,7 @@ export struct TerminalMarkdownComposer {
         .padding({ left: 10, right: 10 })
         .fontSize($r('app.float.orca_badge_size'))
         .fontWeight(FontWeight.Medium)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .backgroundColor(this.previewMode ? appAccent.primaryBg : Color.Transparent)
         .fontColor(this.previewMode ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
         .focusable(false)
@@ -352,7 +352,7 @@ export struct TerminalMarkdownComposer {
         })
     }
     .padding(2)
-    .borderRadius(OrcaRadius.PILL)
+    .borderRadius(AppRadius.PILL)
     .backgroundColor($r('app.color.orca_composer_control'))
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
@@ -360,18 +360,18 @@ export struct TerminalMarkdownComposer {
   @Builder
   private formatStrip() {
     Scroll() {
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         ForEach(FORMAT_CHIPS, (chip: FormatShortcutChip) => {
           Button(chip.symbol, { type: ButtonType.Capsule })
             .height(26)
             .padding({ left: 9, right: 9 })
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))
             .backgroundColor($r('app.color.orca_composer_control'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .focusable(false)
             .accessibilityText(t(chip.a11yKey))
@@ -392,14 +392,14 @@ export struct TerminalMarkdownComposer {
       Button({ type: ButtonType.Circle }) {
         Stack({ alignContent: Alignment.Center }) {
           if (this.isDictationTranscribing) {
-            OrcaActivityGlyph({
+            AppActivityGlyph({
               state: 'working',
-              glyphSize: OrcaIconSize.SM,
+              glyphSize: AppIconSize.SM,
               accentColor: $r('app.color.orca_foreground')
             })
           } else {
-            SymbolGlyph(this.isDictating ? OrcaIcons.VOICE_STOP : OrcaIcons.VOICE)
-              .fontSize(this.isDictating ? OrcaIconSize.XS : OrcaIconSize.MD)
+            SymbolGlyph(this.isDictating ? AppIcons.VOICE_STOP : AppIcons.VOICE)
+              .fontSize(this.isDictating ? AppIconSize.XS : AppIconSize.MD)
               .fontColor([
                 this.isDictating
                   ? $r('app.color.orca_on_destructive')
@@ -422,8 +422,8 @@ export struct TerminalMarkdownComposer {
       )
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .enabled(!this.sending && !this.isDictationTranscribing)
-      .opacity(!this.sending && !this.isDictationTranscribing ? 1 : OrcaFeedback.DISABLED_OPACITY)
-      .responseRegion({ x: -3, y: -5, width: 40, height: OrcaTouch.ICON_BUTTON })
+      .opacity(!this.sending && !this.isDictationTranscribing ? 1 : AppFeedback.DISABLED_OPACITY)
+      .responseRegion({ x: -3, y: -5, width: 40, height: AppTouch.ICON_BUTTON })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
       .focusable(false)
       .accessibilityText(
@@ -452,7 +452,7 @@ export struct TerminalMarkdownComposer {
 
   @Builder
   private sendActions(expanded: boolean) {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       this.dictationButton()
 
       Button(t('terminal.keyDock.writeOnly'), { type: ButtonType.Capsule })
@@ -460,13 +460,13 @@ export struct TerminalMarkdownComposer {
         .padding({ left: 11, right: 11 })
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .backgroundColor($r('app.color.orca_composer_control'))
         .fontColor($r('app.color.orca_foreground'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .enabled(this.canSendDraft())
-        .opacity(this.canSendDraft() ? 1 : OrcaFeedback.DISABLED_OPACITY)
-        .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })
+        .opacity(this.canSendDraft() ? 1 : AppFeedback.DISABLED_OPACITY)
+        .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
         .focusable(false)
         .accessibilityText(t('terminal.keyDock.writeOnlyA11y'))
@@ -478,15 +478,15 @@ export struct TerminalMarkdownComposer {
       Button({ type: ButtonType.Capsule }) {
         Row({ space: 4 }) {
           if (this.sending) {
-            OrcaActivityGlyph({
+            AppActivityGlyph({
               state: 'working',
-              glyphSize: OrcaIconSize.XS,
+              glyphSize: AppIconSize.XS,
               accentColor: $r('app.color.orca_button_primary_fg')
             })
               .transition(CONTROL_SWAP_TRANSITION)
           } else {
             SymbolGlyph($r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontWeight(FontWeight.Bold)
               .fontColor([$r('app.color.orca_button_primary_fg')])
           }
@@ -494,7 +494,7 @@ export struct TerminalMarkdownComposer {
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_button_primary_fg'))
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .alignItems(VerticalAlign.Center)
       }
@@ -502,8 +502,8 @@ export struct TerminalMarkdownComposer {
       .padding({ left: 12, right: 12 })
       .backgroundColor(appAccent.primaryBg)
       .enabled(this.canSendDraft())
-      .opacity(this.canSendDraft() ? 1 : OrcaFeedback.DISABLED_OPACITY)
-      .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })
+      .opacity(this.canSendDraft() ? 1 : AppFeedback.DISABLED_OPACITY)
+      .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
       .focusable(false)
       .accessibilityText(t('terminal.keyDock.sendToTerminal'))
@@ -533,11 +533,11 @@ export struct TerminalMarkdownComposer {
           Text(t('terminal.keyDock.previewEmpty'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
-            .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+            .padding({ top: AppSpacing.MD, bottom: AppSpacing.MD })
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+      .padding({ left: AppSpacing.XS, right: AppSpacing.XS, top: AppSpacing.XS, bottom: AppSpacing.XS })
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
@@ -549,7 +549,7 @@ export struct TerminalMarkdownComposer {
   @Builder
   private expandedWorkbenchSheet() {
     Column({ space: 0 }) {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('terminal.keyDock.markdownTitle'),
         cancelLabel: t('terminal.keyDock.collapseEditor'),
         actionLabel: this.draftText.length > 0 ? t('terminal.keyDock.clearDraft') : '',
@@ -563,7 +563,7 @@ export struct TerminalMarkdownComposer {
         }
       })
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         this.modeTabs()
         if (!this.previewMode) {
           this.formatStrip()
@@ -572,7 +572,7 @@ export struct TerminalMarkdownComposer {
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
 
       Divider()
@@ -585,7 +585,7 @@ export struct TerminalMarkdownComposer {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       } else {
         TextArea({
           controller: this.sheetController,
@@ -602,7 +602,7 @@ export struct TerminalMarkdownComposer {
           .enablePreviewText(true)
           .lineSpacing(LengthMetrics.vp(4))
           .barState(BarState.Auto)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
           .onTextSelectionChange((start: number, end: number) => {
             this.selStart = start;
             this.selEnd = end;
@@ -617,21 +617,21 @@ export struct TerminalMarkdownComposer {
         .color($r('app.color.orca_separator'))
         .strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Text(this.metricsLabel())
           .fontSize($r('app.float.orca_badge_size'))
           .fontColor($r('app.color.orca_muted'))
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         Blank()
         this.sendActions(true)
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.MD,
-        right: OrcaSpacing.MD,
-        top: OrcaSpacing.SM,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.MD)
+        left: AppSpacing.MD,
+        right: AppSpacing.MD,
+        top: AppSpacing.SM,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.MD)
       })
       .alignItems(VerticalAlign.Center)
     }
@@ -642,8 +642,8 @@ export struct TerminalMarkdownComposer {
   build() {
     Column() {
       if (this.editorOpen) {
-        Column({ space: OrcaSpacing.XS }) {
-          Row({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             this.modeTabs()
 
             if (!this.previewMode) {
@@ -660,22 +660,22 @@ export struct TerminalMarkdownComposer {
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .backgroundColor(Color.Transparent)
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .focusable(false)
                 .onClick(() => this.requestClearDraft())
             }
 
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.arrow_up_left_and_arrow_down_right'))
-                  .fontSize(OrcaIconSize.XS)
+                  .fontSize(AppIconSize.XS)
                   .fontColor([$r('app.color.orca_foreground')])
               }
               .width(30)
               .height(30)
               .padding(0)
               .flexShrink(0)
-              .responseRegion({ x: -4, y: -7, width: 38, height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -685,14 +685,14 @@ export struct TerminalMarkdownComposer {
 
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.chevron_down'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width(30)
               .height(30)
               .padding(0)
               .flexShrink(0)
-              .responseRegion({ x: -4, y: -7, width: 38, height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -724,7 +724,7 @@ export struct TerminalMarkdownComposer {
               .enablePreviewText(true)
               .lineSpacing(LengthMetrics.vp(3))
               .barState(BarState.Auto)
-              .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: 6, bottom: 6 })
+              .padding({ left: AppSpacing.XS, right: AppSpacing.XS, top: 6, bottom: 6 })
               .onTextSelectionChange((start: number, end: number) => {
                 this.selStart = start;
                 this.selEnd = end;
@@ -735,12 +735,12 @@ export struct TerminalMarkdownComposer {
               })
           }
 
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Text(this.metricsLabel())
               .fontSize($r('app.float.orca_badge_size'))
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             Blank()
             this.sendActions(false)
           }
@@ -749,24 +749,24 @@ export struct TerminalMarkdownComposer {
         }
         .width('100%')
         .constraintSize(this.maxWidthVp > 0 ? { maxWidth: this.maxWidthVp } : {})
-        .padding({ left: 10, right: 10, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-        .borderRadius(OrcaRadius.CARD)
+        .padding({ left: 10, right: 10, top: AppSpacing.SM, bottom: AppSpacing.SM })
+        .borderRadius(AppRadius.CARD)
         .backgroundColor(Color.Transparent)
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.HAIRLINE)
+        .shadow(AppShadow.HAIRLINE)
         .transition(BANNER_TRANSITION)
       } else if (this.draftText.length > 0) {
-        Row({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.XS }) {
             Text(t('terminal.keyDock.draftBadge'))
               .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor(appAccent.accent)
               .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-              .borderRadius(OrcaRadius.PILL)
+              .borderRadius(AppRadius.PILL)
               .backgroundColor(appAccent.tokenBg)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
             Text(extractDraftPreviewLine(this.draftText))
               .fontSize($r('app.float.orca_meta_size'))
@@ -786,14 +786,14 @@ export struct TerminalMarkdownComposer {
 
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.arrow_up_left_and_arrow_down_right'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_foreground')])
           }
           .width(30)
           .height(30)
           .padding(0)
           .flexShrink(0)
-          .responseRegion({ x: -4, y: -7, width: 38, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
           .backgroundColor($r('app.color.orca_composer_control'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -803,7 +803,7 @@ export struct TerminalMarkdownComposer {
 
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontWeight(FontWeight.Bold)
               .fontColor([$r('app.color.orca_button_primary_fg')])
           }
@@ -811,10 +811,10 @@ export struct TerminalMarkdownComposer {
           .height(30)
           .padding(0)
           .flexShrink(0)
-          .responseRegion({ x: -4, y: -7, width: 38, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
           .backgroundColor(appAccent.primaryBg)
           .enabled(this.canSendDraft())
-          .opacity(this.canSendDraft() ? 1 : OrcaFeedback.DISABLED_OPACITY)
+          .opacity(this.canSendDraft() ? 1 : AppFeedback.DISABLED_OPACITY)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
           .focusable(false)
           .accessibilityText(t('terminal.keyDock.sendToTerminal'))
@@ -825,12 +825,12 @@ export struct TerminalMarkdownComposer {
         }
         .width('100%')
         .constraintSize(this.maxWidthVp > 0 ? { maxWidth: this.maxWidthVp } : {})
-        .padding({ left: 10, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-        .borderRadius(OrcaRadius.CARD)
+        .padding({ left: 10, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
+        .borderRadius(AppRadius.CARD)
         .backgroundColor(Color.Transparent)
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.HAIRLINE)
+        .shadow(AppShadow.HAIRLINE)
         .alignItems(VerticalAlign.Center)
         .transition(BANNER_TRANSITION)
       }
@@ -840,7 +840,7 @@ export struct TerminalMarkdownComposer {
     .bindSheet(
       this.sheetOpen!!,
       this.expandedWorkbenchSheet(),
-      orcaSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
+      appSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
         this.sheetOpen = false;
       })
     )

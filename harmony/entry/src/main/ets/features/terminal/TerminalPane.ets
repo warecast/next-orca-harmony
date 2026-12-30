@@ -6,12 +6,12 @@ import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
-import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/OrcaMotion';
-import { OrcaIconButton } from '../../ui/OrcaPrimitives';
-import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppLoadingBanner } from '../../ui/AppFormRows';
+import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/AppMotion';
+import { AppIconButton } from '../../ui/AppPrimitives';
+import { AppLiveState } from '../../ui/AppStatusIndicator';
 import { StatusDot } from '../../ui/StatusViews';
-import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { TerminalSurfaceController } from './terminal-bridge';
 import { TerminalKeyDock } from './TerminalKeyDock';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
@@ -60,7 +60,7 @@ export struct TerminalPane {
   @Param supportsDictation: boolean = false;
   @Param dictationEngine: 'local' | 'desktop' = 'local';
   @Param externalPanelOpen: boolean = false;
-  @Param liveState: OrcaLiveState = 'idle';
+  @Param liveState: AppLiveState = 'idle';
   @Param branchName: string = '';
   @Param activePath: string = '';
   @Param rttMs: number | null = null;
@@ -244,9 +244,9 @@ export struct TerminalPane {
   build() {
     Column() {
       if (this.recoverBanner) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_question')])
           Text(this.recoverBanner)
             .fontSize($r('app.float.orca_meta_size'))
@@ -254,26 +254,26 @@ export struct TerminalPane {
             .fontColor($r('app.color.orca_foreground'))
             .layoutWeight(1)
             .maxLines(2)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
           Button({ type: ButtonType.Capsule }) {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_foreground')])
               Text(t('terminal.pane.reload'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_foreground'))
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             }
             .alignItems(VerticalAlign.Center)
           }
           .height(34)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .backgroundColor($r('app.color.orca_composer_control'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
-          .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
           .stateEffect(false)
           .stateStyles({
             normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -289,12 +289,12 @@ export struct TerminalPane {
           })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-        .margin({ left: 10, right: 10, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XS })
-        .borderRadius(OrcaRadius.SURFACE)
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+        .margin({ left: 10, right: 10, top: AppSpacing.XSM, bottom: AppSpacing.XS })
+        .borderRadius(AppRadius.SURFACE)
         .backgroundColor($r('app.color.orca_card'))
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.HAIRLINE)
+        .shadow(AppShadow.HAIRLINE)
         .alignItems(VerticalAlign.Center)
         .transition(BANNER_TRANSITION)
       }
@@ -385,7 +385,7 @@ export struct TerminalPane {
               .padding({ left: 9, right: 9 })
               .fontSize($r('app.float.orca_badge_size'))
               .fontWeight(FontWeight.Medium)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               .fontColor(this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
@@ -393,7 +393,7 @@ export struct TerminalPane {
                 width: 0.5,
                 color: this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_floating_border')
               })
-              .responseRegion({ x: -4, y: -8, width: '116%', height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: -4, y: -8, width: '116%', height: AppTouch.ICON_BUTTON })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
               .onClick(() => {
@@ -412,7 +412,7 @@ export struct TerminalPane {
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
               .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
               .bindMenu(this.immersiveActionsMenu())
@@ -436,7 +436,7 @@ export struct TerminalPane {
               width: 0.5,
               color: this.immersive ? appAccent.accent : $r('app.color.orca_floating_border')
             })
-            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .onClick(() => {
@@ -444,7 +444,7 @@ export struct TerminalPane {
               this.onToggleImmersive();
             })
           }
-          .position({ right: OrcaSpacing.SM, top: OrcaSpacing.SM })
+          .position({ right: AppSpacing.SM, top: AppSpacing.SM })
           .alignItems(VerticalAlign.Center)
 
           if (!this.terminalAtBottom) {
@@ -458,7 +458,7 @@ export struct TerminalPane {
                     .backgroundColor(appAccent.accent)
                 }
                 SymbolGlyph($r('sys.symbol.chevron_down'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontWeight(FontWeight.Bold)
                   .fontColor([$r('app.color.orca_foreground')])
               }
@@ -466,12 +466,12 @@ export struct TerminalPane {
             }
             .height(34)
             .padding({ left: 12, right: 12 })
-            .margin({ right: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+            .margin({ right: AppSpacing.MD, bottom: AppSpacing.MD })
             .backgroundColor($r('app.color.orca_composer_surface'))
             .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
             .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-            .shadow(OrcaShadow.FLOATING)
-            .responseRegion({ x: -4, y: -5, width: '118%', height: OrcaTouch.MIN_TARGET })
+            .shadow(AppShadow.FLOATING)
+            .responseRegion({ x: -4, y: -5, width: '118%', height: AppTouch.MIN_TARGET })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .transition(BANNER_TRANSITION)
@@ -483,19 +483,19 @@ export struct TerminalPane {
 
           if (this.streamState === 'opening') {
             Column() {
-              OrcaLoadingBanner({
+              AppLoadingBanner({
                 message: t('terminal.pane.connecting'),
                 compact: true,
                 inline: true
               })
             }
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-            .margin({ right: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
-            .borderRadius(OrcaRadius.SURFACE)
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
+            .margin({ right: AppSpacing.MD, bottom: AppSpacing.MD })
+            .borderRadius(AppRadius.SURFACE)
             .backgroundColor($r('app.color.orca_card'))
             .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
             .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-            .shadow(OrcaShadow.HAIRLINE)
+            .shadow(AppShadow.HAIRLINE)
             .transition(CONTROL_SWAP_TRANSITION)
           }
         }
@@ -523,27 +523,27 @@ export struct TerminalPane {
 
         if (this.splitSession && this.splitSession.terminal) {
           Column() {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Button({ type: ButtonType.Capsule }) {
-                Row({ space: OrcaSpacing.XSM }) {
+                Row({ space: AppSpacing.XSM }) {
                   SymbolGlyph($r('sys.symbol.arrow_up_right'))
-                    .fontSize(OrcaIconSize.XS)
+                    .fontSize(AppIconSize.XS)
                     .fontColor([$r('app.color.orca_muted')])
                   Text(this.splitSession.title)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .maxLines(1)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
                 .alignItems(VerticalAlign.Center)
               }
               .height(34)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
               .stateEffect(false)
               .stateStyles({
                 normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -558,9 +558,9 @@ export struct TerminalPane {
                 }
               })
               Blank()
-              OrcaIconButton({
+              AppIconButton({
                 symbol: $r('sys.symbol.xmark'),
-                iconSize: OrcaIconSize.MD,
+                iconSize: AppIconSize.MD,
                 buttonSize: 36,
                 a11yLabel: t('terminal.pane.closeSplit'),
                 onTap: () => {
@@ -569,7 +569,7 @@ export struct TerminalPane {
               })
             }
             .width('100%')
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
             .backgroundColor($r('app.color.orca_surface_raised'))
             .border({ width: { top: 0.5, bottom: 0.5 }, color: $r('app.color.orca_separator') })
             .alignItems(VerticalAlign.Center)
@@ -622,7 +622,7 @@ export struct TerminalPane {
 
       if (this.showKeyDock) {
         if (!this.selecting) {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Row({ space: 5 }) {
               StatusDot({
                 state: this.liveState === 'needs_you'
@@ -640,7 +640,7 @@ export struct TerminalPane {
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_text_tertiary'))
                 Text(`⎇ ${this.branchName}`)
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .maxLines(1)
@@ -662,7 +662,7 @@ export struct TerminalPane {
                 }
                 if (this.rttMs !== null) {
                   Text(`${Math.round(this.rttMs)}ms`)
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontSize($r('app.float.orca_badge_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor(this.rttColor())
@@ -676,7 +676,7 @@ export struct TerminalPane {
           }
           .width('100%')
           .height(24)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .backgroundColor($r('app.color.orca_background'))
           .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
           .alignItems(VerticalAlign.Center)

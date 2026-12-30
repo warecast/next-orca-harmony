@@ -12,32 +12,32 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showToastMessage } from '../../ui/Feedback';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
+import { appContextMenuOptions } from '../../ui/AppMotion';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppIconButton,
+  AppSecondaryButton,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
   chunkGridRows,
   contentMaxWidth,
   emptyGridSlotIndices,
   gridLanes,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   responsiveCardPadding,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
-import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
+import { AppSwipeActionButton } from '../../ui/SwipeRows';
 import {
   buildHostDeviceOverflowMenu,
   HostDeviceCard,
@@ -284,9 +284,9 @@ export struct DevicesTabView {
 
   @Builder
   private headerTrailing() {
-    OrcaIconButton({
+    AppIconButton({
       symbol: $r('sys.symbol.plus'),
-      iconSize: OrcaIconSize.LG,
+      iconSize: AppIconSize.LG,
       glass: true,
       iconColor: appAccent.accent,
       a11yLabel: t('hosts.tab.addDevice'),
@@ -299,8 +299,8 @@ export struct DevicesTabView {
 
   @Builder
   private deviceSwipeActions(host: PairedHost) {
-    Row({ space: OrcaSpacing.XS }) {
-      OrcaSwipeActionButton({
+    Row({ space: AppSpacing.XS }) {
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
         label: t('hosts.devices.reconnect'),
         bgColor: appAccent.accent,
@@ -310,7 +310,7 @@ export struct DevicesTabView {
           void this.reconnectDevice(host);
         }
       })
-      OrcaSwipeActionButton({
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.gearshape'),
         label: t('hosts.tab.network'),
         bgColor: $r('app.color.orca_button_secondary_bg'),
@@ -320,13 +320,13 @@ export struct DevicesTabView {
       })
     }
     .height('100%')
-    .padding({ left: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.SM })
   }
 
   @Builder
   private sshSwipeActions(protocol: SshProtocolKind, host: SshHostRecord) {
-    Row({ space: OrcaSpacing.XS }) {
-      OrcaSwipeActionButton({
+    Row({ space: AppSpacing.XS }) {
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
         label: t('hosts.devices.reconnect'),
         bgColor: appAccent.accent,
@@ -336,7 +336,7 @@ export struct DevicesTabView {
           void this.reconnectSshHost(protocol, host);
         }
       })
-      OrcaSwipeActionButton({
+      AppSwipeActionButton({
         symbol: $r('sys.symbol.gearshape'),
         label: t('tmux.host.edit'),
         bgColor: $r('app.color.orca_button_secondary_bg'),
@@ -348,7 +348,7 @@ export struct DevicesTabView {
       })
     }
     .height('100%')
-    .padding({ left: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.SM })
   }
 
   @Builder
@@ -381,7 +381,7 @@ export struct DevicesTabView {
 
   @Builder
   private protocolSectionHeader(title: string, count: number, onAdd: () => void) {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Text(`${title} · ${count}`)
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
@@ -389,21 +389,21 @@ export struct DevicesTabView {
         .layoutWeight(1)
       Row({ space: 4 }) {
         SymbolGlyph($r('sys.symbol.plus'))
-          .fontSize(OrcaIconSize.XS)
+          .fontSize(AppIconSize.XS)
           .fontColor([appAccent.accent])
         Text(t('hosts.tab.addShort'))
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor(appAccent.accent)
       }
-      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 4, bottom: 4 })
-      .borderRadius(OrcaRadius.PILL)
+      .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 4, bottom: 4 })
+      .borderRadius(AppRadius.PILL)
       .backgroundColor($r('app.color.orca_accent'))
       .onClick(() => onAdd())
     }
     .width('100%')
     .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-    .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+    .padding({ top: AppSpacing.MD, bottom: AppSpacing.XS })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -411,20 +411,20 @@ export struct DevicesTabView {
   private summaryHeader() {
     Column() {
       Column() {
-        OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-          Column({ space: OrcaSpacing.MD }) {
-            Row({ space: OrcaSpacing.MD }) {
+        AppGroupedCard({ cardPadding: AppSpacing.LG }) {
+          Column({ space: AppSpacing.MD }) {
+            Row({ space: AppSpacing.MD }) {
               PodPilotGlassIcon({
                 symbol: $r('sys.symbol.computer_host_fill'),
                 badgeSize: 46,
-                glyphSize: OrcaIconSize.XXL,
+                glyphSize: AppIconSize.XXL,
                 variant: this.totalConnectedCount() > 0 ? 'vivid' : 'tinted',
                 showGlow: this.totalConnectedCount() > 0,
                 effect: 'hierarchical',
                 effectActive: this.refreshing
               })
 
-              Column({ space: OrcaSpacing.XXS }) {
+              Column({ space: AppSpacing.XXS }) {
                 Text(
                   t(
                     'hosts.tab.connectedProgress',
@@ -443,12 +443,12 @@ export struct DevicesTabView {
             }
             .width('100%')
 
-            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) } }) {
+            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XSM) } }) {
               ForEach(
                 this.sshPlugins(),
                 (plugin: BackendPlugin) => {
                   if (plugin.getHostStats().hostCount > 0) {
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: `${plugin.descriptor.displayName} · ${this.pluginConnectedCount(plugin)}/${plugin.getHostStats().hostCount}`,
                       tone: this.pluginConnectedCount(plugin) > 0 ? 'accent' : 'muted'
                     })
@@ -457,7 +457,7 @@ export struct DevicesTabView {
                 (plugin: BackendPlugin) => `pill:${plugin.descriptor.kind}:${plugin.getHostStats().onlineHostCount}:${plugin.getHostStats().hostCount}`
               )
               if (this.store.hosts.length > 0) {
-                OrcaStatusPill({
+                AppStatusPill({
                   label: `Orca · ${this.connectedCount()}/${this.store.hosts.length}`,
                   tone: this.connectedCount() > 0 ? 'accent' : 'muted'
                 })
@@ -465,10 +465,10 @@ export struct DevicesTabView {
             }
             .width('100%')
 
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: this.refreshing ? t('hosts.tab.refreshing') : t('hosts.tab.refreshAll'),
               leadingSymbol: $r('sys.symbol.arrow_clockwise'),
-              buttonHeight: OrcaTouch.COMPACT_CHIP,
+              buttonHeight: AppTouch.COMPACT_CHIP,
               isEnabled: !this.refreshing && this.totalHostCount() > 0,
               onTap: () => {
                 void this.handleRefreshAll();
@@ -483,7 +483,7 @@ export struct DevicesTabView {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XS })
+    .padding({ top: AppSpacing.SM, bottom: AppSpacing.XS })
   }
 
   @Builder
@@ -534,7 +534,7 @@ export struct DevicesTabView {
               Flex({
                 direction: FlexDirection.Row,
                 alignItems: ItemAlign.Stretch,
-                space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                space: { main: LengthMetrics.vp(AppSpacing.MD) }
               }) {
                 ForEach(row, (item: ExternalHostCardItem) => {
                   Column() {
@@ -562,21 +562,21 @@ export struct DevicesTabView {
                       onEditHost: () => this.onOpenProtocolPair(protocol, item.record.id),
                       onReconnect: () => void this.reconnectSshHost(protocol, item.record)
                     })
-                      .margin({ top: OrcaSpacing.MD })
+                      .margin({ top: AppSpacing.MD })
                   }
                   .layoutWeight(1)
                   .justifyContent(FlexAlign.SpaceBetween)
                   .alignItems(HorizontalAlign.Start)
                   .padding(responsiveCardPadding(this.effectiveBreakpoint()))
                   .backgroundColor(appAccent.cardBg)
-                  .borderRadius(OrcaRadius.CARD)
+                  .borderRadius(AppRadius.CARD)
                   .border({ width: 0.5, color: appAccent.cardBorder })
                   .hoverEffect(HoverEffect.Highlight)
                   .accessibilityGroup(true)
                   .bindContextMenu(
                     this.sshContextMenu(item),
                     ResponseType.LongPress,
-                    orcaContextMenuOptions()
+                    appContextMenuOptions()
                   )
                 }, (item: ExternalHostCardItem) =>
                   `${protocol}:${item.record.id}:${item.summary.status}:${item.summary.needsYouCount}:${this.isHostReconnecting(item.record.id) ? 1 : 0}:${this.effectiveBreakpoint()}`
@@ -640,11 +640,11 @@ export struct DevicesTabView {
         .padding({
           left: horizontalInset(this.effectiveBreakpoint()),
           right: horizontalInset(this.effectiveBreakpoint()),
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
         })
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
-          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+          List({ space: AppSpacing.MD, scroller: this.listScroller }) {
             ListItem() {
               this.summaryHeader()
             }
@@ -660,7 +660,7 @@ export struct DevicesTabView {
                       this.sshItemsForPlugin(plugin).length,
                       () => this.onOpenProtocolPair(plugin.descriptor.kind)
                     ),
-                    space: OrcaSpacing.MD
+                    space: AppSpacing.MD
                   }) {
                     this.sshSectionItems(plugin.descriptor.kind, this.sshItemsForPlugin(plugin))
                   }
@@ -672,7 +672,7 @@ export struct DevicesTabView {
             if (this.store.hosts.length > 0) {
               ListItemGroup({
                 header: this.protocolSectionHeader(t('settings.harmony.orca.title'), this.store.hosts.length, () => this.onOpenPairSheet()),
-                space: OrcaSpacing.MD
+                space: AppSpacing.MD
               }) {
                 if (this.effectiveLanes() <= 1) {
                   ForEach(this.store.hosts, (host: PairedHost) => {
@@ -718,7 +718,7 @@ export struct DevicesTabView {
                           Flex({
                             direction: FlexDirection.Row,
                             alignItems: ItemAlign.Stretch,
-                            space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                            space: { main: LengthMetrics.vp(AppSpacing.MD) }
                           }) {
                             ForEach(row, (host: PairedHost) => {
                               Column() {
@@ -744,21 +744,21 @@ export struct DevicesTabView {
                                   onOpenNetwork: () => this.openNetworkSettings(host),
                                   onReconnect: () => void this.reconnectDevice(host)
                                 })
-                                  .margin({ top: OrcaSpacing.MD })
+                                  .margin({ top: AppSpacing.MD })
                               }
                               .layoutWeight(1)
                               .justifyContent(FlexAlign.SpaceBetween)
                               .alignItems(HorizontalAlign.Start)
                               .padding(responsiveCardPadding(this.effectiveBreakpoint()))
                               .backgroundColor(appAccent.cardBg)
-                              .borderRadius(OrcaRadius.CARD)
+                              .borderRadius(AppRadius.CARD)
                               .border({ width: 0.5, color: appAccent.cardBorder })
                               .hoverEffect(HoverEffect.Highlight)
                               .accessibilityGroup(true)
                               .bindContextMenu(
                                 this.hostContextMenu(host),
                                 ResponseType.LongPress,
-                                orcaContextMenuOptions()
+                                appContextMenuOptions()
                               )
                             }, (host: PairedHost) => `${host.id}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`)
 
@@ -793,10 +793,10 @@ export struct DevicesTabView {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+            bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
           })
-          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+          .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
         }
@@ -814,6 +814,6 @@ export struct DevicesTabView {
         this.localWidthVp = nextWidth;
       }
     })
-    .bindSheet(this.networkSheetOpen!!, this.networkSheetBuilder(), orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE))
+    .bindSheet(this.networkSheetOpen!!, this.networkSheetBuilder(), appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE))
   }
 }

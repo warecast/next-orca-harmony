@@ -25,21 +25,21 @@ import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { withFrontMatterAsCode } from '../markdown/markdown-front-matter';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppSkeletonCard
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const MIN_IMAGE_SCALE = 1.0;
@@ -391,12 +391,12 @@ export struct FilePreviewSheet {
 
   @Builder
   private previewToolbar() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       if (this.hasPreviewSourceToggle()) {
-        Row({ space: OrcaSpacing.XXS }) {
+        Row({ space: AppSpacing.XXS }) {
           Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
             .height(30)
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(!this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
             .backgroundColor(!this.previewAsSource ? appAccent.primaryBg : Color.Transparent)
@@ -407,7 +407,7 @@ export struct FilePreviewSheet {
             })
           Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
             .height(30)
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(this.previewAsSource ? FontWeight.Medium : FontWeight.Normal)
             .backgroundColor(this.previewAsSource ? appAccent.primaryBg : Color.Transparent)
@@ -419,7 +419,7 @@ export struct FilePreviewSheet {
             })
         }
         .padding(2)
-        .borderRadius(OrcaRadius.PILL)
+        .borderRadius(AppRadius.PILL)
         .backgroundColor($r('app.color.orca_composer_control'))
       } else if (this.cachedFile !== null) {
         Text(`${formatByteSize(this.cachedFile.byteLength)} · ${this.cachedFile.mimeType}`)
@@ -437,7 +437,7 @@ export struct FilePreviewSheet {
       if (this.previewKind === 'image' && this.imageScale > 1.05) {
         Button(`${this.imageScale.toFixed(1)}×`, { type: ButtonType.Capsule })
           .height(32)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor(appAccent.accent)
@@ -450,9 +450,9 @@ export struct FilePreviewSheet {
       }
 
       if (this.canSaveOrShare()) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.arrow_down'),
-          iconSize: OrcaIconSize.LG,
+          iconSize: AppIconSize.LG,
           buttonSize: 38,
           glass: true,
           a11yLabel: t('files.harmony.saveFile'),
@@ -463,9 +463,9 @@ export struct FilePreviewSheet {
       }
 
       if (this.store.kits && this.canSaveOrShare()) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.share'),
-          iconSize: OrcaIconSize.LG,
+          iconSize: AppIconSize.LG,
           buttonSize: 38,
           glass: true,
           a11yLabel: t('files.harmony.shareFile'),
@@ -476,7 +476,7 @@ export struct FilePreviewSheet {
       }
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -495,12 +495,12 @@ export struct FilePreviewSheet {
     .layoutWeight(1)
     .clip(true)
     .margin({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
     })
     .backgroundColor($r('app.color.orca_chat_panel'))
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
     .gesture(
       GestureGroup(
@@ -551,13 +551,13 @@ export struct FilePreviewSheet {
 
   @Builder
   private sandboxedWebPreviewBody() {
-    Column({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
       if (this.previewKind === 'html') {
         Text(t('files.harmony.htmlSandboxedHint'))
           .fontSize($r('app.float.orca_badge_size'))
           .fontColor($r('app.color.orca_text_tertiary'))
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       }
 
       Column() {
@@ -595,12 +595,12 @@ export struct FilePreviewSheet {
       .layoutWeight(1)
       .clip(true)
       .margin({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
       })
       .backgroundColor($r('app.color.orca_chat_panel'))
-      .borderRadius(OrcaRadius.SURFACE)
+      .borderRadius(AppRadius.SURFACE)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
     }
     .width('100%')
@@ -609,9 +609,9 @@ export struct FilePreviewSheet {
 
   @Builder
   private pdfPreviewBody() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       if (this.pdfInlineError) {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
             .fontSize(40)
             .fontColor([appAccent.accent])
@@ -625,9 +625,9 @@ export struct FilePreviewSheet {
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
             .textAlign(TextAlign.Center)
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Column() {
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('files.harmony.saveFile'),
                 onTap: () => {
                   void this.handleSaveFile();
@@ -636,7 +636,7 @@ export struct FilePreviewSheet {
             }
             .layoutWeight(1)
             Column() {
-              OrcaPrimaryButton({
+              AppPrimaryButton({
                 label: t('files.harmony.openOrSharePdf'),
                 onTap: () => {
                   void this.handleShareFile();
@@ -648,7 +648,7 @@ export struct FilePreviewSheet {
           .width('100%')
         }
         .width('100%')
-        .padding(OrcaSpacing.LGX)
+        .padding(AppSpacing.LGX)
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
         .layoutWeight(1)
@@ -657,7 +657,7 @@ export struct FilePreviewSheet {
           .fontSize($r('app.float.orca_badge_size'))
           .fontColor($r('app.color.orca_text_tertiary'))
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
 
         Column() {
           Web({ src: this.cachedFile?.fileUri || '', controller: this.pdfWebController })
@@ -691,12 +691,12 @@ export struct FilePreviewSheet {
         .layoutWeight(1)
         .clip(true)
         .margin({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
         })
         .backgroundColor($r('app.color.orca_chat_panel'))
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       }
     }
@@ -724,7 +724,7 @@ export struct FilePreviewSheet {
         Text(this.textContent || t('files.harmony.emptyOrBinary'))
           .fontSize($r('app.float.orca_codedense_size'))
           .lineHeight($r('app.float.orca_codedense_line'))
-          .fontFamily(OrcaTypography.MONO_FAMILY)
+          .fontFamily(AppTypography.MONO_FAMILY)
           .fontColor($r('app.color.orca_foreground'))
           .width('100%')
           .copyOption(CopyOptions.LocalDevice)
@@ -733,20 +733,20 @@ export struct FilePreviewSheet {
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
-    .padding(OrcaSpacing.MD)
+    .padding(AppSpacing.MD)
     .margin({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
     })
     .backgroundColor($r('app.color.orca_chat_panel'))
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: this.fileName,
         cancelLabel: t('common.close'),
         actionLabel: this.canCopyContent() && this.store.kits ? t('common.copy') : '',
@@ -765,9 +765,9 @@ export struct FilePreviewSheet {
       }
 
       if (this.loading) {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.downloadTotalBytes > 0) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text(
                 t(
                   'files.harmony.downloadProgress',
@@ -793,18 +793,18 @@ export struct FilePreviewSheet {
               .fontColor($r('app.color.orca_muted'))
               .width('100%')
           }
-          OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
+          AppSkeletonCard({ rowCount: 4, showAvatar: false })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else if (this.errorText.length > 0) {
-        Column({ space: OrcaSpacing.MD }) {
-          OrcaInlineBanner({
+        Column({ space: AppSpacing.MD }) {
+          AppInlineBanner({
             message: this.errorText,
             tone: 'error',
-            cardRadius: OrcaRadius.SURFACE
+            cardRadius: AppRadius.SURFACE
           })
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('files.harmony.retryPreview'),
             leadingSymbol: $r('sys.symbol.arrow_clockwise'),
             onTap: () => {
@@ -813,7 +813,7 @@ export struct FilePreviewSheet {
           })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else if (this.previewKind === 'image' && this.cachedFile !== null) {
         this.imagePreviewBody()
       } else if (this.previewKind === 'pdf' && this.cachedFile !== null) {

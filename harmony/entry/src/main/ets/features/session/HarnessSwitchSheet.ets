@@ -3,26 +3,26 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export interface HarnessSwitchModelOption {
@@ -330,7 +330,7 @@ export struct HarnessSwitchSheet {
       Image(resolveAgentIcon(agentId) as Resource)
         .width(size)
         .height(size)
-        .borderRadius(OrcaRadius.MARK)
+        .borderRadius(AppRadius.MARK)
         .flexShrink(0)
     } else {
       Image($r('app.media.orca_chat'))
@@ -342,11 +342,11 @@ export struct HarnessSwitchSheet {
 
   @Builder
   private targetSummaryCard() {
-    OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+    AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
       Column() {
-        Row({ space: OrcaSpacing.MD }) {
-          this.agentGlyph(this.currentAgentId, OrcaIconSize.XL)
-          Column({ space: OrcaSpacing.XXS }) {
+        Row({ space: AppSpacing.MD }) {
+          this.agentGlyph(this.currentAgentId, AppIconSize.XL)
+          Column({ space: AppSpacing.XXS }) {
             Text(tDynamic('session.harnessSwitch.currentAgent', undefined, 'Current'))
               .fontSize($r('app.float.orca_badge_size'))
               .lineHeight($r('app.float.orca_badge_line'))
@@ -364,18 +364,18 @@ export struct HarnessSwitchSheet {
           .alignItems(HorizontalAlign.Start)
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         .alignItems(VerticalAlign.Center)
 
         if (this.stagedTarget !== null && this.stagedTarget.agentId.length > 0) {
           Divider()
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
-            .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+            .margin({ left: AppSpacing.LG, right: AppSpacing.LG })
 
-          Row({ space: OrcaSpacing.MD }) {
-            this.agentGlyph(this.stagedTarget.agentId, OrcaIconSize.XL)
-            Column({ space: OrcaSpacing.XXS }) {
+          Row({ space: AppSpacing.MD }) {
+            this.agentGlyph(this.stagedTarget.agentId, AppIconSize.XL)
+            Column({ space: AppSpacing.XXS }) {
               Text(tDynamic('session.harnessSwitch.stagedForNextTurn', undefined, 'Staged for next turn'))
                 .fontSize($r('app.float.orca_badge_size'))
                 .lineHeight($r('app.float.orca_badge_line'))
@@ -394,14 +394,14 @@ export struct HarnessSwitchSheet {
 
             Button(tDynamic('session.harnessSwitch.clearStaged', undefined, 'Clear staged'), { type: ButtonType.Capsule })
               .height(30)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_muted'))
               .backgroundColor($r('app.color.orca_composer_control'))
-              .responseRegion({ x: -4, y: -7, width: '110%', height: OrcaTouch.ICON_BUTTON })
+              .responseRegion({ x: -4, y: -7, width: '110%', height: AppTouch.ICON_BUTTON })
               .enabled(this.canClearStaged())
-              .opacity(this.canClearStaged() ? 1 : OrcaFeedback.DISABLED_OPACITY)
+              .opacity(this.canClearStaged() ? 1 : AppFeedback.DISABLED_OPACITY)
               .onClick(() => {
                 if (!this.canClearStaged()) {
                   return;
@@ -411,7 +411,7 @@ export struct HarnessSwitchSheet {
               })
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
           .alignItems(VerticalAlign.Center)
         }
       }
@@ -421,7 +421,7 @@ export struct HarnessSwitchSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: tDynamic('session.harnessSwitch.title', undefined, 'Switch agent'),
         cancelLabel: tDynamic('session.screen.cancel', undefined, 'Cancel'),
         actionLabel: tDynamic('session.harnessSwitch.confirm', undefined, 'Confirm'),
@@ -431,18 +431,18 @@ export struct HarnessSwitchSheet {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
+        Column({ space: AppSpacing.LG }) {
           if (this.currentAgentId.length > 0 || this.hasStagedTarget()) {
             this.targetSummaryCard()
           }
 
           if (this.lockBannerText().length > 0) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               tone: 'warning',
               message: this.lockBannerText()
             })
           } else if (this.inventoryFailed) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               tone: 'error',
               message: tDynamic('session.harnessSwitch.loadFailed', undefined, "Couldn't load agents"),
               actionLabel: tDynamic('session.harnessSwitch.retry', undefined, 'Retry'),
@@ -450,16 +450,16 @@ export struct HarnessSwitchSheet {
             })
           }
 
-          Column({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
             Text(tDynamic('session.harnessSwitch.agentSection', undefined, 'Agent'))
               .fontSize($r('app.float.orca_sectionheader_size'))
               .lineHeight($r('app.float.orca_sectionheader_line'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_muted'))
-              .padding({ left: OrcaSpacing.XS })
+              .padding({ left: AppSpacing.XS })
               .width('100%')
 
-            OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+            AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
               ForEach(this.displayAgentList(), (entry: HarnessSwitchAgentOption, idx: number) => {
                 Column() {
                   if (idx > 0) {
@@ -468,8 +468,8 @@ export struct HarnessSwitchSheet {
                       .strokeWidth(0.5)
                       .margin({ left: 52 })
                   }
-                  Row({ space: OrcaSpacing.MD }) {
-                    this.agentGlyph(entry.agentId, OrcaIconSize.XXL)
+                  Row({ space: AppSpacing.MD }) {
+                    this.agentGlyph(entry.agentId, AppIconSize.XXL)
                     Text(entry.label)
                       .fontSize($r('app.float.orca_rowtitle_size'))
                       .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -479,23 +479,23 @@ export struct HarnessSwitchSheet {
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
                     if (entry.agentId === this.currentAgentId && this.selectedAgentId !== this.currentAgentId) {
-                      OrcaStatusPill({
+                      AppStatusPill({
                         label: tDynamic('session.harnessSwitch.currentAgent', undefined, 'Current'),
                         tone: 'muted'
                       })
                     }
                     if (entry.agentId === this.selectedAgentId) {
                       SymbolGlyph($r('sys.symbol.checkmark'))
-                        .fontSize(OrcaIconSize.MD)
+                        .fontSize(AppIconSize.MD)
                         .fontColor([appAccent.accent])
                     }
                   }
                   .width('100%')
-                  .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                  .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+                  .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
                   .backgroundColor(Color.Transparent)
                   .enabled(!this.isAgentRowDisabled(entry))
-                  .opacity(this.isAgentRowDisabled(entry) ? OrcaFeedback.DISABLED_OPACITY : 1)
+                  .opacity(this.isAgentRowDisabled(entry) ? AppFeedback.DISABLED_OPACITY : 1)
                   .stateStyles({
                     normal: { .backgroundColor(Color.Transparent) },
                     pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -511,22 +511,22 @@ export struct HarnessSwitchSheet {
           .alignItems(HorizontalAlign.Start)
 
           if (this.modelsForSelectedAgent().length > 0) {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               Text(tDynamic('session.harnessSwitch.modelSection', undefined, 'Model'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .lineHeight($r('app.float.orca_sectionheader_line'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
-                .padding({ left: OrcaSpacing.XS })
+                .padding({ left: AppSpacing.XS })
                 .width('100%')
 
               if (this.modelsForSelectedAgent().length > 6) {
-                OrcaTextField({
+                AppTextField({
                   value: this.modelQuery,
                   placeholder: tDynamic('session.harnessSwitch.searchModels', undefined, 'Search models'),
                   showClearButton: true,
                   fieldHeight: 42,
-                  fieldRadius: OrcaRadius.CONTROL,
+                  fieldRadius: AppRadius.CONTROL,
                   onChange: (next: string) => {
                     this.modelQuery = next;
                   }
@@ -538,19 +538,19 @@ export struct HarnessSwitchSheet {
                   .fontSize($r('app.float.orca_meta_size'))
                   .lineHeight($r('app.float.orca_meta_line'))
                   .fontColor($r('app.color.orca_muted'))
-                  .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                  .padding({ left: AppSpacing.XS, top: AppSpacing.XS, bottom: AppSpacing.XS })
                   .width('100%')
               } else {
-                OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+                AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
                   ForEach(this.filteredModels(), (model: HarnessSwitchModelOption, idx: number) => {
                     Column() {
                       if (idx > 0) {
                         Divider()
                           .color($r('app.color.orca_separator'))
                           .strokeWidth(0.5)
-                          .margin({ left: OrcaSpacing.LG })
+                          .margin({ left: AppSpacing.LG })
                       }
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         Text(model.label)
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -560,23 +560,23 @@ export struct HarnessSwitchSheet {
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
                         if (model.isDefault === true) {
-                          OrcaStatusPill({
+                          AppStatusPill({
                             label: tDynamic('session.harnessSwitch.defaultMarker', undefined, 'Default'),
                             tone: 'muted'
                           })
                         }
                         if (model.id === this.selectedModelId) {
                           SymbolGlyph($r('sys.symbol.checkmark'))
-                            .fontSize(OrcaIconSize.MD)
+                            .fontSize(AppIconSize.MD)
                             .fontColor([appAccent.accent])
                         }
                       }
                       .width('100%')
-                      .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-                      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                      .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
                       .backgroundColor(Color.Transparent)
                       .enabled(!this.busy && this.unavailableReason !== 'host-unreachable')
-                      .opacity(this.busy || this.unavailableReason === 'host-unreachable' ? OrcaFeedback.DISABLED_OPACITY : 1)
+                      .opacity(this.busy || this.unavailableReason === 'host-unreachable' ? AppFeedback.DISABLED_OPACITY : 1)
                       .stateStyles({
                         normal: { .backgroundColor(Color.Transparent) },
                         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -597,50 +597,50 @@ export struct HarnessSwitchSheet {
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
             .fontColor($r('app.color.orca_muted'))
-            .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.XS, right: AppSpacing.XS })
             .width('100%')
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.MD,
-          bottom: OrcaSpacing.LG
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.MD,
+          bottom: AppSpacing.LG
         })
       }
       .align(Alignment.Top)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider()
         .color($r('app.color.orca_separator'))
         .strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         if (this.hasStagedTarget()) {
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: tDynamic('session.harnessSwitch.clearStaged', undefined, 'Clear staged'),
             fullWidth: false,
             buttonHeight: 44,
-            horizontalPadding: OrcaSpacing.LG,
+            horizontalPadding: AppSpacing.LG,
             isEnabled: this.canClearStaged(),
             onTap: () => this.onClearStaged()
           })
         } else {
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: tDynamic('session.screen.cancel', undefined, 'Cancel'),
             fullWidth: false,
             buttonHeight: 44,
-            horizontalPadding: OrcaSpacing.LG,
+            horizontalPadding: AppSpacing.LG,
             onTap: () => this.onCancel()
           })
         }
 
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: tDynamic('session.harnessSwitch.confirm', undefined, 'Confirm'),
             fullWidth: true,
             buttonHeight: 44,
@@ -653,10 +653,10 @@ export struct HarnessSwitchSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.MD)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.MD)
       })
       .alignItems(VerticalAlign.Center)
     }
@@ -705,16 +705,16 @@ export struct HarnessSwitchDivider {
   private smallAgentIcon(agentId: string) {
     if (agentId.length > 0 && resolveAgentIcon(agentId) !== undefined) {
       Image(resolveAgentIcon(agentId) as Resource)
-        .width(OrcaIconSize.XS)
-        .height(OrcaIconSize.XS)
-        .borderRadius(OrcaRadius.MARK)
-        .margin({ right: OrcaSpacing.XXS })
+        .width(AppIconSize.XS)
+        .height(AppIconSize.XS)
+        .borderRadius(AppRadius.MARK)
+        .margin({ right: AppSpacing.XXS })
         .flexShrink(0)
     }
   }
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Divider()
         .color($r('app.color.orca_separator'))
         .strokeWidth(0.5)
@@ -775,7 +775,7 @@ export struct HarnessSwitchDivider {
     }
     .width('100%')
     .constraintSize({ minHeight: 28 })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
     .alignItems(VerticalAlign.Center)
     .accessibilityGroup(true)
     .accessibilityText(this.a11ySummary())

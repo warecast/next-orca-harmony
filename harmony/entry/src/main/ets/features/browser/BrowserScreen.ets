@@ -9,9 +9,9 @@ import {
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaIconButton } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppIconButton } from '../../ui/AppPrimitives';
+import { AppIconSize, AppRadius, AppSpacing } from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -73,17 +73,17 @@ export struct BrowserScreen {
   }
 
   build() {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       PageHeaderBar({
         title: t('session.browser.title'),
         subtitle: this.currentUrl,
         onBack: () => this.onBack()
       })
 
-      Row({ space: OrcaSpacing.SM }) {
-        OrcaIconButton({
+      Row({ space: AppSpacing.SM }) {
+        AppIconButton({
           symbol: $r('sys.symbol.chevron_backward'),
-          iconSize: OrcaIconSize.LG,
+          iconSize: AppIconSize.LG,
           buttonSize: 40,
           glass: true,
           a11yLabel: t('session.browser.back'),
@@ -96,9 +96,9 @@ export struct BrowserScreen {
           }
         })
 
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.arrow_clockwise'),
-          iconSize: OrcaIconSize.LG,
+          iconSize: AppIconSize.LG,
           buttonSize: 40,
           glass: true,
           a11yLabel: t('session.browser.refresh'),
@@ -118,7 +118,7 @@ export struct BrowserScreen {
           .fontColor($r('app.color.orca_foreground'))
           .placeholderColor($r('app.color.orca_text_tertiary'))
           .backgroundColor($r('app.color.orca_composer_control'))
-          .borderRadius(OrcaRadius.CARD)
+          .borderRadius(AppRadius.CARD)
           .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
           .padding({ left: 14, right: 14 })
           .enterKeyType(EnterKeyType.Go)
@@ -128,9 +128,9 @@ export struct BrowserScreen {
           .onSubmit(() => this.navigateTo(this.urlInput))
 
         if (this.store.kits) {
-          OrcaIconButton({
+          AppIconButton({
             symbol: $r('sys.symbol.share'),
-            iconSize: OrcaIconSize.LG,
+            iconSize: AppIconSize.LG,
             buttonSize: 40,
             glass: true,
             a11yLabel: t('session.browser.shareUrl'),
@@ -144,7 +144,7 @@ export struct BrowserScreen {
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, bottom: 2 })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, bottom: 2 })
       .alignItems(VerticalAlign.Center)
 
       if (this.progress > 0 && this.progress < 100) {
@@ -156,12 +156,12 @@ export struct BrowserScreen {
 
       if (this.pageError) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.pageError,
             tone: 'error'
           })
         }
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
         .width('100%')
       }
 

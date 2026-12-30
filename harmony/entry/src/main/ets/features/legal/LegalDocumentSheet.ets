@@ -1,13 +1,13 @@
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import {
   getAboutLegalCopy,
   getLegalDocument,
@@ -39,19 +39,19 @@ export struct LegalDocumentSheet {
 
   build() {
     Column({ space: 0 }) {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.documentContent().title,
         cancelLabel: this.closeLabel(),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
-          OrcaGroupedCard({
+        Column({ space: AppSpacing.MD }) {
+          AppGroupedCard({
             cardColor: $r('app.color.orca_sheet_group'),
-            cardPadding: OrcaSpacing.LG
+            cardPadding: AppSpacing.LG
           }) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text(this.documentContent().subtitle)
                 .fontSize($r('app.float.orca_rowsubtitle_size'))
                 .lineHeight($r('app.float.orca_rowsubtitle_line'))
@@ -68,11 +68,11 @@ export struct LegalDocumentSheet {
           }
 
           ForEach(this.documentContent().sections, (section: LegalDocumentSection, idx: number) => {
-            OrcaGroupedCard({
+            AppGroupedCard({
               cardColor: $r('app.color.orca_sheet_group'),
-              cardPadding: OrcaSpacing.LG
+              cardPadding: AppSpacing.LG
             }) {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 Text(section.heading)
                   .fontSize($r('app.float.orca_rowtitle_size'))
                   .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -92,10 +92,10 @@ export struct LegalDocumentSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.MD,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.MD,
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
@@ -105,8 +105,8 @@ export struct LegalDocumentSheet {
         scrollForward: NestedScrollMode.SELF_FIRST,
         scrollBackward: NestedScrollMode.SELF_FIRST
       })
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

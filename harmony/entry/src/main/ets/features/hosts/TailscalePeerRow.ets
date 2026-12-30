@@ -1,7 +1,7 @@
 import { isDemoModeEffective, maskDemoIp } from '../../state/demo-mode-mask';
 import { TailscalePeer } from '../../tailscale/tailscale-types';
-import { OrcaSettingsDivider } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { AppSettingsDivider } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 
 function createEmptyPeer(): TailscalePeer {
@@ -44,14 +44,14 @@ export struct TailscalePeerRow {
 
   build() {
     Column({ space: 0 }) {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         StatusDot({
           state: this.peer.online ? 'connected' : 'inactive',
           dotSize: 7
         })
 
-        Column({ space: OrcaSpacing.XXS }) {
-          Row({ space: OrcaSpacing.XSM }) {
+        Column({ space: AppSpacing.XXS }) {
+          Row({ space: AppSpacing.XSM }) {
             Text(this.displayName())
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .lineHeight($r('app.float.orca_rowsubtitle_line'))
@@ -69,7 +69,7 @@ export struct TailscalePeerRow {
                 .fontColor($r('app.color.orca_muted'))
                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
                 .backgroundColor($r('app.color.orca_accent'))
-                .borderRadius(OrcaRadius.MARK)
+                .borderRadius(AppRadius.MARK)
                 .maxLines(1)
             }
           }
@@ -80,7 +80,7 @@ export struct TailscalePeerRow {
             Text(this.displayIp())
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -92,12 +92,12 @@ export struct TailscalePeerRow {
 
         if (this.primaryIp().length > 0 && !isDemoModeEffective(this.demoMode)) {
           SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
@@ -113,7 +113,7 @@ export struct TailscalePeerRow {
       })
 
       if (this.showDivider) {
-        OrcaSettingsDivider({ insetLeft: OrcaSpacing.MD, insetRight: OrcaSpacing.MD })
+        AppSettingsDivider({ insetLeft: AppSpacing.MD, insetRight: AppSpacing.MD })
       }
     }
     .width('100%')

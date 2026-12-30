@@ -1,4 +1,4 @@
-export class OrcaIcons {
+export class AppIcons {
   static readonly CHAT: Resource = $r('sys.symbol.ellipsis_bubble');
   static readonly TUI: Resource = $r('sys.symbol.code_square');
   static readonly TERMINAL: Resource = $r('sys.symbol.rectangle_split_2x1');

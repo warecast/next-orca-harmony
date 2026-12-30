@@ -16,26 +16,26 @@ import { OrcaBackendStore, RepoHooksSummary } from '../../backends/orca/orca-bac
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner, OrcaLoadingBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppLoadingBanner, AppSelectRow } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextArea,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions, OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextArea,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { appSheetOptions, AppSheetHeader } from '../../ui/AppSheet';
 import { HostFolderBrowserSheet } from '../hosts/HostFolderBrowserSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 interface SetupOptionItem {
@@ -276,16 +276,16 @@ export struct NewWorkspaceSheet {
   @Builder
   private browseFolderButton(target: 'addRepoPath' | 'cloneDestination') {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         SymbolGlyph($r('sys.symbol.folder'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([appAccent.accent])
         Text(this.browseButtonLabel())
           .fontSize($r('app.float.orca_buttoncompact_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor(appAccent.accent)
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       }
       .alignItems(VerticalAlign.Center)
     }
@@ -484,7 +484,7 @@ export struct NewWorkspaceSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('home.createWorkspace.title'),
         cancelLabel: t('common.cancel'),
         actionLabel: this.submitting ? t('home.createWorkspace.creating') : t('home.createWorkspace.create'),
@@ -496,17 +496,17 @@ export struct NewWorkspaceSheet {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
+        Column({ space: AppSpacing.LG }) {
           if (this.errorText.length > 0) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.errorText,
               tone: 'error',
-              cardRadius: OrcaRadius.SURFACE
+              cardRadius: AppRadius.SURFACE
             })
           }
 
           // 1. Target Device Selector
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
             Column({ space: 10 }) {
               Text(t('home.createSession.targetDevice'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
@@ -520,9 +520,9 @@ export struct NewWorkspaceSheet {
                   .fontColor($r('app.color.orca_muted'))
                   .width('100%')
               } else {
-                OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
+                AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
                   ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
-                    OrcaSelectRow({
+                    AppSelectRow({
                       title: this.store.displayHostName(host.id, host.name),
                       subtitle: this.store.connectedIds.includes(host.id)
                         ? t('home.createSession.connected')
@@ -549,9 +549,9 @@ export struct NewWorkspaceSheet {
           }
 
           // 2. Mode Switch: Git Worktree vs Folder Workspace
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Column() {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: t('home.createWorkspace.gitWorktree'),
                 selected: this.isGitMode,
                 fullWidth: true,
@@ -564,7 +564,7 @@ export struct NewWorkspaceSheet {
             .layoutWeight(1)
 
             Column() {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: t('home.createWorkspace.folderWorkspace'),
                 selected: !this.isGitMode,
                 fullWidth: true,
@@ -578,10 +578,10 @@ export struct NewWorkspaceSheet {
           .width('100%')
 
           // 3. Repository / Folder Source
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               if (this.isGitMode) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Text(t('home.createWorkspace.gitRepository'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
@@ -589,9 +589,9 @@ export struct NewWorkspaceSheet {
                     .layoutWeight(1)
 
                   Button({ type: ButtonType.Capsule }) {
-                    Row({ space: OrcaSpacing.XXS }) {
+                    Row({ space: AppSpacing.XXS }) {
                       SymbolGlyph($r(this.admissionOpen ? 'sys.symbol.xmark' : 'sys.symbol.plus'))
-                        .fontSize(OrcaIconSize.SM)
+                        .fontSize(AppIconSize.SM)
                         .fontColor([appAccent.accent])
                       Text(
                         this.admissionOpen
@@ -605,7 +605,7 @@ export struct NewWorkspaceSheet {
                     .alignItems(VerticalAlign.Center)
                   }
                   .height(30)
-                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                  .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                   .backgroundColor($r('app.color.orca_accent'))
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
                   .onClick(() => {
@@ -616,10 +616,10 @@ export struct NewWorkspaceSheet {
                 .alignItems(VerticalAlign.Center)
 
                 if (this.admissionOpen) {
-                  Column({ space: OrcaSpacing.MD }) {
-                    Row({ space: OrcaSpacing.SM }) {
+                  Column({ space: AppSpacing.MD }) {
+                    Row({ space: AppSpacing.SM }) {
                       Column() {
-                        OrcaFilterChip({
+                        AppFilterChip({
                           label: t('home.createWorkspace.cloneTab'),
                           selected: this.admissionMode === 'clone',
                           fullWidth: true,
@@ -635,7 +635,7 @@ export struct NewWorkspaceSheet {
                       .layoutWeight(1)
 
                       Column() {
-                        OrcaFilterChip({
+                        AppFilterChip({
                           label: t('home.createWorkspace.addPathTab'),
                           selected: this.admissionMode === 'add',
                           fullWidth: true,
@@ -650,19 +650,19 @@ export struct NewWorkspaceSheet {
                     .width('100%')
 
                     if (this.admissionError.length > 0) {
-                      OrcaInlineBanner({
+                      AppInlineBanner({
                         message: this.admissionError,
                         tone: 'error',
-                        cardRadius: OrcaRadius.CONTROL
+                        cardRadius: AppRadius.CONTROL
                       })
                     }
 
                     if (this.admissionMode === 'clone') {
-                      OrcaTextField({
+                      AppTextField({
                         label: t('home.createWorkspace.cloneUrlLabel'),
                         value: this.cloneUrl,
                         placeholder: t('home.createWorkspace.cloneUrlPlaceholder'),
-                        fieldRadius: OrcaRadius.CONTROL,
+                        fieldRadius: AppRadius.CONTROL,
                         fieldBg: $r('app.color.orca_card'),
                         showClearButton: true,
                         onChange: (value: string) => {
@@ -670,13 +670,13 @@ export struct NewWorkspaceSheet {
                         }
                       })
 
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         Column() {
-                          OrcaTextField({
+                          AppTextField({
                             label: t('home.createWorkspace.cloneDestinationLabel'),
                             value: this.cloneDestination,
                             placeholder: t('home.createWorkspace.cloneDestinationPlaceholder'),
-                            fieldRadius: OrcaRadius.CONTROL,
+                            fieldRadius: AppRadius.CONTROL,
                             fieldBg: $r('app.color.orca_card'),
                             showClearButton: true,
                             onChange: (value: string) => {
@@ -691,11 +691,11 @@ export struct NewWorkspaceSheet {
                       .width('100%')
                       .alignItems(VerticalAlign.Bottom)
 
-                      OrcaTextField({
+                      AppTextField({
                         label: t('home.createWorkspace.cloneFolderNameLabel'),
                         value: this.cloneFolderName,
                         placeholder: t('home.createWorkspace.cloneFolderNamePlaceholder'),
-                        fieldRadius: OrcaRadius.CONTROL,
+                        fieldRadius: AppRadius.CONTROL,
                         fieldBg: $r('app.color.orca_card'),
                         showClearButton: true,
                         onChange: (value: string) => {
@@ -703,13 +703,13 @@ export struct NewWorkspaceSheet {
                         }
                       })
                     } else {
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         Column() {
-                          OrcaTextField({
+                          AppTextField({
                             label: t('home.createWorkspace.addRepoPathLabel'),
                             value: this.addRepoPath,
                             placeholder: t('home.createWorkspace.addRepoPathPlaceholder'),
-                            fieldRadius: OrcaRadius.CONTROL,
+                            fieldRadius: AppRadius.CONTROL,
                             fieldBg: $r('app.color.orca_card'),
                             showClearButton: true,
                             onChange: (value: string) => {
@@ -725,10 +725,10 @@ export struct NewWorkspaceSheet {
                       .alignItems(VerticalAlign.Bottom)
                     }
 
-                    Row({ space: OrcaSpacing.SM }) {
+                    Row({ space: AppSpacing.SM }) {
                       if (this.admittingRepo && this.admissionMode === 'clone' && this.activeCloneOpId.length > 0) {
                         Column() {
-                          OrcaSecondaryButton({
+                          AppSecondaryButton({
                             label: t('home.createWorkspace.cancelClone'),
                             destructive: true,
                             onTap: () => {
@@ -739,7 +739,7 @@ export struct NewWorkspaceSheet {
                         .layoutWeight(1)
                       }
                       Column() {
-                        OrcaPrimaryButton({
+                        AppPrimaryButton({
                           label: this.admittingRepo
                             ? (this.admissionMode === 'clone'
                               ? t('home.createWorkspace.cloningAction')
@@ -759,14 +759,14 @@ export struct NewWorkspaceSheet {
                     .width('100%')
                   }
                   .width('100%')
-                  .padding(OrcaSpacing.MD)
+                  .padding(AppSpacing.MD)
                   .backgroundColor($r('app.color.orca_sheet_group'))
-                  .borderRadius(OrcaRadius.SURFACE)
+                  .borderRadius(AppRadius.SURFACE)
                   .border({ width: 0.5, color: $r('app.color.orca_border') })
                 }
 
                 if (this.loadingRepos) {
-                  OrcaLoadingBanner({ compact: true, inline: true })
+                  AppLoadingBanner({ compact: true, inline: true })
                 }
 
                 if (this.gitRepos().length === 0 && !this.loadingRepos) {
@@ -775,9 +775,9 @@ export struct NewWorkspaceSheet {
                     .fontColor($r('app.color.orca_muted'))
                     .width('100%')
                 } else {
-                  OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
+                  AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
                     ForEach(this.gitRepos(), (repo: RepoCatalogOption, idx: number) => {
-                      OrcaSelectRow({
+                      AppSelectRow({
                         title: repo.value,
                         subtitle: repo.path,
                         selected: this.selectedGitRepoId === repo.id,
@@ -799,13 +799,13 @@ export struct NewWorkspaceSheet {
                   .width('100%')
 
                 if (this.loadingRepos) {
-                  OrcaLoadingBanner({ compact: true, inline: true })
+                  AppLoadingBanner({ compact: true, inline: true })
                 }
 
                 if (this.folderRepos().length > 0) {
-                  OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
+                  AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
                     ForEach(this.folderRepos(), (repo: RepoCatalogOption, idx: number) => {
-                      OrcaSelectRow({
+                      AppSelectRow({
                         title: repo.value,
                         subtitle: repo.path,
                         selected: this.selectedFolderRepoId === repo.id,
@@ -821,11 +821,11 @@ export struct NewWorkspaceSheet {
                   }
                 }
 
-                OrcaTextField({
+                AppTextField({
                   label: t('home.createWorkspace.folderPath'),
                   value: this.folderPath,
                   placeholder: t('home.createWorkspace.folderPathPlaceholder'),
-                  fieldRadius: OrcaRadius.SURFACE,
+                  fieldRadius: AppRadius.SURFACE,
                   fieldBg: $r('app.color.orca_sheet_group'),
                   showClearButton: true,
                   onChange: (value: string) => {
@@ -845,21 +845,21 @@ export struct NewWorkspaceSheet {
           }
 
           // 4. Workspace Name & Base Branch
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               Text(t('home.createWorkspace.workspaceName'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Column() {
-                  OrcaTextField({
+                  AppTextField({
                     value: this.workspaceName,
                     placeholder: t('home.createWorkspace.workspaceNamePlaceholder'),
                     maxLength: 80,
-                    fieldRadius: OrcaRadius.SURFACE,
+                    fieldRadius: AppRadius.SURFACE,
                     fieldBg: $r('app.color.orca_sheet_group'),
                     onChange: (value: string) => {
                       if (value !== this.workspaceName) {
@@ -872,9 +872,9 @@ export struct NewWorkspaceSheet {
                 .layoutWeight(1)
 
                 Button({ type: ButtonType.Capsule }) {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                      .fontSize(OrcaIconSize.MD)
+                      .fontSize(AppIconSize.MD)
                       .fontColor([appAccent.accent])
                     Text(t('home.createWorkspace.suggest'))
                       .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -896,11 +896,11 @@ export struct NewWorkspaceSheet {
               .width('100%')
 
               if (this.isGitMode) {
-                OrcaTextField({
+                AppTextField({
                   label: t('home.createWorkspace.baseBranch'),
                   value: this.baseBranch,
                   placeholder: t('home.createWorkspace.baseBranchPlaceholder'),
-                  fieldRadius: OrcaRadius.SURFACE,
+                  fieldRadius: AppRadius.SURFACE,
                   fieldBg: $r('app.color.orca_sheet_group'),
                   showClearButton: true,
                   onChange: (value: string) => {
@@ -917,17 +917,17 @@ export struct NewWorkspaceSheet {
           }
 
           // 5. Startup Agent & Initial Prompt / Note
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               Text(t('home.createWorkspace.startupAgent'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) } }) {
+              Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) } }) {
                 ForEach(this.availableAgentIds(), (agentId: string) => {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: this.agentLabel(agentId),
                     selected: this.selectedAgentId === agentId,
                     onTap: () => {
@@ -938,13 +938,13 @@ export struct NewWorkspaceSheet {
               }
               .width('100%')
 
-              OrcaTextArea({
+              AppTextArea({
                 label: t('home.createWorkspace.initialPrompt'),
                 value: this.initialPrompt,
                 placeholder: t('home.createWorkspace.initialPromptPlaceholder'),
                 areaHeight: 88,
                 maxLength: 2000,
-                fieldRadius: OrcaRadius.SURFACE,
+                fieldRadius: AppRadius.SURFACE,
                 fieldBg: $r('app.color.orca_sheet_group'),
                 onChange: (value: string) => {
                   this.initialPrompt = value;
@@ -957,7 +957,7 @@ export struct NewWorkspaceSheet {
 
           // 6. Setup Hooks (Git Worktree)
           if (this.isGitMode) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
                 Row() {
                   Text(t('home.createWorkspace.setupHooks'))
@@ -966,7 +966,7 @@ export struct NewWorkspaceSheet {
                     .fontColor($r('app.color.orca_muted'))
                     .layoutWeight(1)
                   if (this.loadingHooks) {
-                    OrcaLoadingBanner({ compact: true, inline: true })
+                    AppLoadingBanner({ compact: true, inline: true })
                   }
                 }
                 .width('100%')
@@ -975,11 +975,11 @@ export struct NewWorkspaceSheet {
                   Text(this.hooksSummary.command)
                     .width('100%')
                     .fontSize($r('app.float.orca_codedense_size'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_foreground'))
-                    .padding(OrcaSpacing.MD)
+                    .padding(AppSpacing.MD)
                     .backgroundColor($r('app.color.orca_panel'))
-                    .borderRadius(OrcaRadius.CONTROL)
+                    .borderRadius(AppRadius.CONTROL)
                     .border({ width: 0.5, color: $r('app.color.orca_border') })
                     .maxLines(3)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -990,10 +990,10 @@ export struct NewWorkspaceSheet {
                     .width('100%')
                 }
 
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   ForEach(SETUP_DECISION_OPTIONS, (opt: SetupOptionItem) => {
                     Column() {
-                      OrcaFilterChip({
+                      AppFilterChip({
                         label: t(opt.labelKey),
                         selected: this.setupDecision === opt.id,
                         fullWidth: true,
@@ -1012,21 +1012,21 @@ export struct NewWorkspaceSheet {
             }
           }
         }
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.LG, bottom: OrcaSpacing.LGX })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.LG, bottom: AppSpacing.LGX })
         .width('100%')
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Column() {
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.cancel'),
             onTap: () => this.onClose()
           })
@@ -1034,7 +1034,7 @@ export struct NewWorkspaceSheet {
         .layoutWeight(1)
 
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.submitting ? t('home.createWorkspace.creating') : t('home.createWorkspace.create'),
             isEnabled: this.canSubmit(),
             loading: this.submitting,
@@ -1047,10 +1047,10 @@ export struct NewWorkspaceSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LG)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
 
@@ -1058,7 +1058,7 @@ export struct NewWorkspaceSheet {
         .bindSheet(
           this.folderBrowserOpen!!,
           this.folderBrowserSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE, () => {
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE, () => {
             this.folderBrowserOpen = false;
           })
         )

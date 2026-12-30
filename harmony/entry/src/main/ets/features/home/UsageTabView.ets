@@ -16,34 +16,34 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
+  AppGroupedCard,
+  AppIconButton,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   responsiveCardPadding,
   responsiveSectionGap
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 // Keep header title and non-wide progress bars on the same 48vp left grid.
 const USAGE_ICON_TILE_SIZE: number = 36;
-const USAGE_HEADER_GAP: number = OrcaSpacing.MD;
+const USAGE_HEADER_GAP: number = AppSpacing.MD;
 const USAGE_LEADING_GUTTER: number = USAGE_ICON_TILE_SIZE + USAGE_HEADER_GAP;
-const USAGE_WINDOW_GAP: number = OrcaSpacing.SM;
+const USAGE_WINDOW_GAP: number = AppSpacing.SM;
 const USAGE_WINDOW_LABEL_WIDTH: number = 48;
 const USAGE_VALUE_WIDTH: number = 48;
 const USAGE_METER_SEGMENTS: number[] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -289,7 +289,7 @@ struct UsageWindowRow {
   @Builder
   private meterTrackAndValue() {
     if (this.win !== null) {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         UsageSegmentedMeter({
           percent: this.win.shownPercent >= 0 ? this.win.shownPercent : 0,
           fillColor: usageMeterColor(this.win.tone)
@@ -328,7 +328,7 @@ struct UsageWindowRow {
   build() {
     if (this.win !== null) {
       if (this.win.wide) {
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           Text(this.win.label)
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
@@ -353,7 +353,7 @@ struct UsageWindowRow {
         .accessibilityGroup(true)
         .accessibilityText(this.rowAccessibilityText())
       } else {
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           Row({ space: USAGE_WINDOW_GAP }) {
             Text(this.win.label)
               .fontSize($r('app.float.orca_meta_size'))
@@ -430,7 +430,7 @@ struct UsageCardItem {
           Image(resolveAgentIcon(this.card.provider)!)
             .width(20)
             .height(20)
-            .borderRadius(OrcaRadius.MARK)
+            .borderRadius(AppRadius.MARK)
             .objectFit(ImageFit.Contain)
         } else if (usageProviderInitial(this.card).length > 0) {
           Text(usageProviderInitial(this.card))
@@ -439,15 +439,15 @@ struct UsageCardItem {
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)
         } else {
-          SymbolGlyph(OrcaIcons.AGENT)
-            .fontSize(OrcaIconSize.MD)
+          SymbolGlyph(AppIcons.AGENT)
+            .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_muted')])
         }
       }
       .width(USAGE_ICON_TILE_SIZE)
       .height(USAGE_ICON_TILE_SIZE)
       .flexShrink(0)
-      .borderRadius(OrcaRadius.TILE)
+      .borderRadius(AppRadius.TILE)
       .backgroundColor($r('app.color.orca_accent'))
     }
   }
@@ -455,10 +455,10 @@ struct UsageCardItem {
   @Builder
   private balanceSection() {
     if (this.card !== null) {
-      Column({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.XS }) {
         ForEach(this.card.balances, (entry: UsageBalanceRowView) => {
-          Column({ space: OrcaSpacing.XXS }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.XXS }) {
+            Row({ space: AppSpacing.SM }) {
               Text(entry.label)
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight($r('app.float.orca_meta_line'))
@@ -501,7 +501,7 @@ struct UsageCardItem {
         }
       }
       .width('100%')
-      .padding({ top: OrcaSpacing.XS })
+      .padding({ top: AppSpacing.XS })
     }
   }
 
@@ -512,14 +512,14 @@ struct UsageCardItem {
           Divider()
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
-            .margin({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+            .margin({ left: AppSpacing.LG, right: AppSpacing.LG })
         }
 
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           Row({ space: USAGE_HEADER_GAP }) {
             this.providerIconTile()
 
-            Column({ space: OrcaSpacing.XXS }) {
+            Column({ space: AppSpacing.XXS }) {
               Text(this.store.maskText(localizeUsageCardTitle(this.card)))
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .lineHeight($r('app.float.orca_rowtitle_line'))
@@ -543,7 +543,7 @@ struct UsageCardItem {
             .alignItems(HorizontalAlign.Start)
 
             if (this.card.active) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('home.usage.active'),
                 tone: 'done'
               })
@@ -553,7 +553,7 @@ struct UsageCardItem {
           .alignItems(VerticalAlign.Center)
 
           if (this.card.windows.length > 0) {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               ForEach(this.card.windows, (win: UsageWindowView) => {
                 UsageWindowRow({
                   projection: this.projection,
@@ -565,7 +565,7 @@ struct UsageCardItem {
               }, (win: UsageWindowView) => `${this.cardKey}:${win.key}`)
             }
             .width('100%')
-            .padding({ top: OrcaSpacing.XXS })
+            .padding({ top: AppSpacing.XXS })
           }
 
           if (this.card.windows.length === 0 && (this.card.balances.length > 0 || this.card.balanceNotice)) {
@@ -573,7 +573,7 @@ struct UsageCardItem {
           }
 
           if (this.card.statusLabel || this.card.statusMessage) {
-            Column({ space: OrcaSpacing.XXS }) {
+            Column({ space: AppSpacing.XXS }) {
               if (this.card.statusLabel) {
                 Text(this.card.statusLabel)
                   .fontSize($r('app.float.orca_meta_size'))
@@ -593,15 +593,15 @@ struct UsageCardItem {
               }
             }
             .width('100%')
-            .padding({ top: OrcaSpacing.XXS })
+            .padding({ top: AppSpacing.XXS })
           }
         }
         .width('100%')
         .padding({
           left: responsiveCardPadding(this.effectiveBreakpoint()),
           right: responsiveCardPadding(this.effectiveBreakpoint()),
-          top: this.effectiveBreakpoint() === 'sm' ? OrcaSpacing.MD : 14,
-          bottom: this.effectiveBreakpoint() === 'sm' ? OrcaSpacing.MD : 14
+          top: this.effectiveBreakpoint() === 'sm' ? AppSpacing.MD : 14,
+          bottom: this.effectiveBreakpoint() === 'sm' ? AppSpacing.MD : 14
         })
       }
       .width('100%')
@@ -638,7 +638,7 @@ struct UsageSectionBlock {
           countText: localizeUsageUpdatedLabel(this.section.updatedLabel, isZhLanguage(this.store.language))
         })
 
-        // Avoid OrcaGroupedCard @BuilderParam closure capture inside dynamic lists.
+        // Avoid AppGroupedCard @BuilderParam closure capture inside dynamic lists.
         Column() {
           ForEach(this.section.cards, (card: UsageCardView) => {
             UsageCardItem({
@@ -652,7 +652,7 @@ struct UsageSectionBlock {
         }
         .width('100%')
         .backgroundColor($r('app.color.orca_card'))
-        .borderRadius(OrcaRadius.CARD)
+        .borderRadius(AppRadius.CARD)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .clip(true)
       }
@@ -832,7 +832,7 @@ export struct UsageTabView {
           symbolStartIcon: new SymbolGlyphModifier(
             this.isHostConnected(host.id) ? $r('sys.symbol.checkmark_circle_fill') : $r('sys.symbol.circle')
           )
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([
               this.isHostConnected(host.id) ? $r('app.color.orca_done') : $r('app.color.orca_muted')
             ]),
@@ -849,11 +849,11 @@ export struct UsageTabView {
 
   @Builder
   private controlBar() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Row() {
         if (this.activeHost() !== null) {
           if (this.store.hosts.length > 1) {
-            Row({ space: OrcaSpacing.XSM }) {
+            Row({ space: AppSpacing.XSM }) {
               StatusDot({
                 state: this.isHostConnected(this.activeHostId) ? 'connected' : 'inactive',
                 dotSize: 7
@@ -867,21 +867,21 @@ export struct UsageTabView {
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               SymbolGlyph($r('sys.symbol.chevron_down'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_muted')])
             }
             .height(36)
             .constraintSize({ maxWidth: '100%' })
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM })
-            .borderRadius(OrcaRadius.PILL)
+            .padding({ left: AppSpacing.MD, right: AppSpacing.SM })
+            .borderRadius(AppRadius.PILL)
             .backgroundColor($r('app.color.orca_card'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
-            .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
             .alignItems(VerticalAlign.Center)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
             .bindMenu(this.hostPickerMenu())
           } else {
-            Row({ space: OrcaSpacing.XSM }) {
+            Row({ space: AppSpacing.XSM }) {
               StatusDot({
                 state: this.isHostConnected(this.activeHostId) ? 'connected' : 'inactive',
                 dotSize: 7
@@ -897,8 +897,8 @@ export struct UsageTabView {
             }
             .height(34)
             .constraintSize({ maxWidth: '100%' })
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-            .borderRadius(OrcaRadius.PILL)
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
+            .borderRadius(AppRadius.PILL)
             .backgroundColor($r('app.color.orca_card'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
             .alignItems(VerticalAlign.Center)
@@ -915,14 +915,14 @@ export struct UsageTabView {
         this.displayModePill('remaining', t('home.usage.displayRemaining'))
       }
       .padding(2)
-      .borderRadius(OrcaRadius.PILL)
+      .borderRadius(AppRadius.PILL)
       .backgroundColor($r('app.color.orca_card'))
       .border({ width: 0.5, color: $r('app.color.orca_border') })
 
       if (this.activeHost() !== null) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.arrow_clockwise'),
-          iconSize: OrcaIconSize.MD,
+          iconSize: AppIconSize.MD,
           buttonSize: 38,
           glass: true,
           isEnabled: this.isHostConnected(this.activeHostId) && !this.refreshing,
@@ -931,7 +931,7 @@ export struct UsageTabView {
             void this.handleRefresh();
           }
         })
-          .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
       }
     }
     .width('100%')
@@ -946,12 +946,12 @@ export struct UsageTabView {
       .fontColor(this.displayMode === mode ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
       .constraintSize({ minHeight: 36 })
       .textAlign(TextAlign.Center)
-      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
-      .borderRadius(OrcaRadius.PILL)
+      .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
+      .borderRadius(AppRadius.PILL)
       .backgroundColor(this.displayMode === mode ? $r('app.color.orca_accent') : Color.Transparent)
-      .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
+      .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
       .maxLines(1)
-      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       .onClick(() => {
         if (this.displayMode !== mode) {
           this.store.kits?.haptics.impact('selection');
@@ -967,9 +967,9 @@ export struct UsageTabView {
         title: t('home.stats.heading')
       })
 
-      OrcaGroupedCard() {
+      AppGroupedCard() {
         Row() {
-          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'), OrcaIcons.AGENT)
+          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'), AppIcons.AGENT)
 
           Divider()
             .vertical(true)
@@ -999,9 +999,9 @@ export struct UsageTabView {
 
   @Builder
   private statCell(value: string, label: string, symbol: Resource) {
-    Column({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
       SymbolGlyph(symbol)
-        .fontSize(OrcaIconSize.SM)
+        .fontSize(AppIconSize.SM)
         .fontColor([$r('app.color.orca_muted')])
       Text(value)
         .fontSize($r('app.float.orca_detailtitle_size'))
@@ -1018,7 +1018,7 @@ export struct UsageTabView {
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
     .layoutWeight(1)
-    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
     .alignItems(HorizontalAlign.Center)
     .accessibilityGroup(true)
     .accessibilityText(`${label}, ${value}`)
@@ -1028,7 +1028,7 @@ export struct UsageTabView {
   private hostUsageContent() {
     if (this.store.hosts.length === 0) {
       EmptyStateView({
-        symbolIcon: OrcaIcons.USAGE,
+        symbolIcon: AppIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.pairComputer'),
         actionLabel: t('hosts.tab.addDevice'),
@@ -1037,10 +1037,10 @@ export struct UsageTabView {
           this.onOpenPairSheet();
         }
       })
-        .margin({ top: OrcaSpacing.XL })
+        .margin({ top: AppSpacing.XL })
     } else if (!this.isHostConnected(this.activeHostId)) {
       EmptyStateView({
-        symbolIcon: OrcaIcons.USAGE,
+        symbolIcon: AppIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.connectDesktop', buildI18nParams('desktop', this.activeHostTitle())),
         actionLabel: t('home.harmony.retry'),
@@ -1049,9 +1049,9 @@ export struct UsageTabView {
           void this.handleReconnectActiveHost();
         }
       })
-        .margin({ top: OrcaSpacing.XL })
+        .margin({ top: AppSpacing.XL })
     } else if (this.loading && !this.hasSnapshot) {
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         LoadingProgress()
           .width(32)
           .height(32)
@@ -1074,10 +1074,10 @@ export struct UsageTabView {
           void this.handleRefresh();
         }
       })
-        .margin({ top: OrcaSpacing.XL })
+        .margin({ top: AppSpacing.XL })
     } else if (this.projection.sections.length === 0) {
       EmptyStateView({
-        symbolIcon: OrcaIcons.USAGE,
+        symbolIcon: AppIcons.USAGE,
         title: t('home.usage.emptyTitle'),
         subtitle: t('home.usage.addAccountsOnComputer'),
         actionLabel: t('home.usage.refresh'),
@@ -1086,9 +1086,9 @@ export struct UsageTabView {
           void this.handleRefresh();
         }
       })
-        .margin({ top: OrcaSpacing.XL })
+        .margin({ top: AppSpacing.XL })
     } else {
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         ForEach(this.projection.sections, (section: UsageSectionView) => {
           UsageSectionBlock({
             projection: this.projection,
@@ -1123,7 +1123,7 @@ export struct UsageTabView {
             .padding({
               left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
               right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
-              top: OrcaSpacing.XS,
+              top: AppSpacing.XS,
               bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
             })
           }
@@ -1133,8 +1133,8 @@ export struct UsageTabView {
         .align(Alignment.TopStart)
         .width('100%')
         .height('100%')
-        .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+        .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(true)
         .edgeEffect(EdgeEffect.Spring)
       }

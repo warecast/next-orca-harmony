@@ -10,24 +10,24 @@ import {
 } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
+import { AppToggleRow } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 
 const AGENT_SLOT: string = '\uFFFC';
 
@@ -130,11 +130,11 @@ export struct BotAgentSwitchConfirmSheet {
 
   @Builder
   private bulletRow(text: string) {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Row()
         .width(5)
         .height(5)
-        .borderRadius(OrcaRadius.PILL)
+        .borderRadius(AppRadius.PILL)
         .backgroundColor($r('app.color.orca_muted'))
         .margin({ top: 7 })
       Text(text)
@@ -149,11 +149,11 @@ export struct BotAgentSwitchConfirmSheet {
 
   @Builder
   private homeChatContinuesBullet() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Row()
         .width(5)
         .height(5)
-        .borderRadius(OrcaRadius.PILL)
+        .borderRadius(AppRadius.PILL)
         .backgroundColor($r('app.color.orca_muted'))
         .margin({ top: 7 })
       Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
@@ -163,12 +163,12 @@ export struct BotAgentSwitchConfirmSheet {
             .lineHeight($r('app.float.orca_rowsubtitle_line'))
             .fontColor($r('app.color.orca_foreground'))
         }
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           if (this.targetAgentIcon() !== undefined) {
             Image(this.targetAgentIcon() as Resource)
-              .width(OrcaIconSize.SM)
-              .height(OrcaIconSize.SM)
-              .borderRadius(OrcaRadius.MARK)
+              .width(AppIconSize.SM)
+              .height(AppIconSize.SM)
+              .borderRadius(AppRadius.MARK)
           }
           Text(this.displayAgentWithModel())
             .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -178,8 +178,8 @@ export struct BotAgentSwitchConfirmSheet {
         }
         .alignItems(VerticalAlign.Center)
         .margin({
-          left: this.homeChatBefore().length > 0 ? OrcaSpacing.XS : 0,
-          right: this.homeChatAfter().length > 0 ? OrcaSpacing.XS : 0
+          left: this.homeChatBefore().length > 0 ? AppSpacing.XS : 0,
+          right: this.homeChatAfter().length > 0 ? AppSpacing.XS : 0
         })
         if (this.homeChatAfter().length > 0) {
           Text(this.homeChatAfter())
@@ -196,18 +196,18 @@ export struct BotAgentSwitchConfirmSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.titleText()
       })
 
-      Column({ space: OrcaSpacing.LG }) {
-        OrcaGroupedCard({
-          cardRadius: OrcaRadius.CARD,
+      Column({ space: AppSpacing.LG }) {
+        AppGroupedCard({
+          cardRadius: AppRadius.CARD,
           cardColor: $r('app.color.orca_sheet_group'),
-          cardPadding: OrcaSpacing.LG
+          cardPadding: AppSpacing.LG
         }) {
-          Column({ space: OrcaSpacing.MD }) {
-            Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.MD }) {
+            Column({ space: AppSpacing.XS }) {
               this.sectionHeading(tDynamic('bots.agentSwitch.changesHeading', undefined, 'Changes'))
               this.homeChatContinuesBullet()
               this.bulletRow(this.newChatsUseText())
@@ -219,7 +219,7 @@ export struct BotAgentSwitchConfirmSheet {
               .color($r('app.color.orca_separator'))
               .strokeWidth(0.5)
 
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               this.sectionHeading(tDynamic('bots.agentSwitch.staysSameHeading', undefined, 'Stays the same'))
               this.bulletRow(tDynamic(
                 'bots.agentSwitch.keptItems',
@@ -238,8 +238,8 @@ export struct BotAgentSwitchConfirmSheet {
           .width('100%')
         }
 
-        Column({ space: OrcaSpacing.SM }) {
-          OrcaPrimaryButton({
+        Column({ space: AppSpacing.SM }) {
+          AppPrimaryButton({
             label: this.actionText(),
             isEnabled: !this.actionBusy,
             loading: this.actionBusy,
@@ -248,7 +248,7 @@ export struct BotAgentSwitchConfirmSheet {
             }
           })
 
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.cancel'),
             isEnabled: !this.actionBusy,
             onTap: () => {
@@ -260,10 +260,10 @@ export struct BotAgentSwitchConfirmSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .width('100%')
@@ -288,7 +288,7 @@ export struct BotChatAppPeopleSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.connector
           ? `${this.connector.serviceName} · ${this.connector.title}`
           : tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'),
@@ -298,7 +298,7 @@ export struct BotChatAppPeopleSheet {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         if (!this.canFind) {
           Text(tDynamic(
             'bots.whoCanAsk.updateDesktopHint',
@@ -309,13 +309,13 @@ export struct BotChatAppPeopleSheet {
             .fontSize($r('app.float.orca_rowsubtitle_size'))
             .fontColor($r('app.color.orca_muted'))
         } else {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Column() {
-                OrcaTextField({
+                AppTextField({
                   value: this.searchQuery,
                   placeholder: tDynamic('bots.whoCanAsk.searchPeople', undefined, 'Search people'),
                   maxLength: 80,
-                  fieldRadius: OrcaRadius.SURFACE,
+                  fieldRadius: AppRadius.SURFACE,
                   fieldBg: $r('app.color.orca_accent'),
                   showClearButton: true,
                   onChange: (val: string) => {
@@ -325,11 +325,11 @@ export struct BotChatAppPeopleSheet {
               }
               .layoutWeight(1)
 
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: tDynamic('common.search', undefined, 'Search'),
                 fullWidth: false,
                 buttonHeight: 38,
-                horizontalPadding: OrcaSpacing.MD,
+                horizontalPadding: AppSpacing.MD,
                 isEnabled: !this.actionBusy,
                 onTap: () => {
                   this.onSearch(this.searchQuery);
@@ -358,12 +358,12 @@ export struct BotChatAppPeopleSheet {
               .fontColor($r('app.color.orca_muted'))
           } else {
             Scroll() {
-              OrcaGroupedCard({
-                cardRadius: OrcaRadius.CARD,
+              AppGroupedCard({
+                cardRadius: AppRadius.CARD,
                 cardColor: $r('app.color.orca_sheet_group')
               }) {
                 ForEach(this.candidates, (person: ChatAppPersonCandidate, idx: number) => {
-                  Row({ space: OrcaSpacing.SM }) {
+                  Row({ space: AppSpacing.SM }) {
                     Column({ space: 2 }) {
                       Text(person.name)
                         .fontSize($r('app.float.orca_rowtitle_size'))
@@ -381,11 +381,11 @@ export struct BotChatAppPeopleSheet {
                     .layoutWeight(1)
                     .alignItems(HorizontalAlign.Start)
 
-                    OrcaSecondaryButton({
+                    AppSecondaryButton({
                       label: tDynamic('common.add', undefined, 'Add'),
                       fullWidth: false,
                       buttonHeight: 34,
-                      horizontalPadding: OrcaSpacing.MD,
+                      horizontalPadding: AppSpacing.MD,
                       isEnabled: !this.actionBusy,
                       onTap: () => {
                         this.onAddCandidate(person);
@@ -394,10 +394,10 @@ export struct BotChatAppPeopleSheet {
                   }
                   .width('100%')
                   .padding({
-                    left: OrcaSpacing.LG,
-                    right: OrcaSpacing.LG,
-                    top: OrcaSpacing.SM,
-                    bottom: OrcaSpacing.SM
+                    left: AppSpacing.LG,
+                    right: AppSpacing.LG,
+                    top: AppSpacing.SM,
+                    bottom: AppSpacing.SM
                   })
                   .alignItems(VerticalAlign.Center)
 
@@ -405,7 +405,7 @@ export struct BotChatAppPeopleSheet {
                     Divider()
                       .color($r('app.color.orca_separator'))
                       .strokeWidth(0.5)
-                      .margin({ left: OrcaSpacing.LG })
+                      .margin({ left: AppSpacing.LG })
                   }
                 }, (person: ChatAppPersonCandidate) => person.id)
               }
@@ -413,8 +413,8 @@ export struct BotChatAppPeopleSheet {
             .align(Alignment.TopStart)
             .layoutWeight(1)
             .width('100%')
-            .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-            .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+            .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+            .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
             .edgeEffect(EdgeEffect.Spring)
           }
         }
@@ -422,10 +422,10 @@ export struct BotChatAppPeopleSheet {
       .layoutWeight(1)
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .width('100%')
@@ -475,9 +475,9 @@ export struct BotDetailSettingsTab {
 
   build() {
     Scroll() {
-      Column({ space: OrcaSpacing.LG }) {
-        OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-          OrcaToggleRow({
+      Column({ space: AppSpacing.LG }) {
+        AppGroupedCard({ cardRadius: AppRadius.CARD }) {
+          AppToggleRow({
             title: t('bots.harmony.detailScreen.activeLabel'),
             subtitle: this.isPaused
               ? t('bots.harmony.detailScreen.pausedStatus')
@@ -491,15 +491,15 @@ export struct BotDetailSettingsTab {
           })
         }
 
-        OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+        AppGroupedCard({ cardRadius: AppRadius.CARD }) {
           Text(t('bots.harmony.detailScreen.notifications'))
             .width('100%')
             .fontSize($r('app.float.orca_sectionheader_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.XS })
 
-          OrcaToggleRow({
+          AppToggleRow({
             title: t('bots.harmony.detailScreen.notifyNeedsPermission'),
             subtitle: t('bots.harmony.detailScreen.notifyNeedsPermissionSub'),
             isOn: this.notifyNeedsPermission,
@@ -516,7 +516,7 @@ export struct BotDetailSettingsTab {
             }
           })
 
-          OrcaToggleRow({
+          AppToggleRow({
             title: t('bots.harmony.detailScreen.notifyTaskComplete'),
             subtitle: t('bots.harmony.detailScreen.notifyTaskCompleteSub'),
             isOn: this.notifyTaskComplete,
@@ -533,7 +533,7 @@ export struct BotDetailSettingsTab {
             }
           })
 
-          OrcaToggleRow({
+          AppToggleRow({
             title: t('bots.harmony.detailScreen.notifyCouldNotFinish'),
             subtitle: t('bots.harmony.detailScreen.notifyCouldNotFinishSub'),
             isOn: this.notifyCouldNotFinish,
@@ -551,20 +551,20 @@ export struct BotDetailSettingsTab {
           })
         }
 
-        OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-          Column({ space: OrcaSpacing.MD }) {
+        AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+          Column({ space: AppSpacing.MD }) {
             Text(t('bots.harmony.detailScreen.botProfile'))
               .width('100%')
               .fontSize($r('app.float.orca_sectionheader_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_muted'))
 
-            OrcaTextField({
+            AppTextField({
               value: this.editName,
               label: t('bots.harmony.detailScreen.nameLabel'),
               placeholder: t('bots.harmony.detailScreen.namePlaceholder'),
               maxLength: 64,
-              fieldRadius: OrcaRadius.SURFACE,
+              fieldRadius: AppRadius.SURFACE,
               fieldBg: $r('app.color.orca_accent'),
               onChange: (val: string) => {
                 this.onEditNameChange(val);
@@ -582,7 +582,7 @@ export struct BotDetailSettingsTab {
               space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) }
             }) {
               ForEach(this.agents, (agent: ChatAgent) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: agent.label,
                   selected: this.editAgent === agent.id,
                   onTap: () => {
@@ -593,19 +593,19 @@ export struct BotDetailSettingsTab {
             }
             .width('100%')
 
-            OrcaTextField({
+            AppTextField({
               value: this.editModel,
               label: t('bots.harmony.detailScreen.modelLabel'),
               placeholder: t('bots.harmony.detailScreen.modelPlaceholder'),
               maxLength: 96,
-              fieldRadius: OrcaRadius.SURFACE,
+              fieldRadius: AppRadius.SURFACE,
               fieldBg: $r('app.color.orca_accent'),
               onChange: (val: string) => {
                 this.onEditModelChange(val);
               }
             })
 
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('bots.harmony.detailScreen.saveChanges'),
               isEnabled: !this.actionBusy && this.editName.trim().length > 0,
               onTap: () => {
@@ -617,8 +617,8 @@ export struct BotDetailSettingsTab {
         }
 
         if (this.chatAppConnectors.length > 0) {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               Text(tDynamic('bots.whoCanAsk.title', undefined, 'Who can ask'))
                 .width('100%')
                 .fontSize($r('app.float.orca_sectionheader_size'))
@@ -626,8 +626,8 @@ export struct BotDetailSettingsTab {
                 .fontColor($r('app.color.orca_muted'))
 
               ForEach(this.chatAppConnectors, (connector: ChatAppConnectorSummary, cIdx: number) => {
-                Column({ space: OrcaSpacing.XS }) {
-                  Row({ space: OrcaSpacing.SM }) {
+                Column({ space: AppSpacing.XS }) {
+                  Row({ space: AppSpacing.SM }) {
                     Column({ space: 2 }) {
                       Text(`${connector.serviceName} · ${connector.title}`)
                         .fontSize($r('app.float.orca_rowtitle_size'))
@@ -645,11 +645,11 @@ export struct BotDetailSettingsTab {
                     .alignItems(HorizontalAlign.Start)
 
                     if (this.canFindChatAppPeople) {
-                      OrcaSecondaryButton({
+                      AppSecondaryButton({
                         label: tDynamic('common.add', undefined, 'Add'),
                         fullWidth: false,
                         buttonHeight: 34,
-                        horizontalPadding: OrcaSpacing.MD,
+                        horizontalPadding: AppSpacing.MD,
                         isEnabled: !this.actionBusy,
                         onTap: () => {
                           this.onAddChatAppPerson(connector);
@@ -667,18 +667,18 @@ export struct BotDetailSettingsTab {
                       .fontColor($r('app.color.orca_muted'))
                   } else {
                     ForEach(connector.listedMembers, (member: ChatAppMemberEntry) => {
-                      Row({ space: OrcaSpacing.SM }) {
+                      Row({ space: AppSpacing.SM }) {
                         Text(member.kind ? `${member.name} (${member.kind})` : member.name)
                           .layoutWeight(1)
                           .fontSize($r('app.float.orca_rowsubtitle_size'))
                           .fontColor($r('app.color.orca_foreground'))
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
-                        OrcaSecondaryButton({
+                        AppSecondaryButton({
                           label: tDynamic('common.remove', undefined, 'Remove'),
                           fullWidth: false,
                           buttonHeight: 32,
-                          horizontalPadding: OrcaSpacing.MD,
+                          horizontalPadding: AppSpacing.MD,
                           destructive: true,
                           isEnabled: !this.actionBusy,
                           onTap: () => {
@@ -704,8 +704,8 @@ export struct BotDetailSettingsTab {
           }
         }
 
-        Column({ space: OrcaSpacing.SM }) {
-          OrcaSecondaryButton({
+        Column({ space: AppSpacing.SM }) {
+          AppSecondaryButton({
             label: t('bots.harmony.detailScreen.deleteTitle'),
             leadingSymbol: $r('sys.symbol.trash'),
             destructive: true,
@@ -728,15 +728,15 @@ export struct BotDetailSettingsTab {
       .padding({
         left: horizontalInset(this.metrics.windowBreakpoint),
         right: horizontalInset(this.metrics.windowBreakpoint),
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XXL)
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XXL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
-    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

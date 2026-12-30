@@ -5,26 +5,26 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPillTone,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPillTone,
+  AppSecondaryButton,
+  AppSkeletonCard,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
 import {
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  appScrollBarState,
+  appScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 import { buildGitFileStatsLabel, isBranchCompareDiffReady } from './source-control-model';
 import { scText } from './source-control-labels';
@@ -66,7 +66,7 @@ export struct SourceControlCompareView {
     return $r('app.color.orca_git_modified');
   }
 
-  private summaryTone(status: string): OrcaPillTone {
+  private summaryTone(status: string): AppPillTone {
     if (status === 'ready') {
       return 'done';
     }
@@ -99,15 +99,15 @@ export struct SourceControlCompareView {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
-      Column({ space: OrcaSpacing.SM }) {
-        Row({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Column() {
-            OrcaTextField({
+            AppTextField({
               value: this.baseRef,
               placeholder: scText('sourceControl.harmony.compareBasePlaceholder', 'Base branch (e.g. main)', '基准分支（如 main）'),
-              fieldHeight: OrcaTouch.COMPACT_CHIP,
-              fieldRadius: OrcaRadius.SURFACE,
+              fieldHeight: AppTouch.COMPACT_CHIP,
+              fieldRadius: AppRadius.SURFACE,
               monospace: true,
               showClearButton: true,
               onChange: (value: string) => {
@@ -120,11 +120,11 @@ export struct SourceControlCompareView {
           }
           .layoutWeight(1)
 
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: scText('sourceControl.harmony.compareAction', 'Compare', '对比'),
             fullWidth: false,
-            buttonHeight: OrcaTouch.COMPACT_CHIP,
-            horizontalPadding: OrcaSpacing.MD,
+            buttonHeight: AppTouch.COMPACT_CHIP,
+            horizontalPadding: AppSpacing.MD,
             isEnabled: !this.loading && this.baseRef.trim().length > 0,
             onTap: () => this.onRunCompare(this.baseRef)
           })
@@ -134,9 +134,9 @@ export struct SourceControlCompareView {
 
         if (this.candidateBranches().length > 0) {
           Scroll() {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               ForEach(this.candidateBranches(), (branchName: string) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: branchName,
                   selected: this.baseRef.trim() === branchName,
                   chipHeight: 32,
@@ -161,7 +161,7 @@ export struct SourceControlCompareView {
 
       if (this.errorText) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.errorText,
             tone: this.unsupported ? 'warning' : 'error'
           })
@@ -175,7 +175,7 @@ export struct SourceControlCompareView {
 
       if (this.snapshot && this.snapshot.status !== 'ready' && !this.errorText) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.snapshot.errorMessage || this.snapshot.status,
             tone: 'warning'
           })
@@ -189,28 +189,28 @@ export struct SourceControlCompareView {
 
       if (this.snapshot && this.snapshot.status === 'ready') {
         Column() {
-          OrcaGroupedCard({
-            cardRadius: OrcaRadius.SURFACE,
-            cardPadding: OrcaSpacing.MD
+          AppGroupedCard({
+            cardRadius: AppRadius.SURFACE,
+            cardPadding: AppSpacing.MD
           }) {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
-                .fontSize(OrcaIconSize.MD)
+                .fontSize(AppIconSize.MD)
                 .fontColor([appAccent.accent])
               Text(`${this.snapshot.baseRef} ... ${this.snapshot.compareRef || this.currentBranch || 'HEAD'}`)
                 .fontSize($r('app.float.orca_footnote_size'))
-                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontFamily(AppTypography.MONO_FAMILY)
                 .fontColor($r('app.color.orca_foreground'))
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .layoutWeight(1)
               if (this.snapshot.commitsAhead > 0) {
-                OrcaStatusPill({
+                AppStatusPill({
                   label: `↑${this.snapshot.commitsAhead}`,
                   tone: this.summaryTone(this.snapshot.status)
                 })
               }
-              OrcaStatusPill({
+              AppStatusPill({
                 label: `${this.snapshot.changedFiles}`,
                 tone: 'muted'
               })
@@ -230,14 +230,14 @@ export struct SourceControlCompareView {
         if (this.loading && !this.snapshot) {
           Scroll() {
             Column() {
-              OrcaSkeletonCard({ rowCount: 5, showAvatar: true })
+              AppSkeletonCard({ rowCount: 5, showAvatar: true })
             }
             .width('100%')
             .padding({
               left: horizontalInset(this.breakpoint),
               right: horizontalInset(this.breakpoint),
-              top: OrcaSpacing.XS,
-              bottom: OrcaSpacing.LG
+              top: AppSpacing.XS,
+              bottom: AppSpacing.LG
             })
           }
           .width('100%')
@@ -259,25 +259,25 @@ export struct SourceControlCompareView {
           .width('100%')
           .height('100%')
         } else {
-          List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+          List({ space: AppSpacing.SM, scroller: this.listScroller }) {
             Repeat(this.compareEntries())
               .each((entryWrap: RepeatItem<GitComparedFileEntry>) => {
                 ListItem() {
-                  OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                    Row({ space: OrcaSpacing.MD }) {
+                  AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                    Row({ space: AppSpacing.MD }) {
                       Text(entryWrap.item.status)
                         .fontSize($r('app.float.orca_meta_size'))
-                        .fontFamily(OrcaTypography.MONO_FAMILY)
+                        .fontFamily(AppTypography.MONO_FAMILY)
                         .fontWeight(FontWeight.Bold)
                         .fontColor(this.statusColor(entryWrap.item.status))
-                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                         .width(26)
                         .height(26)
                         .textAlign(TextAlign.Center)
-                        .borderRadius(OrcaRadius.TILE)
+                        .borderRadius(AppRadius.TILE)
                         .backgroundColor($r('app.color.orca_composer_control'))
 
-                      Column({ space: OrcaSpacing.XXS }) {
+                      Column({ space: AppSpacing.XXS }) {
                         Text(entryWrap.item.path)
                           .fontSize($r('app.float.orca_rowtitle_size'))
                           .fontWeight(FontWeight.Medium)
@@ -287,7 +287,7 @@ export struct SourceControlCompareView {
                         if (buildGitFileStatsLabel(entryWrap.item.added, entryWrap.item.removed).length > 0) {
                           Text(buildGitFileStatsLabel(entryWrap.item.added, entryWrap.item.removed))
                             .fontSize($r('app.float.orca_meta_size'))
-                            .fontFamily(OrcaTypography.MONO_FAMILY)
+                            .fontFamily(AppTypography.MONO_FAMILY)
                             .fontColor($r('app.color.orca_muted'))
                             .maxLines(1)
                         }
@@ -297,12 +297,12 @@ export struct SourceControlCompareView {
 
                       if (this.canOpenDiff()) {
                         SymbolGlyph($r('sys.symbol.chevron_right'))
-                          .fontSize(OrcaIconSize.MD)
+                          .fontSize(AppIconSize.MD)
                           .fontColor([$r('app.color.orca_muted')])
                       }
                     }
                     .width('100%')
-                    .padding({ left: 14, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+                    .padding({ left: 14, right: AppSpacing.MD, top: 10, bottom: 10 })
                     .backgroundColor($r('app.color.orca_card'))
                     .stateStyles({
                       normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -324,16 +324,16 @@ export struct SourceControlCompareView {
               .key((entry: GitComparedFileEntry) => `${entry.status}:${entry.path}`)
           }
           .cachedCount(6)
-          .scrollBar(orcaScrollBarState(this.breakpoint, this.windowMetrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.breakpoint, this.windowMetrics.is2in1))
+          .scrollBar(appScrollBarState(this.breakpoint, this.windowMetrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.windowMetrics.is2in1))
           .width('100%')
           .height('100%')
           .edgeEffect(EdgeEffect.Spring)
           .padding({
             left: horizontalInset(this.breakpoint),
             right: horizontalInset(this.breakpoint),
-            top: OrcaSpacing.XS,
-            bottom: OrcaSpacing.LG
+            top: AppSpacing.XS,
+            bottom: AppSpacing.LG
           })
         }
       }

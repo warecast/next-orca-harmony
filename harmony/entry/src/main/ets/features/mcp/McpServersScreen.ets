@@ -5,28 +5,28 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaPillTone,
-  OrcaSkeletonCard,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppPillTone,
+  AppSkeletonCard,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
   chunkGridRows,
   contentMaxWidth,
   emptyGridSlotIndices,
   gridLanes,
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
 
 @ComponentV2
@@ -79,7 +79,7 @@ export struct McpServersScreen {
     }
   }
 
-  private statusTone(status: string): OrcaPillTone {
+  private statusTone(status: string): AppPillTone {
     const s = status.toLowerCase();
     if (s === 'connected' || s === 'active' || s === 'ready') {
       return 'done';
@@ -116,15 +116,15 @@ export struct McpServersScreen {
   @Builder
   private mcpServerRowContent(server: McpServerItem) {
     StatusDot({ state: server.status, dotSize: 10 })
-    Column({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
       Text(server.name)
         .fontSize($r('app.float.orca_rowtitle_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_foreground'))
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
-      Row({ space: OrcaSpacing.XSM }) {
-        OrcaStatusPill({
+      Row({ space: AppSpacing.XSM }) {
+        AppStatusPill({
           label: this.statusLabel(server.status),
           tone: this.statusTone(server.status)
         })
@@ -138,7 +138,7 @@ export struct McpServersScreen {
           .fontColor($r('app.color.orca_text_tertiary'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
@@ -147,15 +147,15 @@ export struct McpServersScreen {
     .alignItems(HorizontalAlign.Start)
 
     SymbolGlyph($r('sys.symbol.chevron_right'))
-      .fontSize(OrcaIconSize.SM)
+      .fontSize(AppIconSize.SM)
       .fontColor([$r('app.color.orca_text_tertiary')])
   }
 
   @Builder
   serverDetailSheet() {
-    Column({ space: OrcaSpacing.MD }) {
+    Column({ space: AppSpacing.MD }) {
       if (this.selectedServer) {
-        OrcaSheetHeader({
+        AppSheetHeader({
           title: this.selectedServer.name,
           cancelLabel: t('common.close'),
           onCancel: () => {
@@ -163,23 +163,23 @@ export struct McpServersScreen {
           }
         })
 
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           Flex({
             wrap: FlexWrap.Wrap,
             alignItems: ItemAlign.Center,
-            space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+            space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.XS) }
           }) {
             StatusDot({ state: this.selectedServer.status, dotSize: 10 })
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.statusLabel(this.selectedServer.status),
               tone: this.statusTone(this.selectedServer.status)
             })
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.selectedServer.transport,
               tone: 'accent'
             })
             if (this.selectedServer.toolCount > 0) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: this.toolsCountLabel(this.selectedServer.toolCount),
                 tone: 'muted'
               })
@@ -188,7 +188,7 @@ export struct McpServersScreen {
           .width('100%')
 
           if (this.selectedServer.command) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text(t('mcp.harmony.commandLabel'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
@@ -196,12 +196,12 @@ export struct McpServersScreen {
               Text(this.selectedServer.command)
                 .fontSize($r('app.float.orca_codedense_size'))
                 .lineHeight($r('app.float.orca_codedense_line'))
-                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontFamily(AppTypography.MONO_FAMILY)
                 .fontColor($r('app.color.orca_foreground'))
-                .padding(OrcaSpacing.MD)
+                .padding(AppSpacing.MD)
                 .width('100%')
                 .backgroundColor($r('app.color.orca_chat_panel'))
-                .borderRadius(OrcaRadius.SURFACE)
+                .borderRadius(AppRadius.SURFACE)
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
                 .copyOption(CopyOptions.LocalDevice)
             }
@@ -211,10 +211,10 @@ export struct McpServersScreen {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.XS,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.XS,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
         .alignItems(HorizontalAlign.Start)
       }
@@ -224,17 +224,17 @@ export struct McpServersScreen {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       PageHeaderBar({
         title: t('mcp.harmony.title'),
         subtitle: this.store.displayHostName(this.store.currentHost?.id ?? '', this.store.currentHost?.name ?? ''),
         onBack: () => this.onBack()
       })
 
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         if (this.errorText) {
           Column() {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.errorText,
               tone: 'error'
             })
@@ -247,14 +247,14 @@ export struct McpServersScreen {
           if (this.loading && this.servers.length === 0) {
             Scroll() {
               Column() {
-                OrcaSkeletonCard({ rowCount: 4, showAvatar: true })
+                AppSkeletonCard({ rowCount: 4, showAvatar: true })
               }
               .width('100%')
               .padding({
                 left: horizontalInset(this.effectiveBreakpoint()),
                 right: horizontalInset(this.effectiveBreakpoint()),
-                top: OrcaSpacing.SM,
-                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+                top: AppSpacing.SM,
+                bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
               })
             }
             .width('100%')
@@ -272,17 +272,17 @@ export struct McpServersScreen {
             .width('100%')
             .height('100%')
           } else {
-            List({ space: OrcaSpacing.SM, scroller: this.listScroller }) {
+            List({ space: AppSpacing.SM, scroller: this.listScroller }) {
               if (this.effectiveLanes() <= 1) {
                 ForEach(this.servers, (server: McpServerItem) => {
                   ListItem() {
-                    OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
-                      Row({ space: OrcaSpacing.MD }) {
+                    AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                      Row({ space: AppSpacing.MD }) {
                         this.mcpServerRowContent(server)
                       }
                       .width('100%')
                       .constraintSize({ minHeight: 60 })
-                      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
                       .backgroundColor($r('app.color.orca_card'))
                       .stateStyles({
                         normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -307,18 +307,18 @@ export struct McpServersScreen {
                       Flex({
                         direction: FlexDirection.Row,
                         alignItems: ItemAlign.Stretch,
-                        space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                        space: { main: LengthMetrics.vp(AppSpacing.MD) }
                       }) {
                         ForEach(row, (server: McpServerItem) => {
-                          Row({ space: OrcaSpacing.MD }) {
+                          Row({ space: AppSpacing.MD }) {
                             this.mcpServerRowContent(server)
                           }
                           .layoutWeight(1)
                           .alignItems(VerticalAlign.Center)
                           .constraintSize({ minHeight: 60 })
-                          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
                           .backgroundColor($r('app.color.orca_card'))
-                          .borderRadius(OrcaRadius.SURFACE)
+                          .borderRadius(AppRadius.SURFACE)
                           .border({ width: 0.5, color: $r('app.color.orca_border') })
                           .clip(true)
                           .stateStyles({
@@ -355,8 +355,8 @@ export struct McpServersScreen {
               }
             }
             .cachedCount(6)
-            .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-            .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
+            .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
             .chainAnimation(true)
             .fadingEdge(true)
             .width('100%')
@@ -365,8 +365,8 @@ export struct McpServersScreen {
             .padding({
               left: horizontalInset(this.effectiveBreakpoint()),
               right: horizontalInset(this.effectiveBreakpoint()),
-              top: OrcaSpacing.XS,
-              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+              top: AppSpacing.XS,
+              bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
             })
           }
         }
@@ -394,7 +394,7 @@ export struct McpServersScreen {
     .bindSheet(
       this.detailOpen!!,
       this.serverDetailSheet(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
+      appSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
     )
   }
 }

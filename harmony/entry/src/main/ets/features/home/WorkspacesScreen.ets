@@ -4,10 +4,10 @@ import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { ShellStore } from '../../state/ShellStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIconButton } from '../../ui/OrcaPrimitives';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaTouch } from '../../ui/OrcaTheme';
-import { OrcaSearchHeader } from '../../ui/StatusViews';
+import { AppIconButton } from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
+import { AppIconSize, AppTouch } from '../../ui/AppTheme';
+import { AppSearchHeader } from '../../ui/StatusViews';
 import { NewWorkspaceSheet } from './NewWorkspaceSheet';
 import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
 import { WorkspacesTabView } from './WorkspacesTabView';
@@ -82,10 +82,10 @@ export struct WorkspacesScreen {
 
   @Builder
   private backButton() {
-    OrcaIconButton({
+    AppIconButton({
       symbol: $r('sys.symbol.chevron_backward'),
-      iconSize: OrcaIconSize.XL,
-      buttonSize: OrcaTouch.ICON_BUTTON,
+      iconSize: AppIconSize.XL,
+      buttonSize: AppTouch.ICON_BUTTON,
       glass: true,
       iconColor: $r('app.color.orca_button_secondary_fg'),
       a11yLabel: t('common.back'),
@@ -96,10 +96,10 @@ export struct WorkspacesScreen {
   @Builder
   private newWorkspaceButton() {
     if (this.store.connectedIds.length > 0) {
-      OrcaIconButton({
+      AppIconButton({
         symbol: $r('sys.symbol.plus'),
-        iconSize: OrcaIconSize.LG,
-        buttonSize: OrcaTouch.ICON_BUTTON,
+        iconSize: AppIconSize.LG,
+        buttonSize: AppTouch.ICON_BUTTON,
         glass: true,
         iconColor: appAccent.accent,
         a11yLabel: t('home.harmony.newWorkspace'),
@@ -110,7 +110,7 @@ export struct WorkspacesScreen {
 
   build() {
     Column() {
-      OrcaSearchHeader({
+      AppSearchHeader({
         title: t('home.tabs.workspaces'),
         breakpoint: this.metrics.windowBreakpoint,
         includeStatusBarInset: true,
@@ -157,13 +157,13 @@ export struct WorkspacesScreen {
         .bindSheet(
           this.showFilterSheet!!,
           this.filterSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
       Column().width(0).height(0)
         .bindSheet(
           this.showNewWorkspaceSheet!!,
           this.newWorkspaceSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
         )
     }
     .width('100%')

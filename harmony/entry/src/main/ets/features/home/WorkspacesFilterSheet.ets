@@ -2,14 +2,14 @@ import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { WorkspacesGroupBy } from '../../platform/contracts';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { filterSheetPadding, OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { filterSheetPadding, AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 
 interface GroupByOption {
   id: WorkspacesGroupBy;
@@ -45,7 +45,7 @@ export struct WorkspacesFilterSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('home.workspaces.filterTitle'),
         cancelLabel: this.hasCustomFilters() ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
@@ -58,16 +58,16 @@ export struct WorkspacesFilterSheet {
       })
 
       Scroll() {
-        Column({ space: this.metrics.windowBreakpoint === 'sm' ? OrcaSpacing.SM : 14 }) {
+        Column({ space: this.metrics.windowBreakpoint === 'sm' ? AppSpacing.SM : 14 }) {
           Text(t('home.workspaces.groupBy'))
             .fontSize($r('app.float.orca_sectionheader_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
 
-          OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
             ForEach(GROUP_BY_OPTIONS, (opt: GroupByOption, idx: number) => {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: t(opt.labelKey),
                 subtitle: t(opt.descKey),
                 selected: this.store.workspacesFilterState.groupBy === opt.id,
@@ -86,8 +86,8 @@ export struct WorkspacesFilterSheet {
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
 
-          OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
-            OrcaToggleRow({
+          AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+            AppToggleRow({
               title: t('home.workspaces.activeOnly'),
               subtitle: t('home.workspaces.activeOnlyDesc'),
               isOn: this.store.workspacesFilterState.onlyActive,
@@ -98,7 +98,7 @@ export struct WorkspacesFilterSheet {
               }
             })
 
-            OrcaToggleRow({
+            AppToggleRow({
               title: t('home.workspaces.hideFolders'),
               subtitle: t('home.workspaces.hideFoldersDesc'),
               isOn: this.store.workspacesFilterState.hideFolders,
@@ -115,8 +115,8 @@ export struct WorkspacesFilterSheet {
       }
       .align(Alignment.TopStart)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

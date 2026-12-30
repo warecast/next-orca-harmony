@@ -9,8 +9,8 @@ import {
   SnackBarStyleOptions
 } from '@kit.UIDesignKit';
 import { t } from '../i18n/harmony-i18n';
-import { BANNER_TRANSITION } from './OrcaMotion';
-import { OrcaIconSize, OrcaRadius, OrcaTypography } from './OrcaTheme';
+import { BANNER_TRANSITION } from './AppMotion';
+import { AppIconSize, AppRadius, AppTypography } from './AppTheme';
 import { appAccent } from './AppAccentTheme';
 
 export interface ConfirmDialogOptions {
@@ -282,11 +282,11 @@ export struct SnackBarBanner {
         SymbolGlyph(this.isError
           ? $r('sys.symbol.exclamationmark_triangle_fill')
           : $r('sys.symbol.checkmark_circle_fill'))
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([this.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_green')])
         Text(this.message)
-          .fontSize(OrcaTypography.SECONDARY)
-          .lineHeight(OrcaTypography.SECONDARY_LINE)
+          .fontSize(AppTypography.SECONDARY)
+          .lineHeight(AppTypography.SECONDARY_LINE)
           .fontColor($r('app.color.orca_foreground'))
           .layoutWeight(1)
           .maxLines(8)
@@ -294,11 +294,11 @@ export struct SnackBarBanner {
         if (this.actionLabel) {
           Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
             Text(this.actionLabel)
-              .fontSize(OrcaTypography.BUTTON_COMPACT)
+              .fontSize(AppTypography.BUTTON_COMPACT)
               .fontWeight(FontWeight.Medium)
               .fontColor(appAccent.accent)
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
             .height(32)
             .padding({ left: 12, right: 12 })
@@ -312,7 +312,7 @@ export struct SnackBarBanner {
         }
         Button({ type: ButtonType.Circle, buttonStyle: ButtonStyleMode.NORMAL }) {
           SymbolGlyph($r('sys.symbol.xmark'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontWeight(FontWeight.Medium)
             .fontColor([$r('app.color.orca_muted')])
         }
@@ -330,7 +330,7 @@ export struct SnackBarBanner {
       .backgroundColor($r('app.color.orca_card'))
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
       .border({ width: 0.8, color: this.isError ? $r('app.color.orca_destructive') : $r('app.color.orca_border') })
-      .borderRadius(OrcaRadius.CARD)
+      .borderRadius(AppRadius.CARD)
       .shadow({ radius: 16, color: $r('app.color.orca_shadow_floating'), offsetY: 6 })
       .alignItems(VerticalAlign.Center)
       .transition(BANNER_TRANSITION)

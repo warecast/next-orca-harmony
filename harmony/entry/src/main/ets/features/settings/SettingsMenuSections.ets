@@ -22,13 +22,13 @@ import {
   TailscaleStateSnapshot,
   tailscaleStatusLabel
 } from '../../tailscale/tailscale-types';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
-import { OrcaSpacing } from '../../ui/OrcaTheme';
+} from '../../ui/AppSettingsShell';
+import { AppSpacing } from '../../ui/AppTheme';
 import { GlassIconVariant } from '../../ui/PodPilotGlassIcon';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -74,7 +74,7 @@ export struct SettingsMenuSections {
   @Param navDepth: number = 0;
   @Param activeSettingsRoute: string = '';
   @Param refreshing: boolean = false;
-  @Param sectionGap: number = OrcaSpacing.LG;
+  @Param sectionGap: number = AppSpacing.LG;
   @Event onSelectRoute: (route: string) => void = () => {};
 
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
@@ -218,7 +218,7 @@ export struct SettingsMenuSections {
 
   build() {
     Column({ space: this.sectionGap }) {
-      OrcaSettingsSection({ title: t('settings.harmony.menu.hostsAndProtocols') }) {
+      AppSettingsSection({ title: t('settings.harmony.menu.hostsAndProtocols') }) {
         SettingsDestinationRow({
           title: t('hosts.tab.myDevices'),
           subtitle: this.hostsPreviewLine(),
@@ -232,18 +232,18 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEVICES)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.menuItems.terminal'),
           subtitle: t('settings.harmony.menu.terminalSubtitle'),
           trailingValue: `${this.store.terminalFont}pt`,
-          leadingSymbol: OrcaIcons.TUI,
+          leadingSymbol: AppIcons.TUI,
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'vivid',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TERMINAL)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.protocolsTitle'),
           subtitle: t('settings.harmony.menu.protocolsSubtitle'),
@@ -254,7 +254,7 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_PROTOCOLS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_PROTOCOLS)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: 'Tailscale',
           subtitle: this.tailscaleSubtitleText(),
@@ -268,7 +268,7 @@ export struct SettingsMenuSections {
         })
       }
 
-      OrcaSettingsSection({ title: t('settings.harmony.menu.general') }) {
+      AppSettingsSection({ title: t('settings.harmony.menu.general') }) {
         SettingsDestinationRow({
           title: t('settings.menuItems.appearance'),
           trailingValue: this.appearanceTrailingText(),
@@ -277,7 +277,7 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_APPEARANCE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_APPEARANCE)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.notificationsTitle'),
           trailingValue: this.store.notificationsEnabled
@@ -288,7 +288,7 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_NOTIFICATIONS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_NOTIFICATIONS)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.harmony.menu.securityTitle'),
           trailingValue: this.store.biometricGuardEnabled
@@ -300,7 +300,7 @@ export struct SettingsMenuSections {
         })
       }
 
-      OrcaSettingsSection({ title: t('settings.harmony.menu.backendSpecific') }) {
+      AppSettingsSection({ title: t('settings.harmony.menu.backendSpecific') }) {
         SettingsDestinationRow({
           title: t('settings.harmony.menu.orcaDesktopTitle'),
           subtitle: t('settings.harmony.menu.orcaDesktopSubtitle'),
@@ -312,7 +312,7 @@ export struct SettingsMenuSections {
         })
       }
 
-      OrcaSettingsSection({ title: t('settings.harmony.menu.supportAndAbout') }) {
+      AppSettingsSection({ title: t('settings.harmony.menu.supportAndAbout') }) {
         if (DEMO_MODE_AVAILABLE) {
           SettingsDestinationRow({
             title: t('settings.harmony.menu.demoModeTitle'),
@@ -324,7 +324,7 @@ export struct SettingsMenuSections {
             selected: this.isRouteSelected(ROUTE_SETTINGS_DEMO_MODE),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEMO_MODE)
           })
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         }
         SettingsDestinationRow({
           title: t('settings.harmony.menu.diagnosticsTitle'),
@@ -333,7 +333,7 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_DIAGNOSTICS),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DIAGNOSTICS)
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsDestinationRow({
           title: t('settings.menuItems.about'),
           trailingValue: `v${APP_VERSION}`,

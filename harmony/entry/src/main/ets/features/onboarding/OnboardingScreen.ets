@@ -2,17 +2,17 @@ import { common } from '@kit.AbilityKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/OrcaMotion';
-import { OrcaPrimaryButton, OrcaSecondaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/AppMotion';
+import { AppPrimaryButton, AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import { PodPilotBrandEmblem, PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
-  OrcaFeedback,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppFeedback,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { t } from '../../i18n/harmony-i18n';
 
 @ComponentV2
@@ -50,13 +50,13 @@ export struct OnboardingScreen {
 
   build() {
     Column() {
-      Column({ space: OrcaSpacing.LGX }) {
+      Column({ space: AppSpacing.LGX }) {
         Row() {
           Blank()
           Button(t('home.onboarding.skip'), { type: ButtonType.Normal })
-            .constraintSize({ minWidth: OrcaTouch.MIN_TARGET, minHeight: OrcaTouch.ICON_BUTTON })
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-            .borderRadius(OrcaRadius.TILE)
+            .constraintSize({ minWidth: AppTouch.MIN_TARGET, minHeight: AppTouch.ICON_BUTTON })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
+            .borderRadius(AppRadius.TILE)
             .backgroundColor(Color.Transparent)
             .fontColor($r('app.color.orca_muted'))
             .fontSize($r('app.float.orca_navaction_size'))
@@ -64,11 +64,11 @@ export struct OnboardingScreen {
             .stateEffect(false)
             .stateStyles({
               normal: { .opacity(1) },
-              pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+              pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .hoverEffect(HoverEffect.Highlight)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .accessibilityText(t('home.onboarding.skipA11y'))
             .onClick(() => {
               this.store.kits?.haptics.impact('light');
@@ -83,7 +83,7 @@ export struct OnboardingScreen {
           if (this.step === 0) {
             Column({ space: 14 }) {
               PodPilotBrandEmblem({ emblemSize: 80 })
-                .margin({ bottom: OrcaSpacing.SM })
+                .margin({ bottom: AppSpacing.SM })
 
               Text(t('home.onboarding.welcomeTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))
@@ -110,7 +110,7 @@ export struct OnboardingScreen {
                 showGlow: true,
                 effect: 'appear'
               })
-                .margin({ bottom: OrcaSpacing.SM })
+                .margin({ bottom: AppSpacing.SM })
 
               Text(t('home.onboarding.pairingTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))
@@ -137,7 +137,7 @@ export struct OnboardingScreen {
                 showGlow: true,
                 effect: 'appear'
               })
-                .margin({ bottom: OrcaSpacing.SM })
+                .margin({ bottom: AppSpacing.SM })
 
               Text(t('home.onboarding.notifyTitle'))
                 .fontSize($r('app.float.orca_pagetitle_size'))
@@ -153,7 +153,7 @@ export struct OnboardingScreen {
 
               if (!this.notificationRequested) {
                 Column() {
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('home.onboarding.enableNotifications'),
                     leadingSymbol: $r('sys.symbol.bell_fill'),
                     onTap: () => {
@@ -162,16 +162,16 @@ export struct OnboardingScreen {
                   })
                 }
                 .width('100%')
-                .margin({ top: OrcaSpacing.MD })
+                .margin({ top: AppSpacing.MD })
               } else {
                 Column() {
-                  OrcaStatusPill({
+                  AppStatusPill({
                     label: t('home.onboarding.notificationsUpdated'),
                     tone: 'done',
                     leadingSymbol: $r('sys.symbol.checkmark_circle_fill')
                   })
                 }
-                .margin({ top: OrcaSpacing.SM })
+                .margin({ top: AppSpacing.SM })
               }
             }
             .width('100%')
@@ -181,17 +181,17 @@ export struct OnboardingScreen {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
 
         // Step progress pills (active capsule 20x7vp)
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           ForEach([0, 1, 2], (idx: number) => {
             Row()
               .width(this.step === idx ? 20 : 7)
               .height(7)
-              .borderRadius(OrcaRadius.PILL)
+              .borderRadius(AppRadius.PILL)
               .backgroundColor(this.step === idx ? $r('app.color.orca_primary') : $r('app.color.orca_border'))
               .animation({ curve: SPRING_SMOOTH })
           }, (idx: number) => String(idx))
@@ -201,12 +201,12 @@ export struct OnboardingScreen {
 
         Column({ space: 10 }) {
           if (this.step < 2) {
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('home.onboarding.next'),
               onTap: () => this.advanceStep()
             })
           } else {
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('home.onboarding.pairNow'),
               leadingSymbol: $r('sys.symbol.qrcode'),
               onTap: () => {
@@ -214,7 +214,7 @@ export struct OnboardingScreen {
                 this.onStartPair();
               }
             })
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('home.onboarding.continueHome'),
               onTap: () => {
                 this.store.completeOnboarding();
@@ -224,15 +224,15 @@ export struct OnboardingScreen {
           }
         }
         .width('100%')
-        .padding({ bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LGX) })
+        .padding({ bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LGX) })
       }
       .width('100%')
       .height('100%')
       .constraintSize({ maxWidth: 440 })
       .padding({
-        left: OrcaSpacing.LGX,
-        right: OrcaSpacing.LGX,
-        top: this.metrics.statusBarHeightVp + OrcaSpacing.SM
+        left: AppSpacing.LGX,
+        right: AppSpacing.LGX,
+        top: this.metrics.statusBarHeightVp + AppSpacing.SM
       })
     }
     .width('100%')

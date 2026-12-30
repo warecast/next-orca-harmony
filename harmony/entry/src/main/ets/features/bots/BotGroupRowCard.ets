@@ -1,17 +1,17 @@
 import { BotGroupRecord } from '../../application/bot-group-service';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppStatusPill } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
   responsiveRowTitleLine,
   responsiveRowTitleSize,
   responsiveSecondaryLine,
   responsiveSecondarySize
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_BOT_GROUP: BotGroupRecord = {
@@ -65,11 +65,11 @@ export struct BotGroupRowCard {
   }
 
   build() {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       Stack({ alignContent: Alignment.Center }) {
         Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(OrcaIcons.CHAT)
-            .fontSize(OrcaIconSize.MD)
+          SymbolGlyph(AppIcons.CHAT)
+            .fontSize(AppIconSize.MD)
             .fontColor([this.dimmed ? $r('app.color.orca_muted') : appAccent.accent])
         }
         .width(GROUP_AVATAR_SIZE)
@@ -81,10 +81,10 @@ export struct BotGroupRowCard {
       }
       .width(34)
       .height(34)
-      .margin({ top: OrcaSpacing.XXS })
+      .margin({ top: AppSpacing.XXS })
 
       Column({ space: 3 }) {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           Text(this.group.name)
             .layoutWeight(1)
             .fontSize(responsiveRowTitleSize(this.breakpoint))
@@ -96,7 +96,7 @@ export struct BotGroupRowCard {
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
           if (this.memberCountLabel.length > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.memberCountLabel,
               tone: this.dimmed ? 'muted' : 'accent'
             })
@@ -118,9 +118,9 @@ export struct BotGroupRowCard {
         }
 
         if (this.memberNamesLine.length > 0) {
-          Row({ space: OrcaSpacing.XSM }) {
-            SymbolGlyph(OrcaIcons.BOT)
-              .fontSize(OrcaIconSize.SM)
+          Row({ space: AppSpacing.XSM }) {
+            SymbolGlyph(AppIcons.BOT)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_muted')])
               .opacity(this.dimmed ? 0.7 : 1)
 
@@ -141,22 +141,22 @@ export struct BotGroupRowCard {
       .alignItems(HorizontalAlign.Start)
 
       Stack({ alignContent: Alignment.Center }) {
-        SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-          .fontSize(OrcaIconSize.SM)
+        SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
       .width(28)
       .height(28)
-      .borderRadius(OrcaRadius.PILL)
-      .margin({ top: OrcaSpacing.XXS })
+      .borderRadius(AppRadius.PILL)
+      .margin({ top: AppSpacing.XXS })
     }
     .width('100%')
     .constraintSize({ minHeight: this.breakpoint === 'sm' ? 56 : 62 })
     .padding({
-      left: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
-      right: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
-      top: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10,
-      bottom: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10
+      left: this.breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG,
+      right: this.breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG,
+      top: this.breakpoint === 'sm' ? AppSpacing.SM : 10,
+      bottom: this.breakpoint === 'sm' ? AppSpacing.SM : 10
     })
     .backgroundColor(
       this.isSelected

@@ -1,14 +1,14 @@
 import { ApprovalCard, ApprovalChoice, QuestionCard } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
-import { BANNER_TRANSITION } from '../../ui/OrcaMotion';
+import { BANNER_TRANSITION } from '../../ui/AppMotion';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 interface QuickApprovalPair {
@@ -92,10 +92,10 @@ export struct SessionApprovalDockBar {
   }
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.XSM }) {
         SymbolGlyph($r('sys.symbol.exclamationmark_shield_fill'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([$r('app.color.orca_question')])
           .flexShrink(0)
 
@@ -104,7 +104,7 @@ export struct SessionApprovalDockBar {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
           .constraintSize({ minWidth: 0 })
@@ -130,17 +130,17 @@ export struct SessionApprovalDockBar {
       })
 
       if (this.primaryApproval() !== null && extractQuickApprovalPair(this.primaryApproval()) !== null) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           Button(extractQuickApprovalPair(this.primaryApproval())!.deny.label, { type: ButtonType.Capsule })
             .height(30)
             .padding({ left: 10, right: 10 })
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Medium)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .backgroundColor($r('app.color.orca_answer_card_row'))
             .fontColor($r('app.color.orca_answer_card_destructive_text'))
             .enabled(this.canAnswerQuick(this.primaryApproval()!))
-            .responseRegion({ x: -2, y: -7, width: '108%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -2, y: -7, width: '108%', height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .onClick(() => {
@@ -157,11 +157,11 @@ export struct SessionApprovalDockBar {
             .padding({ left: 11, right: 11 })
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Bold)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .backgroundColor(appAccent.primaryBg)
             .fontColor($r('app.color.orca_button_primary_fg'))
             .enabled(this.canAnswerQuick(this.primaryApproval()!))
-            .responseRegion({ x: -2, y: -7, width: '108%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -2, y: -7, width: '108%', height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .onClick(() => {
@@ -180,10 +180,10 @@ export struct SessionApprovalDockBar {
           .padding({ left: 12, right: 12 })
           .fontSize($r('app.float.orca_badge_size'))
           .fontWeight(FontWeight.Bold)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .backgroundColor(appAccent.primaryBg)
           .fontColor($r('app.color.orca_button_primary_fg'))
-          .responseRegion({ x: -2, y: -7, width: '108%', height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -2, y: -7, width: '108%', height: AppTouch.ICON_BUTTON })
           .stateEffect(false)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
           .flexShrink(0)
@@ -195,12 +195,12 @@ export struct SessionApprovalDockBar {
     }
     .width('100%')
     .constraintSize({ minHeight: 44, maxHeight: 48 })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM, top: 6, bottom: 6 })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: 6, bottom: 6 })
     .backgroundColor($r('app.color.orca_composer_surface'))
     .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
     .border({ width: 0.5, color: $r('app.color.orca_question') })
-    .borderRadius(OrcaRadius.SURFACE)
-    .shadow(OrcaShadow.HAIRLINE)
+    .borderRadius(AppRadius.SURFACE)
+    .shadow(AppShadow.HAIRLINE)
     .alignItems(VerticalAlign.Center)
     .transition(BANNER_TRANSITION)
   }

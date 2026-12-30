@@ -2,7 +2,7 @@ import { isRenderableImageUri } from '../../application/session-options-service'
 import { t } from '../../i18n/harmony-i18n';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 function formatByteSize(bytes: number): string {
@@ -58,14 +58,14 @@ export struct AttachmentStrip {
   build() {
     if (this.attachments.length > 0) {
       Scroll() {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           ForEach(this.attachments, (item: PickedAttachment) => {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               if (item.kind === 'image' && this.effectiveImageUri(item).length > 0) {
                 Image(this.effectiveImageUri(item))
                   .width(30)
                   .height(30)
-                  .borderRadius(OrcaRadius.TILE)
+                  .borderRadius(AppRadius.TILE)
                   .objectFit(ImageFit.Cover)
                   .onError(() => {
                     this.handleImageLoadError(item, this.effectiveImageUri(item));
@@ -79,7 +79,7 @@ export struct AttachmentStrip {
                 }
                 .width(30)
                 .height(30)
-                .borderRadius(OrcaRadius.TILE)
+                .borderRadius(AppRadius.TILE)
                 .backgroundColor($r('app.color.orca_chat_panel'))
               } else {
                 Stack({ alignContent: Alignment.Center }) {
@@ -88,12 +88,12 @@ export struct AttachmentStrip {
                       ? 'sys.symbol.picture'
                       : (item.kind === 'video' ? 'sys.symbol.play_circle' : 'sys.symbol.doc_text')
                   ))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([appAccent.accent])
                 }
                 .width(30)
                 .height(30)
-                .borderRadius(OrcaRadius.TILE)
+                .borderRadius(AppRadius.TILE)
                 .backgroundColor($r('app.color.orca_chat_panel'))
                 .onAppear(() => {
                   if (item.kind === 'image' && item.uri && !this.resolvedThumbnails[item.uri]) {
@@ -121,7 +121,7 @@ export struct AttachmentStrip {
               Button({ type: ButtonType.Circle }) {
                 Stack({ alignContent: Alignment.Center }) {
                   SymbolGlyph($r('sys.symbol.xmark'))
-                    .fontSize(OrcaIconSize.XS)
+                    .fontSize(AppIconSize.XS)
                     .fontWeight(FontWeight.Medium)
                     .fontColor([$r('app.color.orca_muted')])
                 }
@@ -133,8 +133,8 @@ export struct AttachmentStrip {
               .padding(0)
               .backgroundColor($r('app.color.orca_translucent_fill'))
               .enabled(!this.disabled)
-              .opacity(this.disabled ? OrcaFeedback.DISABLED_OPACITY : 1)
-              .responseRegion({ x: -10, y: -10, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+              .opacity(this.disabled ? AppFeedback.DISABLED_OPACITY : 1)
+              .responseRegion({ x: -10, y: -10, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
               .accessibilityText(t('common.removeAttachment'))
@@ -144,7 +144,7 @@ export struct AttachmentStrip {
               })
             }
             .padding({ left: 8, right: 6, top: 6, bottom: 6 })
-            .borderRadius(OrcaRadius.CONTROL)
+            .borderRadius(AppRadius.CONTROL)
             .backgroundColor($r('app.color.orca_composer_control'))
             .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
           }, (item: PickedAttachment) => item.uri + ':' + item.name)

@@ -4,20 +4,21 @@ import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { AGENT_ICONS } from '../../mobile/agent-icons';
 import { BotChatEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { SPRING_SNAPPY } from '../../ui/OrcaMotion';
-import { OrcaGroupedCard, OrcaIconButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppIcons } from '../../ui/AppIcons';
+import { SPRING_SNAPPY } from '../../ui/AppMotion';
+import { AppGroupedCard, AppIconButton, AppStatusPill } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { StatusDot } from '../../ui/StatusViews';
+import { BotAvatarView } from '../bots/BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -224,10 +225,10 @@ export struct WorkspaceHubSheet {
     trailingChevron: boolean,
     onTap: () => void
   ) {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       Stack({ alignContent: Alignment.Center }) {
         SymbolGlyph(symbol)
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([appAccent.accent])
       }
       .width(30)
@@ -244,14 +245,14 @@ export struct WorkspaceHubSheet {
         .layoutWeight(1)
 
       if (trailingChevron) {
-        SymbolGlyph(this.botPickerExpanded ? OrcaIcons.CHEVRON_DOWN : OrcaIcons.CHEVRON_RIGHT)
-          .fontSize(OrcaIconSize.SM)
+        SymbolGlyph(this.botPickerExpanded ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
     .width('100%')
     .constraintSize({ minHeight: 50 })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .alignItems(VerticalAlign.Center)
     .enabled(!disabled)
     .opacity(disabled ? 0.45 : 1)
@@ -275,8 +276,8 @@ export struct WorkspaceHubSheet {
   private newTabToggleButton() {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: 4 }) {
-        SymbolGlyph(this.newTabExpanded ? OrcaIcons.CLOSE : $r('sys.symbol.plus'))
-          .fontSize(OrcaIconSize.XS)
+        SymbolGlyph(this.newTabExpanded ? AppIcons.CLOSE : $r('sys.symbol.plus'))
+          .fontSize(AppIconSize.XS)
           .fontColor([
             this.newTabExpanded
               ? $r('app.color.orca_foreground')
@@ -294,13 +295,13 @@ export struct WorkspaceHubSheet {
               ? $r('app.color.orca_foreground')
               : $r('app.color.orca_button_primary_fg')
           )
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       }
       .alignItems(VerticalAlign.Center)
     }
     .height(34)
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-    .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
+    .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
     .backgroundColor(
       this.newTabExpanded
         ? $r('app.color.orca_composer_control')
@@ -319,36 +320,36 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private agentNewTabLauncher() {
-    OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+    AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
       // Agent picker chips
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         Text(t('terminal.hub.chooseAgent'))
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
         Scroll() {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             ForEach(this.selectableAgents(), (agent: ChatAgent) => {
               Button({ type: ButtonType.Capsule }) {
-                Row({ space: OrcaSpacing.XSM }) {
+                Row({ space: AppSpacing.XSM }) {
                   if (AGENT_ICONS[agent.id]) {
                     Image(AGENT_ICONS[agent.id])
-                      .width(OrcaIconSize.MD)
-                      .height(OrcaIconSize.MD)
-                      .borderRadius(OrcaRadius.MARK)
+                      .width(AppIconSize.MD)
+                      .height(AppIconSize.MD)
+                      .borderRadius(AppRadius.MARK)
                   }
                   Text(agent.label)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 }
                 .alignItems(VerticalAlign.Center)
               }
               .height(38)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
@@ -368,7 +369,7 @@ export struct WorkspaceHubSheet {
         .width('100%')
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.MD, bottom: AppSpacing.MD })
       .alignItems(HorizontalAlign.Start)
 
       Divider()
@@ -378,7 +379,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.terminal'),
-        OrcaIcons.TERMINAL,
+        AppIcons.TERMINAL,
         this.creatingTerminal,
         false,
         () => {
@@ -394,7 +395,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.browser'),
-        OrcaIcons.BROWSER,
+        AppIcons.BROWSER,
         false,
         false,
         () => {
@@ -410,7 +411,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.mdNote'),
-        OrcaIcons.MD_NOTE,
+        AppIcons.MD_NOTE,
         false,
         false,
         () => {
@@ -423,12 +424,12 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private botNewTabLauncher() {
-    OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+    AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
       // Home Chat: starts fresh while keeping soul & memory
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(OrcaIcons.CHAT)
-            .fontSize(OrcaIconSize.MD)
+          SymbolGlyph(AppIcons.CHAT)
+            .fontSize(AppIconSize.MD)
             .fontColor([appAccent.accent])
         }
         .width(30)
@@ -446,7 +447,7 @@ export struct WorkspaceHubSheet {
               .constraintSize({ minWidth: 0 })
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
-            OrcaStatusPill({
+            AppStatusPill({
               label: t('terminal.hub.startsFresh'),
               tone: 'accent'
             })
@@ -465,7 +466,7 @@ export struct WorkspaceHubSheet {
       }
       .width('100%')
       .constraintSize({ minHeight: 56 })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
@@ -484,34 +485,34 @@ export struct WorkspaceHubSheet {
         .strokeWidth(0.5)
         .margin({ left: 54 })
 
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         Text(this.sideChatsTitle())
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
         Scroll() {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             ForEach(this.selectableAgents(), (agent: ChatAgent) => {
               Button({ type: ButtonType.Capsule }) {
-                Row({ space: OrcaSpacing.XSM }) {
+                Row({ space: AppSpacing.XSM }) {
                   if (AGENT_ICONS[agent.id]) {
                     Image(AGENT_ICONS[agent.id])
-                      .width(OrcaIconSize.MD)
-                      .height(OrcaIconSize.MD)
-                      .borderRadius(OrcaRadius.MARK)
+                      .width(AppIconSize.MD)
+                      .height(AppIconSize.MD)
+                      .borderRadius(AppRadius.MARK)
                   }
                   Text(agent.label)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 }
                 .alignItems(VerticalAlign.Center)
               }
               .height(38)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
@@ -531,7 +532,7 @@ export struct WorkspaceHubSheet {
         .width('100%')
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.MD, bottom: AppSpacing.MD })
       .alignItems(HorizontalAlign.Start)
 
       Divider()
@@ -541,7 +542,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.terminal'),
-        OrcaIcons.TERMINAL,
+        AppIcons.TERMINAL,
         this.creatingTerminal,
         false,
         () => {
@@ -557,7 +558,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.browser'),
-        OrcaIcons.BROWSER,
+        AppIcons.BROWSER,
         false,
         false,
         () => {
@@ -573,7 +574,7 @@ export struct WorkspaceHubSheet {
 
       this.newTabActionRow(
         t('terminal.hub.mdNote'),
-        OrcaIcons.MD_NOTE,
+        AppIcons.MD_NOTE,
         false,
         false,
         () => {
@@ -586,8 +587,8 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private botTabsSection() {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Text(`${t('terminal.hub.openTabs')} (${this.botTabEntries().length})`)
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
@@ -597,13 +598,13 @@ export struct WorkspaceHubSheet {
         this.newTabToggleButton()
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XXS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XXS })
+      .padding({ left: AppSpacing.XS, right: AppSpacing.XXS, top: AppSpacing.XS, bottom: AppSpacing.XXS })
 
       if (this.newTabExpanded) {
         this.botNewTabLauncher()
       }
 
-      OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+      AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
         ForEach(this.botTabEntries(), (chat: BotChatEntry, idx: number) => {
           Column() {
             if (idx > 0) {
@@ -613,13 +614,13 @@ export struct WorkspaceHubSheet {
                 .margin({ left: 44 })
             }
             Row({ space: 10 }) {
-              SymbolGlyph(OrcaIcons.CHAT)
-                .fontSize(OrcaIconSize.MD)
+              SymbolGlyph(AppIcons.CHAT)
+                .fontSize(AppIconSize.MD)
                 .fontColor([
                   this.isBotChatActive(chat) ? appAccent.accent : $r('app.color.orca_muted')
                 ])
 
-              Row({ space: OrcaSpacing.XSM }) {
+              Row({ space: AppSpacing.XSM }) {
                 Text(chat.title || (chat.home ? t('terminal.hub.homeChat') : t('terminal.hub.chat')))
                   .fontSize($r('app.float.orca_footnote_size'))
                   .fontWeight(this.isBotChatActive(chat) ? FontWeight.Bold : FontWeight.Medium)
@@ -628,7 +629,7 @@ export struct WorkspaceHubSheet {
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
                 if (chat.home) {
-                  OrcaStatusPill({
+                  AppStatusPill({
                     label: t('terminal.hub.homeBadge'),
                     tone: 'accent'
                   })
@@ -638,7 +639,7 @@ export struct WorkspaceHubSheet {
                     .fontSize($r('app.float.orca_badge_size'))
                     .fontColor($r('app.color.orca_muted'))
                     .maxLines(1)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 }
               }
               .layoutWeight(1)
@@ -646,14 +647,14 @@ export struct WorkspaceHubSheet {
 
               if (this.isBotChatActive(chat)) {
                 SymbolGlyph($r('sys.symbol.checkmark'))
-                  .fontSize(OrcaIconSize.MD)
+                  .fontSize(AppIconSize.MD)
                   .fontColor([appAccent.accent])
               }
 
               if (!chat.home && this.onCloseBotChat) {
-                OrcaIconButton({
-                  symbol: OrcaIcons.CLOSE,
-                  iconSize: OrcaIconSize.SM,
+                AppIconButton({
+                  symbol: AppIcons.CLOSE,
+                  iconSize: AppIconSize.SM,
                   buttonSize: 32,
                   iconColor: $r('app.color.orca_muted'),
                   a11yLabel: t('terminal.hub.closeTab'),
@@ -668,7 +669,7 @@ export struct WorkspaceHubSheet {
             }
             .width('100%')
             .constraintSize({ minHeight: 52 })
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
             .stateStyles({
               normal: {
                 .backgroundColor(this.isBotChatActive(chat) ? appAccent.selectedBg : Color.Transparent)
@@ -715,11 +716,11 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private workspaceQuickToolsRow() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Button({ type: ButtonType.Normal }) {
-        Row({ space: OrcaSpacing.XS }) {
-          SymbolGlyph(OrcaIcons.FILES)
-            .fontSize(OrcaIconSize.MD)
+        Row({ space: AppSpacing.XS }) {
+          SymbolGlyph(AppIcons.FILES)
+            .fontSize(AppIconSize.MD)
             .fontColor([appAccent.accent])
           Text(t('session.screen.files'))
             .fontSize($r('app.float.orca_footnote_size'))
@@ -732,7 +733,7 @@ export struct WorkspaceHubSheet {
       }
       .layoutWeight(1)
       .height(42)
-      .borderRadius(OrcaRadius.CONTROL)
+      .borderRadius(AppRadius.CONTROL)
       .backgroundColor($r('app.color.orca_sheet_group'))
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
@@ -743,9 +744,9 @@ export struct WorkspaceHubSheet {
 
       if (this.canOpenSourceControl) {
         Button({ type: ButtonType.Normal }) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             SymbolGlyph($r('sys.symbol.arrow_triangle_merge'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([appAccent.accent])
             Text(t('sourceControl.harmony.title'))
               .fontSize($r('app.float.orca_footnote_size'))
@@ -758,7 +759,7 @@ export struct WorkspaceHubSheet {
         }
         .layoutWeight(1)
         .height(42)
-        .borderRadius(OrcaRadius.CONTROL)
+        .borderRadius(AppRadius.CONTROL)
         .backgroundColor($r('app.color.orca_sheet_group'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
@@ -773,14 +774,14 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private otherWorkspacesSection() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       Text(t('terminal.hub.otherWorkspaces'))
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
-        .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS })
+        .padding({ left: AppSpacing.XS, top: AppSpacing.XS })
 
-      OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+      AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
         ForEach(this.otherWorkspaces(), (ws: Workspace, idx: number) => {
           Column() {
             if (idx > 0) {
@@ -789,9 +790,9 @@ export struct WorkspaceHubSheet {
                 .strokeWidth(0.5)
                 .margin({ left: 42 })
             }
-            Row({ space: OrcaSpacing.SM }) {
-              SymbolGlyph(OrcaIcons.WORKSPACE)
-                .fontSize(OrcaIconSize.MD)
+            Row({ space: AppSpacing.SM }) {
+              SymbolGlyph(AppIcons.WORKSPACE)
+                .fontSize(AppIconSize.MD)
                 .fontColor([$r('app.color.orca_muted')])
               Column({ space: 2 }) {
                 Text(ws.name)
@@ -814,7 +815,7 @@ export struct WorkspaceHubSheet {
               .alignItems(HorizontalAlign.Start)
 
               if (this.workspaceBranch(ws)) {
-                OrcaStatusPill({
+                AppStatusPill({
                   label: this.workspaceBranch(ws),
                   tone: 'muted'
                 })
@@ -822,7 +823,7 @@ export struct WorkspaceHubSheet {
             }
             .width('100%')
             .constraintSize({ minHeight: 48 })
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
             .alignItems(VerticalAlign.Center)
             .stateStyles({
               normal: { .backgroundColor(Color.Transparent) },
@@ -844,7 +845,7 @@ export struct WorkspaceHubSheet {
 
   @Builder
   private agentTabsSection() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       if (this.currentWorkspaceId) {
         this.workspaceQuickToolsRow()
       }
@@ -861,14 +862,14 @@ export struct WorkspaceHubSheet {
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XXS, top: OrcaSpacing.XS, bottom: OrcaSpacing.XXS })
+      .padding({ left: AppSpacing.XS, right: AppSpacing.XXS, top: AppSpacing.XS, bottom: AppSpacing.XXS })
 
       if (this.newTabExpanded && this.currentWorkspaceId) {
         this.agentNewTabLauncher()
       }
 
       if (this.openSessions().length === 0) {
-        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+        AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
           Row() {
             Text(t('terminal.hub.noActiveTabs'))
               .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -879,7 +880,7 @@ export struct WorkspaceHubSheet {
           .padding({ left: 14, right: 14, top: 10, bottom: 10 })
         }
       } else {
-        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+        AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
           ForEach(this.openSessions(), (tab: SessionTab, idx: number) => {
             Column() {
               if (idx > 0) {
@@ -896,12 +897,12 @@ export struct WorkspaceHubSheet {
 
                 if (tab.agent && AGENT_ICONS[tab.agent]) {
                   Image(AGENT_ICONS[tab.agent])
-                    .width(OrcaIconSize.XL)
-                    .height(OrcaIconSize.XL)
-                    .borderRadius(OrcaRadius.MARK)
+                    .width(AppIconSize.XL)
+                    .height(AppIconSize.XL)
+                    .borderRadius(AppRadius.MARK)
                 } else {
-                  SymbolGlyph(tab.terminal ? OrcaIcons.TUI : OrcaIcons.CHAT)
-                    .fontSize(OrcaIconSize.LG)
+                  SymbolGlyph(tab.terminal ? AppIcons.TUI : AppIcons.CHAT)
+                    .fontSize(AppIconSize.LG)
                     .fontColor([
                       tab.id === this.currentSessionId
                         ? appAccent.accent
@@ -909,7 +910,7 @@ export struct WorkspaceHubSheet {
                     ])
                 }
 
-                Row({ space: OrcaSpacing.XSM }) {
+                Row({ space: AppSpacing.XSM }) {
                   Text(tab.title || this.sessionFallbackTitle(tab))
                     .fontSize($r('app.float.orca_footnote_size'))
                     .fontWeight(tab.id === this.currentSessionId ? FontWeight.Bold : FontWeight.Medium)
@@ -922,7 +923,7 @@ export struct WorkspaceHubSheet {
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                     .layoutWeight(1)
                   if (this.sessionModeLabel(tab)) {
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: this.sessionModeLabel(tab),
                       tone: tab.terminal ? 'muted' : 'accent'
                     })
@@ -933,14 +934,14 @@ export struct WorkspaceHubSheet {
 
                 if (tab.id === this.currentSessionId) {
                   SymbolGlyph($r('sys.symbol.checkmark'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([appAccent.accent])
                 }
 
                 if (this.onCloseSession) {
-                  OrcaIconButton({
-                    symbol: OrcaIcons.CLOSE,
-                    iconSize: OrcaIconSize.SM,
+                  AppIconButton({
+                    symbol: AppIcons.CLOSE,
+                    iconSize: AppIconSize.SM,
                     buttonSize: 32,
                     iconColor: $r('app.color.orca_muted'),
                     a11yLabel: t('terminal.hub.closeTab'),
@@ -955,7 +956,7 @@ export struct WorkspaceHubSheet {
               }
               .width('100%')
               .constraintSize({ minHeight: 52 })
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
               .stateStyles({
                 normal: {
                   .backgroundColor(tab.id === this.currentSessionId ? appAccent.selectedBg : Color.Transparent)
@@ -987,10 +988,10 @@ export struct WorkspaceHubSheet {
       }
 
       if (this.finishedTabCount > 0) {
-        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
-          Row({ space: OrcaSpacing.SM }) {
-            SymbolGlyph(OrcaIcons.CLOSE)
-              .fontSize(OrcaIconSize.MD)
+        AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          Row({ space: AppSpacing.SM }) {
+            SymbolGlyph(AppIcons.CLOSE)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_destructive')])
             Text(this.closeFinishedTabsLabel())
               .fontSize($r('app.float.orca_footnote_size'))
@@ -1000,7 +1001,7 @@ export struct WorkspaceHubSheet {
           }
           .width('100%')
           .constraintSize({ minHeight: 46 })
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .alignItems(VerticalAlign.Center)
           .onClick(() => {
             this.onHapticTap();
@@ -1030,7 +1031,7 @@ export struct WorkspaceHubSheet {
               avatarSize: 32
             })
           }
-          Column({ space: OrcaSpacing.XXS }) {
+          Column({ space: AppSpacing.XXS }) {
             Text(
               this.isBotSession
                 ? (this.activeBot?.title || t('terminal.hub.botTabs'))
@@ -1056,9 +1057,9 @@ export struct WorkspaceHubSheet {
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)
 
-          OrcaIconButton({
-            symbol: OrcaIcons.CLOSE,
-            iconSize: OrcaIconSize.MD,
+          AppIconButton({
+            symbol: AppIcons.CLOSE,
+            iconSize: AppIconSize.MD,
             buttonSize: 40,
             glass: true,
             a11yLabel: t('terminal.hub.close'),
@@ -1069,7 +1070,7 @@ export struct WorkspaceHubSheet {
           })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: AppSpacing.SM })
 
         Divider()
           .color($r('app.color.orca_separator'))
@@ -1077,7 +1078,7 @@ export struct WorkspaceHubSheet {
       }
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.isBotSession) {
             this.botTabsSection()
           } else {
@@ -1086,18 +1087,18 @@ export struct WorkspaceHubSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.MD,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.MD,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

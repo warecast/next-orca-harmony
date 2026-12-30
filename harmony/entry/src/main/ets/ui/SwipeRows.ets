@@ -1,6 +1,6 @@
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from './OrcaTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from './AppTheme';
 import { GlassIconVariant, PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 @ComponentV2
@@ -27,7 +27,7 @@ export struct SettingsRowItem {
         PodPilotGlassIcon({
           symbol: this.leadingSymbol,
           badgeSize: 30,
-          glyphSize: OrcaIconSize.MD,
+          glyphSize: AppIconSize.MD,
           variant: this.destructive ? 'destructive' : (this.leadingVariant ?? 'tinted'),
           iconColor: this.leadingSymbolColor,
           effect: 'bounce',
@@ -54,7 +54,7 @@ export struct SettingsRowItem {
 
       if (this.trailingValue) {
         if (this.trailingDotColor !== null) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             Row()
               .width(7)
               .height(7)
@@ -83,7 +83,7 @@ export struct SettingsRowItem {
       }
       if (this.showChevron) {
         SymbolGlyph(this.externalLink ? $r('sys.symbol.arrow_up_right') : $r('sys.symbol.chevron_right'))
-          .fontSize(this.externalLink ? OrcaIconSize.SM : OrcaIconSize.MD)
+          .fontSize(this.externalLink ? AppIconSize.SM : AppIconSize.MD)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -124,7 +124,7 @@ export struct SwipeActionPill {
       .height(40)
       .padding({ left: 16, right: 16 })
       .margin({ left: 4, right: 4 })
-      .fontSize(OrcaTypography.BUTTON_COMPACT)
+      .fontSize(AppTypography.BUTTON_COMPACT)
       .fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.orca_button_primary_fg'))
       .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : appAccent.primaryBg)
@@ -139,7 +139,7 @@ export struct SwipeActionPill {
       })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
       .hoverEffect(HoverEffect.Scale)
-      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       .onClick(() => {
         systemKits.haptics.impact('light');
         this.onTap();
@@ -148,7 +148,7 @@ export struct SwipeActionPill {
 }
 
 @ComponentV2
-export struct OrcaSwipeActionButton {
+export struct AppSwipeActionButton {
   @Param symbol: Resource = $r('sys.symbol.trash');
   @Param label: string = '';
   @Param destructive: boolean = false;
@@ -173,9 +173,9 @@ export struct OrcaSwipeActionButton {
 
   build() {
     Button({ type: ButtonType.Normal }) {
-      Column({ space: OrcaSpacing.XXS }) {
+      Column({ space: AppSpacing.XXS }) {
         SymbolGlyph(this.symbol)
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontWeight(FontWeight.Medium)
           .fontColor([this.resolveFg()])
         if (this.label) {
@@ -185,7 +185,7 @@ export struct OrcaSwipeActionButton {
             .fontWeight(FontWeight.Medium)
             .fontColor(this.resolveFg())
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -194,9 +194,9 @@ export struct OrcaSwipeActionButton {
     }
     .constraintSize({ minWidth: 64, minHeight: 48 })
     .height('100%')
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-    .margin({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
-    .borderRadius(OrcaRadius.SURFACE)
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
+    .margin({ left: AppSpacing.XS, right: AppSpacing.XS })
+    .borderRadius(AppRadius.SURFACE)
     .backgroundColor(this.resolveBg())
     .stateEffect(false)
     .stateStyles({

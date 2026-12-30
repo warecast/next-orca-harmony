@@ -5,25 +5,26 @@ import { BotChatEntry, HomeRow } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
+  AppGroupedCard,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppSkeletonCard,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { EmptyStateView } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -79,7 +80,7 @@ export struct BotChatsHistorySheet {
 
   @Builder
   private chatSectionHeader(group: string) {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       Text(group === 'open'
         ? t('bots.harmony.chatsSheet.openChats')
         : t('bots.harmony.chatsSheet.closedHistory'))
@@ -87,18 +88,18 @@ export struct BotChatsHistorySheet {
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_muted'))
         .layoutWeight(1)
-      OrcaStatusPill({
+      AppStatusPill({
         label: formatBotCountBadge(this.chatsForGroup(group).length),
         tone: 'muted'
       })
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XXS })
+    .padding({ left: AppSpacing.XS, right: AppSpacing.XS, top: AppSpacing.XSM, bottom: AppSpacing.XXS })
   }
 
   @Builder
   private chatGroupList(group: string) {
-    OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+    AppGroupedCard({ cardRadius: AppRadius.CARD }) {
       ForEach(this.chatsForGroup(group), (chat: BotChatEntry, idx: number) => {
         Column() {
           if (idx > 0) {
@@ -116,8 +117,8 @@ export struct BotChatsHistorySheet {
                 avatarSize: 22
               })
             } else {
-              SymbolGlyph(OrcaIcons.CHAT)
-                .fontSize(OrcaIconSize.MD)
+              SymbolGlyph(AppIcons.CHAT)
+                .fontSize(AppIconSize.MD)
                 .fontColor([
                   this.isChatCurrent(chat)
                     ? appAccent.accent
@@ -126,7 +127,7 @@ export struct BotChatsHistorySheet {
             }
 
             Column({ space: 3 }) {
-              Row({ space: OrcaSpacing.XSM }) {
+              Row({ space: AppSpacing.XSM }) {
                 Text(
                   chat.title || (chat.home
                     ? t('bots.chat.home')
@@ -144,7 +145,7 @@ export struct BotChatsHistorySheet {
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
 
                 if (chat.home) {
-                  OrcaStatusPill({
+                  AppStatusPill({
                     label: t('bots.harmony.chatsSheet.home'),
                     tone: 'accent'
                   })
@@ -164,11 +165,11 @@ export struct BotChatsHistorySheet {
 
             if (this.isChatCurrent(chat)) {
               SymbolGlyph($r('sys.symbol.checkmark'))
-                .fontSize(OrcaIconSize.MD)
+                .fontSize(AppIconSize.MD)
                 .fontColor([appAccent.accent])
             } else {
-              SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                .fontSize(OrcaIconSize.SM)
+              SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_muted')])
             }
           }
@@ -208,17 +209,17 @@ export struct BotChatsHistorySheet {
           })
         } else {
           Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph(OrcaIcons.HISTORY)
-              .fontSize(OrcaIconSize.LG)
+            SymbolGlyph(AppIcons.HISTORY)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
         }
 
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           Text(t('bots.harmony.chatsSheet.title'))
             .fontSize($r('app.float.orca_detailtitle_size'))
             .fontWeight(FontWeight.Bold)
@@ -239,7 +240,7 @@ export struct BotChatsHistorySheet {
           Button({ type: ButtonType.Circle }) {
             Stack({ alignContent: Alignment.Center }) {
               SymbolGlyph($r('sys.symbol.plus'))
-                .fontSize(OrcaIconSize.LG)
+                .fontSize(AppIconSize.LG)
                 .fontColor([$r('app.color.orca_button_primary_fg')])
             }
             .width('100%')
@@ -257,7 +258,7 @@ export struct BotChatsHistorySheet {
             this.onNewChat();
           })
         } else {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: t('bots.harmony.chatsSheet.newChat'),
             leadingSymbol: $r('sys.symbol.plus'),
             fullWidth: false,
@@ -269,9 +270,9 @@ export struct BotChatsHistorySheet {
           })
         }
 
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.arrow_clockwise'),
-          iconSize: OrcaIconSize.MD,
+          iconSize: AppIconSize.MD,
           buttonSize: 38,
           glass: true,
           a11yLabel: t('common.refresh'),
@@ -283,26 +284,26 @@ export struct BotChatsHistorySheet {
         })
 
         if (!this.embedded) {
-          OrcaIconButton({
-            symbol: OrcaIcons.CLOSE,
-            iconSize: OrcaIconSize.MD,
+          AppIconButton({
+            symbol: AppIcons.CLOSE,
+            iconSize: AppIconSize.MD,
             a11yLabel: t('common.close'),
             onTap: () => this.onClose()
           })
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 14, bottom: 10 })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.MD, top: 14, bottom: 10 })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (!this.store.botDetailChatsSupported) {
             EmptyStateView({
               title: t('bots.harmony.chatsSheet.unsupportedTitle'),
               subtitle: t('bots.harmony.chatsSheet.unsupportedSubtitle')
             })
           } else if (this.store.botDetailLoading && this.store.botDetailChats.length === 0) {
-            OrcaSkeletonCard({ rowCount: 3, showAvatar: false })
+            AppSkeletonCard({ rowCount: 3, showAvatar: false })
           } else if (this.store.botDetailChats.length === 0) {
             EmptyStateView({
               title: t('bots.harmony.chatsSheet.emptyTitle'),
@@ -321,18 +322,18 @@ export struct BotChatsHistorySheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.XS,
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')
@@ -431,7 +432,7 @@ export struct BotAutomationsSheet {
     if (kind === 'wait') {
       return $r('sys.symbol.hourglass');
     }
-    return OrcaIcons.QUICK_COMMANDS;
+    return AppIcons.QUICK_COMMANDS;
   }
 
   private automationLeadingColor(item: BotAutomationEntry): ResourceColor {
@@ -470,16 +471,16 @@ export struct BotAutomationsSheet {
       Row({ space: 10 }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph(this.automationLeadingSymbol(item))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([this.automationLeadingColor(item)])
         }
         .width(28)
         .height(28)
-        .borderRadius(OrcaRadius.TILE)
+        .borderRadius(AppRadius.TILE)
         .backgroundColor($r('app.color.orca_accent'))
 
-        Column({ space: OrcaSpacing.XXS }) {
-          Row({ space: OrcaSpacing.XSM }) {
+        Column({ space: AppSpacing.XXS }) {
+          Row({ space: AppSpacing.XSM }) {
             Text(item.name || t('bots.harmony.automationsSheet.defaultName'))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Bold)
@@ -488,7 +489,7 @@ export struct BotAutomationsSheet {
               .textOverflow({ overflow: TextOverflow.Ellipsis })
               .layoutWeight(1)
             if (this.resolvedTriggerKind(item) === 'wait') {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('bots.harmony.automationsSheet.waitBadge'),
                 tone: 'accent'
               })
@@ -543,7 +544,7 @@ export struct BotAutomationsSheet {
       .alignItems(VerticalAlign.Center)
 
       if (item.failing || item.lastRunStatus || (!item.isWait && this.resolvedTriggerKind(item) !== 'tidy')) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Row() {
             if (item.failing || item.lastRunStatus) {
               Text(
@@ -556,13 +557,13 @@ export struct BotAutomationsSheet {
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontColor(item.failing ? $r('app.color.orca_destructive') : $r('app.color.orca_muted'))
                 .backgroundColor($r('app.color.orca_button_secondary_bg'))
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
                 .flexShrink(1)
                 .constraintSize({ minWidth: 0 })
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
             }
           }
           .layoutWeight(1)
@@ -570,9 +571,9 @@ export struct BotAutomationsSheet {
           .alignItems(VerticalAlign.Center)
 
           if (!item.isWait && this.resolvedTriggerKind(item) !== 'tidy') {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('bots.harmony.automationsSheet.runNow'),
-              leadingSymbol: OrcaIcons.QUICK_COMMANDS,
+              leadingSymbol: AppIcons.QUICK_COMMANDS,
               fullWidth: false,
               buttonHeight: 32,
               horizontalPadding: 12,
@@ -588,9 +589,9 @@ export struct BotAutomationsSheet {
       }
     }
     .width('100%')
-    .padding(OrcaSpacing.LG)
+    .padding(AppSpacing.LG)
     .backgroundColor($r('app.color.orca_card'))
-    .borderRadius(OrcaRadius.CARD)
+    .borderRadius(AppRadius.CARD)
     .border({
       width: item.failing ? 1 : 0.5,
       color: item.failing ? $r('app.color.orca_destructive') : $r('app.color.orca_border')
@@ -611,17 +612,17 @@ export struct BotAutomationsSheet {
           })
         } else {
           Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph(OrcaIcons.AUTOMATIONS)
-              .fontSize(OrcaIconSize.LG)
+            SymbolGlyph(AppIcons.AUTOMATIONS)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
           }
           .width(34)
           .height(34)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
         }
 
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           Text(t('bots.harmony.automationsSheet.title'))
             .fontSize($r('app.float.orca_detailtitle_size'))
             .fontWeight(FontWeight.Bold)
@@ -635,9 +636,9 @@ export struct BotAutomationsSheet {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
 
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.arrow_clockwise'),
-          iconSize: OrcaIconSize.MD,
+          iconSize: AppIconSize.MD,
           buttonSize: 40,
           glass: true,
           a11yLabel: t('common.refresh'),
@@ -649,21 +650,21 @@ export struct BotAutomationsSheet {
         })
 
         if (!this.embedded) {
-          OrcaIconButton({
-            symbol: OrcaIcons.CLOSE,
-            iconSize: OrcaIconSize.MD,
+          AppIconButton({
+            symbol: AppIcons.CLOSE,
+            iconSize: AppIconSize.MD,
             a11yLabel: t('common.close'),
             onTap: () => this.onClose()
           })
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 14, bottom: 10 })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.MD, top: 14, bottom: 10 })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.store.botDetailAutomationsLoading && this.store.botDetailAutomations.length === 0) {
-            OrcaSkeletonCard({ rowCount: 3, showAvatar: false })
+            AppSkeletonCard({ rowCount: 3, showAvatar: false })
           } else if (this.store.botDetailAutomations.length === 0) {
             EmptyStateView({
               title: t('bots.harmony.automationsSheet.emptyTitle'),
@@ -681,18 +682,18 @@ export struct BotAutomationsSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.XS,
-          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.XS,
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
         })
         .alignItems(HorizontalAlign.Start)
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

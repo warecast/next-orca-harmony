@@ -3,10 +3,10 @@ import { t } from '../../i18n/harmony-i18n';
 import { BotsFilterPreference } from '../../platform/contracts';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { filterSheetPadding, OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppSelectRow } from '../../ui/AppFormRows';
+import { AppFilterChip, AppGroupedCard } from '../../ui/AppPrimitives';
+import { filterSheetPadding, AppSheetHeader } from '../../ui/AppSheet';
+import { AppSpacing } from '../../ui/AppTheme';
 
 const BOTS_FILTER_IDS: BotsFilterPreference[] = ['all', 'needs-you', 'active', 'paused'];
 
@@ -33,7 +33,7 @@ export struct BotsFilterSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('agents.filterSheet.title'),
         cancelLabel: this.store.activeBotsFilterCount() > 0 ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
@@ -47,9 +47,9 @@ export struct BotsFilterSheet {
 
       Column() {
         if (this.metrics.windowBreakpoint === 'sm') {
-          Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) } }) {
+          Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) } }) {
             ForEach(BOTS_FILTER_IDS, (filterId: BotsFilterPreference) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: botsFilterLabel(filterId),
                 selected: this.store.botsFilter === filterId,
                 onTap: () => {
@@ -60,9 +60,9 @@ export struct BotsFilterSheet {
           }
           .width('100%')
         } else {
-          OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
             ForEach(BOTS_FILTER_IDS, (filterId: BotsFilterPreference, idx: number) => {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: botsFilterLabel(filterId),
                 selected: this.store.botsFilter === filterId,
                 grouped: true,

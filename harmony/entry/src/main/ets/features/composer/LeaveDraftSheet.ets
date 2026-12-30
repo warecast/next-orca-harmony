@@ -1,7 +1,7 @@
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaGroupedCard, OrcaPrimaryButton, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, safeBottomInset } from '../../ui/OrcaTheme';
+import { AppGroupedCard, AppPrimaryButton, AppSecondaryButton } from '../../ui/AppPrimitives';
+import { AppIconSize, AppRadius, AppSpacing, safeBottomInset } from '../../ui/AppTheme';
 
 @ComponentV2
 export struct LeaveDraftSheet {
@@ -19,8 +19,8 @@ export struct LeaveDraftSheet {
   }
 
   build() {
-    Column({ space: OrcaSpacing.LG }) {
-      Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.LG }) {
+      Column({ space: AppSpacing.XSM }) {
         Text(t('session.leaveDraft.title'))
           .fontSize($r('app.float.orca_navtitle_size'))
           .lineHeight($r('app.float.orca_navtitle_line'))
@@ -37,12 +37,12 @@ export struct LeaveDraftSheet {
       .width('100%')
 
       if (this.draftPreview.trim().length > 0 || this.attachmentCount > 0) {
-        OrcaGroupedCard({
-          cardRadius: OrcaRadius.SURFACE,
+        AppGroupedCard({
+          cardRadius: AppRadius.SURFACE,
           cardColor: $r('app.color.orca_chat_panel'),
-          cardPadding: OrcaSpacing.MD
+          cardPadding: AppSpacing.MD
         }) {
-          Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.XS }) {
             if (this.draftPreview.trim().length > 0) {
               Text(this.draftPreview.trim())
                 .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -53,9 +53,9 @@ export struct LeaveDraftSheet {
                 .width('100%')
             }
             if (this.attachmentCount > 0) {
-              Row({ space: OrcaSpacing.XSM }) {
+              Row({ space: AppSpacing.XSM }) {
                 SymbolGlyph($r('sys.symbol.paperclip'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_muted')])
                 Text(this.pendingAttachmentsLabel())
                   .fontSize($r('app.float.orca_meta_size'))
@@ -70,18 +70,18 @@ export struct LeaveDraftSheet {
       }
 
       Column({ space: 10 }) {
-        OrcaPrimaryButton({
+        AppPrimaryButton({
           label: t('session.leaveDraft.keepDraft'),
           onTap: () => this.onKeepDraftAndLeave()
         })
 
-        OrcaSecondaryButton({
+        AppSecondaryButton({
           label: t('session.leaveDraft.discardDraft'),
           destructive: true,
           onTap: () => this.onDiscardAndLeave()
         })
 
-        OrcaSecondaryButton({
+        AppSecondaryButton({
           label: t('session.leaveDraft.continueEditing'),
           onTap: () => this.onContinueEditing()
         })
@@ -90,10 +90,10 @@ export struct LeaveDraftSheet {
     }
     .width('100%')
     .padding({
-      left: OrcaSpacing.LGX,
-      right: OrcaSpacing.LGX,
-      top: OrcaSpacing.LG,
-      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+      left: AppSpacing.LGX,
+      right: AppSpacing.LGX,
+      top: AppSpacing.LG,
+      bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
     })
   }
 }

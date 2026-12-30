@@ -19,10 +19,10 @@ import {
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaFilterChip, OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaRadius, OrcaSpacing, orcaScrollBarState, orcaScrollBarWidth, safeBottomInset } from '../../ui/OrcaTheme';
+import { AppInlineBanner, AppSelectRow } from '../../ui/AppFormRows';
+import { AppFilterChip, AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
+import { AppRadius, AppSpacing, appScrollBarState, appScrollBarWidth, safeBottomInset } from '../../ui/AppTheme';
 import { taskProviderLabel } from './TaskRowCard';
 
 interface FilterChoiceItem {
@@ -288,7 +288,7 @@ export struct TasksFilterSheet {
       .fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.orca_muted'))
       .width('100%')
-      .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS })
+      .padding({ left: AppSpacing.XS, top: AppSpacing.XS })
   }
 
   @Builder
@@ -298,12 +298,12 @@ export struct TasksFilterSheet {
     keyPrefix: string,
     onPick: (id: string) => void
   ) {
-    OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+    AppGroupedCard({ cardRadius: AppRadius.CARD }) {
       ForEach(items, (opt: FilterChoiceItem, idx: number) => {
         if (idx > 0) {
-          Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG })
+          Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: AppSpacing.LG })
         }
-        OrcaSelectRow({
+        AppSelectRow({
           title: t(opt.labelKey),
           subtitle: opt.descKey ? t(opt.descKey) : '',
           selected: selectedId === opt.id,
@@ -317,10 +317,10 @@ export struct TasksFilterSheet {
   @Builder
   private repoScopeSection() {
     if (this.repoCatalog.length > 0) {
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         this.sectionTitle(t('tasks.harmony.repositories'))
-        OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-          OrcaSelectRow({
+        AppGroupedCard({ cardRadius: AppRadius.CARD }) {
+          AppSelectRow({
             title: t('tasks.harmony.allRepositories'),
             subtitle: this.repoCountSubtitle(),
             selected: this.githubRepoIds.length === 0,
@@ -329,8 +329,8 @@ export struct TasksFilterSheet {
           })
 
           ForEach(this.repoCatalog, (repo: RepoCatalogOption) => {
-            Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG })
-            OrcaSelectRow({
+            Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: AppSpacing.LG })
+            AppSelectRow({
               title: repo.value,
               subtitle: repo.path ?? '',
               selected: this.isRepoSelected(repo.id),
@@ -346,7 +346,7 @@ export struct TasksFilterSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('tasks.harmony.filtersTitle'),
         cancelLabel: this.activeCount > 0 ? t('tasks.harmony.reset') : '',
         actionLabel: t('common.done'),
@@ -359,14 +359,14 @@ export struct TasksFilterSheet {
       })
 
       Scroll(this.scrollController) {
-        Column({ space: OrcaSpacing.LG }) {
+        Column({ space: AppSpacing.LG }) {
           if (this.visibleProviders.length > 1) {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.source'))
-              Row({ space: OrcaSpacing.XSM }) {
+              Row({ space: AppSpacing.XSM }) {
                 ForEach(this.visibleProviders, (p: TasksProvider) => {
                   Column() {
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: taskProviderLabel(p),
                       selected: this.provider === p,
                       fullWidth: true,
@@ -386,7 +386,7 @@ export struct TasksFilterSheet {
           }
 
           if (this.provider === 'github') {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.show'))
               this.choiceGroup(GITHUB_KIND_ITEMS, this.githubKind, 'gh-kind', (id: string) => {
                 this.selectGitHubKind(id as GitHubTaskKind);
@@ -394,7 +394,7 @@ export struct TasksFilterSheet {
             }
             .width('100%')
 
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.which'))
               this.choiceGroup(this.githubPresetList(), this.githubPreset, 'gh-preset', (id: string) => {
                 this.selectGitHubPreset(id as GitHubTaskPreset);
@@ -406,7 +406,7 @@ export struct TasksFilterSheet {
           }
 
           if (this.provider === 'gitlab') {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.show'))
               this.choiceGroup(GITLAB_VIEW_ITEMS, this.gitlabView, 'gl-view', (id: string) => {
                 this.store.setTasksFilter({ gitlabView: id as GitLabTaskView });
@@ -415,7 +415,7 @@ export struct TasksFilterSheet {
             .width('100%')
 
             if (this.gitlabView !== 'todos') {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 this.sectionTitle(t('tasks.harmony.which'))
                 this.choiceGroup(GITLAB_FILTER_ITEMS, this.gitlabFilter, 'gl-filter', (id: string) => {
                   this.store.setTasksFilter({ gitlabFilter: id as GitLabTaskFilter });
@@ -429,13 +429,13 @@ export struct TasksFilterSheet {
 
           if (this.provider === 'linear') {
             if (!this.linearConnected) {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: t('tasks.harmony.linearNotConnected'),
                 tone: 'warning'
               })
             }
 
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.which'))
               this.choiceGroup(LINEAR_FILTER_ITEMS, this.linearFilter, 'lin-filter', (id: string) => {
                 this.store.setTasksFilter({ linearFilter: id as LinearTaskFilter });
@@ -444,14 +444,14 @@ export struct TasksFilterSheet {
             .width('100%')
 
             if (this.linearWorkspaces.length > 0) {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 this.sectionTitle(t('tasks.harmony.linearWorkspace'))
-                OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+                AppGroupedCard({ cardRadius: AppRadius.CARD }) {
                   ForEach(this.linearWorkspaces, (ws: TaskLinearWorkspace, idx: number) => {
                     if (idx > 0) {
-                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG })
+                      Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: AppSpacing.LG })
                     }
-                    OrcaSelectRow({
+                    AppSelectRow({
                       title: ws.name,
                       selected: this.linearWorkspaceId === ws.id,
                       grouped: true,
@@ -465,7 +465,7 @@ export struct TasksFilterSheet {
               .width('100%')
             }
 
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.groupBy'))
               this.choiceGroup(LINEAR_GROUP_ITEMS, this.linearGroupBy, 'lin-group', (id: string) => {
                 this.store.setTasksFilter({ linearGroupBy: id as LinearTaskGroupBy });
@@ -473,7 +473,7 @@ export struct TasksFilterSheet {
             }
             .width('100%')
 
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.orderBy'))
               this.choiceGroup(LINEAR_ORDER_ITEMS, this.linearOrderBy, 'lin-order', (id: string) => {
                 this.store.setTasksFilter({ linearOrderBy: id as LinearTaskOrderBy });
@@ -484,13 +484,13 @@ export struct TasksFilterSheet {
 
           if (this.provider === 'jira') {
             if (!this.jiraConnected) {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: t('tasks.harmony.jiraNotConnected'),
                 tone: 'warning'
               })
             }
 
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.which'))
               this.choiceGroup(JIRA_FILTER_ITEMS, this.jiraFilter, 'jira-filter', (id: string) => {
                 this.store.setTasksFilter({ jiraFilter: id as JiraTaskFilter });
@@ -499,10 +499,10 @@ export struct TasksFilterSheet {
             .width('100%')
 
             if (this.jiraSites.length > 0) {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 this.sectionTitle(t('tasks.harmony.jiraSite'))
-                OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-                  OrcaSelectRow({
+                AppGroupedCard({ cardRadius: AppRadius.CARD }) {
+                  AppSelectRow({
                     title: t('tasks.harmony.allSites'),
                     selected: this.jiraSiteId === 'all',
                     grouped: true,
@@ -512,8 +512,8 @@ export struct TasksFilterSheet {
                   })
 
                   ForEach(this.jiraSites, (site: TaskJiraSite) => {
-                    Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: OrcaSpacing.LG })
-                    OrcaSelectRow({
+                    Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: AppSpacing.LG })
+                    AppSelectRow({
                       title: site.name || site.siteUrl,
                       subtitle: site.siteUrl && site.name ? site.siteUrl : '',
                       selected: this.jiraSiteId === site.id,
@@ -530,7 +530,7 @@ export struct TasksFilterSheet {
           }
 
           if (this.provider !== 'linear') {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               this.sectionTitle(t('tasks.harmony.sort'))
               this.choiceGroup(SORT_ITEMS, this.sortBy, 'sort', (id: string) => {
                 this.store.setTasksFilter({ sortBy: id as TasksSortBy });
@@ -541,16 +541,16 @@ export struct TasksFilterSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
           top: 14,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.XL)
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

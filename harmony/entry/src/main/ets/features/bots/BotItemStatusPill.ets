@@ -1,8 +1,8 @@
 import { botItemGroupOf, isClosedBotItemStatus } from '../../application/bot-management-service';
 import { t } from '../../i18n/harmony-i18n';
 import { BotItemEntry } from '../../mobile/orca-mobile';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
+import { AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill } from '../../ui/AppStatusIndicator';
 
 export const EMPTY_BOT_ITEM: BotItemEntry = {
   uid: '',
@@ -71,43 +71,43 @@ export struct BotItemStatusPill {
 
   build() {
     if (this.item.status === 'done') {
-      OrcaStatusPill({
+      AppStatusPill({
         label: t('bots.harmony.status.done'),
         tone: 'done',
         leadingSymbol: $r('sys.symbol.checkmark_circle')
       })
     } else if (isClosedBotItemStatus(this.item.status)) {
-      OrcaStatusPill({
+      AppStatusPill({
         label: botItemStatusLabel(this.item.status),
         tone: 'muted',
         leadingSymbol: $r('sys.symbol.nosign')
       })
     } else if (botItemGroupOf(this.item) === 'snoozed') {
-      OrcaStatusPill({
+      AppStatusPill({
         label: t('bots.harmony.status.snoozed'),
         tone: 'muted',
         leadingSymbol: $r('sys.symbol.moon')
       })
     } else if (botItemGroupOf(this.item) === 'needs_you') {
-      OrcaActivityPill({
+      AppActivityPill({
         state: 'needs_you',
         label: t('bots.harmony.status.needsYou'),
         compact: true
       })
     } else if (botItemGroupOf(this.item) === 'working') {
-      OrcaStatusPill({
+      AppStatusPill({
         label: t('bots.harmony.status.inProgress'),
         tone: 'working',
         leadingSymbol: $r('sys.symbol.circle_righthalf_inset_filled')
       })
     } else if (botItemGroupOf(this.item) === 'waiting') {
-      OrcaStatusPill({
+      AppStatusPill({
         label: t('bots.harmony.status.waiting'),
         tone: 'muted',
         leadingSymbol: $r('sys.symbol.minus_circle_fill')
       })
     } else {
-      OrcaStatusPill({
+      AppStatusPill({
         label: botItemStatusLabel(this.item.status || 'planned'),
         tone: 'muted',
         leadingSymbol: $r('sys.symbol.circle_dashed')

@@ -2,8 +2,8 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { isDemoModeEffective } from '../../state/demo-mode-mask';
-import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 import { TailscaleSection } from '../hosts/TailscaleSection';
 import { TailscaleControlServerSection } from './TailscaleControlServerSection';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -18,12 +18,12 @@ export struct TailscaleSettings {
   @Local private serverExpandTrigger: number = 0;
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: 'Tailscale',
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.tailscale.embeddedTitle'),
         footer: t('settings.harmony.tailscale.subtitle')
       }) {
@@ -36,7 +36,7 @@ export struct TailscaleSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.tailscale.advancedSectionTitle'),
         footer: t('settings.harmony.tailscale.advancedSectionFooter')
       }) {
@@ -47,14 +47,14 @@ export struct TailscaleSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.tailscale.multiDeviceTitle'),
-        cardPadding: OrcaSpacing.LG
+        cardPadding: AppSpacing.LG
       }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             SymbolGlyph($r('sys.symbol.link'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
             Text(t('settings.harmony.tailscale.multiDeviceHeadline'))
               .fontSize($r('app.float.orca_rowtitle_size'))

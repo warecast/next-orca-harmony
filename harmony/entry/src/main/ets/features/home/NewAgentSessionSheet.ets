@@ -8,24 +8,24 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppInlineBanner, AppSelectRow } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextArea
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextArea
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -244,7 +244,7 @@ export struct NewAgentSessionSheet {
   @Builder
   private targetSelectors() {
     // 1. Target Device Selector
-    OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+    AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
       Column({ space: 10 }) {
         Text(t('home.createSession.targetDevice'))
           .fontSize($r('app.float.orca_sectionheader_size'))
@@ -258,9 +258,9 @@ export struct NewAgentSessionSheet {
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
         } else {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
+          AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
             ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.store.displayHostName(host.id, host.name),
                 subtitle: this.store.connectedIds.includes(host.id)
                   ? t('home.createSession.connected')
@@ -287,7 +287,7 @@ export struct NewAgentSessionSheet {
     }
 
     // 2. Workspace Selector + "New Workspace..." shortcut
-    OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
+    AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
       Column({ space: 10 }) {
         Row() {
           Text(t('home.createSession.workspace'))
@@ -297,9 +297,9 @@ export struct NewAgentSessionSheet {
             .layoutWeight(1)
 
           Button({ type: ButtonType.Capsule }) {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               SymbolGlyph($r('sys.symbol.plus'))
-                .fontSize(OrcaIconSize.SM)
+                .fontSize(AppIconSize.SM)
                 .fontColor([appAccent.accent])
               Text(t('home.createSession.newWorkspaceEllipsis'))
                 .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -309,7 +309,7 @@ export struct NewAgentSessionSheet {
             .alignItems(VerticalAlign.Center)
           }
           .height(36)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .backgroundColor($r('app.color.orca_accent'))
           .enabled(this.selectedHostId.length > 0)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
@@ -326,11 +326,11 @@ export struct NewAgentSessionSheet {
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
-            .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+            .padding({ top: AppSpacing.XS, bottom: AppSpacing.XS })
         } else {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
+          AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group'), showBorder: false }) {
             ForEach(this.workspacesForHost(this.selectedHostId), (ws: Workspace, idx: number) => {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: ws.name,
                 subtitle: [ws.repo, ws.path].filter((part: string) => !!part).join(' · '),
                 selected: this.selectedWorktreeId === ws.id,
@@ -351,7 +351,7 @@ export struct NewAgentSessionSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.targetWorkspace ? t('home.createSession.emptyTitle') : t('home.createSession.title'),
         cancelLabel: this.targetWorkspace ? '' : t('common.cancel'),
         actionLabel: this.targetWorkspace ? '' : (this.submitting ? t('home.createSession.starting') : t('home.createSession.start')),
@@ -363,17 +363,17 @@ export struct NewAgentSessionSheet {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
+        Column({ space: AppSpacing.LG }) {
           if (this.errorText.length > 0) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: this.errorText,
               tone: 'error',
-              cardRadius: OrcaRadius.SURFACE
+              cardRadius: AppRadius.SURFACE
             })
           }
 
           if (this.targetWorkspace) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Text(this.targetWorkspace.name)
                 .fontSize($r('app.float.orca_navtitle_size'))
                 .fontWeight(FontWeight.Medium)
@@ -391,19 +391,19 @@ export struct NewAgentSessionSheet {
           }
 
           // 3. Session Mode: Chat vs TUI
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            Column({ space: OrcaSpacing.MD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            Column({ space: AppSpacing.MD }) {
               Text(t('home.createSession.sessionMode'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Column() {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: t('home.createSession.modeChat'),
-                    leadingSymbol: OrcaIcons.CHAT,
+                    leadingSymbol: AppIcons.CHAT,
                     selected: this.mode === 'chat',
                     fullWidth: true,
                     onTap: () => {
@@ -417,9 +417,9 @@ export struct NewAgentSessionSheet {
                 .opacity(this.chatAgentsForHost().length > 0 ? 1 : 0.45)
 
                 Column() {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: 'TUI',
-                    leadingSymbol: OrcaIcons.TUI,
+                    leadingSymbol: AppIcons.TUI,
                     selected: this.mode === 'terminal',
                     fullWidth: true,
                     onTap: () => {
@@ -442,9 +442,9 @@ export struct NewAgentSessionSheet {
                 .fontColor($r('app.color.orca_muted'))
                 .width('100%')
 
-              Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) } }) {
+              Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) } }) {
                 ForEach(this.agentChoices(), (agentId: string) => {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: this.agentLabel(agentId),
                     selected: this.selectedAgentId === agentId,
                     onTap: () => {
@@ -460,14 +460,14 @@ export struct NewAgentSessionSheet {
           }
 
           // 4. Initial Prompt / Note (optional)
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-            OrcaTextArea({
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+            AppTextArea({
               label: t('home.createSession.initialPrompt'),
               value: this.initialPrompt,
               placeholder: t('home.createSession.initialPromptPlaceholder'),
               areaHeight: 92,
               maxLength: 2000,
-              fieldRadius: OrcaRadius.SURFACE,
+              fieldRadius: AppRadius.SURFACE,
               fieldBg: $r('app.color.orca_sheet_group'),
               onChange: (value: string) => {
                 this.initialPrompt = value;
@@ -475,21 +475,21 @@ export struct NewAgentSessionSheet {
             })
           }
         }
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.LG, bottom: OrcaSpacing.LGX })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.LG, bottom: AppSpacing.LGX })
         .width('100%')
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
 
       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Column() {
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.cancel'),
             onTap: () => this.onClose()
           })
@@ -497,7 +497,7 @@ export struct NewAgentSessionSheet {
         .layoutWeight(1)
 
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.submitting ? t('home.createSession.starting') : t('home.createSession.startSession'),
             isEnabled: this.canSubmit(),
             loading: this.submitting,
@@ -510,10 +510,10 @@ export struct NewAgentSessionSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LG)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     }

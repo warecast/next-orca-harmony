@@ -10,28 +10,29 @@ import { BreakpointType } from '../../navigation/Routes';
 import { SystemKitsFacade } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaMotion } from '../../ui/OrcaMotion';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppMotion } from '../../ui/AppMotion';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextField
+} from '../../ui/AppPrimitives';
 import {
   horizontalInset,
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, EmptyStateView } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { EmptyStateView } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 import { BotItemStatusPill } from './BotItemStatusPill';
 import { BotVoiceDictationController } from './bot-voice-dictation';
 
@@ -165,9 +166,9 @@ export struct BotDetailItemsTab {
 
   build() {
     Scroll() {
-      Column({ space: OrcaSpacing.MD }) {
-        OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-          Row({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
+        AppGroupedCard({ cardRadius: AppRadius.CARD }) {
+          Row({ space: AppSpacing.MD }) {
             BotAvatarView({
               avatarUri: this.botRow?.avatarUri ?? '',
               mascot: this.botMascot || this.botRow?.mascot || '',
@@ -175,7 +176,7 @@ export struct BotDetailItemsTab {
               avatarText: this.botRow?.avatarText ?? '',
               avatarSize: 36
             })
-            Column({ space: OrcaSpacing.XXS }) {
+            Column({ space: AppSpacing.XXS }) {
               Text(t('bots.harmony.detailScreen.openBotChat'))
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .fontWeight(FontWeight.Bold)
@@ -188,12 +189,12 @@ export struct BotDetailItemsTab {
             .alignItems(HorizontalAlign.Start)
 
             SymbolGlyph($r('sys.symbol.chevron_right'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_muted')])
           }
           .width('100%')
           .constraintSize({ minHeight: 62 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
           .hoverEffect(HoverEffect.Highlight)
           .accessibilityGroup(true)
@@ -212,7 +213,7 @@ export struct BotDetailItemsTab {
             subtitle: t('bots.harmony.detailScreen.noOpenItemsSub')
           })
           if (this.closedItems.length > 0) {
-            OrcaFilterChip({
+            AppFilterChip({
               label: this.showClosedLabel(),
               selected: false,
               chipHeight: 36,
@@ -224,7 +225,7 @@ export struct BotDetailItemsTab {
         } else {
           if (this.closedItems.length > 0) {
             Row() {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: this.showClosedItems
                   ? t('bots.harmony.detailScreen.activeOnly')
                   : this.showClosedLabel(),
@@ -240,7 +241,7 @@ export struct BotDetailItemsTab {
 
           ForEach(this.displayedItems, (item: BotItemEntry) => {
             Column({ space: 10 }) {
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 BotItemStatusPill({ item: item })
                 Blank()
                 if (item.age) {
@@ -288,15 +289,15 @@ export struct BotDetailItemsTab {
               }
 
               if (!isClosedBotItemStatus(item.status)) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Button(t('bots.harmony.status.done'), { type: ButtonType.Capsule })
                     .layoutWeight(1)
-                    .height(OrcaTouch.COMPACT_CHIP)
+                    .height(AppTouch.COMPACT_CHIP)
                     .padding({ left: 10, right: 10 })
                     .fontSize($r('app.float.orca_buttoncompact_size'))
                     .fontWeight(FontWeight.Medium)
                     .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .fontColor($r('app.color.orca_button_primary_fg'))
                     .backgroundColor($r('app.color.orca_merge_green'))
                     .enabled(!this.actionBusy)
@@ -306,9 +307,9 @@ export struct BotDetailItemsTab {
                     })
 
                   Column() {
-                    OrcaSecondaryButton({
+                    AppSecondaryButton({
                       label: t('bots.harmony.status.snooze1h'),
-                      buttonHeight: OrcaTouch.COMPACT_CHIP,
+                      buttonHeight: AppTouch.COMPACT_CHIP,
                       horizontalPadding: 10,
                       isEnabled: !this.actionBusy,
                       onTap: () => {
@@ -319,14 +320,14 @@ export struct BotDetailItemsTab {
                   .layoutWeight(1)
 
                   Column() {
-                    OrcaSecondaryButton({
+                    AppSecondaryButton({
                       label: t('bots.harmony.detailScreen.reply'),
-                      buttonHeight: OrcaTouch.COMPACT_CHIP,
+                      buttonHeight: AppTouch.COMPACT_CHIP,
                       horizontalPadding: 10,
                       isEnabled: !this.actionBusy,
                       onTap: () => {
                         this.stopDictationIfActive();
-                        this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+                        this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
                           if (this.replyingItemUid === item.uid) {
                             this.replyingItemUid = '';
                           } else {
@@ -345,15 +346,15 @@ export struct BotDetailItemsTab {
               }
 
               if (!isClosedBotItemStatus(item.status) && this.replyingItemUid === item.uid) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Column() {
-                    OrcaTextField({
+                    AppTextField({
                       value: this.replyDraft,
                       placeholder: this.isDictating
                         ? t('bots.harmony.itemDetail.listeningPlaceholder')
                         : t('bots.harmony.detailScreen.typeReply'),
-                      fieldHeight: OrcaTouch.ICON_BUTTON,
-                      fieldRadius: OrcaRadius.SURFACE,
+                      fieldHeight: AppTouch.ICON_BUTTON,
+                      fieldRadius: AppRadius.SURFACE,
                       fieldBg: $r('app.color.orca_accent'),
                       onChange: (val: string) => {
                         this.replyDraft = val;
@@ -370,8 +371,8 @@ export struct BotDetailItemsTab {
                   if (this.supportsDictation()) {
                     Button({ type: ButtonType.Circle }) {
                       Stack({ alignContent: Alignment.Center }) {
-                        SymbolGlyph(this.isDictating ? OrcaIcons.VOICE_STOP : OrcaIcons.VOICE)
-                          .fontSize(this.isDictating ? OrcaIconSize.SM : OrcaIconSize.LG)
+                        SymbolGlyph(this.isDictating ? AppIcons.VOICE_STOP : AppIcons.VOICE)
+                          .fontSize(this.isDictating ? AppIconSize.SM : AppIconSize.LG)
                           .fontColor([
                             this.isDictating
                               ? $r('app.color.orca_on_destructive')
@@ -382,8 +383,8 @@ export struct BotDetailItemsTab {
                       .width('100%')
                       .height('100%')
                     }
-                    .width(OrcaTouch.ICON_BUTTON)
-                    .height(OrcaTouch.ICON_BUTTON)
+                    .width(AppTouch.ICON_BUTTON)
+                    .height(AppTouch.ICON_BUTTON)
                     .padding(0)
                     .backgroundColor(
                       this.isDictating
@@ -392,7 +393,7 @@ export struct BotDetailItemsTab {
                     )
                     .border({ width: 0.5, color: $r('app.color.orca_border') })
                     .enabled(!this.actionBusy)
-                    .opacity(!this.actionBusy ? 1 : OrcaFeedback.DISABLED_OPACITY)
+                    .opacity(!this.actionBusy ? 1 : AppFeedback.DISABLED_OPACITY)
                     .accessibilityText(
                       this.isDictating
                         ? t('bots.harmony.itemDetail.stopVoiceInput')
@@ -404,10 +405,10 @@ export struct BotDetailItemsTab {
                     })
                   }
 
-                  OrcaPrimaryButton({
+                  AppPrimaryButton({
                     label: t('bots.harmony.itemDetail.send'),
                     fullWidth: false,
-                    buttonHeight: OrcaTouch.ICON_BUTTON,
+                    buttonHeight: AppTouch.ICON_BUTTON,
                     isEnabled: this.replyDraft.trim().length > 0 && !this.actionBusy,
                     onTap: () => {
                       void this.triggerAction(item, 'reply', this.replyDraft.trim());
@@ -419,9 +420,9 @@ export struct BotDetailItemsTab {
               }
 
               if (item.chatId) {
-                OrcaSecondaryButton({
+                AppSecondaryButton({
                   label: t('bots.harmony.detailScreen.openLinkedChat'),
-                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  buttonHeight: AppTouch.COMPACT_CHIP,
                   onTap: () => {
                     systemKits.haptics.impact('selection');
                     this.onOpenLinkedChat(item.chatId);
@@ -430,9 +431,9 @@ export struct BotDetailItemsTab {
               }
             }
             .width('100%')
-            .padding(OrcaSpacing.LG)
+            .padding(AppSpacing.LG)
             .backgroundColor($r('app.color.orca_card'))
-            .borderRadius(OrcaRadius.CARD)
+            .borderRadius(AppRadius.CARD)
             .border({
               width: item.needsYou ? 1 : 0.5,
               color: item.needsYou ? $r('app.color.orca_question') : $r('app.color.orca_border')
@@ -444,15 +445,15 @@ export struct BotDetailItemsTab {
       .padding({
         left: horizontalInset(this.metrics.windowBreakpoint),
         right: horizontalInset(this.metrics.windowBreakpoint),
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .align(Alignment.TopStart)
     .layoutWeight(1)
     .width('100%')
-    .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-    .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+    .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .edgeEffect(EdgeEffect.Spring)
   }
 }

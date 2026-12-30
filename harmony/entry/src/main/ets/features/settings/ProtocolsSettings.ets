@@ -12,15 +12,15 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { showToastMessage } from '../../ui/Feedback';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppSecondaryButton } from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
-import { OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+} from '../../ui/AppSettingsShell';
+import { AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -106,10 +106,10 @@ export struct ProtocolsSettings {
 
   private iconForBackend(kind: BackendKind): Resource {
     if (kind === 'herdr') {
-      return OrcaIcons.TUI;
+      return AppIcons.TUI;
     }
     if (kind === 'tmux') {
-      return OrcaIcons.TERMINAL;
+      return AppIcons.TERMINAL;
     }
     return $r('sys.symbol.computer_host_fill');
   }
@@ -177,7 +177,7 @@ export struct ProtocolsSettings {
 
   @Builder
   private sshKeyCardRow(plugin: BackendPlugin) {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       Column({ space: 2 }) {
         Text(this.keyTitleForBackend(plugin))
           .fontSize($r('app.float.orca_rowtitle_size'))
@@ -190,7 +190,7 @@ export struct ProtocolsSettings {
             : t('settings.harmony.protocols.keyNotGenerated')
         )
           .fontSize($r('app.float.orca_meta_size'))
-          .fontFamily(this.fingerprintFor(plugin.descriptor.kind).length > 0 ? OrcaTypography.MONO_FAMILY : '')
+          .fontFamily(this.fingerprintFor(plugin.descriptor.kind).length > 0 ? AppTypography.MONO_FAMILY : '')
           .fontColor($r('app.color.orca_muted'))
           .maxLines(2)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -200,13 +200,13 @@ export struct ProtocolsSettings {
       .alignItems(HorizontalAlign.Start)
 
       Row() {
-        OrcaSecondaryButton({
+        AppSecondaryButton({
           label: this.fingerprintFor(plugin.descriptor.kind).length > 0
             ? t('settings.harmony.protocols.copyInstallCmd')
             : t('settings.harmony.protocols.generateAndCopy'),
           fullWidth: false,
           isEnabled: !this.isKeyBusy(plugin.descriptor.kind),
-          buttonHeight: OrcaTouch.COMPACT_CHIP,
+          buttonHeight: AppTouch.COMPACT_CHIP,
           onTap: () => {
             void this.handleSshKeyAction(plugin);
           }
@@ -216,16 +216,16 @@ export struct ProtocolsSettings {
       .justifyContent(FlexAlign.Start)
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.protocols.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.protocols.backendsSection'),
         footer: t('settings.harmony.protocols.backendsFooter')
       }) {
@@ -234,7 +234,7 @@ export struct ProtocolsSettings {
           (plugin: BackendPlugin, idx: number) => {
             Column() {
               if (idx > 0) {
-                OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+                AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
               }
               SettingsRowItem({
                 title: plugin.descriptor.kind === 'orca'
@@ -269,7 +269,7 @@ export struct ProtocolsSettings {
           (plugin: BackendPlugin) =>
             `${plugin.descriptor.kind}:${plugin.getHostStats().hostCount}:${plugin.getHostStats().onlineHostCount}`
         )
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('settings.harmony.protocols.rexTitle'),
           subtitle: t('settings.harmony.protocols.rexSubtitle'),
@@ -285,7 +285,7 @@ export struct ProtocolsSettings {
       }
 
       if (this.sshKeyPlugins().length > 0) {
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.protocols.sshKeysSection'),
           footer: t('settings.harmony.protocols.sshKeysFooter')
         }) {
@@ -294,7 +294,7 @@ export struct ProtocolsSettings {
             (plugin: BackendPlugin, idx: number) => {
               Column() {
                 if (idx > 0) {
-                  OrcaSettingsDivider()
+                  AppSettingsDivider()
                 }
                 this.sshKeyCardRow(plugin)
               }
@@ -305,7 +305,7 @@ export struct ProtocolsSettings {
         }
       }
 
-      OrcaSettingsSection({ title: t('settings.harmony.protocols.capabilitiesSection') }) {
+      AppSettingsSection({ title: t('settings.harmony.protocols.capabilitiesSection') }) {
         SettingsRowItem({
           title: t('settings.harmony.protocols.osc52Title'),
           subtitle: t('settings.harmony.protocols.osc52Subtitle'),
@@ -317,7 +317,7 @@ export struct ProtocolsSettings {
           grouped: true,
           onTap: () => {}
         })
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         SettingsRowItem({
           title: t('settings.harmony.protocols.sshBridgeTitle'),
           trailingValue: isSshNativeAvailable()

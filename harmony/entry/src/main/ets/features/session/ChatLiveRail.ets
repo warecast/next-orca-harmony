@@ -2,18 +2,18 @@ import { t, tDynamic } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaActivityGlyph } from '../../ui/OrcaStatusIndicator';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
+import { AppActivityGlyph } from '../../ui/AppStatusIndicator';
 import {
   contentMaxWidth,
-  OrcaIconSize,
-  OrcaSpacing,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppSpacing,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export interface ChatLiveRailPill {
@@ -33,21 +33,21 @@ export struct ChatLiveRail {
   build() {
     if (this.pills.length > 0) {
       Scroll() {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           ForEach(
             this.pills,
             (pill: ChatLiveRailPill) => {
               Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
                 Row({ space: 6 }) {
                   if (pill.running) {
-                    OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.XS })
+                    AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.XS })
                   } else if (pill.kind === 'plan') {
                     SymbolGlyph($r('sys.symbol.list_checkmask'))
-                      .fontSize(OrcaIconSize.XS)
+                      .fontSize(AppIconSize.XS)
                       .fontColor([appAccent.accent])
                   } else {
                     SymbolGlyph($r('sys.symbol.bolt'))
-                      .fontSize(OrcaIconSize.XS)
+                      .fontSize(AppIconSize.XS)
                       .fontColor([$r('app.color.orca_muted')])
                   }
 
@@ -56,7 +56,7 @@ export struct ChatLiveRail {
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .maxLines(1)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
                 .alignItems(VerticalAlign.Center)
@@ -80,7 +80,7 @@ export struct ChatLiveRail {
       .scrollBar(BarState.Off)
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
     }
   }
 }
@@ -108,15 +108,15 @@ export struct ChatLiveActivitySheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('session.screen.liveActivity'),
         cancelLabel: t('common.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
-          Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.MD }) {
+          Column({ space: AppSpacing.XS }) {
             Text(this.hostLabel)
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontColor($r('app.color.orca_foreground'))
@@ -134,7 +134,7 @@ export struct ChatLiveActivitySheet {
             }
           }
           .width('100%')
-          OrcaGroupedCard() {
+          AppGroupedCard() {
             Column() {
               ForEach(
                 this.pills,
@@ -144,18 +144,18 @@ export struct ChatLiveActivitySheet {
                       Divider()
                         .color($r('app.color.orca_separator'))
                         .strokeWidth(0.5)
-                        .margin({ left: OrcaSpacing.LG })
+                        .margin({ left: AppSpacing.LG })
                     }
-                    Row({ space: OrcaSpacing.SM }) {
+                    Row({ space: AppSpacing.SM }) {
                       if (pill.running) {
-                        OrcaActivityGlyph({ state: 'working', glyphSize: OrcaIconSize.SM })
+                        AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
                       } else if (pill.kind === 'plan') {
                         SymbolGlyph($r('sys.symbol.list_checkmask'))
-                          .fontSize(OrcaIconSize.SM)
+                          .fontSize(AppIconSize.SM)
                           .fontColor([appAccent.accent])
                       } else {
                         SymbolGlyph($r('sys.symbol.bolt'))
-                          .fontSize(OrcaIconSize.SM)
+                          .fontSize(AppIconSize.SM)
                           .fontColor([$r('app.color.orca_muted')])
                       }
 
@@ -177,7 +177,7 @@ export struct ChatLiveActivitySheet {
                       .alignItems(HorizontalAlign.Start)
                     }
                     .width('100%')
-                    .padding(OrcaSpacing.MD)
+                    .padding(AppSpacing.MD)
                     .alignItems(VerticalAlign.Top)
                   }
                   .width('100%')
@@ -189,7 +189,7 @@ export struct ChatLiveActivitySheet {
           }
 
           if (this.showChanges) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               Button(tDynamic('session.screen.workingTree', undefined, 'View working tree changes'),
                 { type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL })
                 .width('100%')
@@ -223,17 +223,17 @@ export struct ChatLiveActivitySheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.SM,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.SM,
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
       .align(Alignment.TopStart)
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

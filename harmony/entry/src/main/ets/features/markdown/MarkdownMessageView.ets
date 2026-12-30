@@ -5,8 +5,8 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
 import { isAllowedMarkdownSubresourceUrl } from '../../security/webview-url-guard';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { appContextMenuOptions } from '../../ui/AppMotion';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import {
   buildMarkdownRenderScript,
   estimateMarkdownInitialHeight,
@@ -281,7 +281,7 @@ export struct MarkdownMessageView {
 
   private resolvedFontFamily(): string {
     if (this.fontFamilyKind === 'mono') {
-      return OrcaTypography.MONO_FAMILY;
+      return AppTypography.MONO_FAMILY;
     }
     if (this.fontFamilyKind === 'serif') {
       return 'serif';
@@ -403,7 +403,7 @@ export struct MarkdownMessageView {
       ForEach(getCachedInlineMarkdown(raw).spans, (span: MdInlineSpan) => {
         if (span.kind === 'code') {
           Span(span.text)
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontSize(Math.max(12, (customSize ?? this.fontSize) - 1))
             .fontWeight(span.bold ? FontWeight.Bold : (customWeight ?? FontWeight.Normal))
             .fontColor(appAccent.accent)
@@ -527,7 +527,7 @@ export struct MarkdownMessageView {
             .fontColor($r('app.color.orca_muted'))
         } else if (span.kind === 'code') {
           Span(span.text)
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontSize(Math.max(12, this.fontSize - 1))
             .fontWeight(span.bold ? FontWeight.Bold : FontWeight.Normal)
             .fontColor(appAccent.accent)
@@ -664,7 +664,7 @@ export struct MarkdownMessageView {
         }, (rowCells: string[], rowIdx: number) => `tr:${rowIdx}:${metrics.totalWidth}:${rowCells.join('\u0001')}`)
       }
       .alignItems(HorizontalAlign.Start)
-      .borderRadius(OrcaRadius.SURFACE)
+      .borderRadius(AppRadius.SURFACE)
       .clip(true)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
     }
@@ -716,7 +716,7 @@ export struct MarkdownMessageView {
 
   @Builder
   private nativeMarkdownBody() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       ForEach(getCachedMarkdownBlocks(this.content, this.visualsActive()), (block: MdBlock, idx: number) => {
         if (block.kind === 'visual' && block.visual && this.loadVisual !== null) {
           InlineVisualCard({
@@ -788,9 +788,9 @@ export struct MarkdownMessageView {
             .alignItems(HorizontalAlign.Start)
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
           .clip(true)
-          .borderRadius(OrcaRadius.SURFACE)
+          .borderRadius(AppRadius.SURFACE)
           .backgroundColor($r('app.color.orca_chat_panel'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         } else if (block.kind === 'table' && block.table) {
@@ -807,7 +807,7 @@ export struct MarkdownMessageView {
     .alignItems(HorizontalAlign.Start)
     .padding(this.bubblePadding())
     .backgroundColor(this.bubbleBackground())
-    .borderRadius(this.isBubbleActive() ? OrcaRadius.CARD : 0)
+    .borderRadius(this.isBubbleActive() ? AppRadius.CARD : 0)
     .clip(this.isBubbleActive())
     .border(
       this.isBubbleActive()
@@ -826,12 +826,12 @@ export struct MarkdownMessageView {
       } catch {}
       return {};
     })
-    .bindContextMenu(this.messageContextMenu(), ResponseType.LongPress, orcaContextMenuOptions())
+    .bindContextMenu(this.messageContextMenu(), ResponseType.LongPress, appContextMenuOptions())
   }
 
   @Builder
   private mixedRichVisualBody() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       ForEach(splitMarkdownVisualSegments(this.content), (seg: MarkdownVisualSegment) => {
         if (seg.kind === 'visual' && seg.visual && this.loadVisual !== null) {
           InlineVisualCard({
@@ -868,14 +868,14 @@ export struct MarkdownMessageView {
     .alignItems(HorizontalAlign.Start)
     .padding(this.bubblePadding())
     .backgroundColor(this.bubbleBackground())
-    .borderRadius(this.isBubbleActive() ? OrcaRadius.CARD : 0)
+    .borderRadius(this.isBubbleActive() ? AppRadius.CARD : 0)
     .clip(this.isBubbleActive())
     .border(
       this.isBubbleActive()
         ? { width: 0.5, color: this.bubbleBorderColor() }
         : { width: 0 }
     )
-    .bindContextMenu(this.messageContextMenu(), ResponseType.LongPress, orcaContextMenuOptions())
+    .bindContextMenu(this.messageContextMenu(), ResponseType.LongPress, appContextMenuOptions())
   }
 
   build() {
@@ -935,7 +935,7 @@ export struct MarkdownMessageView {
       .width('100%')
       .padding(this.bubblePadding())
       .backgroundColor(this.bubbleBackground())
-      .borderRadius(this.isBubbleActive() ? OrcaRadius.CARD : 0)
+      .borderRadius(this.isBubbleActive() ? AppRadius.CARD : 0)
       .border(
         this.isBubbleActive()
           ? { width: 0.5, color: this.bubbleBorderColor() }

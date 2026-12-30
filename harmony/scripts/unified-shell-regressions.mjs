@@ -467,7 +467,7 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
 
   const glassAdopters = [
     'harmony/entry/src/main/ets/ui/SwipeRows.ets',
-    'harmony/entry/src/main/ets/ui/OrcaFormRows.ets',
+    'harmony/entry/src/main/ets/ui/AppFormRows.ets',
     'harmony/entry/src/main/ets/ui/StatusViews.ets',
     'harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets',
     'harmony/entry/src/main/ets/features/hosts/SshHostCard.ets',

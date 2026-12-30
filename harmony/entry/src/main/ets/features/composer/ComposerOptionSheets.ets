@@ -4,11 +4,11 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaLoadingBanner, OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+import { AppLoadingBanner, AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
+import { AppIconSize, AppRadius, AppSpacing, AppTypography, safeBottomInset } from '../../ui/AppTheme';
 import { formatEffortMenuLabel } from './model-pill-display';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -27,22 +27,22 @@ function formatTokenCount(tokens: number): string {
 
 @Builder
 function addActionRow(symbol: Resource, iconColor: ResourceColor, label: string, onTap: () => void) {
-  Row({ space: OrcaSpacing.MD }) {
+  Row({ space: AppSpacing.MD }) {
     SymbolGlyph(symbol)
-      .fontSize(OrcaIconSize.LG)
+      .fontSize(AppIconSize.LG)
       .fontColor([iconColor])
     Text(label)
       .fontSize($r('app.float.orca_rowtitle_size'))
       .fontWeight(FontWeight.Medium)
       .fontColor($r('app.color.orca_foreground'))
       .layoutWeight(1)
-    SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-      .fontSize(OrcaIconSize.SM)
+    SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+      .fontSize(AppIconSize.SM)
       .fontColor([$r('app.color.orca_text_tertiary')])
   }
   .width('100%')
   .constraintSize({ minHeight: 50 })
-  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+  .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
   .backgroundColor($r('app.color.orca_card'))
   .stateStyles({
     normal: { .backgroundColor($r('app.color.orca_card')) },
@@ -69,17 +69,17 @@ export struct AddToMessageSheet {
   @Event onTogglePlanFirst: (next: boolean) => void = () => {};
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('session.composer.addToMessage'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.supportsAttachments) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD }) {
               addActionRow(
                 $r('sys.symbol.picture'),
                 appAccent.accent,
@@ -96,7 +96,7 @@ export struct AddToMessageSheet {
                 .margin({ left: 48 })
 
               addActionRow(
-                OrcaIcons.FILES,
+                AppIcons.FILES,
                 appAccent.accent,
                 t('session.composer.files'),
                 () => {
@@ -107,9 +107,9 @@ export struct AddToMessageSheet {
             }
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD }) {
             addActionRow(
-              OrcaIcons.MD_NOTE,
+              AppIcons.MD_NOTE,
               appAccent.token,
               t('session.composer.workspaceFile'),
               () => {
@@ -124,7 +124,7 @@ export struct AddToMessageSheet {
               .margin({ left: 48 })
 
             addActionRow(
-              OrcaIcons.AGENT,
+              AppIcons.AGENT,
               appAccent.token,
               t('session.composer.skillsAndCommands'),
               () => {
@@ -134,13 +134,13 @@ export struct AddToMessageSheet {
             )
           }
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
-            OrcaToggleRow({
+          AppGroupedCard({ cardRadius: AppRadius.CARD }) {
+            AppToggleRow({
               title: t('session.composer.planFirst'),
               subtitle: t('session.composer.planFirstDesc'),
               isOn: this.planFirst,
               grouped: true,
-              leadingSymbol: OrcaIcons.PLAN,
+              leadingSymbol: AppIcons.PLAN,
               leadingSymbolColor: appAccent.accent,
               onChange: (isOn: boolean) => {
                 this.onTogglePlanFirst(isOn);
@@ -150,9 +150,9 @@ export struct AddToMessageSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -174,33 +174,33 @@ export struct ModelEffortSheet {
   @Event onSelectModel: (modelId: string, effort?: string) => void = () => {};
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('session.composer.model'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.sessionOptions && this.sessionOptions.models.length > 0) {
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               if (this.optionsLoading) {
-                Row({ space: OrcaSpacing.SM }) {
-                  OrcaLoadingBanner({
+                Row({ space: AppSpacing.SM }) {
+                  AppLoadingBanner({
                     message: t('session.composer.loadingModels'),
                     compact: true,
                     inline: true
                   })
                 }
                 .width('100%')
-                .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+                .padding({ left: AppSpacing.XS, right: AppSpacing.XS })
                 .alignItems(VerticalAlign.Center)
               }
 
-              OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+              AppGroupedCard({ cardRadius: AppRadius.CARD }) {
                 ForEach(this.sessionOptions.models, (model: SessionOptionItem, idx: number) => {
-                  OrcaSelectRow({
+                  AppSelectRow({
                     title: model.label,
                     selected: model.id === this.sessionOptions?.currentModel,
                     grouped: true,
@@ -218,16 +218,16 @@ export struct ModelEffortSheet {
                   Divider()
                     .color($r('app.color.orca_separator'))
                     .strokeWidth(0.5)
-                    .margin({ left: OrcaSpacing.LG })
+                    .margin({ left: AppSpacing.LG })
                   Column() {
-                    OrcaLoadingBanner({
+                    AppLoadingBanner({
                       message: t('session.composer.fetchingCatalog'),
                       compact: true,
                       inline: true
                     })
                   }
                   .width('100%')
-                  .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                  .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XS, bottom: AppSpacing.XS })
                   .alignItems(HorizontalAlign.Start)
                 }
               }
@@ -235,25 +235,25 @@ export struct ModelEffortSheet {
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           } else if (this.optionsLoading) {
-            OrcaLoadingBanner({
+            AppLoadingBanner({
               message: t('session.composer.loadingModels'),
-              cardRadius: OrcaRadius.CARD
+              cardRadius: AppRadius.CARD
             })
           } else if (this.currentModelLabel) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-              Row({ space: OrcaSpacing.MD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+              Row({ space: AppSpacing.MD }) {
                 if (this.agentId.length > 0 && resolveAgentIcon(this.agentId) !== undefined) {
                   Image(resolveAgentIcon(this.agentId) as Resource)
-                    .width(OrcaIconSize.LG)
-                    .height(OrcaIconSize.LG)
+                    .width(AppIconSize.LG)
+                    .height(AppIconSize.LG)
                     .objectFit(ImageFit.Contain)
                     .borderRadius(4)
                 } else {
-                  SymbolGlyph(OrcaIcons.MODEL)
-                    .fontSize(OrcaIconSize.LG)
+                  SymbolGlyph(AppIcons.MODEL)
+                    .fontSize(AppIconSize.LG)
                     .fontColor([appAccent.accent])
                 }
-                Column({ space: OrcaSpacing.XXS }) {
+                Column({ space: AppSpacing.XXS }) {
                   Text(this.currentModelLabel)
                     .fontSize($r('app.float.orca_rowtitle_size'))
                     .fontWeight(FontWeight.Medium)
@@ -272,9 +272,9 @@ export struct ModelEffortSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -302,19 +302,19 @@ export struct EffortPickerSheet {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('session.composer.reasoningEffort'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.activeEfforts().length > 0) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD }) {
               ForEach(this.activeEfforts(), (effort: string, idx: number) => {
-                OrcaSelectRow({
+                AppSelectRow({
                   title: formatEffortMenuLabel(effort),
                   selected: effort.toLowerCase() === (this.sessionOptions?.currentEffort || '').toLowerCase(),
                   grouped: true,
@@ -327,17 +327,17 @@ export struct EffortPickerSheet {
               }, (effort: string) => effort)
             }
           } else if (this.optionsLoading) {
-            OrcaLoadingBanner({
+            AppLoadingBanner({
               message: t('session.composer.loadingModels'),
-              cardRadius: OrcaRadius.CARD
+              cardRadius: AppRadius.CARD
             })
           }
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -357,24 +357,24 @@ export struct PermissionModeSheet {
   @Event onSelectPermission: (modeId: string) => void = () => {};
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('session.composer.permissionMode'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.sessionOptions && this.sessionOptions.permissionModes.length > 0) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD }) {
               ForEach(this.sessionOptions.permissionModes, (mode: SessionOptionItem, idx: number) => {
-                OrcaSelectRow({
+                AppSelectRow({
                   title: mode.label,
                   selected: mode.id === this.sessionOptions?.currentPermissionMode,
                   grouped: true,
                   showDivider: idx < (this.sessionOptions?.permissionModes.length ?? 0) - 1,
-                  leadingSymbol: OrcaIcons.PERMISSION,
+                  leadingSymbol: AppIcons.PERMISSION,
                   leadingSymbolColor: mode.id === this.sessionOptions?.currentPermissionMode
                     ? appAccent.accent
                     : $r('app.color.orca_muted'),
@@ -388,15 +388,15 @@ export struct PermissionModeSheet {
               }, (mode: SessionOptionItem) => mode.id)
             }
           } else if (this.optionsLoading) {
-            OrcaLoadingBanner({
+            AppLoadingBanner({
               message: t('session.composer.loadingPermissions'),
-              cardRadius: OrcaRadius.CARD
+              cardRadius: AppRadius.CARD
             })
           } else {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-              Row({ space: OrcaSpacing.MD }) {
-                SymbolGlyph(OrcaIcons.PERMISSION)
-                  .fontSize(OrcaIconSize.LG)
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+              Row({ space: AppSpacing.MD }) {
+                SymbolGlyph(AppIcons.PERMISSION)
+                  .fontSize(AppIconSize.LG)
                   .fontColor([$r('app.color.orca_muted')])
                 Text(t('session.composer.noSwitchablePermissions'))
                   .fontSize($r('app.float.orca_footnote_size'))
@@ -410,9 +410,9 @@ export struct PermissionModeSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -437,19 +437,19 @@ export struct ContextUsageSheet {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('session.composer.contextUsageTitle'),
         cancelLabel: t('session.composer.close'),
         onCancel: () => this.onClose()
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           if (this.sessionOptions?.contextUsage) {
-            OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.LG }) {
-              Column({ space: OrcaSpacing.MD }) {
-                Row({ space: OrcaSpacing.MD }) {
+            AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
+              Column({ space: AppSpacing.MD }) {
+                Row({ space: AppSpacing.MD }) {
                   Progress({
                     value: Math.max(2, Math.min(100, Math.round(this.sessionOptions.contextUsage.percent))),
                     total: 100,
@@ -464,7 +464,7 @@ export struct ContextUsageSheet {
                     )
                     .backgroundColor($r('app.color.orca_separator'))
                     .style({ strokeWidth: 3.5 })
-                  Column({ space: OrcaSpacing.XXS }) {
+                  Column({ space: AppSpacing.XXS }) {
                     Text(this.contextUsedLabel(this.sessionOptions.contextUsage.percent))
                       .fontSize($r('app.float.orca_rowtitle_size'))
                       .fontWeight(FontWeight.Medium)
@@ -489,7 +489,7 @@ export struct ContextUsageSheet {
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_button_primary_fg'))
                     .backgroundColor(appAccent.primaryBg)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .stateEffect(false)
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
                     .onClick(() => {
@@ -514,9 +514,9 @@ export struct ContextUsageSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)

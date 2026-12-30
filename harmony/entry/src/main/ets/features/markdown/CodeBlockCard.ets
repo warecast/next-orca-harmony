@@ -2,8 +2,8 @@ import { unifiedDataChannel } from '@kit.ArkData';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { CONTROL_SWAP_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
-import { OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from '../../ui/OrcaTheme';
+import { CONTROL_SWAP_TRANSITION, SPRING_SNAPPY } from '../../ui/AppMotion';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 
 @ComponentV2
 export struct CodeBlockCard {
@@ -116,37 +116,37 @@ export struct CodeBlockCard {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Text(this.language || 'text')
           .layoutWeight(1)
           .constraintSize({ minWidth: 0 })
-          .fontFamily(OrcaTypography.MONO_FAMILY)
+          .fontFamily(AppTypography.MONO_FAMILY)
           .fontSize($r('app.float.orca_meta_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_text_tertiary'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             SymbolGlyph($r(this.copied ? 'sys.symbol.checkmark' : 'sys.symbol.doc_text_on_doc_text'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([this.copied ? $r('app.color.orca_green') : $r('app.color.orca_foreground')])
               .symbolEffect(new ReplaceSymbolEffect(EffectScope.WHOLE), this.copied ? 1 : 0)
             Text(this.copied ? t('session.markdown.copied') : t('session.markdown.copy'))
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor(this.copied ? $r('app.color.orca_green') : $r('app.color.orca_foreground'))
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
           .alignItems(VerticalAlign.Center)
           .transition(CONTROL_SWAP_TRANSITION)
         }
         .height(32)
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
         .backgroundColor($r('app.color.orca_composer_control'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .responseRegion({ x: -4, y: -6, width: '115%', height: OrcaTouch.ICON_BUTTON })
+        .responseRegion({ x: -4, y: -6, width: '115%', height: AppTouch.ICON_BUTTON })
         .stateEffect(false)
         .stateStyles({
           normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -159,23 +159,23 @@ export struct CodeBlockCard {
 
         if (this.showShare) {
           Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               SymbolGlyph($r('sys.symbol.share'))
-                .fontSize(OrcaIconSize.SM)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_foreground')])
               Text(t('session.markdown.share'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_foreground'))
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             }
             .alignItems(VerticalAlign.Center)
           }
           .height(32)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .backgroundColor($r('app.color.orca_composer_control'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
-          .responseRegion({ x: -4, y: -6, width: '115%', height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -4, y: -6, width: '115%', height: AppTouch.ICON_BUTTON })
           .stateEffect(false)
           .stateStyles({
             normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -200,7 +200,7 @@ export struct CodeBlockCard {
           Column() {
             ForEach(this.diffLines(), (line: string, index: number) => {
               Text(line.length > 0 ? line : ' ')
-                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontFamily(AppTypography.MONO_FAMILY)
                 .fontSize($r('app.float.orca_codedense_size'))
                 .lineHeight($r('app.float.orca_codedense_line'))
                 .fontColor(this.diffLineColor(line))
@@ -217,7 +217,7 @@ export struct CodeBlockCard {
           .constraintSize({ minWidth: '100%' })
         } else {
           Text(this.code)
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontSize($r('app.float.orca_codedense_size'))
             .lineHeight($r('app.float.orca_codedense_line'))
             .fontColor($r('app.color.orca_foreground'))
@@ -234,7 +234,7 @@ export struct CodeBlockCard {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .clip(true)
     .backgroundColor($r('app.color.orca_chat_panel'))
     .border({ width: 0.5, color: $r('app.color.orca_border') })

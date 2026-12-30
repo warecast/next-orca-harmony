@@ -1,8 +1,8 @@
 import { t } from '../../i18n/harmony-i18n';
 import { ChatAgent, chatAgents, supportsTerminalAgentQuickCommand } from '../../mobile/orca-mobile';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaGroupedCard, OrcaPrimaryButton, OrcaTextArea, OrcaTextField } from '../../ui/OrcaPrimitives';
-import { OrcaRadius, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { AppToggleRow } from '../../ui/AppFormRows';
+import { AppGroupedCard, AppPrimaryButton, AppTextArea, AppTextField } from '../../ui/AppPrimitives';
+import { AppRadius, AppSpacing, AppTouch } from '../../ui/AppTheme';
 
 export interface QuickCommandDraft {
   id: string;
@@ -44,11 +44,11 @@ export struct QuickCommandEditor {
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaTextField({
+    Column({ space: AppSpacing.MD }) {
+      AppTextField({
         value: this.cmdLabel,
         placeholder: t('terminal.panels.quickLabelPlaceholder'),
-        fieldHeight: OrcaTouch.ICON_BUTTON,
+        fieldHeight: AppTouch.ICON_BUTTON,
         onChange: (value: string) => {
           this.cmdLabel = value;
         }
@@ -79,7 +79,7 @@ export struct QuickCommandEditor {
       }
       .width('100%')
 
-      OrcaTextArea({
+      AppTextArea({
         value: this.cmdBody,
         placeholder: this.cmdAgent
           ? t('terminal.panels.promptPlaceholder')
@@ -90,8 +90,8 @@ export struct QuickCommandEditor {
         }
       })
 
-      OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
-        OrcaToggleRow({
+      AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
+        AppToggleRow({
           title: t('terminal.panels.projectOnly'),
           isOn: this.cmdProject,
           grouped: true,
@@ -101,7 +101,7 @@ export struct QuickCommandEditor {
           }
         })
         if (!this.cmdAgent) {
-          OrcaToggleRow({
+          AppToggleRow({
             title: t('terminal.panels.appendEnter'),
             isOn: this.cmdEnter,
             grouped: true,
@@ -113,7 +113,7 @@ export struct QuickCommandEditor {
         }
       }
 
-      OrcaPrimaryButton({
+      AppPrimaryButton({
         label: t('terminal.panels.saveQuickCommand'),
         isEnabled: !this.busy && this.cmdLabel.trim().length > 0 && this.cmdBody.trim().length > 0,
         loading: this.busy,

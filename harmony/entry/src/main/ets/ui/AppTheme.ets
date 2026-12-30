@@ -1,6 +1,6 @@
 import { BreakpointType } from '../navigation/Routes';
 
-export class OrcaSpacing {
+export class AppSpacing {
   static readonly XXS: number = 2;
   static readonly XS: number = 4;
   static readonly XSM: number = 6;
@@ -12,7 +12,7 @@ export class OrcaSpacing {
   static readonly XXL: number = 32;
 }
 
-export class OrcaRadius {
+export class AppRadius {
   static readonly MARK: number = 4;
   static readonly TILE: number = 10;
   static readonly CONTROL: number = 12;
@@ -22,7 +22,7 @@ export class OrcaRadius {
   static readonly PILL: number = 999;
 }
 
-export class OrcaIconSize {
+export class AppIconSize {
   static readonly XS: number = 12;
   static readonly SM: number = 14;
   static readonly MD: number = 16;
@@ -31,18 +31,18 @@ export class OrcaIconSize {
   static readonly XXL: number = 24;
 }
 
-export class OrcaTouch {
+export class AppTouch {
   static readonly MIN_TARGET: number = 48;
   static readonly ICON_BUTTON: number = 44;
   static readonly COMPACT_CHIP: number = 40;
 }
 
-export class OrcaFeedback {
+export class AppFeedback {
   static readonly PRESSED_OPACITY: number = 0.72;
   static readonly DISABLED_OPACITY: number = 0.4;
 }
 
-export class OrcaTypography {
+export class AppTypography {
   static readonly MAX_CHROME_SCALE: number = 1.4;
   static readonly MONO_FAMILY: string = 'monospace';
 
@@ -78,7 +78,7 @@ export class OrcaTypography {
   static readonly CODE_DENSE_LINE: Resource = $r('app.float.orca_codedense_line');
 }
 
-export class OrcaShadow {
+export class AppShadow {
   static readonly RAISED: ShadowOptions = {
     radius: 12,
     color: $r('app.color.orca_shadow_floating'),
@@ -97,12 +97,12 @@ export class OrcaShadow {
     offsetX: 0,
     offsetY: 8
   };
-  /** @deprecated Consolidated into 3 elevation tiers; use hairline borders or OrcaShadow.RAISED. */
-  static readonly HAIRLINE: ShadowOptions = OrcaShadow.RAISED;
+  /** @deprecated Consolidated into 3 elevation tiers; use hairline borders or AppShadow.RAISED. */
+  static readonly HAIRLINE: ShadowOptions = AppShadow.RAISED;
 }
 
 export function concentricRadius(parentRadius: number, inset: number): number {
-  return Math.max(OrcaRadius.MARK, parentRadius - inset);
+  return Math.max(AppRadius.MARK, parentRadius - inset);
 }
 
 export function contentMaxWidth(breakpoint: BreakpointType): Length {
@@ -120,15 +120,15 @@ export function contentMaxWidth(breakpoint: BreakpointType): Length {
 
 export function horizontalInset(breakpoint: BreakpointType, inSplitPane: boolean = false): number {
   if (inSplitPane) {
-    return OrcaSpacing.MD;
+    return AppSpacing.MD;
   }
   if (breakpoint === 'sm') {
-    return OrcaSpacing.LG;
+    return AppSpacing.LG;
   }
   if (breakpoint === 'xl') {
-    return OrcaSpacing.XXL;
+    return AppSpacing.XXL;
   }
-  return OrcaSpacing.XL;
+  return AppSpacing.XL;
 }
 
 export function responsivePageTitleSize(breakpoint: BreakpointType): Length {
@@ -138,7 +138,7 @@ export function responsivePageTitleSize(breakpoint: BreakpointType): Length {
   if (breakpoint === 'md') {
     return 22;
   }
-  return OrcaTypography.PAGE_TITLE;
+  return AppTypography.PAGE_TITLE;
 }
 
 export function responsivePageTitleLine(breakpoint: BreakpointType): Length {
@@ -148,31 +148,31 @@ export function responsivePageTitleLine(breakpoint: BreakpointType): Length {
   if (breakpoint === 'md') {
     return 28;
   }
-  return OrcaTypography.PAGE_TITLE_LINE;
+  return AppTypography.PAGE_TITLE_LINE;
 }
 
 export function responsiveRowTitleSize(breakpoint: BreakpointType): Length {
-  return breakpoint === 'sm' ? 14 : OrcaTypography.ROW_TITLE;
+  return breakpoint === 'sm' ? 14 : AppTypography.ROW_TITLE;
 }
 
 export function responsiveRowTitleLine(breakpoint: BreakpointType): Length {
-  return breakpoint === 'sm' ? 19 : OrcaTypography.ROW_TITLE_LINE;
+  return breakpoint === 'sm' ? 19 : AppTypography.ROW_TITLE_LINE;
 }
 
 export function responsiveSecondarySize(breakpoint: BreakpointType): Length {
-  return breakpoint === 'sm' ? 12 : OrcaTypography.SECONDARY;
+  return breakpoint === 'sm' ? 12 : AppTypography.SECONDARY;
 }
 
 export function responsiveSecondaryLine(breakpoint: BreakpointType): Length {
-  return breakpoint === 'sm' ? 16 : OrcaTypography.SECONDARY_LINE;
+  return breakpoint === 'sm' ? 16 : AppTypography.SECONDARY_LINE;
 }
 
 export function responsiveCardPadding(breakpoint: BreakpointType): number {
-  return breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG;
+  return breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG;
 }
 
 export function responsiveSectionGap(breakpoint: BreakpointType): number {
-  return breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG;
+  return breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG;
 }
 
 export function gridLanes(
@@ -215,11 +215,11 @@ export function emptyGridSlotIndices(count: number): number[] {
   return slots;
 }
 
-export function orcaScrollBarState(breakpoint: BreakpointType, is2in1: boolean = false): BarState {
+export function appScrollBarState(breakpoint: BreakpointType, is2in1: boolean = false): BarState {
   return (is2in1 || breakpoint === 'xl') ? BarState.On : BarState.Auto;
 }
 
-export function orcaScrollBarWidth(breakpoint: BreakpointType, is2in1: boolean = false): number {
+export function appScrollBarWidth(breakpoint: BreakpointType, is2in1: boolean = false): number {
   return (is2in1 || breakpoint === 'xl') ? 6 : 3;
 }
 
@@ -227,6 +227,6 @@ export function floatingTabBottomClearance(navIndicatorHeightVp: number): number
   return 88 + navIndicatorHeightVp;
 }
 
-export function safeBottomInset(navIndicatorHeightVp: number, extra: number = OrcaSpacing.LG): number {
+export function safeBottomInset(navIndicatorHeightVp: number, extra: number = AppSpacing.LG): number {
   return Math.max(extra, navIndicatorHeightVp + extra);
 }

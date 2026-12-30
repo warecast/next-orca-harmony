@@ -19,22 +19,22 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { isDemoModeEffective, maskDemoHostName, maskDemoText } from '../../state/demo-mode-mask';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaGroupedCard, OrcaSkeletonCard, OrcaTextArea } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppGroupedCard, AppSkeletonCard, AppTextArea } from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView, OfflineBanner, SectionHeaderView } from '../../ui/StatusViews';
 import { FeedActionCard, FEED_SUBMIT_MULTI_OPTION_ID, stripMarkdownPreview } from './FeedActionCard';
 import { UnifiedFeedRow } from './UnifiedInboxRows';
@@ -302,12 +302,12 @@ export struct FeedTabView {
 
   private searchEntryIcon(kind: 'workspace' | 'bot' | 'agent'): Resource {
     if (kind === 'bot') {
-      return OrcaIcons.BOT;
+      return AppIcons.BOT;
     }
     if (kind === 'workspace') {
-      return OrcaIcons.WORKSPACE;
+      return AppIcons.WORKSPACE;
     }
-    return OrcaIcons.AGENT;
+    return AppIcons.AGENT;
   }
 
   private async openCrossHostSearchResult(entry: FeedSearchEntry): Promise<void> {
@@ -365,7 +365,7 @@ export struct FeedTabView {
   private skeletonSectionCard(rowCount: number) {
     ListItem() {
       Column() {
-        OrcaSkeletonCard({ rowCount: rowCount })
+        AppSkeletonCard({ rowCount: rowCount })
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
@@ -547,7 +547,7 @@ export struct FeedTabView {
   @Builder
   private customReplySheetBuilder() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('home.feed.customReply'),
         cancelLabel: t('common.cancel'),
         actionLabel: this.customReplyBusy ? t('home.feed.sending') : t('home.feed.send'),
@@ -560,9 +560,9 @@ export struct FeedTabView {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         if (this.customReplyItem !== null) {
-          Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.XS }) {
             Text(this.store.maskText(this.customReplyItem?.title ?? ''))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Medium)
@@ -592,25 +592,25 @@ export struct FeedTabView {
             }
           }
           .width('100%')
-          .padding(OrcaSpacing.MD)
+          .padding(AppSpacing.MD)
           .backgroundColor($r('app.color.orca_sheet_group'))
-          .borderRadius(OrcaRadius.SURFACE)
+          .borderRadius(AppRadius.SURFACE)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
 
         if (this.customReplyError.length > 0) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.customReplyError,
             tone: 'error',
-            cardRadius: OrcaRadius.SURFACE
+            cardRadius: AppRadius.SURFACE
           })
         }
 
-        OrcaTextArea({
+        AppTextArea({
           value: this.customReplyText,
           placeholder: t('home.feed.customReplyPlaceholder'),
           areaHeight: 112,
-          fieldRadius: OrcaRadius.SURFACE,
+          fieldRadius: AppRadius.SURFACE,
           fieldBg: $r('app.color.orca_sheet_group'),
           onChange: (val: string) => {
             this.customReplyText = val;
@@ -619,10 +619,10 @@ export struct FeedTabView {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LGX,
-        right: OrcaSpacing.LGX,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.LGX,
+        right: AppSpacing.LGX,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .width('100%')
@@ -645,7 +645,7 @@ export struct FeedTabView {
   @Builder
   private offlineHostsFooter() {
     ListItem() {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Text(t('home.feed.offlineHostsFooter', buildI18nParams('hosts', this.offlineHostNames().join(' · '))))
           .fontSize($r('app.float.orca_meta_size'))
           .fontColor($r('app.color.orca_text_tertiary'))
@@ -665,7 +665,7 @@ export struct FeedTabView {
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
-      .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.MD, left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+      .padding({ top: AppSpacing.MD, bottom: AppSpacing.MD, left: AppSpacing.MD, right: AppSpacing.MD })
     }
     .width('100%')
   }
@@ -705,7 +705,7 @@ export struct FeedTabView {
   private feedSectionCard(section: string) {
     ListItem() {
       Column() {
-        OrcaGroupedCard() {
+        AppGroupedCard() {
           ForEach(
             this.sectionItems(section),
             (item: FeedItemModel, idx: number) => {
@@ -802,7 +802,7 @@ export struct FeedTabView {
         })
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
-          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+          List({ space: AppSpacing.MD, scroller: this.listScroller }) {
             if (!this.hasFeedItems && this.crossHostSearchResults().length === 0) {
               if (this.store.feedLoading && !this.hasActiveFilterOrSearch) {
                 ListItemGroup({
@@ -818,13 +818,13 @@ export struct FeedTabView {
                 }
               } else if (this.store.feedLoading) {
                 ListItem() {
-                  Column({ space: OrcaSpacing.MD }) {
-                    OrcaSkeletonCard({ rowCount: 3 })
-                    OrcaSkeletonCard({ rowCount: 2 })
+                  Column({ space: AppSpacing.MD }) {
+                    AppSkeletonCard({ rowCount: 3 })
+                    AppSkeletonCard({ rowCount: 2 })
                   }
                   .width('100%')
                   .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                  .padding({ top: OrcaSpacing.LG })
+                  .padding({ top: AppSpacing.LG })
                 }
                 .width('100%')
               } else {
@@ -890,7 +890,7 @@ export struct FeedTabView {
                 }) {
                   ListItem() {
                     Column() {
-                      OrcaGroupedCard() {
+                      AppGroupedCard() {
                         ForEach(
                           this.crossHostSearchResults(),
                           (entry: FeedSearchEntry, idx: number) => {
@@ -901,9 +901,9 @@ export struct FeedTabView {
                                   .strokeWidth(0.5)
                                   .margin({ left: 48 })
                               }
-                              Row({ space: OrcaSpacing.MD }) {
+                              Row({ space: AppSpacing.MD }) {
                                 SymbolGlyph(this.searchEntryIcon(entry.kind))
-                                  .fontSize(OrcaIconSize.LG)
+                                  .fontSize(AppIconSize.LG)
                                   .fontColor([entry.offline ? $r('app.color.orca_muted') : appAccent.accent])
                                 Column({ space: 2 }) {
                                   Text(this.store.maskText(entry.title))
@@ -927,13 +927,13 @@ export struct FeedTabView {
                                 .layoutWeight(1)
                                 .alignItems(HorizontalAlign.Start)
 
-                                SymbolGlyph(OrcaIcons.CHEVRON_RIGHT)
-                                  .fontSize(OrcaIconSize.SM)
+                                SymbolGlyph(AppIcons.CHEVRON_RIGHT)
+                                  .fontSize(AppIconSize.SM)
                                   .fontColor([$r('app.color.orca_muted')])
                               }
                               .width('100%')
                               .constraintSize({ minHeight: 50 })
-                              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                              .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
                               .opacity(entry.offline ? 0.68 : 1)
                               .alignItems(VerticalAlign.Center)
                               .stateStyles({
@@ -973,8 +973,8 @@ export struct FeedTabView {
           .width('100%')
           .height('100%')
           .padding({ left: this.horizontalPadding(), right: this.horizontalPadding() })
-          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
         }
@@ -990,7 +990,7 @@ export struct FeedTabView {
     .bindSheet(
       this.customReplyOpen!!,
       this.customReplySheetBuilder(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
+      appSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT)
     )
   }
 }

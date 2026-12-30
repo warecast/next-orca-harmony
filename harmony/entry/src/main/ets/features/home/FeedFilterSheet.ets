@@ -2,9 +2,9 @@ import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { FeedFilterPreference } from '../../platform/contracts';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaGroupedCard } from '../../ui/OrcaPrimitives';
-import { filterSheetPadding, OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { AppSelectRow } from '../../ui/AppFormRows';
+import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { filterSheetPadding, AppSheetHeader } from '../../ui/AppSheet';
 
 interface FeedFilterOption {
   id: FeedFilterPreference;
@@ -40,7 +40,7 @@ export struct FeedFilterSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('agents.filterSheet.title'),
         cancelLabel: this.store.feedFilterState.filter !== 'all' ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
@@ -53,9 +53,9 @@ export struct FeedFilterSheet {
       })
 
       Column() {
-        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+        AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
           ForEach(FEED_FILTER_OPTIONS, (option: FeedFilterOption, idx: number) => {
-            OrcaSelectRow({
+            AppSelectRow({
               title: t(option.labelKey),
               subtitle: t(option.descKey),
               selected: this.store.feedFilterState.filter === option.id,

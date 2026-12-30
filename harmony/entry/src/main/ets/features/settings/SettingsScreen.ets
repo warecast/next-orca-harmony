@@ -2,7 +2,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { ShellStore } from '../../state/ShellStore';
-import { OrcaSettingsPage } from '../../ui/OrcaSettingsShell';
+import { AppSettingsPage } from '../../ui/AppSettingsShell';
 import { SettingsMenuSections } from './SettingsMenuSections';
 
 @ComponentV2
@@ -15,7 +15,7 @@ export struct SettingsScreen {
   @Event onNavigate: (route: string) => void = () => {};
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('common.settings'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()

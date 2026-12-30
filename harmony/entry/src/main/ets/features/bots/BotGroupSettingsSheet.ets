@@ -9,23 +9,23 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog } from '../../ui/Feedback';
 import {
-  OrcaFilterChip,
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppFilterChip,
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { BotAvatarView } from './BotAvatarView';
 
 @ComponentV2
 export struct BotGroupSettingsSheet {
@@ -162,7 +162,7 @@ export struct BotGroupSettingsSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.mode === 'create' ? t('bots.groups.newGroup') : t('bots.groups.editGroup'),
         cancelLabel: t('common.cancel'),
         actionLabel: this.mode === 'create' ? t('bots.groups.create') : t('bots.groups.save'),
@@ -174,14 +174,14 @@ export struct BotGroupSettingsSheet {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.LG }) {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.CARD, cardPadding: OrcaSpacing.MD }) {
-            Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.LG }) {
+          AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.MD }) {
+            Column({ space: AppSpacing.SM }) {
               Text(t('bots.groups.groupName'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight($r('app.float.orca_meta_line'))
                 .fontColor($r('app.color.orca_muted'))
-              OrcaTextField({
+              AppTextField({
                 value: this.nameDraft,
                 placeholder: t('bots.groups.groupNamePlaceholder'),
                 onChange: (val: string) => {
@@ -196,8 +196,8 @@ export struct BotGroupSettingsSheet {
             .alignItems(HorizontalAlign.Start)
           }
 
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.XS }) {
               Text(t('bots.groups.members'))
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
@@ -219,7 +219,7 @@ export struct BotGroupSettingsSheet {
                     if (idx > 0) {
                       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 56 })
                     }
-                    Row({ space: OrcaSpacing.MD }) {
+                    Row({ space: AppSpacing.MD }) {
                       BotAvatarView({
                         avatarUri: row.avatarUri ?? '',
                         hostId: row.hostId || this.hostId,
@@ -243,7 +243,7 @@ export struct BotGroupSettingsSheet {
                           ? $r('sys.symbol.checkmark_circle_fill')
                           : $r('sys.symbol.circle')
                       )
-                        .fontSize(OrcaIconSize.LG)
+                        .fontSize(AppIconSize.LG)
                         .fontColor([
                           this.selectedBotIds.includes(row.botId ?? '')
                             ? $r('app.color.orca_primary')
@@ -251,8 +251,8 @@ export struct BotGroupSettingsSheet {
                         ])
                     }
                     .width('100%')
-                    .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                    .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+                    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
                     .alignItems(VerticalAlign.Center)
                     .onClick(() => {
                       this.toggleBotSelection(row.botId ?? '');
@@ -265,29 +265,29 @@ export struct BotGroupSettingsSheet {
             }
             .width('100%')
             .backgroundColor($r('app.color.orca_card'))
-            .borderRadius(OrcaRadius.CARD)
+            .borderRadius(AppRadius.CARD)
             .border({ width: 0.5, color: $r('app.color.orca_border') })
             .clip(true)
           }
           .width('100%')
 
           if (this.mode === 'edit') {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               Text(t('bots.groups.replyMode'))
                 .width('100%')
                 .fontSize($r('app.float.orca_sectionheader_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_muted'))
 
-              Flex({ wrap: FlexWrap.Wrap, space: { main: { value: OrcaSpacing.SM, unit: 1 }, cross: { value: OrcaSpacing.SM, unit: 1 } } }) {
-                OrcaFilterChip({
+              Flex({ wrap: FlexWrap.Wrap, space: { main: { value: AppSpacing.SM, unit: 1 }, cross: { value: AppSpacing.SM, unit: 1 } } }) {
+                AppFilterChip({
                   label: t('bots.groups.allBots'),
                   selected: this.replyModeKind === 'all',
                   onTap: () => {
                     this.replyModeKind = 'all';
                   }
                 })
-                OrcaFilterChip({
+                AppFilterChip({
                   label: t('bots.groups.onlyWhenMentioned'),
                   selected: this.replyModeKind === 'mentions',
                   onTap: () => {
@@ -297,7 +297,7 @@ export struct BotGroupSettingsSheet {
                 ForEach(
                   this.selectedBotIds,
                   (botId: string) => {
-                    OrcaFilterChip({
+                    AppFilterChip({
                       label: `@${this.botDisplayName(botId)}`,
                       selected: this.replyModeKind === 'bot' && this.replyModeBotId === botId,
                       onTap: () => {
@@ -314,7 +314,7 @@ export struct BotGroupSettingsSheet {
             .width('100%')
           }
 
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.mode === 'create' ? t('bots.groups.create') : t('bots.groups.save'),
             isEnabled: this.canSubmit(),
             onTap: () => {
@@ -323,7 +323,7 @@ export struct BotGroupSettingsSheet {
           })
 
           if (this.mode === 'edit') {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('bots.groups.deleteGroup'),
               leadingSymbol: $r('sys.symbol.trash'),
               destructive: true,
@@ -336,16 +336,16 @@ export struct BotGroupSettingsSheet {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.SM,
-          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.SM,
+          bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
     }
     .width('100%')
     .height('100%')

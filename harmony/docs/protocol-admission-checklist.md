@@ -23,20 +23,25 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 ## 3. ArkTS Backend Registration
 
 - Add a `BackendKind` constant and `BackendDescriptor` with explicit `BackendCapabilities` in `harmony/entry/src/main/ets/backends/core/backend-types.ts`.
-- Keep `enabled: false` (and unregistered in `createDefaultBackendRegistry()`) until the driver, UI wiring, and automated regressions pass (`Opt-in & Invisible`).
+- Implement `BackendPlugin` (`harmony/entry/src/main/ets/backends/core/backend-plugin-runtime.ets`) wrapping your backend store, exposing `listHosts()`, `getHostStats()`, `collectInboxItems()`, `collectWidgetFocusItems()`, `getTerminalDriver()`, and (for SSH modes) `getSshPairConfig()`, `getSshPairActions()`, and `getSshTerminalActions()`.
+- Register the plugin in `harmony/entry/src/main/ets/app/bootstrap-backends.ets` (composition root) and keep `enabled: false` until the driver, UI wiring, and automated regressions pass (`Opt-in & Invisible`).
+- For SSH-backed modes, reuse `SshHostStore`, `SshSessionStoreBase` helpers, `features/ssh/SshPairScreen.ets`, and `features/ssh/SshTerminalScreen.ets` instead of cloning pair/terminal screens; route via `ROUTE_PROTOCOL_PAIR` / `ROUTE_PROTOCOL_HOST` / `ROUTE_PROTOCOL_TERMINAL` (`ProtocolHostDispatcher.ets`).
 
 ## 4. Narrow Domain Port Compliance
 
-- Files under `harmony/entry/src/main/ets/backends/<proto>/` must **never** import `mobile/orca-mobile` or `transport/direct-transport`.
+- Files under `harmony/entry/src/main/ets/backends/<proto>/` must **never** import `mobile/orca-mobile`, `transport/direct-transport`, or `backends/orca/`.
+- Shell/core modules (`state/ShellStore.ets`, `state/FeedStore.ets`, `navigation/`, `features/home/`, `features/hosts/`, `features/settings/`, `ui/App*.ets`) must depend only on `BackendPlugin` / `UnifiedInboxItem` / `UnifiedHostSummary`, never concrete backend stores or `'__<proto>__'` sentinels.
 - Reuse shared seams instead of duplicating UI or state plumbing:
-  - `TerminalStreamDriver` for `TerminalPane` / `TerminalSurfaceView`
+  - `HuksSecretVault` (`security/huks-secret-vault.ets`) + `secret-envelope.ts` for all HUKS-encrypted secrets (only `huks-secret-vault.ets` may import `@kit.UniversalKeystoreKit`)
+  - `SerializedPreferencesStore` (`persistence/serialized-preferences.ets`) for serialized host/config stores
+  - `TerminalStreamDriver` (`stream`/`splitStream`) for `TerminalPane` / `TerminalSurfaceView`
   - `TerminalOscObserver` for OSC `7501` (status), OSC `7577` (resume), and OSC `52` (clipboard)
   - `SingleFlightGenerationGuard` to drop stale async callbacks on host/pane switches
   - `UnifiedInboxItem` and `sortUnifiedInbox` / `filterUnifiedInbox` / `countUnifiedAttention` for unified Feed aggregation
 
 ## 5. Security, Privacy & Platform Floor
 
-- Never persist SSH passwords or plaintext secrets to disk (use HUKS-encrypted storage for device keys).
+- Never persist SSH passwords or plaintext secrets to disk (use `HuksSecretVault` with explicit AAD prefixes and legacy-compatible envelope format).
 - Enforce SSH host-key TOFU checks (`host_key_unknown` / `host_key_mismatch` hard stop).
 - Request **no** new restricted ACL permissions (stay within the 7 standard permissions in `PRODUCT.md`).
 - Keep `harmony/entry/libs/*.so`, signing material, machine-local paths, real IPs, and raw logs out of Git.
@@ -44,7 +49,7 @@ Use this checklist before adding any new backend protocol (e.g., Rex, Paseo, Zel
 ## 6. Required Regressions & Verification Gates
 
 - Go tests (when `harmony/tailscale-go/` changes): `mise exec go@1.27.3 -- go test ./...`
-- Static isolation test checking `backends/<proto>/` has zero imports of `orca-mobile` or `direct-transport`.
+- Static architecture boundary check (`harmony/scripts/architecture-boundary-regressions.mjs`, auto-run by `pnpm harmony:regression`) covering backend isolation, zero sentinel strings, single HUKS vault, terminal single-track, pure `ui/`, and no `state/AppStore.ets` resurrection.
 - Protocol codec/parser, framing limits, attention sorting, and `UnifiedInbox` projection regression script in `harmony/scripts/<proto>-backend-regressions.mjs`, wired into `harmony/scripts/issue-regressions.mjs`.
 - Repository gates (run in foreground):
   - `node harmony/i18n/generate-i18n.mjs --check`

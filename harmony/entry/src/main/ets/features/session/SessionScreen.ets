@@ -85,23 +85,23 @@ import {
 } from '../../state/WindowStorageKeys';
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/OrcaMotion';
-import { OrcaSkeletonCard } from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
-import { normalizeOrcaLiveState, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/AppMotion';
+import { AppSkeletonCard } from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
+import { normalizeAppLiveState, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
   contentMaxWidth,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { hostOfflineDiagnosticText } from '../hosts/host-device-actions';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
@@ -770,7 +770,7 @@ export struct SessionScreen {
     return '';
   }
 
-  private activeLiveState(): OrcaLiveState {
+  private activeLiveState(): AppLiveState {
     if (this.store.approvals.length > 0 || this.store.workerCards.length > 0 || this.activeQuestions.length > 0) {
       return 'needs_you';
     }
@@ -780,7 +780,7 @@ export struct SessionScreen {
     const botState: string = this.resolvedActiveBot()?.state ?? '';
     const sessionRawState = this.store.currentSession?.raw?.['state'];
     const sessionState: string = typeof sessionRawState === 'string' ? (sessionRawState as string) : '';
-    return normalizeOrcaLiveState(botState || sessionState);
+    return normalizeAppLiveState(botState || sessionState);
   }
 
   private canStopActiveTurn(): boolean {
@@ -3297,8 +3297,8 @@ export struct SessionScreen {
 
   @Builder
   private chatFilePreviewSheetBuilder() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: this.filePreviewName,
         cancelLabel: t('common.close'),
         actionLabel: this.store.kits && this.filePreviewContent ? t('common.copy') : '',
@@ -3313,11 +3313,11 @@ export struct SessionScreen {
       })
 
       if (!this.filePreviewLoading && isMarkdownFilePath(this.filePreviewPath)) {
-        Row({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XXS }) {
+        Row({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.XXS }) {
             Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
               .height(30)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(!this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
               .backgroundColor(!this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
@@ -3328,7 +3328,7 @@ export struct SessionScreen {
               })
             Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
               .height(30)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .fontSize($r('app.float.orca_meta_size'))
               .fontWeight(this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
               .backgroundColor(this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
@@ -3339,20 +3339,20 @@ export struct SessionScreen {
               })
           }
           .padding(2)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_composer_control'))
           Blank()
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       }
 
       if (this.filePreviewLoading) {
         Column() {
-          OrcaSkeletonCard({ rowCount: 4, showAvatar: false })
+          AppSkeletonCard({ rowCount: 4, showAvatar: false })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else {
         Scroll() {
           if (isMarkdownFilePath(this.filePreviewPath) && !this.filePreviewAsSource) {
@@ -3372,7 +3372,7 @@ export struct SessionScreen {
             Text(this.filePreviewContent)
               .fontSize($r('app.float.orca_codedense_size'))
               .lineHeight($r('app.float.orca_codedense_line'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_foreground'))
               .width('100%')
               .copyOption(CopyOptions.LocalDevice)
@@ -3381,14 +3381,14 @@ export struct SessionScreen {
         .align(Alignment.TopStart)
         .layoutWeight(1)
         .width('100%')
-        .padding(OrcaSpacing.MD)
+        .padding(AppSpacing.MD)
         .margin({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
         })
         .backgroundColor($r('app.color.orca_chat_panel'))
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       }
     }
@@ -3517,17 +3517,17 @@ export struct SessionScreen {
       .bindSheet(
         this.panelSheetOpen!!,
         this.unifiedPanelSheetBuilder(),
-        orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
+        appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
 
       if (this.isHostDisconnected()) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           SymbolGlyph(
             this.isHostReconnecting()
               ? $r('sys.symbol.arrow_clockwise')
               : $r('sys.symbol.exclamationmark_triangle_fill')
           )
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([
               this.isHostAuthFailed()
                 ? $r('app.color.orca_destructive')
@@ -3543,12 +3543,12 @@ export struct SessionScreen {
           if (this.isHostAuthFailed()) {
             Button(t('home.computers.pairComputer'), { type: ButtonType.Capsule })
               .height(32)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .fontSize($r('app.float.orca_buttoncompact_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_button_primary_fg'))
               .backgroundColor($r('app.color.orca_destructive'))
-              .responseRegion({ x: -4, y: -6, width: '110%', height: OrcaTouch.MIN_TARGET })
+              .responseRegion({ x: -4, y: -6, width: '110%', height: AppTouch.MIN_TARGET })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
               .onClick(() => {
                 systemKits.haptics.impact('selection');
@@ -3560,7 +3560,7 @@ export struct SessionScreen {
               { type: ButtonType.Capsule }
             )
               .height(32)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .fontSize($r('app.float.orca_buttoncompact_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_button_secondary_fg'))
@@ -3568,7 +3568,7 @@ export struct SessionScreen {
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .enabled(!this.isHostReconnecting())
               .opacity(this.isHostReconnecting() ? 0.6 : 1)
-              .responseRegion({ x: -4, y: -6, width: '110%', height: OrcaTouch.MIN_TARGET })
+              .responseRegion({ x: -4, y: -6, width: '110%', height: AppTouch.MIN_TARGET })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
               .onClick(() => {
                 void this.handleReconnectHost();
@@ -3578,10 +3578,10 @@ export struct SessionScreen {
         .width('100%')
         .constraintSize({ minHeight: 42 })
         .padding({
-          left: OrcaSpacing.MD + getWindowMetrics().cutoutLeftVp,
-          right: OrcaSpacing.MD + getWindowMetrics().cutoutRightVp,
-          top: OrcaSpacing.XS,
-          bottom: OrcaSpacing.XS
+          left: AppSpacing.MD + getWindowMetrics().cutoutLeftVp,
+          right: AppSpacing.MD + getWindowMetrics().cutoutRightVp,
+          top: AppSpacing.XS,
+          bottom: AppSpacing.XS
         })
         .backgroundColor($r('app.color.orca_card'))
         .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
@@ -3706,7 +3706,7 @@ export struct SessionScreen {
             Column() {
               if (this.store.sessionStore.chatReadOnlyOffline) {
                 Column() {
-                  OrcaInlineBanner({
+                  AppInlineBanner({
                     title: t('session.screen.readOnlyOfflineTitle'),
                     message: this.readOnlyOfflineBannerMessage(),
                     tone: 'warning',
@@ -3719,10 +3719,10 @@ export struct SessionScreen {
                 .width('100%')
                 .constraintSize({ maxWidth: contentMaxWidth(this.currentBreakpoint()) })
                 .padding({
-                  left: OrcaSpacing.MD,
-                  right: OrcaSpacing.MD,
-                  top: OrcaSpacing.XS,
-                  bottom: OrcaSpacing.XS
+                  left: AppSpacing.MD,
+                  right: AppSpacing.MD,
+                  top: AppSpacing.XS,
+                  bottom: AppSpacing.XS
                 })
               }
 
@@ -3737,7 +3737,7 @@ export struct SessionScreen {
               })
             } else {
               Stack({ alignContent: Alignment.BottomEnd }) {
-                List({ space: OrcaSpacing.XSM, scroller: this.chatScroll }) {
+                List({ space: AppSpacing.XSM, scroller: this.chatScroll }) {
                   if (this.store.chatHasOlder) {
                     ListItem() {
                       Row() {
@@ -3762,7 +3762,7 @@ export struct SessionScreen {
                       }
                       .width('100%')
                       .justifyContent(FlexAlign.Center)
-                      .padding({ top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+                      .padding({ top: AppSpacing.XS, bottom: AppSpacing.XS })
                     }
                   }
                   LazyForEach(this.chatSource, (entry: ChatTimelineEntry) => {
@@ -3869,8 +3869,8 @@ export struct SessionScreen {
                       }
                     })
                 )
-                .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-                .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+                .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+                .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
                 .fadingEdge(true)
                 .contentStartOffset(8)
                 .contentEndOffset(16)
@@ -3905,27 +3905,27 @@ export struct SessionScreen {
 
                 if (!this.followChat) {
                   Button({ type: ButtonType.Capsule }) {
-                    Row({ space: OrcaSpacing.XSM }) {
+                    Row({ space: AppSpacing.XSM }) {
                       SymbolGlyph($r('sys.symbol.chevron_down'))
-                        .fontSize(OrcaIconSize.MD)
+                        .fontSize(AppIconSize.MD)
                         .fontWeight(FontWeight.Bold)
                         .fontColor([$r('app.color.orca_foreground')])
                       Text(t('session.screen.scrollToBottom'))
                         .fontSize($r('app.float.orca_meta_size'))
                         .fontWeight(FontWeight.Medium)
                         .fontColor($r('app.color.orca_foreground'))
-                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     }
                     .alignItems(VerticalAlign.Center)
                   }
                   .height(36)
                   .padding({ left: 14, right: 14 })
-                  .margin({ right: OrcaSpacing.LG, bottom: OrcaSpacing.MD })
+                  .margin({ right: AppSpacing.LG, bottom: AppSpacing.MD })
                   .backgroundColor($r('app.color.orca_composer_surface'))
                   .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
                   .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-                  .shadow(OrcaShadow.FLOATING)
-                  .responseRegion({ x: -4, y: -6, width: '115%', height: OrcaTouch.MIN_TARGET })
+                  .shadow(AppShadow.FLOATING)
+                  .responseRegion({ x: -4, y: -6, width: '115%', height: AppTouch.MIN_TARGET })
                   .stateEffect(false)
                   .stateStyles({
                     normal: { .opacity(1) },
@@ -3952,7 +3952,7 @@ export struct SessionScreen {
                     .backgroundColor($r('app.color.orca_composer_surface'))
                     .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
                     .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-                    .position({ right: OrcaSpacing.MD, top: OrcaSpacing.SM })
+                    .position({ right: AppSpacing.MD, top: AppSpacing.SM })
                 }
               }
               .width('100%')
@@ -3985,10 +3985,10 @@ export struct SessionScreen {
                   this.chatScroll.scrollEdge(Edge.Bottom);
                 }
               })
-                .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+                .padding({ left: AppSpacing.MD, right: AppSpacing.MD, bottom: AppSpacing.XS })
             } else if (this.approvalDockMode() === 'full') {
               Scroll() {
-                Column({ space: OrcaSpacing.SM }) {
+                Column({ space: AppSpacing.SM }) {
                   if (this.store.sessionStore.activeUsageLimit !== null) {
                     UsageLimitStatusCard({
                       message: '',
@@ -4057,13 +4057,13 @@ export struct SessionScreen {
               }
               .width('100%')
               .constraintSize({ maxHeight: '60%' })
-              .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-              .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+              .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+              .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
               .edgeEffect(EdgeEffect.Spring)
             }
 
             Column() {
-              Column({ space: OrcaSpacing.XS }) {
+              Column({ space: AppSpacing.XS }) {
                 if (
                   !this.store.sessionStore.chatReadOnlyOffline &&
                   this.store.sessionStore.queuedMessages.length > 0
@@ -4096,7 +4096,7 @@ export struct SessionScreen {
                       this.store.sessionStore.clearAllQueuedMessages();
                     }
                   })
-                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                    .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                 }
 
                 if (
@@ -4105,13 +4105,13 @@ export struct SessionScreen {
                   !this.store.currentSession.terminal &&
                   this.store.currentSession.providerId.length > 0
                 ) {
-                  Row({ space: OrcaSpacing.XS }) {
+                  Row({ space: AppSpacing.XS }) {
                     Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
-                      Row({ space: OrcaSpacing.XS }) {
+                      Row({ space: AppSpacing.XS }) {
                         if (this.harnessPillAgentId() && resolveAgentIcon(this.harnessPillAgentId()) !== undefined) {
                           Image(resolveAgentIcon(this.harnessPillAgentId()) as Resource)
-                            .width(OrcaIconSize.SM)
-                            .height(OrcaIconSize.SM)
+                            .width(AppIconSize.SM)
+                            .height(AppIconSize.SM)
                             .borderRadius(3)
                         }
                         Text(this.harnessPillLabel())
@@ -4124,7 +4124,7 @@ export struct SessionScreen {
                           )
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
-                          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                         if (this.store.sessionStore.stagedTargetSelection !== null) {
                           Text('·')
                             .fontSize($r('app.float.orca_meta_size'))
@@ -4133,16 +4133,16 @@ export struct SessionScreen {
                             .fontSize($r('app.float.orca_badge_size'))
                             .fontColor(appAccent.accent)
                             .maxLines(1)
-                            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                         }
                         SymbolGlyph($r('sys.symbol.chevron_down'))
-                          .fontSize(OrcaIconSize.XS)
+                          .fontSize(AppIconSize.XS)
                           .fontColor([$r('app.color.orca_muted')])
                       }
                       .alignItems(VerticalAlign.Center)
                     }
                     .height(28)
-                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                    .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
                     .backgroundColor($r('app.color.orca_panel'))
                     .border({
                       width: 0.5,
@@ -4156,7 +4156,7 @@ export struct SessionScreen {
                     Blank()
                   }
                   .width('100%')
-                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                  .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                 }
 
                 RichComposer({
@@ -4340,7 +4340,7 @@ export struct SessionScreen {
             .bindSheet(
               this.filePreviewOpen!!,
               this.chatFilePreviewSheetBuilder(),
-              orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
+              appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
             )
             }
             .width('100%')
@@ -4353,7 +4353,7 @@ export struct SessionScreen {
         .bindSheet(
           this.terminalPanelVisible!!,
           this.terminalPanelSheet(),
-          orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
+          appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
         )
       }
       .layoutWeight(1)
@@ -4362,25 +4362,25 @@ export struct SessionScreen {
       .bindSheet(
         this.newAgentSheetOpen!!,
         this.newAgentSheetBuilder(),
-        orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
+        appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE)
       )
       Column().width(0).height(0)
         .bindSheet(
           this.stepDetailOpen!!,
           this.stepDetailSheetBuilder(),
-          orcaSheetOptions(this.currentBreakpoint(), SheetSize.MEDIUM)
+          appSheetOptions(this.currentBreakpoint(), SheetSize.MEDIUM)
         )
       Column().width(0).height(0)
         .bindSheet(
           this.liveRailSheetOpen!!,
           this.liveActivitySheetBuilder(),
-          orcaSheetOptions(this.currentBreakpoint(), SheetSize.FIT_CONTENT)
+          appSheetOptions(this.currentBreakpoint(), SheetSize.FIT_CONTENT)
         )
       Column().width(0).height(0)
         .bindSheet(
           this.harnessSwitchSheetOpen!!,
           this.harnessSwitchSheetBuilder(),
-          orcaSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+          appSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
         )
     }
     .width('100%')
@@ -4396,7 +4396,7 @@ export struct SessionScreen {
     .bindSheet(
       this.leaveSheetOpen!!,
       this.leaveDraftSheetBuilder(),
-      orcaSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT)
+      appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.FIT_CONTENT)
     )
     .keyboardShortcut('t', [ModifierKey.CTRL], () => this.switchChatSurface())
     .keyboardShortcut(FunctionKey.ESC, [], () => {

@@ -18,26 +18,26 @@ import {
   connectionPathLabel
 } from '../../transport/transport-types';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
-import { OrcaActivityPill, OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
+import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -107,7 +107,7 @@ export struct HostNetworkSheet {
     }
   }
 
-  private tailscaleLiveState(): OrcaLiveState {
+  private tailscaleLiveState(): AppLiveState {
     if (this.tailscaleSnap.state === 'running') {
       return 'completed';
     }
@@ -274,7 +274,7 @@ export struct HostNetworkSheet {
 
   build() {
     Column({ space: 0 }) {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('hosts.network.title'),
         actionLabel: t('home.harmony.done'),
         onAction: () => this.onClose()
@@ -284,9 +284,9 @@ export struct HostNetworkSheet {
         Column({ space: 14 }) {
           if (this.currentHost()) {
             // 1. Current Active Connection Path
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-              Column({ space: OrcaSpacing.SM }) {
-                Row({ space: OrcaSpacing.SM }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
+              Column({ space: AppSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Text(t('hosts.networkSheet.activePath'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
@@ -303,7 +303,7 @@ export struct HostNetworkSheet {
                 }
                 .width('100%')
 
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   StatusDot({
                     state: this.activePath(this.currentHost()!) !== null ? 'connected' : 'inactive',
                     dotSize: 8
@@ -314,16 +314,16 @@ export struct HostNetworkSheet {
                     .fontColor($r('app.color.orca_foreground'))
                   Blank()
                   if (this.activePath(this.currentHost()!) === 'tailscale') {
-                    OrcaStatusPill({ label: 'Tailscale', tone: 'accent' })
+                    AppStatusPill({ label: 'Tailscale', tone: 'accent' })
                   } else if (this.activePath(this.currentHost()!) === 'relay') {
-                    OrcaStatusPill({ label: 'E2EE', tone: 'accent' })
+                    AppStatusPill({ label: 'E2EE', tone: 'accent' })
                   }
                 }
                 .width('100%')
 
                 Text(`${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.currentHost()!.endpoint, this.currentHost()!.id)}`)
                   .fontSize($r('app.float.orca_meta_size'))
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontColor($r('app.color.orca_muted'))
                   .wordBreak(WordBreak.BREAK_ALL)
               }
@@ -332,7 +332,7 @@ export struct HostNetworkSheet {
             }
 
             // 2. Connection Preference Selector
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
                 Row() {
                   Text(t('hosts.networkSheet.connectionMode'))
@@ -344,7 +344,7 @@ export struct HostNetworkSheet {
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor(appAccent.accent)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 }
                 .width('100%')
 
@@ -371,7 +371,7 @@ export struct HostNetworkSheet {
                             ? appAccent.primaryBg
                             : Color.Transparent
                         )
-                        .borderRadius(OrcaRadius.PILL)
+                        .borderRadius(AppRadius.PILL)
                         .hoverEffect(HoverEffect.Highlight)
                         .onClick(() => {
                           if (this.switchingPref) {
@@ -386,7 +386,7 @@ export struct HostNetworkSheet {
                 }
                 .width('100%')
                 .padding(3)
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
                 .backgroundColor($r('app.color.orca_panel'))
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
 
@@ -400,18 +400,18 @@ export struct HostNetworkSheet {
             }
 
             // 2.5 Global Tailscale Status & Settings Link
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.link'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([appAccent.accent])
                   Text(t('hosts.networkSheet.globalTailscale'))
                     .fontSize($r('app.float.orca_code_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
                     .layoutWeight(1)
-                  OrcaActivityPill({
+                  AppActivityPill({
                     state: this.tailscaleLiveState(),
                     label: this.tailscaleSnap.state === 'running'
                       ? (this.store.displayIp(this.tailscaleSnap.selfIp) || t('settings.harmony.menu.tailscaleConnected'))
@@ -427,10 +427,10 @@ export struct HostNetworkSheet {
                   .lineHeight($r('app.float.orca_meta_line'))
                   .fontColor($r('app.color.orca_muted'))
 
-                OrcaSecondaryButton({
+                AppSecondaryButton({
                   label: t('hosts.networkSheet.openTailscaleSettings'),
                   leadingSymbol: $r('sys.symbol.link'),
-                  buttonHeight: OrcaTouch.COMPACT_CHIP,
+                  buttonHeight: AppTouch.COMPACT_CHIP,
                   onTap: () => this.openGlobalTailscaleSettings()
                 })
               }
@@ -439,16 +439,16 @@ export struct HostNetworkSheet {
             }
 
             // 3. Private Mesh / Tailscale Endpoint
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
               Column({ space: 10 }) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Text(t('hosts.network.tailscaleEndpoint'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_muted'))
                     .layoutWeight(1)
                   if (this.currentHost()!.vpnEndpoint) {
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: isTailscaleEndpoint(this.currentHost()!.vpnEndpoint!)
                         ? 'Tailscale'
                         : t('hosts.networkSheet.privateMeshShort'),
@@ -458,11 +458,11 @@ export struct HostNetworkSheet {
                 }
                 .width('100%')
 
-                OrcaTextField({
+                AppTextField({
                   value: this.vpnInput,
                   placeholder: 'ws://100.x.x.x:43123 / wss://host.ts.net:43123',
-                  fieldHeight: OrcaTouch.ICON_BUTTON,
-                  fieldRadius: OrcaRadius.CONTROL,
+                  fieldHeight: AppTouch.ICON_BUTTON,
+                  fieldRadius: AppRadius.CONTROL,
                   fieldBg: $r('app.color.orca_surface_raised'),
                   monospace: true,
                   showClearButton: true,
@@ -471,13 +471,13 @@ export struct HostNetworkSheet {
                   }
                 })
 
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   Column() {
-                    OrcaSecondaryButton({
+                    AppSecondaryButton({
                       label: this.discovering
                         ? t('hosts.networkSheet.discovering')
                         : t('hosts.networkSheet.discoverTailscale'),
-                      buttonHeight: OrcaTouch.ICON_BUTTON,
+                      buttonHeight: AppTouch.ICON_BUTTON,
                       isEnabled: !this.discovering,
                       onTap: () => {
                         void this.discoverTailscale();
@@ -487,11 +487,11 @@ export struct HostNetworkSheet {
                   .layoutWeight(1)
 
                   Column() {
-                    OrcaPrimaryButton({
+                    AppPrimaryButton({
                       label: this.verifying
                         ? t('hosts.networkSheet.testing')
                         : t('hosts.networkSheet.verifySave'),
-                      buttonHeight: OrcaTouch.ICON_BUTTON,
+                      buttonHeight: AppTouch.ICON_BUTTON,
                       loading: this.verifying,
                       isEnabled: !this.verifying && this.vpnInput.trim().length > 0,
                       onTap: () => {
@@ -504,27 +504,27 @@ export struct HostNetworkSheet {
                 .width('100%')
 
                 if (this.candidates.length > 0) {
-                  Column({ space: OrcaSpacing.XSM }) {
+                  Column({ space: AppSpacing.XSM }) {
                     Text(t('hosts.networkSheet.discoveredCandidates'))
                       .fontSize($r('app.float.orca_badge_size'))
                       .fontColor($r('app.color.orca_muted'))
                     ForEach(this.candidates, (ep: string) => {
-                      Row({ space: OrcaSpacing.XSM }) {
+                      Row({ space: AppSpacing.XSM }) {
                         Text(this.store.displayEndpoint(ep, this.currentHost()!.id))
                           .fontSize($r('app.float.orca_meta_size'))
-                          .fontFamily(OrcaTypography.MONO_FAMILY)
+                          .fontFamily(AppTypography.MONO_FAMILY)
                           .fontColor($r('app.color.orca_foreground'))
                           .layoutWeight(1)
                           .maxLines(1)
                           .textOverflow({ overflow: TextOverflow.Ellipsis })
                         if (isTailscaleEndpoint(ep)) {
-                          OrcaStatusPill({ label: 'TS', tone: 'accent' })
+                          AppStatusPill({ label: 'TS', tone: 'accent' })
                         }
                       }
                       .width('100%')
-                      .height(OrcaTouch.ICON_BUTTON)
-                      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
-                      .borderRadius(OrcaRadius.CONTROL)
+                      .height(AppTouch.ICON_BUTTON)
+                      .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
+                      .borderRadius(AppRadius.CONTROL)
                       .backgroundColor($r('app.color.orca_surface_raised'))
                       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
                       .hoverEffect(HoverEffect.Highlight)
@@ -540,9 +540,9 @@ export struct HostNetworkSheet {
                 }
 
                 if (this.currentHost()!.vpnEndpoint) {
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('hosts.networkSheet.clearSavedVpn'),
-                    buttonHeight: OrcaTouch.COMPACT_CHIP,
+                    buttonHeight: AppTouch.COMPACT_CHIP,
                     destructive: true,
                     onTap: () => {
                       this.vpnInput = '';
@@ -558,10 +558,10 @@ export struct HostNetworkSheet {
                 }
 
                 if (this.statusNote) {
-                  OrcaInlineBanner({
+                  AppInlineBanner({
                     message: this.statusNote,
                     tone: this.statusIsError ? 'error' : 'success',
-                    cardRadius: OrcaRadius.SURFACE
+                    cardRadius: AppRadius.SURFACE
                   })
                 }
               }
@@ -570,15 +570,15 @@ export struct HostNetworkSheet {
             }
 
             // 4. Orca Relay Status
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-              Column({ space: OrcaSpacing.XSM }) {
-                Row({ space: OrcaSpacing.SM }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
+              Column({ space: AppSpacing.XSM }) {
+                Row({ space: AppSpacing.SM }) {
                   Text(t('hosts.network.relayStatus'))
                     .fontSize($r('app.float.orca_sectionheader_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_muted'))
                     .layoutWeight(1)
-                  OrcaStatusPill({
+                  AppStatusPill({
                     label: this.currentHost()!.relay
                       ? t('hosts.tab.configured')
                       : t('hosts.tab.notConfigured'),
@@ -590,11 +590,11 @@ export struct HostNetworkSheet {
                 if (this.currentHost()!.relay) {
                   Text(`Host ID: ${this.store.demoModeEnabled ? 'demo-relay-host' : this.currentHost()!.relay!.relayHostId}`)
                     .fontSize($r('app.float.orca_meta_size'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_foreground'))
                   Text(`Cell: ${this.store.displayEndpoint(this.currentHost()!.relay!.cellUrl, this.currentHost()!.id)} (epoch ${this.currentHost()!.relay!.assignmentEpoch})`)
                     .fontSize($r('app.float.orca_badge_size'))
-                    .fontFamily(OrcaTypography.MONO_FAMILY)
+                    .fontFamily(AppTypography.MONO_FAMILY)
                     .fontColor($r('app.color.orca_muted'))
                     .wordBreak(WordBreak.BREAK_ALL)
                   Text(`${t('hosts.networkSheet.resumeCredential')}: ${this.formatExpiry(this.resumeExpiresAt)}`)
@@ -613,17 +613,17 @@ export struct HostNetworkSheet {
           }
         }
         .padding({
-          left: OrcaSpacing.LGX,
-          right: OrcaSpacing.LGX,
-          top: OrcaSpacing.MD,
-          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+          left: AppSpacing.LGX,
+          right: AppSpacing.LGX,
+          top: AppSpacing.MD,
+          bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
         })
       }
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

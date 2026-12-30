@@ -33,12 +33,12 @@ import {
   isAlternateIconSupported
 } from '../../platform/app-icon-service';
 import { showToastMessage } from '../../ui/Feedback';
-import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaSettingsDivider, OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
+import { AppSettingsDivider, AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
+import { appSheetOptions } from '../../ui/AppSheet';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { TabOrderSheet } from '../home/TabOrderSheet';
-import { OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 import {
   APP_ACCENT_THEMES,
@@ -249,7 +249,7 @@ export struct AppearanceSettings {
 
   @Builder
   private followIconSyncRow() {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       Image(appIconPreviewResource(this.activeIconId))
         .width(34)
         .height(34)
@@ -427,21 +427,21 @@ export struct AppearanceSettings {
 
   build() {
     Column() {
-      OrcaSettingsPage({
+      AppSettingsPage({
         title: t('settings.menuItems.appearance'),
         breakpoint: this.breakpoint,
         onBack: () => this.onBack()
       }) {
       if (this.alternateIconSupported) {
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.appearance.appIcon.sectionTitle'),
           footer: t('settings.harmony.appearance.appIcon.footer')
         }) {
-          Column({ space: OrcaSpacing.MD }) {
+          Column({ space: AppSpacing.MD }) {
             ForEach(APP_ICON_ROWS, (row: AppIconOption[], rowIdx: number) => {
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 ForEach(row, (opt: AppIconOption) => {
-                  Column({ space: OrcaSpacing.XS }) {
+                  Column({ space: AppSpacing.XS }) {
                     Stack({ alignContent: Alignment.TopEnd }) {
                       Image(appIconPreviewResource(opt.id))
                         .width(56)
@@ -477,7 +477,7 @@ export struct AppearanceSettings {
                     .height(56)
 
                     Text(appIconLabel(opt.id))
-                      .fontSize(OrcaTypography.META)
+                      .fontSize(AppTypography.META)
                       .fontWeight(this.activeIconId === opt.id ? FontWeight.Medium : FontWeight.Regular)
                       .fontColor(
                         this.activeIconId === opt.id
@@ -508,23 +508,23 @@ export struct AppearanceSettings {
           }
           .width('100%')
           .padding({
-            left: OrcaSpacing.MD,
-            right: OrcaSpacing.MD,
-            top: OrcaSpacing.MD,
-            bottom: OrcaSpacing.MD
+            left: AppSpacing.MD,
+            right: AppSpacing.MD,
+            top: AppSpacing.MD,
+            bottom: AppSpacing.MD
           })
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.appearance.accent.sectionTitle'),
         footer: t('settings.harmony.appearance.accent.footer'),
-        cardPadding: OrcaSpacing.MD
+        cardPadding: AppSpacing.MD
       }) {
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           this.followIconSyncRow()
           ForEach(COLOR_ACCENT_THEME_ROWS, (row: AppAccentThemeSpec[], rowIdx: number) => {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               ForEach(row, (spec: AppAccentThemeSpec) => {
                 this.accentThemeCard(spec)
               }, (spec: AppAccentThemeSpec) => `accent:${spec.id}:${appAccent.themeId === spec.id ? 1 : 0}:${appAccent.isDark ? 1 : 0}:${this.activeIconId}`)
@@ -538,13 +538,13 @@ export struct AppearanceSettings {
         .width('100%')
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.appearance.theme.heading')
       }) {
         Repeat(THEME_INDICES)
           .each((itemWrap: RepeatItem<number>) => {
             Column() {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.store.themeName(itemWrap.item),
                 selected: this.selectedThemeIndex() === itemWrap.item,
                 grouped: true,
@@ -555,7 +555,7 @@ export struct AppearanceSettings {
                 }
               })
               if (itemWrap.index < THEME_INDICES.length - 1) {
-                OrcaSettingsDivider()
+                AppSettingsDivider()
               }
             }
             .width('100%')
@@ -563,7 +563,7 @@ export struct AppearanceSettings {
           .key((idx: number) => `theme:${idx}`)
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: this.isZh() ? '字号与缩放' : 'Text Size',
         footer: this.isZh()
           ? '调整聊天、列表、卡片与弹窗的全局文字比例。顶部标题与按钮会自动限制最大缩放以避免裁切，终端字号可在「终端」设置中单独调整。'
@@ -572,7 +572,7 @@ export struct AppearanceSettings {
         Repeat(FONT_SCALE_PICKER_OPTIONS)
           .each((scaleWrap: RepeatItem<FontScalePreference>) => {
             Column() {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.fontScaleOptionTitle(scaleWrap.item),
                 selected: this.selectedFontScale() === scaleWrap.item,
                 grouped: true,
@@ -582,43 +582,43 @@ export struct AppearanceSettings {
                 }
               })
               if (scaleWrap.index < FONT_SCALE_PICKER_OPTIONS.length - 1) {
-                OrcaSettingsDivider()
+                AppSettingsDivider()
               }
             }
             .width('100%')
           })
           .key((option: FontScalePreference) => `fontscale:${option}`)
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           Text(this.isZh() ? '效果预览' : 'Preview')
-            .fontSize(OrcaTypography.META)
-            .lineHeight(OrcaTypography.META_LINE)
+            .fontSize(AppTypography.META)
+            .lineHeight(AppTypography.META_LINE)
             .fontColor($r('app.color.orca_muted'))
           Text(this.isZh() ? '已连接到工作区，正在运行测试。' : 'Connected to workspace. Running checks.')
-            .fontSize(OrcaTypography.BODY)
-            .lineHeight(OrcaTypography.BODY_LINE)
+            .fontSize(AppTypography.BODY)
+            .lineHeight(AppTypography.BODY_LINE)
             .fontColor($r('app.color.orca_foreground'))
           Text(this.isZh() ? '聊天消息、列表标题与弹窗说明将按所选比例显示。' : 'Chat messages, list rows, and sheet copy scale together.')
-            .fontSize(OrcaTypography.SECONDARY)
-            .lineHeight(OrcaTypography.SECONDARY_LINE)
+            .fontSize(AppTypography.SECONDARY)
+            .lineHeight(AppTypography.SECONDARY_LINE)
             .fontColor($r('app.color.orca_muted'))
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.MD,
-          bottom: OrcaSpacing.MD
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.MD,
+          bottom: AppSpacing.MD
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.appearance.filesSection')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.appearance.compactFolders'),
           subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
           isOn: this.store.settingsState.compactFolders,
@@ -630,7 +630,7 @@ export struct AppearanceSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.appearance.tabBarSection')
       }) {
         SettingsRowItem({
@@ -645,14 +645,14 @@ export struct AppearanceSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.appearance.language.heading'),
         footer: t('settings.appearance.language.footer')
       }) {
         Repeat(LANGUAGE_PICKER_OPTIONS)
           .each((optWrap: RepeatItem<string>) => {
             Column() {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.languageOptionTitle(optWrap.item),
                 selected: this.selectedLanguagePreference() === optWrap.item,
                 grouped: true,
@@ -662,7 +662,7 @@ export struct AppearanceSettings {
                 }
               })
               if (optWrap.index < LANGUAGE_PICKER_OPTIONS.length - 1) {
-                OrcaSettingsDivider()
+                AppSettingsDivider()
               }
             }
             .width('100%')
@@ -676,7 +676,7 @@ export struct AppearanceSettings {
     .bindSheet(
       this.tabOrderSheetOpen!!,
       this.tabOrderSheetBuilder(),
-      orcaSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
+      appSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
         this.tabOrderSheetOpen = false;
       })
     )

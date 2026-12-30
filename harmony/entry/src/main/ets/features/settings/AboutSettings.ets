@@ -18,22 +18,22 @@ import {
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
+import { AppSecondaryButton } from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
+} from '../../ui/AppSettingsShell';
+import { appSheetOptions } from '../../ui/AppSheet';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { getAboutLegalCopy, LegalDocumentKind } from '../legal/legal-content';
 import { LegalDocumentSheet } from '../legal/LegalDocumentSheet';
 import {
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 import { PodPilotBrandEmblem } from '../../ui/PodPilotGlassIcon';
 
@@ -102,15 +102,15 @@ export struct AboutSettings {
 
   build() {
     Column() {
-      OrcaSettingsPage({
+      AppSettingsPage({
         title: t('settings.menuItems.about'),
         breakpoint: this.breakpoint,
         onBack: () => this.onBack()
       }) {
-        OrcaSettingsSection({ cardPadding: OrcaSpacing.XL }) {
+        AppSettingsSection({ cardPadding: AppSpacing.XL }) {
           Column({ space: 10 }) {
             PodPilotBrandEmblem({ emblemSize: 72 })
-              .margin({ bottom: OrcaSpacing.XS })
+              .margin({ bottom: AppSpacing.XS })
 
             Text(t('settings.harmony.about.appName'))
               .fontWeight(FontWeight.Bold)
@@ -125,24 +125,24 @@ export struct AboutSettings {
               .fontColor($r('app.color.orca_muted'))
             Text(t('settings.harmony.about.baseline', buildI18nParams('baseline', ORCA_BASELINE.slice(0, 8))))
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_text_tertiary'))
 
             Column() {
-              OrcaSecondaryButton({
+              AppSecondaryButton({
                 label: t('settings.harmony.about.replayOnboarding'),
                 fullWidth: false,
-                buttonHeight: OrcaTouch.ICON_BUTTON,
+                buttonHeight: AppTouch.ICON_BUTTON,
                 onTap: () => this.onOpenOnboarding()
               })
             }
-            .margin({ top: OrcaSpacing.SM })
+            .margin({ top: AppSpacing.SM })
           }
           .width('100%')
           .alignItems(HorizontalAlign.Center)
         }
 
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.about.versionDetails')
         }) {
           Row() {
@@ -157,10 +157,10 @@ export struct AboutSettings {
           }
           .width('100%')
           .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
 
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
           Row() {
             Text(t('settings.harmony.about.sdkLabel'))
@@ -174,10 +174,10 @@ export struct AboutSettings {
           }
           .width('100%')
           .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
 
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
           Row() {
             Text(t('settings.harmony.about.mobileProtocol'))
@@ -191,12 +191,12 @@ export struct AboutSettings {
           }
           .width('100%')
           .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
 
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Text(t('settings.harmony.about.bundleNameLabel'))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Medium)
@@ -204,7 +204,7 @@ export struct AboutSettings {
               .layoutWeight(1)
             Text(APP_BUNDLE_NAME)
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
               .constraintSize({ maxWidth: '55%' })
               .maxLines(1)
@@ -212,13 +212,13 @@ export struct AboutSettings {
           }
           .width('100%')
           .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
         }
 
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.about.whatsNewTitle', buildI18nParams('version', RELEASE_NOTES_VERSION || APP_VERSION)),
-          cardPadding: OrcaSpacing.LG
+          cardPadding: AppSpacing.LG
         }) {
           Text(this.whatsNewBody())
             .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -227,7 +227,7 @@ export struct AboutSettings {
             .width('100%')
         }
 
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: getAboutLegalCopy(this.store.language).sectionTitle
         }) {
           SettingsRowItem({
@@ -239,7 +239,7 @@ export struct AboutSettings {
             onTap: () => this.openLegalDocument('privacy')
           })
 
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
 
           SettingsRowItem({
             title: getAboutLegalCopy(this.store.language).termsTitle,
@@ -251,7 +251,7 @@ export struct AboutSettings {
           })
         }
 
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.about.projectInfo'),
           footer: t('settings.harmony.about.communityNotice')
         }) {
@@ -269,7 +269,7 @@ export struct AboutSettings {
             }
           })
 
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
           Row() {
             Text(t('settings.harmony.about.licenseLabel'))
@@ -283,10 +283,10 @@ export struct AboutSettings {
           }
           .width('100%')
           .constraintSize({ minHeight: 52 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
 
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
           SettingsRowItem({
             title: t('settings.harmony.about.upstreamLabel'),
@@ -303,9 +303,9 @@ export struct AboutSettings {
           })
 
           if (APP_ICP_FILING.length > 0) {
-            OrcaSettingsDivider()
+            AppSettingsDivider()
 
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Text(t('settings.harmony.about.icpFilingLabel'))
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .fontWeight(FontWeight.Medium)
@@ -313,7 +313,7 @@ export struct AboutSettings {
                 .layoutWeight(1)
               Text(APP_ICP_FILING)
                 .fontSize($r('app.float.orca_meta_size'))
-                .fontFamily(OrcaTypography.MONO_FAMILY)
+                .fontFamily(AppTypography.MONO_FAMILY)
                 .fontColor($r('app.color.orca_muted'))
                 .constraintSize({ maxWidth: '58%' })
                 .maxLines(1)
@@ -321,7 +321,7 @@ export struct AboutSettings {
             }
             .width('100%')
             .constraintSize({ minHeight: 52 })
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
             .accessibilityGroup(true)
           }
         }
@@ -332,7 +332,7 @@ export struct AboutSettings {
     .bindSheet(
       this.legalSheetOpen!!,
       this.legalDocumentSheetBuilder(),
-      orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
+      appSheetOptions(this.effectiveBreakpoint(), SheetSize.LARGE, () => {
         this.legalSheetOpen = false;
       })
     )

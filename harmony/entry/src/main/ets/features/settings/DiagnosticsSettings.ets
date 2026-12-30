@@ -28,27 +28,27 @@ import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-ser
 import { TailscalePeer } from '../../tailscale/tailscale-types';
 import { connectionPathLabel, connectionPreferenceLabel } from '../../transport/transport-types';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
+import { AppToggleRow } from '../../ui/AppFormRows';
 import {
-  OrcaFilterChip,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextArea
-} from '../../ui/OrcaPrimitives';
+  AppFilterChip,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextArea
+} from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
+} from '../../ui/AppSettingsShell';
 import {
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -463,15 +463,15 @@ export struct DiagnosticsSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.diagnostics.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.clientRuntime')
       }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.diagnostics.appVersion'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -486,11 +486,11 @@ export struct DiagnosticsSettings {
         }
         .width('100%')
         .constraintSize({ minHeight: 52 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.diagnostics.protocolAndBaseline'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -498,7 +498,7 @@ export struct DiagnosticsSettings {
             .layoutWeight(1)
           Text(`v${MOBILE_PROTOCOL} · ${ORCA_BASELINE.slice(0, 8)}`)
             .fontSize($r('app.float.orca_rowsubtitle_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_muted'))
             .constraintSize({ maxWidth: '55%' })
             .maxLines(1)
@@ -506,13 +506,13 @@ export struct DiagnosticsSettings {
         }
         .width('100%')
         .constraintSize({ minHeight: 52 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.feedbackAndLogsTitle')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.diagnostics.collectLogsTitle'),
           subtitle: t('settings.harmony.diagnostics.collectLogsDesc'),
           subtitleMaxLines: 0,
@@ -523,16 +523,16 @@ export struct DiagnosticsSettings {
             this.toggleDiagnosticLogs(checked);
           }
         })
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Column({ space: OrcaSpacing.MD }) {
+        Column({ space: AppSpacing.MD }) {
           Text(this.statsSummaryText())
             .fontSize($r('app.float.orca_badge_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor(this.store.diagnosticLogsEnabled ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
             .width('100%')
 
-          Column({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
             Text(t('settings.harmony.diagnostics.feedbackComposerTitle'))
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontWeight(FontWeight.Medium)
@@ -541,10 +541,10 @@ export struct DiagnosticsSettings {
 
             Flex({
               wrap: FlexWrap.Wrap,
-              space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+              space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
             }) {
               ForEach(FEEDBACK_CATEGORIES, (opt: FeedbackCategoryOption) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: t(opt.labelKey),
                   selected: this.selectedCategory === opt.id,
                   onTap: () => {
@@ -555,7 +555,7 @@ export struct DiagnosticsSettings {
             }
             .width('100%')
 
-            OrcaTextArea({
+            AppTextArea({
               value: this.feedbackNote,
               placeholder: t('settings.harmony.diagnostics.feedbackNotePlaceholder'),
               maxLength: 800,
@@ -567,22 +567,22 @@ export struct DiagnosticsSettings {
 
             if (this.store.kits) {
               if (this.effectiveBreakpoint() === 'sm') {
-                Column({ space: OrcaSpacing.SM }) {
-                  OrcaPrimaryButton({
+                Column({ space: AppSpacing.SM }) {
+                  AppPrimaryButton({
                     label: this.exportingLogs
                       ? t('settings.harmony.diagnostics.exporting')
                       : t('settings.harmony.diagnostics.exportShareLogTitle'),
                     leadingSymbol: $r('sys.symbol.share'),
                     loading: this.exportingLogs,
-                    buttonHeight: OrcaTouch.ICON_BUTTON,
+                    buttonHeight: AppTouch.ICON_BUTTON,
                     onTap: () => {
                       void this.exportAndShareLogs();
                     }
                   })
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('settings.harmony.diagnostics.copySummaryButton'),
                     leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
-                    buttonHeight: OrcaTouch.ICON_BUTTON,
+                    buttonHeight: AppTouch.ICON_BUTTON,
                     onTap: () => {
                       void this.copyDiagnosticSummary();
                     }
@@ -590,15 +590,15 @@ export struct DiagnosticsSettings {
                 }
                 .width('100%')
               } else {
-                Row({ space: OrcaSpacing.MD }) {
+                Row({ space: AppSpacing.MD }) {
                   Column() {
-                    OrcaPrimaryButton({
+                    AppPrimaryButton({
                       label: this.exportingLogs
                         ? t('settings.harmony.diagnostics.exporting')
                         : t('settings.harmony.diagnostics.exportShareLogTitle'),
                       leadingSymbol: $r('sys.symbol.share'),
                       loading: this.exportingLogs,
-                      buttonHeight: OrcaTouch.ICON_BUTTON,
+                      buttonHeight: AppTouch.ICON_BUTTON,
                       onTap: () => {
                         void this.exportAndShareLogs();
                       }
@@ -607,10 +607,10 @@ export struct DiagnosticsSettings {
                   .layoutWeight(1)
 
                   Column() {
-                    OrcaSecondaryButton({
+                    AppSecondaryButton({
                       label: t('settings.harmony.diagnostics.copySummaryButton'),
                       leadingSymbol: $r('sys.symbol.doc_text_on_doc_text'),
-                      buttonHeight: OrcaTouch.ICON_BUTTON,
+                      buttonHeight: AppTouch.ICON_BUTTON,
                       onTap: () => {
                         void this.copyDiagnosticSummary();
                       }
@@ -627,9 +627,9 @@ export struct DiagnosticsSettings {
         }
         .width('100%')
         .alignItems(HorizontalAlign.Start)
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
         SettingsRowItem({
           title: t('settings.harmony.diagnostics.submitFeedbackTitle'),
@@ -642,7 +642,7 @@ export struct DiagnosticsSettings {
           }
         })
 
-        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
 
         SettingsRowItem({
           title: t('settings.harmony.diagnostics.clearLogsTitle'),
@@ -656,11 +656,11 @@ export struct DiagnosticsSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.logViewerTitle')
       }) {
-        Row({ space: OrcaSpacing.MD }) {
-          Column({ space: OrcaSpacing.XXS }) {
+        Row({ space: AppSpacing.MD }) {
+          Column({ space: AppSpacing.XXS }) {
             Text(this.logViewerExpanded
               ? t('settings.harmony.diagnostics.logViewerCollapse')
               : t('settings.harmony.diagnostics.logViewerExpand'))
@@ -679,23 +679,23 @@ export struct DiagnosticsSettings {
             .fontColor([$r('app.color.orca_muted')])
         }
         .width('100%')
-        .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         .onClick(() => {
           this.toggleLogViewer();
         })
 
         if (this.logViewerExpanded) {
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Flex({
                 wrap: FlexWrap.Wrap,
-                space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+                space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
               }) {
                 ForEach(LOG_FILTER_OPTIONS, (filterOption: DiagnosticLogFilter) => {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: this.logFilterLabel(filterOption),
                     selected: this.logFilter === filterOption,
                     onTap: () => {
@@ -706,7 +706,7 @@ export struct DiagnosticsSettings {
               }
               .layoutWeight(1)
 
-              OrcaIconButton({
+              AppIconButton({
                 symbol: $r('sys.symbol.arrow_clockwise'),
                 a11yLabel: t('settings.harmony.diagnostics.refreshLogs'),
                 onTap: () => {
@@ -717,21 +717,21 @@ export struct DiagnosticsSettings {
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            Column({ space: OrcaSpacing.XS }) {
+            Column({ space: AppSpacing.XS }) {
               if (this.previewEntries.length === 0) {
                 Text(t('settings.harmony.diagnostics.logViewerEmpty'))
                   .fontSize($r('app.float.orca_rowsubtitle_size'))
                   .fontColor($r('app.color.orca_muted'))
                   .width('100%')
-                  .padding(OrcaSpacing.MD)
+                  .padding(AppSpacing.MD)
               } else {
                 Scroll() {
-                  Column({ space: OrcaSpacing.XS }) {
+                  Column({ space: AppSpacing.XS }) {
                     ForEach(this.previewEntries, (line: string, idx: number) => {
                       Text(line)
                         .fontSize(11)
                         .lineHeight(16)
-                        .fontFamily(OrcaTypography.MONO_FAMILY)
+                        .fontFamily(AppTypography.MONO_FAMILY)
                         .fontColor($r('app.color.orca_foreground'))
                         .width('100%')
                         .wordBreak(WordBreak.BREAK_ALL)
@@ -739,7 +739,7 @@ export struct DiagnosticsSettings {
                   }
                   .width('100%')
                   .alignItems(HorizontalAlign.Start)
-                  .padding(OrcaSpacing.MD)
+                  .padding(AppSpacing.MD)
                 }
                 .width('100%')
                 .constraintSize({ maxHeight: 280 })
@@ -748,15 +748,15 @@ export struct DiagnosticsSettings {
             }
             .width('100%')
             .backgroundColor($r('app.color.orca_composer_control'))
-            .borderRadius(OrcaRadius.CONTROL)
+            .borderRadius(AppRadius.CONTROL)
             .border({ width: 0.5, color: $r('app.color.orca_separator') })
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.pairedComputers')
       }) {
         if (this.store.hosts.length === 0) {
@@ -764,21 +764,21 @@ export struct DiagnosticsSettings {
             .fontSize($r('app.float.orca_rowsubtitle_size'))
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
-            .padding(OrcaSpacing.LG)
+            .padding(AppSpacing.LG)
         } else {
           Repeat(this.store.hosts)
             .each((hostWrap: RepeatItem<PairedHost>) => {
               Column() {
                 if (hostWrap.index > 0) {
-                  OrcaSettingsDivider()
+                  AppSettingsDivider()
                 }
-                Column({ space: OrcaSpacing.XS }) {
+                Column({ space: AppSpacing.XS }) {
                   Row({ space: 10 }) {
                     StatusDot({
                       state: this.store.connectedIds.includes(hostWrap.item.id) ? 'connected' : 'inactive',
                       dotSize: 8
                     })
-                    Column({ space: OrcaSpacing.XXS }) {
+                    Column({ space: AppSpacing.XXS }) {
                       Text(this.store.displayHostName(hostWrap.item.id, hostWrap.item.name))
                         .fontSize($r('app.float.orca_rowtitle_size'))
                         .fontWeight(FontWeight.Medium)
@@ -790,7 +790,7 @@ export struct DiagnosticsSettings {
                     .layoutWeight(1)
                     .alignItems(HorizontalAlign.Start)
 
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: `${(this.store.service?.capabilities.get(hostWrap.item.id) ?? []).length} caps`,
                       tone: this.store.connectedIds.includes(hostWrap.item.id) ? 'accent' : 'muted'
                     })
@@ -804,7 +804,7 @@ export struct DiagnosticsSettings {
                   if (hostWrap.item.vpnEndpoint) {
                     Text(`${t('hosts.networkSheet.privateMeshLabel')}: ${this.store.displayEndpoint(hostWrap.item.vpnEndpoint, hostWrap.item.id)}`)
                       .fontSize($r('app.float.orca_badge_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_muted'))
                       .padding({ left: 18 })
                       .wordBreak(WordBreak.BREAK_ALL)
@@ -812,7 +812,7 @@ export struct DiagnosticsSettings {
                   if (hostWrap.item.relay) {
                     Text(`Relay: ${isDemoModeEffective(this.store.demoModeEnabled) ? 'demo-relay-host' : hostWrap.item.relay.relayHostId} · ${this.store.displayEndpoint(hostWrap.item.relay.cellUrl, hostWrap.item.id)} (ep ${hostWrap.item.relay.assignmentEpoch})`)
                       .fontSize($r('app.float.orca_badge_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_muted'))
                       .padding({ left: 18 })
                       .wordBreak(WordBreak.BREAK_ALL)
@@ -820,7 +820,7 @@ export struct DiagnosticsSettings {
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
-                .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+                .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
                 .hoverEffect(HoverEffect.Highlight)
                 .accessibilityGroup(true)
               }
@@ -830,11 +830,11 @@ export struct DiagnosticsSettings {
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.liveViewLabTitle'),
         footer: t('settings.harmony.diagnostics.liveViewLabNotice')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.notifications.liveViewTitle'),
           subtitle: this.liveViewSubtitle(),
           isOn: this.store.liveViewEnabled,
@@ -852,26 +852,26 @@ export struct DiagnosticsSettings {
             );
           }
         })
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.notifications.liveViewCapability'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))
             .layoutWeight(1)
-          OrcaStatusPill({
+          AppStatusPill({
             label: this.liveViewCapabilityLabel(),
             tone: this.liveViewSupported ? 'done' : 'muted'
           })
         }
         .width('100%')
         .constraintSize({ minHeight: 56 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         .accessibilityGroup(true)
 
         if (this.store.liveViewEnabled && !this.liveViewSupported && this.liveViewSupportIssue !== 'no-entitlement') {
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
           SettingsRowItem({
             title: t('settings.harmony.notifications.liveViewOpenSystemSettings'),
@@ -883,7 +883,7 @@ export struct DiagnosticsSettings {
           })
         }
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
         SettingsRowItem({
           title: t('settings.harmony.diagnostics.copyPushTokenTitle'),
@@ -899,7 +899,7 @@ export struct DiagnosticsSettings {
         })
 
         if (this.store.liveViewEnabled) {
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
 
           SettingsRowItem({
             title: t('settings.harmony.diagnostics.sendTestLiveViewTitle'),
@@ -914,9 +914,9 @@ export struct DiagnosticsSettings {
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.diagnostics.troubleshootingTitle'),
-        cardPadding: OrcaSpacing.LG
+        cardPadding: AppSpacing.LG
       }) {
         Text(t('settings.harmony.diagnostics.troubleshootingBody'))
           .fontSize($r('app.float.orca_rowsubtitle_size'))

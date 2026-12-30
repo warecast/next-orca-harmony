@@ -31,21 +31,21 @@ import {
   resolveWideDockKeys,
   WIDE_DOCK_KEY_POOL
 } from '../terminal/terminal-dock-layout';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaFilterChip } from '../../ui/OrcaPrimitives';
+import { AppToggleRow } from '../../ui/AppFormRows';
+import { AppFilterChip } from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection
-} from '../../ui/OrcaSettingsShell';
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection
+} from '../../ui/AppSettingsShell';
 import {
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppRadius,
+  AppSpacing,
+  AppTypography
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
-const FONT_FAMILIES: string[] = [OrcaTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
+const FONT_FAMILIES: string[] = [AppTypography.MONO_FAMILY, 'HarmonyOS Sans Mono', 'JetBrains Mono', 'Menlo'];
 const SPLIT_LAYOUTS: string[] = ['auto', 'horizontal', 'vertical'];
 
 interface AutoRestorePreset {
@@ -210,7 +210,7 @@ export struct TerminalSettings {
 
   @Builder
   private themeSwatchTile(spec: TerminalColorThemeSpec) {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       this.themeSwatchGlyph(spec)
       Text(this.themeLabel(spec))
         .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -227,8 +227,8 @@ export struct TerminalSettings {
     }
     .layoutWeight(1)
     .height(48)
-    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
-    .borderRadius(OrcaRadius.CONTROL)
+    .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
+    .borderRadius(AppRadius.CONTROL)
     .backgroundColor(
       this.selectedColorTheme === spec.id
         ? appAccent.selectedBg
@@ -369,17 +369,17 @@ export struct TerminalSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.menuItems.terminal'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.terminal.themeSection'),
         footer: t('settings.harmony.terminal.themeFooter'),
-        cardPadding: OrcaSpacing.MD
+        cardPadding: AppSpacing.MD
       }) {
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           Column({ space: 4 }) {
             Row({ space: 6 }) {
               Text('~/podpilot')
@@ -417,13 +417,13 @@ export struct TerminalSettings {
             .width('100%')
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: 10 })
-          .borderRadius(OrcaRadius.CONTROL)
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: 10, bottom: 10 })
+          .borderRadius(AppRadius.CONTROL)
           .backgroundColor(this.previewPalette().background)
           .border({ width: 0.5, color: '#33808080' })
 
           ForEach(THEME_SWATCH_ROWS, (row: TerminalColorThemeSpec[], rowIndex: number) => {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               ForEach(row, (spec: TerminalColorThemeSpec) => {
                 this.themeSwatchTile(spec)
               }, (spec: TerminalColorThemeSpec) => `${spec.id}:${this.selectedColorTheme === spec.id ? 1 : 0}`)
@@ -434,10 +434,10 @@ export struct TerminalSettings {
         .width('100%')
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.terminal.typography')
       }) {
-        Column({ space: OrcaSpacing.XSM }) {
+        Column({ space: AppSpacing.XSM }) {
           Row() {
             Text(t('settings.harmony.terminal.fontSize', buildI18nParams('size', this.store.terminalFont)))
               .fontSize($r('app.float.orca_rowtitle_size'))
@@ -466,12 +466,12 @@ export struct TerminalSettings {
             })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: 10 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 10 })
         .hoverEffect(HoverEffect.Highlight)
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.terminal.fontFamily'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -483,15 +483,15 @@ export struct TerminalSettings {
             .value(this.store.terminalFontFamily)
             .onSelect((idx: number) => {
               this.store.kits?.haptics.impact('selection');
-              this.store.setTerminalFontFamily(FONT_FAMILIES[idx] ?? OrcaTypography.MONO_FAMILY);
+              this.store.setTerminalFontFamily(FONT_FAMILIES[idx] ?? AppTypography.MONO_FAMILY);
             })
         }
         .width('100%')
         .constraintSize({ minHeight: 56 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
         .hoverEffect(HoverEffect.Highlight)
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
         Column({ space: 10 }) {
           Row() {
@@ -513,7 +513,7 @@ export struct TerminalSettings {
                   .fontSize($r('app.float.orca_buttoncompact_size'))
                   .fontWeight(FontWeight.Medium)
                   .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .fontColor(
                     (this.store.splitLayout || 'auto') === itemWrap.item
@@ -525,7 +525,7 @@ export struct TerminalSettings {
                       ? appAccent.primaryBg
                       : Color.Transparent
                   )
-                  .borderRadius(OrcaRadius.PILL)
+                  .borderRadius(AppRadius.PILL)
                   .hoverEffect(HoverEffect.Highlight)
                   .onClick(() => {
                     this.store.kits?.haptics.impact('selection');
@@ -536,18 +536,18 @@ export struct TerminalSettings {
           }
           .width('100%')
           .padding(3)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_panel'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: 14 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: 14 })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.terminal.behavior')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.terminal.markdownComposer'),
           subtitle: t('settings.harmony.terminal.markdownComposerDesc'),
           isOn: this.store.terminalMarkdownComposer,
@@ -555,24 +555,24 @@ export struct TerminalSettings {
           showDivider: false,
           onChange: (enabled: boolean) => this.store.setTerminalMarkdownComposer(enabled)
         })
-        OrcaSettingsDivider()
-        OrcaToggleRow({
+        AppSettingsDivider()
+        AppToggleRow({
           title: t('components.smartRailRow.title'),
           isOn: this.store.smartRail,
           grouped: true,
           showDivider: false,
           onChange: (enabled: boolean) => this.store.setSmartRail(enabled)
         })
-        OrcaSettingsDivider()
-        OrcaToggleRow({
+        AppSettingsDivider()
+        AppToggleRow({
           title: t('settings.harmony.terminal.keepScreenAwake'),
           isOn: this.store.keepScreenOn,
           grouped: true,
           showDivider: false,
           onChange: (enabled: boolean) => this.store.setKeepScreenOn(enabled)
         })
-        OrcaSettingsDivider()
-        OrcaToggleRow({
+        AppSettingsDivider()
+        AppToggleRow({
           title: t('settings.harmony.terminal.haptics'),
           isOn: this.store.hapticsEnabled,
           grouped: true,
@@ -582,16 +582,16 @@ export struct TerminalSettings {
       }
 
       if (this.store.hosts.length > 0) {
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.terminal.leaveAppHeading'),
           footer: t('settings.harmony.terminal.leaveAppFooter')
         }) {
           ForEach(this.store.hosts, (host: PairedHost, idx: number) => {
             Column() {
               if (idx > 0) {
-                OrcaSettingsDivider()
+                AppSettingsDivider()
               }
-              Row({ space: OrcaSpacing.SM }) {
+              Row({ space: AppSpacing.SM }) {
                 Text(this.store.displayHostName(host.id, host.name))
                   .fontSize($r('app.float.orca_rowtitle_size'))
                   .fontWeight(FontWeight.Medium)
@@ -618,7 +618,7 @@ export struct TerminalSettings {
               }
               .width('100%')
               .constraintSize({ minHeight: 52 })
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 10, bottom: 10 })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
               .enabled(this.isHostOnline(host.id) && !this.unsupportedHostIds.includes(host.id))
               .bindMenu(
                 this.isHostOnline(host.id) && !this.unsupportedHostIds.includes(host.id)
@@ -631,11 +631,11 @@ export struct TerminalSettings {
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.terminal.wideDockSection'),
         footer: t('settings.harmony.terminal.wideDockFooter')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.terminal.wideDockExpanded'),
           subtitle: t('settings.harmony.terminal.wideDockExpandedDesc'),
           isOn: this.store.wideDockExpanded,
@@ -645,10 +645,10 @@ export struct TerminalSettings {
         })
 
         if (this.store.wideDockExpanded) {
-          OrcaSettingsDivider()
+          AppSettingsDivider()
 
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               Text(t('settings.harmony.terminal.wideDockPinnedKeys'))
                 .fontSize($r('app.float.orca_rowtitle_size'))
                 .fontWeight(FontWeight.Medium)
@@ -665,7 +665,7 @@ export struct TerminalSettings {
               if (!isWideDockDefaultSelection(this.store.wideDockKeys)) {
                 Button(t('settings.harmony.terminal.wideDockResetDefault'), { type: ButtonType.Capsule })
                   .height(30)
-                  .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                  .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
                   .fontSize($r('app.float.orca_meta_size'))
                   .fontWeight(FontWeight.Medium)
                   .fontColor(appAccent.accent)
@@ -686,7 +686,7 @@ export struct TerminalSettings {
               space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(8) }
             }) {
               ForEach(WIDE_DOCK_KEY_POOL, (keyId: string) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: this.wideDockKeyLabel(keyId),
                   selected: this.activeWideDockKeys().includes(keyId),
                   onTap: () => {
@@ -700,17 +700,17 @@ export struct TerminalSettings {
             .width('100%')
           }
           .width('100%')
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.terminal.visibleKeys')
       }) {
         Repeat(terminalKeys)
           .each((keyWrap: RepeatItem<KeyEntry>) => {
             Column() {
-              OrcaToggleRow({
+              AppToggleRow({
                 title: keyWrap.item.label,
                 isOn: !this.store.hiddenKeys.includes(keyWrap.item.id),
                 monospaceTitle: true,
@@ -719,7 +719,7 @@ export struct TerminalSettings {
                 onChange: (show: boolean) => this.store.toggleHiddenKey(keyWrap.item.id, show)
               })
               if (keyWrap.index < terminalKeys.length - 1) {
-                OrcaSettingsDivider()
+                AppSettingsDivider()
               }
             }
             .width('100%')

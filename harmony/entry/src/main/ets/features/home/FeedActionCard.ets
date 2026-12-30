@@ -14,22 +14,23 @@ import {
 } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { buildI18nParams } from '../../state/SettingsState';
-import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppStatusPill } from '../../ui/AppPrimitives';
 import {
-  normalizeOrcaLiveState,
-  OrcaActivityPill,
-  OrcaLiveState
-} from '../../ui/OrcaStatusIndicator';
+  normalizeAppLiveState,
+  AppActivityPill,
+  AppLiveState
+} from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
+import { StatusDot } from '../../ui/StatusViews';
+import { BotAvatarView } from '../bots/BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export const FEED_SUBMIT_MULTI_OPTION_ID: string = '__submit_multi__';
@@ -159,7 +160,7 @@ export struct FeedActionCard {
       || s.kind === 'bot-access-request';
   }
 
-  private statusPillState(): OrcaLiveState {
+  private statusPillState(): AppLiveState {
     if (this.isFailedState()) {
       return 'error';
     }
@@ -172,7 +173,7 @@ export struct FeedActionCard {
     if (this.isNeedsYou()) {
       return 'needs_you';
     }
-    return normalizeOrcaLiveState(this.resolvedDotState());
+    return normalizeAppLiveState(this.resolvedDotState());
   }
 
   private statusPillLabel(): string {
@@ -454,18 +455,18 @@ export struct FeedActionCard {
         }
         .width(36)
         .height(36)
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .backgroundColor($r('app.color.orca_accent'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       } else {
         Stack({ alignContent: Alignment.Center }) {
-          SymbolGlyph(OrcaIcons.AGENT)
-            .fontSize(OrcaIconSize.LG)
+          SymbolGlyph(AppIcons.AGENT)
+            .fontSize(AppIconSize.LG)
             .fontColor([appAccent.accent])
         }
         .width(36)
         .height(36)
-        .borderRadius(OrcaRadius.SURFACE)
+        .borderRadius(AppRadius.SURFACE)
         .backgroundColor($r('app.color.orca_accent'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
       }
@@ -484,19 +485,19 @@ export struct FeedActionCard {
       .fontWeight(FontWeight.Medium)
       .fontColor(inverted ? $r('app.color.orca_button_primary_fg') : appAccent.accent)
       .backgroundColor(inverted ? $r('app.color.orca_translucent_fill') : $r('app.color.orca_card'))
-      .borderRadius(OrcaRadius.PILL)
-      .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+      .borderRadius(AppRadius.PILL)
+      .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
       .maxLines(1)
-      .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
   }
 
   @Builder
   private optionCapsuleContent(opt: FeedQuickActionOption) {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       if (this.item.questionMultiSelect && opt.selected) {
         SymbolGlyph($r('sys.symbol.checkmark'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_button_primary_fg')])
       }
       Text(opt.label)
@@ -506,7 +507,7 @@ export struct FeedActionCard {
         .fontColor(this.optionPillTextColor(opt))
         .flexShrink(1)
         .constraintSize({ minWidth: 0 })
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       if (opt.recommended) {
         this.recommendedBadge(this.isPrimaryOption(opt))
       }
@@ -519,8 +520,8 @@ export struct FeedActionCard {
     Button({ type: ButtonType.Capsule }) {
       this.optionCapsuleContent(opt)
     }
-    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP, maxWidth: '100%' })
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .constraintSize({ minHeight: AppTouch.COMPACT_CHIP, maxWidth: '100%' })
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .backgroundColor(this.optionPillBg(opt))
     .border(this.isPrimaryOption(opt)
       ? { width: 0 }
@@ -557,18 +558,18 @@ export struct FeedActionCard {
 
   @Builder
   private optionDetailedPill(opt: FeedQuickActionOption) {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       if (this.item.questionMultiSelect) {
         Stack({ alignContent: Alignment.Center }) {
           if (opt.selected) {
             SymbolGlyph($r('sys.symbol.checkmark'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_button_primary_fg')])
           }
         }
         .width(20)
         .height(20)
-        .borderRadius(OrcaRadius.TILE)
+        .borderRadius(AppRadius.TILE)
         .backgroundColor(opt.selected ? appAccent.primaryBg : $r('app.color.orca_card'))
         .border({
           width: opt.selected ? 0 : 1,
@@ -576,15 +577,15 @@ export struct FeedActionCard {
         })
       }
 
-      Column({ space: OrcaSpacing.XXS }) {
-        Row({ space: OrcaSpacing.XSM }) {
+      Column({ space: AppSpacing.XXS }) {
+        Row({ space: AppSpacing.XSM }) {
           Text(opt.label)
             .fontSize($r('app.float.orca_buttoncompact_size'))
             .lineHeight($r('app.float.orca_buttoncompact_line'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_button_secondary_fg'))
             .layoutWeight(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           if (opt.recommended) {
             this.recommendedBadge(false)
           }
@@ -605,14 +606,14 @@ export struct FeedActionCard {
 
       if (!this.item.questionMultiSelect) {
         SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
       }
     }
     .width('100%')
-    .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON })
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-    .borderRadius(OrcaRadius.CONTROL)
+    .constraintSize({ minHeight: AppTouch.ICON_BUTTON })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+    .borderRadius(AppRadius.CONTROL)
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({
       width: (opt.selected || opt.recommended) ? 1 : 0.5,
@@ -646,9 +647,9 @@ export struct FeedActionCard {
   @Builder
   private otherReplyPill() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         SymbolGlyph($r('sys.symbol.square_and_pencil'))
-          .fontSize(OrcaIconSize.SM)
+          .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_button_secondary_fg')])
         Text(t('home.feed.other'))
           .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -656,13 +657,13 @@ export struct FeedActionCard {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_button_secondary_fg'))
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .alignItems(VerticalAlign.Center)
     }
-    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP, maxWidth: '100%' })
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .constraintSize({ minHeight: AppTouch.COMPACT_CHIP, maxWidth: '100%' })
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({ width: 0.6, color: $r('app.color.orca_border') })
     .enabled(!this.isBusy())
@@ -696,11 +697,11 @@ export struct FeedActionCard {
         .fontWeight(FontWeight.Medium)
         .fontColor($r('app.color.orca_button_primary_fg'))
         .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    .constraintSize({ minHeight: OrcaTouch.COMPACT_CHIP, maxWidth: '100%' })
-    .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .constraintSize({ minHeight: AppTouch.COMPACT_CHIP, maxWidth: '100%' })
+    .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .backgroundColor(appAccent.primaryBg)
     .enabled(!this.isBusy() && this.selectedOptionCount() > 0)
     .opacity((this.isBusy() || this.selectedOptionCount() === 0) ? 0.5 : 1)
@@ -723,9 +724,9 @@ export struct FeedActionCard {
   @Builder
   private quickActionPills(s: FeedCardActionStrip | null) {
     if (s !== null) {
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         if (s.busy) {
-          OrcaLoadingBanner({
+          AppLoadingBanner({
             message: t('home.feed.sending'),
             compact: true,
             inline: true
@@ -733,10 +734,10 @@ export struct FeedActionCard {
         }
 
         if (s.errorText.trim().length > 0) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: s.errorText,
             tone: 'error',
-            cardRadius: OrcaRadius.SURFACE
+            cardRadius: AppRadius.SURFACE
           })
         }
 
@@ -747,7 +748,7 @@ export struct FeedActionCard {
           .width('100%')
         } else {
           if (this.detailedOptions(s).length > 0) {
-            Column({ space: OrcaSpacing.SM }) {
+            Column({ space: AppSpacing.SM }) {
               ForEach(this.detailedOptions(s), (opt: FeedQuickActionOption, idx: number) => {
                 this.optionDetailedPill(opt)
               }, (opt: FeedQuickActionOption, idx: number) => `detail-opt:${idx}:${opt.id}:${opt.selected ? 1 : 0}:${opt.recommended ? 1 : 0}`)
@@ -758,7 +759,7 @@ export struct FeedActionCard {
           if (this.compactOptions(s).length > 0 || this.hasExtraTrailingControls(s)) {
             Flex({
               wrap: FlexWrap.Wrap,
-              space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+              space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
             }) {
               ForEach(this.compactOptions(s), (opt: FeedQuickActionOption, idx: number) => {
                 this.optionCapsuleButton(opt)
@@ -779,7 +780,7 @@ export struct FeedActionCard {
         }
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XXS, bottom: OrcaSpacing.MD })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XXS, bottom: AppSpacing.MD })
       .onClick(() => {
         // Isolated handler: keep quick-action whitespace taps from triggering onOpenBody
       })
@@ -789,12 +790,12 @@ export struct FeedActionCard {
   build() {
     Column() {
       // Message Body Area - tapping opens/inspects item
-      Column({ space: OrcaSpacing.SM }) {
-        Row({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.SM }) {
+        Row({ space: AppSpacing.MD }) {
           this.leadingAvatar()
 
-          Column({ space: OrcaSpacing.XS }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.XS }) {
+            Row({ space: AppSpacing.SM }) {
               Text(this.item.title)
                 .layoutWeight(1)
                 .fontSize($r('app.float.orca_rowtitle_size'))
@@ -810,23 +811,23 @@ export struct FeedActionCard {
                   .lineHeight($r('app.float.orca_meta_line'))
                   .fontColor($r('app.color.orca_text_tertiary'))
                   .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               }
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
             if (this.showStatusPill() || this.item.subtitle) {
-              Row({ space: OrcaSpacing.XSM }) {
+              Row({ space: AppSpacing.XSM }) {
                 if (this.showStatusPill()) {
                   if (this.isNeedsYou()) {
-                    OrcaStatusPill({
+                    AppStatusPill({
                       label: this.statusPillLabel(),
                       tone: 'destructive',
                       solid: true
                     })
                   } else {
-                    OrcaActivityPill({
+                    AppActivityPill({
                       state: this.statusPillState(),
                       label: this.statusPillLabel(),
                       compact: true
@@ -841,7 +842,7 @@ export struct FeedActionCard {
                     .lineHeight($r('app.float.orca_meta_line'))
                     .fontColor($r('app.color.orca_muted'))
                     .maxLines(1)
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
                 }
               }
@@ -862,7 +863,7 @@ export struct FeedActionCard {
             .fontColor($r('app.color.orca_muted'))
             .maxLines(2)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .margin({ top: OrcaSpacing.XXS })
+            .margin({ top: AppSpacing.XXS })
             .width('100%')
         }
 
@@ -874,16 +875,16 @@ export struct FeedActionCard {
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(3)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .margin({ top: this.visibleDetailText().length > 0 ? OrcaSpacing.XS : OrcaSpacing.XXS })
+            .margin({ top: this.visibleDetailText().length > 0 ? AppSpacing.XS : AppSpacing.XXS })
             .width('100%')
         }
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: (this.hasQuickActions() || this.visibleContextText().length > 0) ? OrcaSpacing.SM : OrcaSpacing.MD
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: (this.hasQuickActions() || this.visibleContextText().length > 0) ? AppSpacing.SM : AppSpacing.MD
       })
       .alignItems(HorizontalAlign.Start)
       .stateStyles({
@@ -907,10 +908,10 @@ export struct FeedActionCard {
       })
 
       if (this.visibleContextText().length > 0) {
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           if (this.isApprovalContext()) {
             Text(this.visibleContextText())
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontSize($r('app.float.orca_codedense_size'))
               .lineHeight($r('app.float.orca_codedense_line'))
               .fontColor($r('app.color.orca_answer_card_text_secondary'))
@@ -930,7 +931,7 @@ export struct FeedActionCard {
           }
 
           if (isFeedContextLong(this.visibleContextText())) {
-            Row({ space: OrcaSpacing.XXS }) {
+            Row({ space: AppSpacing.XXS }) {
               Text(
                 this.contextExpanded
                   ? t('home.feed.collapseContext')
@@ -941,11 +942,11 @@ export struct FeedActionCard {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(appAccent.accent)
               SymbolGlyph(this.contextExpanded ? $r('sys.symbol.chevron_up') : $r('sys.symbol.chevron_down'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([appAccent.accent])
             }
-            .padding({ top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
-            .responseRegion({ x: -8, y: -10, width: '120%', height: OrcaTouch.ICON_BUTTON })
+            .padding({ top: AppSpacing.XXS, bottom: AppSpacing.XXS })
+            .responseRegion({ x: -8, y: -10, width: '120%', height: AppTouch.ICON_BUTTON })
             .onClick(() => {
               systemKits.haptics.impact('selection');
               this.contextExpanded = !this.contextExpanded;
@@ -953,14 +954,14 @@ export struct FeedActionCard {
           }
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .margin({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          bottom: this.hasQuickActions() ? OrcaSpacing.SM : OrcaSpacing.MD
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: this.hasQuickActions() ? AppSpacing.SM : AppSpacing.MD
         })
         .backgroundColor($r('app.color.orca_answer_card_inset'))
-        .borderRadius(OrcaRadius.CONTROL)
+        .borderRadius(AppRadius.CONTROL)
         .alignItems(HorizontalAlign.Start)
       }
 

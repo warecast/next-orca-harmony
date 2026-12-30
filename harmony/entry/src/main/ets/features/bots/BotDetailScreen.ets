@@ -31,23 +31,23 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaMotion } from '../../ui/OrcaMotion';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppMotion } from '../../ui/AppMotion';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaSkeletonCard
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppIconButton,
+  AppSkeletonCard
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { BotDetailChatsTab } from './BotDetailChatsTab';
 import { BotDetailItemsTab } from './BotDetailItemsTab';
@@ -65,7 +65,7 @@ struct BotDetailSegmentedTabs {
   @Event onSelect: (index: number) => void = () => {};
 
   build() {
-    Row({ space: OrcaSpacing.XS }) {
+    Row({ space: AppSpacing.XS }) {
       ForEach(this.labels, (label: string, idx: number) => {
         Button({ type: ButtonType.Capsule }) {
           Text(label)
@@ -78,11 +78,11 @@ struct BotDetailSegmentedTabs {
             )
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
         .layoutWeight(1)
         .height(36)
-        .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
         .backgroundColor(
           this.selectedIndex === idx
             ? appAccent.primaryBg
@@ -91,13 +91,13 @@ struct BotDetailSegmentedTabs {
         .stateEffect(false)
         .hoverEffect(HoverEffect.Highlight)
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-        .animation({ curve: OrcaMotion.SPRING_SNAPPY })
+        .animation({ curve: AppMotion.SPRING_SNAPPY })
         .onClick(() => this.onSelect(idx))
       }, (label: string, idx: number) => `${idx}:${label}`)
     }
     .width('100%')
-    .padding(OrcaSpacing.XS)
-    .borderRadius(OrcaRadius.PILL)
+    .padding(AppSpacing.XS)
+    .borderRadius(AppRadius.PILL)
     .backgroundColor($r('app.color.orca_panel'))
     .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
@@ -699,19 +699,19 @@ export struct BotDetailScreen {
 
   @Builder
   private headerTrailing() {
-    Row({ space: OrcaSpacing.XS }) {
-      OrcaIconButton({
+    Row({ space: AppSpacing.XS }) {
+      AppIconButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         a11yLabel: t('bots.harmony.detailScreen.refreshA11y'),
         onTap: () => {
           void this.store.loadBotDetail(this.effectiveHostId(), this.effectiveBotId());
         }
       })
 
-      OrcaIconButton({
+      AppIconButton({
         symbol: $r('sys.symbol.share'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         a11yLabel: t('bots.harmony.detailScreen.shareExportA11y'),
         onTap: () => {
           this.showExportSheet = true;
@@ -820,7 +820,7 @@ export struct BotDetailScreen {
   @Builder
   private exportSheetBuilder() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('bots.harmony.detailScreen.shareExportTitle'),
         actionLabel: t('common.done'),
         onAction: () => {
@@ -828,11 +828,11 @@ export struct BotDetailScreen {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
-        OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
-          Row({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
+        AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+          Row({ space: AppSpacing.MD }) {
             SymbolGlyph($r('sys.symbol.share'))
-              .fontSize(OrcaIconSize.XL)
+              .fontSize(AppIconSize.XL)
               .fontColor([$r('app.color.orca_foreground')])
             Text(t('bots.harmony.detailScreen.shareSummary'))
               .fontSize($r('app.float.orca_button_size'))
@@ -841,7 +841,7 @@ export struct BotDetailScreen {
           }
           .width('100%')
           .constraintSize({ minHeight: 54 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
           .alignItems(VerticalAlign.Center)
           .stateStyles({
             normal: { .backgroundColor(Color.Transparent) },
@@ -856,11 +856,11 @@ export struct BotDetailScreen {
           Divider()
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
-            .margin({ left: OrcaSpacing.LG })
+            .margin({ left: AppSpacing.LG })
 
-          Row({ space: OrcaSpacing.MD }) {
-            SymbolGlyph(OrcaIcons.MD_NOTE)
-              .fontSize(OrcaIconSize.XL)
+          Row({ space: AppSpacing.MD }) {
+            SymbolGlyph(AppIcons.MD_NOTE)
+              .fontSize(AppIconSize.XL)
               .fontColor([appAccent.accent])
             Text(t('bots.harmony.detailScreen.exportPdf'))
               .fontSize($r('app.float.orca_button_size'))
@@ -869,7 +869,7 @@ export struct BotDetailScreen {
           }
           .width('100%')
           .constraintSize({ minHeight: 54 })
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
           .alignItems(VerticalAlign.Center)
           .stateStyles({
             normal: { .backgroundColor(Color.Transparent) },
@@ -884,10 +884,10 @@ export struct BotDetailScreen {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.XL)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.XL)
       })
     }
     .width('100%')
@@ -915,7 +915,7 @@ export struct BotDetailScreen {
           onSelect: (index: number) => {
             if (index >= 0 && index <= 2 && index !== this.activeTab) {
               systemKits.haptics.impact('selection');
-              this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SNAPPY }, () => {
+              this.getUIContext().animateTo({ curve: AppMotion.SPRING_SNAPPY }, () => {
                 this.activeTab = index;
               });
               if (index === 2) {
@@ -929,13 +929,13 @@ export struct BotDetailScreen {
       .padding({
         left: horizontalInset(this.metrics.windowBreakpoint),
         right: horizontalInset(this.metrics.windowBreakpoint),
-        top: OrcaSpacing.SM,
-        bottom: OrcaSpacing.XS
+        top: AppSpacing.SM,
+        bottom: AppSpacing.XS
       })
 
       if (this.store.botDetailError.length > 0) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.store.botDetailError,
             tone: 'error',
             actionLabel: t('common.retry'),
@@ -948,21 +948,21 @@ export struct BotDetailScreen {
         .padding({
           left: horizontalInset(this.metrics.windowBreakpoint),
           right: horizontalInset(this.metrics.windowBreakpoint),
-          top: OrcaSpacing.XSM,
-          bottom: OrcaSpacing.XS
+          top: AppSpacing.XSM,
+          bottom: AppSpacing.XS
         })
       }
 
       if (this.store.botDetailLoading && this.store.botDetailItems.length === 0 && this.store.botDetailChats.length === 0) {
-        Column({ space: OrcaSpacing.MD }) {
-          OrcaSkeletonCard({ rowCount: 4 })
+        Column({ space: AppSpacing.MD }) {
+          AppSkeletonCard({ rowCount: 4 })
         }
         .layoutWeight(1)
         .width('100%')
         .padding({
           left: horizontalInset(this.metrics.windowBreakpoint),
           right: horizontalInset(this.metrics.windowBreakpoint),
-          top: OrcaSpacing.MD
+          top: AppSpacing.MD
         })
       } else if (this.activeTab === 0) {
         BotDetailItemsTab({
@@ -1065,13 +1065,13 @@ export struct BotDetailScreen {
         .bindSheet(
           this.showExportSheet!!,
           this.exportSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
       Column().width(0).height(0)
         .bindSheet(
           this.showAgentSwitchConfirm!!,
           this.agentSwitchConfirmSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
             this.clearPendingAgentSwitch();
           })
         )
@@ -1079,7 +1079,7 @@ export struct BotDetailScreen {
         .bindSheet(
           this.showPeopleSheet!!,
           this.chatAppPeopleSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM, () => {
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.MEDIUM, () => {
             this.peopleSearchSeq++;
             this.peopleSearching = false;
             this.activePeopleConnector = null;

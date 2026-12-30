@@ -13,9 +13,9 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../../state/WindowStorageKeys';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaMotion } from '../../ui/OrcaMotion';
-import { orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaIconSize, OrcaRadius, OrcaShadow, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+import { AppMotion } from '../../ui/AppMotion';
+import { appSheetOptions } from '../../ui/AppSheet';
+import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { NewBotSheet } from '../bots/NewBotSheet';
 import { MeTabView } from '../hosts/MeTabView';
 import { AgentsFilterSheet } from './AgentsFilterSheet';
@@ -808,13 +808,13 @@ export struct HomeScreen {
         .bindSheet(
           this.showFeedFilterSheet!!,
           this.feedFilterSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
 
         if (this.shouldShowThumbBar()) {
-          Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.XS }) {
             if (this.thumbSearchOpen) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 Search({
                   value: this.store.getSearchQueryForTab(this.activeTab),
                   placeholder: this.thumbBarPlaceholder()
@@ -837,15 +837,15 @@ export struct HomeScreen {
                   })
               }
               .width('100%')
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.XS, top: 4, bottom: 4 })
-              .borderRadius(OrcaRadius.FLOATING)
+              .padding({ left: AppSpacing.SM, right: AppSpacing.XS, top: 4, bottom: 4 })
+              .borderRadius(AppRadius.FLOATING)
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
               .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .shadow(OrcaShadow.RAISED)
+              .shadow(AppShadow.RAISED)
             }
 
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               Badge({
                 count: this.store.activeFilterCountForTab(this.activeTab),
                 maxCount: 99,
@@ -859,7 +859,7 @@ export struct HomeScreen {
               }) {
                 Button({ type: ButtonType.Circle }) {
                   SymbolGlyph($r('sys.symbol.slider_horizontal_2'))
-                    .fontSize(OrcaIconSize.LG)
+                    .fontSize(AppIconSize.LG)
                     .fontColor([$r('app.color.orca_foreground')])
                 }
                 .width(40)
@@ -873,9 +873,9 @@ export struct HomeScreen {
               .height(40)
 
               Button({ type: ButtonType.Capsule }) {
-                Row({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.XS }) {
                   SymbolGlyph($r('sys.symbol.magnifyingglass'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([$r('app.color.orca_muted')])
                   Text(
                     this.store.getSearchQueryForTab(this.activeTab).trim().length > 0
@@ -907,7 +907,7 @@ export struct HomeScreen {
 
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.plus'))
-                  .fontSize(OrcaIconSize.LG)
+                  .fontSize(AppIconSize.LG)
                   .fontWeight(FontWeight.Medium)
                   .fontColor([$r('app.color.orca_button_primary_fg')])
               }
@@ -933,11 +933,11 @@ export struct HomeScreen {
             }
             .width('100%')
             .padding({ left: 6, right: 6, top: 6, bottom: 6 })
-            .borderRadius(OrcaRadius.FLOATING)
+            .borderRadius(AppRadius.FLOATING)
             .backgroundColor($r('app.color.orca_composer_surface'))
             .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
             .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-            .shadow(OrcaShadow.RAISED)
+            .shadow(AppShadow.RAISED)
             .alignItems(VerticalAlign.Center)
           }
           .width('100%')
@@ -948,7 +948,7 @@ export struct HomeScreen {
         if (this.shouldShowPrimaryFab()) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(OrcaIconSize.XXL)
+              .fontSize(AppIconSize.XXL)
               .fontWeight(FontWeight.Medium)
               .fontColor([$r('app.color.orca_button_primary_fg')])
               .symbolEffect(new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.fabBounce)
@@ -992,43 +992,43 @@ export struct HomeScreen {
           .bindSheet(
             this.newBotOpen!!,
             this.newBotSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showBotsFilterSheet!!,
             this.botsFilterSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showAgentsFilterSheet!!,
             this.agentsFilterSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showWorkspacesFilterSheet!!,
             this.workspacesFilterSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showNewWorkspaceSheet!!,
             this.newWorkspaceSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showNewAgentSheet!!,
             this.newAgentSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
           )
         Column().width(0).height(0)
           .bindSheet(
             this.showFeedStartSheet!!,
             this.feedStartSheetBuilder(),
-            orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
+            appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT, () => {
               this.runPendingFeedStartTarget();
             })
           )

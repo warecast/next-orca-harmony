@@ -2,9 +2,9 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppToggleRow } from '../../ui/AppFormRows';
+import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 
 @ComponentV2
 export struct SecuritySettings {
@@ -58,16 +58,16 @@ export struct SecuritySettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.security.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.security.authSection'),
         footer: this.availabilityText
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.security.biometricGuard'),
           subtitle: t('settings.harmony.security.biometricGuardDesc'),
           isOn: this.store.biometricGuardEnabled,
@@ -79,7 +79,7 @@ export struct SecuritySettings {
           }
         })
 
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.security.privacyScreen'),
           subtitle: t('settings.harmony.security.privacyScreenDesc'),
           isOn: this.store.windowPrivacyModeEnabled,
@@ -92,14 +92,14 @@ export struct SecuritySettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.security.encryptionSection'),
-        cardPadding: OrcaSpacing.LG
+        cardPadding: AppSpacing.LG
       }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             SymbolGlyph($r('sys.symbol.checkmark_shield_fill'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([$r('app.color.orca_done')])
             Text(t('settings.harmony.security.e2eeStorage'))
               .layoutWeight(1)

@@ -1,7 +1,7 @@
 import { tDynamic } from '../../i18n/harmony-i18n';
 import { SmartKey } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaFeedback, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
+import { AppFeedback, AppSpacing, AppTouch } from '../../ui/AppTheme';
 
 @ComponentV2
 export struct TerminalSmartRail {
@@ -17,7 +17,7 @@ export struct TerminalSmartRail {
   build() {
     if (this.keys.length > 0) {
       Scroll() {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           ForEach(this.keys, (key: SmartKey) => {
             Button({ type: ButtonType.Normal, buttonStyle: ButtonStyleMode.NORMAL }) {
               Text(this.keyLabel(key))
@@ -27,9 +27,9 @@ export struct TerminalSmartRail {
                 .maxLines(1)
                 .maxFontScale(1.25)
             }
-              .height(OrcaTouch.MIN_TARGET)
-              .constraintSize({ minWidth: OrcaTouch.MIN_TARGET })
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+              .height(AppTouch.MIN_TARGET)
+              .constraintSize({ minWidth: AppTouch.MIN_TARGET })
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
               .borderRadius($r('app.float.orca_radius_control'))
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({
@@ -49,7 +49,7 @@ export struct TerminalSmartRail {
               .hoverEffect(HoverEffect.Highlight)
               .maxFontScale(1.25)
               .enabled(!this.disabled)
-              .opacity(this.disabled ? OrcaFeedback.DISABLED_OPACITY : 1)
+              .opacity(this.disabled ? AppFeedback.DISABLED_OPACITY : 1)
               .accessibilityText(this.keyLabel(key))
               .onClick(() => {
                 if (this.disabled) {
@@ -60,7 +60,7 @@ export struct TerminalSmartRail {
               })
           }, (key: SmartKey) => key.id + ':' + this.keyLabel(key))
         }
-        .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS })
+        .padding({ left: AppSpacing.XS, right: AppSpacing.XS })
       }
       .align(Alignment.Start)
       .scrollable(ScrollDirection.Horizontal)

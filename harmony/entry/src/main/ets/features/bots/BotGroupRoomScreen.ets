@@ -18,28 +18,29 @@ import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaSkeletonCard,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppSkeletonCard,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
   horizontalInset,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   contentMaxWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { BotGroupSettingsSheet } from './BotGroupSettingsSheet';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -129,8 +130,8 @@ struct BotGroupTurnCard {
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         BotAvatarView({
           avatarUri: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.avatarUri ?? '',
           hostId: this.store.botGroupStore.findBotRow(this.hostId, this.turn.botId)?.hostId || this.hostId,
@@ -153,17 +154,17 @@ struct BotGroupTurnCard {
           .layoutWeight(1)
 
         if (this.turn.revoked) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: t('bots.groups.revoked'),
             tone: 'muted'
           })
         } else if (this.turn.error) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: t('common.errorDetailsTitle'),
             tone: 'destructive'
           })
         } else if (isTurnActive(this.turn)) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: t('bots.groups.running'),
             tone: 'working'
           })
@@ -215,9 +216,9 @@ struct BotGroupTurnCard {
       }
     }
     .width('100%')
-    .padding(OrcaSpacing.MD)
+    .padding(AppSpacing.MD)
     .backgroundColor($r('app.color.orca_card'))
-    .borderRadius(OrcaRadius.CARD)
+    .borderRadius(AppRadius.CARD)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
 }
@@ -240,7 +241,7 @@ struct BotGroupRemoteAskCard {
   }
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Column({ space: 2 }) {
         Text(this.ask.computer ? `${this.ask.name} (${this.ask.computer})` : this.ask.name)
           .fontSize($r('app.float.orca_rowtitle_size'))
@@ -258,9 +259,9 @@ struct BotGroupRemoteAskCard {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
     .backgroundColor($r('app.color.orca_card'))
-    .borderRadius(OrcaRadius.CONTROL)
+    .borderRadius(AppRadius.CONTROL)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
   }
 }
@@ -278,7 +279,7 @@ struct BotGroupMessageBlock {
   private ownerBubble() {
     Row() {
       Blank()
-      Column({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.XS }) {
         if (this.message.images.length > 0) {
           Text(groupImagesAttachedLabel(this.message.images))
             .fontSize($r('app.float.orca_meta_size'))
@@ -294,21 +295,21 @@ struct BotGroupMessageBlock {
         }
       }
       .constraintSize({ maxWidth: '82%' })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .backgroundColor($r('app.color.orca_chat_user_surface'))
-      .borderRadius(OrcaRadius.CARD)
+      .borderRadius(AppRadius.CARD)
       .border({ width: 0.5, color: $r('app.color.orca_chat_user_border') })
     }
     .width('100%')
   }
 
   build() {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       if (this.message.text.trim().length > 0 || this.message.images.length > 0) {
         if (this.message.authorKind === 'owner') {
           this.ownerBubble()
         } else {
-          Column({ space: OrcaSpacing.XS }) {
+          Column({ space: AppSpacing.XS }) {
             Text(this.message.authorName)
               .fontSize($r('app.float.orca_chatauthor_size'))
               .lineHeight($r('app.float.orca_chatauthor_line'))
@@ -324,9 +325,9 @@ struct BotGroupMessageBlock {
             })
           }
           .width('100%')
-          .padding(OrcaSpacing.MD)
+          .padding(AppSpacing.MD)
           .backgroundColor($r('app.color.orca_card'))
-          .borderRadius(OrcaRadius.CARD)
+          .borderRadius(AppRadius.CARD)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
       }
@@ -463,10 +464,10 @@ struct BotGroupComposerBar {
   }
 
   build() {
-    Column({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
       if (this.mentionCandidates().length > 0) {
         Scroll() {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             ForEach(
               this.mentionCandidates(),
               (name: string) => {
@@ -476,7 +477,7 @@ struct BotGroupComposerBar {
                     .lineHeight($r('app.float.orca_buttoncompact_line'))
                     .fontColor($r('app.color.orca_foreground'))
                     .maxLines(1)
-                    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                    .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
                 }
                 .height(28)
                 .backgroundColor($r('app.color.orca_card'))
@@ -489,7 +490,7 @@ struct BotGroupComposerBar {
           .padding({
             left: horizontalInset(this.windowBreakpoint),
             right: horizontalInset(this.windowBreakpoint),
-            top: OrcaSpacing.XS
+            top: AppSpacing.XS
           })
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -499,13 +500,13 @@ struct BotGroupComposerBar {
 
       if (this.store.botGroupStore.pendingImages.length > 0) {
         Scroll() {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             ForEach(
               this.store.botGroupStore.pendingImages,
               (img: PickedAttachment) => {
-                Row({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.XS }) {
                   SymbolGlyph($r('sys.symbol.picture'))
-                    .fontSize(OrcaIconSize.XS)
+                    .fontSize(AppIconSize.XS)
                     .fontColor([appAccent.accent])
                   Text(img.name)
                     .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -514,17 +515,17 @@ struct BotGroupComposerBar {
                     .constraintSize({ maxWidth: 140 })
                     .maxLines(1)
                     .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  SymbolGlyph(OrcaIcons.CLOSE)
-                    .fontSize(OrcaIconSize.XS)
+                  SymbolGlyph(AppIcons.CLOSE)
+                    .fontSize(AppIconSize.XS)
                     .fontColor([$r('app.color.orca_muted')])
                     .onClick(() => {
                       this.store.botGroupStore.removePendingImage(img.uri);
                     })
                 }
                 .height(28)
-                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+                .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
                 .backgroundColor($r('app.color.orca_card'))
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
                 .alignItems(VerticalAlign.Center)
               },
@@ -534,7 +535,7 @@ struct BotGroupComposerBar {
           .padding({
             left: horizontalInset(this.windowBreakpoint),
             right: horizontalInset(this.windowBreakpoint),
-            top: OrcaSpacing.XS
+            top: AppSpacing.XS
           })
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -542,7 +543,7 @@ struct BotGroupComposerBar {
         .width('100%')
       }
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Button({ type: ButtonType.Circle }) {
           Text('@')
             .fontSize($r('app.float.orca_body_size'))
@@ -560,7 +561,7 @@ struct BotGroupComposerBar {
         if (this.canAttachImages()) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.picture'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_foreground')])
           }
           .width(36)
@@ -584,7 +585,7 @@ struct BotGroupComposerBar {
           .fontColor($r('app.color.orca_foreground'))
           .placeholderColor($r('app.color.orca_muted'))
           .backgroundColor($r('app.color.orca_composer_control'))
-          .borderRadius(OrcaRadius.CONTROL)
+          .borderRadius(AppRadius.CONTROL)
           .onChange((val: string) => {
             this.store.botGroupStore.composerDraft = val;
           })
@@ -594,8 +595,8 @@ struct BotGroupComposerBar {
 
         if (this.store.botGroupStore.isRoomRunning()) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph(OrcaIcons.VOICE_STOP)
-              .fontSize(OrcaIconSize.SM)
+            SymbolGlyph(AppIcons.VOICE_STOP)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_primary_foreground')])
           }
           .width(36)
@@ -611,7 +612,7 @@ struct BotGroupComposerBar {
 
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.arrow_up'))
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_primary_foreground')])
         }
         .width(36)
@@ -625,13 +626,13 @@ struct BotGroupComposerBar {
         })
       }
       .width('100%')
-      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint), minHeight: OrcaTouch.MIN_TARGET })
+      .constraintSize({ maxWidth: contentMaxWidth(this.windowBreakpoint), minHeight: AppTouch.MIN_TARGET })
       .alignItems(VerticalAlign.Bottom)
       .padding({
         left: horizontalInset(this.windowBreakpoint),
         right: horizontalInset(this.windowBreakpoint),
-        top: OrcaSpacing.XS,
-        bottom: this.keyboardHeightVp > 0 ? OrcaSpacing.XS : safeBottomInset(this.navIndicatorHeightVp, OrcaSpacing.SM)
+        top: AppSpacing.XS,
+        bottom: this.keyboardHeightVp > 0 ? AppSpacing.XS : safeBottomInset(this.navIndicatorHeightVp, AppSpacing.SM)
       })
     }
     .width('100%')
@@ -744,11 +745,11 @@ export struct BotGroupRoomScreen {
 
   @Builder
   private headerTrailing() {
-    Row({ space: OrcaSpacing.XS }) {
+    Row({ space: AppSpacing.XS }) {
       if (this.store.botGroupStore.activeThreadId.length > 0) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.square_and_pencil'),
-          iconSize: OrcaIconSize.LG,
+          iconSize: AppIconSize.LG,
           a11yLabel: t('bots.groups.renameThread'),
           onTap: () => {
             this.openRenameThreadSheet();
@@ -756,9 +757,9 @@ export struct BotGroupRoomScreen {
         })
       }
 
-      OrcaIconButton({
+      AppIconButton({
         symbol: $r('sys.symbol.arrow_clockwise'),
-        iconSize: OrcaIconSize.LG,
+        iconSize: AppIconSize.LG,
         a11yLabel: t('common.refresh'),
         onTap: () => {
           void this.store.botGroupStore.refreshActiveRoom(false);
@@ -766,9 +767,9 @@ export struct BotGroupRoomScreen {
       })
 
       if (this.resolvedGroup() !== null) {
-        OrcaIconButton({
-          symbol: OrcaIcons.SETTINGS,
-          iconSize: OrcaIconSize.LG,
+        AppIconButton({
+          symbol: AppIcons.SETTINGS,
+          iconSize: AppIconSize.LG,
           a11yLabel: t('bots.groups.editGroup'),
           onTap: () => {
             this.showGroupSettingsSheet = true;
@@ -798,8 +799,8 @@ export struct BotGroupRoomScreen {
 
   @Builder
   private renameThreadSheetBuilder() {
-    Column({ space: OrcaSpacing.MD }) {
-      OrcaSheetHeader({
+    Column({ space: AppSpacing.MD }) {
+      AppSheetHeader({
         title: t('bots.groups.renameThread'),
         cancelLabel: t('common.cancel'),
         actionLabel: t('bots.groups.save'),
@@ -812,8 +813,8 @@ export struct BotGroupRoomScreen {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
-        OrcaTextField({
+      Column({ space: AppSpacing.MD }) {
+        AppTextField({
           value: this.renameThreadDraft,
           placeholder: t('bots.groups.threadNamePlaceholder'),
           onChange: (val: string) => {
@@ -824,7 +825,7 @@ export struct BotGroupRoomScreen {
           }
         })
 
-        OrcaPrimaryButton({
+        AppPrimaryButton({
           label: t('bots.groups.save'),
           isEnabled: !this.store.botGroupStore.mutatingGroup && this.renameThreadDraft.trim().length > 0,
           onTap: () => {
@@ -834,9 +835,9 @@ export struct BotGroupRoomScreen {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LG)
       })
     }
     .width('100%')
@@ -853,7 +854,7 @@ export struct BotGroupRoomScreen {
         .fontColor(selected ? $r('app.color.orca_primary_foreground') : $r('app.color.orca_foreground'))
         .maxLines(1)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
     }
     .height(30)
     .backgroundColor(selected ? $r('app.color.orca_primary') : $r('app.color.orca_card'))
@@ -870,7 +871,7 @@ export struct BotGroupRoomScreen {
   @Builder
   private threadBar() {
     Scroll() {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         this.threadChip(
           t('bots.groups.mainRoom'),
           '',
@@ -892,7 +893,7 @@ export struct BotGroupRoomScreen {
         Button({ type: ButtonType.Capsule }) {
           Row({ space: 4 }) {
             SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(OrcaIconSize.XS)
+              .fontSize(AppIconSize.XS)
               .fontColor([$r('app.color.orca_foreground')])
             Text(t('bots.groups.newThread'))
               .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -900,7 +901,7 @@ export struct BotGroupRoomScreen {
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
           }
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
         }
         .height(30)
         .enabled(!this.store.botGroupStore.creatingThread)
@@ -914,8 +915,8 @@ export struct BotGroupRoomScreen {
       .padding({
         left: horizontalInset(this.metrics.windowBreakpoint),
         right: horizontalInset(this.metrics.windowBreakpoint),
-        top: OrcaSpacing.XS,
-        bottom: OrcaSpacing.XS
+        top: AppSpacing.XS,
+        bottom: AppSpacing.XS
       })
     }
     .scrollable(ScrollDirection.Horizontal)
@@ -941,7 +942,7 @@ export struct BotGroupRoomScreen {
 
       if (this.store.botGroupStore.roomError.length > 0) {
         Column() {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.store.botGroupStore.roomError,
             tone: 'error',
             actionLabel: t('common.retry'),
@@ -954,38 +955,38 @@ export struct BotGroupRoomScreen {
         .padding({
           left: horizontalInset(this.metrics.windowBreakpoint),
           right: horizontalInset(this.metrics.windowBreakpoint),
-          bottom: OrcaSpacing.XS
+          bottom: AppSpacing.XS
         })
       }
 
       Column() {
         if (this.store.botGroupStore.loadingRoom && this.store.botGroupStore.messages.length === 0) {
-          Column({ space: OrcaSpacing.MD }) {
-            OrcaSkeletonCard({ rowCount: 4 })
+          Column({ space: AppSpacing.MD }) {
+            AppSkeletonCard({ rowCount: 4 })
           }
           .width('100%')
           .padding({
             left: horizontalInset(this.metrics.windowBreakpoint),
             right: horizontalInset(this.metrics.windowBreakpoint),
-            top: OrcaSpacing.MD
+            top: AppSpacing.MD
           })
         } else if (this.store.botGroupStore.messages.length === 0) {
           Column() {
             EmptyStateView({
-              symbolIcon: OrcaIcons.CHAT,
+              symbolIcon: AppIcons.CHAT,
               title: this.resolvedGroup()?.name || t('bots.groups.sectionTitle'),
               subtitle: t('bots.groups.emptyRoom')
             })
           }
           .width('100%')
           .layoutWeight(1)
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
         } else {
-          List({ scroller: this.listScroller, space: OrcaSpacing.MD }) {
+          List({ scroller: this.listScroller, space: AppSpacing.MD }) {
             if (this.store.botGroupStore.hasEarlier) {
               ListItem() {
                 Row() {
-                  OrcaSecondaryButton({
+                  AppSecondaryButton({
                     label: t('bots.groups.loadEarlier'),
                     fullWidth: false,
                     isEnabled: !this.store.botGroupStore.loadingEarlier,
@@ -996,7 +997,7 @@ export struct BotGroupRoomScreen {
                 }
                 .width('100%')
                 .justifyContent(FlexAlign.Center)
-                .padding({ top: OrcaSpacing.SM })
+                .padding({ top: AppSpacing.SM })
               }
             }
 
@@ -1022,8 +1023,8 @@ export struct BotGroupRoomScreen {
           .padding({
             left: horizontalInset(this.metrics.windowBreakpoint),
             right: horizontalInset(this.metrics.windowBreakpoint),
-            top: OrcaSpacing.SM,
-            bottom: OrcaSpacing.SM
+            top: AppSpacing.SM,
+            bottom: AppSpacing.SM
           })
         }
       }
@@ -1056,13 +1057,13 @@ export struct BotGroupRoomScreen {
         .bindSheet(
           this.showGroupSettingsSheet!!,
           this.groupSettingsSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.LARGE)
         )
       Column().width(0).height(0)
         .bindSheet(
           this.showRenameThreadSheet!!,
           this.renameThreadSheetBuilder(),
-          orcaSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
+          appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
     }
     .width('100%')

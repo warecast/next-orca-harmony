@@ -15,18 +15,18 @@ import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { TerminalShortcutEditor } from './TerminalShortcutEditor';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { BANNER_TRANSITION, SPRING_SNAPPY } from '../../ui/OrcaMotion';
-import { OrcaFilterChip } from '../../ui/OrcaPrimitives';
+import { AppIcons } from '../../ui/AppIcons';
+import { BANNER_TRANSITION, SPRING_SNAPPY } from '../../ui/AppMotion';
+import { AppFilterChip } from '../../ui/AppPrimitives';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { insertTextAtSelection } from './markdown-composer-format';
 import { buildTerminalComposerSendPayload } from './terminal-composer-payload';
 import { TerminalDpadCrossIcon, TerminalDpadOverlay } from './TerminalDpadOverlay';
@@ -819,17 +819,17 @@ export struct TerminalKeyDock {
 
   @Builder
   private semanticShortcutsGrid() {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       Text(t('terminal.keyDock.shortcuts'))
         .fontSize($r('app.float.orca_code_size'))
         .fontColor($r('app.color.orca_muted'))
-        .margin({ top: OrcaSpacing.XS })
+        .margin({ top: AppSpacing.XS })
 
       ForEach(SEMANTIC_SHORTCUT_ROWS, (row: SemanticShortcutSpec[], rowIdx: number) => {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           ForEach(row, (spec: SemanticShortcutSpec) => {
             Button({ type: ButtonType.Normal }) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 Text(this.semanticShortcutLabel(spec))
                   .fontSize($r('app.float.orca_code_size'))
                   .fontWeight(FontWeight.Medium)
@@ -838,27 +838,27 @@ export struct TerminalKeyDock {
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .layoutWeight(1)
                 Text(spec.keyCap)
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.orca_muted'))
                   .padding({ left: 6, right: 6, top: 2, bottom: 2 })
-                  .borderRadius(OrcaRadius.MARK)
+                  .borderRadius(AppRadius.MARK)
                   .backgroundColor($r('app.color.orca_panel'))
               }
               .width('100%')
               .alignItems(VerticalAlign.Center)
             }
-            .height(OrcaTouch.MIN_TARGET)
+            .height(AppTouch.MIN_TARGET)
             .layoutWeight(1)
-            .borderRadius(OrcaRadius.CONTROL)
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .borderRadius(AppRadius.CONTROL)
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
             .backgroundColor($r('app.color.orca_composer_control'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
             .stateEffect(false)
             .stateStyles({
               normal: { .opacity(1) },
-              pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+              pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .hoverEffect(HoverEffect.Highlight)
@@ -875,11 +875,11 @@ export struct TerminalKeyDock {
 
   @Builder
   private drawerQuickAttachRow() {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       Button({ type: ButtonType.Normal }) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           SymbolGlyph($r('sys.symbol.picture'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_foreground')])
           Text(t('terminal.keyDock.attachImage'))
             .fontSize($r('app.float.orca_code_size'))
@@ -889,9 +889,9 @@ export struct TerminalKeyDock {
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Center)
       }
-      .height(OrcaTouch.MIN_TARGET)
+      .height(AppTouch.MIN_TARGET)
       .layoutWeight(1)
-      .borderRadius(OrcaRadius.CONTROL)
+      .borderRadius(AppRadius.CONTROL)
       .enabled(!this.sending && !this.attaching)
       .opacity(this.sending || this.attaching ? 0.45 : 1)
       .backgroundColor($r('app.color.orca_composer_control'))
@@ -901,9 +901,9 @@ export struct TerminalKeyDock {
       .onClick(() => this.triggerDrawerAttach('photos'))
 
       Button({ type: ButtonType.Normal }) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_foreground')])
           Text(t('terminal.keyDock.attachFile'))
             .fontSize($r('app.float.orca_code_size'))
@@ -913,9 +913,9 @@ export struct TerminalKeyDock {
         .alignItems(VerticalAlign.Center)
         .justifyContent(FlexAlign.Center)
       }
-      .height(OrcaTouch.MIN_TARGET)
+      .height(AppTouch.MIN_TARGET)
       .layoutWeight(1)
-      .borderRadius(OrcaRadius.CONTROL)
+      .borderRadius(AppRadius.CONTROL)
       .enabled(!this.sending && !this.attaching)
       .opacity(this.sending || this.attaching ? 0.45 : 1)
       .backgroundColor($r('app.color.orca_composer_control'))
@@ -925,7 +925,7 @@ export struct TerminalKeyDock {
       .onClick(() => this.triggerDrawerAttach('files'))
     }
     .width('100%')
-    .padding({ top: OrcaSpacing.XS })
+    .padding({ top: AppSpacing.XS })
   }
 
   @Builder
@@ -945,20 +945,20 @@ export struct TerminalKeyDock {
 
   @Builder
   private keyGroup(title: string, ids: string[], columns: number) {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       Text(title)
         .fontSize($r('app.float.orca_code_size'))
         .fontColor($r('app.color.orca_muted'))
-        .margin({ top: OrcaSpacing.XS })
+        .margin({ top: AppSpacing.XS })
       ForEach(this.chunkRows(ids, columns), (row: string[], _rowIndex: number) => {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           ForEach(row, (id: string) => {
             Button(phoneKey(id).label, { type: ButtonType.Normal })
-              .height(OrcaTouch.MIN_TARGET)
+              .height(AppTouch.MIN_TARGET)
               .layoutWeight(1)
-              .borderRadius(OrcaRadius.CONTROL)
+              .borderRadius(AppRadius.CONTROL)
               .padding(0)
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontSize($r('app.float.orca_code_size'))
               .fontWeight(this.isModifierActive(id) ? FontWeight.Bold : FontWeight.Medium)
               .fontColor(
@@ -979,7 +979,7 @@ export struct TerminalKeyDock {
               .stateEffect(false)
               .stateStyles({
                 normal: { .opacity(1) },
-                pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+                pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
               })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
               .hoverEffect(HoverEffect.Scale)
@@ -997,13 +997,13 @@ export struct TerminalKeyDock {
 
   @Builder
   private customPanel() {
-    Column({ space: OrcaSpacing.SM }) {
-      Row({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Text(t('terminal.keyDock.customShortcuts'))
           .fontSize($r('app.float.orca_code_size'))
           .fontColor($r('app.color.orca_muted'))
           .layoutWeight(1)
-        OrcaFilterChip({
+        AppFilterChip({
           label: t('terminal.keyDock.addShortcut'),
           leadingSymbol: $r('sys.symbol.plus'),
           selected: true,
@@ -1018,9 +1018,9 @@ export struct TerminalKeyDock {
           space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
         }) {
           ForEach(this.customKeys, (key: TerminalCustomKey) => {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               Button({ type: ButtonType.Normal }) {
-                Row({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.XS }) {
                   Text(key.label)
                     .fontSize($r('app.float.orca_code_size'))
                     .fontWeight(FontWeight.Medium)
@@ -1033,14 +1033,14 @@ export struct TerminalKeyDock {
                   if (key.enter) {
                     Text('↵')
                       .fontSize($r('app.float.orca_badge_size'))
-                      .fontFamily(OrcaTypography.MONO_FAMILY)
+                      .fontFamily(AppTypography.MONO_FAMILY)
                       .fontColor($r('app.color.orca_muted'))
                       .maxFontScale(1.25)
                   }
                 }
               }
-              .height(OrcaTouch.MIN_TARGET)
-              .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.XSM })
+              .height(AppTouch.MIN_TARGET)
+              .padding({ left: AppSpacing.MD, right: AppSpacing.XSM })
               .backgroundColor(Color.Transparent)
               .hoverEffect(HoverEffect.Scale)
               .focusable(false)
@@ -1048,14 +1048,14 @@ export struct TerminalKeyDock {
 
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.xmark'))
-                  .fontSize(OrcaIconSize.XS)
+                  .fontSize(AppIconSize.XS)
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width(30)
               .height(30)
               .padding(0)
-              .margin({ right: OrcaSpacing.XS })
-              .responseRegion({ x: -7, y: -7, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+              .margin({ right: AppSpacing.XS })
+              .responseRegion({ x: -7, y: -7, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
               .backgroundColor(Color.Transparent)
               .hoverEffect(HoverEffect.Scale)
               .focusable(false)
@@ -1065,8 +1065,8 @@ export struct TerminalKeyDock {
                 this.onRemoveCustomKey(key.id);
               })
             }
-            .height(OrcaTouch.MIN_TARGET)
-            .borderRadius(OrcaRadius.CARD)
+            .height(AppTouch.MIN_TARGET)
+            .borderRadius(AppRadius.CARD)
             .backgroundColor($r('app.color.orca_composer_control'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
           }, (key: TerminalCustomKey) => key.id)
@@ -1075,7 +1075,7 @@ export struct TerminalKeyDock {
       }
     }
     .width('100%')
-    .padding({ top: OrcaSpacing.XS })
+    .padding({ top: AppSpacing.XS })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -1123,9 +1123,9 @@ export struct TerminalKeyDock {
       space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
     }) {
       Button({ type: ButtonType.Capsule }) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           SymbolGlyph($r('sys.symbol.picture'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_foreground')])
           Text(t('terminal.keyDock.attachImage'))
             .fontSize($r('app.float.orca_code_size'))
@@ -1135,7 +1135,7 @@ export struct TerminalKeyDock {
         }
         .alignItems(VerticalAlign.Center)
       }
-      .height(OrcaTouch.MIN_TARGET)
+      .height(AppTouch.MIN_TARGET)
       .padding({ left: 14, right: 14 })
       .enabled(!this.sending && !this.attaching)
       .opacity(this.sending || this.attaching ? 0.45 : 1)
@@ -1147,9 +1147,9 @@ export struct TerminalKeyDock {
       .onClick(() => this.triggerDrawerAttach('photos'))
 
       Button({ type: ButtonType.Capsule }) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_foreground')])
           Text(t('terminal.keyDock.attachFile'))
             .fontSize($r('app.float.orca_code_size'))
@@ -1159,7 +1159,7 @@ export struct TerminalKeyDock {
         }
         .alignItems(VerticalAlign.Center)
       }
-      .height(OrcaTouch.MIN_TARGET)
+      .height(AppTouch.MIN_TARGET)
       .padding({ left: 14, right: 14 })
       .enabled(!this.sending && !this.attaching)
       .opacity(this.sending || this.attaching ? 0.45 : 1)
@@ -1171,7 +1171,7 @@ export struct TerminalKeyDock {
       .onClick(() => this.triggerDrawerAttach('files'))
 
       Button(t('terminal.keyDock.scrollBottom'), { type: ButtonType.Capsule })
-        .height(OrcaTouch.MIN_TARGET)
+        .height(AppTouch.MIN_TARGET)
         .padding({ left: 14, right: 14 })
         .fontSize($r('app.float.orca_code_size'))
         .fontWeight(FontWeight.Medium)
@@ -1187,7 +1187,7 @@ export struct TerminalKeyDock {
           this.onScrollToBottom();
         })
       Button(t('terminal.keyDock.selectAllText'), { type: ButtonType.Capsule })
-        .height(OrcaTouch.MIN_TARGET)
+        .height(AppTouch.MIN_TARGET)
         .padding({ left: 14, right: 14 })
         .fontSize($r('app.float.orca_code_size'))
         .fontWeight(FontWeight.Medium)
@@ -1230,8 +1230,8 @@ export struct TerminalKeyDock {
   @Builder
   private tabButton(index: number, label: string) {
     Button(label, { type: ButtonType.Capsule })
-      .height(OrcaTouch.ICON_BUTTON)
-      .responseRegion({ x: 0, y: -2, width: '100%', height: OrcaTouch.MIN_TARGET })
+      .height(AppTouch.ICON_BUTTON)
+      .responseRegion({ x: 0, y: -2, width: '100%', height: AppTouch.MIN_TARGET })
       .layoutWeight(1)
       .padding(0)
       .fontSize($r('app.float.orca_code_size'))
@@ -1268,10 +1268,10 @@ export struct TerminalKeyDock {
   @Builder
   private actionKey(label: string, action: () => void) {
     Button(label, { type: ButtonType.Normal })
-      .height(OrcaTouch.MIN_TARGET)
+      .height(AppTouch.MIN_TARGET)
       .layoutWeight(1)
       .padding(0)
-      .borderRadius(OrcaRadius.CONTROL)
+      .borderRadius(AppRadius.CONTROL)
       .fontSize($r('app.float.orca_code_size'))
       .maxFontScale(1.25)
       .backgroundColor($r('app.color.orca_composer_control'))
@@ -1287,9 +1287,9 @@ export struct TerminalKeyDock {
   @Builder
   private recommendations() {
     if (!this.agentId) {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         ForEach(['Codex', 'Claude', 'agy'], (name: string) => {
-          OrcaFilterChip({
+          AppFilterChip({
             label: name,
             selected: this.profile() === name.toLowerCase(),
             onTap: () => {
@@ -1301,7 +1301,7 @@ export struct TerminalKeyDock {
       .width('100%')
     }
     if (this.profile() === 'codex' || this.profile() === 'claude' || this.profile() === 'agy') {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         if (!this.smartKeys.some((key: SmartKey) => key.id === 'agy-btw')) {
           this.actionKey('/btw', () => this.insertCommand('/btw'))
         }
@@ -1314,9 +1314,9 @@ export struct TerminalKeyDock {
           this.actionKey('/tasks', () => this.insertCommand('/tasks'))
         } else {
           Button(t('terminal.keyDock.sideReturn'), { type: ButtonType.Normal })
-            .height(OrcaTouch.MIN_TARGET)
+            .height(AppTouch.MIN_TARGET)
             .layoutWeight(1)
-            .borderRadius(OrcaRadius.CONTROL)
+            .borderRadius(AppRadius.CONTROL)
             .fontSize($r('app.float.orca_code_size'))
             .backgroundColor($r('app.color.orca_composer_control'))
             .fontColor($r('app.color.orca_foreground'))
@@ -1331,7 +1331,7 @@ export struct TerminalKeyDock {
       }
       .width('100%')
       if (this.profile() !== 'codex') {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           this.actionKey(t('terminal.keyDock.prevSide') + (this.profile() === 'agy' ? ' ←' : ' ['),
             () => this.onSendSequence(this.profile() === 'agy' ? phoneKey('arrowLeft').bytes : '['))
           this.actionKey(t('terminal.keyDock.nextSide') + (this.profile() === 'agy' ? ' →' : ' ]'),
@@ -1342,7 +1342,7 @@ export struct TerminalKeyDock {
       }
     }
     if (!this.smartKeys.some((key: SmartKey) => key.id === 'arrowUp' || key.id === 'answer')) {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         this.actionKey('↑', () => this.onSendSequence(phoneKey('arrowUp').bytes))
         this.actionKey('↓', () => this.onSendSequence(phoneKey('arrowDown').bytes))
         this.actionKey('Tab', () => this.onSendSequence(phoneKey('tab').bytes))
@@ -1353,16 +1353,16 @@ export struct TerminalKeyDock {
   }
 
   build() {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       if (this.selecting) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('terminal.keyDock.selectionActive'))
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
             .layoutWeight(1)
           Button(t('terminal.keyDock.selectAll'), { type: ButtonType.Capsule })
-            .height(OrcaTouch.ICON_BUTTON)
+            .height(AppTouch.ICON_BUTTON)
             .padding({ left: 14, right: 14 })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
@@ -1378,7 +1378,7 @@ export struct TerminalKeyDock {
               this.onSelectAll();
             })
           Button(t('terminal.keyDock.done'), { type: ButtonType.Capsule })
-            .height(OrcaTouch.ICON_BUTTON)
+            .height(AppTouch.ICON_BUTTON)
             .padding({ left: 14, right: 14 })
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
@@ -1394,7 +1394,7 @@ export struct TerminalKeyDock {
             })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
         .transition(BANNER_TRANSITION)
       } else if (
         this.showSmartRail &&
@@ -1406,7 +1406,7 @@ export struct TerminalKeyDock {
           this.contextKeys()
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
       }
 
       if (this.markdownComposerEnabled) {
@@ -1443,7 +1443,7 @@ export struct TerminalKeyDock {
           onOpenLink: this.onOpenLink
         })
       } else if (this.keyboardOpen) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           TextArea({
             controller: this.inputController,
             text: this.liveInputText,
@@ -1454,7 +1454,7 @@ export struct TerminalKeyDock {
             .height(34)
             .maxLines(1)
             .fontSize($r('app.float.orca_code_size'))
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .enterKeyType(EnterKeyType.Send)
             .enablePreviewText(true)
             .backgroundColor(Color.Transparent)
@@ -1479,7 +1479,7 @@ export struct TerminalKeyDock {
 
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.return_down_left'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_button_primary_fg')])
           }
           .width(32)
@@ -1501,16 +1501,16 @@ export struct TerminalKeyDock {
         )
         .alignItems(VerticalAlign.Center)
         .padding({ left: 10, right: 4, top: 3, bottom: 3 })
-        .borderRadius(OrcaRadius.CONTROL)
+        .borderRadius(AppRadius.CONTROL)
         .backgroundColor(Color.Transparent)
         .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.RAISED)
+        .shadow(AppShadow.RAISED)
         .transition(BANNER_TRANSITION)
       }
 
       if (this.moreOpen) {
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           if (this.customFormOpen) {
             TerminalShortcutEditor({
               maxHeight: this.maxDrawerHeight,
@@ -1522,7 +1522,7 @@ export struct TerminalKeyDock {
               }
             })
           } else {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               this.tabButton(0, t('terminal.keyDock.recommended'))
               this.tabButton(1, t('terminal.keyDock.keyTab'))
               this.tabButton(2, 'F1–12')
@@ -1530,7 +1530,7 @@ export struct TerminalKeyDock {
             }
             .width('100%')
             Scroll(this.drawerScroll) {
-              Column({ space: OrcaSpacing.SM }) {
+              Column({ space: AppSpacing.SM }) {
                 if (this.drawerTab === 0) {
                   this.contextKeys()
                   this.recommendations()
@@ -1550,12 +1550,12 @@ export struct TerminalKeyDock {
                 }
               }
               .width('100%')
-              .padding({ bottom: OrcaSpacing.XS })
+              .padding({ bottom: AppSpacing.XS })
               .alignItems(HorizontalAlign.Start)
             }
             .align(Alignment.TopStart)
             .width('100%')
-            .constraintSize({ maxHeight: Math.max(132, this.maxDrawerHeight - OrcaTouch.ICON_BUTTON - OrcaSpacing.SM) })
+            .constraintSize({ maxHeight: Math.max(132, this.maxDrawerHeight - AppTouch.ICON_BUTTON - AppSpacing.SM) })
             .scrollBar(BarState.Auto)
             .edgeEffect(EdgeEffect.Spring)
             .nestedScroll({
@@ -1570,12 +1570,12 @@ export struct TerminalKeyDock {
             ? { maxWidth: this.dockLayout().drawerMaxWidthVp }
             : {}
         )
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: 10, bottom: OrcaSpacing.SM })
-        .borderRadius(OrcaRadius.CARD)
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: 10, bottom: AppSpacing.SM })
+        .borderRadius(AppRadius.CARD)
         .backgroundColor(Color.Transparent)
         .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(OrcaShadow.RAISED)
+        .shadow(AppShadow.RAISED)
         .alignItems(HorizontalAlign.Start)
         .transition(
           TransitionEffect.OPACITY
@@ -1584,18 +1584,18 @@ export struct TerminalKeyDock {
         )
       }
 
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         Scroll() {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             Button({ type: ButtonType.Circle }) {
               if (this.attaching) {
                 LoadingProgress()
-                  .width(OrcaIconSize.MD)
-                  .height(OrcaIconSize.MD)
+                  .width(AppIconSize.MD)
+                  .height(AppIconSize.MD)
                   .color($r('app.color.orca_foreground'))
               } else {
                 SymbolGlyph($r('sys.symbol.plus'))
-                  .fontSize(OrcaIconSize.MD)
+                  .fontSize(AppIconSize.MD)
                   .fontColor([$r('app.color.orca_foreground')])
               }
             }
@@ -1620,7 +1620,7 @@ export struct TerminalKeyDock {
             PasteButton({ icon: PasteIconStyle.LINES, buttonType: ButtonType.Circle })
               .height(36)
               .width(36)
-              .iconSize(OrcaIconSize.MD)
+              .iconSize(AppIconSize.MD)
               .iconColor($r('app.color.orca_foreground'))
               .backgroundColor($r('app.color.orca_composer_control'))
               .borderWidth(0.5)
@@ -1667,7 +1667,7 @@ export struct TerminalKeyDock {
                   autoCancel: !this.dpadLocked,
                   mask: false,
                   targetSpace: 22,
-                  radius: OrcaRadius.FLOATING,
+                  radius: AppRadius.FLOATING,
                   popupColor: Color.Transparent,
                   backgroundBlurStyle: BlurStyle.NONE,
                   shadow: DPAD_POPUP_NO_SHADOW,
@@ -1686,7 +1686,7 @@ export struct TerminalKeyDock {
                   .padding({ left: 8, right: 8 })
                   .borderRadius(8)
                   .responseRegion({ x: 0, y: -4, width: '100%', height: 44 })
-                  .fontFamily(OrcaTypography.MONO_FAMILY)
+                  .fontFamily(AppTypography.MONO_FAMILY)
                   .fontSize($r('app.float.orca_code_size'))
                   .fontWeight(this.isModifierActive(id) ? FontWeight.Bold : FontWeight.Medium)
                   .backgroundColor(
@@ -1731,7 +1731,7 @@ export struct TerminalKeyDock {
                 .onClick(() => this.sendCustomKey(key))
             }, (key: TerminalCustomKey) => key.id)
           }
-          .padding({ left: OrcaSpacing.XXS, right: OrcaSpacing.XS })
+          .padding({ left: AppSpacing.XXS, right: AppSpacing.XS })
         }
         .align(Alignment.Start)
         .scrollable(ScrollDirection.Horizontal)
@@ -1746,8 +1746,8 @@ export struct TerminalKeyDock {
           .color($r('app.color.orca_separator'))
 
         Button({ type: ButtonType.Circle }) {
-          SymbolGlyph(OrcaIcons.MD_NOTE)
-            .fontSize(OrcaIconSize.MD)
+          SymbolGlyph(AppIcons.MD_NOTE)
+            .fontSize(AppIconSize.MD)
             .fontColor([
               this.markdownComposerEnabled && this.keyboardOpen
                 ? $r('app.color.orca_button_primary_fg')
@@ -1782,7 +1782,7 @@ export struct TerminalKeyDock {
               ? $r('sys.symbol.square_fill_grid_2x2')
               : $r('sys.symbol.square_grid_2x2')
           )
-            .fontSize(OrcaIconSize.MD)
+            .fontSize(AppIconSize.MD)
             .fontColor([
               this.moreOpen
                 ? $r('app.color.orca_button_primary_fg')
@@ -1808,7 +1808,7 @@ export struct TerminalKeyDock {
 
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.keyboard'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([
               !this.markdownComposerEnabled && this.keyboardOpen
                 ? $r('app.color.orca_button_primary_fg')
@@ -1836,12 +1836,12 @@ export struct TerminalKeyDock {
         .onClick(() => this.toggleKeyboard())
       }
       .constraintSize({ maxWidth: '100%' })
-      .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-      .borderRadius(OrcaRadius.SURFACE)
+      .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XS, bottom: AppSpacing.XS })
+      .borderRadius(AppRadius.SURFACE)
       .backgroundColor(Color.Transparent)
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
       .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-      .shadow(OrcaShadow.RAISED)
+      .shadow(AppShadow.RAISED)
       .visibility(this.moreOpen && this.customFormOpen ? Visibility.None : Visibility.Visible)
     }
     .width('100%')
@@ -1858,9 +1858,9 @@ export struct TerminalKeyDock {
     .padding({
       left: 10,
       right: 10,
-      top: OrcaSpacing.XS,
+      top: AppSpacing.XS,
       bottom: this.keyboardHeightVp > 0
-        ? OrcaSpacing.XS
+        ? AppSpacing.XS
         : (getWindowMetrics().navIndicatorHeightVp > 0 ? getWindowMetrics().navIndicatorHeightVp + 4 : 10)
     })
     .backgroundColor(Color.Transparent)

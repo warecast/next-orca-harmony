@@ -23,18 +23,18 @@ import {
   questionCardInstanceKey,
   questionFieldDraftKey
 } from './question-draft-state';
-import { CARD_APPEAR_TRANSITION } from '../../ui/OrcaMotion';
-import { OrcaPrimaryButton, OrcaStatusPill, OrcaTextField } from '../../ui/OrcaPrimitives';
+import { CARD_APPEAR_TRANSITION } from '../../ui/AppMotion';
+import { AppPrimaryButton, AppStatusPill, AppTextField } from '../../ui/AppPrimitives';
 import {
   contentMaxWidth,
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaShadow,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppShadow,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 interface TwoButtonApprovalSplit {
@@ -155,11 +155,11 @@ export struct InlineApprovalCardsView {
 
   @Builder
   private approvalCardView(card: ApprovalCard, split: TwoButtonApprovalSplit | null) {
-    Column({ space: OrcaSpacing.SM }) {
+    Column({ space: AppSpacing.SM }) {
       // Flush title row aligned with card edges; overflow menu holds secondary choices
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         SymbolGlyph($r('sys.symbol.exclamationmark_shield_fill'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([$r('app.color.orca_question')])
         Text(card.title)
           .layoutWeight(1)
@@ -172,12 +172,12 @@ export struct InlineApprovalCardsView {
         if (split !== null && split.moreOptions.length > 0) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.dot_grid_1x2'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_muted')])
           }
           .width(32)
           .height(32)
-          .responseRegion({ x: -6, y: -6, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -6, y: -6, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
           .backgroundColor(Color.Transparent)
           .stateEffect(false)
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
@@ -189,10 +189,10 @@ export struct InlineApprovalCardsView {
       .alignItems(VerticalAlign.Center)
 
       if (card.detail) {
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           Scroll() {
             Text(card.detail)
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontSize($r('app.float.orca_codedense_size'))
               .lineHeight($r('app.float.orca_codedense_line'))
               .fontColor($r('app.color.orca_answer_card_text_secondary'))
@@ -214,7 +214,7 @@ export struct InlineApprovalCardsView {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(appAccent.accent)
                 .padding({ top: 2, bottom: 2 })
-                .responseRegion({ x: -8, y: -12, width: '120%', height: OrcaTouch.ICON_BUTTON })
+                .responseRegion({ x: -8, y: -12, width: '120%', height: AppTouch.ICON_BUTTON })
                 .onClick(() => this.toggleDetailExpanded(card))
               Blank()
             }
@@ -222,13 +222,13 @@ export struct InlineApprovalCardsView {
           }
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .backgroundColor($r('app.color.orca_answer_card_inset'))
-        .borderRadius(OrcaRadius.CONTROL)
+        .borderRadius(AppRadius.CONTROL)
       }
 
       if (split !== null) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Button(split.deny.label, { type: ButtonType.Capsule })
             .layoutWeight(1)
             .constraintSize({ minHeight: 44 })
@@ -268,9 +268,9 @@ export struct InlineApprovalCardsView {
             })
         }
         .width('100%')
-        .margin({ top: OrcaSpacing.XXS })
+        .margin({ top: AppSpacing.XXS })
       } else {
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           ForEach(card.options, (choice: ApprovalChoice, idx: number) => {
             Button(choice.label, { type: ButtonType.Capsule })
               .width('100%')
@@ -301,29 +301,29 @@ export struct InlineApprovalCardsView {
           }, (choice: ApprovalChoice) => choice.send + choice.label)
         }
         .width('100%')
-        .margin({ top: OrcaSpacing.XXS })
+        .margin({ top: AppSpacing.XXS })
       }
     }
     .width('100%')
-    .padding(OrcaSpacing.LG)
+    .padding(AppSpacing.LG)
     .backgroundColor($r('app.color.orca_answer_card_surface'))
     .border({ width: 1, color: $r('app.color.orca_answer_card_border') })
-    .borderRadius(OrcaRadius.CARD)
-    .shadow(OrcaShadow.FLOATING)
+    .borderRadius(AppRadius.CARD)
+    .shadow(AppShadow.FLOATING)
     .alignItems(HorizontalAlign.Start)
     .transition(CARD_APPEAR_TRANSITION)
   }
 
   build() {
     Scroll() {
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         ForEach(this.cards, (card: ApprovalCard) => {
           this.approvalCardView(card, splitTwoButtonApproval(card))
         }, (card: ApprovalCard) => `${card.dispatch ?? ''}:${card.itemId}:${card.revision}`)
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
     }
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
@@ -508,11 +508,11 @@ export struct InlineQuestionCardsView {
       Column({ space: 10 }) {
         ForEach(this.questions, (card: QuestionCard) => {
           Column({ space: 10 }) {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.questionmark_circle_fill'))
-                .fontSize(OrcaIconSize.LG)
+                .fontSize(AppIconSize.LG)
                 .fontColor([appAccent.accent])
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('session.screen.questionBadge'),
                 tone: 'accent',
                 solid: true
@@ -530,9 +530,9 @@ export struct InlineQuestionCardsView {
 
             ForEach(card.questions, (field: QuestionField) => {
               if (card.questions.length > 1 && field.skippable && this.isFieldSkipped(card, field.id)) {
-                Row({ space: OrcaSpacing.SM }) {
+                Row({ space: AppSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.minus'))
-                    .fontSize(OrcaIconSize.SM)
+                    .fontSize(AppIconSize.SM)
                     .fontColor([$r('app.color.orca_muted')])
                   Text(`${field.header || field.question}: ${t('session.screen.skipped')}`)
                     .layoutWeight(1)
@@ -544,19 +544,19 @@ export struct InlineQuestionCardsView {
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor(appAccent.accent)
-                    .padding({ left: OrcaSpacing.XS, right: OrcaSpacing.XS, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
-                    .responseRegion({ x: -8, y: -12, width: '130%', height: OrcaTouch.ICON_BUTTON })
+                    .padding({ left: AppSpacing.XS, right: AppSpacing.XS, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
+                    .responseRegion({ x: -8, y: -12, width: '130%', height: AppTouch.ICON_BUTTON })
                     .onClick(() => this.setFieldSkipped(card, field.id, false))
                 }
                 .width('100%')
-                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+                .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
                 .backgroundColor($r('app.color.orca_chat_panel'))
-                .borderRadius(OrcaRadius.CONTROL)
+                .borderRadius(AppRadius.CONTROL)
                 .alignItems(VerticalAlign.Center)
               } else {
-                Column({ space: OrcaSpacing.SM }) {
+                Column({ space: AppSpacing.SM }) {
                   if (card.questions.length > 1 || (field.question && field.question !== card.question)) {
-                    Row({ space: OrcaSpacing.SM }) {
+                    Row({ space: AppSpacing.SM }) {
                       Text(field.question)
                         .layoutWeight(1)
                         .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -567,10 +567,10 @@ export struct InlineQuestionCardsView {
                           .fontSize($r('app.float.orca_meta_size'))
                           .fontWeight(FontWeight.Medium)
                           .fontColor($r('app.color.orca_muted'))
-                          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
-                          .borderRadius(OrcaRadius.PILL)
+                          .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
+                          .borderRadius(AppRadius.PILL)
                           .backgroundColor($r('app.color.orca_composer_control'))
-                          .responseRegion({ x: -6, y: -12, width: '120%', height: OrcaTouch.ICON_BUTTON })
+                          .responseRegion({ x: -6, y: -12, width: '120%', height: AppTouch.ICON_BUTTON })
                           .accessibilityText(t('session.screen.skipQuestion'))
                           .onClick(() => this.setFieldSkipped(card, field.id, true))
                       }
@@ -579,20 +579,20 @@ export struct InlineQuestionCardsView {
                     .alignItems(VerticalAlign.Center)
                   }
                   if (this.fieldHasDetailedOptions(field)) {
-                    Column({ space: OrcaSpacing.SM }) {
+                    Column({ space: AppSpacing.SM }) {
                       ForEach(field.options, (option: QuestionOption) => {
-                        Row({ space: OrcaSpacing.MD }) {
+                        Row({ space: AppSpacing.MD }) {
                           if (field.multiSelect) {
                             Stack({ alignContent: Alignment.Center }) {
                               if (this.isQuestionOptionSelected(card, field.id, option.id)) {
                                 SymbolGlyph($r('sys.symbol.checkmark'))
-                                  .fontSize(OrcaIconSize.XS)
+                                  .fontSize(AppIconSize.XS)
                                   .fontColor([$r('app.color.orca_button_primary_fg')])
                               }
                             }
                             .width(20)
                             .height(20)
-                            .borderRadius(OrcaRadius.TILE)
+                            .borderRadius(AppRadius.TILE)
                             .backgroundColor(
                               this.isQuestionOptionSelected(card, field.id, option.id)
                                 ? appAccent.primaryBg
@@ -604,8 +604,8 @@ export struct InlineQuestionCardsView {
                             })
                           }
 
-                          Column({ space: OrcaSpacing.XXS }) {
-                            Row({ space: OrcaSpacing.XSM }) {
+                          Column({ space: AppSpacing.XXS }) {
+                            Row({ space: AppSpacing.XSM }) {
                               Text(option.label + (option.recommended ? t('session.screen.recommendedSuffix') : ''))
                                 .fontSize($r('app.float.orca_buttoncompact_size'))
                                 .lineHeight($r('app.float.orca_buttoncompact_line'))
@@ -632,14 +632,14 @@ export struct InlineQuestionCardsView {
 
                           if (!field.multiSelect && this.isQuestionOptionSelected(card, field.id, option.id)) {
                             SymbolGlyph($r('sys.symbol.checkmark'))
-                              .fontSize(OrcaIconSize.SM)
+                              .fontSize(AppIconSize.SM)
                               .fontColor([appAccent.accent])
                           }
                         }
                         .width('100%')
-                        .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON })
-                        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
-                        .borderRadius(OrcaRadius.CONTROL)
+                        .constraintSize({ minHeight: AppTouch.ICON_BUTTON })
+                        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+                        .borderRadius(AppRadius.CONTROL)
                         .backgroundColor(
                           this.isQuestionOptionSelected(card, field.id, option.id)
                             ? appAccent.selectedBg
@@ -666,7 +666,7 @@ export struct InlineQuestionCardsView {
                           Row({ space: 5 }) {
                             if (this.isQuestionOptionSelected(card, field.id, option.id)) {
                               SymbolGlyph($r('sys.symbol.checkmark'))
-                                .fontSize(OrcaIconSize.SM)
+                                .fontSize(AppIconSize.SM)
                                 .fontColor([$r('app.color.orca_button_primary_fg')])
                             }
                             Text(option.label + (option.recommended ? t('session.screen.recommendedSuffix') : ''))
@@ -688,7 +688,7 @@ export struct InlineQuestionCardsView {
                         }
                         .constraintSize({ minHeight: 38, maxWidth: '100%' })
                         .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-                        .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+                        .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
                         .backgroundColor(
                           this.isQuestionOptionSelected(card, field.id, option.id)
                             ? appAccent.primaryBg
@@ -713,11 +713,11 @@ export struct InlineQuestionCardsView {
                   }
 
                   if (field.freeTextSupported || field.options.length === 0) {
-                    OrcaTextField({
+                    AppTextField({
                       value: this.questionCustomInputs[this.questionFieldKey(card, field.id)] ?? '',
                       placeholder: field.placeholder || t('session.screen.customAnswerPlaceholder'),
                       fieldHeight: 44,
-                      fieldRadius: OrcaRadius.SURFACE,
+                      fieldRadius: AppRadius.SURFACE,
                       onChange: (val: string) => this.updateQuestionCustomInput(card, field.id, val)
                     })
                   }
@@ -727,7 +727,7 @@ export struct InlineQuestionCardsView {
               }
             }, (field: QuestionField) => this.questionFieldKey(card, field.id))
 
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: this.submittingCardKey === questionCardInstanceKey(card.itemId, card.revision)
                 ? t('session.screen.submitting')
                 : t('session.screen.submitAnswer'),
@@ -743,15 +743,15 @@ export struct InlineQuestionCardsView {
           .padding(14)
           .backgroundColor($r('app.color.orca_answer_card_surface'))
           .border({ width: 1, color: $r('app.color.orca_answer_card_border') })
-          .borderRadius(OrcaRadius.CARD)
-          .shadow(OrcaShadow.FLOATING)
+          .borderRadius(AppRadius.CARD)
+          .shadow(AppShadow.FLOATING)
           .alignItems(HorizontalAlign.Start)
           .transition(CARD_APPEAR_TRANSITION)
         }, (card: QuestionCard) => questionCardInstanceKey(card.itemId, card.revision))
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
     }
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
@@ -813,12 +813,12 @@ export struct InlinePairedServerAsksView {
 
   build() {
     Scroll() {
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         ForEach(this.entries, (entry: PairedServerAskEntry) => {
-          Column({ space: OrcaSpacing.SM }) {
-            Row({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               SymbolGlyph($r('sys.symbol.exclamationmark_shield_fill'))
-                .fontSize(OrcaIconSize.MD)
+                .fontSize(AppIconSize.MD)
                 .fontColor([$r('app.color.orca_question')])
               Text(
                 `${entry.card.botName || 'Bot'} · ${entry.card.sourceServerName || (this.isZh() ? '已配对设备' : 'Paired server')}`
@@ -831,7 +831,7 @@ export struct InlinePairedServerAsksView {
                 .maxLines(2)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               if (entry.card.delivered === true) {
-                OrcaStatusPill({
+                AppStatusPill({
                   label: this.isZh() ? '已送达' : 'Delivered',
                   tone: 'done'
                 })
@@ -848,24 +848,24 @@ export struct InlinePairedServerAsksView {
                   .fontColor($r('app.color.orca_answer_card_text_secondary'))
                   .copyOption(CopyOptions.LocalDevice)
                   .width('100%')
-                  .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+                  .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
                   .backgroundColor($r('app.color.orca_answer_card_inset'))
-                  .borderRadius(OrcaRadius.CONTROL)
+                  .borderRadius(AppRadius.CONTROL)
               }
 
               Flex({
                 wrap: FlexWrap.Wrap,
-                space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+                space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
               }) {
                 ForEach(buildPairedServerAskOptions(entry.card), (opt: PairedServerAskOption) => {
                   Button(this.optionLabel(opt), { type: ButtonType.Capsule })
                     .flexGrow(1)
                     .constraintSize({ minHeight: 40, minWidth: 96 })
-                    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+                    .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
                     .fontSize($r('app.float.orca_buttoncompact_size'))
                     .fontWeight(opt.tone === 'primary' ? FontWeight.Bold : FontWeight.Medium)
                     .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .backgroundColor(
                       opt.tone === 'primary'
                         ? appAccent.primaryBg
@@ -894,7 +894,7 @@ export struct InlinePairedServerAsksView {
                 }, (opt: PairedServerAskOption) => `${entry.hostId}:${entry.card.messageId}:${opt.decision}`)
               }
               .width('100%')
-              .margin({ top: OrcaSpacing.XXS })
+              .margin({ top: AppSpacing.XXS })
             }
 
             if (!shouldHideCollapseFooterForAsk(entry.card)) {
@@ -918,15 +918,15 @@ export struct InlinePairedServerAsksView {
           .padding(14)
           .backgroundColor($r('app.color.orca_answer_card_surface'))
           .border({ width: 1, color: $r('app.color.orca_answer_card_border') })
-          .borderRadius(OrcaRadius.CARD)
-          .shadow(OrcaShadow.FLOATING)
+          .borderRadius(AppRadius.CARD)
+          .shadow(AppShadow.FLOATING)
           .alignItems(HorizontalAlign.Start)
           .transition(CARD_APPEAR_TRANSITION)
         }, (entry: PairedServerAskEntry) => `${pairedServerAskEntryKey(entry.hostId, entry.card.messageId)}:${entry.card.delivered === true ? 'd' : 'p'}`)
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XSM, bottom: OrcaSpacing.XSM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XSM, bottom: AppSpacing.XSM })
     }
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
@@ -1027,9 +1027,9 @@ export struct UsageLimitStatusCard {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         SymbolGlyph($r('sys.symbol.hourglass'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([this.resetPassed ? $r('app.color.orca_muted') : $r('app.color.orca_question')])
           .flexShrink(0)
 
@@ -1054,7 +1054,7 @@ export struct UsageLimitStatusCard {
       }
       .width('100%')
       .constraintSize({ minHeight: 44 })
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
       .accessibilityGroup(true)
       .accessibilityText(this.headerA11yLabel())
@@ -1065,7 +1065,7 @@ export struct UsageLimitStatusCard {
           .fontSize($r('app.float.orca_footnote_size'))
           .lineHeight($r('app.float.orca_footnote_line'))
           .fontColor($r('app.color.orca_answer_card_text_secondary'))
-          .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.MD })
       }
 
       if (this.showAutoContinueRow()) {
@@ -1073,7 +1073,7 @@ export struct UsageLimitStatusCard {
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
 
-        Row({ space: OrcaSpacing.MD }) {
+        Row({ space: AppSpacing.MD }) {
           Text(tDynamic('session.usageLimit.autoContinue', undefined, 'Auto-continue'))
             .layoutWeight(1)
             .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -1093,7 +1093,7 @@ export struct UsageLimitStatusCard {
           Toggle({ type: ToggleType.Switch, isOn: this.autoContinueEnabled })
             .selectedColor(appAccent.accent)
             .enabled(this.canToggleAutoContinue && !this.autoContinuePending)
-            .opacity(this.canToggleAutoContinue && !this.autoContinuePending ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .opacity(this.canToggleAutoContinue && !this.autoContinuePending ? 1 : AppFeedback.DISABLED_OPACITY)
             .accessibilityText(this.autoContinueA11yLabel())
             .onChange((value: boolean) => {
               if (value === this.autoContinueEnabled || !this.canToggleAutoContinue || this.autoContinuePending) {
@@ -1104,8 +1104,8 @@ export struct UsageLimitStatusCard {
             })
         }
         .width('100%')
-        .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+        .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XS, bottom: AppSpacing.XS })
         .alignItems(VerticalAlign.Center)
 
         if (this.autoContinueError.length > 0) {
@@ -1114,7 +1114,7 @@ export struct UsageLimitStatusCard {
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
             .fontColor($r('app.color.orca_destructive'))
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.MD })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.MD })
         }
       }
 
@@ -1125,11 +1125,11 @@ export struct UsageLimitStatusCard {
 
         Flex({
           wrap: FlexWrap.Wrap,
-          space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) }
+          space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
         }) {
           if (this.canResume) {
             Button({ type: ButtonType.Capsule }) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 if (this.resuming) {
                   LoadingProgress()
                     .width(14)
@@ -1137,7 +1137,7 @@ export struct UsageLimitStatusCard {
                     .color($r('app.color.orca_button_primary_fg'))
                 } else {
                   SymbolGlyph($r('sys.symbol.play_circle'))
-                    .fontSize(OrcaIconSize.SM)
+                    .fontSize(AppIconSize.SM)
                     .fontColor([$r('app.color.orca_button_primary_fg')])
                 }
                 Text(tDynamic('session.usageLimit.resume', undefined, 'Continue'))
@@ -1146,16 +1146,16 @@ export struct UsageLimitStatusCard {
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.orca_button_primary_fg'))
                   .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               }
               .alignItems(VerticalAlign.Center)
             }
             .height(36)
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
             .backgroundColor(appAccent.primaryBg)
-            .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
             .enabled(!this.resuming)
-            .opacity(this.resuming ? OrcaFeedback.DISABLED_OPACITY : 1)
+            .opacity(this.resuming ? AppFeedback.DISABLED_OPACITY : 1)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
             .onClick(() => {
@@ -1170,13 +1170,13 @@ export struct UsageLimitStatusCard {
           if (this.canSwitchAccount) {
             Button(tDynamic('session.usageLimit.switchAccount', undefined, 'Switch account'), { type: ButtonType.Capsule })
               .height(36)
-              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+              .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
               .fontSize($r('app.float.orca_buttoncompact_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
               .backgroundColor($r('app.color.orca_answer_card_row'))
-              .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.ICON_BUTTON })
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
               .onClick(() => {
@@ -1186,14 +1186,14 @@ export struct UsageLimitStatusCard {
           }
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
       }
     }
     .width('100%')
     .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
     .backgroundColor($r('app.color.orca_chat_panel'))
     .border({ width: 0.5, color: $r('app.color.orca_border') })
-    .borderRadius(OrcaRadius.SURFACE)
+    .borderRadius(AppRadius.SURFACE)
     .clip(true)
     .alignItems(HorizontalAlign.Start)
     .transition(CARD_APPEAR_TRANSITION)

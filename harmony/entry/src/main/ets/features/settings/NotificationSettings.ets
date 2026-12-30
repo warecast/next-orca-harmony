@@ -12,16 +12,16 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaGroupedCard, OrcaPrimaryButton, OrcaStatusPill } from '../../ui/OrcaPrimitives';
+import { AppToggleRow } from '../../ui/AppFormRows';
+import { AppGroupedCard, AppPrimaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection,
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
-} from '../../ui/OrcaSettingsShell';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaRadius, OrcaSpacing, OrcaTypography, safeBottomInset } from '../../ui/OrcaTheme';
+} from '../../ui/AppSettingsShell';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
+import { AppRadius, AppSpacing, AppTypography, safeBottomInset } from '../../ui/AppTheme';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -256,11 +256,11 @@ export struct NotificationSettings {
 
   @Builder
   private selfHostedGuideStep(title: string, body: string) {
-    OrcaGroupedCard({
-      cardRadius: OrcaRadius.CARD,
-      cardPadding: OrcaSpacing.LG
+    AppGroupedCard({
+      cardRadius: AppRadius.CARD,
+      cardPadding: AppSpacing.LG
     }) {
-      Column({ space: OrcaSpacing.XS }) {
+      Column({ space: AppSpacing.XS }) {
         Text(title)
           .fontSize($r('app.float.orca_rowtitle_size'))
           .fontWeight(FontWeight.Medium)
@@ -279,7 +279,7 @@ export struct NotificationSettings {
   @Builder
   private selfHostedGuideSheetBuilder() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('settings.harmony.notifications.selfHostedGuideTitle'),
         actionLabel: t('common.done'),
         onAction: () => {
@@ -288,8 +288,8 @@ export struct NotificationSettings {
       })
 
       Scroll() {
-        Column({ space: OrcaSpacing.MD }) {
-          Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.MD }) {
+          Column({ space: AppSpacing.XS }) {
             Text(t('settings.harmony.notifications.selfHostedPrivacyTitle'))
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(FontWeight.Medium)
@@ -302,8 +302,8 @@ export struct NotificationSettings {
               .width('100%')
           }
           .width('100%')
-          .padding(OrcaSpacing.LG)
-          .borderRadius(OrcaRadius.CARD)
+          .padding(AppSpacing.LG)
+          .borderRadius(AppRadius.CARD)
           .backgroundColor(appAccent.tokenBg)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
 
@@ -320,19 +320,19 @@ export struct NotificationSettings {
             t('settings.harmony.notifications.selfHostedStep3Body')
           )
 
-          Column({ space: OrcaSpacing.SM }) {
+          Column({ space: AppSpacing.SM }) {
             Text(DESKTOP_GATEWAY_ENV_TEMPLATE)
               .fontSize($r('app.float.orca_meta_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_foreground'))
               .width('100%')
-              .padding(OrcaSpacing.MD)
-              .borderRadius(OrcaRadius.CONTROL)
+              .padding(AppSpacing.MD)
+              .borderRadius(AppRadius.CONTROL)
               .backgroundColor($r('app.color.orca_surface_raised'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .copyOption(CopyOptions.LocalDevice)
 
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('settings.harmony.notifications.copyEnvCommand'),
               onTap: () => {
                 void this.copyDesktopEnvTemplate();
@@ -343,10 +343,10 @@ export struct NotificationSettings {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG,
-          right: OrcaSpacing.LG,
-          top: OrcaSpacing.SM,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LGX)
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          top: AppSpacing.SM,
+          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LGX)
         })
       }
       .layoutWeight(1)
@@ -358,15 +358,15 @@ export struct NotificationSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.menuItems.notifications'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.notifications.systemPermissions')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.notifications.enableNotifications'),
           subtitle: t('settings.harmony.notifications.localAlertsDesc'),
           isOn: this.store.notificationsEnabled,
@@ -376,7 +376,7 @@ export struct NotificationSettings {
             void this.handleNotificationToggle(checked);
           }
         })
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
         SettingsRowItem({
           title: t('settings.harmony.notifications.systemTitle'),
@@ -388,25 +388,25 @@ export struct NotificationSettings {
         })
 
         if (this.systemSettingResult !== null) {
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
-          Column({ space: OrcaSpacing.SM }) {
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          Column({ space: AppSpacing.SM }) {
             Flex({
               wrap: FlexWrap.Wrap,
-              space: { main: LengthMetrics.vp(OrcaSpacing.XS), cross: LengthMetrics.vp(OrcaSpacing.XS) }
+              space: { main: LengthMetrics.vp(AppSpacing.XS), cross: LengthMetrics.vp(AppSpacing.XS) }
             }) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: this.channelStateLabel('总开关', 'Master', this.systemSettingResult.notificationEnabled),
                 tone: this.systemSettingResult.notificationEnabled === false ? 'question' : 'done'
               })
-              OrcaStatusPill({
+              AppStatusPill({
                 label: this.channelStateLabel('横幅', 'Banner', this.systemSettingResult.bannerEnabled),
                 tone: this.systemSettingResult.bannerEnabled === false ? 'question' : 'done'
               })
-              OrcaStatusPill({
+              AppStatusPill({
                 label: this.channelStateLabel('锁屏', 'Lock screen', this.systemSettingResult.lockScreenEnabled),
                 tone: this.systemSettingResult.lockScreenEnabled === false ? 'question' : 'done'
               })
-              OrcaStatusPill({
+              AppStatusPill({
                 label: this.channelStateLabel('角标', 'Badge', this.systemSettingResult.badgeNumberEnabled),
                 tone: this.systemSettingResult.badgeNumberEnabled === false ? 'muted' : 'done'
               })
@@ -430,19 +430,19 @@ export struct NotificationSettings {
           }
           .width('100%')
           .padding({
-            left: OrcaSpacing.LG,
-            right: OrcaSpacing.LG,
-            top: OrcaSpacing.SM,
-            bottom: OrcaSpacing.MD
+            left: AppSpacing.LG,
+            right: AppSpacing.LG,
+            top: AppSpacing.SM,
+            bottom: AppSpacing.MD
           })
         }
       }
 
       if (this.store.notificationsEnabled) {
-        OrcaSettingsSection({
+        AppSettingsSection({
           title: t('settings.harmony.notifications.deliveryRules')
         }) {
-          OrcaToggleRow({
+          AppToggleRow({
             title: t('settings.harmony.notifications.onlyDesktopAway'),
             subtitle: t('settings.harmony.notifications.onlyDesktopAwayDesc'),
             isOn: this.store.notifyOnlyWhenDesktopAway,
@@ -450,8 +450,8 @@ export struct NotificationSettings {
             showDivider: false,
             onChange: (v: boolean) => this.store.setNotifyOnlyWhenDesktopAway(v)
           })
-          OrcaSettingsDivider()
-          OrcaToggleRow({
+          AppSettingsDivider()
+          AppToggleRow({
             title: t('settings.harmony.notifications.onlyNeedsInput'),
             subtitle: t('settings.harmony.notifications.onlyNeedsInputDesc'),
             isOn: this.store.notifyOnlyWhenAgentNeedsInput,
@@ -459,8 +459,8 @@ export struct NotificationSettings {
             showDivider: false,
             onChange: (v: boolean) => this.store.setNotifyOnlyWhenAgentNeedsInput(v)
           })
-          OrcaSettingsDivider()
-          OrcaToggleRow({
+          AppSettingsDivider()
+          AppToggleRow({
             title: t('settings.harmony.notifications.muteViewing'),
             subtitle: t('settings.harmony.notifications.muteViewingDesc'),
             isOn: this.store.notifySuppressWhileViewing,
@@ -468,8 +468,8 @@ export struct NotificationSettings {
             showDivider: false,
             onChange: (v: boolean) => this.store.setNotifySuppressWhileViewing(v)
           })
-          OrcaSettingsDivider()
-          OrcaToggleRow({
+          AppSettingsDivider()
+          AppToggleRow({
             title: t('settings.harmony.notifications.sound'),
             subtitle: t('settings.harmony.notifications.soundDesc'),
             isOn: this.store.notifySound,
@@ -480,17 +480,17 @@ export struct NotificationSettings {
         }
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.notifications.pushAndLive'),
         footer: this.pushNote
       }) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text('HarmonyOS Push Kit')
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_foreground'))
             .layoutWeight(1)
-          OrcaStatusPill({
+          AppStatusPill({
             label: this.pushRegistered
               ? t('settings.harmony.notifications.registered')
               : t('settings.harmony.notifications.localOnly'),
@@ -499,10 +499,10 @@ export struct NotificationSettings {
         }
         .width('100%')
         .constraintSize({ minHeight: 52 })
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
         .accessibilityGroup(true)
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
         if (this.store.notificationsEnabled) {
           SettingsRowItem({
@@ -516,7 +516,7 @@ export struct NotificationSettings {
               void this.handleTestPush();
             }
           })
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         }
 
         if (this.pushRegistered) {
@@ -532,7 +532,7 @@ export struct NotificationSettings {
               void this.handleUnregisterPush();
             }
           })
-          OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         }
 
         SettingsRowItem({
@@ -551,7 +551,7 @@ export struct NotificationSettings {
         .bindSheet(
           this.selfHostedGuideOpen!!,
           this.selfHostedGuideSheetBuilder(),
-          orcaSheetOptions(this.breakpoint, SheetSize.LARGE)
+          appSheetOptions(this.breakpoint, SheetSize.LARGE)
         )
     }
   }

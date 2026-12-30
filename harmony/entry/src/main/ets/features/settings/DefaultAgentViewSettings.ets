@@ -1,13 +1,13 @@
 import { BreakpointType } from '../../navigation/Routes';
 import { DefaultAgentViewPreference } from '../../persistence/settings-store';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppSelectRow } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection
-} from '../../ui/OrcaSettingsShell';
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection
+} from '../../ui/AppSettingsShell';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -32,35 +32,35 @@ export struct DefaultAgentViewSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: this.isZh() ? '智能体默认视图' : 'Default Agent View',
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         footer: this.isZh()
           ? '打开智能体会话时默认进入所选视图，也可在会话顶部随时切换。'
           : 'Opens agent sessions in the selected view by default. You can switch anytime from the session header.'
       }) {
-        OrcaSelectRow({
+        AppSelectRow({
           title: this.isZh() ? '聊天界面' : 'Chat UI',
           subtitle: this.isZh()
             ? '阅读排版清晰的消息和代码。'
             : 'Read formatted messages and code.',
-          leadingSymbol: OrcaIcons.CHAT,
+          leadingSymbol: AppIcons.CHAT,
           leadingSymbolColor: appAccent.accent,
           selected: this.selectedView() === 'chat',
           grouped: true,
           showDivider: false,
           onTap: () => this.selectView('chat')
         })
-        OrcaSettingsDivider({ insetLeft: 60 })
-        OrcaSelectRow({
+        AppSettingsDivider({ insetLeft: 60 })
+        AppSelectRow({
           title: 'TUI',
           subtitle: this.isZh()
             ? '在终端中操控智能体。'
             : 'Control the agent in the terminal.',
-          leadingSymbol: OrcaIcons.TUI,
+          leadingSymbol: AppIcons.TUI,
           leadingSymbolColor: $r('app.color.orca_foreground'),
           selected: this.selectedView() === 'terminal',
           grouped: true,

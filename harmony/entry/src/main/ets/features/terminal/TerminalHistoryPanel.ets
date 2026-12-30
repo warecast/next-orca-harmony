@@ -10,18 +10,18 @@ import {
 } from '../../mobile/orca-mobile';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaLoadingBanner } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaFilterChip, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
+import { AppLoadingBanner } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppFilterChip, AppSecondaryButton } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export type HistoryScope = 'workspace' | 'project' | 'all';
@@ -261,7 +261,7 @@ export struct TerminalHistoryPanel {
 
   @Builder
   private historyGroupHeader(groupKey: string) {
-    Row({ space: OrcaSpacing.XSM }) {
+    Row({ space: AppSpacing.XSM }) {
       Text(this.historyGroupMeta(groupKey)?.label ?? '')
         .fontSize($r('app.float.orca_meta_size'))
         .fontWeight(FontWeight.Medium)
@@ -271,19 +271,19 @@ export struct TerminalHistoryPanel {
         .fontColor($r('app.color.orca_muted'))
     }
     .width('100%')
-    .padding({ top: 10, bottom: OrcaSpacing.XS, left: OrcaSpacing.XXS, right: OrcaSpacing.XXS })
+    .padding({ top: 10, bottom: AppSpacing.XS, left: AppSpacing.XXS, right: AppSpacing.XXS })
   }
 
   build() {
-    Column({ space: OrcaSpacing.MD }) {
-      Row({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.MD }) {
+      Row({ space: AppSpacing.XSM }) {
         ForEach(['workspace', 'project', 'all'] as HistoryScope[], (scope: HistoryScope) => {
           Column() {
-            OrcaFilterChip({
+            AppFilterChip({
               label: this.historyScopeLabel(scope),
               selected: this.historyScope === scope,
               fullWidth: true,
-              chipHeight: OrcaTouch.ICON_BUTTON,
+              chipHeight: AppTouch.ICON_BUTTON,
               onTap: () => {
                 if (this.historyScope !== scope) {
                   this.historyScope = scope;
@@ -297,29 +297,29 @@ export struct TerminalHistoryPanel {
       }
       .width('100%')
 
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Search({
           value: this.query,
           placeholder: t('terminal.panels.searchHistoryPlaceholder')
         })
-          .height(OrcaTouch.ICON_BUTTON)
-          .borderRadius(OrcaRadius.CONTROL)
+          .height(AppTouch.ICON_BUTTON)
+          .borderRadius(AppRadius.CONTROL)
           .backgroundColor($r('app.color.orca_composer_control'))
           .border({ width: 0.5, color: $r('app.color.orca_input_border') })
           .fontColor($r('app.color.orca_foreground'))
           .placeholderColor($r('app.color.orca_muted'))
           .cancelButton({ style: CancelButtonStyle.INPUT })
           .enableKeyboardOnFocus(false)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .layoutWeight(1)
           .onChange((value: string) => {
             this.query = value;
           })
 
         Button({ type: ButtonType.Capsule }) {
-          Row({ space: OrcaSpacing.XS }) {
+          Row({ space: AppSpacing.XS }) {
             SymbolGlyph(this.historySort === 'newest' ? $r('sys.symbol.arrow_down') : $r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_foreground')])
             Text(
               this.historySort === 'newest'
@@ -329,12 +329,12 @@ export struct TerminalHistoryPanel {
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_foreground'))
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
         }
-        .constraintSize({ minWidth: 68, minHeight: OrcaTouch.ICON_BUTTON })
-        .height(OrcaTouch.ICON_BUTTON)
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+        .constraintSize({ minWidth: 68, minHeight: AppTouch.ICON_BUTTON })
+        .height(AppTouch.ICON_BUTTON)
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
         .backgroundColor($r('app.color.orca_composer_control'))
         .border({ width: 0.5, color: $r('app.color.orca_border') })
         .accessibilityText(t('terminal.panels.toggleSort'))
@@ -349,14 +349,14 @@ export struct TerminalHistoryPanel {
 
       if (this.availableHistoryAgents().length > 0) {
         Scroll() {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             ForEach(['all'].concat(this.availableHistoryAgents()), (agentId: string) => {
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: 5 }) {
                   if (agentId !== 'all' && AGENT_ICONS[agentId]) {
                     Image(AGENT_ICONS[agentId])
-                      .width(OrcaIconSize.MD)
-                      .height(OrcaIconSize.MD)
+                      .width(AppIconSize.MD)
+                      .height(AppIconSize.MD)
                   }
                   Text(this.agentDisplayLabel(agentId))
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -366,10 +366,10 @@ export struct TerminalHistoryPanel {
                         ? $r('app.color.orca_button_primary_fg')
                         : $r('app.color.orca_foreground')
                     )
-                    .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 }
               }
-              .height(OrcaTouch.ICON_BUTTON)
+              .height(AppTouch.ICON_BUTTON)
               .padding({ left: 14, right: 14 })
               .backgroundColor(
                 this.historyAgentFilter === agentId
@@ -395,23 +395,23 @@ export struct TerminalHistoryPanel {
       }
 
       if (this.busy) {
-        OrcaLoadingBanner({
+        AppLoadingBanner({
           message: t('terminal.panels.loadingHistory'),
-          cardRadius: OrcaRadius.SURFACE
+          cardRadius: AppRadius.SURFACE
         })
       } else if (this.groupedHistory().length === 0 && !this.errorMessage) {
-        Column({ space: OrcaSpacing.MD }) {
-          SymbolGlyph(OrcaIcons.HISTORY)
+        Column({ space: AppSpacing.MD }) {
+          SymbolGlyph(AppIcons.HISTORY)
             .fontSize(28)
             .fontColor([$r('app.color.orca_text_tertiary')])
           Text(t('terminal.panels.noMatchingSessions'))
             .fontSize($r('app.float.orca_footnote_size'))
             .fontColor($r('app.color.orca_muted'))
           if (this.query.trim() || this.historyAgentFilter !== 'all' || this.historyScope !== 'all') {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: t('terminal.panels.resetFilters'),
               fullWidth: false,
-              buttonHeight: OrcaTouch.ICON_BUTTON,
+              buttonHeight: AppTouch.ICON_BUTTON,
               onTap: () => {
                 this.query = '';
                 this.historyAgentFilter = 'all';
@@ -422,10 +422,10 @@ export struct TerminalHistoryPanel {
           }
         }
         .width('100%')
-        .padding({ top: OrcaSpacing.XL })
+        .padding({ top: AppSpacing.XL })
         .alignItems(HorizontalAlign.Center)
       } else {
-        List({ space: OrcaSpacing.XSM, scroller: this.listScroller }) {
+        List({ space: AppSpacing.XSM, scroller: this.listScroller }) {
           ForEach(this.groupedHistory(), (group: HistoryTimeGroup) => {
             ListItemGroup({ header: this.historyGroupHeader(group.key) }) {
               ForEach(group.rows, (row: Record<string, Object>, idx: number) => {
@@ -433,12 +433,12 @@ export struct TerminalHistoryPanel {
                   Row({ space: 10 }) {
                     if (AGENT_ICONS[this.historyRowAgent(row)]) {
                       Image(AGENT_ICONS[this.historyRowAgent(row)])
-                        .width(OrcaIconSize.XL)
-                        .height(OrcaIconSize.XL)
-                        .borderRadius(OrcaRadius.MARK)
+                        .width(AppIconSize.XL)
+                        .height(AppIconSize.XL)
+                        .borderRadius(AppRadius.MARK)
                     } else {
-                      SymbolGlyph(OrcaIcons.HISTORY)
-                        .fontSize(OrcaIconSize.LG)
+                      SymbolGlyph(AppIcons.HISTORY)
+                        .fontSize(AppIconSize.LG)
                         .fontColor([$r('app.color.orca_muted')])
                     }
 
@@ -455,7 +455,7 @@ export struct TerminalHistoryPanel {
                         .fontSize($r('app.float.orca_meta_size'))
                         .fontColor($r('app.color.orca_muted'))
                         .maxLines(1)
-                        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     }
                   }
                   .width('100%')
@@ -463,7 +463,7 @@ export struct TerminalHistoryPanel {
                   .padding({ left: 14, right: 14, top: 10, bottom: 10 })
                   .alignItems(VerticalAlign.Center)
                   .backgroundColor($r('app.color.orca_sheet_group'))
-                  .borderRadius(OrcaRadius.SURFACE)
+                  .borderRadius(AppRadius.SURFACE)
                   .border({ width: 0.5, color: $r('app.color.orca_border') })
                   .stateStyles({
                     normal: { .backgroundColor($r('app.color.orca_sheet_group')) },
@@ -483,8 +483,8 @@ export struct TerminalHistoryPanel {
           }, (group: HistoryTimeGroup) => `${group.key}:${group.label}:${group.rows.length}`)
         }
         .cachedCount(6)
-        .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+        .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
         .chainAnimation(true)
         .fadingEdge(true)
         .layoutWeight(1)

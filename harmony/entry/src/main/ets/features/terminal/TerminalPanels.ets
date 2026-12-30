@@ -13,26 +13,26 @@ import { getQuickCommandDisplayPreview, windowFitsSideBySide } from '../../mobil
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner, OrcaLoadingBanner, OrcaSelectRow } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
+import { AppInlineBanner, AppLoadingBanner, AppSelectRow } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
-import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
+  AppGroupedCard,
+  AppIconButton,
+  AppPrimaryButton,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
+import { AppSwipeActionButton } from '../../ui/SwipeRows';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { QuickCommandDraft, QuickCommandEditor } from './QuickCommandEditor';
 import { HistoryScope, HistorySortOrder, TerminalHistoryPanel } from './TerminalHistoryPanel';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -45,7 +45,7 @@ export function terminalPanelSheetOptions(
   height: SheetSize | Length = SheetSize.LARGE,
   onDisappear?: () => void
 ): SheetOptions {
-  return orcaSheetOptions(breakpoint, height, onDisappear);
+  return appSheetOptions(breakpoint, height, onDisappear);
 }
 
 @ComponentV2
@@ -187,7 +187,7 @@ export struct TerminalPanels {
 
   @Builder
   private quickCommandSwipeEnd(row: Record<string, Object>) {
-    OrcaSwipeActionButton({
+    AppSwipeActionButton({
       symbol: $r('sys.symbol.trash'),
       label: t('terminal.panels.delete'),
       destructive: true,
@@ -201,7 +201,7 @@ export struct TerminalPanels {
   build() {
     Column() {
       if (!this.embedded || this.panelKind === 'editQuick') {
-        OrcaSheetHeader({
+        AppSheetHeader({
           title: this.titleText(),
           cancelLabel: this.panelKind === 'rename'
             ? t('common.cancel')
@@ -216,12 +216,12 @@ export struct TerminalPanels {
         })
       }
 
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         if (this.panelKind === 'rename') {
-          OrcaTextField({
+          AppTextField({
             value: this.renameText,
             placeholder: t('terminal.panels.terminalNamePlaceholder'),
-            fieldHeight: OrcaTouch.ICON_BUTTON,
+            fieldHeight: AppTouch.ICON_BUTTON,
             showClearButton: true,
             onChange: (value: string) => {
               this.renameText = value;
@@ -233,7 +233,7 @@ export struct TerminalPanels {
             }
           })
 
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: t('terminal.panels.save'),
             isEnabled: !this.busy && this.renameText.trim().length > 0,
             loading: this.busy,
@@ -251,8 +251,8 @@ export struct TerminalPanels {
             onSave: (draft: QuickCommandDraft) => this.onSaveQuickCommand(draft)
           })
         } else if (this.panelKind === 'layout') {
-          OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
-            OrcaSelectRow({
+          AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
+            AppSelectRow({
               title: t('terminal.panels.layoutOneTerminal'),
               selected: false,
               grouped: true,
@@ -262,18 +262,18 @@ export struct TerminalPanels {
               onTap: () => this.onClearSplit()
             })
             if (windowFitsSideBySide(this.paneWidth)) {
-              OrcaSelectRow({
+              AppSelectRow({
                 title: t('terminal.panels.layoutAuto'),
                 selected: this.currentSplitLayout === 'auto',
                 grouped: true,
                 showDivider: true,
-                leadingSymbol: OrcaIcons.WORKSPACE,
+                leadingSymbol: AppIcons.WORKSPACE,
                 leadingSymbolColor: this.currentSplitLayout === 'auto'
                   ? appAccent.accent
                   : $r('app.color.orca_muted'),
                 onTap: () => this.onSelectLayout('auto')
               })
-              OrcaSelectRow({
+              AppSelectRow({
                 title: t('terminal.panels.layoutSideBySide'),
                 selected: this.currentSplitLayout === 'side-by-side',
                 grouped: true,
@@ -285,7 +285,7 @@ export struct TerminalPanels {
                 onTap: () => this.onSelectLayout('side-by-side')
               })
             }
-            OrcaSelectRow({
+            AppSelectRow({
               title: t('terminal.panels.layoutStacked'),
               selected: this.currentSplitLayout === 'stacked',
               grouped: true,
@@ -303,25 +303,25 @@ export struct TerminalPanels {
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
-            .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS })
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .padding({ left: AppSpacing.XS, top: AppSpacing.XS })
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
-          OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
-            OrcaSelectRow({
+          AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
+            AppSelectRow({
               title: this.isZh() ? '关闭' : 'Off',
               selected: this.predictiveEchoMode === 'off',
               grouped: true,
               showDivider: true,
               onTap: () => this.selectPredictiveEchoMode('off')
             })
-            OrcaSelectRow({
+            AppSelectRow({
               title: this.isZh() ? '自动（高延迟时启用）' : 'Auto (High Latency)',
               selected: this.predictiveEchoMode === 'auto',
               grouped: true,
               showDivider: true,
               onTap: () => this.selectPredictiveEchoMode('auto')
             })
-            OrcaSelectRow({
+            AppSelectRow({
               title: this.isZh() ? '始终开启' : 'Always',
               selected: this.predictiveEchoMode === 'always',
               grouped: true,
@@ -336,25 +336,25 @@ export struct TerminalPanels {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_muted'))
               .width('100%')
-              .padding({ left: OrcaSpacing.XS, top: OrcaSpacing.XS })
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .padding({ left: AppSpacing.XS, top: AppSpacing.XS })
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
-            OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
-              OrcaSelectRow({
+            AppGroupedCard({ cardRadius: AppRadius.SURFACE, cardColor: $r('app.color.orca_sheet_group') }) {
+              AppSelectRow({
                 title: this.isZh() ? '下划线' : 'Underline',
                 selected: this.predictiveEchoStyle === 'underline',
                 grouped: true,
                 showDivider: true,
                 onTap: () => this.selectPredictiveEchoStyle('underline')
               })
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.isZh() ? '变暗' : 'Dim',
                 selected: this.predictiveEchoStyle === 'dim',
                 grouped: true,
                 showDivider: true,
                 onTap: () => this.selectPredictiveEchoStyle('dim')
               })
-              OrcaSelectRow({
+              AppSelectRow({
                 title: this.isZh() ? '无样式' : 'None',
                 selected: this.predictiveEchoStyle === 'none',
                 grouped: true,
@@ -375,20 +375,20 @@ export struct TerminalPanels {
             onHistoryScopeChange: (scope: HistoryScope) => this.onHistoryScopeChange(scope)
           })
         } else {
-          Row({ space: OrcaSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             Search({
               value: this.query,
               placeholder: t('terminal.panels.searchPlaceholder')
             })
-              .height(OrcaTouch.ICON_BUTTON)
-              .borderRadius(OrcaRadius.CONTROL)
+              .height(AppTouch.ICON_BUTTON)
+              .borderRadius(AppRadius.CONTROL)
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_input_border') })
               .fontColor($r('app.color.orca_foreground'))
               .placeholderColor($r('app.color.orca_muted'))
               .cancelButton({ style: CancelButtonStyle.INPUT })
               .enableKeyboardOnFocus(false)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               .layoutWeight(1)
               .onChange((value: string) => {
                 this.query = value;
@@ -397,13 +397,13 @@ export struct TerminalPanels {
             if (this.panelKind === 'quick') {
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.plus'))
-                  .fontSize(OrcaIconSize.LG)
+                  .fontSize(AppIconSize.LG)
                   .fontWeight(FontWeight.Medium)
                   .fontColor([$r('app.color.orca_button_primary_fg')])
               }
-              .width(OrcaTouch.ICON_BUTTON)
-              .height(OrcaTouch.ICON_BUTTON)
-              .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+              .width(AppTouch.ICON_BUTTON)
+              .height(AppTouch.ICON_BUTTON)
+              .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
               .accessibilityText(t('terminal.panels.newQuickAction'))
               .backgroundColor(appAccent.primaryBg)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -417,13 +417,13 @@ export struct TerminalPanels {
           .width('100%')
 
           if (this.busy) {
-            OrcaLoadingBanner({
+            AppLoadingBanner({
               message: t('terminal.panels.loadingQuickCommands'),
-              cardRadius: OrcaRadius.SURFACE
+              cardRadius: AppRadius.SURFACE
             })
           } else if (this.filteredRows().length === 0 && !this.errorMessage) {
-            Column({ space: OrcaSpacing.SM }) {
-              SymbolGlyph(OrcaIcons.QUICK_COMMANDS)
+            Column({ space: AppSpacing.SM }) {
+              SymbolGlyph(AppIcons.QUICK_COMMANDS)
                 .fontSize(26)
                 .fontColor([$r('app.color.orca_text_tertiary')])
               Text(t('terminal.panels.noQuickCommands'))
@@ -431,15 +431,15 @@ export struct TerminalPanels {
                 .fontColor($r('app.color.orca_muted'))
             }
             .width('100%')
-            .padding({ top: OrcaSpacing.XL })
+            .padding({ top: AppSpacing.XL })
             .alignItems(HorizontalAlign.Center)
           }
 
-          List({ space: OrcaSpacing.XSM, scroller: this.listScroller }) {
+          List({ space: AppSpacing.XSM, scroller: this.listScroller }) {
             ForEach(this.filteredRows(), (row: Record<string, Object>, idx: number) => {
               ListItem() {
-                Row({ space: OrcaSpacing.SM }) {
-                  Column({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.SM }) {
+                  Column({ space: AppSpacing.XS }) {
                     Text(String(row['label'] ?? ''))
                       .fontSize($r('app.float.orca_footnote_size'))
                       .fontWeight(FontWeight.Medium)
@@ -455,12 +455,12 @@ export struct TerminalPanels {
 
                   Button({ type: ButtonType.Circle }) {
                     SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-                      .fontSize(OrcaIconSize.LG)
+                      .fontSize(AppIconSize.LG)
                       .fontColor([$r('app.color.orca_muted')])
                   }
-                  .width(OrcaTouch.ICON_BUTTON)
-                  .height(OrcaTouch.ICON_BUTTON)
-                  .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+                  .width(AppTouch.ICON_BUTTON)
+                  .height(AppTouch.ICON_BUTTON)
+                  .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
                   .backgroundColor($r('app.color.orca_composer_control'))
                   .accessibilityText(t('terminal.panels.quickActions'))
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
@@ -487,9 +487,9 @@ export struct TerminalPanels {
                 }
                 .width('100%')
                 .constraintSize({ minHeight: 56 })
-                .padding(OrcaSpacing.MD)
+                .padding(AppSpacing.MD)
                 .backgroundColor($r('app.color.orca_sheet_group'))
-                .borderRadius(OrcaRadius.SURFACE)
+                .borderRadius(AppRadius.SURFACE)
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
                 .stateStyles({
                   normal: { .backgroundColor($r('app.color.orca_sheet_group')) },
@@ -515,8 +515,8 @@ export struct TerminalPanels {
             }, (row: Record<string, Object>, idx: number) => `qc:${idx}:${String(row['id'] ?? row['label'] ?? '')}`)
           }
           .cachedCount(6)
-          .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+          .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+          .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
           .chainAnimation(true)
           .fadingEdge(true)
           .layoutWeight(1)
@@ -525,20 +525,20 @@ export struct TerminalPanels {
         }
 
         if (this.errorMessage) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.errorMessage,
             tone: 'error',
-            cardRadius: OrcaRadius.CONTROL
+            cardRadius: AppRadius.CONTROL
           })
         }
       }
       .layoutWeight(1)
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
       })
     }
     .width('100%')

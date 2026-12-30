@@ -9,7 +9,7 @@ import {
   isFolderWorkspaceId
 } from '../../application/workspace-actions-service';
 import { UnavailableRelayedHostNotice } from '../../application/relayed-host-notice';
-import { OrcaSheetHeader, orcaSheetOptions } from '../../ui/OrcaSheet';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { KeyCode } from '@kit.InputKit';
 import {
@@ -27,29 +27,29 @@ import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
-import { OrcaInlineBanner } from '../../ui/OrcaFormRows';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
+import { AppInlineBanner } from '../../ui/AppFormRows';
+import { AppIcons } from '../../ui/AppIcons';
+import { appContextMenuOptions } from '../../ui/AppMotion';
 import {
-  OrcaGroupedCard,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill,
-  OrcaTextField
-} from '../../ui/OrcaPrimitives';
-import { normalizeOrcaLiveState, OrcaActivityGlyph, OrcaActivityPill } from '../../ui/OrcaStatusIndicator';
+  AppGroupedCard,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill,
+  AppTextField
+} from '../../ui/AppPrimitives';
+import { normalizeAppLiveState, AppActivityGlyph, AppActivityPill } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
   contentMaxWidth,
   floatingTabBottomClearance,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import {
   filterUnifiedByQuery,
   sortUnifiedInbox,
@@ -282,14 +282,14 @@ struct WorkspaceCardItemView {
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier(
           this.card.pinned ? $r('sys.symbol.pin_slash') : $r('sys.symbol.pin')
-        ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
+        ).fontSize(AppIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
         content: this.card.pinned ? t('home.workspaces.unpin') : t('home.workspaces.pin')
       })
         .onClick(() => this.onTogglePin(this.hostId, this.card))
 
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.square_and_pencil'))
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([$r('app.color.orca_foreground')]),
         content: t('session.screen.rename')
       })
@@ -298,7 +298,7 @@ struct WorkspaceCardItemView {
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier(
           this.isMuted ? $r('sys.symbol.bell_fill') : $r('sys.symbol.bell_slash')
-        ).fontSize(OrcaIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
+        ).fontSize(AppIconSize.LG).fontColor([$r('app.color.orca_foreground')]),
         content: this.isMuted
           ? tDynamic(
             'home.workspaces.unmuteNotifications',
@@ -315,7 +315,7 @@ struct WorkspaceCardItemView {
 
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.folder'))
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([$r('app.color.orca_foreground')]),
         content: t('home.workspaces.files')
       })
@@ -326,7 +326,7 @@ struct WorkspaceCardItemView {
       if (!this.card.isFolder && !isFolderWorkspaceId(this.card.id)) {
         MenuItem({
           symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.arrow_triangle_merge'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([$r('app.color.orca_foreground')]),
           content: t('sourceControl.harmony.title')
         })
@@ -337,7 +337,7 @@ struct WorkspaceCardItemView {
 
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.archivebox'))
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([$r('app.color.orca_foreground')]),
         content: t('home.workspaces.archive')
       })
@@ -347,7 +347,7 @@ struct WorkspaceCardItemView {
 
       MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.trash'))
-          .fontSize(OrcaIconSize.LG)
+          .fontSize(AppIconSize.LG)
           .fontColor([$r('app.color.orca_destructive')]),
         content: isFolderWorkspaceId(this.card.id) ? t('common.remove') : t('common.delete')
       })
@@ -361,7 +361,7 @@ struct WorkspaceCardItemView {
   build() {
     Column() {
       Row({ space: 10 }) {
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           StatusDot({
             state: this.card.state || (this.card.active ? 'active' : 'idle'),
             dotSize: 8
@@ -379,7 +379,7 @@ struct WorkspaceCardItemView {
         .alignItems(HorizontalAlign.Center)
 
         Column({ space: 5 }) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             Text(this.card.title)
               .fontSize($r('app.float.orca_rowtitle_size'))
               .fontWeight(this.card.unread ? FontWeight.Bold : FontWeight.Medium)
@@ -390,7 +390,7 @@ struct WorkspaceCardItemView {
               .layoutWeight(1)
 
             if (getWindowMetrics().windowBreakpoint !== 'sm' && this.card.pinned) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('home.workspaces.pinned'),
                 tone: 'accent',
                 leadingSymbol: $r('sys.symbol.pin_fill')
@@ -398,15 +398,15 @@ struct WorkspaceCardItemView {
             }
 
             if (getWindowMetrics().windowBreakpoint !== 'sm' && this.card.active && this.cardNeedsYouCount() === 0) {
-              OrcaActivityPill({
-                state: normalizeOrcaLiveState(this.card.state || 'working'),
+              AppActivityPill({
+                state: normalizeAppLiveState(this.card.state || 'working'),
                 label: t('home.workspaces.active'),
                 compact: true
               })
             }
 
             if (this.cardNeedsYouCount() > 0) {
-              OrcaActivityPill({
+              AppActivityPill({
                 state: 'needs_you',
                 label: String(this.cardNeedsYouCount()),
                 solid: true,
@@ -420,10 +420,10 @@ struct WorkspaceCardItemView {
           Flex({
             wrap: FlexWrap.Wrap,
             alignItems: ItemAlign.Center,
-            space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) }
+            space: { main: LengthMetrics.vp(AppSpacing.XSM), cross: LengthMetrics.vp(AppSpacing.XSM) }
           }) {
             if (getWindowMetrics().windowBreakpoint === 'sm' && this.card.pinned) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: t('home.workspaces.pinned'),
                 tone: 'accent',
                 leadingSymbol: $r('sys.symbol.pin_fill')
@@ -431,15 +431,15 @@ struct WorkspaceCardItemView {
             }
 
             if (getWindowMetrics().windowBreakpoint === 'sm' && this.card.active && this.cardNeedsYouCount() === 0) {
-              OrcaActivityPill({
-                state: normalizeOrcaLiveState(this.card.state || 'working'),
+              AppActivityPill({
+                state: normalizeAppLiveState(this.card.state || 'working'),
                 label: t('home.workspaces.active'),
                 compact: true
               })
             }
 
             if (this.card.isFolder) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 Image($r('app.media.orca_folder'))
                   .width(11)
                   .height(11)
@@ -447,11 +447,11 @@ struct WorkspaceCardItemView {
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_foreground'))
               }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(AppRadius.PILL)
               .backgroundColor($r('app.color.orca_accent'))
             } else if (this.card.branch) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 Image($r('app.media.orca_branch'))
                   .width(11)
                   .height(11)
@@ -463,8 +463,8 @@ struct WorkspaceCardItemView {
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
                   .constraintSize({ maxWidth: 150 })
               }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(AppRadius.PILL)
               .backgroundColor($r('app.color.orca_accent'))
             }
 
@@ -477,13 +477,13 @@ struct WorkspaceCardItemView {
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_foreground'))
               }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(AppRadius.PILL)
               .backgroundColor($r('app.color.orca_accent'))
             }
 
             if (this.isMuted) {
-              OrcaStatusPill({
+              AppStatusPill({
                 label: tDynamic('home.workspaces.muted', undefined, 'Muted'),
                 tone: 'muted',
                 leadingSymbol: $r('sys.symbol.bell_slash')
@@ -491,7 +491,7 @@ struct WorkspaceCardItemView {
             }
 
             if (this.showDeviceBadge && this.store.catalogStore.hosts.length > 1) {
-              Row({ space: OrcaSpacing.XS }) {
+              Row({ space: AppSpacing.XS }) {
                 SymbolGlyph($r('sys.symbol.desktop'))
                   .fontSize(11)
                   .fontColor([$r('app.color.orca_muted')])
@@ -503,8 +503,8 @@ struct WorkspaceCardItemView {
                   .constraintSize({ maxWidth: 110 })
                   .textOverflow({ overflow: TextOverflow.Ellipsis })
               }
-              .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-              .borderRadius(OrcaRadius.PILL)
+              .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
+              .borderRadius(AppRadius.PILL)
               .backgroundColor($r('app.color.orca_panel'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
             }
@@ -525,7 +525,7 @@ struct WorkspaceCardItemView {
             Column({ space: 3 }) {
               Repeat(this.card.agents.slice(0, 2))
                 .each((agentItem: RepeatItem<CardAgent>) => {
-                  Row({ space: OrcaSpacing.XSM }) {
+                  Row({ space: AppSpacing.XSM }) {
                     StatusDot({ state: agentItem.item.state, dotSize: 6 })
                     if (agentItem.item.agent && resolveAgentIcon(agentItem.item.agent) !== undefined) {
                       Image(resolveAgentIcon(agentItem.item.agent) as Resource)
@@ -546,8 +546,8 @@ struct WorkspaceCardItemView {
                     }
                   }
                   .width('100%')
-                  .padding({ left: OrcaSpacing.XSM, right: OrcaSpacing.XSM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
-                  .borderRadius(OrcaRadius.TILE)
+                  .padding({ left: AppSpacing.XSM, right: AppSpacing.XSM, top: AppSpacing.XS, bottom: AppSpacing.XS })
+                  .borderRadius(AppRadius.TILE)
                   .backgroundColor(
                     this.isWorkspaceAgentSelected(agentItem.item.pane)
                       ? appAccent.selectedBg
@@ -579,10 +579,10 @@ struct WorkspaceCardItemView {
                 .key((agent: CardAgent, idx: number) => `${this.card.id}:agent:${agent.pane || idx}`)
 
               if (this.card.agents.length > 2) {
-                Row({ space: OrcaSpacing.XS }) {
+                Row({ space: AppSpacing.XS }) {
                   ForEach(this.card.agents.slice(0, 6), (agent: CardAgent) => {
                     Row({ space: 3 }) {
-                      OrcaActivityGlyph({ state: normalizeOrcaLiveState(agent.state), glyphSize: 10 })
+                      AppActivityGlyph({ state: normalizeAppLiveState(agent.state), glyphSize: 10 })
                       if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
                         Image(resolveAgentIcon(agent.agent) as Resource)
                           .width(12)
@@ -598,15 +598,15 @@ struct WorkspaceCardItemView {
                       .fontColor($r('app.color.orca_muted'))
                   }
                 }
-                .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
-                .borderRadius(OrcaRadius.PILL)
+                .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
+                .borderRadius(AppRadius.PILL)
                 .backgroundColor($r('app.color.orca_panel'))
                 .border({ width: 0.5, color: $r('app.color.orca_border') })
                 .margin({ top: 2 })
               }
             }
             .width('100%')
-            .padding({ top: OrcaSpacing.XXS })
+            .padding({ top: AppSpacing.XXS })
           }
 
           if (this.cardPathSubtitle()) {
@@ -623,25 +623,25 @@ struct WorkspaceCardItemView {
 
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.dot_grid_1x2'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontWeight(FontWeight.Medium)
             .fontColor([$r('app.color.orca_button_secondary_fg')])
         }
-          .width(OrcaTouch.ICON_BUTTON)
-          .height(OrcaTouch.ICON_BUTTON)
+          .width(AppTouch.ICON_BUTTON)
+          .height(AppTouch.ICON_BUTTON)
           .padding(0)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
           .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
-          .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+          .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
           .accessibilityText(t('home.workspaces.workspaceActions'))
           .bindMenu(this.workspaceMenu())
       }
       .width('100%')
       .alignItems(VerticalAlign.Top)
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.MD,
+        left: AppSpacing.LG,
+        right: AppSpacing.MD,
         top: 14,
         bottom: 14
       })
@@ -674,7 +674,7 @@ struct WorkspaceCardItemView {
     .onClick(() => {
       this.onOpenWorkspace(this.hostId, this.card.id, '');
     })
-    .bindContextMenu(this.workspaceMenu(), ResponseType.LongPress, orcaContextMenuOptions())
+    .bindContextMenu(this.workspaceMenu(), ResponseType.LongPress, appContextMenuOptions())
   }
 }
 
@@ -1309,11 +1309,11 @@ export struct WorkspacesTabView {
       })
 
       if (this.unavailableRelayedNotices().length > 0) {
-        Column({ space: OrcaSpacing.XS }) {
+        Column({ space: AppSpacing.XS }) {
           ForEach(
             this.unavailableRelayedNotices(),
             (entry: UnavailableRelayedHostNotice) => {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 title: this.store.maskText(entry.label),
                 message: this.unavailableNoticeMessage(entry),
                 tone: entry.reason === 'update-needed' ? 'error' : 'warning',
@@ -1336,15 +1336,15 @@ export struct WorkspacesTabView {
         .padding({
           left: horizontalInset(this.effectiveBreakpoint()),
           right: horizontalInset(this.effectiveBreakpoint()),
-          top: OrcaSpacing.XS,
-          bottom: OrcaSpacing.XS
+          top: AppSpacing.XS,
+          bottom: AppSpacing.XS
         })
       }
 
       if (!this.hasAnyCards) {
         Column() {
           EmptyStateView({
-            symbolIcon: OrcaIcons.WORKSPACE,
+            symbolIcon: AppIcons.WORKSPACE,
             title: this.hasActiveFilters
               ? t('home.workspaces.noMatchingTitle')
               : t('home.workspaces.noWorkspacesTitle'),
@@ -1382,7 +1382,7 @@ export struct WorkspacesTabView {
         })
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
-          List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+          List({ space: AppSpacing.MD, scroller: this.listScroller }) {
             if (this.useFlatRecentList) {
               ListItemGroup({
                 header: this.recentSectionHeader()
@@ -1446,10 +1446,10 @@ export struct WorkspacesTabView {
                           },
                           color: $r('app.color.orca_border'),
                           radius: {
-                            topLeft: entryItem.index === 0 ? OrcaRadius.CARD : 0,
-                            topRight: entryItem.index === 0 ? OrcaRadius.CARD : 0,
-                            bottomLeft: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? OrcaRadius.CARD : 0,
-                            bottomRight: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? OrcaRadius.CARD : 0
+                            topLeft: entryItem.index === 0 ? AppRadius.CARD : 0,
+                            topRight: entryItem.index === 0 ? AppRadius.CARD : 0,
+                            bottomLeft: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? AppRadius.CARD : 0,
+                            bottomRight: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? AppRadius.CARD : 0
                           }
                         })
                         .clip(true)
@@ -1470,12 +1470,12 @@ export struct WorkspacesTabView {
                     if (groupItem.item.flatCards.length === 0) {
                       ListItem() {
                         Column() {
-                          OrcaGroupedCard() {
+                          AppGroupedCard() {
                             Text(t('home.workspaces.noOnDevice'))
                               .fontSize($r('app.float.orca_footnote_size'))
                               .fontColor($r('app.color.orca_muted'))
                               .width('100%')
-                              .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: 14, bottom: 14 })
+                              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: 14 })
                           }
                         }
                         .width('100%')
@@ -1542,10 +1542,10 @@ export struct WorkspacesTabView {
                                 },
                                 color: $r('app.color.orca_border'),
                                 radius: {
-                                  topLeft: cardItem.index === 0 ? OrcaRadius.CARD : 0,
-                                  topRight: cardItem.index === 0 ? OrcaRadius.CARD : 0,
-                                  bottomLeft: cardItem.index === groupItem.item.flatCards.length - 1 ? OrcaRadius.CARD : 0,
-                                  bottomRight: cardItem.index === groupItem.item.flatCards.length - 1 ? OrcaRadius.CARD : 0
+                                  topLeft: cardItem.index === 0 ? AppRadius.CARD : 0,
+                                  topRight: cardItem.index === 0 ? AppRadius.CARD : 0,
+                                  bottomLeft: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0,
+                                  bottomRight: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0
                                 }
                               })
                               .clip(true)
@@ -1597,15 +1597,15 @@ export struct WorkspacesTabView {
           .contentEndOffset(
             this.embeddedInTab
               ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48
-              : safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+              : safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           )
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
-          .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+          .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
           .edgeEffect(EdgeEffect.Spring)
           .focusable(true)
@@ -1627,7 +1627,7 @@ export struct WorkspacesTabView {
         .bindSheet(
           this.renameSheetOpen!!,
           this.renameWorkspaceSheet(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
             this.resetRenameSheetState();
           })
         )
@@ -1638,7 +1638,7 @@ export struct WorkspacesTabView {
         .bindSheet(
           this.deleteSheetOpen!!,
           this.deleteWorkspaceSheet(),
-          orcaSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
+          appSheetOptions(this.effectiveBreakpoint(), SheetSize.FIT_CONTENT, () => {
             this.resetDeleteSheetState();
           })
         )
@@ -1646,13 +1646,13 @@ export struct WorkspacesTabView {
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.orca_grouped'))
-    .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), orcaSheetOptions(this.effectiveBreakpoint()))
+    .bindSheet(this.emptySheetOpen!!, this.emptySessionSheet(), appSheetOptions(this.effectiveBreakpoint()))
   }
 
   @Builder
   private renameWorkspaceSheet() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: tDynamic('home.workspaces.renameTitle', undefined, 'Rename Workspace'),
         cancelLabel: t('common.cancel'),
         actionLabel: tDynamic('common.save', undefined, 'Save'),
@@ -1665,8 +1665,8 @@ export struct WorkspacesTabView {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
-        OrcaTextField({
+      Column({ space: AppSpacing.MD }) {
+        AppTextField({
           value: this.renameDraft,
           placeholder: this.renameCard.branch || this.renameInitialName,
           showClearButton: true,
@@ -1692,13 +1692,13 @@ export struct WorkspacesTabView {
           .width('100%')
 
         if (this.renameError) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.renameError,
             tone: 'error'
           })
         }
 
-        OrcaPrimaryButton({
+        AppPrimaryButton({
           label: tDynamic('common.save', undefined, 'Save'),
           loading: this.renameSubmitting,
           isEnabled: !this.renameSubmitting && this.renameDraft.trim() !== this.renameInitialName.trim(),
@@ -1709,10 +1709,10 @@ export struct WorkspacesTabView {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LGX,
-        right: OrcaSpacing.LGX,
-        top: OrcaSpacing.LG,
-        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LGX)
+        left: AppSpacing.LGX,
+        right: AppSpacing.LGX,
+        top: AppSpacing.LG,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LGX)
       })
     }
     .width('100%')
@@ -1721,7 +1721,7 @@ export struct WorkspacesTabView {
   @Builder
   private deleteWorkspaceSheet() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: isFolderWorkspaceId(this.deleteCard.id)
           ? tDynamic('home.workspaces.removeTitle', undefined, 'Remove Workspace')
           : tDynamic('home.workspaces.deleteTitle', undefined, 'Delete Workspace'),
@@ -1731,7 +1731,7 @@ export struct WorkspacesTabView {
         }
       })
 
-      Column({ space: OrcaSpacing.MD }) {
+      Column({ space: AppSpacing.MD }) {
         Text(
           isFolderWorkspaceId(this.deleteCard.id)
             ? tDynamic(
@@ -1758,7 +1758,7 @@ export struct WorkspacesTabView {
 
         if (!isFolderWorkspaceId(this.deleteCard.id)) {
           if (this.deleteLossChecking) {
-            Row({ space: OrcaSpacing.SM }) {
+            Row({ space: AppSpacing.SM }) {
               LoadingProgress()
                 .width(16)
                 .height(16)
@@ -1771,13 +1771,13 @@ export struct WorkspacesTabView {
             .width('100%')
             .alignItems(VerticalAlign.Center)
           } else if (buildAtRiskSummaryText(this.deleteLoss)) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               title: buildAtRiskSummaryText(this.deleteLoss),
               message: buildAtRiskDetailText(this.deleteLoss),
               tone: this.deleteLoss.uncommittedCount > 0 ? 'error' : 'warning'
             })
           } else if (this.deleteLoss.failed) {
-            OrcaInlineBanner({
+            AppInlineBanner({
               message: tDynamic(
                 'home.workspaces.atRiskCheckFailed',
                 undefined,
@@ -1803,14 +1803,14 @@ export struct WorkspacesTabView {
         }
 
         if (this.deleteError) {
-          OrcaInlineBanner({
+          AppInlineBanner({
             message: this.deleteError,
             tone: 'error'
           })
         }
 
-        Column({ space: OrcaSpacing.SM }) {
-          OrcaPrimaryButton({
+        Column({ space: AppSpacing.SM }) {
+          AppPrimaryButton({
             label: isFolderWorkspaceId(this.deleteCard.id) ? t('common.remove') : t('common.delete'),
             destructive: true,
             loading: this.deleteSubmitting,
@@ -1819,7 +1819,7 @@ export struct WorkspacesTabView {
               void this.confirmDeleteWorkspace();
             }
           })
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.cancel'),
             isEnabled: !this.deleteSubmitting,
             onTap: () => {
@@ -1831,10 +1831,10 @@ export struct WorkspacesTabView {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LGX,
-        right: OrcaSpacing.LGX,
-        top: OrcaSpacing.LG,
-        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.LGX)
+        left: AppSpacing.LGX,
+        right: AppSpacing.LGX,
+        top: AppSpacing.LG,
+        bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LGX)
       })
     }
     .width('100%')

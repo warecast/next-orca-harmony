@@ -9,20 +9,20 @@ import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { createInitialTailscaleSnapshot, TailscaleStateSnapshot } from '../../tailscale/tailscale-types';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaGroupedCard, OrcaPrimaryButton, OrcaTextArea } from '../../ui/OrcaPrimitives';
-import { OrcaSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/OrcaSettingsShell';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppGroupedCard, AppPrimaryButton, AppTextArea } from '../../ui/AppPrimitives';
+import { AppSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/AppSettingsShell';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
   contentMaxWidth,
   horizontalInset,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { t } from '../../i18n/harmony-i18n';
@@ -169,8 +169,8 @@ export struct PairingScreen {
 
       Scroll() {
         Column() {
-          Column({ space: OrcaSpacing.LG }) {
-            OrcaPrimaryButton({
+          Column({ space: AppSpacing.LG }) {
+            AppPrimaryButton({
               label: t('app.pairScan.scanCode'),
               leadingSymbol: $r('sys.symbol.qrcode'),
               onTap: () => {
@@ -179,13 +179,13 @@ export struct PairingScreen {
             })
 
             if (this.onOpenProtocolPair && this.shell.listEnabledPlugins().some((p: BackendPlugin) => p.descriptor.kind !== 'orca' && !!p.getSshPairConfig)) {
-              OrcaGroupedCard() {
+              AppGroupedCard() {
                 ForEach(
                   this.shell.listEnabledPlugins().filter((p: BackendPlugin) => p.descriptor.kind !== 'orca' && !!p.getSshPairConfig),
                   (plugin: BackendPlugin, idx: number) => {
                     Column() {
                       if (idx > 0) {
-                        OrcaSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+                        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
                       }
                       SettingsRowItem({
                         title: plugin.descriptor.kind === 'herdr'
@@ -195,7 +195,7 @@ export struct PairingScreen {
                           ? t('herdr.pair.entrySubtitle')
                           : (plugin.descriptor.kind === 'tmux' ? t('tmux.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase()),
                         trailingValue: plugin.descriptor.transport.toUpperCase(),
-                        leadingSymbol: plugin.descriptor.kind === 'herdr' ? OrcaIcons.TUI : OrcaIcons.TERMINAL,
+                        leadingSymbol: plugin.descriptor.kind === 'herdr' ? AppIcons.TUI : AppIcons.TERMINAL,
                         leadingSymbolColor: appAccent.accent,
                         leadingVariant: 'vivid',
                         grouped: true,
@@ -224,7 +224,7 @@ export struct PairingScreen {
                   text: PasteDescription.PASTE,
                   buttonType: ButtonType.Capsule
                 })
-                  .height(OrcaTouch.ICON_BUTTON)
+                  .height(AppTouch.ICON_BUTTON)
                   .fontSize($r('app.float.orca_buttoncompact_size'))
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.orca_foreground'))
@@ -243,11 +243,11 @@ export struct PairingScreen {
               .width('100%')
               .alignItems(VerticalAlign.Center)
 
-              OrcaTextArea({
+              AppTextArea({
                 value: this.code,
                 placeholder: t('home.pairing.pastePlaceholder'),
                 areaHeight: 148,
-                fieldRadius: OrcaRadius.SURFACE,
+                fieldRadius: AppRadius.SURFACE,
                 fieldBg: $r('app.color.orca_card'),
                 onChange: (value: string) => {
                   this.code = value;
@@ -256,9 +256,9 @@ export struct PairingScreen {
               })
             }
             .width('100%')
-            .margin({ top: OrcaSpacing.XS })
+            .margin({ top: AppSpacing.XS })
 
-            OrcaPrimaryButton({
+            AppPrimaryButton({
               label: t('common.continue'),
               isEnabled: this.code.trim().length > 0,
               onTap: () => {
@@ -268,7 +268,7 @@ export struct PairingScreen {
               }
             })
 
-            OrcaGroupedCard() {
+            AppGroupedCard() {
               SettingsRowItem({
                 title: t('home.pairing.tailnetTitle'),
                 subtitle: this.tailscaleSnap.state === 'running'
@@ -286,11 +286,11 @@ export struct PairingScreen {
               })
             }
 
-            OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-              Column({ space: OrcaSpacing.XSM }) {
-                Row({ space: OrcaSpacing.SM }) {
+            AppGroupedCard({ cardPadding: AppSpacing.LG }) {
+              Column({ space: AppSpacing.XSM }) {
+                Row({ space: AppSpacing.SM }) {
                   SymbolGlyph($r('sys.symbol.info_circle'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([appAccent.accent])
                   Text(t('home.pairing.howToTitle'))
                     .fontSize($r('app.float.orca_rowtitle_size'))
@@ -314,8 +314,8 @@ export struct PairingScreen {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint()),
             right: horizontalInset(this.effectiveBreakpoint()),
-            top: OrcaSpacing.SM,
-            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, OrcaSpacing.XL)
+            top: AppSpacing.SM,
+            bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           })
         }
         .width('100%')
@@ -324,8 +324,8 @@ export struct PairingScreen {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

@@ -12,26 +12,26 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaInlineBanner, OrcaLoadingBanner } from '../../ui/OrcaFormRows';
+import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import {
-  OrcaGroupedCard,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
-import { OrcaSheetHeader } from '../../ui/OrcaSheet';
+  AppGroupedCard,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
+import { AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth,
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth,
   safeBottomInset
-} from '../../ui/OrcaTheme';
+} from '../../ui/AppTheme';
 import { EmptyStateView } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -267,30 +267,30 @@ export struct HostFolderBrowserSheet {
   @Builder
   private parentDirectoryRow(showDivider: boolean) {
     Column() {
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Stack({ alignContent: Alignment.Center }) {
           if (this.openingKey === '..') {
             LoadingProgress()
-              .width(OrcaIconSize.MD)
-              .height(OrcaIconSize.MD)
+              .width(AppIconSize.MD)
+              .height(AppIconSize.MD)
               .color(appAccent.accent)
           } else {
             SymbolGlyph($r('sys.symbol.arrow_up'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
           }
         }
         .width(32)
         .height(32)
-        .borderRadius(OrcaRadius.TILE)
+        .borderRadius(AppRadius.TILE)
         .backgroundColor($r('app.color.orca_accent'))
 
-        Column({ space: OrcaSpacing.XXS }) {
+        Column({ space: AppSpacing.XXS }) {
           Text('..')
             .fontSize($r('app.float.orca_rowtitle_size'))
             .lineHeight($r('app.float.orca_rowtitle_line'))
             .fontWeight(FontWeight.Medium)
-            .fontFamily(OrcaTypography.MONO_FAMILY)
+            .fontFamily(AppTypography.MONO_FAMILY)
             .fontColor($r('app.color.orca_foreground'))
           Text(folderText('hostFolders.enclosingFolder', 'Enclosing folder', '上级文件夹'))
             .fontSize($r('app.float.orca_meta_size'))
@@ -301,10 +301,10 @@ export struct HostFolderBrowserSheet {
         .alignItems(HorizontalAlign.Start)
       }
       .width('100%')
-      .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .backgroundColor(Color.Transparent)
-      .opacity(this.isBusy() && this.openingKey !== '..' ? OrcaFeedback.DISABLED_OPACITY : 1)
+      .opacity(this.isBusy() && this.openingKey !== '..' ? AppFeedback.DISABLED_OPACITY : 1)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -324,7 +324,7 @@ export struct HostFolderBrowserSheet {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: 60, right: OrcaSpacing.LG })
+          .margin({ left: 60, right: AppSpacing.LG })
       }
     }
     .width('100%')
@@ -333,15 +333,15 @@ export struct HostFolderBrowserSheet {
   @Builder
   private folderEntryRow(entry: HostDirectoryEntry, showDivider: boolean) {
     Column() {
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Stack({ alignContent: Alignment.Center }) {
           SymbolGlyph($r(entry.isGitRepo ? 'sys.symbol.folder_fill' : 'sys.symbol.folder'))
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([entry.isGitRepo ? appAccent.accent : $r('app.color.orca_muted')])
         }
         .width(32)
         .height(32)
-        .borderRadius(OrcaRadius.TILE)
+        .borderRadius(AppRadius.TILE)
         .backgroundColor($r('app.color.orca_accent'))
 
         Text(entry.name)
@@ -354,7 +354,7 @@ export struct HostFolderBrowserSheet {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
 
         if (entry.isGitRepo) {
-          OrcaStatusPill({
+          AppStatusPill({
             label: 'Git',
             tone: 'accent'
           })
@@ -362,20 +362,20 @@ export struct HostFolderBrowserSheet {
 
         if (this.openingKey === entry.path) {
           LoadingProgress()
-            .width(OrcaIconSize.MD)
-            .height(OrcaIconSize.MD)
+            .width(AppIconSize.MD)
+            .height(AppIconSize.MD)
             .color(appAccent.accent)
         } else {
           SymbolGlyph($r('sys.symbol.chevron_right'))
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([$r('app.color.orca_muted')])
         }
       }
       .width('100%')
-      .constraintSize({ minHeight: OrcaTouch.MIN_TARGET })
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .constraintSize({ minHeight: AppTouch.MIN_TARGET })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .backgroundColor(Color.Transparent)
-      .opacity(this.isBusy() && this.openingKey !== entry.path ? OrcaFeedback.DISABLED_OPACITY : 1)
+      .opacity(this.isBusy() && this.openingKey !== entry.path ? AppFeedback.DISABLED_OPACITY : 1)
       .stateStyles({
         normal: { .backgroundColor(Color.Transparent) },
         pressed: { .backgroundColor($r('app.color.orca_pressed')) }
@@ -392,7 +392,7 @@ export struct HostFolderBrowserSheet {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: 60, right: OrcaSpacing.LG })
+          .margin({ left: 60, right: AppSpacing.LG })
       }
     }
     .width('100%')
@@ -400,15 +400,15 @@ export struct HostFolderBrowserSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: this.resolvedTitle(),
         cancelLabel: t('common.cancel'),
         onCancel: () => this.onClose()
       })
 
       // Host & current path bar
-      Row({ space: OrcaSpacing.SM }) {
-        Column({ space: OrcaSpacing.XXS }) {
+      Row({ space: AppSpacing.SM }) {
+        Column({ space: AppSpacing.XXS }) {
           if (this.hostLabel.length > 0) {
             Text(folderText('hostFolders.onHost', 'On {{host}}', '位于 {{host}}', buildI18nParams('host', this.hostLabel)))
               .fontSize($r('app.float.orca_meta_size'))
@@ -421,7 +421,7 @@ export struct HostFolderBrowserSheet {
           if (this.currentListing !== null) {
             Text(this.displayPath())
               .fontSize($r('app.float.orca_codedense_size'))
-              .fontFamily(OrcaTypography.MONO_FAMILY)
+              .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(2)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
@@ -431,10 +431,10 @@ export struct HostFolderBrowserSheet {
         .alignItems(HorizontalAlign.Start)
 
         if (this.currentParentPath().length > 0) {
-          OrcaIconButton({
+          AppIconButton({
             symbol: $r('sys.symbol.arrow_up'),
-            iconSize: OrcaIconSize.MD,
-            buttonSize: OrcaTouch.COMPACT_CHIP,
+            iconSize: AppIconSize.MD,
+            buttonSize: AppTouch.COMPACT_CHIP,
             glass: true,
             isEnabled: !this.isBusy(),
             a11yLabel: folderText('hostFolders.enclosingFolder', 'Enclosing folder', '上级文件夹'),
@@ -448,10 +448,10 @@ export struct HostFolderBrowserSheet {
         }
 
         if (this.currentListing !== null) {
-          OrcaIconButton({
+          AppIconButton({
             symbol: $r('sys.symbol.arrow_clockwise'),
-            iconSize: OrcaIconSize.MD,
-            buttonSize: OrcaTouch.COMPACT_CHIP,
+            iconSize: AppIconSize.MD,
+            buttonSize: AppTouch.COMPACT_CHIP,
             glass: true,
             isEnabled: !this.isBusy(),
             a11yLabel: t('common.retry'),
@@ -466,10 +466,10 @@ export struct HostFolderBrowserSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: OrcaSpacing.MD
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: AppSpacing.MD
       })
       .backgroundColor($r('app.color.orca_sheet_surface'))
       .alignItems(VerticalAlign.Center)
@@ -479,8 +479,8 @@ export struct HostFolderBrowserSheet {
         .strokeWidth(0.5)
 
       if (this.loadingInitial) {
-        Column({ space: OrcaSpacing.MD }) {
-          OrcaLoadingBanner({
+        Column({ space: AppSpacing.MD }) {
+          AppLoadingBanner({
             message: folderText('hostFolders.loadingFolders', 'Loading folders…', '正在加载文件夹…'),
             inline: true
           })
@@ -490,13 +490,13 @@ export struct HostFolderBrowserSheet {
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
       } else if (this.errorText.length > 0 && this.currentListing === null) {
-        Column({ space: OrcaSpacing.LG }) {
-          OrcaInlineBanner({
+        Column({ space: AppSpacing.LG }) {
+          AppInlineBanner({
             message: this.errorText,
             tone: 'error',
-            cardRadius: OrcaRadius.SURFACE
+            cardRadius: AppRadius.SURFACE
           })
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('common.retry'),
             leadingSymbol: $r('sys.symbol.arrow_clockwise'),
             fullWidth: false,
@@ -507,19 +507,19 @@ export struct HostFolderBrowserSheet {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.XL })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.XL })
         .justifyContent(FlexAlign.Start)
         .alignItems(HorizontalAlign.Center)
       } else {
         Scroll() {
-          Column({ space: OrcaSpacing.MD }) {
+          Column({ space: AppSpacing.MD }) {
             if (this.errorText.length > 0) {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: this.errorText,
                 tone: 'error',
                 actionLabel: t('common.retry'),
                 dismissible: true,
-                cardRadius: OrcaRadius.SURFACE,
+                cardRadius: AppRadius.SURFACE,
                 onAction: () => {
                   this.retryLoad();
                 },
@@ -531,21 +531,21 @@ export struct HostFolderBrowserSheet {
             }
 
             if (this.currentListing !== null && this.currentListing.usedFallback) {
-              OrcaInlineBanner({
+              AppInlineBanner({
                 message: folderText(
                   'hostFolders.legacyFallbackNotice',
                   'This desktop version only supports browsing inside the active workspace.',
                   '当前桌面端版本仅支持浏览工作区目录，升级桌面端后可浏览任意主机文件夹。'
                 ),
                 tone: 'info',
-                cardRadius: OrcaRadius.SURFACE
+                cardRadius: AppRadius.SURFACE
               })
             }
 
             if (this.currentListing !== null) {
               if (this.currentParentPath().length > 0 || this.visibleFolders.length > 0) {
-                OrcaGroupedCard({
-                  cardRadius: OrcaRadius.CARD,
+                AppGroupedCard({
+                  cardRadius: AppRadius.CARD,
                   cardColor: $r('app.color.orca_sheet_group'),
                   showBorder: false
                 }) {
@@ -577,18 +577,18 @@ export struct HostFolderBrowserSheet {
             }
           }
           .padding({
-            left: OrcaSpacing.LG,
-            right: OrcaSpacing.LG,
-            top: OrcaSpacing.MD,
-            bottom: OrcaSpacing.LGX
+            left: AppSpacing.LG,
+            right: AppSpacing.LG,
+            top: AppSpacing.MD,
+            bottom: AppSpacing.LGX
           })
           .width('100%')
         }
         .align(Alignment.TopStart)
         .layoutWeight(1)
         .width('100%')
-        .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-        .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+        .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+        .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
         .edgeEffect(EdgeEffect.Spring)
       }
 
@@ -596,9 +596,9 @@ export struct HostFolderBrowserSheet {
         .color($r('app.color.orca_separator'))
         .strokeWidth(0.5)
 
-      Row({ space: OrcaSpacing.MD }) {
+      Row({ space: AppSpacing.MD }) {
         Column() {
-          OrcaPrimaryButton({
+          AppPrimaryButton({
             label: this.selectButtonLabel(),
             leadingSymbol: $r('sys.symbol.checkmark'),
             isEnabled: this.canSelectCurrent(),
@@ -615,10 +615,10 @@ export struct HostFolderBrowserSheet {
       }
       .width('100%')
       .padding({
-        left: OrcaSpacing.LG,
-        right: OrcaSpacing.LG,
-        top: OrcaSpacing.MD,
-        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, OrcaSpacing.LG)
+        left: AppSpacing.LG,
+        right: AppSpacing.LG,
+        top: AppSpacing.MD,
+        bottom: safeBottomInset(this.metrics.navIndicatorHeightVp, AppSpacing.LG)
       })
       .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
     }

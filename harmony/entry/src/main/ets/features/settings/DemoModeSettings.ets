@@ -2,10 +2,10 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { DEMO_MODE_AVAILABLE } from '../../protocol/build-info';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaFilterChip, OrcaTextField } from '../../ui/OrcaPrimitives';
-import { OrcaSettingsPage, OrcaSettingsSection } from '../../ui/OrcaSettingsShell';
-import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppToggleRow } from '../../ui/AppFormRows';
+import { AppFilterChip, AppTextField } from '../../ui/AppPrimitives';
+import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
+import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -49,16 +49,16 @@ export struct DemoModeSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.demoMode.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.demoMode.sectionTitle'),
         footer: t('settings.harmony.demoMode.enableToggleDesc')
       }) {
-        OrcaToggleRow({
+        AppToggleRow({
           title: t('settings.harmony.demoMode.enableToggle'),
           isOn: DEMO_MODE_AVAILABLE && this.store.demoModeEnabled,
           grouped: true,
@@ -72,13 +72,13 @@ export struct DemoModeSettings {
         })
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.demoMode.filterSection'),
         footer: t('settings.harmony.demoMode.filterDesc'),
-        cardPadding: OrcaSpacing.LG
+        cardPadding: AppSpacing.LG
       }) {
-        Column({ space: OrcaSpacing.MD }) {
-          OrcaTextField({
+        Column({ space: AppSpacing.MD }) {
+          AppTextField({
             label: t('settings.harmony.demoMode.filterLabel'),
             value: this.filterInput,
             placeholder: t('settings.harmony.demoMode.filterPlaceholder'),
@@ -91,8 +91,8 @@ export struct DemoModeSettings {
             }
           })
 
-          Row({ space: OrcaSpacing.SM }) {
-            OrcaFilterChip({
+          Row({ space: AppSpacing.SM }) {
+            AppFilterChip({
               label: 'demo',
               selected: this.filterInput.trim().toLowerCase() === 'demo',
               onTap: () => {
@@ -101,7 +101,7 @@ export struct DemoModeSettings {
               }
             })
             if (this.filterInput.trim().length > 0) {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: t('settings.harmony.demoMode.clearFilter'),
                 selected: false,
                 onTap: () => {
@@ -117,14 +117,14 @@ export struct DemoModeSettings {
         .alignItems(HorizontalAlign.Start)
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.demoMode.effectsSection'),
-        cardPadding: OrcaSpacing.LG
+        cardPadding: AppSpacing.LG
       }) {
-        Column({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.SM }) {
             SymbolGlyph($r('sys.symbol.eye_slash'))
-              .fontSize(OrcaIconSize.LG)
+              .fontSize(AppIconSize.LG)
               .fontColor([appAccent.accent])
             Text(t('settings.harmony.demoMode.maskingHeadline'))
               .fontSize($r('app.float.orca_rowtitle_size'))

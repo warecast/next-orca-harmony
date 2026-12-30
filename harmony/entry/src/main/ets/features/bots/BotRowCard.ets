@@ -5,19 +5,20 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaStatusPill } from '../../ui/OrcaPrimitives';
-import { OrcaActivityPill, normalizeOrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppStatusPill } from '../../ui/AppPrimitives';
+import { AppActivityPill, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTypography,
   responsiveRowTitleLine,
   responsiveRowTitleSize,
   responsiveSecondaryLine,
   responsiveSecondarySize
-} from '../../ui/OrcaTheme';
-import { BotAvatarView, StatusDot } from '../../ui/StatusViews';
+} from '../../ui/AppTheme';
+import { StatusDot } from '../../ui/StatusViews';
+import { BotAvatarView } from './BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const EMPTY_BOT_ROW: HomeRow = {
@@ -188,7 +189,7 @@ export struct BotRowCard {
   }
 
   build() {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       Stack({ alignContent: Alignment.BottomEnd }) {
         BotAvatarView({
           avatarUri: this.row.avatarUri ?? '',
@@ -212,7 +213,7 @@ export struct BotRowCard {
           }
           .width(14)
           .height(14)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_card'))
           .border({ width: 1.5, color: $r('app.color.orca_card') })
           .translate({ x: 3, y: 3 })
@@ -220,10 +221,10 @@ export struct BotRowCard {
       }
       .width(34)
       .height(34)
-      .margin({ top: OrcaSpacing.XXS })
+      .margin({ top: AppSpacing.XXS })
 
       Column({ space: 3 }) {
-        Row({ space: OrcaSpacing.XSM }) {
+        Row({ space: AppSpacing.XSM }) {
           if (this.row.unread && !this.isRowDimmed()) {
             Row()
               .width(7)
@@ -248,24 +249,24 @@ export struct BotRowCard {
               .lineHeight($r('app.float.orca_meta_line'))
               .fontColor($r('app.color.orca_text_tertiary'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               .opacity(this.isRowDimmed() ? 0.7 : 1)
           }
 
           if ((this.row.needsYou ?? 0) > 0 && !this.isRowOffline()) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: formatBotCountBadge(this.row.needsYou ?? 0),
               tone: 'destructive',
               solid: true
             })
           } else if (this.row.paused) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: t('bots.harmony.row.paused'),
               tone: 'muted'
             })
           } else if (this.isActiveRunning()) {
-            OrcaActivityPill({
-              state: normalizeOrcaLiveState(this.row.state || this.row.dot || 'working'),
+            AppActivityPill({
+              state: normalizeAppLiveState(this.row.state || this.row.dot || 'working'),
               label: this.row.stateWord || '',
               compact: true
             })
@@ -300,11 +301,11 @@ export struct BotRowCard {
         }
 
         if (this.metadataLine().length > 0) {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             if (this.resolvedAgentIcon() !== undefined) {
               Image(this.resolvedAgentIcon() as Resource)
-                .width(OrcaIconSize.SM)
-                .height(OrcaIconSize.SM)
+                .width(AppIconSize.SM)
+                .height(AppIconSize.SM)
                 .opacity(this.isRowDimmed() ? 0.7 : 1)
             }
             Text(this.metadataLine())
@@ -327,20 +328,20 @@ export struct BotRowCard {
         Stack({ alignContent: Alignment.Center }) {
           if (this.expandLoading) {
             LoadingProgress()
-              .width(OrcaIconSize.SM)
-              .height(OrcaIconSize.SM)
+              .width(AppIconSize.SM)
+              .height(AppIconSize.SM)
               .color($r('app.color.orca_muted'))
           } else {
             SymbolGlyph(this.expanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-              .fontSize(OrcaIconSize.SM)
+              .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_muted')])
           }
         }
         .width(28)
         .height(28)
-        .borderRadius(OrcaRadius.PILL)
+        .borderRadius(AppRadius.PILL)
         .backgroundColor(this.expanded ? $r('app.color.orca_accent') : Color.Transparent)
-        .margin({ top: OrcaSpacing.XXS })
+        .margin({ top: AppSpacing.XXS })
         .responseRegion({ x: -8, y: -8, width: 44, height: 44 })
         .accessibilityText(this.expanded ? t('bots.harmony.row.collapseChats') : t('bots.harmony.row.expandChats'))
         .onClick(() => {
@@ -352,10 +353,10 @@ export struct BotRowCard {
     .width('100%')
     .constraintSize({ minHeight: this.breakpoint === 'sm' ? 56 : 62 })
     .padding({
-      left: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
-      right: this.breakpoint === 'sm' ? OrcaSpacing.MD : OrcaSpacing.LG,
-      top: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10,
-      bottom: this.breakpoint === 'sm' ? OrcaSpacing.SM : 10
+      left: this.breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG,
+      right: this.breakpoint === 'sm' ? AppSpacing.MD : AppSpacing.LG,
+      top: this.breakpoint === 'sm' ? AppSpacing.SM : 10,
+      bottom: this.breakpoint === 'sm' ? AppSpacing.SM : 10
     })
     .backgroundColor(
       this.isSelected
@@ -363,10 +364,10 @@ export struct BotRowCard {
         : (this.hovered ? $r('app.color.orca_accent') : (this.embedded ? Color.Transparent : $r('app.color.orca_card')))
     )
     .borderRadius(this.embedded ? 0 : {
-      topLeft: this.first ? OrcaRadius.CARD : 0,
-      topRight: this.first ? OrcaRadius.CARD : 0,
-      bottomLeft: this.last ? OrcaRadius.CARD : 0,
-      bottomRight: this.last ? OrcaRadius.CARD : 0
+      topLeft: this.first ? AppRadius.CARD : 0,
+      topRight: this.first ? AppRadius.CARD : 0,
+      bottomLeft: this.last ? AppRadius.CARD : 0,
+      bottomRight: this.last ? AppRadius.CARD : 0
     })
     .alignItems(VerticalAlign.Top)
     .stateStyles({

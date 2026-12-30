@@ -3,14 +3,14 @@ import { t } from '../../i18n/harmony-i18n';
 import { AgentGroupByPreference, AgentsFilterPreference } from '../../platform/contracts';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaSelectRow, OrcaToggleRow } from '../../ui/OrcaFormRows';
-import { OrcaFilterChip, OrcaGroupedCard, OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
-import { filterSheetPadding, OrcaSheetHeader } from '../../ui/OrcaSheet';
+import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
+import { AppFilterChip, AppGroupedCard, AppSecondaryButton } from '../../ui/AppPrimitives';
+import { filterSheetPadding, AppSheetHeader } from '../../ui/AppSheet';
 import {
-  OrcaSpacing,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  AppSpacing,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 import { countUnreadAgentRows } from './HomeTabControlStrip';
 
 const AGENT_GROUP_IDS: AgentGroupByPreference[] = ['status', 'workspace', 'project', 'agent', 'desktop'];
@@ -60,7 +60,7 @@ export struct AgentsFilterSheet {
 
   build() {
     Column() {
-      OrcaSheetHeader({
+      AppSheetHeader({
         title: t('agents.filterSheet.title'),
         cancelLabel: this.store.activeAgentFilterCount() > 0 ? t('home.harmony.reset') : '',
         actionLabel: t('home.harmony.done'),
@@ -73,16 +73,16 @@ export struct AgentsFilterSheet {
       })
 
       Scroll() {
-        Column({ space: this.metrics.windowBreakpoint === 'sm' ? OrcaSpacing.SM : 14 }) {
+        Column({ space: this.metrics.windowBreakpoint === 'sm' ? AppSpacing.SM : 14 }) {
           Text(t('home.agentsFilter.status'))
             .fontSize($r('app.float.orca_sectionheader_size'))
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
             .width('100%')
 
-          Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) } }) {
+          Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) } }) {
             ForEach(AGENT_FILTER_IDS, (filterId: AgentsFilterPreference) => {
-              OrcaFilterChip({
+              AppFilterChip({
                 label: agentsFilterLabel(filterId),
                 selected: this.store.agentsFilter === filterId,
                 onTap: () => {
@@ -100,9 +100,9 @@ export struct AgentsFilterSheet {
             .width('100%')
 
           if (this.metrics.windowBreakpoint === 'sm') {
-            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.SM), cross: LengthMetrics.vp(OrcaSpacing.SM) } }) {
+            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) } }) {
               ForEach(AGENT_GROUP_IDS, (groupId: AgentGroupByPreference) => {
-                OrcaFilterChip({
+                AppFilterChip({
                   label: agentGroupByLabel(groupId),
                   selected: this.store.groupBy === groupId,
                   onTap: () => {
@@ -113,9 +113,9 @@ export struct AgentsFilterSheet {
             }
             .width('100%')
           } else {
-            OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+            AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
               ForEach(AGENT_GROUP_IDS, (groupId: AgentGroupByPreference, idx: number) => {
-                OrcaSelectRow({
+                AppSelectRow({
                   title: agentGroupByLabel(groupId),
                   selected: this.store.groupBy === groupId,
                   grouped: true,
@@ -128,8 +128,8 @@ export struct AgentsFilterSheet {
             }
           }
 
-          OrcaGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
-            OrcaToggleRow({
+          AppGroupedCard({ cardColor: $r('app.color.orca_sheet_group') }) {
+            AppToggleRow({
               title: t('agents.filterSheet.showWorkers'),
               isOn: this.store.showWorkers,
               grouped: true,
@@ -139,7 +139,7 @@ export struct AgentsFilterSheet {
               }
             })
 
-            OrcaToggleRow({
+            AppToggleRow({
               title: t('agents.filterSheet.unreadOnly'),
               isOn: this.store.unreadOnly,
               grouped: true,
@@ -151,7 +151,7 @@ export struct AgentsFilterSheet {
           }
 
           if (this.unreadAgentCount > 0) {
-            OrcaSecondaryButton({
+            AppSecondaryButton({
               label: `${t('home.harmony.markAllRead')} (${this.unreadAgentCount})`,
               leadingSymbol: $r('sys.symbol.checkmark'),
               onTap: () => {
@@ -161,7 +161,7 @@ export struct AgentsFilterSheet {
             })
           }
 
-          OrcaSecondaryButton({
+          AppSecondaryButton({
             label: t('home.harmony.clearFinishedSessions'),
             destructive: true,
             onTap: () => {
@@ -175,8 +175,8 @@ export struct AgentsFilterSheet {
       }
       .align(Alignment.TopStart)
       .width('100%')
-      .scrollBar(orcaScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
+      .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

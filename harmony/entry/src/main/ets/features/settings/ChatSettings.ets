@@ -1,13 +1,13 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { OrcaSecondaryButton } from '../../ui/OrcaPrimitives';
+import { AppSecondaryButton } from '../../ui/AppPrimitives';
 import {
-  OrcaSettingsDivider,
-  OrcaSettingsPage,
-  OrcaSettingsSection
-} from '../../ui/OrcaSettingsShell';
-import { OrcaRadius, OrcaSpacing, OrcaTypography } from '../../ui/OrcaTheme';
+  AppSettingsDivider,
+  AppSettingsPage,
+  AppSettingsSection
+} from '../../ui/AppSettingsShell';
+import { AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 const FONT_KINDS: ('system' | 'serif' | 'mono')[] = ['system', 'serif', 'mono'];
@@ -23,7 +23,7 @@ export struct ChatSettings {
   private currentFontFamily(): string {
     const kind = this.store.settingsState.chatFontFamily;
     if (kind === 'mono') {
-      return OrcaTypography.MONO_FAMILY;
+      return AppTypography.MONO_FAMILY;
     }
     if (kind === 'serif') {
       return 'serif';
@@ -78,7 +78,7 @@ export struct ChatSettings {
       .fontFamily(this.currentFontFamily())
       .fontColor($r('app.color.orca_foreground'))
       .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-      .borderRadius(OrcaRadius.CARD)
+      .borderRadius(AppRadius.CARD)
       .backgroundColor(isUser ? $r('app.color.orca_chat_user_surface') : $r('app.color.orca_chat_panel'))
       .border({
         width: 0.5,
@@ -88,13 +88,13 @@ export struct ChatSettings {
   }
 
   build() {
-    OrcaSettingsPage({
+    AppSettingsPage({
       title: t('settings.harmony.chat.title'),
       breakpoint: this.breakpoint,
       onBack: () => this.onBack()
     }) {
-      OrcaSettingsSection({ cardPadding: OrcaSpacing.MD }) {
-        Column({ space: OrcaSpacing.SM }) {
+      AppSettingsSection({ cardPadding: AppSpacing.MD }) {
+        Column({ space: AppSpacing.SM }) {
           Row() {
             Blank()
             this.previewBubble(t('settings.harmony.chat.previewUser'), true)
@@ -110,11 +110,11 @@ export struct ChatSettings {
         .width('100%')
       }
 
-      OrcaSettingsSection({
+      AppSettingsSection({
         title: t('settings.harmony.chat.textHeading'),
         footer: t('settings.harmony.chat.footer')
       }) {
-        Column({ space: OrcaSpacing.XSM }) {
+        Column({ space: AppSpacing.XSM }) {
           Row() {
             Text(t('settings.harmony.chat.sizeLabel'))
               .fontSize($r('app.float.orca_rowtitle_size'))
@@ -143,11 +143,11 @@ export struct ChatSettings {
             })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.SM })
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.chat.fontLabel'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -163,7 +163,7 @@ export struct ChatSettings {
                 .fontSize($r('app.float.orca_buttoncompact_size'))
                 .fontWeight(FontWeight.Medium)
                 .maxLines(1)
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontColor(
                   this.store.settingsState.chatFontFamily === kind
@@ -175,7 +175,7 @@ export struct ChatSettings {
                     ? appAccent.primaryBg
                     : Color.Transparent
                 )
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
                 .onClick(() => {
                   this.store.kits?.haptics.impact('selection');
                   this.store.settingsState.setChatFontFamily(kind);
@@ -184,16 +184,16 @@ export struct ChatSettings {
           }
           .width('100%')
           .padding(3)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_panel'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
 
-        OrcaSettingsDivider()
+        AppSettingsDivider()
 
-        Column({ space: OrcaSpacing.SM }) {
+        Column({ space: AppSpacing.SM }) {
           Text(t('settings.harmony.chat.lineSpacingLabel'))
             .fontSize($r('app.float.orca_rowtitle_size'))
             .fontWeight(FontWeight.Medium)
@@ -209,7 +209,7 @@ export struct ChatSettings {
                 .fontSize($r('app.float.orca_buttoncompact_size'))
                 .fontWeight(FontWeight.Medium)
                 .maxLines(1)
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
                 .fontColor(
                   this.store.settingsState.chatLineSpacing === spacing
@@ -221,7 +221,7 @@ export struct ChatSettings {
                     ? appAccent.primaryBg
                     : Color.Transparent
                 )
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
                 .onClick(() => {
                   this.store.kits?.haptics.impact('selection');
                   this.store.settingsState.setChatLineSpacing(spacing);
@@ -230,16 +230,16 @@ export struct ChatSettings {
           }
           .width('100%')
           .padding(3)
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
           .backgroundColor($r('app.color.orca_panel'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, top: OrcaSpacing.MD, bottom: OrcaSpacing.MD })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: AppSpacing.MD, bottom: AppSpacing.MD })
       }
 
       if (this.isNonDefault()) {
-        OrcaSecondaryButton({
+        AppSecondaryButton({
           label: t('settings.harmony.chat.reset'),
           onTap: () => {
             this.store.kits?.haptics.impact('selection');

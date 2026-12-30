@@ -198,8 +198,8 @@ import {
     'utf8'
   )
   assert.ok(
-    !termUi.includes('OrcaSecondaryButton('),
-    'SshTerminalScreen toolbar must use compact icon buttons instead of fullWidth OrcaSecondaryButton'
+    !termUi.includes('AppSecondaryButton('),
+    'SshTerminalScreen toolbar must use compact icon buttons instead of fullWidth AppSecondaryButton'
   )
   assert.ok(
     termUi.includes('liveState: toLiveState(this.snapshot.liveState)'),
@@ -212,13 +212,13 @@ import {
   )
   assert.ok(
     !hostUi.includes(
-      "OrcaSecondaryButton({\n            label: t('tmux.host.refresh'),\n            onTap:"
+      "AppSecondaryButton({\n            label: t('tmux.host.refresh'),\n            onTap:"
     ),
     'TmuxHostScreen refresh button must not default to fullWidth: true inside Row'
   )
   assert.ok(
     !hostUi.includes(
-      "OrcaSecondaryButton({\n            label: t('tmux.host.newWindow'),\n            onTap:"
+      "AppSecondaryButton({\n            label: t('tmux.host.newWindow'),\n            onTap:"
     ),
     'TmuxHostScreen newWindow button must not default to fullWidth: true inside Row'
   )

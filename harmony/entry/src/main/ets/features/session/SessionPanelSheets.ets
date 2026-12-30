@@ -5,17 +5,17 @@ import { BotChatEntry, ChatAgent, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { OrcaIcons } from '../../ui/OrcaIcons';
-import { OrcaGroupedCard, OrcaIconButton } from '../../ui/OrcaPrimitives';
+import { AppIcons } from '../../ui/AppIcons';
+import { AppGroupedCard, AppIconButton } from '../../ui/AppPrimitives';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
-  orcaScrollBarState,
-  orcaScrollBarWidth
-} from '../../ui/OrcaTheme';
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
+  appScrollBarState,
+  appScrollBarWidth
+} from '../../ui/AppTheme';
 import { BotItemsSheet } from '../bots/BotItemsSheet';
 import { BotAutomationsSheet, BotChatsHistorySheet } from '../bots/BotSessionSheets';
 import { HistoryScope, QuickCommandDraft, TerminalPanelKind, TerminalPanels } from '../terminal/TerminalPanels';
@@ -223,9 +223,9 @@ export struct UnifiedPanelSheetView {
 
   build() {
     Column() {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         Scroll() {
-          Row({ space: OrcaSpacing.XSM }) {
+          Row({ space: AppSpacing.XSM }) {
             ForEach(this.panelLabels(), (label: string, idx: number) => {
               Button(label, { type: ButtonType.Capsule })
                 .height(34)
@@ -242,8 +242,8 @@ export struct UnifiedPanelSheetView {
                     ? appAccent.primaryBg
                     : $r('app.color.orca_composer_control')
                 )
-                .responseRegion({ x: 0, y: -5, width: '100%', height: OrcaTouch.ICON_BUTTON })
-                .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .stateEffect(false)
                 .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
                 .hoverEffect(HoverEffect.Highlight)
@@ -257,18 +257,18 @@ export struct UnifiedPanelSheetView {
         .fadingEdge(true)
         .layoutWeight(1)
 
-        OrcaIconButton({
-          symbol: OrcaIcons.CLOSE,
-          iconSize: OrcaIconSize.MD,
+        AppIconButton({
+          symbol: AppIcons.CLOSE,
+          iconSize: AppIconSize.MD,
           buttonSize: 38,
           glass: true,
           a11yLabel: t('session.screen.close'),
           onTap: () => this.onClose()
         })
-          .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+      .padding({ left: AppSpacing.LG, right: AppSpacing.MD, top: 10, bottom: 10 })
       .alignItems(VerticalAlign.Center)
 
       Divider()
@@ -279,9 +279,9 @@ export struct UnifiedPanelSheetView {
         if (this.breakpoint !== 'sm') {
           Column() {
             if (this.panelCount() > 1) {
-              OrcaIconButton({
+              AppIconButton({
                 symbol: $r('sys.symbol.chevron_backward'),
-                iconSize: OrcaIconSize.MD,
+                iconSize: AppIconSize.MD,
                 buttonSize: 38,
                 glass: true,
                 a11yLabel: t('session.screen.previousPanel'),
@@ -390,9 +390,9 @@ export struct UnifiedPanelSheetView {
         if (this.breakpoint !== 'sm') {
           Column() {
             if (this.panelCount() > 1) {
-              OrcaIconButton({
+              AppIconButton({
                 symbol: $r('sys.symbol.chevron_forward'),
-                iconSize: OrcaIconSize.MD,
+                iconSize: AppIconSize.MD,
                 buttonSize: 38,
                 glass: true,
                 a11yLabel: t('session.screen.nextPanel'),
@@ -426,7 +426,7 @@ export struct NewAgentChatSheetView {
   build() {
     Column({ space: 10 }) {
       Column() {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Text(t('session.screen.chooseNewAgentTitle'))
             .layoutWeight(1)
             .constraintSize({ minWidth: 0 })
@@ -437,18 +437,18 @@ export struct NewAgentChatSheetView {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-          OrcaIconButton({
-            symbol: OrcaIcons.CLOSE,
-            iconSize: OrcaIconSize.MD,
+          AppIconButton({
+            symbol: AppIcons.CLOSE,
+            iconSize: AppIconSize.MD,
             buttonSize: 38,
             glass: true,
             a11yLabel: t('session.screen.close'),
             onTap: () => this.onClose()
           })
-            .responseRegion({ x: -3, y: -3, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.MD, top: 10, bottom: 10 })
+        .padding({ left: AppSpacing.LG, right: AppSpacing.MD, top: 10, bottom: 10 })
         .alignItems(VerticalAlign.Center)
 
         Divider()
@@ -458,7 +458,7 @@ export struct NewAgentChatSheetView {
       .width('100%')
 
       Scroll() {
-        OrcaGroupedCard({ cardRadius: OrcaRadius.SURFACE }) {
+        AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
           ForEach(this.agents, (agent: ChatAgent, idx: number) => {
             Column() {
               if (idx > 0) {
@@ -467,16 +467,16 @@ export struct NewAgentChatSheetView {
                   .strokeWidth(0.5)
                   .margin({ left: 52 })
               }
-              Row({ space: OrcaSpacing.MD }) {
+              Row({ space: AppSpacing.MD }) {
                 if (AGENT_ICONS[agent.id]) {
                   Image(AGENT_ICONS[agent.id])
-                    .width(OrcaIconSize.XXL)
-                    .height(OrcaIconSize.XXL)
-                    .borderRadius(OrcaRadius.MARK)
+                    .width(AppIconSize.XXL)
+                    .height(AppIconSize.XXL)
+                    .borderRadius(AppRadius.MARK)
                 } else {
                   Image($r('app.media.orca_chat'))
-                    .width(OrcaIconSize.XL)
-                    .height(OrcaIconSize.XL)
+                    .width(AppIconSize.XL)
+                    .height(AppIconSize.XL)
                 }
                 Text(agent.label)
                   .fontSize($r('app.float.orca_rowtitle_size'))
@@ -485,13 +485,13 @@ export struct NewAgentChatSheetView {
                   .layoutWeight(1)
                 if (agent.id === this.defaultAgentId) {
                   SymbolGlyph($r('sys.symbol.checkmark'))
-                    .fontSize(OrcaIconSize.MD)
+                    .fontSize(AppIconSize.MD)
                     .fontColor([appAccent.accent])
                 }
               }
               .width('100%')
               .constraintSize({ minHeight: 50 })
-              .padding({ left: 14, right: 14, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+              .padding({ left: 14, right: 14, top: AppSpacing.SM, bottom: AppSpacing.SM })
               .backgroundColor(Color.Transparent)
               .stateStyles({
                 normal: { .backgroundColor(Color.Transparent) },
@@ -510,9 +510,9 @@ export struct NewAgentChatSheetView {
       .align(Alignment.TopStart)
       .layoutWeight(1)
       .width('100%')
-      .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG, bottom: OrcaSpacing.XL })
-      .scrollBar(orcaScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-      .scrollBarWidth(orcaScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.XL })
+      .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
+      .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')

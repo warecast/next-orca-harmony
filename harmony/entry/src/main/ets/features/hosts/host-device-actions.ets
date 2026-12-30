@@ -13,7 +13,7 @@ import {
   showNativeActionSheet,
   showToastMessage
 } from '../../ui/Feedback';
-import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
+import { AppLiveState } from '../../ui/AppStatusIndicator';
 
 export interface HostCardCallbacks {
   onOpenNetwork: () => void;
@@ -47,7 +47,7 @@ export function countConnectedHosts(hosts: PairedHost[], connectedIds: string[])
   return count;
 }
 
-export function hostLiveState(summary: HostSummary, reconnecting: boolean): OrcaLiveState {
+export function hostLiveState(summary: HostSummary, reconnecting: boolean): AppLiveState {
   if (reconnecting || summary.state === 'connecting' || summary.state === 'handshaking') {
     return 'working';
   }

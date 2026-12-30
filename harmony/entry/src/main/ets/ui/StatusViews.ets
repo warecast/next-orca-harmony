@@ -1,33 +1,30 @@
 import { t } from '../i18n/harmony-i18n';
-import { BOT_MASCOTS } from '../mobile/bot-mascots';
 import { BreakpointType } from '../navigation/Routes';
-import { appLog } from '../platform/diagnostic-log-service';
 import { systemKits } from '../platform/system-kits-facade';
-import { avatarCacheKey, botAvatarRegistry } from '../state/BotAvatarRegistry';
 import { getWindowMetrics } from '../state/WindowMetricsState';
-import { BANNER_TRANSITION, OrcaMotion, TOP_BANNER_TRANSITION } from './OrcaMotion';
+import { BANNER_TRANSITION, AppMotion, TOP_BANNER_TRANSITION } from './AppMotion';
 import {
-  OrcaBadgeIconButton,
-  OrcaIconButton,
-  OrcaPrimaryButton,
-  OrcaSecondaryButton
-} from './OrcaPrimitives';
-import { OrcaActivityGlyph, normalizeOrcaLiveState, resolveLiveStateColor } from './OrcaStatusIndicator';
+  AppBadgeIconButton,
+  AppIconButton,
+  AppPrimaryButton,
+  AppSecondaryButton
+} from './AppPrimitives';
+import { AppActivityGlyph, normalizeAppLiveState, resolveLiveStateColor } from './AppStatusIndicator';
 import {
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography,
   responsivePageTitleLine,
   responsivePageTitleSize,
   safeBottomInset
-} from './OrcaTheme';
+} from './AppTheme';
 import { appAccent } from './AppAccentTheme';
 import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 export function statusDotColor(state: string): ResourceColor {
-  return resolveLiveStateColor(normalizeOrcaLiveState(state));
+  return resolveLiveStateColor(normalizeAppLiveState(state));
 }
 
 @ComponentV2
@@ -43,13 +40,13 @@ export struct StatusDot {
       this.state === 'needs-you' ||
       this.state === 'needs_you'
     ) {
-      OrcaActivityGlyph({
-        state: normalizeOrcaLiveState(this.state),
+      AppActivityGlyph({
+        state: normalizeAppLiveState(this.state),
         glyphSize: Math.max(16, this.dotSize + 8)
       })
     } else if (this.state === 'working' || this.state === 'monitoring') {
-      OrcaActivityGlyph({
-        state: normalizeOrcaLiveState(this.state),
+      AppActivityGlyph({
+        state: normalizeAppLiveState(this.state),
         glyphSize: Math.max(12, this.dotSize + 4)
       })
     } else {
@@ -59,91 +56,6 @@ export struct StatusDot {
         .borderRadius(99)
         .backgroundColor(statusDotColor(this.state))
         .opacity(!this.state ? 0 : (this.state === 'inactive' || this.state === 'idle' ? 0.45 : 1))
-    }
-  }
-}
-
-@ComponentV2
-export struct BotAvatarView {
-  @Param avatarUri: string = '';
-  @Param hostId: string = '';
-  @Param executionHostId: string = '';
-  @Param uploadBotId: string = '';
-  @Param avatarVersion: string = '';
-  @Param mascot: string = '';
-  @Param avatarColor: string = '';
-  @Param avatarText: string = '';
-  @Param avatarSize: number = 32;
-
-  @Local private uriFailed: boolean = false;
-
-  @Computed
-  get effectiveAvatarUri(): string {
-    if (this.uploadBotId && this.avatarVersion) {
-      const key = avatarCacheKey(this.uploadBotId, this.avatarVersion, this.hostId, this.executionHostId);
-      const regUri = botAvatarRegistry.uriByKey.get(key) ??
-        botAvatarRegistry.getCachedUri(this.uploadBotId, this.avatarVersion, this.hostId, this.executionHostId);
-      if (regUri) {
-        return regUri;
-      }
-    }
-    return this.avatarUri;
-  }
-
-  @Monitor('effectiveAvatarUri')
-  private onAvatarUriChanged(): void {
-    this.uriFailed = false;
-  }
-
-  private avatarCornerRadius(): number {
-    return Math.max(10, Math.round(this.avatarSize * 0.34));
-  }
-
-  private resolvedMascotResource(): Resource | null {
-    const raw = (this.mascot || '').trim();
-    if (!raw) {
-      return null;
-    }
-    const key = raw.startsWith('mascot:') ? raw.slice('mascot:'.length).trim() : raw;
-    if (!key) {
-      return null;
-    }
-    return BOT_MASCOTS[key] ?? BOT_MASCOTS[key.toUpperCase()] ?? null;
-  }
-
-  build() {
-    if (this.effectiveAvatarUri && !this.uriFailed) {
-      Image(this.effectiveAvatarUri)
-        .width(this.avatarSize)
-        .height(this.avatarSize)
-        .borderRadius(this.avatarCornerRadius())
-        .clip(true)
-        .objectFit(ImageFit.Cover)
-        .backgroundColor(this.avatarColor || $r('app.color.orca_grouped'))
-        .onError((err: ImageError) => {
-          appLog.warn(
-            'OrcaAvatar',
-            `image decode failed bot=${this.uploadBotId} uriPrefix=${this.effectiveAvatarUri.slice(0, 24)} msg=${err?.message ?? ''}`
-          );
-          this.uriFailed = true;
-        })
-    } else if (this.resolvedMascotResource() !== null) {
-      Image(this.resolvedMascotResource() as Resource)
-        .width(this.avatarSize)
-        .height(this.avatarSize)
-        .borderRadius(this.avatarCornerRadius())
-        .clip(true)
-        .objectFit(ImageFit.Cover)
-        .backgroundColor(this.avatarColor || $r('app.color.orca_accent'))
-    } else {
-      Text(this.avatarText || '🤖')
-        .width(this.avatarSize)
-        .height(this.avatarSize)
-        .textAlign(TextAlign.Center)
-        .fontSize(Math.round(this.avatarSize * 0.58))
-        .borderRadius(this.avatarCornerRadius())
-        .fontColor($r('app.color.orca_muted'))
-        .backgroundColor($r('app.color.orca_grouped'))
     }
   }
 }
@@ -179,7 +91,7 @@ export struct EmptyStateView {
           showGlow: true,
           effect: 'appear'
         })
-          .margin({ bottom: OrcaSpacing.XSM })
+          .margin({ bottom: AppSpacing.XSM })
       }
       Text(this.title)
         .fontSize($r('app.float.orca_emptytitle_size'))
@@ -201,7 +113,7 @@ export struct EmptyStateView {
 
   @Builder
   private primaryActionButton(fullWidth: boolean) {
-    OrcaPrimaryButton({
+    AppPrimaryButton({
       label: this.actionLabel,
       leadingSymbol: this.actionSymbol,
       fullWidth: fullWidth,
@@ -211,7 +123,7 @@ export struct EmptyStateView {
 
   @Builder
   private secondaryActionButton(fullWidth: boolean) {
-    OrcaSecondaryButton({
+    AppSecondaryButton({
       label: this.secondaryLabel,
       leadingSymbol: this.secondarySymbol,
       fullWidth: fullWidth,
@@ -227,7 +139,7 @@ export struct EmptyStateView {
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: OrcaSpacing.XL, right: OrcaSpacing.XL })
+        .padding({ left: AppSpacing.XL, right: AppSpacing.XL })
         .justifyContent(FlexAlign.Center)
         .alignItems(HorizontalAlign.Center)
 
@@ -241,7 +153,7 @@ export struct EmptyStateView {
             }
           }
           .width('100%')
-          .padding({ top: OrcaSpacing.MD, bottom: safeBottomInset(this.navIndicatorHeightVp(), OrcaSpacing.LG) })
+          .padding({ top: AppSpacing.MD, bottom: safeBottomInset(this.navIndicatorHeightVp(), AppSpacing.LG) })
         }
       }
       .width('100%')
@@ -253,7 +165,7 @@ export struct EmptyStateView {
           Column() {
             this.primaryActionButton(false)
           }
-          .margin({ top: OrcaSpacing.SM })
+          .margin({ top: AppSpacing.SM })
         }
         if (this.secondaryLabel) {
           this.secondaryActionButton(false)
@@ -279,7 +191,7 @@ export struct OfflineBanner {
     if (this.visible) {
       Row({ space: 10 }) {
         SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
-          .fontSize(OrcaIconSize.MD)
+          .fontSize(AppIconSize.MD)
           .fontColor([$r('app.color.orca_question')])
         Text(this.message)
           .fontSize($r('app.float.orca_footnote_size'))
@@ -293,11 +205,11 @@ export struct OfflineBanner {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_button_secondary_fg'))
               .maxLines(1)
-              .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
             .constraintSize({ minWidth: 56, minHeight: 36 })
             .height(36)
-            .padding({ left: OrcaSpacing.LG, right: OrcaSpacing.LG })
+            .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
             .stateEffect(false)
             .stateStyles({
@@ -315,15 +227,15 @@ export struct OfflineBanner {
       }
       .width(this.inset ? undefined : '100%')
       .constraintSize({ minHeight: 52 })
-      .padding({ left: OrcaSpacing.LG, right: 10, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.LG, right: 10, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .margin({
-        left: this.inset ? OrcaSpacing.LG : 0,
-        right: this.inset ? OrcaSpacing.LG : 0,
-        bottom: OrcaSpacing.MD
+        left: this.inset ? AppSpacing.LG : 0,
+        right: this.inset ? AppSpacing.LG : 0,
+        bottom: AppSpacing.MD
       })
       .backgroundColor($r('app.color.orca_card'))
       .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-      .borderRadius(OrcaRadius.CARD)
+      .borderRadius(AppRadius.CARD)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .alignItems(VerticalAlign.Center)
       .transition(BANNER_TRANSITION)
@@ -339,7 +251,7 @@ export struct SectionHeaderView {
   @Event onAction: () => void = () => {};
 
   build() {
-    Row({ space: OrcaSpacing.SM }) {
+    Row({ space: AppSpacing.SM }) {
       Text(this.title)
         .fontSize($r('app.float.orca_sectionheader_size'))
         .fontWeight(FontWeight.Medium)
@@ -353,9 +265,9 @@ export struct SectionHeaderView {
           .fontSize($r('app.float.orca_badge_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
-          .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: OrcaSpacing.XXS, bottom: OrcaSpacing.XXS })
+          .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
           .backgroundColor($r('app.color.orca_accent'))
-          .borderRadius(OrcaRadius.PILL)
+          .borderRadius(AppRadius.PILL)
       }
       Blank()
       if (this.actionLabel) {
@@ -365,13 +277,13 @@ export struct SectionHeaderView {
             .fontWeight(FontWeight.Medium)
             .fontColor(appAccent.accent)
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
           .height(28)
-          .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .flexShrink(0)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
-          .responseRegion({ x: 0, y: -OrcaSpacing.SM, width: '100%', height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: 0, y: -AppSpacing.SM, width: '100%', height: AppTouch.ICON_BUTTON })
           .stateEffect(false)
           .stateStyles({
             normal: {
@@ -387,7 +299,7 @@ export struct SectionHeaderView {
       }
     }
     .width('100%')
-    .padding({ left: 0, right: 0, top: 14, bottom: OrcaSpacing.SM })
+    .padding({ left: 0, right: 0, top: 14, bottom: AppSpacing.SM })
     .alignItems(VerticalAlign.Center)
   }
 }
@@ -425,30 +337,30 @@ export struct PageHeaderBar {
   build() {
     Row({ space: 10 }) {
       if (this.showBack) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.chevron_backward'),
-          iconSize: OrcaIconSize.XL,
-          buttonSize: OrcaTouch.ICON_BUTTON,
+          iconSize: AppIconSize.XL,
+          buttonSize: AppTouch.ICON_BUTTON,
           glass: true,
           iconColor: $r('app.color.orca_button_secondary_fg'),
           a11yLabel: this.backA11y || t('common.back'),
           onTap: () => this.onBack()
         })
       }
-      Column({ space: OrcaSpacing.XXS }) {
+      Column({ space: AppSpacing.XXS }) {
         Text(this.title)
           .fontSize($r('app.float.orca_detailtitle_size'))
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.subtitle) {
           Text(this.subtitle)
             .fontSize($r('app.float.orca_navsubtitle_size'))
             .fontColor($r('app.color.orca_muted'))
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
       }
@@ -461,15 +373,15 @@ export struct PageHeaderBar {
     .height(56 + this.topInset())
     .alignItems(VerticalAlign.Center)
     .padding({
-      left: OrcaSpacing.MD + this.cutoutLeftVp(),
-      right: OrcaSpacing.MD + this.cutoutRightVp(),
+      left: AppSpacing.MD + this.cutoutLeftVp(),
+      right: AppSpacing.MD + this.cutoutRightVp(),
       top: this.topInset()
     })
   }
 }
 
 @ComponentV2
-export struct OrcaSearchHeader {
+export struct AppSearchHeader {
   @Param title: string = '';
   @Param breakpoint: BreakpointType = 'sm';
   @Param searchQuery: string = '';
@@ -571,7 +483,7 @@ export struct OrcaSearchHeader {
 
   private animateExpanded(next: boolean, after?: () => void): void {
     try {
-      this.getUIContext().animateTo({ curve: OrcaMotion.SPRING_SMOOTH }, () => {
+      this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
         this.setSearchExpanded(next);
         if (after) {
           after();
@@ -624,17 +536,17 @@ export struct OrcaSearchHeader {
 
   build() {
     Column() {
-      Row({ space: this.showSidebarButton ? OrcaSpacing.SM : OrcaSpacing.XSM }) {
+      Row({ space: this.showSidebarButton ? AppSpacing.SM : AppSpacing.XSM }) {
         if (this.showSidebarButton) {
           if (this.sidebarButtonOverlay) {
             Blank()
-              .width(OrcaTouch.ICON_BUTTON)
-              .height(OrcaTouch.ICON_BUTTON)
+              .width(AppTouch.ICON_BUTTON)
+              .height(AppTouch.ICON_BUTTON)
           } else {
-            OrcaIconButton({
+            AppIconButton({
               symbol: this.sidebarActive ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
-              iconSize: OrcaIconSize.XL,
-              buttonSize: OrcaTouch.ICON_BUTTON,
+              iconSize: AppIconSize.XL,
+              buttonSize: AppTouch.ICON_BUTTON,
               active: this.sidebarActive,
               glass: true,
               bounceTrigger: this.sidebarBounce,
@@ -655,7 +567,7 @@ export struct OrcaSearchHeader {
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
         } else {
@@ -706,9 +618,9 @@ export struct OrcaSearchHeader {
                 })
             }
           } else {
-            OrcaIconButton({
+            AppIconButton({
               symbol: $r('sys.symbol.magnifyingglass'),
-              iconSize: OrcaIconSize.LG,
+              iconSize: AppIconSize.LG,
               glass: this.glassButtons,
               active: this.searchExpanded || this.searchQuery.length > 0,
               bounceTrigger: this.searchBounce,
@@ -722,9 +634,9 @@ export struct OrcaSearchHeader {
         }
 
         if (this.showFilter) {
-          OrcaBadgeIconButton({
+          AppBadgeIconButton({
             symbol: $r('sys.symbol.slider_horizontal_2'),
-            iconSize: OrcaIconSize.LG,
+            iconSize: AppIconSize.LG,
             glass: this.glassButtons,
             active: this.filterCount > 0,
             badgeCount: this.filterCount,
@@ -743,15 +655,15 @@ export struct OrcaSearchHeader {
       .height(this.title ? 56 : undefined)
       .padding({
         left: (this.showSidebarButton
-          ? OrcaSpacing.MD
-          : (this.title ? OrcaSpacing.LG + this.leftPaddingExtra : OrcaSpacing.LG)) + this.cutoutLeftVp(),
-        right: (this.title ? OrcaSpacing.MD : OrcaSpacing.LG) + this.cutoutRightVp(),
-        bottom: this.title ? 0 : OrcaSpacing.SM
+          ? AppSpacing.MD
+          : (this.title ? AppSpacing.LG + this.leftPaddingExtra : AppSpacing.LG)) + this.cutoutLeftVp(),
+        right: (this.title ? AppSpacing.MD : AppSpacing.LG) + this.cutoutRightVp(),
+        bottom: this.title ? 0 : AppSpacing.SM
       })
       .alignItems(VerticalAlign.Center)
 
       if (this.isCompactExpanded()) {
-        Row({ space: OrcaSpacing.SM }) {
+        Row({ space: AppSpacing.SM }) {
           Search({
             value: this.searchQuery,
             placeholder: this.searchPlaceholder,
@@ -773,15 +685,15 @@ export struct OrcaSearchHeader {
 
           Button(this.resolvedCancelLabel(), { type: ButtonType.Capsule })
             .height(38)
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .stateEffect(false)
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
             .fontColor(appAccent.accent)
-            .fontSize(OrcaTypography.BUTTON_COMPACT)
+            .fontSize(AppTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
-            .responseRegion({ x: 0, y: -3, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+            .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
             .hoverEffect(HoverEffect.Highlight)
             .stateStyles({
               normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -792,9 +704,9 @@ export struct OrcaSearchHeader {
         }
         .width('100%')
         .padding({
-          left: OrcaSpacing.LG + this.cutoutLeftVp(),
-          right: OrcaSpacing.LG + this.cutoutRightVp(),
-          bottom: OrcaSpacing.SM
+          left: AppSpacing.LG + this.cutoutLeftVp(),
+          right: AppSpacing.LG + this.cutoutRightVp(),
+          bottom: AppSpacing.SM
         })
         .transition(TOP_BANNER_TRANSITION)
       }

@@ -1,15 +1,15 @@
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
-import { OrcaFeedback, OrcaIconSize, OrcaRadius, OrcaSpacing, OrcaTouch, OrcaTypography } from './OrcaTheme';
+import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
 
-export type OrcaPillTone = 'question' | 'working' | 'done' | 'destructive' | 'muted' | 'accent' | 'purple';
+export type AppPillTone = 'question' | 'working' | 'done' | 'destructive' | 'muted' | 'accent' | 'purple';
 
-export interface OrcaToneColors {
+export interface AppToneColors {
   fg: ResourceColor;
   bg: ResourceColor;
 }
 
-export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false): OrcaToneColors {
+export function resolveAppPillColors(tone: AppPillTone, solid: boolean = false): AppToneColors {
   if (tone === 'question') {
     return {
       fg: solid ? $r('app.color.orca_on_question') : $r('app.color.orca_question_text'),
@@ -53,8 +53,8 @@ export function resolveOrcaPillColors(tone: OrcaPillTone, solid: boolean = false
 }
 
 @ComponentV2
-export struct OrcaGroupedCard {
-  @Param cardRadius: number = OrcaRadius.CARD;
+export struct AppGroupedCard {
+  @Param cardRadius: number = AppRadius.CARD;
   @Param cardColor: ResourceColor | null = null;
   @Param showBorder: boolean = true;
   @Param cardPadding: number = 0;
@@ -78,21 +78,21 @@ export struct OrcaGroupedCard {
 }
 
 @ComponentV2
-export struct OrcaPrimaryButton {
+export struct AppPrimaryButton {
   @Param label: string = '';
   @Param leadingSymbol: Resource | null = null;
   @Param fullWidth: boolean = true;
   @Param isEnabled: boolean = true;
   @Param loading: boolean = false;
   @Param destructive: boolean = false;
-  @Param buttonHeight: number = OrcaTouch.MIN_TARGET;
-  @Param horizontalPadding: number = OrcaSpacing.LGX;
+  @Param buttonHeight: number = AppTouch.MIN_TARGET;
+  @Param horizontalPadding: number = AppSpacing.LGX;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
   build() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         if (this.loading) {
           LoadingProgress()
             .width(18)
@@ -100,7 +100,7 @@ export struct OrcaPrimaryButton {
             .color(this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg'))
         } else if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([
               this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg')
             ])
@@ -113,7 +113,7 @@ export struct OrcaPrimaryButton {
           .flexShrink(1)
           .constraintSize({ minWidth: 0 })
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .justifyContent(FlexAlign.Center)
@@ -136,11 +136,11 @@ export struct OrcaPrimaryButton {
     })
     .clip(true)
     .enabled(this.isEnabled && !this.loading)
-    .opacity(this.isEnabled && !this.loading ? 1 : OrcaFeedback.DISABLED_OPACITY)
+    .opacity(this.isEnabled && !this.loading ? 1 : AppFeedback.DISABLED_OPACITY)
     .stateEffect(false)
     .stateStyles({
       normal: {
-        .opacity(this.isEnabled && !this.loading ? 1 : OrcaFeedback.DISABLED_OPACITY)
+        .opacity(this.isEnabled && !this.loading ? 1 : AppFeedback.DISABLED_OPACITY)
       },
       pressed: {
         .opacity(0.86)
@@ -160,23 +160,23 @@ export struct OrcaPrimaryButton {
 }
 
 @ComponentV2
-export struct OrcaSecondaryButton {
+export struct AppSecondaryButton {
   @Param label: string = '';
   @Param leadingSymbol: Resource | null = null;
   @Param fullWidth: boolean = true;
   @Param isEnabled: boolean = true;
   @Param destructive: boolean = false;
-  @Param buttonHeight: number = OrcaTouch.MIN_TARGET;
-  @Param horizontalPadding: number = OrcaSpacing.LGX;
+  @Param buttonHeight: number = AppTouch.MIN_TARGET;
+  @Param horizontalPadding: number = AppSpacing.LGX;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
   build() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: OrcaSpacing.SM }) {
+      Row({ space: AppSpacing.SM }) {
         if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(OrcaIconSize.LG)
+            .fontSize(AppIconSize.LG)
             .fontColor([
               this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_secondary_fg')
             ])
@@ -189,7 +189,7 @@ export struct OrcaSecondaryButton {
           .flexShrink(1)
           .constraintSize({ minWidth: 0 })
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
       }
       .justifyContent(FlexAlign.Center)
@@ -201,7 +201,7 @@ export struct OrcaSecondaryButton {
     .backgroundColor($r('app.color.orca_button_secondary_bg'))
     .border({ width: 0.5, color: $r('app.color.orca_border') })
     .enabled(this.isEnabled)
-    .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+    .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
     .stateEffect(false)
     .stateStyles({
       normal: {
@@ -225,10 +225,10 @@ export struct OrcaSecondaryButton {
 }
 
 @ComponentV2
-export struct OrcaIconButton {
+export struct AppIconButton {
   @Param symbol: Resource = $r('sys.symbol.chevron_backward');
   @Param iconSize: number = 20;
-  @Param buttonSize: number = OrcaTouch.ICON_BUTTON;
+  @Param buttonSize: number = AppTouch.ICON_BUTTON;
   @Param active: boolean = false;
   @Param glass: boolean = false;
   @Param iconColor: ResourceColor | null = null;
@@ -270,8 +270,8 @@ export struct OrcaIconButton {
     .backgroundBlurStyle(this.glass ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
     .border(this.glass ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
     .enabled(this.isEnabled)
-    .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
-    .responseRegion({ x: -2, y: -2, width: OrcaTouch.MIN_TARGET, height: OrcaTouch.MIN_TARGET })
+    .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
+    .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
     .stateEffect(false)
     .stateStyles({
       normal: {
@@ -295,21 +295,21 @@ export struct OrcaIconButton {
 }
 
 @ComponentV2
-export struct OrcaStatusPill {
+export struct AppStatusPill {
   @Param label: string = '';
-  @Param tone: OrcaPillTone = 'muted';
+  @Param tone: AppPillTone = 'muted';
   @Param solid: boolean = false;
   @Param leadingSymbol: Resource | null = null;
 
-  private toneColors(): OrcaToneColors {
-    return resolveOrcaPillColors(this.tone, this.solid);
+  private toneColors(): AppToneColors {
+    return resolveAppPillColors(this.tone, this.solid);
   }
 
   build() {
-    Row({ space: OrcaSpacing.XS }) {
+    Row({ space: AppSpacing.XS }) {
       if (this.leadingSymbol !== null) {
         SymbolGlyph(this.leadingSymbol)
-          .fontSize(OrcaIconSize.XS)
+          .fontSize(AppIconSize.XS)
           .fontColor([this.toneColors().fg])
       }
       Text(this.label)
@@ -320,18 +320,18 @@ export struct OrcaStatusPill {
         .flexShrink(1)
         .constraintSize({ minWidth: 0 })
         .maxLines(1)
-        .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .textOverflow({ overflow: TextOverflow.Ellipsis })
     }
-    .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 3, bottom: 3 })
+    .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 3, bottom: 3 })
     .backgroundColor(this.toneColors().bg)
-    .borderRadius(OrcaRadius.PILL)
+    .borderRadius(AppRadius.PILL)
     .alignItems(VerticalAlign.Center)
   }
 }
 
 @ComponentV2
-export struct OrcaTextField {
+export struct AppTextField {
   @Param value: string = '';
   @Param placeholder: string = '';
   @Param label: string = '';
@@ -340,7 +340,7 @@ export struct OrcaTextField {
   @Param enterKeyType: EnterKeyType = EnterKeyType.Done;
   @Param maxLength: number = 0;
   @Param fieldHeight: number = 46;
-  @Param fieldRadius: number = OrcaRadius.CONTROL;
+  @Param fieldRadius: number = AppRadius.CONTROL;
   @Param fieldBg: ResourceColor = $r('app.color.orca_composer_control');
   @Param showClearButton: boolean = false;
   @Param isEnabled: boolean = true;
@@ -349,7 +349,7 @@ export struct OrcaTextField {
   @Event onSubmit: (enterKey: EnterKeyType) => void = () => {};
 
   build() {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       if (this.label) {
         Text(this.label)
           .fontSize($r('app.float.orca_sectionheader_size'))
@@ -359,7 +359,7 @@ export struct OrcaTextField {
           .width('100%')
       }
 
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         TextInput({ text: this.value, placeholder: this.placeholder })
           .layoutWeight(1)
           .height('100%')
@@ -367,7 +367,7 @@ export struct OrcaTextField {
           .enterKeyType(this.enterKeyType)
           .maxLength(this.maxLength > 0 ? this.maxLength : 32768)
           .fontSize($r('app.float.orca_field_size'))
-          .fontFamily(this.monospace ? OrcaTypography.MONO_FAMILY : undefined)
+          .fontFamily(this.monospace ? AppTypography.MONO_FAMILY : undefined)
           .fontColor($r('app.color.orca_foreground'))
           .placeholderColor($r('app.color.orca_muted'))
           .backgroundColor(Color.Transparent)
@@ -383,14 +383,14 @@ export struct OrcaTextField {
         if (this.showClearButton && this.value.length > 0 && this.isEnabled) {
           Button({ type: ButtonType.Circle }) {
             SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
-              .fontSize(OrcaIconSize.MD)
+              .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_muted')])
           }
           .width(24)
           .height(24)
           .padding(0)
           .backgroundColor(Color.Transparent)
-          .responseRegion({ x: -10, y: -10, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+          .responseRegion({ x: -10, y: -10, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
           .onClick(() => {
             systemKits.haptics.impact('light');
             this.onChange('');
@@ -399,15 +399,15 @@ export struct OrcaTextField {
       }
       .width('100%')
       .height(this.fieldHeight)
-      .constraintSize({ minHeight: OrcaTouch.ICON_BUTTON })
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+      .constraintSize({ minHeight: AppTouch.ICON_BUTTON })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
       .backgroundColor(this.fieldBg)
       .borderRadius(this.fieldRadius)
       .border({
         width: this.errorText ? 1 : 0.75,
         color: this.errorText ? $r('app.color.orca_destructive') : $r('app.color.orca_input_border')
       })
-      .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+      .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
       .alignItems(VerticalAlign.Center)
 
       if (this.errorText) {
@@ -424,7 +424,7 @@ export struct OrcaTextField {
 }
 
 @ComponentV2
-export struct OrcaTextArea {
+export struct AppTextArea {
   @Param value: string = '';
   @Param placeholder: string = '';
   @Param label: string = '';
@@ -432,7 +432,7 @@ export struct OrcaTextArea {
   @Param enterKeyType: EnterKeyType = EnterKeyType.NEW_LINE;
   @Param maxLength: number = 0;
   @Param areaHeight: number = 104;
-  @Param fieldRadius: number = OrcaRadius.CONTROL;
+  @Param fieldRadius: number = AppRadius.CONTROL;
   @Param fieldBg: ResourceColor = $r('app.color.orca_composer_control');
   @Param isEnabled: boolean = true;
   @Param monospace: boolean = false;
@@ -440,7 +440,7 @@ export struct OrcaTextArea {
   @Event onSubmit: (enterKey: EnterKeyType) => void = () => {};
 
   build() {
-    Column({ space: OrcaSpacing.XSM }) {
+    Column({ space: AppSpacing.XSM }) {
       if (this.label) {
         Text(this.label)
           .fontSize($r('app.float.orca_sectionheader_size'))
@@ -456,7 +456,7 @@ export struct OrcaTextArea {
         .enterKeyType(this.enterKeyType)
         .maxLength(this.maxLength > 0 ? this.maxLength : 32768)
         .fontSize($r('app.float.orca_field_size'))
-        .fontFamily(this.monospace ? OrcaTypography.MONO_FAMILY : undefined)
+        .fontFamily(this.monospace ? AppTypography.MONO_FAMILY : undefined)
         .fontColor($r('app.color.orca_foreground'))
         .placeholderColor($r('app.color.orca_muted'))
         .backgroundColor(this.fieldBg)
@@ -465,9 +465,9 @@ export struct OrcaTextArea {
           width: this.errorText ? 1 : 0.75,
           color: this.errorText ? $r('app.color.orca_destructive') : $r('app.color.orca_input_border')
         })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .enabled(this.isEnabled)
-        .opacity(this.isEnabled ? 1 : OrcaFeedback.DISABLED_OPACITY)
+        .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
         .onChange((next: string) => {
           this.onChange(next);
         })
@@ -489,13 +489,13 @@ export struct OrcaTextArea {
 }
 
 @ComponentV2
-export struct OrcaFilterChip {
+export struct AppFilterChip {
   @Param label: string = '';
   @Param selected: boolean = false;
   @Param leadingSymbol: Resource | null = null;
   @Param badgeText: string = '';
   @Param fullWidth: boolean = false;
-  @Param chipHeight: number = OrcaTouch.COMPACT_CHIP;
+  @Param chipHeight: number = AppTouch.COMPACT_CHIP;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
@@ -509,10 +509,10 @@ export struct OrcaFilterChip {
 
   build() {
     Button({ type: ButtonType.Capsule }) {
-      Row({ space: OrcaSpacing.XSM }) {
+      Row({ space: AppSpacing.XSM }) {
         if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
-            .fontSize(OrcaIconSize.SM)
+            .fontSize(AppIconSize.SM)
             .fontColor([this.fgColor()])
         }
         Text(this.label)
@@ -523,7 +523,7 @@ export struct OrcaFilterChip {
           .flexShrink(1)
           .constraintSize({ minWidth: 0 })
           .maxLines(1)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.badgeText) {
           Text(this.badgeText)
@@ -533,7 +533,7 @@ export struct OrcaFilterChip {
             .fontColor(this.fgColor())
             .opacity(0.85)
             .maxLines(1)
-            .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
       }
       .justifyContent(FlexAlign.Center)
@@ -541,11 +541,11 @@ export struct OrcaFilterChip {
     }
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.chipHeight)
-    .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD })
+    .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
     .backgroundColor(this.bgColor())
     .clip(true)
     .border(this.selected ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
-    .responseRegion({ x: 0, y: -4, width: '100%', height: OrcaTouch.MIN_TARGET })
+    .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
     .stateEffect(false)
     .stateStyles({
       normal: {
@@ -566,13 +566,13 @@ export struct OrcaFilterChip {
 }
 
 @ComponentV2
-export struct OrcaBadgeIconButton {
+export struct AppBadgeIconButton {
   @Param symbol: Resource = $r('sys.symbol.slider_horizontal_2');
   @Param badgeCount: number = 0;
   @Param badgeText: string = '';
-  @Param badgeTone: OrcaPillTone = 'accent';
-  @Param iconSize: number = OrcaIconSize.LG;
-  @Param buttonSize: number = OrcaTouch.ICON_BUTTON;
+  @Param badgeTone: AppPillTone = 'accent';
+  @Param iconSize: number = AppIconSize.LG;
+  @Param buttonSize: number = AppTouch.ICON_BUTTON;
   @Param active: boolean = false;
   @Param glass: boolean = false;
   @Param iconColor: Resource | null = null;
@@ -591,13 +591,13 @@ export struct OrcaBadgeIconButton {
     return '';
   }
 
-  private badgeColors(): OrcaToneColors {
-    return resolveOrcaPillColors(this.badgeTone, true);
+  private badgeColors(): AppToneColors {
+    return resolveAppPillColors(this.badgeTone, true);
   }
 
   build() {
     Stack({ alignContent: Alignment.TopEnd }) {
-      OrcaIconButton({
+      AppIconButton({
         symbol: this.symbol,
         iconSize: this.iconSize,
         buttonSize: this.buttonSize,
@@ -614,13 +614,13 @@ export struct OrcaBadgeIconButton {
 
       if (this.resolvedBadgeText().length > 0) {
         Text(this.resolvedBadgeText())
-          .fontSize(OrcaTypography.BADGE)
-          .lineHeight(OrcaTypography.BADGE_LINE)
+          .fontSize(AppTypography.BADGE)
+          .lineHeight(AppTypography.BADGE_LINE)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.badgeColors().fg)
           .backgroundColor(this.badgeColors().bg)
-          .borderRadius(OrcaRadius.PILL)
-          .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+          .borderRadius(AppRadius.PILL)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .padding({ left: 5, right: 5, top: 1, bottom: 1 })
           .margin({ top: 2, right: 2 })
           .hitTestBehavior(HitTestMode.None)
@@ -632,30 +632,30 @@ export struct OrcaBadgeIconButton {
 }
 
 @ComponentV2
-export struct OrcaSkeletonRow {
+export struct AppSkeletonRow {
   @Param showAvatar: boolean = true;
   @Param compact: boolean = false;
   @Local private pulseOpacity: number = 0.45;
 
   build() {
-    Row({ space: OrcaSpacing.MD }) {
+    Row({ space: AppSpacing.MD }) {
       if (this.showAvatar) {
         Column()
           .width(this.compact ? 28 : 36)
           .height(this.compact ? 28 : 36)
-          .borderRadius(OrcaRadius.TILE)
+          .borderRadius(AppRadius.TILE)
           .backgroundColor($r('app.color.orca_translucent_fill'))
       }
-      Column({ space: OrcaSpacing.SM }) {
+      Column({ space: AppSpacing.SM }) {
         Column()
           .width('62%')
           .height(14)
-          .borderRadius(OrcaRadius.MARK)
+          .borderRadius(AppRadius.MARK)
           .backgroundColor($r('app.color.orca_translucent_fill'))
         Column()
           .width('86%')
           .height(11)
-          .borderRadius(OrcaRadius.MARK)
+          .borderRadius(AppRadius.MARK)
           .backgroundColor($r('app.color.orca_translucent_fill'))
       }
       .layoutWeight(1)
@@ -663,10 +663,10 @@ export struct OrcaSkeletonRow {
     }
     .width('100%')
     .padding({
-      left: OrcaSpacing.LG,
-      right: OrcaSpacing.LG,
-      top: this.compact ? OrcaSpacing.MD : 14,
-      bottom: this.compact ? OrcaSpacing.MD : 14
+      left: AppSpacing.LG,
+      right: AppSpacing.LG,
+      top: this.compact ? AppSpacing.MD : 14,
+      bottom: this.compact ? AppSpacing.MD : 14
     })
     .alignItems(VerticalAlign.Center)
     .opacity(this.pulseOpacity)
@@ -691,7 +691,7 @@ export struct OrcaSkeletonRow {
 }
 
 @ComponentV2
-export struct OrcaSkeletonCard {
+export struct AppSkeletonCard {
   @Param rowCount: number = 3;
   @Param showAvatar: boolean = true;
 
@@ -705,15 +705,15 @@ export struct OrcaSkeletonCard {
   }
 
   build() {
-    OrcaGroupedCard() {
+    AppGroupedCard() {
       ForEach(this.rowIndices(), (idx: number) => {
         if (idx > 0) {
           Divider()
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
-            .margin({ left: this.showAvatar ? 64 : OrcaSpacing.LG })
+            .margin({ left: this.showAvatar ? 64 : AppSpacing.LG })
         }
-        OrcaSkeletonRow({ showAvatar: this.showAvatar })
+        AppSkeletonRow({ showAvatar: this.showAvatar })
       }, (idx: number) => `orca-skeleton-row-${idx}`)
     }
   }

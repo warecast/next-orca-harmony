@@ -1,6 +1,6 @@
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
-import { OrcaFeedback, OrcaRadius, OrcaShadow, OrcaSpacing } from '../../ui/OrcaTheme';
+import { AppFeedback, AppRadius, AppShadow, AppSpacing } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export type DpadDirection = 'up' | 'down' | 'left' | 'right';
@@ -194,7 +194,7 @@ export struct TerminalDpadOverlay {
     .stateEffect(false)
     .stateStyles({
       normal: { .opacity(1) },
-      pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+      pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
     .hoverEffect(HoverEffect.Scale)
@@ -275,7 +275,7 @@ export struct TerminalDpadOverlay {
     .stateEffect(false)
     .stateStyles({
       normal: { .opacity(1) },
-      pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+      pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
     .hoverEffect(HoverEffect.Scale)
@@ -325,7 +325,7 @@ export struct TerminalDpadOverlay {
     .stateEffect(false)
     .stateStyles({
       normal: { .opacity(1) },
-      pressed: { .opacity(OrcaFeedback.PRESSED_OPACITY) }
+      pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
     .hoverEffect(HoverEffect.Scale)
@@ -340,8 +340,8 @@ export struct TerminalDpadOverlay {
   }
 
   build() {
-    Column({ space: OrcaSpacing.XS }) {
-      Row({ space: OrcaSpacing.XS }) {
+    Column({ space: AppSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         this.dpadRepeatButton('backspace', $r('sys.symbol.delete_left'), t('terminal.keyDock.backspace'))
         this.dpadRepeatButton('up', $r('sys.symbol.chevron_up'), t('terminal.keyDock.arrowUp'))
         this.dpadActionButton('clear', $r('sys.symbol.eraser_line'), t('terminal.keyDock.clearInput'))
@@ -349,7 +349,7 @@ export struct TerminalDpadOverlay {
       .justifyContent(FlexAlign.Center)
       .width('100%')
 
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         this.dpadRepeatButton('left', $r('sys.symbol.chevron_left'), t('terminal.keyDock.arrowLeft'))
         this.dpadActionButton('enter', $r('sys.symbol.return_down_left'), t('terminal.keyDock.enter'))
         this.dpadRepeatButton('right', $r('sys.symbol.chevron_right'), t('terminal.keyDock.arrowRight'))
@@ -357,7 +357,7 @@ export struct TerminalDpadOverlay {
       .justifyContent(FlexAlign.Center)
       .width('100%')
 
-      Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.XS }) {
         this.dpadLockButton()
         this.dpadRepeatButton('down', $r('sys.symbol.chevron_down'), t('terminal.keyDock.arrowDown'))
         this.dpadActionButton('clearScreen', $r('sys.symbol.eraser_line'), t('terminal.keyDock.dpadClearScreen'))
@@ -367,13 +367,13 @@ export struct TerminalDpadOverlay {
     }
     .width(this.dpadContainerSize())
     .height(this.dpadContainerSize())
-    .padding(OrcaSpacing.XSM)
+    .padding(AppSpacing.XSM)
     .justifyContent(FlexAlign.Center)
-    .borderRadius(OrcaRadius.FLOATING)
+    .borderRadius(AppRadius.FLOATING)
     .backgroundColor($r('app.color.orca_dpad_surface'))
     .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
     .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-    .shadow(OrcaShadow.FLOATING)
+    .shadow(AppShadow.FLOATING)
     .parallelGesture(
       PanGesture({ direction: PanDirection.All, distance: 10 })
         .onActionStart(() => {

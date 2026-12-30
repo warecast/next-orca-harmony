@@ -12,19 +12,19 @@ import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
 import { showToastMessage } from '../../ui/Feedback';
 import {
-  OrcaFilterChip,
-  OrcaIconButton,
-  OrcaPillTone,
-  OrcaStatusPill
-} from '../../ui/OrcaPrimitives';
-import { OrcaLiveState } from '../../ui/OrcaStatusIndicator';
-import { OrcaIconSize, OrcaSpacing } from '../../ui/OrcaTheme';
+  AppFilterChip,
+  AppIconButton,
+  AppPillTone,
+  AppStatusPill
+} from '../../ui/AppPrimitives';
+import { AppLiveState } from '../../ui/AppStatusIndicator';
+import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { TerminalPane } from '../terminal/TerminalPane';
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
-function toPillTone(tone: string): OrcaPillTone {
+function toPillTone(tone: string): AppPillTone {
   if (tone === 'question') {
     return 'question';
   }
@@ -40,7 +40,7 @@ function toPillTone(tone: string): OrcaPillTone {
   return 'muted';
 }
 
-function toLiveState(state: string): OrcaLiveState {
+function toLiveState(state: string): AppLiveState {
   if (state === 'needs_you') {
     return 'needs_you';
   }
@@ -257,7 +257,7 @@ export struct SshTerminalContent {
   build() {
     Column() {
       if (!this.immersive) {
-        Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.XS }) {
           Column({ space: 1 }) {
             Text(this.snapshot.title)
               .fontSize($r('app.float.orca_meta_size'))
@@ -277,16 +277,16 @@ export struct SshTerminalContent {
           .alignItems(HorizontalAlign.Start)
 
           if (this.snapshot.badgeText.length > 0) {
-            OrcaStatusPill({
+            AppStatusPill({
               label: this.snapshot.badgeText,
               tone: toPillTone(this.snapshot.badgeTone)
             })
           }
 
           if (this.snapshot.canInterrupt) {
-            OrcaIconButton({
+            AppIconButton({
               symbol: $r('sys.symbol.stop_circle'),
-              iconSize: OrcaIconSize.SM,
+              iconSize: AppIconSize.SM,
               buttonSize: 32,
               a11yLabel: t('herdr.host.actionInterrupt'),
               onTap: () => {
@@ -296,9 +296,9 @@ export struct SshTerminalContent {
           }
 
           if (this.snapshot.canKill) {
-            OrcaIconButton({
+            AppIconButton({
               symbol: $r('sys.symbol.trash'),
-              iconSize: OrcaIconSize.SM,
+              iconSize: AppIconSize.SM,
               buttonSize: 32,
               iconColor: $r('app.color.orca_destructive'),
               a11yLabel: t('herdr.host.actionKill'),
@@ -307,7 +307,7 @@ export struct SshTerminalContent {
           }
         }
         .width('100%')
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
         .backgroundColor(
           this.snapshot.badgeTone === 'question'
             ? $r('app.color.orca_question_tint')
@@ -318,11 +318,11 @@ export struct SshTerminalContent {
 
         if (this.snapshot.siblingTargets.length > 1) {
           Scroll() {
-            Row({ space: OrcaSpacing.XS }) {
+            Row({ space: AppSpacing.XS }) {
               ForEach(
                 this.snapshot.siblingTargets,
                 (chip: SshTerminalPaneChip) => {
-                  OrcaFilterChip({
+                  AppFilterChip({
                     label: chip.label,
                     selected: chip.active,
                     onTap: () => {
@@ -333,7 +333,7 @@ export struct SshTerminalContent {
                 (chip: SshTerminalPaneChip) => `${chip.targetId}:${chip.active}:${chip.needsYou}:${chip.working}`
               )
             }
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
           }
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)

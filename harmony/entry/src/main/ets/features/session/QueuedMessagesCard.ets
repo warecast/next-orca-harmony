@@ -1,14 +1,14 @@
 import { I18nParams, tDynamic } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { CARD_APPEAR_TRANSITION } from '../../ui/OrcaMotion';
+import { CARD_APPEAR_TRANSITION } from '../../ui/AppMotion';
 import {
-  OrcaFeedback,
-  OrcaIconSize,
-  OrcaRadius,
-  OrcaSpacing,
-  OrcaTouch,
-  OrcaTypography
-} from '../../ui/OrcaTheme';
+  AppFeedback,
+  AppIconSize,
+  AppRadius,
+  AppSpacing,
+  AppTouch,
+  AppTypography
+} from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 export type QueuedMessageState = 'queued' | 'verifying' | 'sending' | 'paused' | 'failed' | 'returned';
@@ -151,12 +151,12 @@ export struct QueuedMessagesCard {
           .strokeWidth(0.5)
       }
 
-      Row({ space: OrcaSpacing.SM }) {
-        Column({ space: OrcaSpacing.XXS }) {
-          Row({ space: OrcaSpacing.XS }) {
+      Row({ space: AppSpacing.SM }) {
+        Column({ space: AppSpacing.XXS }) {
+          Row({ space: AppSpacing.XS }) {
             if (this.itemNeedsAttention(item)) {
               SymbolGlyph($r('sys.symbol.exclamationmark_circle'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_destructive')])
             }
             Text(item.senderLabel && item.senderLabel.length > 0
@@ -182,12 +182,12 @@ export struct QueuedMessagesCard {
                 .fontColor(this.itemNeedsAttention(item) ? $r('app.color.orca_destructive') : $r('app.color.orca_question_text'))
                 .padding({ left: 5, right: 5, top: 1, bottom: 1 })
                 .backgroundColor($r('app.color.orca_question_tint'))
-                .borderRadius(OrcaRadius.PILL)
+                .borderRadius(AppRadius.PILL)
             }
             if (item.attachmentCount !== undefined && item.attachmentCount > 0) {
               Row({ space: 2 }) {
                 SymbolGlyph($r('sys.symbol.picture'))
-                  .fontSize(OrcaIconSize.XS)
+                  .fontSize(AppIconSize.XS)
                   .fontColor([$r('app.color.orca_muted')])
                 Text(String(item.attachmentCount))
                   .fontSize($r('app.float.orca_badge_size'))
@@ -221,7 +221,7 @@ export struct QueuedMessagesCard {
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
 
-        Row({ space: OrcaSpacing.XXS }) {
+        Row({ space: AppSpacing.XXS }) {
           if (item.canRetry === true) {
             Button({ type: ButtonType.Circle }) {
               if (
@@ -234,7 +234,7 @@ export struct QueuedMessagesCard {
                   .color($r('app.color.orca_muted'))
               } else {
                 SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_foreground')])
               }
             }
@@ -242,9 +242,9 @@ export struct QueuedMessagesCard {
             .height(30)
             .padding(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -7, y: -7, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -7, y: -7, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .enabled(this.isItemRetryEnabled(item))
-            .opacity(this.isItemRetryEnabled(item) ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .opacity(this.isItemRetryEnabled(item) ? 1 : AppFeedback.DISABLED_OPACITY)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
             .accessibilityText(tDynamic('session.queuedMessages.retry', undefined, 'Retry message'))
@@ -264,7 +264,7 @@ export struct QueuedMessagesCard {
           if (item.canEdit !== false) {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph($r('sys.symbol.square_and_pencil'))
-                .fontSize(OrcaIconSize.SM)
+                .fontSize(AppIconSize.SM)
                 .fontColor([
                   this.editingItemId === item.id
                     ? appAccent.accent
@@ -277,9 +277,9 @@ export struct QueuedMessagesCard {
             .backgroundColor(
               this.editingItemId === item.id ? appAccent.selectedBg : Color.Transparent
             )
-            .responseRegion({ x: -7, y: -7, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -7, y: -7, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .enabled(this.isItemEditEnabled(item))
-            .opacity(this.isItemEditEnabled(item) ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .opacity(this.isItemEditEnabled(item) ? 1 : AppFeedback.DISABLED_OPACITY)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
             .accessibilityText(tDynamic('session.queuedMessages.edit', undefined, 'Edit message'))
@@ -301,7 +301,7 @@ export struct QueuedMessagesCard {
                   .color($r('app.color.orca_muted'))
               } else {
                 SymbolGlyph($r('sys.symbol.trash'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_muted')])
               }
             }
@@ -309,9 +309,9 @@ export struct QueuedMessagesCard {
             .height(30)
             .padding(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -7, y: -7, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -7, y: -7, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .enabled(this.isItemRemoveEnabled(item))
-            .opacity(this.isItemRemoveEnabled(item) ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .opacity(this.isItemRemoveEnabled(item) ? 1 : AppFeedback.DISABLED_OPACITY)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
             .accessibilityText(tDynamic('session.queuedMessages.remove', undefined, 'Remove message'))
@@ -328,7 +328,7 @@ export struct QueuedMessagesCard {
         .flexShrink(0)
       }
       .width('100%')
-      .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM, top: OrcaSpacing.SM, bottom: OrcaSpacing.SM })
+      .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .backgroundColor(this.editingItemId === item.id ? appAccent.selectedBg : Color.Transparent)
       .alignItems(VerticalAlign.Center)
     }
@@ -338,8 +338,8 @@ export struct QueuedMessagesCard {
   build() {
     if (this.items.length > 0 || this.paused) {
       Column() {
-        Row({ space: OrcaSpacing.SM }) {
-          Row({ space: OrcaSpacing.XS }) {
+        Row({ space: AppSpacing.SM }) {
+          Row({ space: AppSpacing.XS }) {
             Text(this.headerStateLabel())
               .fontSize($r('app.float.orca_meta_size'))
               .lineHeight($r('app.float.orca_meta_line'))
@@ -361,7 +361,7 @@ export struct QueuedMessagesCard {
 
             if (this.hasAttentionItem() && !this.isOpen) {
               SymbolGlyph($r('sys.symbol.exclamationmark_circle'))
-                .fontSize(OrcaIconSize.XS)
+                .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_destructive')])
             }
           }
@@ -380,9 +380,9 @@ export struct QueuedMessagesCard {
 
           if (this.paused && this.showResume) {
             Button({ type: ButtonType.Capsule }) {
-              Row({ space: OrcaSpacing.XXS }) {
+              Row({ space: AppSpacing.XXS }) {
                 SymbolGlyph($r('sys.symbol.play_circle'))
-                  .fontSize(OrcaIconSize.XS)
+                  .fontSize(AppIconSize.XS)
                   .fontColor([$r('app.color.orca_foreground')])
                 Text(tDynamic('session.queuedMessages.resume', undefined, 'Resume'))
                   .fontSize($r('app.float.orca_badge_size'))
@@ -390,15 +390,15 @@ export struct QueuedMessagesCard {
                   .fontWeight(FontWeight.Medium)
                   .fontColor($r('app.color.orca_foreground'))
                   .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               }
               .alignItems(VerticalAlign.Center)
             }
             .height(28)
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
             .backgroundColor($r('app.color.orca_composer_control'))
             .border({ width: 0.5, color: $r('app.color.orca_border') })
-            .responseRegion({ x: 0, y: -8, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: 0, y: -8, width: '100%', height: AppTouch.ICON_BUTTON })
             .enabled(!this.sendAllBusy && !this.clearAllBusy)
             .onClick(() => {
               systemKits.haptics.impact('light');
@@ -408,7 +408,7 @@ export struct QueuedMessagesCard {
 
           if (this.items.length > 0) {
             Button({ type: ButtonType.Capsule }) {
-              Row({ space: OrcaSpacing.XXS }) {
+              Row({ space: AppSpacing.XXS }) {
                 if (this.sendAllBusy) {
                   LoadingProgress()
                     .width(12)
@@ -420,7 +420,7 @@ export struct QueuedMessagesCard {
                     )
                 } else {
                   SymbolGlyph($r('sys.symbol.arrow_up'))
-                    .fontSize(OrcaIconSize.XS)
+                    .fontSize(AppIconSize.XS)
                     .fontColor([
                       this.isSendAllEnabled()
                         ? $r('app.color.orca_button_primary_fg')
@@ -437,21 +437,21 @@ export struct QueuedMessagesCard {
                       : $r('app.color.orca_muted')
                   )
                   .maxLines(1)
-                  .maxFontScale(OrcaTypography.MAX_CHROME_SCALE)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               }
               .alignItems(VerticalAlign.Center)
             }
             .height(28)
-            .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM })
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM })
             .backgroundColor(
               this.isSendAllEnabled()
                 ? appAccent.primaryBg
                 : $r('app.color.orca_composer_control')
             )
             .border(this.isSendAllEnabled() ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
-            .responseRegion({ x: 0, y: -8, width: '100%', height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: 0, y: -8, width: '100%', height: AppTouch.ICON_BUTTON })
             .enabled(this.isSendAllEnabled())
-            .opacity(this.isSendAllEnabled() || this.sendAllBusy ? 1 : OrcaFeedback.DISABLED_OPACITY)
+            .opacity(this.isSendAllEnabled() || this.sendAllBusy ? 1 : AppFeedback.DISABLED_OPACITY)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .accessibilityText(
@@ -477,7 +477,7 @@ export struct QueuedMessagesCard {
                   .color($r('app.color.orca_muted'))
               } else {
                 SymbolGlyph($r('sys.symbol.trash'))
-                  .fontSize(OrcaIconSize.SM)
+                  .fontSize(AppIconSize.SM)
                   .fontColor([$r('app.color.orca_muted')])
               }
             }
@@ -485,7 +485,7 @@ export struct QueuedMessagesCard {
             .height(28)
             .padding(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .enabled(!this.clearAllBusy && !this.sendAllBusy)
             .accessibilityText(tDynamic('session.queuedMessages.deleteAll', undefined, 'Delete all'))
             .onClick(() => {
@@ -500,14 +500,14 @@ export struct QueuedMessagesCard {
           if (this.items.length > 0) {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph(this.isOpen ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_up'))
-                .fontSize(OrcaIconSize.SM)
+                .fontSize(AppIconSize.SM)
                 .fontColor([$r('app.color.orca_muted')])
             }
             .width(28)
             .height(28)
             .padding(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -8, y: -8, width: OrcaTouch.ICON_BUTTON, height: OrcaTouch.ICON_BUTTON })
+            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .accessibilityText(
               this.isOpen
                 ? tDynamic('session.queuedMessages.collapse', undefined, 'Collapse queued messages')
@@ -521,7 +521,7 @@ export struct QueuedMessagesCard {
         }
         .width('100%')
         .constraintSize({ minHeight: 38 })
-        .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.SM, top: OrcaSpacing.XS, bottom: OrcaSpacing.XS })
+        .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
         .backgroundColor(this.paused ? $r('app.color.orca_question_tint') : Color.Transparent)
         .alignItems(VerticalAlign.Center)
 
@@ -531,7 +531,7 @@ export struct QueuedMessagesCard {
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
             .fontColor($r('app.color.orca_muted'))
-            .padding({ left: OrcaSpacing.MD, right: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, bottom: AppSpacing.XS })
         }
 
         if (this.isOpen && this.items.length > 0) {
@@ -556,7 +556,7 @@ export struct QueuedMessagesCard {
       .width('100%')
       .backgroundColor($r('app.color.orca_chat_panel'))
       .border({ width: 0.5, color: $r('app.color.orca_border') })
-      .borderRadius(OrcaRadius.SURFACE)
+      .borderRadius(AppRadius.SURFACE)
       .clip(true)
       .transition(CARD_APPEAR_TRANSITION)
     }

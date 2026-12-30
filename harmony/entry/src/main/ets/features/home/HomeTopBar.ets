@@ -2,10 +2,10 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { OrcaMotion } from '../../ui/OrcaMotion';
-import { OrcaIconButton } from '../../ui/OrcaPrimitives';
-import { OrcaIconSize, OrcaSpacing, OrcaTouch } from '../../ui/OrcaTheme';
-import { OrcaSearchHeader } from '../../ui/StatusViews';
+import { AppMotion } from '../../ui/AppMotion';
+import { AppIconButton } from '../../ui/AppPrimitives';
+import { AppIconSize, AppSpacing, AppTouch } from '../../ui/AppTheme';
+import { AppSearchHeader } from '../../ui/StatusViews';
 import {
   HOME_TAB_BOTS,
   HOME_TAB_FEED,
@@ -76,12 +76,12 @@ export struct HomeTopBar {
 
   @Builder
   private trailingActions() {
-    Row({ space: OrcaSpacing.XXS }) {
+    Row({ space: AppSpacing.XXS }) {
       if (this.showAddDeviceAction()) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.plus'),
-          iconSize: OrcaIconSize.XL,
-          buttonSize: OrcaTouch.ICON_BUTTON,
+          iconSize: AppIconSize.XL,
+          buttonSize: AppTouch.ICON_BUTTON,
           bounceTrigger: this.addDeviceBounce,
           a11yLabel: t('hosts.tab.addDevice'),
           onTap: () => {
@@ -90,10 +90,10 @@ export struct HomeTopBar {
           }
         })
       } else if (this.showFeedStartAction()) {
-        OrcaIconButton({
+        AppIconButton({
           symbol: $r('sys.symbol.plus'),
-          iconSize: OrcaIconSize.XL,
-          buttonSize: OrcaTouch.ICON_BUTTON,
+          iconSize: AppIconSize.XL,
+          buttonSize: AppTouch.ICON_BUTTON,
           bounceTrigger: this.feedStartBounce,
           a11yLabel: t('home.feed.startAction'),
           onTap: () => {
@@ -107,7 +107,7 @@ export struct HomeTopBar {
   }
 
   build() {
-    OrcaSearchHeader({
+    AppSearchHeader({
       title: this.title || this.store.tabLabel(this.activeTab),
       breakpoint: this.metrics.windowBreakpoint,
       searchQuery: this.store.getSearchQueryForTab(this.activeTab),
