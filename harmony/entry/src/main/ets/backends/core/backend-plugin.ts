@@ -62,6 +62,11 @@ export type BackendSshPairConfig = {
   i18nPrefix: string
   defaultAuthMethod: 'key' | 'password'
   defaultRemoteCommandPlaceholder: string
+  titleKey: string
+  editTitleKey: string
+  submitKey: string
+  keyCopiedKey: string
+  connectFailedKey: string
 }
 
 export type BackendPluginHooks = {
@@ -85,4 +90,5 @@ export type BackendPluginCore<TInboxItem = object, TWidgetItem = object> = {
   removeHost(hostId: string): Promise<void>
   reconnectAll?(): void
   onNetworkAvailable?(): void
+  setDemoMode?(enabled: boolean, language: string): void
 }

@@ -294,6 +294,10 @@ export class TmuxBackendPlugin implements BackendPlugin {
     this.store.onNetworkAvailable();
   }
 
+  setDemoMode(enabled: boolean, _language: string): void {
+    this.store.setDemoSuppressed(enabled);
+  }
+
   getTerminalDriver(hostId: string): TerminalStreamDriver {
     return this.store.getStreamDriver(hostId);
   }
@@ -311,7 +315,12 @@ export class TmuxBackendPlugin implements BackendPlugin {
       backend: BACKEND_TMUX,
       i18nPrefix: 'tmux.pair',
       defaultAuthMethod: 'key',
-      defaultRemoteCommandPlaceholder: 'tmux -CC new -A -s main'
+      defaultRemoteCommandPlaceholder: 'tmux -CC new -A -s main',
+      titleKey: 'tmux.pair.title',
+      editTitleKey: 'tmux.pair.editTitle',
+      submitKey: 'tmux.pair.testAndSave',
+      keyCopiedKey: 'tmux.pair.keyCopied',
+      connectFailedKey: 'tmux.host.statusError'
     };
   }
 

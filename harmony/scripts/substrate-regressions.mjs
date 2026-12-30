@@ -146,6 +146,42 @@ import {
   assert.deepEqual(delivered, ['live-output-2'])
 }
 
+// 7. P0 SSH pair config i18n keys must all exist in the matching English locale JSON.
+{
+  const flattenKeys = (obj, prefix = '', out = new Set()) => {
+    for (const [k, v] of Object.entries(obj)) {
+      const next = prefix ? `${prefix}.${k}` : k
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        flattenKeys(v, next, out)
+      } else {
+        out.add(next)
+      }
+    }
+    return out
+  }
+  const cases = [
+    [
+      'harmony/entry/src/main/ets/backends/herdr/herdr-backend-plugin.ets',
+      'harmony/i18n/locales/en/herdr.json'
+    ],
+    [
+      'harmony/entry/src/main/ets/backends/tmux/tmux-backend-plugin.ets',
+      'harmony/i18n/locales/en/tmux.json'
+    ]
+  ]
+  for (const [pluginRel, localeRel] of cases) {
+    const pluginSrc = readFileSync(path.resolve(pluginRel), 'utf8')
+    const localeKeys = flattenKeys(JSON.parse(readFileSync(path.resolve(localeRel), 'utf8')))
+    const block = /getSshPairConfig\(\)[\s\S]*?return\s*\{([\s\S]*?)\}/.exec(pluginSrc)
+    assert.ok(block, `${pluginRel} must define getSshPairConfig()`)
+    const matches = [...block[1].matchAll(/\b\w+Key:\s*'([^']+)'/g)]
+    assert.ok(matches.length >= 5, `${pluginRel} must declare all 5 explicit pair i18n keys`)
+    for (const m of matches) {
+      assert.ok(localeKeys.has(m[1]), `${pluginRel} references missing i18n key "${m[1]}"`)
+    }
+  }
+}
+
 console.log(
   'Wave 1 substrate invariants (HUKS vault, envelopes, SSH helpers, terminal single-track) passed'
 )

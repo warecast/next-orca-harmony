@@ -23,7 +23,6 @@ import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
@@ -866,9 +865,6 @@ export struct WorkspacesTabView {
   }
 
   private externalWorkspaceGroups(): ExternalWorkspaceGroup[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
-    }
     const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {

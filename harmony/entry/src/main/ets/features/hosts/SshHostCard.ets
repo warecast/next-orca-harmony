@@ -3,6 +3,7 @@ import { BackendKind } from '../../backends/core/backend-types';
 import { SshHostRecord } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import { isDemoShowcaseHostId } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppIcons } from '../../ui/AppIcons';
@@ -195,9 +196,12 @@ export struct SshHostCardUpper {
   @Event onRemove: () => void = () => {};
 
   private displayName(): string {
-    return this.demoMode
-      ? (this.protocol === 'herdr' ? 'Herdr Host' : (this.protocol === 'tmux' ? 'tmux Host' : `${this.protocol.toUpperCase()} Host`))
-      : this.host.name;
+    if (this.demoMode && !isDemoShowcaseHostId(this.host.id)) {
+      return this.protocol === 'herdr'
+        ? 'Herdr Host'
+        : (this.protocol === 'tmux' ? 'tmux Host' : `${this.protocol.toUpperCase()} Host`);
+    }
+    return this.host.name;
   }
 
   private fingerprintLine(): string {

@@ -3,7 +3,6 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { OrcaBackendStore, HostSummary, connectionStateLabel } from '../../backends/orca/orca-backend-store';
-import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { ActionSheetOption, showAlertMessage, showConfirmDialog, showNativeActionSheet } from '../../ui/Feedback';
@@ -181,9 +180,6 @@ export struct DeviceSidebar {
   }
 
   private externalHosts(): UnifiedHostSummary[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
-    }
     const _rev = this.shell.rev;
     void _rev;
     return this.shell.listAllHosts().filter((h: UnifiedHostSummary) => h.backend !== 'orca');

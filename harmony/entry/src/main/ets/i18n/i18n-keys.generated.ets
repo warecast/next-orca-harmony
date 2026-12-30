@@ -611,7 +611,6 @@ export type HarmonyI18nKey =
   | "common.details"
   | "common.dismiss"
   | "common.done"
-  | "common.edit"
   | "common.errorDetailsTitle"
   | "common.filter"
   | "common.loading"
@@ -3481,7 +3480,6 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "common.details": "Details",
   "common.dismiss": "OK",
   "common.done": "Done",
-  "common.edit": "Edit",
   "common.errorDetailsTitle": "Error Details",
   "common.filter": "Filter",
   "common.loading": "Loading…",

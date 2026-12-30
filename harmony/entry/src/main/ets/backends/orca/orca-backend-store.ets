@@ -294,6 +294,12 @@ export class OrcaBackendStore {
   readonly catalogStore: CatalogStore = new CatalogStore(this.settingsState, this.bridge);
   readonly feedStore: FeedStore = new FeedStore(this.settingsState, this.catalogStore, this.bridge);
 
+  private demoModeHook: ((enabled: boolean, language: string) => void) | null = null;
+
+  setDemoModeHook(hook: ((enabled: boolean, language: string) => void) | null): void {
+    this.demoModeHook = hook;
+  }
+
   setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
     this.feedStore.setExternalWidgetProvider(provider);
   }
@@ -560,6 +566,7 @@ export class OrcaBackendStore {
       return false;
     }
     const dataset = buildDemoShowcaseDataset(this.settingsState.language);
+    this.demoModeHook?.(true, this.settingsState.language);
     this.catalogStore.applyDemoShowcase(dataset);
     this.feedStore.applyDemoShowcaseStrips(dataset.feedStrips);
     this.usageStore.applyDemoShowcase(dataset.usageSnapshotsByHost, dataset.usageStatsByHost);
@@ -597,6 +604,7 @@ export class OrcaBackendStore {
     }
     this.stopLiveSyncTimer();
     this.sessionStore.stopChat();
+    this.demoModeHook?.(false, this.settingsState.language);
     this.feedStore.clearDemoShowcaseState();
     this.usageStore.restoreFromDemoShowcase();
     const realHosts = this.service

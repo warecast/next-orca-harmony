@@ -137,7 +137,7 @@ export function maskDemoText(text: string, hosts: PairedHost[], demoMode: boolea
   }
   let out = text.replace(URL_GLOBAL_RE, (full: string): string => maskDemoEndpoint(full, true, 0));
   out = out.replace(IPV4_GLOBAL_RE, (_m: string, a: string, b: string): string => `${a}.${b}.•••.•••`);
-  out = out.replace(MAC_HOME_PATH_RE, '/Users/demo');
+  out = out.replace(MAC_HOME_PATH_RE, '/home/demo');
   out = out.replace(LINUX_HOME_PATH_RE, '/home/demo');
   for (let i = 0; i < hosts.length; i++) {
     const host = hosts[i];

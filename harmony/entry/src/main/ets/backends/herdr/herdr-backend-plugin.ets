@@ -31,6 +31,7 @@ import {
   herdrLiveStateForTerminal,
   projectHerdrTerminalToUnified
 } from './herdr-protocol';
+import { buildDemoHerdrShowcaseDataset } from './herdr-demo-showcase';
 import { HerdrConnectionStatus, HerdrSessionStore, herdrStore } from './herdr-session-store';
 
 function mapHerdrStatus(status: HerdrConnectionStatus): UnifiedHostStatus {
@@ -307,6 +308,10 @@ export class HerdrBackendPlugin implements BackendPlugin {
     this.store.onNetworkAvailable();
   }
 
+  setDemoMode(enabled: boolean, language: string): void {
+    this.store.setDemoShowcase(enabled ? buildDemoHerdrShowcaseDataset(language) : null);
+  }
+
   getTerminalDriver(hostId: string): TerminalStreamDriver {
     return this.store.getStreamDriver(hostId);
   }
@@ -324,7 +329,12 @@ export class HerdrBackendPlugin implements BackendPlugin {
       backend: BACKEND_HERDR,
       i18nPrefix: 'herdr.pair',
       defaultAuthMethod: 'password',
-      defaultRemoteCommandPlaceholder: 'hc'
+      defaultRemoteCommandPlaceholder: 'hc',
+      titleKey: 'herdr.pair.title',
+      editTitleKey: 'herdr.pair.editTitle',
+      submitKey: 'herdr.pair.connectAndSave',
+      keyCopiedKey: 'herdr.pair.installCommandCopied',
+      connectFailedKey: 'herdr.host.statusError'
     };
   }
 

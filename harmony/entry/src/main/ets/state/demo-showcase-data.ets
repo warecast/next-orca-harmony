@@ -20,7 +20,7 @@ import { SessionOptionsState } from './SessionStore';
 export const DEMO_HOST_MAC_ID: string = `${DEMO_SHOWCASE_HOST_PREFIX}1`;
 export const DEMO_HOST_LINUX_ID: string = `${DEMO_SHOWCASE_HOST_PREFIX}2`;
 
-export const DEMO_WS_PODPILOT_ID: string = 'demo-ws-podpilot-ios';
+export const DEMO_WS_PODPILOT_ID: string = 'demo-ws-podpilot-core';
 export const DEMO_WS_GATEWAY_ID: string = 'demo-ws-cloud-gateway';
 export const DEMO_WS_DOCS_ID: string = 'demo-ws-docs-site';
 export const DEMO_WS_WORKER_ID: string = 'demo-ws-edge-worker';
@@ -209,8 +209,8 @@ function buildShowcaseFeedStrips(zh: boolean): Map<string, FeedCardActionStrip> 
     decisionIndex: 0,
     accessRequestId: '',
     promptText: zh
-      ? '请求执行测试命令: swift test --filter OfflineSyncQueueTests'
-      : 'Run test suite: swift test --filter OfflineSyncQueueTests',
+      ? '请求执行测试命令: pnpm test -- offline-sync-queue'
+      : 'Run test suite: pnpm test -- offline-sync-queue',
     options: options,
     supportsOtherInput: false,
     supportsFeedback: false,
@@ -394,11 +394,11 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
 
   const wsPodpilot = makeWorkspace(
     DEMO_WS_PODPILOT_ID,
-    'demo-repo-podpilot-ios',
-    'podpilot-ios',
-    '/Users/demo/Developer/podpilot-ios',
+    'demo-repo-podpilot-core',
+    'podpilot-core',
+    '/home/demo/projects/podpilot-core',
     'refs/heads/feat/offline-sync',
-    'podpilot-ios',
+    'podpilot-core',
     148,
     2,
     true,
@@ -414,8 +414,8 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
         'permission',
         zh ? '离线队列与本地缓存同步' : 'Offline sync queue & local cache',
         zh
-          ? '已更新 SyncQueueStore.swift 并发重试逻辑，请求运行单元测试。'
-          : 'Updated SyncQueueStore.swift retry backoff; requesting permission to run unit tests.',
+          ? '已更新 sync_queue_store.ts 并发重试逻辑，请求运行单元测试。'
+          : 'Updated sync_queue_store.ts retry backoff; requesting permission to run unit tests.',
         now - 2 * 60 * 1000,
         false,
         false
@@ -427,7 +427,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     DEMO_WS_GATEWAY_ID,
     'demo-repo-cloud-gateway',
     'cloud-gateway',
-    '/Users/demo/Developer/cloud-gateway',
+    '/home/demo/projects/cloud-gateway',
     'refs/heads/fix/rate-limit-burst',
     'cloud-gateway',
     94,
@@ -584,7 +584,6 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     'ui': JSON.parse('{"groupBy":"none","worktreeCardProperties":["inline-agents","host","pr","branch"]}') as Object
   };
   const emptySettings: Record<string, Object> = {};
-  const macPlatform: Record<string, Object> = { 'platform': 'darwin' };
   const linuxPlatform: Record<string, Object> = { 'platform': 'linux' };
 
   const hostUiMap: Map<string, Record<string, Object>> = new Map();
@@ -596,7 +595,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
   hostSettingsMap.set(DEMO_HOST_LINUX_ID, emptySettings);
 
   const hostPlatformMap: Map<string, Record<string, Object>> = new Map();
-  hostPlatformMap.set(DEMO_HOST_MAC_ID, macPlatform);
+  hostPlatformMap.set(DEMO_HOST_MAC_ID, linuxPlatform);
   hostPlatformMap.set(DEMO_HOST_LINUX_ID, linuxPlatform);
 
   const usageSnapshotsByHost: Map<string, object> = new Map();
@@ -930,8 +929,8 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       callId: 'demo-tool-pp-1',
       name: 'Read',
       category: 'read',
-      summary: 'Sources/Sync/SyncQueueStore.swift',
-      inputDetail: 'Sources/Sync/SyncQueueStore.swift (lines 1-140)',
+      summary: 'src/sync/sync_queue_store.ts',
+      inputDetail: 'src/sync/sync_queue_store.ts (lines 1-140)',
       output: 'Read 140 lines',
       state: 'completed',
       endedAs: 'completed',
@@ -942,7 +941,7 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       callId: 'demo-tool-pp-2',
       name: 'Edit',
       category: 'fileChange',
-      summary: 'Sources/Sync/SyncQueueStore.swift',
+      summary: 'src/sync/sync_queue_store.ts',
       inputDetail: 'Add exponential backoff & WAL transaction batching',
       output: 'Applied +18 -5 lines cleanly',
       state: 'completed',
@@ -954,8 +953,8 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       callId: 'demo-tool-pp-3',
       name: 'Terminal',
       category: 'terminal',
-      summary: 'swift build --target SyncKit',
-      inputDetail: 'swift build --target SyncKit',
+      summary: 'pnpm build --filter sync-core',
+      inputDetail: 'pnpm build --filter sync-core',
       output: 'Build complete! (1.92s) — 0 warnings, 0 errors',
       state: 'completed',
       endedAs: 'completed',
@@ -969,8 +968,8 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       id: 'demo-pp-1',
       role: 'user',
       text: zh
-        ? '为离线同步队列补充指数退避重试与 SQLite WAL 批量提交，然后跑一遍 SyncKit 单测。'
-        : 'Add exponential backoff retries and SQLite WAL batching to the offline sync queue, then run SyncKit tests.',
+        ? '为离线同步队列补充指数退避重试与 SQLite WAL 批量提交，然后跑一遍 sync-core 单测。'
+        : 'Add exponential backoff retries and SQLite WAL batching to the offline sync queue, then run sync-core tests.',
       timestamp: '14:18',
       messageCategory: 'user'
     },
@@ -978,8 +977,8 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       id: 'demo-pp-2',
       role: 'reasoning',
       text: zh
-        ? '先检查 SyncQueueStore 的重试调度与事务边界，确保幂等键在网络抖动时不会重复写入，再运行单元测试验证。'
-        : 'Inspecting SyncQueueStore retry scheduling and transaction boundaries to ensure idempotency keys remain safe across reconnects.',
+        ? '先检查 sync_queue_store.ts 的重试调度与事务边界，确保幂等键在网络抖动时不会重复写入，再运行单元测试验证。'
+        : 'Inspecting sync_queue_store.ts retry scheduling and transaction boundaries to ensure idempotency keys remain safe across reconnects.',
       timestamp: '14:18',
       messageCategory: 'reasoning'
     },
@@ -991,47 +990,43 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
       tools: podpilotTools,
       text: zh
         ? [
-            '已完成 `SyncQueueStore.swift` 的指数退避调度与 WAL 批量写入改造，主要变更如下：',
+            '已完成 `sync_queue_store.ts` 的指数退避调度与 WAL 批量写入改造，主要变更如下：',
             '',
             '```diff',
-            '--- a/Sources/Sync/SyncQueueStore.swift',
-            '+++ b/Sources/Sync/SyncQueueStore.swift',
-            '@@ -68,7 +68,11 @@ actor SyncQueueStore {',
-            '-  func nextDelay(attempt: Int) -> TimeInterval { 2.0 }',
-            '+  func nextDelay(attempt: Int) -> TimeInterval {',
-            '+    let capped = min(attempt, 6)',
-            '+    return pow(2.0, Double(capped)) * 0.5',
-            '+  }',
+            '--- a/src/sync/sync_queue_store.ts',
+            '+++ b/src/sync/sync_queue_store.ts',
+            '@@ -68,7 +68,11 @@ export function nextRetryDelayMs(attempt: number): number {',
+            '-  return 2000;',
+            '+  const capped = Math.min(attempt, 6);',
+            '+  return Math.pow(2, capped) * 500;',
             ' }',
             '```',
             '',
             '编译检查已通过，准备运行单元测试：',
             '',
             '```bash',
-            '$ swift build --target SyncKit',
-            'Building for debugging... Build complete! (1.92s)',
+            '$ pnpm build --filter sync-core',
+            'Building sync-core... Build complete! (1.92s)',
             '```'
           ].join('\n')
         : [
-            'Updated `SyncQueueStore.swift` with capped exponential backoff and WAL batch commits:',
+            'Updated `sync_queue_store.ts` with capped exponential backoff and WAL batch commits:',
             '',
             '```diff',
-            '--- a/Sources/Sync/SyncQueueStore.swift',
-            '+++ b/Sources/Sync/SyncQueueStore.swift',
-            '@@ -68,7 +68,11 @@ actor SyncQueueStore {',
-            '-  func nextDelay(attempt: Int) -> TimeInterval { 2.0 }',
-            '+  func nextDelay(attempt: Int) -> TimeInterval {',
-            '+    let capped = min(attempt, 6)',
-            '+    return pow(2.0, Double(capped)) * 0.5',
-            '+  }',
+            '--- a/src/sync/sync_queue_store.ts',
+            '+++ b/src/sync/sync_queue_store.ts',
+            '@@ -68,7 +68,11 @@ export function nextRetryDelayMs(attempt: number): number {',
+            '-  return 2000;',
+            '+  const capped = Math.min(attempt, 6);',
+            '+  return Math.pow(2, capped) * 500;',
             ' }',
             '```',
             '',
             'Compilation succeeded; ready to run unit tests:',
             '',
             '```bash',
-            '$ swift build --target SyncKit',
-            'Building for debugging... Build complete! (1.92s)',
+            '$ pnpm build --filter sync-core',
+            'Building sync-core... Build complete! (1.92s)',
             '```'
           ].join('\n'),
       timestamp: '14:19',
@@ -1043,7 +1038,7 @@ export function getDemoShowcaseChatPage(sessionId: string, language: string): Ch
     itemId: 'demo-approval-podpilot-1',
     revision: 1,
     title: zh ? '确认执行单元测试命令' : 'Confirm unit test execution',
-    detail: 'swift test --filter OfflineSyncQueueTests',
+    detail: 'pnpm test -- offline-sync-queue',
     inlineAllowed: true,
     options: [
       { label: zh ? '允许一次' : 'Allow once', send: 'allow' },

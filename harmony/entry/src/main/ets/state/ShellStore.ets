@@ -291,6 +291,14 @@ export class ShellStore {
     }
   }
 
+  setDemoMode(enabled: boolean, language: string): void {
+    const plugins = this.backends.listEnabledPlugins();
+    for (let i = 0; i < plugins.length; i++) {
+      plugins[i].setDemoMode?.(enabled, language);
+    }
+    this.bump();
+  }
+
   openRoute(command: AppRouteCommand): void {
     this.onRouteCommand?.(command);
   }

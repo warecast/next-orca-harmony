@@ -143,18 +143,12 @@ export struct FeedTabView {
   }
 
   private herdrHostsCount(): number {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return 0;
-    }
     const _rev = this.shell.rev;
     void _rev;
     return this.shell.nonBackendHostCount('orca');
   }
 
   private herdrFeedBuckets(): HerdrFeedBuckets {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return { needsYou: [], running: [] };
-    }
     const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {

@@ -13,7 +13,6 @@ import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
-import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppIcons } from '../../ui/AppIcons';
@@ -814,9 +813,6 @@ export struct AgentsTabView {
   }
 
   private visibleExternalHosts(): UnifiedHostSummary[] {
-    if (isDemoModeEffective(this.store.demoModeEnabled)) {
-      return [];
-    }
     const _rev = this.shell.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
@@ -849,7 +845,7 @@ export struct AgentsTabView {
   private externalProjectGroups(): ExternalProjectGroup[] {
     const _rev = this.shell.rev;
     void _rev;
-    if (isDemoModeEffective(this.store.demoModeEnabled) || this.store.catalogStore.catalogHost.length > 0) {
+    if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
     const query = this.store.catalogStore.agentQuery.trim();

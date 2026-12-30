@@ -70,17 +70,12 @@ export struct SshPairScreen {
     return this.metrics.windowBreakpoint || this.breakpoint;
   }
 
-  private i18nPrefix(): string {
-    const cfg = this.shell.getPlugin(this.backend)?.getSshPairConfig?.();
-    return cfg ? cfg.i18nPrefix : 'herdr.pair';
-  }
-
-  private keyStr(suffix: string): string {
-    return `${this.i18nPrefix()}.${suffix}`;
+  private pairConfig() {
+    return this.shell.getPlugin(this.backend)?.getSshPairConfig?.();
   }
 
   private remoteCommandPlaceholder(): string {
-    const cfg = this.shell.getPlugin(this.backend)?.getSshPairConfig?.();
+    const cfg = this.pairConfig();
     return cfg ? cfg.defaultRemoteCommandPlaceholder : '';
   }
 
@@ -148,7 +143,12 @@ export struct SshPairScreen {
     try {
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, cmd);
       pasteboard.getSystemPasteboard().setDataSync(data);
-      showToastMessage(tDynamic(this.keyStr('keyCopied')), 2000, this.getUIContext());
+      const cfg = this.pairConfig();
+      showToastMessage(
+        cfg ? tDynamic(cfg.keyCopiedKey) : t('herdr.pair.installCommandCopied'),
+        2000,
+        this.getUIContext()
+      );
     } catch {
       // Ignore clipboard failure
     }
@@ -188,8 +188,9 @@ export struct SshPairScreen {
         this.pendingChallenge = res.challenge;
         return;
       }
+      const cfg = this.pairConfig();
       const errText = res.error.includes('.') ? tDynamic(res.error) : res.error;
-      this.errorText = errText || tDynamic(this.keyStr('connectFailed'));
+      this.errorText = errText || tDynamic(cfg ? cfg.connectFailedKey : 'herdr.host.statusError');
     } catch (err) {
       this.errorText = err instanceof Error ? err.message : String(err);
     } finally {
@@ -201,8 +202,8 @@ export struct SshPairScreen {
     Column() {
       PageHeaderBar({
         title: this.editHostId.length > 0
-          ? `${this.displayName()} · ${t('common.edit')}`
-          : tDynamic(this.keyStr('title')),
+          ? tDynamic(this.pairConfig()?.editTitleKey ?? 'herdr.pair.editTitle')
+          : tDynamic(this.pairConfig()?.titleKey ?? 'herdr.pair.title'),
         showBack: true,
         onBack: () => this.onBack()
       })
@@ -412,7 +413,9 @@ export struct SshPairScreen {
           }
 
           AppPrimaryButton({
-            label: this.submitting ? t('common.loading') : tDynamic(this.keyStr('connectAction')),
+            label: this.submitting
+              ? t('common.loading')
+              : tDynamic(this.pairConfig()?.submitKey ?? 'herdr.pair.connectAndSave'),
             isEnabled: !this.submitting,
             onTap: () => {
               void this.submit('', false);

@@ -25,6 +25,9 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   shell.registerPlugin(tmuxBackendPlugin);
 
   orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
+  orca.setDemoModeHook((enabled: boolean, language: string) => {
+    shell.setDemoMode(enabled, language);
+  });
   registerWidgetCancelTurnHandler((hostId: string, worktreeId: string, paneKey: string) =>
     orca.cancelAgentTurnForWidget(hostId, worktreeId, paneKey)
   );

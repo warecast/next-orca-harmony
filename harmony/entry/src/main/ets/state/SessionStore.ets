@@ -1716,7 +1716,7 @@ export class SessionStore {
     const targetHostId = hostId || this.catalogStore.currentHost?.id || '';
     if (isDemoModeEffective(this.settingsState.demoModeEnabled) && isDemoShowcaseHostId(targetHostId)) {
       return [
-        '@Sources/Sync/SyncQueueStore.swift',
+        '@src/sync/sync_queue_store.ts',
         '@src/limiter/token_bucket.ts',
         '@guides/sdk-v2.md',
         '/compact',
