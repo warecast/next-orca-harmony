@@ -1,3 +1,4 @@
+import { BACKEND_HERDR, type BackendKind } from '../backends/core/backend-types'
 import { abbreviateHerdrCwd } from '../backends/herdr/herdr-host-config'
 import {
   classifyHerdrAttention,
@@ -6,10 +7,10 @@ import {
   type HerdrTerminalInfo
 } from '../backends/herdr/herdr-state'
 
-export type UnifiedBackendKind = 'orca' | 'herdr'
+export type UnifiedBackendKind = BackendKind
 export type UnifiedAttentionBucket = 'needs_you' | 'working' | 'error' | 'done' | 'idle'
 export type UnifiedAttentionFilter = 'active' | 'needs_you' | 'working' | 'all'
-export type UnifiedBackendFilter = 'all' | 'orca' | 'herdr'
+export type UnifiedBackendFilter = BackendKind
 
 export type UnifiedInboxItem = {
   key: string
@@ -89,7 +90,7 @@ export function projectHerdrTerminalToUnified(
     term.statusMs > 0 ? term.statusMs : term.finishedMs > 0 ? term.finishedMs : term.createdMs
   return {
     key: `herdr:${hostId}:${term.address}`,
-    backend: 'herdr',
+    backend: BACKEND_HERDR,
     hostId,
     hostName,
     title: herdrDisplayTitle(term),

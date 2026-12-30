@@ -33,6 +33,9 @@ struct GoTsnetApi {
     FnOneStr close_tunnel = nullptr;
     FnOneStr update_network = nullptr;
     FnSetForeground set_foreground = nullptr;
+    FnNoArg ssh_generate_keypair = nullptr;
+    FnOneStr ssh_open_bridge = nullptr;
+    FnOneStr ssh_close_bridge = nullptr;
     FnNoArg herdr_generate_keypair = nullptr;
     FnOneStr herdr_open_bridge = nullptr;
     FnOneStr herdr_close_bridge = nullptr;
@@ -155,16 +158,25 @@ bool EnsureGoLoaded(GoTsnetApi& apiOut, std::string& errOut) {
         return false;
     }
 
-    // Optional Herdr SSH bridge symbols; older prebuilt .so binaries remain loadable.
+    // Optional generic SSH bridge symbols (with legacy Herdr symbol fallback for older prebuilt .so binaries).
     std::string optionalErr;
+    if (!LoadSym(handle, "orca_ssh_generate_keypair", api.ssh_generate_keypair, optionalErr)) {
+        api.ssh_generate_keypair = nullptr;
+    }
+    if (!LoadSym(handle, "orca_ssh_open_bridge", api.ssh_open_bridge, optionalErr)) {
+        api.ssh_open_bridge = nullptr;
+    }
+    if (!LoadSym(handle, "orca_ssh_close_bridge", api.ssh_close_bridge, optionalErr)) {
+        api.ssh_close_bridge = nullptr;
+    }
     if (!LoadSym(handle, "orca_herdr_generate_keypair", api.herdr_generate_keypair, optionalErr)) {
-        api.herdr_generate_keypair = nullptr;
+        api.herdr_generate_keypair = api.ssh_generate_keypair;
     }
     if (!LoadSym(handle, "orca_herdr_open_bridge", api.herdr_open_bridge, optionalErr)) {
-        api.herdr_open_bridge = nullptr;
+        api.herdr_open_bridge = api.ssh_open_bridge;
     }
     if (!LoadSym(handle, "orca_herdr_close_bridge", api.herdr_close_bridge, optionalErr)) {
-        api.herdr_close_bridge = nullptr;
+        api.herdr_close_bridge = api.ssh_close_bridge;
     }
 
     g_goApi = api;
@@ -215,6 +227,9 @@ enum class WorkKind {
     CloseTunnel,
     UpdateNetwork,
     SetForeground,
+    SshGenerateKeypair,
+    SshOpenBridge,
+    SshCloseBridge,
     HerdrGenerateKeypair,
     HerdrOpenBridge,
     HerdrCloseBridge,
@@ -296,6 +311,33 @@ void ExecuteWork(napi_env /*env*/, void* data) {
         case WorkKind::SetForeground:
             raw = api.set_foreground(ctx->intInput);
             break;
+        case WorkKind::SshGenerateKeypair: {
+            FnNoArg fn = api.ssh_generate_keypair != nullptr ? api.ssh_generate_keypair : api.herdr_generate_keypair;
+            if (fn == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing ssh bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = fn();
+            break;
+        }
+        case WorkKind::SshOpenBridge: {
+            FnOneStr fn = api.ssh_open_bridge != nullptr ? api.ssh_open_bridge : api.herdr_open_bridge;
+            if (fn == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing ssh bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = fn(const_cast<char*>(ctx->input.c_str()));
+            break;
+        }
+        case WorkKind::SshCloseBridge: {
+            FnOneStr fn = api.ssh_close_bridge != nullptr ? api.ssh_close_bridge : api.herdr_close_bridge;
+            if (fn == nullptr) {
+                ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing ssh bridge symbols; rebuild tailscale-go"})";
+                return;
+            }
+            raw = fn(const_cast<char*>(ctx->input.c_str()));
+            break;
+        }
         case WorkKind::HerdrGenerateKeypair:
             if (api.herdr_generate_keypair == nullptr) {
                 ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing herdr bridge symbols; rebuild tailscale-go"})";
@@ -467,6 +509,26 @@ napi_value SetForeground(napi_env env, napi_callback_info info) {
     return QueueAsyncWork(env, WorkKind::SetForeground, "orca_tsnet_set_foreground", "", fg ? 1 : 0);
 }
 
+napi_value SshGenerateKeypair(napi_env env, napi_callback_info /*info*/) {
+    return QueueAsyncWork(env, WorkKind::SshGenerateKeypair, "orca_ssh_generate_keypair", "");
+}
+
+napi_value SshOpenBridge(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::string cfg = argc >= 1 ? ReadStringArg(env, args[0]) : "{}";
+    return QueueAsyncWork(env, WorkKind::SshOpenBridge, "orca_ssh_open_bridge", std::move(cfg));
+}
+
+napi_value SshCloseBridge(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::string bridgeId = argc >= 1 ? ReadStringArg(env, args[0]) : "";
+    return QueueAsyncWork(env, WorkKind::SshCloseBridge, "orca_ssh_close_bridge", std::move(bridgeId));
+}
+
 napi_value HerdrGenerateKeypair(napi_env env, napi_callback_info /*info*/) {
     return QueueAsyncWork(env, WorkKind::HerdrGenerateKeypair, "orca_herdr_generate_keypair", "");
 }
@@ -557,6 +619,9 @@ napi_value Init(napi_env env, napi_value exports) {
         {"updateNetwork", nullptr, UpdateNetwork, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setForeground", nullptr, SetForeground, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"setEventCallback", nullptr, SetEventCallback, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"sshGenerateKeypair", nullptr, SshGenerateKeypair, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"sshOpenBridge", nullptr, SshOpenBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"sshCloseBridge", nullptr, SshCloseBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrGenerateKeypair", nullptr, HerdrGenerateKeypair, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrOpenBridge", nullptr, HerdrOpenBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrCloseBridge", nullptr, HerdrCloseBridge, nullptr, nullptr, nullptr, napi_default, nullptr},

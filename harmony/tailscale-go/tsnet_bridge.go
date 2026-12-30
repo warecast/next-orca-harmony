@@ -89,8 +89,8 @@ type tsnetBridge struct {
 	server       *tsnet.Server
 	localClient  *local.Client
 	watchCancel  context.CancelFunc
-	tunnels      *tunnelManager
-	herdrBridges *herdrBridgeManager
+	tunnels     *tunnelManager
+	sshBridges  *sshBridgeManager
 	state        string
 	backendState string
 	authURL      string
@@ -114,7 +114,7 @@ type tsnetBridge struct {
 
 var bridge = &tsnetBridge{
 	tunnels:       newTunnelManager(),
-	herdrBridges:  newHerdrBridgeManager(),
+	sshBridges:    newSSHBridgeManager(),
 	state:         "stopped",
 	networkOnline: true,
 }
@@ -538,7 +538,7 @@ func (b *tsnetBridge) stop() {
 	b.mu.Unlock()
 
 	b.tunnels.closeAll()
-	b.herdrBridges.closeAll()
+	b.sshBridges.closeAll()
 	if cancel != nil {
 		cancel()
 	}
@@ -809,16 +809,92 @@ func orca_tsnet_set_foreground(foreground C.int) *C.char {
 	return marshalCString(bridgeResponse{OK: true})
 }
 
-//export orca_herdr_generate_keypair
-func orca_herdr_generate_keypair() (ret *C.char) {
+func resolveSSHDialFunc(dialVia string) (dialFunc, string, string) {
+	mode := strings.ToLower(strings.TrimSpace(dialVia))
+	if mode == "tailscale" {
+		bridge.mu.Lock()
+		srv := bridge.server
+		state := bridge.state
+		bridge.mu.Unlock()
+		if srv == nil || state != "running" {
+			return nil, sshErrorTailscaleNotRun, "embedded tailscale is not running"
+		}
+		return srv.Dial, "", ""
+	}
+	if mode == "" || mode == "direct" {
+		dialer := &net.Dialer{Timeout: defaultSSHDialTimeoutMs * time.Millisecond, KeepAlive: 30 * time.Second}
+		return dialer.DialContext, "", ""
+	}
+	return nil, sshErrorInvalidConfig, "invalid dialVia: " + dialVia
+}
+
+func openSSHBridgeJSON(configJSON *C.char, defaultMode string) sshBridgeResponse {
+	if configJSON == nil {
+		return sshBridgeResponse{OK: false, ErrorCode: sshErrorInvalidConfig, Error: "configJSON is required"}
+	}
+	var cfg sshOpenConfig
+	raw := strings.TrimSpace(C.GoString(configJSON))
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return sshBridgeResponse{OK: false, ErrorCode: sshErrorInvalidConfig, Error: "invalid config json: " + err.Error()}
+	}
+	if strings.TrimSpace(cfg.Mode) == "" && defaultMode != "" {
+		cfg.Mode = defaultMode
+	}
+	dial, errCode, errMsg := resolveSSHDialFunc(cfg.DialVia)
+	if errCode != "" {
+		return sshBridgeResponse{
+			OK:        false,
+			ErrorCode: errCode,
+			Mode:      strings.ToLower(strings.TrimSpace(cfg.Mode)),
+			Error:     errMsg,
+		}
+	}
+	return bridge.sshBridges.open(cfg, dial)
+}
+
+//export orca_ssh_generate_keypair
+func orca_ssh_generate_keypair() (ret *C.char) {
 	defer func() {
 		if r := recover(); r != nil {
 			stack := string(debug.Stack())
-			bridge.noteDiag(fmt.Sprintf("PANIC in orca_herdr_generate_keypair: %v\n%s", r, stack))
-			ret = marshalCString(herdrKeypairResponse{OK: false, Error: fmt.Sprintf("herdr keygen panic: %v", r)})
+			bridge.noteDiag(fmt.Sprintf("PANIC in orca_ssh_generate_keypair: %v\n%s", r, stack))
+			ret = marshalCString(sshKeypairResponse{OK: false, Error: fmt.Sprintf("ssh keygen panic: %v", r)})
 		}
 	}()
-	return marshalCString(generateHerdrKeypair())
+	return marshalCString(generateSSHKeypair())
+}
+
+//export orca_ssh_open_bridge
+func orca_ssh_open_bridge(configJSON *C.char) (ret *C.char) {
+	defer func() {
+		if r := recover(); r != nil {
+			stack := string(debug.Stack())
+			bridge.noteDiag(fmt.Sprintf("PANIC in orca_ssh_open_bridge: %v\n%s", r, stack))
+			ret = marshalCString(sshBridgeResponse{OK: false, ErrorCode: sshErrorDialFailed, Error: fmt.Sprintf("ssh open panic: %v", r)})
+		}
+	}()
+	return marshalCString(openSSHBridgeJSON(configJSON, ""))
+}
+
+//export orca_ssh_close_bridge
+func orca_ssh_close_bridge(bridgeID *C.char) (ret *C.char) {
+	defer func() {
+		if r := recover(); r != nil {
+			stack := string(debug.Stack())
+			bridge.noteDiag(fmt.Sprintf("PANIC in orca_ssh_close_bridge: %v\n%s", r, stack))
+			ret = marshalCString(bridgeResponse{OK: false, Error: fmt.Sprintf("ssh close panic: %v", r)})
+		}
+	}()
+	if bridgeID == nil {
+		return marshalCString(bridgeResponse{OK: false, Error: "bridgeId is required"})
+	}
+	bridge.sshBridges.closeBridge(strings.TrimSpace(C.GoString(bridgeID)))
+	return marshalCString(bridgeResponse{OK: true})
+}
+
+//export orca_herdr_generate_keypair
+func orca_herdr_generate_keypair() *C.char {
+	return orca_ssh_generate_keypair()
 }
 
 //export orca_herdr_open_bridge
@@ -830,56 +906,12 @@ func orca_herdr_open_bridge(configJSON *C.char) (ret *C.char) {
 			ret = marshalCString(herdrBridgeResponse{OK: false, ErrorCode: herdrErrorDialFailed, Error: fmt.Sprintf("herdr open panic: %v", r)})
 		}
 	}()
-	if configJSON == nil {
-		return marshalCString(herdrBridgeResponse{OK: false, ErrorCode: herdrErrorInvalidConfig, Error: "configJSON is required"})
-	}
-	var cfg herdrOpenConfig
-	raw := strings.TrimSpace(C.GoString(configJSON))
-	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
-		return marshalCString(herdrBridgeResponse{OK: false, ErrorCode: herdrErrorInvalidConfig, Error: "invalid config json: " + err.Error()})
-	}
-	dialVia := strings.ToLower(strings.TrimSpace(cfg.DialVia))
-	var dial dialFunc
-	if dialVia == "tailscale" {
-		bridge.mu.Lock()
-		srv := bridge.server
-		state := bridge.state
-		bridge.mu.Unlock()
-		if srv == nil || state != "running" {
-			return marshalCString(herdrBridgeResponse{
-				OK:        false,
-				ErrorCode: herdrErrorTailscaleNotRun,
-				Error:     "embedded tailscale is not running",
-			})
-		}
-		dial = srv.Dial
-	} else if dialVia == "" || dialVia == "direct" {
-		dialer := &net.Dialer{Timeout: defaultHerdrDialTimeoutMs * time.Millisecond, KeepAlive: 30 * time.Second}
-		dial = dialer.DialContext
-	} else {
-		return marshalCString(herdrBridgeResponse{
-			OK:        false,
-			ErrorCode: herdrErrorInvalidConfig,
-			Error:     "invalid dialVia: " + cfg.DialVia,
-		})
-	}
-	return marshalCString(bridge.herdrBridges.open(cfg, dial))
+	return marshalCString(openSSHBridgeJSON(configJSON, sshModeHerdr))
 }
 
 //export orca_herdr_close_bridge
-func orca_herdr_close_bridge(bridgeID *C.char) (ret *C.char) {
-	defer func() {
-		if r := recover(); r != nil {
-			stack := string(debug.Stack())
-			bridge.noteDiag(fmt.Sprintf("PANIC in orca_herdr_close_bridge: %v\n%s", r, stack))
-			ret = marshalCString(bridgeResponse{OK: false, Error: fmt.Sprintf("herdr close panic: %v", r)})
-		}
-	}()
-	if bridgeID == nil {
-		return marshalCString(bridgeResponse{OK: false, Error: "bridgeId is required"})
-	}
-	bridge.herdrBridges.closeBridge(strings.TrimSpace(C.GoString(bridgeID)))
-	return marshalCString(bridgeResponse{OK: true})
+func orca_herdr_close_bridge(bridgeID *C.char) *C.char {
+	return orca_ssh_close_bridge(bridgeID)
 }
 
 //export orca_tsnet_free_string
