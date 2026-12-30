@@ -33,6 +33,7 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item0Subtitle') item0Subtitle: string = '';
   @LocalStorageProp('item0Tone') item0Tone: string = 'idle';
   @LocalStorageProp('item0Badge') item0Badge: string = '';
+  @LocalStorageProp('item0Backend') item0Backend: string = '';
   @LocalStorageProp('item0HostId') item0HostId: string = '';
   @LocalStorageProp('item0WorktreeId') item0WorktreeId: string = '';
   @LocalStorageProp('item0PaneKey') item0PaneKey: string = '';
@@ -43,6 +44,7 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item1Subtitle') item1Subtitle: string = '';
   @LocalStorageProp('item1Tone') item1Tone: string = 'idle';
   @LocalStorageProp('item1Badge') item1Badge: string = '';
+  @LocalStorageProp('item1Backend') item1Backend: string = '';
   @LocalStorageProp('item1HostId') item1HostId: string = '';
   @LocalStorageProp('item1WorktreeId') item1WorktreeId: string = '';
   @LocalStorageProp('item1PaneKey') item1PaneKey: string = '';
@@ -53,6 +55,7 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item2Subtitle') item2Subtitle: string = '';
   @LocalStorageProp('item2Tone') item2Tone: string = 'idle';
   @LocalStorageProp('item2Badge') item2Badge: string = '';
+  @LocalStorageProp('item2Backend') item2Backend: string = '';
   @LocalStorageProp('item2HostId') item2HostId: string = '';
   @LocalStorageProp('item2WorktreeId') item2WorktreeId: string = '';
   @LocalStorageProp('item2PaneKey') item2PaneKey: string = '';
@@ -63,6 +66,7 @@ struct OrcaWidgetCard {
   @LocalStorageProp('item3Subtitle') item3Subtitle: string = '';
   @LocalStorageProp('item3Tone') item3Tone: string = 'idle';
   @LocalStorageProp('item3Badge') item3Badge: string = '';
+  @LocalStorageProp('item3Backend') item3Backend: string = '';
   @LocalStorageProp('item3HostId') item3HostId: string = '';
   @LocalStorageProp('item3WorktreeId') item3WorktreeId: string = '';
   @LocalStorageProp('item3PaneKey') item3PaneKey: string = '';
@@ -212,7 +216,21 @@ struct OrcaWidgetCard {
     });
   }
 
+  private focusBackend(index: number): string {
+    if (index === 0) {
+      return this.item0Backend;
+    }
+    if (index === 1) {
+      return this.item1Backend;
+    }
+    if (index === 2) {
+      return this.item2Backend;
+    }
+    return this.item3Backend;
+  }
+
   private openFocusItem(index: number): void {
+    const backend = this.focusBackend(index);
     const hostId = this.focusHostId(index);
     const worktreeId = this.focusWorktreeId(index);
     const paneKey = this.focusPaneKey(index);
@@ -224,6 +242,7 @@ struct OrcaWidgetCard {
         abilityName: 'EntryAbility',
         params: {
           source: 'form_widget',
+          backend,
           hostId,
           worktreeId,
           paneKey

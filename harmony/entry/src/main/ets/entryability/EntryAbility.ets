@@ -38,6 +38,7 @@ import { registerTailscaleBridge } from '../transport/tailscale-bridge';
 
 interface FormRouterPayload {
   source?: string;
+  backend?: string;
   targetTab?: string;
   targetUri?: string;
   hostId?: string;
@@ -789,10 +790,12 @@ export default class EntryAbility extends UIAbility {
         return;
       }
       if (formPayload.hostId) {
+        const backend = formPayload.backend || '';
         const worktreeId = formPayload.worktreeId || '';
         const paneKey = formPayload.paneKey || '';
         systemKits.updateContinuationState({ hostId: formPayload.hostId, worktreeId, paneKey });
         notificationRoutes.publish({
+          backend: backend || undefined,
           hostId: formPayload.hostId,
           worktreeId,
           paneKey,
@@ -826,6 +829,7 @@ export default class EntryAbility extends UIAbility {
     if (!hostId && !hostFingerprint) {
       return;
     }
+    const backend = this.readStringParam(parameters, 'backend');
     const worktreeId = this.readStringParam(parameters, 'worktreeId');
     const paneKey = this.readStringParam(parameters, 'paneKey');
     const botId = this.readStringParam(parameters, 'botId');
@@ -855,6 +859,7 @@ export default class EntryAbility extends UIAbility {
       systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
     }
     notificationRoutes.publish({
+      backend: backend || undefined,
       hostId,
       hostFingerprint: hostFingerprint || undefined,
       worktreeId,

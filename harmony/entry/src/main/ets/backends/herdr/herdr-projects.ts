@@ -1,9 +1,9 @@
+import { sortUnifiedInbox, type UnifiedInboxItem } from '../../application/unified-inbox'
 import {
-  projectHerdrTerminalToUnified,
-  sortUnifiedInbox,
-  type UnifiedInboxItem
-} from '../../application/unified-inbox'
-import { herdrDisplayCwd, type HerdrTerminalInfo } from './herdr-state'
+  herdrDisplayCwd,
+  type HerdrTerminalInfo,
+  projectHerdrTerminalToUnified
+} from './herdr-state'
 
 export type HerdrProjectTerminalInput = {
   hostId: string

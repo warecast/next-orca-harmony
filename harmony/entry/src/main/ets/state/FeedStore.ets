@@ -25,6 +25,7 @@ import {
   mergeMultiBackendWidgetSummary,
   WidgetFocusItemLike
 } from '../application/multi-backend-widget-summary';
+import { BACKEND_HERDR, BACKEND_TMUX } from '../backends/core/backend-types';
 import {
   classifyHerdrAttention,
   herdrDisplayTitle
@@ -590,12 +591,13 @@ export class FeedStore {
           ? 'attention'
           : (bucket === 'working' ? 'running' : 'done');
         extraItems.push({
+          backend: BACKEND_HERDR,
           title: herdrDisplayTitle(term),
           subtitle: hh.name,
           tone,
           badge: bucket === 'needs_you' ? t('herdr.host.badgeNeedsYou') : (bucket === 'working' ? t('herdr.host.badgeWorking') : ''),
           hostId: hh.id,
-          worktreeId: '__herdr__',
+          worktreeId: '',
           paneKey: term.address,
           targetTab: 'feed',
           canCancel: false
@@ -625,12 +627,13 @@ export class FeedStore {
           continue;
         }
         extraItems.push({
+          backend: BACKEND_TMUX,
           title: `${p.paneId} · ${p.currentCommand || p.title || 'shell'}`,
           subtitle: th.name,
           tone: bucket === 'needs_you' ? 'attention' : 'running',
           badge: bucket === 'needs_you' ? t('herdr.host.badgeNeedsYou') : t('herdr.host.badgeWorking'),
           hostId: th.id,
-          worktreeId: '__tmux__',
+          worktreeId: '',
           paneKey: p.paneId,
           targetTab: 'feed',
           canCancel: false

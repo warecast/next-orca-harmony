@@ -6,10 +6,15 @@ import {
   filterUnifiedInbox,
   sortUnifiedInbox
 } from '../entry/src/main/ets/application/unified-inbox.ts'
+import { mergeMultiBackendWidgetSummary } from '../entry/src/main/ets/application/multi-backend-widget-summary.ts'
 import {
   createDefaultBackendRegistry,
   defaultBackendRegistry
 } from '../entry/src/main/ets/backends/core/backend-registry.ts'
+import {
+  BackendRuntimeRegistry,
+  resolveNotificationTarget
+} from '../entry/src/main/ets/backends/core/backend-runtime-registry.ts'
 import {
   BACKEND_HERDR,
   BACKEND_ORCA,
@@ -207,6 +212,158 @@ import {
   assert.equal(parsed.port, 22)
   assert.equal(parsed.name, '10.0.0.2')
   assert.equal(parsed.dialVia, 'tailscale')
+}
+
+// 5. unified-inbox.ts must not reverse-import any concrete backend, and ets/ must contain zero sentinel worktreeIds.
+{
+  const unifiedInboxSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/application/unified-inbox.ts'),
+    'utf8'
+  )
+  assert.equal(
+    /backends\/(?:herdr|tmux|orca)/.test(unifiedInboxSrc),
+    false,
+    'unified-inbox.ts must remain protocol-agnostic'
+  )
+
+  const sentinelHits = []
+  const scanSentinels = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        scanSentinels(full)
+      } else if (entry.name.endsWith('.ets') || entry.name.endsWith('.ts')) {
+        const text = readFileSync(full, 'utf8')
+        if (
+          text.includes("'__herdr__'") ||
+          text.includes("'__tmux__'") ||
+          text.includes('`__herdr__`') ||
+          text.includes('`__tmux__`')
+        ) {
+          sentinelHits.push(path.relative(path.resolve('harmony/entry/src/main/ets'), full))
+        }
+      }
+    }
+  }
+  scanSentinels(path.resolve('harmony/entry/src/main/ets'))
+  assert.deepEqual(
+    sentinelHits,
+    [],
+    `unexpected sentinel worktreeIds in: ${sentinelHits.join(', ')}`
+  )
+}
+
+// 6. Synthetic 4th protocol ('mock-proto') flows through BackendRuntimeRegistry, UnifiedInbox, Widgets, and Notification routing.
+{
+  const registry = new BackendRuntimeRegistry()
+  const mockItem = {
+    key: 'mock-proto:m1:p9',
+    backend: 'mock-proto',
+    hostId: 'm1',
+    hostName: 'MockBox',
+    title: 'Mock approval',
+    subtitle: 'p9',
+    preview: 'Needs review',
+    attention: 'needs_you',
+    blockedKind: 'permission',
+    activityAt: 999,
+    isFinished: false,
+    workspace: '',
+    pane: 'p9',
+    terminalAddress: 'p9',
+    orcaFeedId: ''
+  }
+  const mockPlugin = {
+    descriptor: {
+      kind: 'mock-proto',
+      displayName: 'MockProto',
+      transport: 'custom',
+      capabilities: {
+        structuredChat: false,
+        terminal: true,
+        paneTopology: true,
+        agentStatus: true,
+        approvals: false,
+        workspaceFiles: false,
+        offlinePush: false,
+        osc7501Status: true
+      },
+      enabled: true
+    },
+    getRevision: () => 7,
+    listHosts: () => [
+      {
+        backend: 'mock-proto',
+        hostId: 'm1',
+        name: 'MockBox',
+        subtitle: 'mock://m1',
+        endpoint: 'm1',
+        status: 'ready',
+        connected: true,
+        error: '',
+        needsYouCount: 1,
+        workingCount: 0,
+        lastOpenedAt: 999
+      }
+    ],
+    getHostStats: () => ({
+      backend: 'mock-proto',
+      hostCount: 1,
+      onlineHostCount: 1,
+      activeCount: 0,
+      pendingCount: 1
+    }),
+    collectInboxItems: () => [mockItem],
+    collectWidgetFocusItems: () => [
+      {
+        backend: 'mock-proto',
+        title: 'Mock approval',
+        subtitle: 'MockBox',
+        tone: 'attention',
+        badge: 'Action',
+        hostId: 'm1',
+        worktreeId: '',
+        paneKey: 'p9',
+        targetTab: 'feed',
+        canCancel: false
+      }
+    ],
+    connectHost: async () => {},
+    disconnectHost: () => {},
+    removeHost: async () => {}
+  }
+
+  registry.register(mockPlugin)
+  assert.deepEqual(registry.enabledKinds(), ['mock-proto'])
+  assert.equal(registry.supports('mock-proto', 'paneTopology'), true)
+  assert.equal(registry.totalRevision(), 7)
+  assert.equal(registry.collectAllHosts().length, 1)
+
+  const stats = registry.aggregateHostStats()
+  assert.equal(stats.hostCount, 1)
+  assert.equal(stats.onlineHostCount, 1)
+  assert.equal(stats.pendingCount, 1)
+
+  const mergedWidget = mergeMultiBackendWidgetSummary(
+    { hostCount: 0, onlineHostCount: 0, activeAgents: 0, pendingApprovals: 0, items: [] },
+    stats.byBackend,
+    registry.collectAllWidgetFocusItems(4),
+    4
+  )
+  assert.equal(mergedWidget.pendingApprovals, 1)
+  assert.equal(mergedWidget.items[0].backend, 'mock-proto')
+
+  const inbox = sortUnifiedInbox(registry.collectAllInboxItems())
+  assert.equal(inbox[0].key, 'mock-proto:m1:p9')
+
+  assert.deepEqual(
+    resolveNotificationTarget({ backend: 'mock-proto', hostId: 'm1', paneKey: 'p9' }),
+    { backend: 'mock-proto', targetType: 'terminal', hostId: 'm1', targetId: 'p9' }
+  )
+  assert.deepEqual(
+    resolveNotificationTarget({ hostId: 'o1', worktreeId: 'wt1', paneKey: 'pane1' }),
+    { backend: 'orca', targetType: 'session', hostId: 'o1', targetId: 'pane1', extraId: 'wt1' }
+  )
 }
 
 console.log('BackendRegistry, UnifiedInbox extensibility, and shared SSH config invariants passed')

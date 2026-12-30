@@ -7,11 +7,13 @@ import {
   filterUnifiedByQuery,
   filterUnifiedInbox,
   normalizeOrcaAttentionBucket,
-  projectHerdrTerminalToUnified,
   sortUnifiedInbox,
   splitHerdrFeedBuckets
 } from '../entry/src/main/ets/application/unified-inbox.ts'
-import { parseHerdrTerminal } from '../entry/src/main/ets/backends/herdr/herdr-state.ts'
+import {
+  parseHerdrTerminal,
+  projectHerdrTerminalToUnified
+} from '../entry/src/main/ets/backends/herdr/herdr-state.ts'
 import {
   resolveTerminalThemeSelection,
   TERMINAL_COLOR_THEMES

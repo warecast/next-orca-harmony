@@ -1,11 +1,4 @@
-import { BACKEND_HERDR, type BackendKind } from '../backends/core/backend-types'
-import { abbreviateHerdrCwd } from '../backends/herdr/herdr-host-config'
-import {
-  classifyHerdrAttention,
-  herdrDisplayCwd,
-  herdrDisplayTitle,
-  type HerdrTerminalInfo
-} from '../backends/herdr/herdr-state'
+import type { BackendKind } from '../backends/core/backend-types'
 
 export type UnifiedBackendKind = BackendKind
 export type UnifiedAttentionBucket = 'needs_you' | 'working' | 'error' | 'done' | 'idle'
@@ -77,34 +70,6 @@ export function normalizeOrcaAttentionBucket(
     return 'done'
   }
   return 'idle'
-}
-
-export function projectHerdrTerminalToUnified(
-  hostId: string,
-  hostName: string,
-  term: HerdrTerminalInfo
-): UnifiedInboxItem {
-  const cwd = abbreviateHerdrCwd(herdrDisplayCwd(term))
-  const subtitle = cwd.length > 0 ? `${term.address} · ${cwd}` : term.address
-  const activityAt =
-    term.statusMs > 0 ? term.statusMs : term.finishedMs > 0 ? term.finishedMs : term.createdMs
-  return {
-    key: `herdr:${hostId}:${term.address}`,
-    backend: BACKEND_HERDR,
-    hostId,
-    hostName,
-    title: herdrDisplayTitle(term),
-    subtitle,
-    preview: term.status?.msg ?? '',
-    attention: classifyHerdrAttention(term),
-    blockedKind: term.status?.kind ?? '',
-    activityAt,
-    isFinished: term.isFinished,
-    workspace: '',
-    pane: '',
-    terminalAddress: term.address,
-    orcaFeedId: ''
-  }
 }
 
 export function unifiedBucketRank(bucket: UnifiedAttentionBucket): number {

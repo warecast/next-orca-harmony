@@ -1,6 +1,7 @@
 const STRUCTURED_SESSION_PANE_PREFIX = 'structured-agent-session-';
 
 export interface NotificationRoute {
+  backend?: string;
   hostId: string;
   hostFingerprint?: string;
   worktreeId: string;
@@ -95,6 +96,7 @@ class NotificationRouteStore {
 
   publish(route: NotificationRoute): void {
     const withIntent: NotificationRoute = {
+      backend: route.backend,
       hostId: route.hostId,
       hostFingerprint: route.hostFingerprint,
       worktreeId: route.worktreeId,

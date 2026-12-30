@@ -1,3 +1,6 @@
+import type { BackendKind } from '../backends/core/backend-types';
+import type { UnifiedRouteTarget } from '../backends/core/backend-plugin';
+
 export const ROUTE_ONBOARDING: string = 'onboarding';
 export const ROUTE_HOME: string = 'home';
 export const ROUTE_DETAIL_HOME: string = 'detail-home';
@@ -28,6 +31,9 @@ export const ROUTE_SETTINGS_WORKSPACES: string = 'settings/workspaces';
 export const ROUTE_SETTINGS_USAGE: string = 'settings/usage';
 export const ROUTE_SETTINGS_PROTOCOLS: string = 'settings/protocols';
 export const ROUTE_SETTINGS_ORCA: string = 'settings/orca';
+export const ROUTE_PROTOCOL_PAIR: string = 'protocol-pair';
+export const ROUTE_PROTOCOL_HOST: string = 'protocol-host';
+export const ROUTE_PROTOCOL_TERMINAL: string = 'protocol-terminal';
 export const ROUTE_HERDR_PAIR: string = 'herdr-pair';
 export const ROUTE_HERDR_HOST: string = 'herdr-host';
 export const ROUTE_HERDR_TERMINAL: string = 'herdr-terminal';
@@ -90,6 +96,26 @@ export interface SettingsRouteCommand {
   route?: string;
 }
 
+export interface ProtocolPairRouteCommand {
+  kind: 'protocol-pair';
+  backend: BackendKind;
+  hostId?: string;
+}
+
+export interface ProtocolHostRouteCommand {
+  kind: 'protocol-host';
+  backend: BackendKind;
+  hostId: string;
+  initialNewCwd?: string;
+}
+
+export interface ProtocolTerminalRouteCommand {
+  kind: 'protocol-terminal';
+  backend: BackendKind;
+  hostId: string;
+  targetId: string;
+}
+
 export interface HerdrPairRouteCommand {
   kind: 'herdr-pair';
   hostId?: string;
@@ -132,6 +158,9 @@ export type AppRouteCommand =
   | WorkspaceToolRouteCommand
   | BrowserRouteCommand
   | SettingsRouteCommand
+  | ProtocolPairRouteCommand
+  | ProtocolHostRouteCommand
+  | ProtocolTerminalRouteCommand
   | HerdrPairRouteCommand
   | HerdrHostRouteCommand
   | HerdrTerminalRouteCommand
@@ -221,6 +250,74 @@ export class BrowserRouteParam {
   constructor(initialUrl: string = 'http://localhost:3000', title: string = '') {
     this.initialUrl = initialUrl;
     this.title = title;
+  }
+}
+
+export function routeCommandForUnifiedTarget(target: UnifiedRouteTarget): AppRouteCommand | null {
+  if (target.targetType === 'pair') {
+    return { kind: 'protocol-pair', backend: target.backend, hostId: target.hostId };
+  }
+  if (!target.hostId) {
+    return null;
+  }
+  if (target.backend === 'orca') {
+    if (target.targetType === 'session') {
+      return {
+        kind: 'session',
+        hostId: target.hostId,
+        worktreeId: target.extraId ?? '',
+        sessionKey: target.targetId ?? ''
+      };
+    }
+    return { kind: 'host', hostId: target.hostId };
+  }
+  if (target.targetType === 'terminal' && target.targetId && target.targetId.length > 0) {
+    return {
+      kind: 'protocol-terminal',
+      backend: target.backend,
+      hostId: target.hostId,
+      targetId: target.targetId
+    };
+  }
+  return {
+    kind: 'protocol-host',
+    backend: target.backend,
+    hostId: target.hostId,
+    initialNewCwd: target.extraId
+  };
+}
+
+export class ProtocolPairRouteParam {
+  backend: BackendKind;
+  hostId: string;
+
+  constructor(backend: BackendKind, hostId: string = '') {
+    this.backend = backend;
+    this.hostId = hostId;
+  }
+}
+
+export class ProtocolHostRouteParam {
+  backend: BackendKind;
+  hostId: string;
+  initialNewCwd: string;
+
+  constructor(backend: BackendKind, hostId: string, initialNewCwd: string = '') {
+    this.backend = backend;
+    this.hostId = hostId;
+    this.initialNewCwd = initialNewCwd;
+  }
+}
+
+export class ProtocolTerminalRouteParam {
+  backend: BackendKind;
+  hostId: string;
+  targetId: string;
+
+  constructor(backend: BackendKind, hostId: string, targetId: string) {
+    this.backend = backend;
+    this.hostId = hostId;
+    this.targetId = targetId;
   }
 }
 

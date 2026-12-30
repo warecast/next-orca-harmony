@@ -48,6 +48,7 @@ import {
   TaskSectionGroup
 } from '../mobile/orca-mobile';
 import { cancelChatTurn, ChatRow, readChat } from '../application/chat-transcript';
+import { resolveNotificationTarget } from '../backends/core/backend-runtime-registry';
 import { AppRouteCommand, legacyRouteNameForCommand } from '../navigation/Routes';
 import { NotificationSubjectMeta } from '../notifications/notification-avatar-composer';
 import { NotificationRoute, notificationRoutes } from '../notifications/notification-route';
@@ -3384,27 +3385,50 @@ export class AppStore {
   }
 
   async openNotificationRoute(route: NotificationRoute): Promise<void> {
-    if (route.worktreeId === '__herdr__' && route.hostId) {
-      if (route.paneKey && route.paneKey.length > 0) {
-        this.openRoute({
-          kind: 'herdr-terminal',
-          hostId: route.hostId,
-          terminalAddress: route.paneKey
-        });
-      } else {
-        this.openRoute({ kind: 'herdr-host', hostId: route.hostId });
+    const resolvedTarget = resolveNotificationTarget({
+      backend: route.backend,
+      hostId: route.hostId,
+      worktreeId: route.worktreeId,
+      paneKey: route.paneKey
+    });
+    if (resolvedTarget && resolvedTarget.backend !== 'orca') {
+      if (resolvedTarget.backend === 'herdr') {
+        if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
+          this.openRoute({
+            kind: 'herdr-terminal',
+            hostId: resolvedTarget.hostId ?? route.hostId,
+            terminalAddress: resolvedTarget.targetId
+          });
+        } else {
+          this.openRoute({ kind: 'herdr-host', hostId: resolvedTarget.hostId ?? route.hostId });
+        }
+        return;
       }
-      return;
-    }
-    if (route.worktreeId === '__tmux__' && route.hostId) {
-      if (route.paneKey && route.paneKey.length > 0) {
+      if (resolvedTarget.backend === 'tmux') {
+        if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
+          this.openRoute({
+            kind: 'tmux-terminal',
+            hostId: resolvedTarget.hostId ?? route.hostId,
+            paneId: resolvedTarget.targetId
+          });
+        } else {
+          this.openRoute({ kind: 'tmux-host', hostId: resolvedTarget.hostId ?? route.hostId });
+        }
+        return;
+      }
+      if (resolvedTarget.targetType === 'terminal' && resolvedTarget.targetId) {
         this.openRoute({
-          kind: 'tmux-terminal',
-          hostId: route.hostId,
-          paneId: route.paneKey
+          kind: 'protocol-terminal',
+          backend: resolvedTarget.backend,
+          hostId: resolvedTarget.hostId ?? route.hostId,
+          targetId: resolvedTarget.targetId
         });
       } else {
-        this.openRoute({ kind: 'tmux-host', hostId: route.hostId });
+        this.openRoute({
+          kind: 'protocol-host',
+          backend: resolvedTarget.backend,
+          hostId: resolvedTarget.hostId ?? route.hostId
+        });
       }
       return;
     }

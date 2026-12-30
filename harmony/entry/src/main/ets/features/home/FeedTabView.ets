@@ -3,11 +3,11 @@ import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/fe
 import {
   filterUnifiedByQuery,
   HerdrFeedBuckets,
-  projectHerdrTerminalToUnified,
   splitHerdrFeedBuckets,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { BACKEND_TMUX } from '../../backends/core/backend-types';
+import { projectHerdrTerminalToUnified } from '../../backends/herdr/herdr-protocol';
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { tmuxStore } from '../../backends/tmux/tmux-session-store';
 import { t } from '../../i18n/harmony-i18n';

@@ -47,6 +47,7 @@ export interface OrcaCardFormData {
   item0Subtitle: string;
   item0Tone: string;
   item0Badge: string;
+  item0Backend: string;
   item0HostId: string;
   item0WorktreeId: string;
   item0PaneKey: string;
@@ -56,6 +57,7 @@ export interface OrcaCardFormData {
   item1Subtitle: string;
   item1Tone: string;
   item1Badge: string;
+  item1Backend: string;
   item1HostId: string;
   item1WorktreeId: string;
   item1PaneKey: string;
@@ -65,6 +67,7 @@ export interface OrcaCardFormData {
   item2Subtitle: string;
   item2Tone: string;
   item2Badge: string;
+  item2Backend: string;
   item2HostId: string;
   item2WorktreeId: string;
   item2PaneKey: string;
@@ -74,6 +77,7 @@ export interface OrcaCardFormData {
   item3Subtitle: string;
   item3Tone: string;
   item3Badge: string;
+  item3Backend: string;
   item3HostId: string;
   item3WorktreeId: string;
   item3PaneKey: string;
@@ -159,10 +163,12 @@ function sanitizeFocusItem(raw: Record<string, Object>): OrcaWidgetFocusItem | n
     return null;
   }
   const tone = normalizeTone(raw['tone']);
+  const backend = typeof raw['backend'] === 'string' ? (raw['backend'] as string) : '';
   const hostId = typeof raw['hostId'] === 'string' ? (raw['hostId'] as string) : '';
   const worktreeId = typeof raw['worktreeId'] === 'string' ? (raw['worktreeId'] as string) : '';
   const paneKey = typeof raw['paneKey'] === 'string' ? (raw['paneKey'] as string) : '';
   return {
+    backend: backend || undefined,
     title,
     subtitle: typeof raw['subtitle'] === 'string' ? (raw['subtitle'] as string).trim() : '',
     tone,
@@ -502,6 +508,7 @@ function toCardFormData(
     item0Subtitle: item0 ? item0.subtitle : '',
     item0Tone: item0 ? item0.tone : 'idle',
     item0Badge: item0 ? (item0.badge || defaultBadgeForTone(item0.tone)) : '',
+    item0Backend: item0?.backend ?? '',
     item0HostId: item0 ? item0.hostId : '',
     item0WorktreeId: item0 ? item0.worktreeId : '',
     item0PaneKey: item0 ? item0.paneKey : '',
@@ -511,6 +518,7 @@ function toCardFormData(
     item1Subtitle: item1 ? item1.subtitle : '',
     item1Tone: item1 ? item1.tone : 'idle',
     item1Badge: item1 ? (item1.badge || defaultBadgeForTone(item1.tone)) : '',
+    item1Backend: item1?.backend ?? '',
     item1HostId: item1 ? item1.hostId : '',
     item1WorktreeId: item1 ? item1.worktreeId : '',
     item1PaneKey: item1 ? item1.paneKey : '',
@@ -520,6 +528,7 @@ function toCardFormData(
     item2Subtitle: item2 ? item2.subtitle : '',
     item2Tone: item2 ? item2.tone : 'idle',
     item2Badge: item2 ? (item2.badge || defaultBadgeForTone(item2.tone)) : '',
+    item2Backend: item2?.backend ?? '',
     item2HostId: item2 ? item2.hostId : '',
     item2WorktreeId: item2 ? item2.worktreeId : '',
     item2PaneKey: item2 ? item2.paneKey : '',
@@ -529,6 +538,7 @@ function toCardFormData(
     item3Subtitle: item3 ? item3.subtitle : '',
     item3Tone: item3 ? item3.tone : 'idle',
     item3Badge: item3 ? (item3.badge || defaultBadgeForTone(item3.tone)) : '',
+    item3Backend: item3?.backend ?? '',
     item3HostId: item3 ? item3.hostId : '',
     item3WorktreeId: item3 ? item3.worktreeId : '',
     item3PaneKey: item3 ? item3.paneKey : '',
@@ -617,6 +627,7 @@ export async function syncOrcaWidgetSummary(
       const raw = input.items[i];
       if (raw && raw.title.trim().length > 0) {
         items.push({
+          backend: raw.backend,
           title: raw.title.trim(),
           subtitle: raw.subtitle.trim(),
           tone: raw.tone,

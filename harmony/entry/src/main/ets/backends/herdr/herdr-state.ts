@@ -1,3 +1,7 @@
+import type { UnifiedInboxItem } from '../../application/unified-inbox'
+import { BACKEND_HERDR } from '../core/backend-types'
+import { abbreviatePath } from '../core/ssh-host-config'
+
 export type HerdrStatusState = 'idle' | 'working' | 'done' | 'blocked' | 'error'
 export type HerdrBlockedKind = 'permission' | 'question' | 'auth' | ''
 export type HerdrAttentionBucket = 'needs_you' | 'working' | 'error' | 'done' | 'idle'
@@ -274,4 +278,32 @@ export function sortHerdrTerminalsForInbox(list: HerdrTerminalInfo[]): HerdrTerm
     return 0
   })
   return copy
+}
+
+export function projectHerdrTerminalToUnified(
+  hostId: string,
+  hostName: string,
+  term: HerdrTerminalInfo
+): UnifiedInboxItem {
+  const cwd = abbreviatePath(herdrDisplayCwd(term))
+  const subtitle = cwd.length > 0 ? `${term.address} · ${cwd}` : term.address
+  const activityAt =
+    term.statusMs > 0 ? term.statusMs : term.finishedMs > 0 ? term.finishedMs : term.createdMs
+  return {
+    key: `herdr:${hostId}:${term.address}`,
+    backend: BACKEND_HERDR,
+    hostId,
+    hostName,
+    title: herdrDisplayTitle(term),
+    subtitle,
+    preview: term.status?.msg ?? '',
+    attention: classifyHerdrAttention(term),
+    blockedKind: term.status?.kind ?? '',
+    activityAt,
+    isFinished: term.isFinished,
+    workspace: '',
+    pane: '',
+    terminalAddress: term.address,
+    orcaFeedId: ''
+  }
 }

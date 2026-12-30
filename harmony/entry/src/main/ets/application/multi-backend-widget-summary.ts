@@ -6,6 +6,7 @@ export type ExtraBackendHostStats = {
 }
 
 export type WidgetFocusItemLike = {
+  backend?: string
   title: string
   subtitle: string
   tone: 'attention' | 'running' | 'done' | 'idle'
@@ -39,8 +40,8 @@ function widgetTonePriority(tone: string): number {
 }
 
 /**
- * Merges Orca widget summary with external backend (Herdr / tmux) host counts and focus items.
- * External focus items carry sentinel worktreeIds (`__herdr__` / `__tmux__`) for click routing.
+ * Merges primary backend widget summary with external backend host counts and focus items.
+ * External focus items carry an explicit `backend` field for click routing.
  */
 export function mergeMultiBackendWidgetSummary(
   orcaSummary: WidgetSummaryLike,

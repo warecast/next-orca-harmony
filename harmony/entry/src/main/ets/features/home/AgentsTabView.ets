@@ -41,11 +41,11 @@ import {
 } from '../../ui/StatusViews';
 import {
   filterUnifiedByQuery,
-  projectHerdrTerminalToUnified,
   sortUnifiedInbox,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
+import { projectHerdrTerminalToUnified } from '../../backends/herdr/herdr-protocol';
 import {
   groupHerdrTerminalsByProject,
   HerdrProjectGroup,

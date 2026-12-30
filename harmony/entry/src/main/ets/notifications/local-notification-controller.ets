@@ -545,7 +545,6 @@ export class LocalNotificationController {
       return;
     }
     this.recentCooldowns.set(input.key, now);
-    const worktreeId = input.backend === 'herdr' ? '__herdr__' : '__tmux__';
     try {
       const bundleName = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT).name;
       const systemId = notificationNumber(`ext:${input.backend}:${input.hostId}:${input.targetId}`);
@@ -554,8 +553,9 @@ export class LocalNotificationController {
           bundleName: bundleName,
           abilityName: 'EntryAbility',
           parameters: {
+            backend: input.backend,
             hostId: input.hostId,
-            worktreeId: worktreeId,
+            worktreeId: '',
             paneKey: input.targetId
           }
         }],

@@ -551,6 +551,7 @@ export interface SettingsStoreService {
 export type OrcaWidgetItemTone = 'attention' | 'running' | 'done' | 'idle';
 
 export interface OrcaWidgetFocusItem {
+  backend?: string;
   title: string;
   subtitle: string;
   tone: OrcaWidgetItemTone;
