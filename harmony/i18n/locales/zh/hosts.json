@@ -61,7 +61,9 @@
       "myDevices": "远程主机",
       "refreshingShort": "刷新中",
       "refresh": "刷新",
-      "settingsShort": "连接设置"
+      "settingsShort": "连接设置",
+      "addShort": "添加",
+      "remoteCommand": "命令"
     },
     "networkSheet": {
       "activePath": "当前连接路径",

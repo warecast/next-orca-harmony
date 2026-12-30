@@ -1223,6 +1223,7 @@ export type HarmonyI18nKey =
   | "hosts.relay.serverUpdateNeeded"
   | "hosts.tab.activePath"
   | "hosts.tab.addDevice"
+  | "hosts.tab.addShort"
   | "hosts.tab.authFailedDiag"
   | "hosts.tab.capabilities"
   | "hosts.tab.clearSearch"
@@ -1259,6 +1260,7 @@ export type HarmonyI18nKey =
   | "hosts.tab.refreshed"
   | "hosts.tab.refreshing"
   | "hosts.tab.refreshingShort"
+  | "hosts.tab.remoteCommand"
   | "hosts.tab.removeConfirm"
   | "hosts.tab.removed"
   | "hosts.tab.settingsShort"
@@ -4087,6 +4089,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "hosts.relay.serverUpdateNeeded": "{{name}} needs an Orca update before mobile can connect through this desktop.",
   "hosts.tab.activePath": "Active path",
   "hosts.tab.addDevice": "Add Host",
+  "hosts.tab.addShort": "Add",
   "hosts.tab.authFailedDiag": "Device authorization failed or was revoked. Remove and re-pair this device.",
   "hosts.tab.capabilities": "Capabilities",
   "hosts.tab.clearSearch": "Clear search",
@@ -4123,6 +4126,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "hosts.tab.refreshed": "Refreshed device connections",
   "hosts.tab.refreshing": "Refreshing…",
   "hosts.tab.refreshingShort": "Refreshing",
+  "hosts.tab.remoteCommand": "Command",
   "hosts.tab.removeConfirm": "Remove \"{{name}}\"? You will need to pair again to reconnect.",
   "hosts.tab.removed": "Removed {{name}}",
   "hosts.tab.settingsShort": "Settings",

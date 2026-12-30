@@ -61,7 +61,9 @@
       "myDevices": "Hosts & Devices",
       "refreshingShort": "Refreshing",
       "refresh": "Refresh",
-      "settingsShort": "Settings"
+      "settingsShort": "Settings",
+      "addShort": "Add",
+      "remoteCommand": "Command"
     },
     "networkSheet": {
       "activePath": "Active Path",

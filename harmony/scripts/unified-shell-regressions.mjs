@@ -303,6 +303,30 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(pick(darkColors, 'orca_blue'), '#5B73FF')
 }
 
+// 7. DevicesTabView multi-protocol host card parity.
+{
+  const sshCardSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/hosts/SshHostCard.ets'),
+    'utf8'
+  )
+  const devicesSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/hosts/DevicesTabView.ets'),
+    'utf8'
+  )
+  const orcaCardSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets'),
+    'utf8'
+  )
+  assert.equal(sshCardSrc.includes('export struct SshHostCardUpper'), true)
+  assert.equal(sshCardSrc.includes('export struct SshHostCardActions'), true)
+  assert.equal(sshCardSrc.includes('export struct SshHostCard'), true)
+  assert.equal(devicesSrc.includes('SshHostCard('), true)
+  assert.equal(devicesSrc.includes('totalHostCount()'), true)
+  assert.equal(devicesSrc.includes('herdrStore.refreshAllHosts()'), true)
+  assert.equal(devicesSrc.includes('tmuxStore.onNetworkAvailable()'), true)
+  assert.equal(orcaCardSrc.includes("label: 'Orca'"), true)
+}
+
 console.log(
   'Unified shell removal, cross-backend projection, Feed bucketing, query filter, counts, and Settings IA invariants passed'
 )

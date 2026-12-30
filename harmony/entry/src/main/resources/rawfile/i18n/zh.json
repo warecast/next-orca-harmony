@@ -1498,6 +1498,7 @@
     "tab": {
       "activePath": "当前路径",
       "addDevice": "添加主机",
+      "addShort": "添加",
       "authFailedDiag": "设备授权凭据已失效或被桌面端撤销，请移除后重新扫码配对。",
       "capabilities": "已协商能力",
       "clearSearch": "清除搜索",
@@ -1534,6 +1535,7 @@
       "refreshed": "已刷新设备连接状态",
       "refreshing": "刷新中…",
       "refreshingShort": "刷新中",
+      "remoteCommand": "命令",
       "removeConfirm": "确定要移除「{{name}}」吗？需要重新扫码才能再次配对。",
       "removed": "已移除 {{name}}",
       "settingsShort": "连接设置",

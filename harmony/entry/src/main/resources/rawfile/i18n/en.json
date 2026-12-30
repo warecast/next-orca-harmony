@@ -1498,6 +1498,7 @@
     "tab": {
       "activePath": "Active path",
       "addDevice": "Add Host",
+      "addShort": "Add",
       "authFailedDiag": "Device authorization failed or was revoked. Remove and re-pair this device.",
       "capabilities": "Capabilities",
       "clearSearch": "Clear search",
@@ -1534,6 +1535,7 @@
       "refreshed": "Refreshed device connections",
       "refreshing": "Refreshing…",
       "refreshingShort": "Refreshing",
+      "remoteCommand": "Command",
       "removeConfirm": "Remove \"{{name}}\"? You will need to pair again to reconnect.",
       "removed": "Removed {{name}}",
       "settingsShort": "Settings",

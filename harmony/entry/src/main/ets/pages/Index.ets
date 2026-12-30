@@ -1548,14 +1548,14 @@ struct Index {
           onOpenHerdrHost: (hostId: string) => {
             this.nav.push(ROUTE_HERDR_HOST, new HerdrHostRouteParam(hostId));
           },
-          onOpenHerdrPair: () => {
-            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam());
+          onOpenHerdrPair: (hostId?: string) => {
+            this.nav.push(ROUTE_HERDR_PAIR, new HerdrPairRouteParam(hostId ?? ''));
           },
           onOpenTmuxHost: (hostId: string) => {
             this.nav.push(ROUTE_TMUX_HOST, new TmuxHostRouteParam(hostId));
           },
-          onOpenTmuxPair: () => {
-            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam());
+          onOpenTmuxPair: (hostId?: string) => {
+            this.nav.push(ROUTE_TMUX_PAIR, new TmuxPairRouteParam(hostId ?? ''));
           }
         })
       } else if (name === ROUTE_SETTINGS_PROTOCOLS) {

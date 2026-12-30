@@ -254,6 +254,11 @@ export struct HostDeviceCardUpper {
           compact: true
         })
 
+        OrcaStatusPill({
+          label: 'Orca',
+          tone: 'accent'
+        })
+
         if (this.effectiveSummary.connected && this.store.hostPath(this.host.id) !== null) {
           OrcaStatusPill({
             label: connectionPathLabel(this.store.hostPath(this.host.id), this.store.language),

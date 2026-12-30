@@ -1,4 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { pasteboard } from '@kit.BasicServicesKit';
+import { SshHostRecord } from '../../backends/core/ssh-host-config';
 import { HerdrHostRecord } from '../../backends/herdr/herdr-host-config';
 import { herdrStore } from '../../backends/herdr/herdr-session-store';
 import { TmuxHostRecord } from '../../backends/tmux/tmux-host-config';
@@ -9,7 +11,7 @@ import { PairedHost } from '../../persistence/host-store';
 import { AppStore } from '../../state/AppStore';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
-import { showToastMessage } from '../../ui/Feedback';
+import { showConfirmDialog, showToastMessage } from '../../ui/Feedback';
 import { orcaContextMenuOptions } from '../../ui/OrcaMotion';
 import {
   OrcaGroupedCard,
@@ -23,7 +25,6 @@ import {
   OrcaRadius,
   OrcaSpacing,
   OrcaTouch,
-  OrcaTypography,
   chunkGridRows,
   contentMaxWidth,
   emptyGridSlotIndices,
@@ -34,7 +35,7 @@ import {
   responsiveCardPadding,
   safeBottomInset
 } from '../../ui/OrcaTheme';
-import { EmptyStateView, PageHeaderBar, StatusDot } from '../../ui/StatusViews';
+import { EmptyStateView, PageHeaderBar } from '../../ui/StatusViews';
 import { OrcaSwipeActionButton } from '../../ui/SwipeRows';
 import {
   buildHostDeviceOverflowMenu,
@@ -43,6 +44,13 @@ import {
   HostDeviceCardUpper
 } from './HostDeviceCard';
 import { HostNetworkSheet } from './HostNetworkSheet';
+import {
+  buildSshHostOverflowMenu,
+  SshHostCard,
+  SshHostCardActions,
+  SshHostCardUpper,
+  SshProtocolKind
+} from './SshHostCard';
 import {
   confirmRemoveHostDialog,
   copyHostEndpoint,
@@ -60,11 +68,18 @@ export struct DevicesTabView {
   @Event onBack: () => void = () => {};
   @Event onOpenPairSheet: () => void = () => {};
   @Event onOpenHerdrHost: (hostId: string) => void = () => {};
-  @Event onOpenHerdrPair: () => void = () => {};
+  @Event onOpenHerdrPair: (hostId?: string) => void = () => {};
   @Event onOpenTmuxHost: (hostId: string) => void = () => {};
-  @Event onOpenTmuxPair: () => void = () => {};
+  @Event onOpenTmuxPair: (hostId?: string) => void = () => {};
 
   private readonly listScroller: Scroller = new Scroller();
+
+  @Local private refreshing: boolean = false;
+  private refreshInFlight: boolean = false;
+  @Local private reconnectingIds: string[] = [];
+  @Local private networkSheetOpen: boolean = false;
+  @Local private networkSheetHostId: string = '';
+  @Local private localWidthVp: number = 0;
 
   private get herdrHosts(): HerdrHostRecord[] {
     const _rev = herdrStore.rev;
@@ -78,75 +93,6 @@ export struct DevicesTabView {
     return tmuxStore.listHosts();
   }
 
-  @Builder
-  private tmuxSectionHeader() {
-    Row({ space: OrcaSpacing.SM }) {
-      Text(t('tmux.sectionTitle'))
-        .fontSize($r('app.float.orca_meta_size'))
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.orca_muted'))
-        .layoutWeight(1)
-      Text(t('tmux.pair.title'))
-        .fontSize($r('app.float.orca_meta_size'))
-        .fontColor($r('app.color.orca_blue'))
-        .onClick(() => this.onOpenTmuxPair())
-    }
-    .width('100%')
-    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XXS })
-    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-  }
-
-  @Builder
-  private tmuxHostItem(host: TmuxHostRecord) {
-    Column() {
-      OrcaGroupedCard({ cardPadding: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.SM }) {
-          StatusDot({
-            state: tmuxStore.getStatus(host.id) === 'ready'
-              ? 'ready'
-              : (tmuxStore.getStatus(host.id) === 'connecting' || tmuxStore.getStatus(host.id) === 'reconnecting'
-                ? 'working'
-                : 'inactive'),
-            dotSize: 8
-          })
-          Column({ space: 2 }) {
-            Text(host.name)
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(`${host.username}@${host.host}:${host.port} · tmux`)
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          if (tmuxStore.getAttentionCounts(host.id).needsYou > 0) {
-            OrcaStatusPill({
-              label: t('tmux.host.blockedCount', buildI18nParams('count', tmuxStore.getAttentionCounts(host.id).needsYou)),
-              tone: 'question'
-            })
-          }
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-      }
-    }
-    .width('100%')
-    .onClick(() => this.onOpenTmuxHost(host.id))
-  }
-
-  @Local private refreshing: boolean = false;
-  private refreshInFlight: boolean = false;
-  @Local private reconnectingIds: string[] = [];
-  @Local private networkSheetOpen: boolean = false;
-  @Local private networkSheetHostId: string = '';
-  @Local private localWidthVp: number = 0;
-
   private effectiveBreakpoint(): BreakpointType {
     return getWindowMetrics().windowBreakpoint;
   }
@@ -157,6 +103,36 @@ export struct DevicesTabView {
 
   private connectedCount(): number {
     return countConnectedHosts(this.store.hosts, this.store.connectedIds);
+  }
+
+  private herdrConnectedCount(): number {
+    let count = 0;
+    const hosts = this.herdrHosts;
+    for (let i = 0; i < hosts.length; i++) {
+      if (herdrStore.getStatus(hosts[i].id) === 'ready') {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  private tmuxConnectedCount(): number {
+    let count = 0;
+    const hosts = this.tmuxHosts;
+    for (let i = 0; i < hosts.length; i++) {
+      if (tmuxStore.getStatus(hosts[i].id) === 'ready') {
+        count += 1;
+      }
+    }
+    return count;
+  }
+
+  private totalHostCount(): number {
+    return this.store.hosts.length + this.herdrHosts.length + this.tmuxHosts.length;
+  }
+
+  private totalConnectedCount(): number {
+    return this.connectedCount() + this.herdrConnectedCount() + this.tmuxConnectedCount();
   }
 
   private isHostReconnecting(hostId: string): boolean {
@@ -181,13 +157,19 @@ export struct DevicesTabView {
     this.refreshInFlight = true;
     this.refreshing = true;
     try {
-      await this.store.refreshAllHosts();
+      const tasks: Promise<void>[] = [];
+      if (this.store.hosts.length > 0) {
+        tasks.push(this.store.refreshAllHosts());
+      }
+      if (this.herdrHosts.length > 0) {
+        tasks.push(herdrStore.refreshAllHosts());
+      }
+      if (this.tmuxHosts.length > 0) {
+        tmuxStore.onNetworkAvailable();
+      }
+      await Promise.all(tasks);
       if (!this.store.demoModeEnabled) {
-        showToastMessage(
-          t('hosts.tab.refreshed'),
-          1800,
-          this.getUIContext()
-        );
+        showToastMessage(t('hosts.tab.refreshed'), 1800, this.getUIContext());
       }
     } finally {
       this.refreshInFlight = false;
@@ -211,6 +193,88 @@ export struct DevicesTabView {
   private disconnectDevice(host: PairedHost): void {
     this.store.kits?.haptics.impact('light');
     this.store.disconnectHost(host.id);
+  }
+
+  private sshActiveCountLabel(protocol: SshProtocolKind, hostId: string): string {
+    if (protocol === 'herdr') {
+      const total = herdrStore.getAttentionCounts(hostId).total;
+      return total > 0 ? t('herdr.host.terminalsCount', buildI18nParams('count', total)) : '';
+    }
+    const panes = tmuxStore.getPanes(hostId).length;
+    return panes > 0 ? t('tmux.host.panesCount', buildI18nParams('count', panes)) : '';
+  }
+
+  private async reconnectSshHost(protocol: SshProtocolKind, host: SshHostRecord): Promise<void> {
+    if (this.isHostReconnecting(host.id)) {
+      return;
+    }
+    this.store.kits?.haptics.impact('light');
+    this.reconnectingIds = this.reconnectingIds.concat(host.id);
+    try {
+      if (protocol === 'herdr') {
+        await herdrStore.connectHost(host.id);
+        if (herdrStore.getStatus(host.id) === 'ready') {
+          showToastMessage(t('hosts.tab.connectedTo', buildI18nParams('name', host.name)), 1800, this.getUIContext());
+        } else {
+          showToastMessage(t('hosts.tab.couldNotReach', buildI18nParams('name', host.name)), 2200, this.getUIContext());
+        }
+      } else {
+        await tmuxStore.connectHost(host.id);
+        if (tmuxStore.getStatus(host.id) === 'ready') {
+          showToastMessage(t('hosts.tab.connectedTo', buildI18nParams('name', host.name)), 1800, this.getUIContext());
+        } else {
+          showToastMessage(t('hosts.tab.couldNotReach', buildI18nParams('name', host.name)), 2200, this.getUIContext());
+        }
+      }
+    } finally {
+      this.reconnectingIds = this.reconnectingIds.filter((id: string) => id !== host.id);
+    }
+  }
+
+  private disconnectSshHost(protocol: SshProtocolKind, host: SshHostRecord): void {
+    this.store.kits?.haptics.impact('light');
+    if (protocol === 'herdr') {
+      void herdrStore.disconnectHost(host.id);
+    } else {
+      void tmuxStore.disconnectHost(host.id);
+    }
+  }
+
+  private copySshEndpoint(host: SshHostRecord): void {
+    const cmd = host.port !== 22
+      ? `ssh -p ${host.port} ${host.username}@${host.host}`
+      : `ssh ${host.username}@${host.host}`;
+    try {
+      const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, cmd);
+      pasteboard.getSystemPasteboard().setDataSync(data);
+      this.store.kits?.haptics.impact('light');
+      showToastMessage(t('hosts.tab.endpointCopied'), 1600, this.getUIContext());
+    } catch {
+      // Ignore pasteboard error
+    }
+  }
+
+  private confirmRemoveSshHost(protocol: SshProtocolKind, host: SshHostRecord): void {
+    showConfirmDialog(
+      {
+        title: protocol === 'herdr' ? t('herdr.host.deleteConfirmTitle') : t('tmux.host.removeHost'),
+        message: protocol === 'herdr'
+          ? t('herdr.host.deleteConfirmBody')
+          : t('tmux.host.removeHostConfirm', buildI18nParams('name', host.name)),
+        confirmLabel: protocol === 'herdr' ? t('herdr.host.actionDelete') : t('tmux.host.removeHost'),
+        cancelLabel: t('common.cancel'),
+        destructive: true,
+        onConfirm: () => {
+          const task = protocol === 'herdr'
+            ? herdrStore.removeHost(host.id)
+            : tmuxStore.removeHost(host.id);
+          void task.then(() => {
+            showToastMessage(t('hosts.tab.removed', buildI18nParams('name', host.name)), 1800, this.getUIContext());
+          });
+        }
+      },
+      this.getUIContext()
+    );
   }
 
   @Builder
@@ -267,6 +331,38 @@ export struct DevicesTabView {
   }
 
   @Builder
+  private sshSwipeActions(protocol: SshProtocolKind, host: SshHostRecord) {
+    Row({ space: OrcaSpacing.XS }) {
+      OrcaSwipeActionButton({
+        symbol: $r('sys.symbol.arrow_clockwise'),
+        label: t('hosts.devices.reconnect'),
+        bgColor: $r('app.color.orca_blue'),
+        fgColor: $r('app.color.orca_button_primary_fg'),
+        a11yLabel: t('hosts.tab.reconnectDeviceA11y', buildI18nParams('name', host.name)),
+        onTap: () => {
+          void this.reconnectSshHost(protocol, host);
+        }
+      })
+      OrcaSwipeActionButton({
+        symbol: $r('sys.symbol.gearshape'),
+        label: t('tmux.host.edit'),
+        bgColor: $r('app.color.orca_button_secondary_bg'),
+        fgColor: $r('app.color.orca_button_secondary_fg'),
+        a11yLabel: `${host.name} · ${t('tmux.host.edit')}`,
+        onTap: () => {
+          if (protocol === 'herdr') {
+            this.onOpenHerdrPair(host.id);
+          } else {
+            this.onOpenTmuxPair(host.id);
+          }
+        }
+      })
+    }
+    .height('100%')
+    .padding({ left: OrcaSpacing.SM })
+  }
+
+  @Builder
   private hostContextMenu(host: PairedHost) {
     buildHostDeviceOverflowMenu(
       this.store.hostSummary(host).connected,
@@ -282,142 +378,312 @@ export struct DevicesTabView {
   }
 
   @Builder
+  private sshContextMenu(protocol: SshProtocolKind, host: SshHostRecord) {
+    buildSshHostOverflowMenu(
+      (protocol === 'herdr' ? herdrStore.getStatus(host.id) : tmuxStore.getStatus(host.id)) === 'ready',
+      () => {
+        if (protocol === 'herdr') {
+          this.onOpenHerdrHost(host.id);
+        } else {
+          this.onOpenTmuxHost(host.id);
+        }
+      },
+      () => {
+        if (protocol === 'herdr') {
+          this.onOpenHerdrPair(host.id);
+        } else {
+          this.onOpenTmuxPair(host.id);
+        }
+      },
+      () => void this.reconnectSshHost(protocol, host),
+      () => this.copySshEndpoint(host),
+      () => this.disconnectSshHost(protocol, host),
+      () => this.confirmRemoveSshHost(protocol, host)
+    );
+  }
+
+  @Builder
+  private protocolSectionHeader(title: string, count: number, onAdd: () => void) {
+    Row({ space: OrcaSpacing.SM }) {
+      Text(`${title} · ${count}`)
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .layoutWeight(1)
+      Row({ space: 4 }) {
+        SymbolGlyph($r('sys.symbol.plus'))
+          .fontSize(OrcaIconSize.XS)
+          .fontColor([$r('app.color.orca_blue')])
+        Text(t('hosts.tab.addShort'))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.orca_blue'))
+      }
+      .padding({ left: OrcaSpacing.SM, right: OrcaSpacing.SM, top: 4, bottom: 4 })
+      .borderRadius(OrcaRadius.PILL)
+      .backgroundColor($r('app.color.orca_accent'))
+      .onClick(() => onAdd())
+    }
+    .width('100%')
+    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+    .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
   private summaryHeader() {
     Column() {
       Column() {
-        this.summaryCard()
+        OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
+          Column({ space: OrcaSpacing.MD }) {
+            Row({ space: OrcaSpacing.MD }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph($r('sys.symbol.computer'))
+                  .fontSize(OrcaIconSize.XXL)
+                  .fontColor([this.totalConnectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+              }
+              .width(44)
+              .height(44)
+              .borderRadius(14)
+              .backgroundColor($r('app.color.orca_accent'))
+
+              Column({ space: OrcaSpacing.XXS }) {
+                Text(
+                  t(
+                    'hosts.tab.connectedProgress',
+                    buildI18nParams('connected', this.totalConnectedCount(), 'total', this.totalHostCount())
+                  )
+                )
+                  .fontSize($r('app.float.orca_navtitle_size'))
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor($r('app.color.orca_foreground'))
+                Text(t('hosts.tab.subtitle'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontColor($r('app.color.orca_muted'))
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+            }
+            .width('100%')
+
+            Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(OrcaSpacing.XSM), cross: LengthMetrics.vp(OrcaSpacing.XSM) } }) {
+              if (this.herdrHosts.length > 0) {
+                OrcaStatusPill({
+                  label: `Herdr · ${this.herdrConnectedCount()}/${this.herdrHosts.length}`,
+                  tone: this.herdrConnectedCount() > 0 ? 'accent' : 'muted'
+                })
+              }
+              if (this.tmuxHosts.length > 0) {
+                OrcaStatusPill({
+                  label: `tmux · ${this.tmuxConnectedCount()}/${this.tmuxHosts.length}`,
+                  tone: this.tmuxConnectedCount() > 0 ? 'accent' : 'muted'
+                })
+              }
+              if (this.store.hosts.length > 0) {
+                OrcaStatusPill({
+                  label: `Orca · ${this.connectedCount()}/${this.store.hosts.length}`,
+                  tone: this.connectedCount() > 0 ? 'accent' : 'muted'
+                })
+              }
+            }
+            .width('100%')
+
+            OrcaSecondaryButton({
+              label: this.refreshing ? t('hosts.tab.refreshing') : t('hosts.tab.refreshAll'),
+              leadingSymbol: $r('sys.symbol.arrow_clockwise'),
+              buttonHeight: OrcaTouch.COMPACT_CHIP,
+              isEnabled: !this.refreshing && this.totalHostCount() > 0,
+              onTap: () => {
+                void this.handleRefreshAll();
+              }
+            })
+          }
+          .width('100%')
+        }
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.MD })
+    .padding({ top: OrcaSpacing.SM, bottom: OrcaSpacing.XS })
   }
 
   @Builder
-  private summaryCard() {
-    OrcaGroupedCard({ cardPadding: OrcaSpacing.LG }) {
-      Column({ space: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.MD }) {
-          Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph($r('sys.symbol.computer'))
-              .fontSize(OrcaIconSize.XXL)
-              .fontColor([this.connectedCount() > 0 ? $r('app.color.orca_blue') : $r('app.color.orca_muted')])
+  private sshSectionItems(protocol: SshProtocolKind, hosts: SshHostRecord[]) {
+    if (this.effectiveLanes() <= 1) {
+      ForEach(hosts, (host: SshHostRecord) => {
+        ListItem() {
+          Column() {
+            SshHostCard({
+              protocol: protocol,
+              host: host,
+              status: protocol === 'herdr' ? herdrStore.getStatus(host.id) : tmuxStore.getStatus(host.id),
+              errorText: protocol === 'herdr' ? herdrStore.getError(host.id) : tmuxStore.getError(host.id),
+              reconnecting: this.isHostReconnecting(host.id),
+              activeCountLabel: this.sshActiveCountLabel(protocol, host.id),
+              needsYouCount: protocol === 'herdr'
+                ? herdrStore.getAttentionCounts(host.id).needsYou
+                : tmuxStore.getAttentionCounts(host.id).needsYou,
+              demoMode: this.store.demoModeEnabled,
+              breakpoint: this.effectiveBreakpoint(),
+              onOpenHost: () => {
+                if (protocol === 'herdr') {
+                  this.onOpenHerdrHost(host.id);
+                } else {
+                  this.onOpenTmuxHost(host.id);
+                }
+              },
+              onEditHost: () => {
+                if (protocol === 'herdr') {
+                  this.onOpenHerdrPair(host.id);
+                } else {
+                  this.onOpenTmuxPair(host.id);
+                }
+              },
+              onReconnect: () => void this.reconnectSshHost(protocol, host),
+              onDisconnect: () => this.disconnectSshHost(protocol, host),
+              onCopyEndpoint: () => this.copySshEndpoint(host),
+              onRemove: () => this.confirmRemoveSshHost(protocol, host)
+            })
           }
-          .width(44)
-          .height(44)
-          .borderRadius(14)
-          .backgroundColor($r('app.color.orca_accent'))
-
-          Column({ space: OrcaSpacing.XXS }) {
-            Text(
-              this.store.hosts.length === 0
-                ? t('hosts.devices.noPaired')
-                : t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.store.hosts.length))
-            )
-              .fontSize($r('app.float.orca_navtitle_size'))
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.orca_foreground'))
-            Text(t('hosts.tab.subtitle'))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontColor($r('app.color.orca_muted'))
-          }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
+          .width('100%')
+          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
         }
         .width('100%')
-
-        OrcaSecondaryButton({
-          label: this.refreshing
-            ? t('hosts.tab.refreshing')
-            : t('hosts.tab.refreshAll'),
-          leadingSymbol: $r('sys.symbol.arrow_clockwise'),
-          buttonHeight: OrcaTouch.COMPACT_CHIP,
-          isEnabled: !this.refreshing && this.store.hosts.length > 0,
-          onTap: () => {
-            void this.handleRefreshAll();
-          }
+        .swipeAction({
+          end: {
+            builder: () => {
+              this.sshSwipeActions(protocol, host);
+            }
+          },
+          edgeEffect: SwipeEdgeEffect.Spring
         })
-      }
-      .width('100%')
-    }
-  }
+      }, (host: SshHostRecord) => {
+        const st = protocol === 'herdr' ? herdrStore.getStatus(host.id) : tmuxStore.getStatus(host.id);
+        const ny = protocol === 'herdr'
+          ? herdrStore.getAttentionCounts(host.id).needsYou
+          : tmuxStore.getAttentionCounts(host.id).needsYou;
+        return `${protocol}:${host.id}:${st}:${ny}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`;
+      })
+    } else {
+      ForEach(
+        chunkGridRows(hosts, this.effectiveLanes()),
+        (row: SshHostRecord[]) => {
+          ListItem() {
+            Column() {
+              Flex({
+                direction: FlexDirection.Row,
+                alignItems: ItemAlign.Stretch,
+                space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+              }) {
+                ForEach(row, (host: SshHostRecord) => {
+                  Column() {
+                    SshHostCardUpper({
+                      protocol: protocol,
+                      host: host,
+                      status: protocol === 'herdr' ? herdrStore.getStatus(host.id) : tmuxStore.getStatus(host.id),
+                      errorText: protocol === 'herdr' ? herdrStore.getError(host.id) : tmuxStore.getError(host.id),
+                      reconnecting: this.isHostReconnecting(host.id),
+                      activeCountLabel: this.sshActiveCountLabel(protocol, host.id),
+                      needsYouCount: protocol === 'herdr'
+                        ? herdrStore.getAttentionCounts(host.id).needsYou
+                        : tmuxStore.getAttentionCounts(host.id).needsYou,
+                      demoMode: this.store.demoModeEnabled,
+                      breakpoint: this.effectiveBreakpoint(),
+                      onOpenHost: () => {
+                        if (protocol === 'herdr') {
+                          this.onOpenHerdrHost(host.id);
+                        } else {
+                          this.onOpenTmuxHost(host.id);
+                        }
+                      },
+                      onEditHost: () => {
+                        if (protocol === 'herdr') {
+                          this.onOpenHerdrPair(host.id);
+                        } else {
+                          this.onOpenTmuxPair(host.id);
+                        }
+                      },
+                      onReconnect: () => void this.reconnectSshHost(protocol, host),
+                      onDisconnect: () => this.disconnectSshHost(protocol, host),
+                      onCopyEndpoint: () => this.copySshEndpoint(host),
+                      onRemove: () => this.confirmRemoveSshHost(protocol, host)
+                    })
 
-  @Builder
-  private herdrSectionHeader() {
-    Row({ space: OrcaSpacing.SM }) {
-      Text(t('herdr.sectionTitle'))
-        .fontSize($r('app.float.orca_meta_size'))
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.orca_muted'))
-        .layoutWeight(1)
-      Text(t('herdr.pair.title'))
-        .fontSize($r('app.float.orca_meta_size'))
-        .fontColor($r('app.color.orca_blue'))
-        .onClick(() => this.onOpenHerdrPair())
-    }
-    .width('100%')
-    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-    .padding({ top: OrcaSpacing.MD, bottom: OrcaSpacing.XS })
-  }
+                    SshHostCardActions({
+                      reconnecting: this.isHostReconnecting(host.id),
+                      onOpenHost: () => {
+                        if (protocol === 'herdr') {
+                          this.onOpenHerdrHost(host.id);
+                        } else {
+                          this.onOpenTmuxHost(host.id);
+                        }
+                      },
+                      onEditHost: () => {
+                        if (protocol === 'herdr') {
+                          this.onOpenHerdrPair(host.id);
+                        } else {
+                          this.onOpenTmuxPair(host.id);
+                        }
+                      },
+                      onReconnect: () => void this.reconnectSshHost(protocol, host)
+                    })
+                      .margin({ top: OrcaSpacing.MD })
+                  }
+                  .layoutWeight(1)
+                  .justifyContent(FlexAlign.SpaceBetween)
+                  .alignItems(HorizontalAlign.Start)
+                  .padding(responsiveCardPadding(this.effectiveBreakpoint()))
+                  .backgroundColor($r('app.color.orca_card'))
+                  .borderRadius(OrcaRadius.CARD)
+                  .border({ width: 0.5, color: $r('app.color.orca_border') })
+                  .hoverEffect(HoverEffect.Highlight)
+                  .accessibilityGroup(true)
+                  .bindContextMenu(
+                    this.sshContextMenu(protocol, host),
+                    ResponseType.LongPress,
+                    orcaContextMenuOptions()
+                  )
+                }, (host: SshHostRecord) => {
+                  const st = protocol === 'herdr' ? herdrStore.getStatus(host.id) : tmuxStore.getStatus(host.id);
+                  const ny = protocol === 'herdr'
+                    ? herdrStore.getAttentionCounts(host.id).needsYou
+                    : tmuxStore.getAttentionCounts(host.id).needsYou;
+                  return `${protocol}:${host.id}:${st}:${ny}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`;
+                })
 
-  @Builder
-  private herdrHostItem(host: HerdrHostRecord) {
-    Column() {
-      OrcaGroupedCard({ cardPadding: OrcaSpacing.MD }) {
-        Row({ space: OrcaSpacing.MD }) {
-          StatusDot({
-            state: herdrStore.getStatus(host.id) === 'ready'
-              ? 'ready'
-              : (herdrStore.getStatus(host.id) === 'connecting' || herdrStore.getStatus(host.id) === 'reconnecting'
-                ? 'working'
-                : 'inactive'),
-            dotSize: 8
-          })
-          Column({ space: OrcaSpacing.XXS }) {
-            Text(host.name)
-              .fontSize($r('app.float.orca_rowtitle_size'))
-              .fontWeight(FontWeight.Medium)
-              .fontColor($r('app.color.orca_foreground'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-            Text(`${host.username}@${host.host}:${host.port}`)
-              .fontFamily(OrcaTypography.MONO_FAMILY)
-              .fontSize($r('app.float.orca_badge_size'))
-              .fontColor($r('app.color.orca_muted'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+                if (row.length < this.effectiveLanes()) {
+                  ForEach(
+                    emptyGridSlotIndices(this.effectiveLanes() - row.length),
+                    (slotIdx: number) => {
+                      Column().layoutWeight(1)
+                    },
+                    (slotIdx: number) => `empty:${protocol}:${slotIdx}`
+                  )
+                }
+              }
+              .width('100%')
+            }
+            .width('100%')
+            .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
           }
-          .layoutWeight(1)
-          .alignItems(HorizontalAlign.Start)
-
-          if (herdrStore.getAttentionCounts(host.id).needsYou > 0) {
-            OrcaStatusPill({
-              label: t('herdr.host.blockedCount', buildI18nParams('count', herdrStore.getAttentionCounts(host.id).needsYou)),
-              tone: 'question'
-            })
-          } else {
-            OrcaStatusPill({
-              label: host.dialVia === 'tailscale' ? 'Tailscale' : 'SSH',
-              tone: 'muted'
-            })
-          }
-        }
-        .width('100%')
-        .alignItems(VerticalAlign.Center)
-      }
+          .width('100%')
+        },
+        (row: SshHostRecord[]) => `${protocol}:${row.map((h: SshHostRecord) => {
+          const st = protocol === 'herdr' ? herdrStore.getStatus(h.id) : tmuxStore.getStatus(h.id);
+          return `${h.id}:${st}:${this.isHostReconnecting(h.id) ? 1 : 0}`;
+        }).join('|')}:${this.effectiveLanes()}:${this.effectiveBreakpoint()}`
+      )
     }
-    .width('100%')
-    .onClick(() => this.onOpenHerdrHost(host.id))
   }
 
   build() {
     Column({ space: 0 }) {
       PageHeaderBar({
         title: t('hosts.tab.myDevices'),
-        subtitle: this.store.hosts.length > 0
-          ? t('hosts.tab.connectedProgress', buildI18nParams('connected', this.connectedCount(), 'total', this.store.hosts.length))
+        subtitle: this.totalHostCount() > 0
+          ? t('hosts.tab.connectedProgress', buildI18nParams('connected', this.totalConnectedCount(), 'total', this.totalHostCount()))
           : '',
         showBack: true,
         backA11y: t('common.back'),
@@ -427,7 +693,7 @@ export struct DevicesTabView {
         }
       })
 
-      if (this.store.hosts.length === 0 && this.herdrHosts.length === 0 && this.tmuxHosts.length === 0) {
+      if (this.totalHostCount() === 0) {
         Column() {
           EmptyStateView({
             icon: $r('app.media.orca_laptop'),
@@ -451,145 +717,142 @@ export struct DevicesTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: OrcaSpacing.MD, scroller: this.listScroller }) {
+            ListItem() {
+              this.summaryHeader()
+            }
+            .width('100%')
+
+            if (this.herdrHosts.length > 0) {
+              ListItemGroup({
+                header: this.protocolSectionHeader(t('herdr.sectionTitle'), this.herdrHosts.length, () => this.onOpenHerdrPair()),
+                space: OrcaSpacing.MD
+              }) {
+                this.sshSectionItems('herdr', this.herdrHosts)
+              }
+            }
+
+            if (this.tmuxHosts.length > 0) {
+              ListItemGroup({
+                header: this.protocolSectionHeader(t('tmux.sectionTitle'), this.tmuxHosts.length, () => this.onOpenTmuxPair()),
+                space: OrcaSpacing.MD
+              }) {
+                this.sshSectionItems('tmux', this.tmuxHosts)
+              }
+            }
+
             if (this.store.hosts.length > 0) {
-              ListItemGroup({ header: this.summaryHeader(), space: OrcaSpacing.MD }) {
-              if (this.effectiveLanes() <= 1) {
-                ForEach(this.store.hosts, (host: PairedHost) => {
-                  ListItem() {
-                    Column() {
-                      HostDeviceCard({
-                        store: this.store,
-                        host: host,
-                        summary: this.store.hostSummary(host),
-                        reconnecting: this.isHostReconnecting(host.id),
-                        embedded: false,
-                        showCopyAction: true,
-                        useLongPressActionSheet: false,
-                        breakpoint: this.effectiveBreakpoint(),
-                        onOpenHost: () => this.openHostOverview(host),
-                        onOpenNetwork: () => this.openNetworkSettings(host),
-                        onReconnect: () => void this.reconnectDevice(host),
-                        onDisconnect: () => this.disconnectDevice(host),
-                        onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
-                        onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
-                        onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
-                      })
-                    }
-                    .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                  }
-                  .width('100%')
-                  .swipeAction({
-                    end: {
-                      builder: () => {
-                        this.deviceSwipeActions(host);
-                      }
-                    },
-                    edgeEffect: SwipeEdgeEffect.Spring
-                  })
-                }, (host: PairedHost) => `${host.id}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`)
-              } else {
-                ForEach(
-                  chunkGridRows(this.store.hosts, this.effectiveLanes()),
-                  (row: PairedHost[]) => {
+              ListItemGroup({
+                header: this.protocolSectionHeader(t('settings.harmony.orca.title'), this.store.hosts.length, () => this.onOpenPairSheet()),
+                space: OrcaSpacing.MD
+              }) {
+                if (this.effectiveLanes() <= 1) {
+                  ForEach(this.store.hosts, (host: PairedHost) => {
                     ListItem() {
                       Column() {
-                        Flex({
-                          direction: FlexDirection.Row,
-                          alignItems: ItemAlign.Stretch,
-                          space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
-                        }) {
-                          ForEach(row, (host: PairedHost) => {
-                            Column() {
-                              HostDeviceCardUpper({
-                                store: this.store,
-                                host: host,
-                                summary: this.store.hostSummary(host),
-                                reconnecting: this.isHostReconnecting(host.id),
-                                showCopyAction: true,
-                                breakpoint: this.effectiveBreakpoint(),
-                                onOpenHost: () => this.openHostOverview(host),
-                                onOpenNetwork: () => this.openNetworkSettings(host),
-                                onReconnect: () => void this.reconnectDevice(host),
-                                onDisconnect: () => this.disconnectDevice(host),
-                                onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
-                                onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
-                                onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
-                              })
-
-                              HostDeviceCardActions({
-                                reconnecting: this.isHostReconnecting(host.id),
-                                onOpenHost: () => this.openHostOverview(host),
-                                onOpenNetwork: () => this.openNetworkSettings(host),
-                                onReconnect: () => void this.reconnectDevice(host)
-                              })
-                                .margin({ top: OrcaSpacing.MD })
-                            }
-                            .layoutWeight(1)
-                            .justifyContent(FlexAlign.SpaceBetween)
-                            .alignItems(HorizontalAlign.Start)
-                            .padding(responsiveCardPadding(this.effectiveBreakpoint()))
-                            .backgroundColor($r('app.color.orca_card'))
-                            .borderRadius(OrcaRadius.CARD)
-                            .border({ width: 0.5, color: $r('app.color.orca_border') })
-                            .hoverEffect(HoverEffect.Highlight)
-                            .accessibilityGroup(true)
-                            .bindContextMenu(
-                              this.hostContextMenu(host),
-                              ResponseType.LongPress,
-                              orcaContextMenuOptions()
-                            )
-                          }, (host: PairedHost) => `${host.id}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`)
-
-                          if (row.length < this.effectiveLanes()) {
-                            ForEach(
-                              emptyGridSlotIndices(this.effectiveLanes() - row.length),
-                              (slotIdx: number) => {
-                                Column()
-                                  .layoutWeight(1)
-                              },
-                              (slotIdx: number) => `empty:${slotIdx}`
-                            )
-                          }
-                        }
-                        .width('100%')
+                        HostDeviceCard({
+                          store: this.store,
+                          host: host,
+                          summary: this.store.hostSummary(host),
+                          reconnecting: this.isHostReconnecting(host.id),
+                          embedded: false,
+                          showCopyAction: true,
+                          useLongPressActionSheet: false,
+                          breakpoint: this.effectiveBreakpoint(),
+                          onOpenHost: () => this.openHostOverview(host),
+                          onOpenNetwork: () => this.openNetworkSettings(host),
+                          onReconnect: () => void this.reconnectDevice(host),
+                          onDisconnect: () => this.disconnectDevice(host),
+                          onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
+                          onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
+                          onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
+                        })
                       }
                       .width('100%')
                       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                     }
                     .width('100%')
-                  },
-                  (row: PairedHost[]) => `${row.map((h: PairedHost) => `${h.id}:${this.isHostReconnecting(h.id) ? 1 : 0}`).join('|')}:${this.effectiveLanes()}:${this.effectiveBreakpoint()}`
-                )
-              }
-            }
-            }
-            if (this.herdrHosts.length > 0) {
-              ListItemGroup({ header: this.herdrSectionHeader(), space: OrcaSpacing.SM }) {
-                ForEach(this.herdrHosts, (hHost: HerdrHostRecord) => {
-                  ListItem() {
-                    Column() {
-                      this.herdrHostItem(hHost)
-                    }
-                    .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                  }
-                  .width('100%')
-                }, (hHost: HerdrHostRecord) => `${hHost.id}:${herdrStore.getStatus(hHost.id)}:${herdrStore.getAttentionCounts(hHost.id).needsYou}`)
-              }
-            }
-            if (this.tmuxHosts.length > 0) {
-              ListItemGroup({ header: this.tmuxSectionHeader(), space: OrcaSpacing.SM }) {
-                ForEach(this.tmuxHosts, (tHost: TmuxHostRecord) => {
-                  ListItem() {
-                    Column() {
-                      this.tmuxHostItem(tHost)
-                    }
-                    .width('100%')
-                    .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                  }
-                  .width('100%')
-                }, (tHost: TmuxHostRecord) => `${tHost.id}:${tmuxStore.getStatus(tHost.id)}:${tmuxStore.getAttentionCounts(tHost.id).needsYou}`)
+                    .swipeAction({
+                      end: {
+                        builder: () => {
+                          this.deviceSwipeActions(host);
+                        }
+                      },
+                      edgeEffect: SwipeEdgeEffect.Spring
+                    })
+                  }, (host: PairedHost) => `${host.id}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`)
+                } else {
+                  ForEach(
+                    chunkGridRows(this.store.hosts, this.effectiveLanes()),
+                    (row: PairedHost[]) => {
+                      ListItem() {
+                        Column() {
+                          Flex({
+                            direction: FlexDirection.Row,
+                            alignItems: ItemAlign.Stretch,
+                            space: { main: LengthMetrics.vp(OrcaSpacing.MD) }
+                          }) {
+                            ForEach(row, (host: PairedHost) => {
+                              Column() {
+                                HostDeviceCardUpper({
+                                  store: this.store,
+                                  host: host,
+                                  summary: this.store.hostSummary(host),
+                                  reconnecting: this.isHostReconnecting(host.id),
+                                  showCopyAction: true,
+                                  breakpoint: this.effectiveBreakpoint(),
+                                  onOpenHost: () => this.openHostOverview(host),
+                                  onOpenNetwork: () => this.openNetworkSettings(host),
+                                  onReconnect: () => void this.reconnectDevice(host),
+                                  onDisconnect: () => this.disconnectDevice(host),
+                                  onDiagnostics: () => showHostDiagnosticsDialog(this.store, host, this.store.hostSummary(host), this.getUIContext()),
+                                  onRemove: () => confirmRemoveHostDialog(this.store, host, this.getUIContext(), () => {}),
+                                  onCopyEndpoint: () => copyHostEndpoint(this.store, host, this.getUIContext())
+                                })
+
+                                HostDeviceCardActions({
+                                  reconnecting: this.isHostReconnecting(host.id),
+                                  onOpenHost: () => this.openHostOverview(host),
+                                  onOpenNetwork: () => this.openNetworkSettings(host),
+                                  onReconnect: () => void this.reconnectDevice(host)
+                                })
+                                  .margin({ top: OrcaSpacing.MD })
+                              }
+                              .layoutWeight(1)
+                              .justifyContent(FlexAlign.SpaceBetween)
+                              .alignItems(HorizontalAlign.Start)
+                              .padding(responsiveCardPadding(this.effectiveBreakpoint()))
+                              .backgroundColor($r('app.color.orca_card'))
+                              .borderRadius(OrcaRadius.CARD)
+                              .border({ width: 0.5, color: $r('app.color.orca_border') })
+                              .hoverEffect(HoverEffect.Highlight)
+                              .accessibilityGroup(true)
+                              .bindContextMenu(
+                                this.hostContextMenu(host),
+                                ResponseType.LongPress,
+                                orcaContextMenuOptions()
+                              )
+                            }, (host: PairedHost) => `${host.id}:${this.isHostReconnecting(host.id) ? 1 : 0}:${this.effectiveBreakpoint()}`)
+
+                            if (row.length < this.effectiveLanes()) {
+                              ForEach(
+                                emptyGridSlotIndices(this.effectiveLanes() - row.length),
+                                (slotIdx: number) => {
+                                  Column().layoutWeight(1)
+                                },
+                                (slotIdx: number) => `empty:${slotIdx}`
+                              )
+                            }
+                          }
+                          .width('100%')
+                        }
+                        .width('100%')
+                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                      }
+                      .width('100%')
+                    },
+                    (row: PairedHost[]) => `${row.map((h: PairedHost) => `${h.id}:${this.isHostReconnecting(h.id) ? 1 : 0}`).join('|')}:${this.effectiveLanes()}:${this.effectiveBreakpoint()}`
+                  )
+                }
               }
             }
           }
