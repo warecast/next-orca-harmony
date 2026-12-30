@@ -62,7 +62,7 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 
 ## 界面预览
 
-以下均为 HarmonyOS 真机开启演示模式脱敏后的清洁截图（`Demo Workstation` / `Build Server #2`，无真实主机或私人 IP）：
+以下均为 HarmonyOS 真机与模拟器开启演示模式脱敏后的清洁截图（`Demo Workstation` / `Build Server #2` / `Herdr Dev Box`，无真实主机或私人 IP）：
 
 ### 手机端（`1080×1920`，`9:16`）
 
