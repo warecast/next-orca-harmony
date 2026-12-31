@@ -254,7 +254,11 @@
         "wideDockPinnedCount": "{{count}} pinned",
         "wideDockResetDefault": "Reset",
         "wideDockFooter": "Applies to terminal panes at least 560vp wide; phone portrait and narrow windows stay compact. Keys disabled below stay hidden everywhere.",
-        "visibleKeys": "Visible Terminal Keys"
+        "visibleKeys": "Visible Terminal Keys",
+        "experimentalSection": "Experimental Rendering",
+        "ghosttyEngine": "Native terminal engine (libghostty · Experimental)",
+        "ghosttyEngineDesc": "Uses libghostty-vt native XComponent rendering instead of ArkWeb. Automatically falls back to ArkWeb if initialization fails.",
+        "ghosttyFallbackBanner": "Native engine unavailable ({{reason}}); fell back to ArkWeb"
       },
       "diagnostics": {
         "title": "Feedback & Diagnostics",

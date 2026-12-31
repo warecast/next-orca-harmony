@@ -2826,8 +2826,12 @@
       },
       "terminal": {
         "behavior": "行为与反馈",
+        "experimentalSection": "实验性渲染",
         "fontFamily": "终端字体",
         "fontSize": "字号 {{size}}",
+        "ghosttyEngine": "原生终端引擎 (libghostty · 实验性)",
+        "ghosttyEngineDesc": "使用 libghostty-vt 原生 XComponent 渲染替代 ArkWeb；初始化失败时自动回退至 ArkWeb。",
+        "ghosttyFallbackBanner": "原生引擎不可用（{{reason}}），已自动回退至 ArkWeb",
         "haptics": "按键触感反馈",
         "keepScreenAwake": "终端常亮不熄屏",
         "layoutAuto": "自动",

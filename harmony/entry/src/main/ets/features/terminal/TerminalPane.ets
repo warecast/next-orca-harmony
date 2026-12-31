@@ -1,4 +1,6 @@
 import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
+import { TerminalRendererEngine } from '../../application/terminal-renderer-engine';
+import { terminalRendererEngineStore } from '../../application/terminal-renderer-engine-store';
 import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
@@ -13,6 +15,7 @@ import { AppLiveState } from '../../ui/AppStatusIndicator';
 import { StatusDot } from '../../ui/StatusViews';
 import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { TerminalSurfaceController } from './terminal-bridge';
+import { GhosttyTerminalSurfaceView } from './GhosttyTerminalSurfaceView';
 import { TerminalKeyDock } from './TerminalKeyDock';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
 import {
@@ -112,14 +115,50 @@ export struct TerminalPane {
   @Local private terminalAtBottom: boolean = true;
   @Local private terminalHasUnread: boolean = false;
   @Local private bracketedPasteMode: boolean = false;
+  @Local private rendererEngine: TerminalRendererEngine = 'arkweb';
+  @Local private ghosttyFallbackToArkWeb: boolean = false;
   private terminalModes: TerminalModesState | undefined = undefined;
+  private unsubRendererEngine: (() => void) | null = null;
   private lastCols: number = 80;
   private pinchBaseFontPx: number = 13;
   private pinchLastEmittedPx: number = 13;
   private fontHudTimer: number = -1;
 
+  aboutToAppear(): void {
+    try {
+      const ctx = this.getUIContext().getHostContext();
+      this.rendererEngine = terminalRendererEngineStore.ensureLoaded(ctx);
+    } catch {
+      this.rendererEngine = terminalRendererEngineStore.getEngine();
+    }
+    this.unsubRendererEngine = terminalRendererEngineStore.subscribe((next: TerminalRendererEngine) => {
+      this.rendererEngine = next;
+      if (next === 'ghostty') {
+        this.ghosttyFallbackToArkWeb = false;
+      }
+    });
+  }
+
   aboutToDisappear(): void {
+    if (this.unsubRendererEngine) {
+      this.unsubRendererEngine();
+      this.unsubRendererEngine = null;
+    }
     clearTimeout(this.fontHudTimer);
+  }
+
+  private useGhosttyEngine(): boolean {
+    return this.rendererEngine === 'ghostty' && !this.ghosttyFallbackToArkWeb;
+  }
+
+  private handleGhosttyFallback(reason: string): void {
+    if (this.ghosttyFallbackToArkWeb) {
+      return;
+    }
+    this.ghosttyFallbackToArkWeb = true;
+    const params: I18nParams = {};
+    params['reason'] = reason;
+    this.recoverBanner = t('settings.harmony.terminal.ghosttyFallbackBanner', params);
   }
 
   private showFontHud(text: string): void {
@@ -309,59 +348,93 @@ export struct TerminalPane {
       }) {
         Stack({ alignContent: Alignment.BottomEnd }) {
           if (this.stream) {
-            ForEach([this.surfaceKey()], (_key: string) => {
-              TerminalSurfaceView({
-                stream: this.stream,
-                hostId: this.hostId,
-                handle: this.handle,
-                fontSize: this.fontSize,
-                fontFamily: this.fontFamily,
-                lineHeight: this.lineHeight,
-                fontWeight: this.fontWeight,
-                isDark: this.isDark,
-                terminalTheme: this.terminalTheme,
-                keyboardVisible: this.keyboardVisible,
-                surfaceController: this.primaryController,
-                onMode: this.onMode,
-                onModesChange: (modes: TerminalModesState) => {
-                  this.terminalModes = modes;
-                  this.bracketedPasteMode = modes.bracketedPasteMode;
-                },
-                onFontSizeChange: this.onFontSizeChange,
-                onSubscriber: (id: string, cols: number, rows: number) => {
-                  if (cols > 0) {
-                    this.lastCols = cols;
-                    if (this.widthMode === 'fit') {
-                      this.applyFitWidthFont(false);
+            ForEach([this.surfaceKey() + '|' + (this.useGhosttyEngine() ? 'ghostty' : 'arkweb')], (_key: string) => {
+              if (this.useGhosttyEngine()) {
+                GhosttyTerminalSurfaceView({
+                  stream: this.stream,
+                  hostId: this.hostId,
+                  handle: this.handle,
+                  fontSize: this.fontSize,
+                  isDark: this.isDark,
+                  terminalTheme: this.terminalTheme,
+                  surfaceController: this.primaryController,
+                  onSubscriber: (id: string, cols: number, rows: number) => {
+                    if (cols > 0) {
+                      this.lastCols = cols;
+                      if (this.widthMode === 'fit') {
+                        this.applyFitWidthFont(false);
+                      }
                     }
+                    this.onSubscriber(id, cols, rows);
+                  },
+                  onError: this.onError,
+                  onOpenLink: this.onOpenLink,
+                  onStreamStateChange: (state: TerminalStreamState) => {
+                    this.streamState = state;
+                    if (state === 'live') {
+                      this.recoverBanner = '';
+                    }
+                  },
+                  onFallbackToArkWeb: (reason: string) => {
+                    this.handleGhosttyFallback(reason);
                   }
-                  this.onSubscriber(id, cols, rows);
-                },
-                onError: this.onError,
-                onKeyboard: () => this.requestKeyboard(),
-                onSelectionModeChange: (active: boolean) => {
-                  this.selecting = active;
-                },
-                onCopyText: this.onCopyText,
-                onOpenLink: this.onOpenLink,
-                onStreamStateChange: (state: TerminalStreamState) => {
-                  this.streamState = state;
-                  if (state === 'live') {
-                    this.recoverBanner = '';
+                })
+                  .width('100%')
+                  .height('100%')
+              } else {
+                TerminalSurfaceView({
+                  stream: this.stream,
+                  hostId: this.hostId,
+                  handle: this.handle,
+                  fontSize: this.fontSize,
+                  fontFamily: this.fontFamily,
+                  lineHeight: this.lineHeight,
+                  fontWeight: this.fontWeight,
+                  isDark: this.isDark,
+                  terminalTheme: this.terminalTheme,
+                  keyboardVisible: this.keyboardVisible,
+                  surfaceController: this.primaryController,
+                  onMode: this.onMode,
+                  onModesChange: (modes: TerminalModesState) => {
+                    this.terminalModes = modes;
+                    this.bracketedPasteMode = modes.bracketedPasteMode;
+                  },
+                  onFontSizeChange: this.onFontSizeChange,
+                  onSubscriber: (id: string, cols: number, rows: number) => {
+                    if (cols > 0) {
+                      this.lastCols = cols;
+                      if (this.widthMode === 'fit') {
+                        this.applyFitWidthFont(false);
+                      }
+                    }
+                    this.onSubscriber(id, cols, rows);
+                  },
+                  onError: this.onError,
+                  onKeyboard: () => this.requestKeyboard(),
+                  onSelectionModeChange: (active: boolean) => {
+                    this.selecting = active;
+                  },
+                  onCopyText: this.onCopyText,
+                  onOpenLink: this.onOpenLink,
+                  onStreamStateChange: (state: TerminalStreamState) => {
+                    this.streamState = state;
+                    if (state === 'live') {
+                      this.recoverBanner = '';
+                    }
+                  },
+                  onRenderRecover: (attempt: number) => {
+                    const params: I18nParams = {};
+                    params['attempt'] = attempt;
+                    this.recoverBanner = t('terminal.pane.recoveringRenderer', params);
+                  },
+                  onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
+                    this.terminalAtBottom = atBottom;
+                    this.terminalHasUnread = hasUnread;
                   }
-                },
-                onRenderRecover: (attempt: number) => {
-                  const params: I18nParams = {};
-                  params['attempt'] = attempt;
-                  this.recoverBanner = t('terminal.pane.recoveringRenderer', params);
-                },
-                onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
-                  this.terminalAtBottom = atBottom;
-                  this.terminalHasUnread = hasUnread;
-                }
-              })
-                .width('100%')
-                .height('100%')
+                })
+                  .width('100%')
+                  .height('100%')
+              }
             }, (key: string) => key)
           }
 
@@ -575,26 +648,45 @@ export struct TerminalPane {
             .alignItems(VerticalAlign.Center)
 
             if (this.splitStream || this.stream) {
-              ForEach([this.splitSurfaceKey()], (_key: string) => {
-                TerminalSurfaceView({
-                  stream: this.splitStream ?? this.stream,
-                  hostId: this.hostId,
-                  handle: this.splitSession?.terminal ?? '',
-                  fontSize: this.fontSize,
-                  fontFamily: this.fontFamily,
-                  lineHeight: this.lineHeight,
-                  fontWeight: this.fontWeight,
-                  isDark: this.isDark,
-                  terminalTheme: this.splitSession?.terminalTheme,
-                  keyboardVisible: this.keyboardVisible,
-                  surfaceController: this.splitController,
-                  onFontSizeChange: this.onFontSizeChange,
-                  onCopyText: this.onCopyText,
-                  onOpenLink: this.onOpenLink,
-                  onError: this.onError
-                })
-                  .layoutWeight(1)
-                  .width('100%')
+              ForEach([this.splitSurfaceKey() + '|' + (this.useGhosttyEngine() ? 'ghostty' : 'arkweb')], (_key: string) => {
+                if (this.useGhosttyEngine()) {
+                  GhosttyTerminalSurfaceView({
+                    stream: this.splitStream ?? this.stream,
+                    hostId: this.hostId,
+                    handle: this.splitSession?.terminal ?? '',
+                    fontSize: this.fontSize,
+                    isDark: this.isDark,
+                    terminalTheme: this.splitSession?.terminalTheme,
+                    surfaceController: this.splitController,
+                    onOpenLink: this.onOpenLink,
+                    onError: this.onError,
+                    onFallbackToArkWeb: (reason: string) => {
+                      this.handleGhosttyFallback(reason);
+                    }
+                  })
+                    .layoutWeight(1)
+                    .width('100%')
+                } else {
+                  TerminalSurfaceView({
+                    stream: this.splitStream ?? this.stream,
+                    hostId: this.hostId,
+                    handle: this.splitSession?.terminal ?? '',
+                    fontSize: this.fontSize,
+                    fontFamily: this.fontFamily,
+                    lineHeight: this.lineHeight,
+                    fontWeight: this.fontWeight,
+                    isDark: this.isDark,
+                    terminalTheme: this.splitSession?.terminalTheme,
+                    keyboardVisible: this.keyboardVisible,
+                    surfaceController: this.splitController,
+                    onFontSizeChange: this.onFontSizeChange,
+                    onCopyText: this.onCopyText,
+                    onOpenLink: this.onOpenLink,
+                    onError: this.onError
+                  })
+                    .layoutWeight(1)
+                    .width('100%')
+                }
               }, (key: string) => key)
             }
           }
