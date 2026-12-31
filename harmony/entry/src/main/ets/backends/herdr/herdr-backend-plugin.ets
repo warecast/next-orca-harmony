@@ -13,6 +13,7 @@ import {
 } from '../core/backend-plugin';
 import { SshAttentionMeta } from '../core/ssh-session-store-base';
 import {
+  BackendExecResult,
   BackendPlugin,
   SshPairActionsPort,
   SshPairSubmitResult,
@@ -397,6 +398,30 @@ export class HerdrBackendPlugin implements BackendPlugin {
       return null;
     }
     return new HerdrSourceControlAdapter(this.store, hostId, term.cwd);
+  }
+
+  canExecCommand(hostId: string): boolean {
+    const client = this.store.getClient(hostId);
+    return Boolean(client && client.isConnected());
+  }
+
+  async execCommand(
+    hostId: string,
+    argv: string[],
+    cwd: string,
+    timeoutMs: number = 15000
+  ): Promise<BackendExecResult> {
+    const client = this.store.getClient(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is disconnected');
+    }
+    const res = await client.machineExec(argv, cwd, timeoutMs);
+    const out: BackendExecResult = {
+      exitCode: res.exitCode,
+      stdout: res.stdout,
+      stderr: res.stderr
+    };
+    return out;
   }
 }
 

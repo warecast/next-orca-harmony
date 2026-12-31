@@ -2,6 +2,19 @@ import { common } from '@kit.AbilityKit';
 import { SingleFlightGenerationGuard } from '../../backends/core/single-flight-guard';
 import { codeHostConfigStore } from './code-host-config-store';
 import {
+  buildGhAuthStatusArgv,
+  buildGhIssueListArgv,
+  buildGhIssueViewArgv,
+  buildGhPrListArgv,
+  buildGhPrViewArgv,
+  GhIssueViewBundle,
+  GhPrViewBundle,
+  parseGhIssueList,
+  parseGhIssueView,
+  parseGhPrList,
+  parseGhPrView
+} from './gh-cli-codehost-parser';
+import {
   CodeHostChangedFile,
   CodeHostCheckRun,
   CodeHostComment,
@@ -22,6 +35,20 @@ export type CodeHostTab = 'prs' | 'issues';
 export type CodeHostStateFilter = 'open' | 'closed';
 
 export type CodeHostListener = () => void;
+
+export interface CodeHostExecResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
+export type CodeHostHostExecFn = (
+  backend: string,
+  hostId: string,
+  argv: string[],
+  cwd: string,
+  timeoutMs?: number
+) => Promise<CodeHostExecResult>;
 
 export interface CodeHostBranchPrLookup {
   repoFullName: string;
@@ -48,6 +75,30 @@ export class CodeHostStore {
 
   private readonly prCacheByKey: Map<string, CodeHostPullRequestSummary[]> = new Map();
   private readonly issueCacheByKey: Map<string, CodeHostIssueSummary[]> = new Map();
+  private readonly ghPrViewCache: Map<string, GhPrViewBundle> = new Map();
+  private readonly ghIssueViewCache: Map<string, GhIssueViewBundle> = new Map();
+  private hostExecBridge: CodeHostHostExecFn | null = null;
+
+  setHostExecBridge(bridge: CodeHostHostExecFn | null): void {
+    this.hostExecBridge = bridge;
+  }
+
+  private async runHostGh(argv: string[], backend?: string, hostId?: string): Promise<string> {
+    if (!this.hostExecBridge) {
+      throw new Error('Host command bridge unavailable');
+    }
+    const targetBackend = backend ?? this.config.ghBackend;
+    const targetHostId = hostId ?? this.config.ghHostId;
+    if (!targetBackend || !targetHostId) {
+      throw new Error('No host selected for gh CLI');
+    }
+    const res = await this.hostExecBridge(targetBackend, targetHostId, argv, '/', 20000);
+    if (res.exitCode !== 0) {
+      const msg = res.stderr.trim() || res.stdout.trim() || `gh exited with status ${res.exitCode}`;
+      throw new Error(redactCodeHostSecrets(msg));
+    }
+    return res.stdout;
+  }
 
   subscribe(listener: CodeHostListener): () => void {
     this.listeners.add(listener);
@@ -85,7 +136,17 @@ export class CodeHostStore {
   }
 
   isConfigured(): boolean {
-    return this.config.enabled && this.hasStoredToken;
+    if (!this.config.enabled) {
+      return false;
+    }
+    if (this.config.authMode === 'host_gh') {
+      return this.config.ghBackend.length > 0 && this.config.ghHostId.length > 0;
+    }
+    return this.hasStoredToken;
+  }
+
+  isReadOnlyMode(): boolean {
+    return this.config.authMode === 'host_gh';
   }
 
   private async requireClient(): Promise<GitHubRestClient> {
@@ -124,15 +185,47 @@ export class CodeHostStore {
     const nextConfig: CodeHostConfig = {
       enabled: true,
       provider: 'github',
+      authMode: 'pat',
       apiBaseUrl: apiBaseUrl,
       webBaseUrl: this.config.webBaseUrl,
       username: login,
-      watchedRepos: this.config.watchedRepos.slice()
+      watchedRepos: this.config.watchedRepos.slice(),
+      ghBackend: this.config.ghBackend,
+      ghHostId: this.config.ghHostId,
+      ghHostLabel: this.config.ghHostLabel
     };
     await codeHostConfigStore.saveConfig(nextConfig, context);
     this.config = codeHostConfigStore.loadConfig(context);
     this.emit();
     return login;
+  }
+
+  async saveHostGhFallback(
+    backend: string,
+    hostId: string,
+    hostLabel: string,
+    context: common.Context
+  ): Promise<void> {
+    this.context = context;
+    await this.runHostGh(buildGhAuthStatusArgv(), backend, hostId);
+    this.authExpired = false;
+    this.ghPrViewCache.clear();
+    this.ghIssueViewCache.clear();
+    const nextConfig: CodeHostConfig = {
+      enabled: true,
+      provider: 'github',
+      authMode: 'host_gh',
+      apiBaseUrl: this.config.apiBaseUrl,
+      webBaseUrl: this.config.webBaseUrl,
+      username: this.config.username,
+      watchedRepos: this.config.watchedRepos.slice(),
+      ghBackend: backend,
+      ghHostId: hostId,
+      ghHostLabel: hostLabel
+    };
+    await codeHostConfigStore.saveConfig(nextConfig, context);
+    this.config = codeHostConfigStore.loadConfig(context);
+    this.emit();
   }
 
   async clearCredentials(context: common.Context): Promise<void> {
@@ -145,13 +238,19 @@ export class CodeHostStore {
     this.issues = [];
     this.prCacheByKey.clear();
     this.issueCacheByKey.clear();
+    this.ghPrViewCache.clear();
+    this.ghIssueViewCache.clear();
     const nextConfig: CodeHostConfig = {
       enabled: false,
       provider: 'github',
+      authMode: 'pat',
       apiBaseUrl: this.config.apiBaseUrl,
       webBaseUrl: this.config.webBaseUrl,
       username: '',
-      watchedRepos: this.config.watchedRepos.slice()
+      watchedRepos: this.config.watchedRepos.slice(),
+      ghBackend: '',
+      ghHostId: '',
+      ghHostLabel: ''
     };
     await codeHostConfigStore.saveConfig(nextConfig, context);
     this.config = codeHostConfigStore.loadConfig(context);
@@ -169,10 +268,14 @@ export class CodeHostStore {
       const nextConfig: CodeHostConfig = {
         enabled: this.config.enabled,
         provider: 'github',
+        authMode: this.config.authMode,
         apiBaseUrl: this.config.apiBaseUrl,
         webBaseUrl: this.config.webBaseUrl,
         username: this.config.username,
-        watchedRepos: nextRepos
+        watchedRepos: nextRepos,
+        ghBackend: this.config.ghBackend,
+        ghHostId: this.config.ghHostId,
+        ghHostLabel: this.config.ghHostLabel
       };
       await codeHostConfigStore.saveConfig(nextConfig, this.context);
       this.config = codeHostConfigStore.loadConfig(this.context);
@@ -190,10 +293,14 @@ export class CodeHostStore {
     const nextConfig: CodeHostConfig = {
       enabled: this.config.enabled,
       provider: 'github',
+      authMode: this.config.authMode,
       apiBaseUrl: this.config.apiBaseUrl,
       webBaseUrl: this.config.webBaseUrl,
       username: this.config.username,
-      watchedRepos: nextRepos
+      watchedRepos: nextRepos,
+      ghBackend: this.config.ghBackend,
+      ghHostId: this.config.ghHostId,
+      ghHostLabel: this.config.ghHostLabel
     };
     await codeHostConfigStore.saveConfig(nextConfig, this.context);
     this.config = codeHostConfigStore.loadConfig(this.context);
@@ -230,23 +337,44 @@ export class CodeHostStore {
     this.listError = '';
     this.emit();
     try {
-      const client = await this.requireClient();
-      if (tab === 'prs') {
-        const items = await client.listPullRequests(parsed.owner, parsed.repo, stateFilter);
-        if (!this.listGuard.isCurrent(gen)) {
-          return;
+      if (this.config.authMode === 'host_gh') {
+        if (tab === 'prs') {
+          const out = await this.runHostGh(buildGhPrListArgv(parsed.fullName, stateFilter));
+          const items = parseGhPrList(out, parsed.fullName);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.pullRequests = items;
+          this.prCacheByKey.set(cacheKey, items);
+        } else {
+          const out = await this.runHostGh(buildGhIssueListArgv(parsed.fullName, stateFilter));
+          const items = parseGhIssueList(out, parsed.fullName);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.issues = items;
+          this.issueCacheByKey.set(cacheKey, items);
         }
-        this.pullRequests = items;
-        this.prCacheByKey.set(cacheKey, items);
+        this.authExpired = false;
       } else {
-        const items = await client.listIssues(parsed.owner, parsed.repo, stateFilter);
-        if (!this.listGuard.isCurrent(gen)) {
-          return;
+        const client = await this.requireClient();
+        if (tab === 'prs') {
+          const items = await client.listPullRequests(parsed.owner, parsed.repo, stateFilter);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.pullRequests = items;
+          this.prCacheByKey.set(cacheKey, items);
+        } else {
+          const items = await client.listIssues(parsed.owner, parsed.repo, stateFilter);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.issues = items;
+          this.issueCacheByKey.set(cacheKey, items);
         }
-        this.issues = items;
-        this.issueCacheByKey.set(cacheKey, items);
+        this.authExpired = false;
       }
-      this.authExpired = false;
     } catch (err) {
       if (!this.listGuard.isCurrent(gen)) {
         return;
@@ -270,6 +398,9 @@ export class CodeHostStore {
     branch: string
   ): Promise<CodeHostBranchPrLookup | null> {
     if (!this.isConfigured()) {
+      return null;
+    }
+    if (this.config.authMode === 'host_gh') {
       return null;
     }
     try {
@@ -299,10 +430,37 @@ export class CodeHostStore {
     }
   }
 
+  private async fetchGhPrBundle(repoFullName: string, prNumber: number): Promise<GhPrViewBundle | null> {
+    const key = `${repoFullName}#${prNumber}`;
+    const out = await this.runHostGh(buildGhPrViewArgv(repoFullName, prNumber));
+    const bundle = parseGhPrView(out, repoFullName);
+    if (bundle) {
+      this.ghPrViewCache.set(key, bundle);
+    }
+    return bundle;
+  }
+
+  private async fetchGhIssueBundle(
+    repoFullName: string,
+    issueNumber: number
+  ): Promise<GhIssueViewBundle | null> {
+    const key = `${repoFullName}#${issueNumber}`;
+    const out = await this.runHostGh(buildGhIssueViewArgv(repoFullName, issueNumber));
+    const bundle = parseGhIssueView(out, repoFullName);
+    if (bundle) {
+      this.ghIssueViewCache.set(key, bundle);
+    }
+    return bundle;
+  }
+
   async loadPullRequestDetail(
     repoFullName: string,
     prNumber: number
   ): Promise<CodeHostPullRequestDetail | null> {
+    if (this.config.authMode === 'host_gh') {
+      const bundle = await this.fetchGhPrBundle(repoFullName, prNumber);
+      return bundle ? bundle.detail : null;
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return null;
@@ -315,6 +473,15 @@ export class CodeHostStore {
     repoFullName: string,
     prNumber: number
   ): Promise<CodeHostChangedFile[]> {
+    if (this.config.authMode === 'host_gh') {
+      const key = `${repoFullName}#${prNumber}`;
+      const cached = this.ghPrViewCache.get(key);
+      if (cached) {
+        return cached.files;
+      }
+      const bundle = await this.fetchGhPrBundle(repoFullName, prNumber);
+      return bundle ? bundle.files : [];
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return [];
@@ -323,7 +490,19 @@ export class CodeHostStore {
     return client.listPullRequestFiles(parsed.owner, parsed.repo, prNumber);
   }
 
-  async loadCheckRuns(repoFullName: string, refSha: string): Promise<CodeHostCheckRun[]> {
+  async loadCheckRuns(repoFullName: string, refSha: string, prNumber?: number): Promise<CodeHostCheckRun[]> {
+    if (this.config.authMode === 'host_gh') {
+      if (prNumber && prNumber > 0) {
+        const key = `${repoFullName}#${prNumber}`;
+        const cached = this.ghPrViewCache.get(key);
+        if (cached) {
+          return cached.checks;
+        }
+        const bundle = await this.fetchGhPrBundle(repoFullName, prNumber);
+        return bundle ? bundle.checks : [];
+      }
+      return [];
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return [];
@@ -336,6 +515,10 @@ export class CodeHostStore {
     repoFullName: string,
     issueNumber: number
   ): Promise<CodeHostIssueDetail | null> {
+    if (this.config.authMode === 'host_gh') {
+      const bundle = await this.fetchGhIssueBundle(repoFullName, issueNumber);
+      return bundle ? bundle.detail : null;
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return null;
@@ -345,6 +528,18 @@ export class CodeHostStore {
   }
 
   async loadComments(repoFullName: string, number: number): Promise<CodeHostComment[]> {
+    if (this.config.authMode === 'host_gh') {
+      const key = `${repoFullName}#${number}`;
+      const prCached = this.ghPrViewCache.get(key);
+      if (prCached) {
+        return prCached.comments;
+      }
+      const issueCached = this.ghIssueViewCache.get(key);
+      if (issueCached) {
+        return issueCached.comments;
+      }
+      return [];
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return [];
@@ -354,6 +549,9 @@ export class CodeHostStore {
   }
 
   async createComment(repoFullName: string, number: number, body: string): Promise<void> {
+    if (this.config.authMode === 'host_gh') {
+      throw new Error('Read-only host gh CLI mode');
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed || !body.trim()) {
       return;
@@ -368,6 +566,9 @@ export class CodeHostStore {
     event: CodeHostReviewEvent,
     body: string
   ): Promise<void> {
+    if (this.config.authMode === 'host_gh') {
+      throw new Error('Read-only host gh CLI mode');
+    }
     const parsed = parseRepoFullName(repoFullName);
     if (!parsed) {
       return;

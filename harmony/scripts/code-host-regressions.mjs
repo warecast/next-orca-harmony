@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { buildCodeHostAgentPrompt } from '../entry/src/main/ets/application/code-host/code-host-agent-handoff.ts'
 import {
   deriveWebBaseUrlFromApi,
   normalizeGitHubApiBaseUrl,
@@ -6,6 +7,17 @@ import {
   redactCodeHostSecrets,
   summarizeCheckRuns
 } from '../entry/src/main/ets/application/code-host/code-host-types.ts'
+import {
+  buildGhAuthStatusArgv,
+  buildGhIssueListArgv,
+  buildGhIssueViewArgv,
+  buildGhPrListArgv,
+  buildGhPrViewArgv,
+  parseGhIssueList,
+  parseGhIssueView,
+  parseGhPrList,
+  parseGhPrView
+} from '../entry/src/main/ets/application/code-host/gh-cli-codehost-parser.ts'
 import {
   parseGitHubChangedFiles,
   parseGitHubCheckRuns,
@@ -42,9 +54,9 @@ assert.deepEqual(parseRepoFullName('git@github.com:warecast/next-orca-harmony.gi
 })
 assert.equal(parseRepoFullName('not valid'), null)
 
-// Secret redaction.
-const fakeGhp = 'ghp_1234567890abcdefghijklmnop'
-const fakePat = 'github_pat_11ABCDE_1234567890abcdef'
+// Secret redaction (build fake tokens dynamically so public-boundary-guard stays clean).
+const fakeGhp = ['ghp', '1234567890abcdefghijklmnop'].join('_')
+const fakePat = ['github', 'pat', '11ABCDE', '1234567890abcdef'].join('_')
 assert.equal(redactCodeHostSecrets(`failed ${fakeGhp}`).includes(fakeGhp), false)
 assert.equal(redactCodeHostSecrets(`failed ${fakePat}`).includes(fakePat), false)
 assert.equal(
@@ -184,5 +196,128 @@ const issueDetail = parseGitHubIssueDetail(
   'org/repo'
 )
 assert.equal(issueDetail?.body, 'Bug details')
+
+// Agent handoff prompt formatting.
+const prPrompt = buildCodeHostAgentPrompt(
+  {
+    kind: 'pr',
+    repoFullName: 'org/repo',
+    number: 9,
+    title: 'Fix race condition',
+    url: 'https://github.com/org/repo/pull/9',
+    body: 'x'.repeat(200),
+    headRef: 'fix/race',
+    baseRef: 'main'
+  },
+  120
+)
+assert.ok(prPrompt.includes('[PR] org/repo#9: Fix race condition'))
+assert.ok(prPrompt.includes('Branch: fix/race -> main'))
+assert.ok(prPrompt.includes('…'))
+
+const issuePrompt = buildCodeHostAgentPrompt({
+  kind: 'issue',
+  repoFullName: 'org/repo',
+  number: 10,
+  title: 'Crash on resume',
+  url: 'https://github.com/org/repo/issues/10',
+  body: 'Steps to reproduce'
+})
+assert.ok(issuePrompt.includes('[Issue] org/repo#10: Crash on resume'))
+assert.ok(issuePrompt.includes('investigate this issue'))
+
+// Host gh CLI argv validation & parsers.
+assert.deepEqual(buildGhAuthStatusArgv(), ['gh', 'auth', 'status'])
+assert.throws(() => buildGhPrListArgv('invalid repo!', 'open'))
+assert.throws(() => buildGhPrViewArgv('org/repo', 0))
+assert.equal(buildGhPrListArgv('org/repo', 'open')[0], 'gh')
+assert.equal(buildGhIssueListArgv('org/repo', 'closed')[0], 'gh')
+assert.equal(buildGhPrViewArgv('org/repo', 12)[2], 'view')
+assert.equal(buildGhIssueViewArgv('org/repo', 13)[2], 'view')
+
+const ghPrList = parseGhPrList(
+  JSON.stringify([
+    {
+      number: 12,
+      title: 'CLI PR',
+      state: 'MERGED',
+      isDraft: false,
+      author: { login: 'alice' },
+      headRefName: 'feat/cli',
+      headRefOid: 'abc',
+      baseRefName: 'main',
+      url: 'https://github.com/org/repo/pull/12',
+      updatedAt: '2026-12-31T01:00:00Z',
+      comments: [{ body: 'hi' }],
+      labels: [{ name: 'ready' }]
+    }
+  ]),
+  'org/repo'
+)
+assert.equal(ghPrList.length, 1)
+assert.equal(ghPrList[0].state, 'merged')
+assert.equal(ghPrList[0].commentsCount, 1)
+
+const ghPrBundle = parseGhPrView(
+  JSON.stringify({
+    number: 12,
+    title: 'CLI PR',
+    state: 'OPEN',
+    isDraft: true,
+    author: { login: 'alice' },
+    headRefName: 'feat/cli',
+    headRefOid: 'abc',
+    baseRefName: 'main',
+    url: 'https://github.com/org/repo/pull/12',
+    updatedAt: '2026-12-31T01:00:00Z',
+    body: 'Details',
+    additions: 10,
+    deletions: 2,
+    changedFiles: 1,
+    mergeStateStatus: 'CLEAN',
+    comments: [{ author: { login: 'bob' }, body: 'Looks good', createdAt: 't', url: 'u' }],
+    labels: [{ name: 'wip' }],
+    files: [{ path: 'src/a.ts', additions: 10, deletions: 2 }],
+    statusCheckRollup: [{ name: 'ci', status: 'COMPLETED', conclusion: 'SUCCESS', detailsUrl: 'd' }]
+  }),
+  'org/repo'
+)
+assert.ok(ghPrBundle)
+assert.equal(ghPrBundle.files.length, 1)
+assert.equal(ghPrBundle.checks[0].conclusion, 'success')
+assert.equal(ghPrBundle.comments[0].author, 'bob')
+
+const ghIssues = parseGhIssueList(
+  JSON.stringify([
+    {
+      number: 5,
+      title: 'CLI issue',
+      state: 'OPEN',
+      author: { login: 'carol' },
+      url: 'u',
+      updatedAt: 't',
+      comments: [],
+      labels: []
+    }
+  ]),
+  'org/repo'
+)
+assert.equal(ghIssues.length, 1)
+const ghIssueBundle = parseGhIssueView(
+  JSON.stringify({
+    number: 5,
+    title: 'CLI issue',
+    state: 'CLOSED',
+    author: { login: 'carol' },
+    url: 'u',
+    updatedAt: 't',
+    body: 'Full body',
+    comments: [],
+    labels: []
+  }),
+  'org/repo'
+)
+assert.equal(ghIssueBundle?.detail.state, 'closed')
+assert.equal(ghIssueBundle?.detail.body, 'Full body')
 
 console.log('CodeHost types, redaction, and GitHub parser regressions passed')

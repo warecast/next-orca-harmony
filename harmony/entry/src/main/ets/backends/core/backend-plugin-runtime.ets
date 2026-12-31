@@ -59,6 +59,12 @@ export interface SshTerminalActionsPort {
   uploadFile?(hostId: string, targetId: string, fileName: string, base64Data: string): Promise<string>;
 }
 
+export interface BackendExecResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+}
+
 export interface BackendPlugin extends BackendPluginCore<UnifiedInboxItem, WidgetFocusItemLike> {
   init(context: common.Context, hooks: BackendPluginHooks): void;
   getTerminalDriver?(hostId: string): TerminalStreamDriver | null;
@@ -72,4 +78,11 @@ export interface BackendPlugin extends BackendPluginCore<UnifiedInboxItem, Widge
   refreshAllHosts?(): Promise<void>;
   canOpenSourceControl?(hostId: string, targetId: string): boolean;
   createSourceControlPort?(hostId: string, targetId: string): SourceControlPort | null;
+  canExecCommand?(hostId: string): boolean;
+  execCommand?(
+    hostId: string,
+    argv: string[],
+    cwd: string,
+    timeoutMs?: number
+  ): Promise<BackendExecResult>;
 }

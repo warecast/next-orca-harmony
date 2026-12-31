@@ -54,5 +54,5 @@ flowchart TD
 | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
 | **T1-W1** | `SourceControlPort`, `OrcaSourceControlAdapter`, decouple `SourceControlScreen` / Compare / History views, enforce Rule 9, add `source-control-regressions.mjs`            | **Done (`338bb515f1`)** |
 | **T1-W2** | `HerdrSourceControlAdapter` + `git-cli-parser.ts` (read-only Git for Herdr via `machine.exec`) + command injection regressions                                             | **Done (`5875921545`)** |
-| **T1-W3** | `CodeHost` module (`code-host-types.ts`, `github-rest-parsers.ts`, HUKS PAT vault, GitHub REST client, `CodeHostStore`, PR/Issue UI, CI Checks, Diff reuse, branch PR bar) | **Done**                |
-| **T1-W4** | Cross-protocol "Hand off Issue/PR to Agent" + optional `SshGhProvider` host fallback                                                                                       | Planned                 |
+| **T1-W3** | `CodeHost` module (`code-host-types.ts`, `github-rest-parsers.ts`, HUKS PAT vault, GitHub REST client, `CodeHostStore`, PR/Issue UI, CI Checks, Diff reuse, branch PR bar) | **Done (`8e617bf453`)** |
+| **T1-W4** | Cross-protocol "Hand off Issue/PR to Agent" + optional `Host gh CLI` read-only fallback (`gh-cli-codehost-parser.ts`)                                                      | **Done**                |

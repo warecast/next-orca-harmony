@@ -335,6 +335,15 @@ struct Index {
     };
 
     bootstrapBackends(this.shell, this.store);
+    codeHostStore.setHostExecBridge(
+      async (backend: string, hostId: string, argv: string[], cwd: string, timeoutMs?: number) => {
+        const plugin = this.shell.getPlugin(backend);
+        if (!plugin || !plugin.execCommand) {
+          throw new Error('Selected host does not support command execution');
+        }
+        return plugin.execCommand(hostId, argv, cwd, timeoutMs);
+      }
+    );
     codeHostStore.ensureLoaded(context);
     this.shell.onRouteCommand = (command: AppRouteCommand) => {
       this.dispatchRouteCommand(command);
@@ -1254,6 +1263,7 @@ struct Index {
         })
       } else if (name === ROUTE_CODE_HOST) {
         CodeHostScreen({
+          shell: this.shell,
           breakpoint: this.breakpoint,
           initialRepo: (param as CodeHostRouteParam | null)?.repoFullName ?? '',
           initialPrNumber: (param as CodeHostRouteParam | null)?.initialPrNumber ?? 0,
@@ -1266,6 +1276,7 @@ struct Index {
         })
       } else if (name === ROUTE_SETTINGS_CODE_HOST) {
         CodeHostSettingsScreen({
+          shell: this.shell,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();

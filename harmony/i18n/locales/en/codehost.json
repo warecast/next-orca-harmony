@@ -52,6 +52,15 @@
     "stateOpen": "Open",
     "stateClosed": "Closed",
     "stateMerged": "Merged",
-    "stateDraft": "Draft"
+    "stateDraft": "Draft",
+    "modePat": "GitHub PAT",
+    "modeHostGh": "Host gh CLI",
+    "ghModeFooter": "Read-only fallback using gh already authenticated on a paired host (zero tokens stored on phone).",
+    "ghConnected": "gh via {{host}}",
+    "useHostGh": "Use",
+    "noExecHosts": "No connected host supports remote command execution (connect a Herdr host first).",
+    "handoffToAgent": "Hand off to Agent",
+    "selectAgentHost": "Choose Agent Host",
+    "noAgentHosts": "No paired hosts available."
   }
 }

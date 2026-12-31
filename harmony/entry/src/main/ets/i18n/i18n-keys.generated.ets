@@ -619,10 +619,17 @@ export type HarmonyI18nKey =
   | "codehost.emptyTitle"
   | "codehost.filterClosed"
   | "codehost.filterOpen"
+  | "codehost.ghConnected"
+  | "codehost.ghModeFooter"
+  | "codehost.handoffToAgent"
   | "codehost.invalidRepo"
   | "codehost.linkedPrLabel"
+  | "codehost.modeHostGh"
+  | "codehost.modePat"
+  | "codehost.noAgentHosts"
   | "codehost.noComments"
   | "codehost.noDescription"
+  | "codehost.noExecHosts"
   | "codehost.noItemsSubtitle"
   | "codehost.noItemsTitle"
   | "codehost.notConfigured"
@@ -633,6 +640,7 @@ export type HarmonyI18nKey =
   | "codehost.reposSection"
   | "codehost.requestChanges"
   | "codehost.reviewSubmitted"
+  | "codehost.selectAgentHost"
   | "codehost.sendComment"
   | "codehost.settingsTitle"
   | "codehost.stateClosed"
@@ -650,6 +658,7 @@ export type HarmonyI18nKey =
   | "codehost.tokenPlaceholder"
   | "codehost.tokenSection"
   | "codehost.updateToken"
+  | "codehost.useHostGh"
   | "codehost.verifiedAs"
   | "codehost.verifyAndSave"
   | "common.allow"
@@ -3681,10 +3690,17 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "codehost.emptyTitle": "Connect GitHub to review PRs & Issues",
   "codehost.filterClosed": "Closed",
   "codehost.filterOpen": "Open",
+  "codehost.ghConnected": "gh via {{host}}",
+  "codehost.ghModeFooter": "Read-only fallback using gh already authenticated on a paired host (zero tokens stored on phone).",
+  "codehost.handoffToAgent": "Hand off to Agent",
   "codehost.invalidRepo": "Enter a valid owner/repo or Git URL",
   "codehost.linkedPrLabel": "PR #{{number}}",
+  "codehost.modeHostGh": "Host gh CLI",
+  "codehost.modePat": "GitHub PAT",
+  "codehost.noAgentHosts": "No paired hosts available.",
   "codehost.noComments": "No comments yet.",
   "codehost.noDescription": "No description provided.",
+  "codehost.noExecHosts": "No connected host supports remote command execution (connect a Herdr host first).",
   "codehost.noItemsSubtitle": "Switch repository, state filter, or pull to refresh.",
   "codehost.noItemsTitle": "No matching items",
   "codehost.notConfigured": "Not configured",
@@ -3695,6 +3711,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "codehost.reposSection": "Watched Repositories",
   "codehost.requestChanges": "Request Changes",
   "codehost.reviewSubmitted": "Review submitted",
+  "codehost.selectAgentHost": "Choose Agent Host",
   "codehost.sendComment": "Comment",
   "codehost.settingsTitle": "Code Host (GitHub)",
   "codehost.stateClosed": "Closed",
@@ -3712,6 +3729,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "codehost.tokenPlaceholder": "github_pat_... or ghp_...",
   "codehost.tokenSection": "GitHub Authentication",
   "codehost.updateToken": "Update Token",
+  "codehost.useHostGh": "Use",
   "codehost.verifiedAs": "Verified as @{{user}}",
   "codehost.verifyAndSave": "Verify & Save",
   "common.allow": "Allow",

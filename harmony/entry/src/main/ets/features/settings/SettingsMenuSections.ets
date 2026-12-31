@@ -118,11 +118,14 @@ export struct SettingsMenuSections {
     if (!codeHostStore.isConfigured()) {
       return t('codehost.notConfigured');
     }
+    const label = codeHostStore.isReadOnlyMode()
+      ? `gh @${codeHostStore.config.ghHostLabel || codeHostStore.config.ghHostId}`
+      : `@${codeHostStore.config.username}`;
     const repoCount = codeHostStore.config.watchedRepos.length;
     if (repoCount > 0) {
-      return `@${codeHostStore.config.username} · ${t('codehost.reposCount', buildI18nParams('count', repoCount))}`;
+      return `${label} · ${t('codehost.reposCount', buildI18nParams('count', repoCount))}`;
     }
-    return `@${codeHostStore.config.username}`;
+    return label;
   }
 
   @Computed

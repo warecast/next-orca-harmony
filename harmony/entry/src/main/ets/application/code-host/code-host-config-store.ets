@@ -51,10 +51,14 @@ function sanitizeConfig(raw: Record<string, Object> | null): CodeHostConfig {
   const config: CodeHostConfig = {
     enabled: raw['enabled'] === true,
     provider: 'github',
+    authMode: raw['authMode'] === 'host_gh' ? 'host_gh' : 'pat',
     apiBaseUrl: apiBaseUrl,
     webBaseUrl: deriveWebBaseUrlFromApi(apiBaseUrl),
     username: typeof raw['username'] === 'string' ? (raw['username'] as string) : '',
-    watchedRepos: watchedRepos
+    watchedRepos: watchedRepos,
+    ghBackend: typeof raw['ghBackend'] === 'string' ? (raw['ghBackend'] as string) : '',
+    ghHostId: typeof raw['ghHostId'] === 'string' ? (raw['ghHostId'] as string) : '',
+    ghHostLabel: typeof raw['ghHostLabel'] === 'string' ? (raw['ghHostLabel'] as string) : ''
   };
   return config;
 }
@@ -89,10 +93,14 @@ export class CodeHostConfigStore {
     const normalized: CodeHostConfig = {
       enabled: config.enabled,
       provider: 'github',
+      authMode: config.authMode === 'host_gh' ? 'host_gh' : 'pat',
       apiBaseUrl: safeApi,
       webBaseUrl: deriveWebBaseUrlFromApi(safeApi),
       username: config.username.trim(),
-      watchedRepos: config.watchedRepos
+      watchedRepos: config.watchedRepos,
+      ghBackend: config.ghBackend.trim(),
+      ghHostId: config.ghHostId.trim(),
+      ghHostLabel: config.ghHostLabel.trim()
     };
     await store.enqueueWrite(async () => {
       store.putStringSync(KEY_CONFIG, JSON.stringify(normalized));

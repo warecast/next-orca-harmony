@@ -52,6 +52,15 @@
     "stateOpen": "开启",
     "stateClosed": "已关闭",
     "stateMerged": "已合并",
-    "stateDraft": "草稿"
+    "stateDraft": "草稿",
+    "modePat": "GitHub PAT",
+    "modeHostGh": "宿主机 gh CLI",
+    "ghModeFooter": "只读兜底模式：复用已配对宿主机上已登录的 gh CLI，不在手机本地保存任何 Token。",
+    "ghConnected": "已通过 {{host}} 连接 gh",
+    "useHostGh": "使用",
+    "noExecHosts": "暂无支持远程命令执行的已连接宿主机（请先连接 Herdr 主机）。",
+    "handoffToAgent": "派给 Agent",
+    "selectAgentHost": "选择 Agent 主机",
+    "noAgentHosts": "暂无可用已配对主机。"
   }
 }

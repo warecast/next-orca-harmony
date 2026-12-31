@@ -1,14 +1,19 @@
 import { parseGitRemoteOriginUrl } from '../../backends/core/git-cli-parser'
 
 export type CodeHostProviderKind = 'github'
+export type CodeHostAuthMode = 'pat' | 'host_gh'
 
 export type CodeHostConfig = {
   enabled: boolean
   provider: CodeHostProviderKind
+  authMode: CodeHostAuthMode
   apiBaseUrl: string
   webBaseUrl: string
   username: string
   watchedRepos: string[]
+  ghBackend: string
+  ghHostId: string
+  ghHostLabel: string
 }
 
 export type CodeHostPullRequestSummary = {
@@ -93,10 +98,14 @@ export function defaultCodeHostConfig(): CodeHostConfig {
   return {
     enabled: false,
     provider: 'github',
+    authMode: 'pat',
     apiBaseUrl: DEFAULT_GITHUB_API_BASE_URL,
     webBaseUrl: DEFAULT_GITHUB_WEB_BASE_URL,
     username: '',
-    watchedRepos: []
+    watchedRepos: [],
+    ghBackend: '',
+    ghHostId: '',
+    ghHostLabel: ''
   }
 }
 

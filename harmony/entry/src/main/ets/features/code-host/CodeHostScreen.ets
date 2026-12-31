@@ -10,6 +10,7 @@ import {
 } from '../../application/code-host/code-host-types';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
+import { ShellStore } from '../../state/ShellStore';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import {
@@ -36,6 +37,7 @@ import { CodeHostDetailSheet } from './CodeHostDetailSheet';
 
 @ComponentV2
 export struct CodeHostScreen {
+  @Param shell: ShellStore = new ShellStore();
   @Param breakpoint: BreakpointType = 'sm';
   @Param initialRepo: string = '';
   @Param initialPrNumber: number = 0;
@@ -114,6 +116,7 @@ export struct CodeHostScreen {
   @Builder
   private detailSheetBuilder() {
     CodeHostDetailSheet({
+      shell: this.shell,
       repoFullName: this.detailRepo,
       itemNumber: this.detailNumber,
       isPullRequest: this.detailIsPr,

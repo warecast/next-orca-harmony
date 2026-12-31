@@ -1,6 +1,10 @@
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
+import { buildCodeHostAgentPrompt } from '../../application/code-host/code-host-agent-handoff';
 import { codeHostStore } from '../../application/code-host/code-host-store';
+import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
+import { ShellStore } from '../../state/ShellStore';
+import { appSheetOptions } from '../../ui/AppSheet';
 import {
   CodeHostChangedFile,
   CodeHostCheckRun,
@@ -41,12 +45,14 @@ type DetailSubTab = 'overview' | 'files' | 'comments';
 
 @ComponentV2
 export struct CodeHostDetailSheet {
+  @Param shell: ShellStore = new ShellStore();
   @Param repoFullName: string = '';
   @Param itemNumber: number = 0;
   @Param isPullRequest: boolean = true;
   @Event onClose: () => void = () => {};
 
   @Local private subTab: DetailSubTab = 'overview';
+  @Local private handoffPickerOpen: boolean = false;
   @Local private loading: boolean = false;
   @Local private errorText: string = '';
   @Local private prDetail: CodeHostPullRequestDetail | null = null;
@@ -81,7 +87,7 @@ export struct CodeHostDetailSheet {
         const detail = await codeHostStore.loadPullRequestDetail(this.repoFullName, this.itemNumber);
         this.prDetail = detail;
         if (detail) {
-          this.checks = await codeHostStore.loadCheckRuns(this.repoFullName, detail.headSha);
+          this.checks = await codeHostStore.loadCheckRuns(this.repoFullName, detail.headSha, this.itemNumber);
         }
         this.files = await codeHostStore.loadPullRequestFiles(this.repoFullName, this.itemNumber);
       } else {
@@ -114,10 +120,21 @@ export struct CodeHostDetailSheet {
     return raw.trim().length > 0 ? raw : t('codehost.noDescription');
   }
 
+  private buildPromptText(): string {
+    return buildCodeHostAgentPrompt({
+      kind: this.isPullRequest ? 'pr' : 'issue',
+      repoFullName: this.repoFullName,
+      number: this.itemNumber,
+      title: this.activeTitle(),
+      url: this.activeUrl(),
+      body: this.activeBody(),
+      headRef: this.isPullRequest ? this.prDetail?.headRef : undefined,
+      baseRef: this.isPullRequest ? this.prDetail?.baseRef : undefined
+    });
+  }
+
   private copyAgentPrompt(): void {
-    const label = this.isPullRequest ? 'PR' : 'Issue';
-    const body = this.activeBody().slice(0, 1200);
-    const prompt = `${label} ${this.repoFullName}#${this.itemNumber}: ${this.activeTitle()}\nURL: ${this.activeUrl()}\n\n${body}`;
+    const prompt = this.buildPromptText();
     try {
       pasteboard.getSystemPasteboard().setDataSync(
         pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, prompt)
@@ -126,6 +143,21 @@ export struct CodeHostDetailSheet {
       showToastMessage(t('codehost.agentPromptCopied'), 1800, this.getUIContext());
     } catch {
       // Ignore clipboard write errors
+    }
+  }
+
+  private handoffToHost(host: UnifiedHostSummary): void {
+    this.copyAgentPrompt();
+    this.handoffPickerOpen = false;
+    this.onClose();
+    if (host.backend === 'orca') {
+      this.shell.onRouteCommand?.({ kind: 'host', hostId: host.hostId });
+    } else {
+      this.shell.onRouteCommand?.({
+        kind: 'protocol-host',
+        backend: host.backend,
+        hostId: host.hostId
+      });
     }
   }
 
@@ -155,7 +187,7 @@ export struct CodeHostDetailSheet {
   }
 
   private confirmReview(event: CodeHostReviewEvent, label: string): void {
-    AlertDialog.show({
+    this.getUIContext().showAlertDialog({
       title: t('codehost.confirmReviewTitle', buildI18nParams('action', label)),
       message: t('codehost.confirmReviewMessage', buildI18nParams('number', this.itemNumber)),
       primaryButton: {
@@ -232,6 +264,14 @@ export struct CodeHostDetailSheet {
           }
 
           Row({ space: AppSpacing.SM }) {
+            AppPrimaryButton({
+              label: t('codehost.handoffToAgent'),
+              fullWidth: false,
+              buttonHeight: 34,
+              onTap: () => {
+                this.handoffPickerOpen = true;
+              }
+            })
             AppSecondaryButton({
               label: t('codehost.copyAgentPrompt'),
               fullWidth: false,
@@ -467,7 +507,7 @@ export struct CodeHostDetailSheet {
         .width('100%')
       }
 
-      if (this.subTab === 'comments') {
+      if (this.subTab === 'comments' && !codeHostStore.isReadOnlyMode()) {
         Column({ space: AppSpacing.XS }) {
           AppTextField({
             value: this.commentInput,
@@ -514,6 +554,69 @@ export struct CodeHostDetailSheet {
         })
         .backgroundColor($r('app.color.orca_composer_surface'))
         .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
+      }
+      Column().width(0).height(0)
+        .bindSheet(
+          this.handoffPickerOpen!!,
+          this.handoffPickerSheet(),
+          appSheetOptions(this.windowMetrics.windowBreakpoint, SheetSize.MEDIUM, () => {
+            this.handoffPickerOpen = false;
+          })
+        )
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  private handoffPickerSheet() {
+    Column({ space: AppSpacing.SM }) {
+      AppSheetHeader({
+        title: t('codehost.selectAgentHost'),
+        cancelLabel: t('common.cancel'),
+        onCancel: () => {
+          this.handoffPickerOpen = false;
+        }
+      })
+      if (this.shell.listAllHosts().length === 0) {
+        Text(t('codehost.noAgentHosts'))
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontColor($r('app.color.orca_muted'))
+          .padding(AppSpacing.LG)
+      } else {
+        List({ space: AppSpacing.XS }) {
+          ForEach(
+            this.shell.listAllHosts(),
+            (host: UnifiedHostSummary) => {
+              ListItem() {
+                AppGroupedCard({ cardRadius: AppRadius.CONTROL, cardPadding: AppSpacing.MD }) {
+                  Row({ space: AppSpacing.SM }) {
+                    Column({ space: 2 }) {
+                      Text(host.name)
+                        .fontSize($r('app.float.orca_rowtitle_size'))
+                        .fontWeight(FontWeight.Medium)
+                        .fontColor($r('app.color.orca_foreground'))
+                      Text(host.backend)
+                        .fontSize($r('app.float.orca_badge_size'))
+                        .fontColor($r('app.color.orca_muted'))
+                    }
+                    .layoutWeight(1)
+                    .alignItems(HorizontalAlign.Start)
+                    AppStatusPill({
+                      label: host.connected ? t('settings.harmony.menu.on') : t('settings.harmony.menu.off'),
+                      tone: host.connected ? 'done' : 'muted'
+                    })
+                  }
+                  .width('100%')
+                  .onClick(() => this.handoffToHost(host))
+                }
+              }
+            },
+            (host: UnifiedHostSummary) => `${host.backend}:${host.hostId}`
+          )
+        }
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.LG })
+        .layoutWeight(1)
       }
     }
     .width('100%')
