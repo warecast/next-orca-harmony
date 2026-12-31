@@ -35,11 +35,27 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
     return commands ? commands.getClientId(this.getHostId()) : '';
   }
 
+  private resolveClientSafe(): DirectTransport | null {
+    try {
+      return this.getClient();
+    } catch {
+      return null;
+    }
+  }
+
+  private emitConnection(connected: boolean): void {
+    const list = Array.from(this.connectionListeners);
+    for (let i = 0; i < list.length; i++) {
+      list[i](connected);
+    }
+  }
+
   syncClientBinding(): void {
-    const next = this.getClient();
+    const next = this.resolveClientSafe();
     if (next === this.boundClient) {
       return;
     }
+    const prevConnected = this.boundClient !== null && this.boundClient.isAuthenticated();
     if (this.unsubBoundClient) {
       this.unsubBoundClient();
       this.unsubBoundClient = null;
@@ -47,16 +63,17 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
     this.boundClient = next;
     if (next) {
       this.unsubBoundClient = next.addConnectionListener((connected: boolean) => {
-        const list = Array.from(this.connectionListeners);
-        for (let i = 0; i < list.length; i++) {
-          list[i](connected);
-        }
+        this.emitConnection(connected);
       });
+      if (!prevConnected && next.isAuthenticated()) {
+        this.emitConnection(true);
+      }
     }
   }
 
   isConnected(): boolean {
-    const client = this.getClient();
+    this.syncClientBinding();
+    const client = this.boundClient;
     return client !== null && client.isAuthenticated();
   }
 
@@ -65,9 +82,10 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
   }
 
   canAcceptText(): boolean {
-    const client = this.getClient();
+    this.syncClientBinding();
+    const client = this.boundClient;
     const commands = this.getCommands();
-    return client && commands ? commands.canAdmit(client) : true;
+    return client && commands ? commands.canAdmit(client) : false;
   }
 
   cancelPending(handle: string): void {
@@ -93,7 +111,7 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
     callbacks: TerminalStreamDriverCallbacks
   ): Promise<void> {
     this.syncClientBinding();
-    const client = this.getClient();
+    const client = this.boundClient;
     if (!client || !client.isAuthenticated()) {
       callbacks.onStateChange('error');
       callbacks.onError('Orca host is not connected.');
@@ -130,7 +148,8 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
   }
 
   async sendInput(handle: string, bytes: string, isQueryReply: boolean): Promise<boolean> {
-    const client = this.getClient();
+    this.syncClientBinding();
+    const client = this.boundClient;
     const commands = this.getCommands();
     if (!this.stream.isOpen() || !client || !client.isAuthenticated() || !commands) {
       return false;
@@ -160,7 +179,8 @@ export class OrcaTerminalStreamDriver implements TerminalStreamDriver {
     bytes: string,
     deadlineMs?: number
   ): Promise<TerminalGestureInputOutcome> {
-    const client = this.getClient();
+    this.syncClientBinding();
+    const client = this.boundClient;
     const commands = this.getCommands();
     if (!this.stream.isOpen() || !client || !client.isAuthenticated() || !commands) {
       return 'dropped';

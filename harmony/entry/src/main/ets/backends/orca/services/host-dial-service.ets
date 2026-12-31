@@ -21,7 +21,7 @@ import {
 import { networkMonitor } from '../../../transport/network-monitor';
 import { PathHealthStore } from '../../../transport/path-health';
 import { RelayOuterError, RelayTransport, resolveInviteMovedFromDirector } from '../../../transport/relay-transport';
-import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
+import { getTailscaleBridge, isTailscaleDirectEndpoint, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
 import {
   classifyDirectPath,
   ConnectionPath,
@@ -234,7 +234,9 @@ export class HostDialService {
     } else {
       const client = new DirectTransport();
       try {
-        const directPath = classifyDirectPath(offer.endpoint);
+        const directPath: ConnectionPath = isTailscaleDirectEndpoint(offer.endpoint)
+          ? 'tailscale'
+          : classifyDirectPath(offer.endpoint);
         let dialOffer: PairingOffer = offer;
         if (directPath === 'tailscale') {
           const resolved: TailscaleResolvedEndpoint | null =
@@ -804,7 +806,9 @@ export class HostDialService {
         }
       };
 
-      const directPath = classifyDirectPath(offer.endpoint);
+      const directPath: ConnectionPath = isTailscaleDirectEndpoint(offer.endpoint)
+        ? 'tailscale'
+        : classifyDirectPath(offer.endpoint);
       const startDirectPair = async (): Promise<Record<string, Object>> => {
         let dialOffer: PairingOffer = offer;
         if (directPath === 'tailscale') {

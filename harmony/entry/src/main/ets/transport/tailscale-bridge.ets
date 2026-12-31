@@ -1,3 +1,4 @@
+import { isTailscaleEndpoint } from '../mobile/orca-mobile';
 import { NetworkSnapshot } from './transport-types';
 
 export type TailscaleStatus = 'unavailable' | 'stopped' | 'starting' | 'needs-login' | 'running' | 'error';
@@ -15,6 +16,7 @@ export interface TailscaleBridge {
   isEnabled(): boolean;
   waitUntilReady(timeoutMs?: number): Promise<boolean>;
   onStatusChange(listener: (status: TailscaleStatus) => void): () => void;
+  isTailscaleTarget(targetEndpoint: string): boolean;
   resolveDialEndpoint(targetEndpoint: string): Promise<TailscaleResolvedEndpoint | null>;
   notifyNetworkChanged(snapshot: NetworkSnapshot): void;
   setForeground(foreground: boolean): void;
@@ -39,6 +41,10 @@ export class NullTailscaleBridge implements TailscaleBridge {
 
   onStatusChange(_listener: (status: TailscaleStatus) => void): () => void {
     return () => {};
+  }
+
+  isTailscaleTarget(targetEndpoint: string): boolean {
+    return isTailscaleEndpoint(targetEndpoint);
   }
 
   async resolveDialEndpoint(targetEndpoint: string): Promise<TailscaleResolvedEndpoint | null> {
@@ -111,4 +117,8 @@ export function getTailscaleBridge(): TailscaleBridge {
 
 export function onTailscaleStatusChange(listener: (status: TailscaleStatus) => void): () => void {
   return registry.subscribeStatus(listener);
+}
+
+export function isTailscaleDirectEndpoint(endpoint: string): boolean {
+  return isTailscaleEndpoint(endpoint) || registry.get().isTailscaleTarget(endpoint);
 }

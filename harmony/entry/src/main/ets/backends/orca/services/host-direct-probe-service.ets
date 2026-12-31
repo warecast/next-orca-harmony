@@ -16,7 +16,7 @@ import { DirectTransport } from '../../../transport/direct-transport';
 import { LogicalRpcTransport } from '../../../transport/logical-transport';
 import { networkMonitor } from '../../../transport/network-monitor';
 import { PathHealthStore } from '../../../transport/path-health';
-import { getTailscaleBridge, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
+import { getTailscaleBridge, isTailscaleDirectEndpoint, TailscaleResolvedEndpoint } from '../../../transport/tailscale-bridge';
 import {
   classifyDirectPath,
   ConnectionPath,
@@ -291,7 +291,7 @@ class DirectProbeClientAdapter implements ProbeRpcClient {
         return;
       }
       const ep = endpoints[i];
-      const path = classifyDirectPath(ep);
+      const path: ConnectionPath = isTailscaleDirectEndpoint(ep) ? 'tailscale' : classifyDirectPath(ep);
       let dialUrl = ep;
       let releaseHook: (() => void) | null = null;
       if (path === 'tailscale') {
@@ -439,9 +439,12 @@ export class HostDirectProbeService {
       throw new Error(t('application.hostConnection.invalidWsUrl'));
     }
     const baseOffer = await this.deps.hosts.offerForHost(host);
+    const verifiedPath: ConnectionPath = isTailscaleDirectEndpoint(normalized)
+      ? 'tailscale'
+      : classifyDirectPath(normalized);
     let dialUrl = normalized;
     let releaseHook: (() => void) | null = null;
-    if (classifyDirectPath(normalized) === 'tailscale') {
+    if (verifiedPath === 'tailscale') {
       const resolved: TailscaleResolvedEndpoint | null =
         await getTailscaleBridge().resolveDialEndpoint(normalized);
       if (resolved && resolved.dialUrl) {
@@ -454,11 +457,11 @@ export class HostDirectProbeService {
       deviceToken: baseOffer.deviceToken,
       publicKeyB64: baseOffer.publicKeyB64,
       hostName: baseOffer.hostName,
-      pathHint: classifyDirectPath(normalized)
+      pathHint: verifiedPath
     };
     const probe = new DirectTransport();
     probe.setReleaseHook(releaseHook);
-    const probeTimeoutMs = classifyDirectPath(normalized) === 'tailscale'
+    const probeTimeoutMs = verifiedPath === 'tailscale'
       ? TAILSCALE_DIRECT_RETURN_PROBE_TIMEOUT_MS
       : 8000;
     try {
@@ -828,7 +831,9 @@ export class HostDirectProbeService {
         }
         const idx = (startIndex + checked) % candidates.length;
         const candidate = candidates[idx];
-        const path = classifyDirectPath(candidate);
+        const path: ConnectionPath = isTailscaleDirectEndpoint(candidate)
+          ? 'tailscale'
+          : classifyDirectPath(candidate);
         let dialUrl = candidate;
         let releaseHook: (() => void) | null = null;
         if (path === 'tailscale') {

@@ -206,6 +206,19 @@ export class PathHealthStore {
     });
   }
 
+  resetPathCircuit(path: ConnectionPath): void {
+    const suffix = `::${path}`;
+    this.records.forEach((rec: PathRecord, key: string) => {
+      if (key.endsWith(suffix)) {
+        rec.circuit = 'closed';
+        rec.consecutiveFailures = 0;
+        rec.backoffIndex = 0;
+        rec.openUntil = 0;
+        rec.probeInFlight = false;
+      }
+    });
+  }
+
   resetHost(hostId: string): void {
     const paths: ConnectionPath[] = ['lan', 'tailscale', 'relay'];
     for (let i = 0; i < paths.length; i++) {
