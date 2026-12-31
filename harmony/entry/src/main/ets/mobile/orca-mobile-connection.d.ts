@@ -68,6 +68,7 @@ export const AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY: string
 
 export type MessageSendDetail = {
   outcome: 'accepted' | 'rejected' | 'unknown'
+  queued?: boolean
   refusalCode?: string
   refusalMessage?: string
 }

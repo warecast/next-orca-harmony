@@ -308,7 +308,11 @@ import {
 }
 console.log('Ordered list selection and structured send detail invariants passed')
 
-import { resolveMarkdownFileLinkTarget } from '../mobile-adapter/markdown-file-link-adapter.ts'
+import { readFileSync } from 'node:fs'
+import {
+  extractHostFileLinkPath,
+  resolveMarkdownFileLinkTarget
+} from '../mobile-adapter/markdown-file-link-adapter.ts'
 import { parseInlineMarkdown } from '../entry/src/main/ets/features/markdown/markdown-inline.ts'
 import { botChatsFromReply } from '../mobile-adapter/bot-chats.ts'
 import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
@@ -332,6 +336,51 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
   )
   assert.equal(resolveMarkdownFileLinkTarget('/Users/alice/secret.md', '', true), null)
   assert.equal(resolveMarkdownFileLinkTarget('/../escape.md', '', true), null)
+  assert.equal(
+    resolveMarkdownFileLinkTarget(
+      'file:///app/work/repo/paper/fig1.pdf',
+      '',
+      true,
+      '/app/work/repo'
+    )?.relativePath,
+    'paper/fig1.pdf'
+  )
+  assert.equal(
+    resolveMarkdownFileLinkTarget(
+      'file:///C:/Users/alice/repo/src/main.ts#L10',
+      '',
+      true,
+      'C:\\Users\\alice\\repo\\'
+    )?.relativePath,
+    'src/main.ts'
+  )
+  assert.equal(
+    resolveMarkdownFileLinkTarget(
+      'file:///app/work/repo/../secret.txt',
+      '',
+      true,
+      '/app/work/repo'
+    ),
+    null
+  )
+  assert.equal(
+    extractHostFileLinkPath('file:///app/work/paper/fig1.pdf#L4'),
+    '/app/work/paper/fig1.pdf'
+  )
+  assert.equal(
+    extractHostFileLinkPath('file:///C:/Users/alice/fig1.png'),
+    'C:/Users/alice/fig1.png'
+  )
+  assert.equal(extractHostFileLinkPath('https://example.com/a.pdf'), null)
+  assert.equal(extractHostFileLinkPath('sandbox:/docs/plan.md'), null)
+  // ArkWeb tall-bubble invariant: SYNC_RENDER prevents 7680px surface blanking and hides inner scrollbars.
+  const markdownViewSrc = readFileSync(
+    new URL('../entry/src/main/ets/features/markdown/MarkdownMessageView.ets', import.meta.url),
+    'utf8'
+  )
+  assert.ok(markdownViewSrc.includes('renderMode: RenderMode.SYNC_RENDER'))
+  assert.ok(markdownViewSrc.includes('.overScrollMode(OverScrollMode.NEVER)'))
+  assert.ok(markdownViewSrc.includes('.verticalScrollBarAccess(false)'))
   // #114 (#84343): version fragments like #v1.2 split cleanly without breaking #3.7z filenames
   assert.equal(
     resolveMarkdownFileLinkTarget('bin/worker#v1.2', '', true)?.relativePath,
@@ -563,4 +612,5 @@ await import('./source-control-regressions.mjs')
 await import('./code-host-regressions.mjs')
 await import('./app-icon-regressions.mjs')
 await import('./upstream-sync-v2026-12-9-regressions.mjs')
+await import('./tailscale-terminal-input-regressions.mjs')
 await import('./architecture-boundary-regressions.mjs')

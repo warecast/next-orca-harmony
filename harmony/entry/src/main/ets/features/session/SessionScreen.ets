@@ -36,7 +36,8 @@ import {
   setWorkerTerminalKeepOpenOnClient,
   switchInteractionModeConfirmed
 } from '../../backends/orca/services/session-options-service';
-import { readWorkspaceFilePreview } from '../../backends/orca/services/workspace-tools-service';
+import { resolveChatFilePath } from '../../backends/orca/services/workspace-tools-service';
+import { FilePreviewSheet } from '../files/FilePreviewSheet';
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
@@ -51,10 +52,11 @@ import {
   CrossHostBotEntry,
   CrossHostBotMentionCandidate,
   deriveChatStreamingPreview,
+  formatQueueBatchBlockReason,
   HomeRow,
   insertDictationText,
   AGENT_SESSION_PHONE_RENAME_RUNTIME_CAPABILITY,
-  isMarkdownFilePath,
+  extractHostFileLinkPath,
   MobileDictationAnchor,
   QuestionAnswer,
   QuestionCard,
@@ -179,6 +181,10 @@ export struct SessionScreen {
   private chatSource: BasicDataSource<ChatTimelineEntry> = new BasicDataSource<ChatTimelineEntry>();
   @Local private followChat: boolean = true;
   private lastChatCount: number = 0;
+  private lastChatTailTextLen: number = 0;
+  private lastQueuedCount: number = 0;
+  private followBottomTimer: number = -1;
+  private followBottomSettleTimer: number = -1;
   @Local private expandedTurnKeys: string[] = [];
   @Local private alwaysShowFullMessages: boolean = false;
 
@@ -208,16 +214,21 @@ export struct SessionScreen {
 
   @Computed
   private get queueBatchBlockedText(): string {
+    const _rev = this.rev;
+    if (_rev < 0 || this.canSendQueueBatch || this.store.sessionStore.queuedMessages.length < 2) {
+      return '';
+    }
     const elig = this.store.sessionStore.queueBatchEligibility();
     if (elig.eligible) {
       return '';
     }
-    return this.store.sessionStore.queueBatchBlock || elig.block;
+    return formatQueueBatchBlockReason(this.store.sessionStore.queueBatchBlock || elig.block);
   }
 
   @Computed
   private get canSendQueueBatch(): boolean {
-    return this.store.sessionStore.queueBatchEligibility().eligible;
+    const _rev = this.rev;
+    return _rev >= 0 && this.store.sessionStore.canSendQueuedAction();
   }
   @Local private historyScopePaths: string[] = [];
   @Local private attachments: PickedAttachment[] = [];
@@ -253,10 +264,9 @@ export struct SessionScreen {
   @Local private filePreviewOpen: boolean = false;
   @Local private filePreviewName: string = '';
   @Local private filePreviewPath: string = '';
-  @Local private filePreviewContent: string = '';
-  @Local private filePreviewLoading: boolean = false;
-  @Local private filePreviewAsSource: boolean = false;
-  @Local private filePreviewFromAttachment: boolean = false;
+  @Local private filePreviewWorktreeSelector: string = '';
+  @Local private filePreviewGrantId: string = '';
+  @Local private filePreviewAbsolutePath: string = '';
   @Local private reconnectingHost: boolean = false;
   @Local private approvalDockForceExpanded: boolean = false;
   @Local private composerKeyboardHeightVp: number = 0;
@@ -287,6 +297,19 @@ export struct SessionScreen {
   @Computed
   private get isAppForeground(): boolean {
     return getWindowMetrics().appForeground;
+  }
+
+  @Computed
+  private get trackedHostConnected(): boolean {
+    const hostId = this.store.currentHost?.id ?? '';
+    return hostId.length > 0 && this.store.connectedIds.includes(hostId);
+  }
+
+  @Monitor('trackedHostConnected')
+  private onTrackedHostConnectedChanged(): void {
+    this.primaryStreamDriver.syncClientBinding();
+    this.splitStreamDriver.syncClientBinding();
+    this.refreshTerminalTelemetry();
   }
 
   @Computed
@@ -487,6 +510,7 @@ export struct SessionScreen {
       clearInterval(this.rttTimer);
       this.rttTimer = -1;
     }
+    this.cancelFollowBottomTimers();
     if (this.chatFontHudTimer >= 0) {
       clearTimeout(this.chatFontHudTimer);
       this.chatFontHudTimer = -1;
@@ -543,7 +567,7 @@ export struct SessionScreen {
     }
     const workspaceId = this.routeWorktreeId || this.store.selectedWorkspace;
     const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, workspaceId);
-    return this.store.service.scopedClient(hostId, execHost);
+    return this.store.service.tryScopedClient(hostId, execHost);
   }
 
   private buildSessionKnockShareContext(): KnockSharePayload | null {
@@ -1227,20 +1251,76 @@ export struct SessionScreen {
       alwaysShowFullMessages: this.alwaysShowFullMessages,
       firstUnreadRowId: this.firstUnreadRowId
     });
-    this.chatSource.syncItems(
+    const reloaded = this.chatSource.syncItems(
       timelineEntries,
       (entry: ChatTimelineEntry, idx: number) => timelineEntryKey(entry, idx),
       (a: ChatTimelineEntry, b: ChatTimelineEntry) =>
         timelineEntryEquals(a, b, (ra: ChatRow, rb: ChatRow) => this.chatRowEquals(ra, rb))
     );
-    if (this.followChat && this.store.chatMode && this.store.chat.length > this.lastChatCount) {
-      setTimeout(() => {
-        if (this.followChat && this.store.chatMode) {
-          this.chatScroll.scrollEdge(Edge.Bottom);
-        }
-      }, 60);
+    const lastRowTextLen = this.store.chat.length > 0
+      ? this.store.chat[this.store.chat.length - 1].text.length
+      : 0;
+    const queuedCount = this.store.sessionStore.queuedMessages.length;
+    const queuedDismissed = queuedCount < this.lastQueuedCount;
+    const grew = this.store.chat.length > this.lastChatCount ||
+      (this.store.chat.length === this.lastChatCount && lastRowTextLen > this.lastChatTailTextLen);
+    if (this.followChat && this.store.chatMode && (grew || reloaded || queuedDismissed)) {
+      this.scheduleFollowBottom(false, reloaded || queuedDismissed);
     }
     this.lastChatCount = this.store.chat.length;
+    this.lastChatTailTextLen = lastRowTextLen;
+    this.lastQueuedCount = queuedCount;
+  }
+
+  private cancelFollowBottomTimers(): void {
+    if (this.followBottomTimer >= 0) {
+      clearTimeout(this.followBottomTimer);
+      this.followBottomTimer = -1;
+    }
+    if (this.followBottomSettleTimer >= 0) {
+      clearTimeout(this.followBottomSettleTimer);
+      this.followBottomSettleTimer = -1;
+    }
+  }
+
+  private scrollChatToBottomNow(): void {
+    const total = this.chatSource.totalCount();
+    if (total > 0) {
+      try {
+        this.chatScroll.scrollToIndex(total - 1, false, ScrollAlign.END);
+      } catch {
+        // Fallback to scrollEdge below
+      }
+    }
+    try {
+      this.chatScroll.scrollEdge(Edge.Bottom);
+    } catch {
+      // Ignore if scroller is detached
+    }
+  }
+
+  private scheduleFollowBottom(force: boolean = false, withSettlePass: boolean = false): void {
+    if (force) {
+      this.followChat = true;
+    }
+    if (!this.followChat || !this.store.chatMode) {
+      return;
+    }
+    this.cancelFollowBottomTimers();
+    this.followBottomTimer = setTimeout(() => {
+      this.followBottomTimer = -1;
+      if (this.followChat && this.store.chatMode) {
+        this.scrollChatToBottomNow();
+      }
+    }, 50);
+    if (withSettlePass) {
+      this.followBottomSettleTimer = setTimeout(() => {
+        this.followBottomSettleTimer = -1;
+        if (this.followChat && this.store.chatMode) {
+          this.scrollChatToBottomNow();
+        }
+      }, 220);
+    }
   }
 
   private dismissOpenSheet(): boolean {
@@ -1376,6 +1456,7 @@ export struct SessionScreen {
       clearInterval(this.rttTimer);
       this.rttTimer = -1;
     }
+    this.cancelFollowBottomTimers();
     if (this.chatFontHudTimer >= 0) {
       clearTimeout(this.chatFontHudTimer);
       this.chatFontHudTimer = -1;
@@ -3245,36 +3326,77 @@ export struct SessionScreen {
     return raw.startsWith('id:') ? raw : `id:${raw}`;
   }
 
-  private async openWorkspaceFilePreview(target: ResolvedMarkdownFileLink, fromChatAttachment: boolean): Promise<void> {
+  private resolveSessionWorkspacePath(): string {
+    const selector = this.resolveSessionWorktreeSelector();
+    const rawId = selector.startsWith('id:') ? selector.slice(3) : selector;
+    if (!rawId) {
+      return '';
+    }
+    const workspaces = this.store.workspaces;
+    for (let i = 0; i < workspaces.length; i++) {
+      if (workspaces[i].id === rawId) {
+        return workspaces[i].path || '';
+      }
+    }
+    return '';
+  }
+
+  private openResolvedPreviewSheet(
+    worktreeSelector: string,
+    relativePath: string,
+    displayName: string,
+    grantId: string = '',
+    absolutePath: string = ''
+  ): void {
+    const hostId = this.store.currentHost?.id ?? '';
+    if (!hostId || !worktreeSelector || !this.store.service) {
+      this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+      return;
+    }
+    this.filePreviewWorktreeSelector = worktreeSelector;
+    this.filePreviewPath = relativePath;
+    this.filePreviewName = displayName;
+    this.filePreviewGrantId = grantId;
+    this.filePreviewAbsolutePath = absolutePath;
+    this.filePreviewOpen = true;
+  }
+
+  private openWorkspaceFilePreview(target: ResolvedMarkdownFileLink): void {
+    const selector = this.resolveSessionWorktreeSelector();
+    const parts = target.relativePath.split('/');
+    const displayName = parts[parts.length - 1] || target.relativePath;
+    this.openResolvedPreviewSheet(selector, target.relativePath, displayName);
+  }
+
+  private async openHostFileLink(pathText: string): Promise<void> {
     const hostId = this.store.currentHost?.id ?? '';
     const selector = this.resolveSessionWorktreeSelector();
     if (!hostId || !selector || !this.store.service) {
       this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
       return;
     }
-    const parts = target.relativePath.split('/');
-    this.filePreviewName = parts[parts.length - 1] || target.relativePath;
-    this.filePreviewPath = target.relativePath;
-    this.filePreviewFromAttachment = fromChatAttachment;
-    this.filePreviewAsSource = false;
-    this.filePreviewContent = '';
-    this.filePreviewLoading = true;
-    this.filePreviewOpen = true;
     try {
       const rawSelector = selector.startsWith('id:') ? selector.slice(3) : selector;
       const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hostId, rawSelector);
-      const content = await readWorkspaceFilePreview(
-        this.store.service.scopedClient(hostId, execHost),
-        selector,
-        target.relativePath
+      const client = this.store.service.scopedClient(hostId, execHost);
+      const session = this.store.currentSession;
+      const tabId = session?.id ?? '';
+      const sessionId = session?.providerId ?? '';
+      const resolved = await resolveChatFilePath(client, selector, pathText, tabId, sessionId);
+      if (!resolved) {
+        this.store.setBanner(t('files.harmony.unableToOpenFile'), true);
+        return;
+      }
+      this.openResolvedPreviewSheet(
+        resolved.worktreeSelector,
+        resolved.relativePath,
+        resolved.displayName,
+        resolved.grantId,
+        resolved.absolutePath
       );
-      this.filePreviewContent = content || t('files.harmony.emptyOrBinary');
     } catch (err) {
       const msg = (err as Error).message || t('files.harmony.unableToOpenFile');
-      this.filePreviewOpen = false;
       this.store.setBanner(msg, true);
-    } finally {
-      this.filePreviewLoading = false;
     }
   }
 
@@ -3282,10 +3404,16 @@ export struct SessionScreen {
     const target = resolveMarkdownFileLinkTarget(
       url,
       fromPreviewSheet ? this.filePreviewPath : '',
-      fromPreviewSheet ? this.filePreviewFromAttachment : true
+      !fromPreviewSheet,
+      this.resolveSessionWorkspacePath()
     );
     if (target) {
-      void this.openWorkspaceFilePreview(target, false);
+      this.openWorkspaceFilePreview(target);
+      return;
+    }
+    const hostFilePath = extractHostFileLinkPath(url);
+    if (hostFilePath) {
+      void this.openHostFileLink(hostFilePath);
       return;
     }
     if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -3297,103 +3425,25 @@ export struct SessionScreen {
 
   @Builder
   private chatFilePreviewSheetBuilder() {
-    Column({ space: AppSpacing.MD }) {
-      AppSheetHeader({
-        title: this.filePreviewName,
-        cancelLabel: t('common.close'),
-        actionLabel: this.store.kits && this.filePreviewContent ? t('common.copy') : '',
-        actionEnabled: !this.filePreviewLoading && this.filePreviewContent.length > 0,
-        onCancel: () => {
-          this.filePreviewOpen = false;
-        },
-        onAction: () => {
-          void this.store.kits?.pasteboard.copyText(this.filePreviewContent);
-          this.store.setBanner(t('files.harmony.copiedContent'), false);
-        }
-      })
-
-      if (!this.filePreviewLoading && isMarkdownFilePath(this.filePreviewPath)) {
-        Row({ space: AppSpacing.SM }) {
-          Row({ space: AppSpacing.XXS }) {
-            Button(t('files.harmony.previewMode'), { type: ButtonType.Capsule })
-              .height(30)
-              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(!this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(!this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
-              .fontColor(!this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
-              .onClick(() => {
-                systemKits.haptics.impact('selection');
-                this.filePreviewAsSource = false;
-              })
-            Button(t('files.harmony.sourceMode'), { type: ButtonType.Capsule })
-              .height(30)
-              .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(this.filePreviewAsSource ? FontWeight.Medium : FontWeight.Normal)
-              .backgroundColor(this.filePreviewAsSource ? appAccent.primaryBg : Color.Transparent)
-              .fontColor(this.filePreviewAsSource ? $r('app.color.orca_button_primary_fg') : $r('app.color.orca_muted'))
-              .onClick(() => {
-                systemKits.haptics.impact('selection');
-                this.filePreviewAsSource = true;
-              })
-          }
-          .padding(2)
-          .borderRadius(AppRadius.PILL)
-          .backgroundColor($r('app.color.orca_composer_control'))
-          Blank()
-        }
-        .width('100%')
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
+    FilePreviewSheet({
+      store: this.store,
+      hostId: this.store.currentHost?.id ?? '',
+      worktreeSelector: this.filePreviewWorktreeSelector || this.resolveSessionWorktreeSelector(),
+      filePath: this.filePreviewPath,
+      fileName: this.filePreviewName,
+      grantId: this.filePreviewGrantId,
+      absolutePath: this.filePreviewAbsolutePath,
+      isDark: this.isDarkTheme(),
+      onClose: () => {
+        this.filePreviewOpen = false;
+      },
+      onNavigateFile: (relativePath: string, displayName: string) => {
+        this.filePreviewPath = relativePath;
+        this.filePreviewName = displayName;
+        this.filePreviewGrantId = '';
+        this.filePreviewAbsolutePath = '';
       }
-
-      if (this.filePreviewLoading) {
-        Column() {
-          AppSkeletonCard({ rowCount: 4, showAvatar: false })
-        }
-        .width('100%')
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
-      } else {
-        Scroll() {
-          if (isMarkdownFilePath(this.filePreviewPath) && !this.filePreviewAsSource) {
-            MarkdownMessageView({
-              content: this.filePreviewContent,
-              isDark: this.isDarkTheme(),
-              fontSize: 15,
-              role: 'assistant',
-              showBubble: false,
-              onCopyCode: (code: string) => {
-                void this.store.kits?.pasteboard.copyText(code);
-                this.store.setBanner(t('files.harmony.copiedContent'), false);
-              },
-              onOpenLink: (url: string) => this.handleChatOpenLink(url, true)
-            })
-          } else {
-            Text(this.filePreviewContent)
-              .fontSize($r('app.float.orca_codedense_size'))
-              .lineHeight($r('app.float.orca_codedense_line'))
-              .fontFamily(AppTypography.MONO_FAMILY)
-              .fontColor($r('app.color.orca_foreground'))
-              .width('100%')
-              .copyOption(CopyOptions.LocalDevice)
-          }
-        }
-        .align(Alignment.TopStart)
-        .layoutWeight(1)
-        .width('100%')
-        .padding(AppSpacing.MD)
-        .margin({
-          left: AppSpacing.LG,
-          right: AppSpacing.LG,
-          bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
-        })
-        .backgroundColor($r('app.color.orca_chat_panel'))
-        .borderRadius(AppRadius.SURFACE)
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-      }
-    }
-    .width('100%')
-    .height('100%')
+    })
   }
 
   @Builder
@@ -3805,6 +3855,7 @@ export struct SessionScreen {
                       } else if (entry.row) {
                         ChatTimelineRowView({
                           row: entry.row,
+                          rowState: entry.rowState ?? null,
                           isDark: this.isDarkTheme(),
                           activeBot: this.activeBotCached,
                           sessionAgent: this.store.currentSession?.agent ?? '',
@@ -3877,6 +3928,7 @@ export struct SessionScreen {
                 .edgeEffect(EdgeEffect.Spring)
                 .onWillScroll((offset: number, _state: ScrollState, source: ScrollSource) => {
                   if (source === ScrollSource.DRAG && offset < 0 && this.followChat) {
+                    this.cancelFollowBottomTimers();
                     try {
                       this.getUIContext().animateTo({ curve: SPRING_SMOOTH }, () => {
                         this.followChat = false;
@@ -4081,7 +4133,12 @@ export struct SessionScreen {
                     showResume: this.store.sessionStore.queuePaused,
                     clearAllBusy: this.store.sessionStore.queueClearAllBusy,
                     onSendAll: () => {
-                      void this.store.sessionStore.sendAllQueuedMessages();
+                      this.scheduleFollowBottom(true, true);
+                      void this.store.sessionStore.sendAllQueuedMessages().then((ok: boolean) => {
+                        if (ok) {
+                          this.scheduleFollowBottom(true, true);
+                        }
+                      });
                     },
                     onEditItem: (item: QueuedMessageItem) => {
                       this.store.sessionStore.editQueuedMessage(item);

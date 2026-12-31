@@ -156,10 +156,14 @@ export class TerminalInputSender {
     const params: InputRequestParams = {
       terminal,
       text,
-      enter,
-      client: clientIdentity,
-      inputKind: inputKind.length > 0 ? inputKind : undefined
+      enter
     };
+    if (clientIdentity !== undefined) {
+      params.client = clientIdentity;
+    }
+    if (inputKind.length > 0) {
+      params.inputKind = inputKind;
+    }
 
     const byteCost = terminalOrderedInputByteLength(params);
     if (

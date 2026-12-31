@@ -44,6 +44,7 @@ import { ComposerQuote } from '../composer/quote-state';
 import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { markdownNeedsFullBubbleWidth } from '../markdown/markdown-parser';
 import {
+  ChatRowLiveState,
   isToolRunExpanded,
   setToolRunExpanded,
   ToolRunLiveState
@@ -1024,6 +1025,7 @@ export struct ChatToolRunRowView {
 @ComponentV2
 export struct ChatTimelineRowView {
   @Require @Param row: ChatRow;
+  @Param rowState: ChatRowLiveState | null = null;
   @Param isDark: boolean = false;
   @Param activeBot: HomeRow | null = null;
   @Param sessionAgent: string = '';
@@ -1057,14 +1059,19 @@ export struct ChatTimelineRowView {
   @Local private expandedSubagentKeys: string[] = [];
   private lastRowId: string = '';
 
-  aboutToAppear(): void {
-    this.lastRowId = this.row.id;
+  @Computed
+  private get liveRow(): ChatRow {
+    return this.rowState ? this.rowState.row : this.row;
   }
 
-  @Monitor('row')
+  aboutToAppear(): void {
+    this.lastRowId = this.liveRow.id;
+  }
+
+  @Monitor('row', 'rowState')
   onRowChanged(): void {
-    if (this.row.id !== this.lastRowId) {
-      this.lastRowId = this.row.id;
+    if (this.liveRow.id !== this.lastRowId) {
+      this.lastRowId = this.liveRow.id;
       this.expandedReasoning = false;
       this.expandedEvent = false;
       this.expandedWorkTools = false;
@@ -1206,10 +1213,10 @@ export struct ChatTimelineRowView {
   }
 
   @Builder
-  private thinkingRowView(row: ChatRow) {
+  private thinkingRowView() {
     Column({ space: AppSpacing.XSM }) {
       Row({ space: AppSpacing.SM }) {
-        SymbolGlyph($r('sys.symbol.AI_brain'))
+        SymbolGlyph($r('sys.symbol.lightbulb_1'))
           .fontSize(AppIconSize.MD)
           .fontColor([
             this.expandedReasoning ? appAccent.accent : $r('app.color.orca_muted')
@@ -1218,8 +1225,8 @@ export struct ChatTimelineRowView {
           .fontSize($r('app.float.orca_footnote_size'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
-        if (!this.expandedReasoning && row.text.trim().length > 0) {
-          Text(this.masked(row.text).replace(/\s+/g, ' ').trim())
+        if (!this.expandedReasoning && this.liveRow.text.trim().length > 0) {
+          Text(this.masked(this.liveRow.text).replace(/\s+/g, ' ').trim())
             .layoutWeight(1)
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
@@ -1254,7 +1261,7 @@ export struct ChatTimelineRowView {
       if (this.expandedReasoning) {
         Scroll() {
           MarkdownMessageView({
-            content: this.masked(row.text),
+            content: this.masked(this.liveRow.text),
             isDark: this.isDark,
             fontSize: 13,
             role: 'reasoning',
@@ -1262,7 +1269,7 @@ export struct ChatTimelineRowView {
             quoteEnabled: true,
             onOpenLink: (url: string) => this.onOpenLink(url),
             onQuoteText: (selected: string) =>
-              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(row), rowId: row.id })
+              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(this.liveRow), rowId: this.liveRow.id })
           })
         }
         .align(Alignment.TopStart)
@@ -1652,7 +1659,7 @@ export struct ChatTimelineRowView {
               quoteEnabled: true,
               onOpenLink: (url: string) => this.onOpenLink(url),
               onQuoteText: (selected: string) =>
-                this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(this.row), rowId: rowId })
+                this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(this.liveRow), rowId: rowId })
             })
           }
         }
@@ -2100,12 +2107,12 @@ export struct ChatTimelineRowView {
   }
 
   @Builder
-  private systemMessageView(row: ChatRow) {
-    if (row.botItemNote && !row.botItemNote.isOwnerComment) {
-      this.botItemNoteCardView(row.botItemNote)
-    } else if (row.messageCategory === 'automation') {
-      this.scheduledRunRowView(row)
-    } else if (row.messageCategory === 'compaction') {
+  private systemMessageView() {
+    if (this.liveRow.botItemNote && !this.liveRow.botItemNote.isOwnerComment) {
+      this.botItemNoteCardView(this.liveRow.botItemNote)
+    } else if (this.liveRow.messageCategory === 'automation') {
+      this.scheduledRunRowView(this.liveRow)
+    } else if (this.liveRow.messageCategory === 'compaction') {
       Row({ space: AppSpacing.SM }) {
         Divider()
           .layoutWeight(1)
@@ -2114,7 +2121,7 @@ export struct ChatTimelineRowView {
           SymbolGlyph($r('sys.symbol.info_circle'))
             .fontSize(AppIconSize.XS)
             .fontColor([$r('app.color.orca_muted')])
-          Text(this.masked(row.text))
+          Text(this.masked(this.liveRow.text))
             .fontSize($r('app.float.orca_meta_size'))
             .fontColor($r('app.color.orca_muted'))
             .flexShrink(1)
@@ -2133,12 +2140,12 @@ export struct ChatTimelineRowView {
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
-    } else if (row.messageCategory === 'heartbeat') {
+    } else if (this.liveRow.messageCategory === 'heartbeat') {
       Row({ space: AppSpacing.XSM }) {
         SymbolGlyph($r('sys.symbol.heart'))
           .fontSize(AppIconSize.SM)
           .fontColor([$r('app.color.orca_muted')])
-        Text(this.masked(row.text) || t('session.screen.nothingToReport'))
+        Text(this.masked(this.liveRow.text) || t('session.screen.nothingToReport'))
           .fontSize($r('app.float.orca_meta_size'))
           .fontColor($r('app.color.orca_muted'))
           .flexShrink(1)
@@ -2152,7 +2159,7 @@ export struct ChatTimelineRowView {
       .borderRadius(AppRadius.PILL)
       .border({ width: 0.5, color: $r('app.color.orca_border') })
       .alignItems(VerticalAlign.Center)
-    } else if (row.messageCategory === 'plan') {
+    } else if (this.liveRow.messageCategory === 'plan') {
       Column({ space: AppSpacing.SM }) {
         Row({ space: AppSpacing.XSM }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
@@ -2166,11 +2173,11 @@ export struct ChatTimelineRowView {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        if (this.planChecklistSteps(row).length > 0) {
-          this.acpPlanChecklistView(row.id, this.planChecklistSteps(row))
+        if (this.planChecklistSteps(this.liveRow).length > 0) {
+          this.acpPlanChecklistView(this.liveRow.id, this.planChecklistSteps(this.liveRow))
         } else {
           MarkdownMessageView({
-            content: this.masked(row.text),
+            content: this.masked(this.liveRow.text),
             isDark: this.isDark,
             fontSize: 14,
             role: 'plan',
@@ -2178,7 +2185,7 @@ export struct ChatTimelineRowView {
             quoteEnabled: true,
             onOpenLink: (url: string) => this.onOpenLink(url),
             onQuoteText: (selected: string) =>
-              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(row), rowId: row.id })
+              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(this.liveRow), rowId: this.liveRow.id })
           })
         }
       }
@@ -2190,18 +2197,18 @@ export struct ChatTimelineRowView {
       .alignItems(HorizontalAlign.Start)
     } else {
       Row({ space: AppSpacing.SM }) {
-        SymbolGlyph(systemCategorySymbol(row))
+        SymbolGlyph(systemCategorySymbol(this.liveRow))
           .fontSize(AppIconSize.MD)
-          .fontColor([systemCategoryColor(row)])
+          .fontColor([systemCategoryColor(this.liveRow)])
           .margin({ top: AppSpacing.XXS })
-        Text(this.masked(row.text))
+        Text(this.masked(this.liveRow.text))
           .layoutWeight(1)
           .fontSize($r('app.float.orca_meta_size'))
           .lineHeight(18)
           .fontColor(
-            row.messageCategory === 'error'
+            this.liveRow.messageCategory === 'error'
               ? $r('app.color.orca_destructive')
-              : (row.messageCategory === 'warning' ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+              : (this.liveRow.messageCategory === 'warning' ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
           )
           .copyOption(CopyOptions.LocalDevice)
       }
@@ -2211,18 +2218,18 @@ export struct ChatTimelineRowView {
       .borderRadius(AppRadius.SURFACE)
       .border({
         width: 0.5,
-        color: row.messageCategory === 'error'
+        color: this.liveRow.messageCategory === 'error'
           ? $r('app.color.orca_destructive')
-          : (row.messageCategory === 'warning' ? $r('app.color.orca_question') : $r('app.color.orca_border'))
+          : (this.liveRow.messageCategory === 'warning' ? $r('app.color.orca_question') : $r('app.color.orca_border'))
       })
       .alignItems(VerticalAlign.Top)
     }
   }
 
   @Builder
-  private assistantMessageView(row: ChatRow) {
-    if (row.agentSender && (row.messageCategory === 'agent-mail' || row.messageCategory === 'handoff')) {
-      this.agentMailMessageView(row, row.agentSender)
+  private assistantMessageView() {
+    if (this.liveRow.agentSender && (this.liveRow.messageCategory === 'agent-mail' || this.liveRow.messageCategory === 'handoff')) {
+      this.agentMailMessageView(this.liveRow, this.liveRow.agentSender)
     } else {
       Column({ space: AppSpacing.SM }) {
         if (
@@ -2230,32 +2237,32 @@ export struct ChatTimelineRowView {
           hasAssistantSenderHeader(
             this.activeBot,
             this.sessionAgent,
-            row.agentFromName ?? '',
-            row.messageCategory,
-            row.subagentOwner ?? ''
+            this.liveRow.agentFromName ?? '',
+            this.liveRow.messageCategory,
+            this.liveRow.subagentOwner ?? ''
           )
         ) {
           chatAssistantSenderHeader(
             this.activeBot,
             this.sessionAgent,
-            row.agentFromName ?? '',
-            row.messageCategory,
-            row.subagentOwner ?? ''
+            this.liveRow.agentFromName ?? '',
+            this.liveRow.messageCategory,
+            this.liveRow.subagentOwner ?? ''
           )
         }
 
-        if (row.botItemNote && !row.botItemNote.isOwnerComment) {
-          this.botItemNoteCardView(row.botItemNote)
+        if (this.liveRow.botItemNote && !this.liveRow.botItemNote.isOwnerComment) {
+          this.botItemNoteCardView(this.liveRow.botItemNote)
         }
 
-        if (!this.hideInlineWorkParts && row.tools && row.tools.length > 0) {
-          if (!this.suppressInlineWorkSummary && !this.hasRunningTool(row.tools) && (this.activeBot !== null || row.tools.length > 1 || (row.turnDurationMs ?? 0) > 0)) {
+        if (!this.hideInlineWorkParts && this.liveRow.tools && this.liveRow.tools.length > 0) {
+          if (!this.suppressInlineWorkSummary && !this.hasRunningTool(this.liveRow.tools) && (this.activeBot !== null || this.liveRow.tools.length > 1 || (this.liveRow.turnDurationMs ?? 0) > 0)) {
             Column({ space: 0 }) {
               Row({ space: AppSpacing.XSM }) {
                 Text(
-                  (row.turnDurationMs ?? 0) > 0
-                    ? this.workedForLabel(row.turnDurationMs ?? 0)
-                    : this.ranToolsLabel(row.tools.length)
+                  (this.liveRow.turnDurationMs ?? 0) > 0
+                    ? this.workedForLabel(this.liveRow.turnDurationMs ?? 0)
+                    : this.ranToolsLabel(this.liveRow.tools.length)
                 )
                   .fontSize($r('app.float.orca_footnote_size'))
                   .lineHeight($r('app.float.orca_footnote_line'))
@@ -2285,9 +2292,9 @@ export struct ChatTimelineRowView {
 
               if (this.expandedWorkTools) {
                 Column({ space: AppSpacing.XSM }) {
-                  ForEach(row.tools, (tool: ChatToolItem, toolIdx: number) => {
-                    this.toolCallCardView(row.id, tool, toolIdx)
-                  }, (tool: ChatToolItem, toolIdx: number) => this.toolRenderKey(row.id, tool, toolIdx))
+                  ForEach(this.liveRow.tools, (tool: ChatToolItem, toolIdx: number) => {
+                    this.toolCallCardView(this.liveRow.id, tool, toolIdx)
+                  }, (tool: ChatToolItem, toolIdx: number) => this.toolRenderKey(this.liveRow.id, tool, toolIdx))
                 }
                 .width('100%')
               }
@@ -2297,24 +2304,24 @@ export struct ChatTimelineRowView {
             .alignItems(HorizontalAlign.Start)
           } else {
             Column({ space: AppSpacing.XSM }) {
-              ForEach(row.tools, (tool: ChatToolItem, toolIdx: number) => {
-                this.toolCallCardView(row.id, tool, toolIdx)
-              }, (tool: ChatToolItem, toolIdx: number) => this.toolRenderKey(row.id, tool, toolIdx))
+              ForEach(this.liveRow.tools, (tool: ChatToolItem, toolIdx: number) => {
+                this.toolCallCardView(this.liveRow.id, tool, toolIdx)
+              }, (tool: ChatToolItem, toolIdx: number) => this.toolRenderKey(this.liveRow.id, tool, toolIdx))
             }
             .width('100%')
-            .margin({ top: this.hasRunningTool(row.tools) ? AppSpacing.SM : 0 })
+            .margin({ top: this.hasRunningTool(this.liveRow.tools) ? AppSpacing.SM : 0 })
           }
         }
 
-        if (!this.hideInlineWorkParts && row.subagents && row.subagents.length > 0) {
-          this.subagentGroupView(row.subagents, row.id)
+        if (!this.hideInlineWorkParts && this.liveRow.subagents && this.liveRow.subagents.length > 0) {
+          this.subagentGroupView(this.liveRow.subagents, this.liveRow.id)
         }
 
-        if (!this.hideInlineWorkParts && row.backgroundTasks && row.backgroundTasks.length > 0) {
-          this.backgroundTaskListView(row.backgroundTasks)
+        if (!this.hideInlineWorkParts && this.liveRow.backgroundTasks && this.liveRow.backgroundTasks.length > 0) {
+          this.backgroundTaskListView(this.liveRow.backgroundTasks)
         }
 
-        if (row.isQuietNothingToReport) {
+        if (this.liveRow.isQuietNothingToReport) {
           Row({ space: AppSpacing.XSM }) {
             SymbolGlyph($r('sys.symbol.heart'))
               .fontSize(AppIconSize.SM)
@@ -2328,14 +2335,14 @@ export struct ChatTimelineRowView {
           .borderRadius(AppRadius.PILL)
           .border({ width: 0.5, color: $r('app.color.orca_border') })
           .alignItems(VerticalAlign.Center)
-        } else if (row.text.trim().length > 0) {
+        } else if (this.liveRow.text.trim().length > 0) {
           MarkdownMessageView({
-            content: this.assistantMarkdownText(row),
+            content: this.assistantMarkdownText(this.liveRow),
             isDark: this.isDark,
             fontSize: this.chatFontSize,
             fontFamilyKind: this.chatFontFamily,
             lineSpacing: this.chatLineSpacing,
-            role: row.role,
+            role: this.liveRow.role,
             showBubble: true,
             isBot: this.activeBot !== null,
             quoteEnabled: true,
@@ -2347,7 +2354,7 @@ export struct ChatTimelineRowView {
             onShareCode: (code: string, lang: string) => this.onShareCode(code, lang),
             onOpenLink: (url: string) => this.onOpenLink(url),
             onQuoteText: (selected: string) =>
-              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(row), rowId: row.id })
+              this.onQuoteReply({ text: selected, sourceLabel: this.quoteSourceLabel(this.liveRow), rowId: this.liveRow.id })
           })
 
           if (this.showReplyActions) {
@@ -2374,7 +2381,7 @@ export struct ChatTimelineRowView {
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
               .onClick(() => {
                 systemKits.haptics.impact('selection');
-                this.onCopyText(this.assistantPlainText(row), t('session.screen.replyCopied'));
+                this.onCopyText(this.assistantPlainText(this.liveRow), t('session.screen.replyCopied'));
               })
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: AppSpacing.XS }) {
@@ -2399,9 +2406,9 @@ export struct ChatTimelineRowView {
               .onClick(() => {
                 systemKits.haptics.impact('selection');
                 this.onQuoteReply({
-                  text: this.assistantPlainText(row),
-                  sourceLabel: this.quoteSourceLabel(row),
-                  rowId: row.id
+                  text: this.assistantPlainText(this.liveRow),
+                  sourceLabel: this.quoteSourceLabel(this.liveRow),
+                  rowId: this.liveRow.id
                 });
               })
             }
@@ -2421,38 +2428,38 @@ export struct ChatTimelineRowView {
       }
 
       Column() {
-        if (this.row.harnessSwitch) {
+        if (this.liveRow.harnessSwitch) {
           HarnessSwitchDivider({
-            fromAgentId: this.row.harnessSwitch.fromAgent,
-            fromLabel: agentDisplayLabel(this.row.harnessSwitch.fromAgent),
-            toAgentId: this.row.harnessSwitch.toAgent,
-            toLabel: agentDisplayLabel(this.row.harnessSwitch.toAgent),
-            origin: this.row.harnessSwitch.origin ?? '',
-            timeLabel: formatHarnessSwitchTime(this.row)
+            fromAgentId: this.liveRow.harnessSwitch.fromAgent,
+            fromLabel: agentDisplayLabel(this.liveRow.harnessSwitch.fromAgent),
+            toAgentId: this.liveRow.harnessSwitch.toAgent,
+            toLabel: agentDisplayLabel(this.liveRow.harnessSwitch.toAgent),
+            origin: this.liveRow.harnessSwitch.origin ?? '',
+            timeLabel: formatHarnessSwitchTime(this.liveRow)
           })
-        } else if (this.row.role === 'user') {
+        } else if (this.liveRow.role === 'user') {
           Column({ space: AppSpacing.XS }) {
-            if (this.row.askerLabel) {
+            if (this.liveRow.askerLabel) {
               Row({ space: 5 }) {
                 SymbolGlyph($r('sys.symbol.person_crop_circle_fill'))
                   .fontSize(AppIconSize.XS)
                   .fontColor([appAccent.accent])
-                Text(this.row.askerLabel)
+                Text(this.liveRow.askerLabel)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_muted'))
               }
               .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
               .backgroundColor($r('app.color.orca_chat_panel'))
               .borderRadius(AppRadius.PILL)
-            } else if (this.row.botItemNote && this.row.botItemNote.items.length > 0) {
+            } else if (this.liveRow.botItemNote && this.liveRow.botItemNote.items.length > 0) {
               Row({ space: 5 }) {
                 SymbolGlyph($r('sys.symbol.list_bullet_square'))
                   .fontSize(AppIconSize.XS)
                   .fontColor([appAccent.token])
                 Text(
-                  this.row.botItemNote.items[0].number > 0
-                    ? `#${this.row.botItemNote.items[0].number} ${this.row.botItemNote.items[0].title}`
-                    : (this.row.botItemNote.items[0].title || t('session.screen.itemFallback'))
+                  this.liveRow.botItemNote.items[0].number > 0
+                    ? `#${this.liveRow.botItemNote.items[0].number} ${this.liveRow.botItemNote.items[0].title}`
+                    : (this.liveRow.botItemNote.items[0].title || t('session.screen.itemFallback'))
                 )
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor(appAccent.token)
@@ -2468,12 +2475,12 @@ export struct ChatTimelineRowView {
               .onClick(() => this.onOpenBotItems())
             }
             MarkdownMessageView({
-              content: this.masked(this.row.text),
+              content: this.masked(this.liveRow.text),
               isDark: this.isDark,
               fontSize: this.chatFontSize,
               fontFamilyKind: this.chatFontFamily,
               lineSpacing: this.chatLineSpacing,
-              role: this.row.role,
+              role: this.liveRow.role,
               showBubble: true,
               isBot: false,
               quoteEnabled: true,
@@ -2483,11 +2490,11 @@ export struct ChatTimelineRowView {
               onQuoteText: (selected: string) =>
                 this.onQuoteReply({
                   text: selected,
-                  sourceLabel: this.quoteSourceLabel(this.row),
-                  rowId: this.row.id
+                  sourceLabel: this.quoteSourceLabel(this.liveRow),
+                  rowId: this.liveRow.id
                 })
             })
-            if (this.row.pending) {
+            if (this.liveRow.pending) {
               Row({ space: 5 }) {
                 AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.XS })
                 Text(t('session.screen.sending'))
@@ -2499,15 +2506,15 @@ export struct ChatTimelineRowView {
               .alignItems(VerticalAlign.Center)
             }
           }
-          .opacity(this.row.pending ? 0.78 : 1)
+          .opacity(this.liveRow.pending ? 0.78 : 1)
           .width(
-            markdownNeedsFullBubbleWidth(this.masked(this.row.text))
+            markdownNeedsFullBubbleWidth(this.masked(this.liveRow.text))
               ? (this.compactWidth ? '94%' : '88%')
               : undefined
           )
           .constraintSize({ maxWidth: this.compactWidth ? '94%' : '88%' })
           .alignItems(HorizontalAlign.End)
-        } else if (this.row.role === 'reasoning') {
+        } else if (this.liveRow.role === 'reasoning') {
           if (!this.activeBot) {
             Column({ space: AppSpacing.SM }) {
               if (
@@ -2515,28 +2522,28 @@ export struct ChatTimelineRowView {
                 hasAssistantSenderHeader(
                   this.activeBot,
                   this.sessionAgent,
-                  this.row.agentFromName ?? '',
-                  this.row.messageCategory,
-                  this.row.subagentOwner ?? ''
+                  this.liveRow.agentFromName ?? '',
+                  this.liveRow.messageCategory,
+                  this.liveRow.subagentOwner ?? ''
                 )
               ) {
                 chatAssistantSenderHeader(
                   this.activeBot,
                   this.sessionAgent,
-                  this.row.agentFromName ?? '',
-                  this.row.messageCategory,
-                  this.row.subagentOwner ?? ''
+                  this.liveRow.agentFromName ?? '',
+                  this.liveRow.messageCategory,
+                  this.liveRow.subagentOwner ?? ''
                 )
               }
-              this.thinkingRowView(this.row)
+              this.thinkingRowView()
             }
             .width('100%')
             .alignItems(HorizontalAlign.Start)
           }
-        } else if (this.row.role === 'system') {
-          this.systemMessageView(this.row)
+        } else if (this.liveRow.role === 'system') {
+          this.systemMessageView()
         } else {
-          this.assistantMessageView(this.row)
+          this.assistantMessageView()
         }
       }
       .width('100%')
@@ -2544,10 +2551,10 @@ export struct ChatTimelineRowView {
       .padding({
         left: this.compactWidth ? AppSpacing.MD : AppSpacing.LG,
         right: this.compactWidth ? AppSpacing.MD : AppSpacing.LG,
-        top: this.row.role === 'user' ? AppSpacing.SM : (this.isContinuation ? 0 : AppSpacing.SM),
-        bottom: this.row.role === 'user' ? AppSpacing.SM : 0
+        top: this.liveRow.role === 'user' ? AppSpacing.SM : (this.isContinuation ? 0 : AppSpacing.SM),
+        bottom: this.liveRow.role === 'user' ? AppSpacing.SM : 0
       })
-      .alignItems(this.row.role === 'user' ? HorizontalAlign.End : HorizontalAlign.Start)
+      .alignItems(this.liveRow.role === 'user' ? HorizontalAlign.End : HorizontalAlign.Start)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)

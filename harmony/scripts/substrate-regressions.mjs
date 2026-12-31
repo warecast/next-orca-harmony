@@ -56,7 +56,9 @@ import {
       } else if (entry.name.endsWith('.ets') || entry.name.endsWith('.ts')) {
         const text = readFileSync(full, 'utf8')
         if (text.includes('@kit.UniversalKeystoreKit')) {
-          huksFiles.push(path.relative(path.resolve('harmony/entry/src/main/ets'), full))
+          huksFiles.push(
+            path.relative(path.resolve('harmony/entry/src/main/ets'), full).replaceAll('\\', '/')
+          )
         }
       }
     }

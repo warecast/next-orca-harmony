@@ -210,7 +210,12 @@ export struct MarkdownMessageView {
 
   @Monitor('content', 'isDark', 'fontSize')
   onRenderPropsChanged(): void {
-    if (!this.live || !this.webReady || !this.shouldUseRichWeb() || this.hasActiveVisuals()) {
+    if (!this.live || !this.shouldUseRichWeb() || this.hasActiveVisuals()) {
+      return;
+    }
+    if (!this.webReady) {
+      this.webHeight = Math.max(this.webHeight, estimateMarkdownInitialHeight(this.content, this.fontSize));
+      this.ensureBridge();
       return;
     }
     this.pushRenderPayload();
@@ -237,7 +242,7 @@ export struct MarkdownMessageView {
       this.webReady = true;
       this.pushRenderPayload();
     } else if (event.type === 'height' && typeof event.height === 'number' && event.height > 0) {
-      const clamped = Math.max(28, Math.min(4800, Math.ceil(event.height)));
+      const clamped = Math.max(28, Math.min(24000, Math.ceil(event.height) + 4));
       if (Math.abs(clamped - this.webHeight) >= 2) {
         this.webHeight = clamped;
         this.onHeightChange(clamped);
@@ -885,7 +890,12 @@ export struct MarkdownMessageView {
       this.mixedRichVisualBody()
     } else {
       Column() {
-        Web({ src: $rawfile('markdown.html'), controller: this.ensureWebController() })
+        // SYNC_RENDER avoids ASYNC_RENDER's 7680px physical surface cap that blanks tall messages.
+        Web({
+          src: $rawfile('markdown.html'),
+          controller: this.ensureWebController(),
+          renderMode: RenderMode.SYNC_RENDER
+        })
           .javaScriptAccess(true)
           .domStorageAccess(false)
           .fileAccess(false)
@@ -894,11 +904,27 @@ export struct MarkdownMessageView {
           .mixedMode(MixedMode.None)
           .blockNetwork(true)
           .backgroundColor(Color.Transparent)
+          .overScrollMode(OverScrollMode.NEVER)
+          .verticalScrollBarAccess(false)
+          .horizontalScrollBarAccess(false)
+          .nestedScroll({
+            scrollUp: NestedScrollMode.PARENT_FIRST,
+            scrollDown: NestedScrollMode.PARENT_FIRST,
+            scrollLeft: NestedScrollMode.SELF_FIRST,
+            scrollRight: NestedScrollMode.SELF_FIRST
+          })
           .javaScriptProxy({
             object: this.ensureBridge(),
             name: 'OrcaMarkdownBridge',
             methodList: ['postMessage'],
             controller: this.ensureWebController()
+          })
+          .onPageEnd(() => {
+            if (!this.live || this.webReady) {
+              return;
+            }
+            this.webReady = true;
+            this.pushRenderPayload();
           })
           .onInterceptRequest((event) => {
             const url = event?.request?.getRequestUrl() ?? '';

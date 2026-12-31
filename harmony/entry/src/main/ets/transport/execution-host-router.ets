@@ -506,6 +506,10 @@ export class ExecutionHostScopedTransport extends DirectTransport {
     return this.base.getConnectionState();
   }
 
+  getGeneration(): number {
+    return this.base.getGeneration();
+  }
+
   getReconnectAttempt(): number {
     return this.base.getReconnectAttempt();
   }

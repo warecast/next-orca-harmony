@@ -3,7 +3,6 @@ import { PairedHost } from '../persistence/host-store';
 import { PairingOffer } from '../security/pairing-codec';
 import {
   isHostAttachTimeout,
-  isTailscaleEndpoint,
   MOBILE_RELAY_CLOSE_CODE,
   relayDirectorRetryAfterMs,
   RelayHostOfflineStreak,
@@ -21,7 +20,7 @@ import {
   NetworkSnapshot
 } from './transport-types';
 import { PathHealthStore } from './path-health';
-import { getTailscaleBridge, TailscaleResolvedEndpoint } from './tailscale-bridge';
+import { getTailscaleBridge, isTailscaleDirectEndpoint, TailscaleResolvedEndpoint } from './tailscale-bridge';
 
 const LAN_DIAL_TIMEOUT_MS = 3500;
 const TAILSCALE_DIAL_TIMEOUT_MS = 12000;
@@ -156,7 +155,7 @@ export class MultipathDialer {
     health: PathHealthStore
   ): DialCandidate[] {
     const pref: ConnectionPreference = host.connectionPreference ?? 'auto';
-    const primaryPath = classifyDirectPath(host.endpoint);
+    const primaryPath: ConnectionPath = isTailscaleDirectEndpoint(host.endpoint) ? 'tailscale' : classifyDirectPath(host.endpoint);
     const canRelay = !!host.relay && hasRelayCred;
 
     if (pref === 'direct') {
@@ -165,9 +164,10 @@ export class MultipathDialer {
     if (pref === 'tailscale') {
       const list: DialCandidate[] = [];
       if (host.vpnEndpoint) {
-        list.push({ kind: 'direct', endpoint: host.vpnEndpoint, path: classifyDirectPath(host.vpnEndpoint) });
+        // Explicit tailscale preference always routes saved vpnEndpoint through the tailscale bridge (including Headscale MagicDNS).
+        list.push({ kind: 'direct', endpoint: host.vpnEndpoint, path: 'tailscale' });
       }
-      if (isTailscaleEndpoint(host.endpoint) && host.endpoint !== host.vpnEndpoint) {
+      if (isTailscaleDirectEndpoint(host.endpoint) && host.endpoint !== host.vpnEndpoint) {
         list.push({ kind: 'direct', endpoint: host.endpoint, path: 'tailscale' });
       }
       return list;
@@ -191,7 +191,9 @@ export class MultipathDialer {
       tailscaleCandidate = { kind: 'direct', endpoint: host.endpoint, path: 'tailscale' };
     }
     if (host.vpnEndpoint && host.vpnEndpoint !== host.endpoint) {
-      const vpnPath = classifyDirectPath(host.vpnEndpoint);
+      const vpnPath: ConnectionPath = isTailscaleDirectEndpoint(host.vpnEndpoint)
+        ? 'tailscale'
+        : classifyDirectPath(host.vpnEndpoint);
       if (vpnPath === 'tailscale' && !tailscaleCandidate) {
         tailscaleCandidate = { kind: 'direct', endpoint: host.vpnEndpoint, path: 'tailscale' };
       } else if (vpnPath === 'lan' && !lanCandidate) {

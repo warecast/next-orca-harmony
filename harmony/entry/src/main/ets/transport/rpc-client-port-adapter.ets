@@ -1,7 +1,6 @@
 import { AdapterRpcClient, markRpcDeliveryUnknown } from '../mobile/orca-mobile';
 import { RpcRefusal } from '../protocol/reply-readers';
 import { DirectTransport } from './direct-transport';
-import { LogicalRpcTransport } from './logical-transport';
 import { ConnectionState, isRuntimeExecutionHostId, RpcEnvelopeFields } from './transport-types';
 import { t } from '../i18n/harmony-i18n';
 
@@ -127,10 +126,7 @@ export class RpcClientPortAdapter implements AdapterRpcClient {
   }
 
   getGeneration(): number {
-    if (this.transport instanceof LogicalRpcTransport) {
-      return this.transport.getGeneration();
-    }
-    return 0;
+    return this.transport.getGeneration();
   }
 
   getReconnectAttempt(): number {

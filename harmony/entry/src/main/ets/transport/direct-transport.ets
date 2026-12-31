@@ -223,6 +223,10 @@ export class DirectTransport implements PhysicalTransport {
     return this.currentState;
   }
 
+  getGeneration(): number {
+    return 0;
+  }
+
   getReconnectAttempt(): number {
     return this.reconnectAttemptCount;
   }

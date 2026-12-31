@@ -338,6 +338,13 @@ export class HostConnectionService {
     return scoped;
   }
 
+  tryScopedClient(hostId: string, executionHostId?: string): DirectTransport | null {
+    if (!hostId || !this.clients.has(hostId)) {
+      return null;
+    }
+    return this.scopedClient(hostId, executionHostId);
+  }
+
   executionHostForWorkspace(hostId: string, workspaceId: string): string | undefined {
     const logical = this.clients.get(hostId);
     if (!logical || !workspaceId) {
@@ -683,6 +690,8 @@ export class HostConnectionService {
     if (this.shuttingDown || !this.foreground || status !== 'running') {
       return;
     }
+    // Clear any open Tailscale circuit breaker left over from dials attempted before tsnet reached running.
+    this.pathHealth.resetPathCircuit('tailscale');
     const hosts = this.listHosts();
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
@@ -699,7 +708,7 @@ export class HostConnectionService {
         if (host.vpnEndpoint || pref === 'tailscale' || pref === 'auto') {
           this.dialService.clearReconnectTimer(host.id);
           this.dialService.resetReconnectAttempt(host.id);
-          void this.openHost(host, false, true).catch(() => {});
+          void this.openHost(host, pref === 'tailscale', true).catch(() => {});
         }
       }
     }
