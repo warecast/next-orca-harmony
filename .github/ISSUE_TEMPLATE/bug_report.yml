@@ -17,10 +17,10 @@ body:
     attributes:
       label: 安装渠道 / Distribution Channel
       options:
-        - AppGallery 正式版
-        - AppTest 尝鲜版
-        - GitHub Release 自签
-        - 源码构建
+        - AppGallery 正式版 / Official Release
+        - AppTest 尝鲜版 / Open Beta
+        - GitHub Release 自签 / Self-signed
+        - 源码构建 / Source Build
     validations:
       required: true
 
@@ -32,6 +32,7 @@ body:
         - Orca Desktop
         - Herdr (SSH)
         - tmux (SSH)
+        - Rex (SSH)
         - 通用 / General (UI / 通知 / 设置等)
     validations:
       required: false
@@ -41,9 +42,9 @@ body:
     attributes:
       label: 设备形态 / Device Form Factor
       options:
-        - 手机
-        - 平板全屏
-        - 悬浮窗/分屏
+        - 手机 / Phone
+        - 平板全屏 / Tablet
+        - 悬浮窗/分屏 / Floating Window
     validations:
       required: true
 
