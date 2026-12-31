@@ -28,6 +28,7 @@ export { AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY } from '../../src/shar
 
 export type MessageSendDetail = {
   outcome: 'accepted' | 'rejected' | 'unknown'
+  queued?: boolean
   refusalCode?: string
   refusalMessage?: string
 }
@@ -70,7 +71,13 @@ export function messageSendDetail(
       : { kind: 'thrown', rpcCode: response.error?.code, error: response.error }
   )
   if (evidence.kind === 'recorded') {
-    return { outcome: 'accepted' }
+    const queued =
+      response.ok &&
+      response.result.ok &&
+      response.result.value !== null &&
+      typeof response.result.value === 'object' &&
+      'queued' in response.result.value
+    return queued ? { outcome: 'accepted', queued: true } : { outcome: 'accepted' }
   }
   if (evidence.kind === 'not-recorded') {
     const refusalCode =

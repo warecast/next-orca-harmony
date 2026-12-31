@@ -7,6 +7,7 @@ import {
   formatByteSize,
   inferPreviewMimeType,
   MAX_PDF_PREVIEW_BYTES,
+  openCachedFileWithSystemViewer,
   readWorkspaceFilePreview,
   readWorkspaceImagePreview,
   saveCachedFileWithPicker,
@@ -64,6 +65,8 @@ export struct FilePreviewSheet {
   @Param worktreeSelector: string = '';
   @Param filePath: string = '';
   @Param fileName: string = '';
+  @Param grantId: string = '';
+  @Param absolutePath: string = '';
   @Param isDark: boolean = false;
   @Event onClose: () => void = () => {};
   @Event onNavigateFile: (relativePath: string, displayName: string) => void = () => {};
@@ -101,11 +104,31 @@ export struct FilePreviewSheet {
     this.htmlControllerAttached = false;
   }
 
-  @Monitor('filePath')
+  @Monitor('filePath', 'grantId', 'absolutePath')
   private onFilePathChanged(): void {
-    if (this.filePath) {
+    if (this.filePath || (this.grantId && this.absolutePath)) {
       void this.loadFile();
     }
+  }
+
+  private effectiveDisplayPath(): string {
+    return this.filePath || this.absolutePath;
+  }
+
+  private resolveWorkspaceRootPath(): string {
+    const rawWorkspaceId = this.worktreeSelector.startsWith('id:')
+      ? this.worktreeSelector.slice(3)
+      : this.worktreeSelector;
+    if (!rawWorkspaceId) {
+      return '';
+    }
+    const workspaces = this.store.workspaces;
+    for (let i = 0; i < workspaces.length; i++) {
+      if (workspaces[i].id === rawWorkspaceId) {
+        return workspaces[i].path || '';
+      }
+    }
+    return '';
   }
 
   private resetImageTransform(animated: boolean): void {
@@ -151,7 +174,8 @@ export struct FilePreviewSheet {
     const seq = ++this.loadSeq;
     const isCancelled = (): boolean => seq !== this.loadSeq;
 
-    this.previewKind = classifyFilePreviewKind(this.filePath);
+    const targetPath = this.effectiveDisplayPath();
+    this.previewKind = classifyFilePreviewKind(targetPath);
     this.loading = true;
     this.errorText = '';
     this.textContent = '';
@@ -162,7 +186,8 @@ export struct FilePreviewSheet {
     this.pdfInlineError = false;
     this.resetImageTransform(false);
 
-    if (!this.hostId || !this.worktreeSelector || !this.filePath || !this.store.service) {
+    const hasTarget = this.filePath.length > 0 || (this.grantId.length > 0 && this.absolutePath.length > 0);
+    if (!this.hostId || !this.worktreeSelector || !hasTarget || !this.store.service) {
       this.errorText = t('files.harmony.unableToOpenFile');
       this.loading = false;
       return;
@@ -191,13 +216,15 @@ export struct FilePreviewSheet {
               this.downloadTotalBytes = total;
             }
           },
-          isCancelled
+          isCancelled,
+          this.grantId,
+          this.absolutePath
         );
         if (isCancelled()) {
           return;
         }
         this.cachedFile = cached;
-      } else if (this.previewKind === 'pdf') {
+      } else if (this.previewKind === 'pdf' || this.previewKind === 'document') {
         if (!cacheDir) {
           throw new Error(t('files.harmony.unableToOpenFile'));
         }
@@ -213,14 +240,31 @@ export struct FilePreviewSheet {
               this.downloadTotalBytes = total;
             }
           },
-          isCancelled
+          isCancelled,
+          this.grantId,
+          this.absolutePath
         );
         if (isCancelled()) {
           return;
         }
         this.cachedFile = cached;
+        // Match Android/iOS document handoff: open PDF/Office docs directly in HarmonyOS system viewer.
+        const openedInSystem = await openCachedFileWithSystemViewer(
+          this.store.context,
+          cached,
+          this.fileName
+        );
+        if (!isCancelled() && openedInSystem) {
+          this.pdfInlineError = true;
+        }
       } else {
-        const text = await readWorkspaceFilePreview(client, this.worktreeSelector, this.filePath);
+        const text = await readWorkspaceFilePreview(
+          client,
+          this.worktreeSelector,
+          this.filePath,
+          this.grantId,
+          this.absolutePath
+        );
         if (isCancelled()) {
           return;
         }
@@ -281,7 +325,7 @@ export struct FilePreviewSheet {
     if (this.loading || this.errorText.length > 0) {
       return false;
     }
-    if (this.previewKind === 'image' || this.previewKind === 'pdf') {
+    if (this.previewKind === 'image' || this.previewKind === 'pdf' || this.previewKind === 'document') {
       return this.cachedFile !== null;
     }
     return this.textContent.length > 0;
@@ -371,7 +415,12 @@ export struct FilePreviewSheet {
   }
 
   private handleMarkdownLink(url: string): void {
-    const target = resolveMarkdownFileLinkTarget(url, this.filePath, false);
+    const target = resolveMarkdownFileLinkTarget(
+      url,
+      this.filePath,
+      false,
+      this.resolveWorkspaceRootPath()
+    );
     if (target) {
       const parts = target.relativePath.split('/');
       const name = parts[parts.length - 1] || target.relativePath;
@@ -607,10 +656,25 @@ export struct FilePreviewSheet {
     .layoutWeight(1)
   }
 
+  private async handleOpenSystemViewer(): Promise<void> {
+    if (!this.cachedFile) {
+      return;
+    }
+    systemKits.haptics.impact('light');
+    const opened = await openCachedFileWithSystemViewer(
+      this.store.context,
+      this.cachedFile,
+      this.fileName
+    );
+    if (!opened) {
+      await this.handleShareFile();
+    }
+  }
+
   @Builder
   private pdfPreviewBody() {
     Column({ space: AppSpacing.SM }) {
-      if (this.pdfInlineError) {
+      if (this.pdfInlineError || this.previewKind === 'document') {
         Column({ space: AppSpacing.MD }) {
           SymbolGlyph($r('sys.symbol.doc_text'))
             .fontSize(40)
@@ -621,10 +685,12 @@ export struct FilePreviewSheet {
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(2)
             .textAlign(TextAlign.Center)
-          Text(t('files.harmony.pdfFallbackHint'))
-            .fontSize($r('app.float.orca_footnote_size'))
-            .fontColor($r('app.color.orca_muted'))
-            .textAlign(TextAlign.Center)
+          if (this.cachedFile && this.cachedFile.byteLength > 0) {
+            Text(formatByteSize(this.cachedFile.byteLength))
+              .fontSize($r('app.float.orca_footnote_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .textAlign(TextAlign.Center)
+          }
           Row({ space: AppSpacing.SM }) {
             Column() {
               AppSecondaryButton({
@@ -639,7 +705,7 @@ export struct FilePreviewSheet {
               AppPrimaryButton({
                 label: t('files.harmony.openOrSharePdf'),
                 onTap: () => {
-                  void this.handleShareFile();
+                  void this.handleOpenSystemViewer();
                 }
               })
             }
@@ -787,7 +853,7 @@ export struct FilePreviewSheet {
                 .color(appAccent.accent)
             }
             .width('100%')
-          } else if (this.previewKind === 'pdf' || this.previewKind === 'image') {
+          } else if (this.previewKind === 'pdf' || this.previewKind === 'document' || this.previewKind === 'image') {
             Text(t('files.harmony.downloading'))
               .fontSize($r('app.float.orca_footnote_size'))
               .fontColor($r('app.color.orca_muted'))
@@ -816,7 +882,7 @@ export struct FilePreviewSheet {
         .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
       } else if (this.previewKind === 'image' && this.cachedFile !== null) {
         this.imagePreviewBody()
-      } else if (this.previewKind === 'pdf' && this.cachedFile !== null) {
+      } else if ((this.previewKind === 'pdf' || this.previewKind === 'document') && this.cachedFile !== null) {
         this.pdfPreviewBody()
       } else if ((this.previewKind === 'html' || this.previewKind === 'svg') && !this.previewAsSource) {
         this.sandboxedWebPreviewBody()

@@ -1,6 +1,7 @@
-import { common } from '@kit.AbilityKit';
+import { common, Want, wantConstant } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
+import { filePreview } from '@kit.PreviewKit';
 import {
   formatShortCommitId,
   isFullGitObjectId,
@@ -14,7 +15,7 @@ import { fromBase64, utf8 } from '../../../security/byte-codec';
 import { buildI18nParams } from '../../../state/SettingsState';
 import { DirectTransport } from '../../../transport/direct-transport';
 
-export type FilePreviewKind = 'image' | 'svg' | 'html' | 'pdf' | 'markdown' | 'text';
+export type FilePreviewKind = 'image' | 'svg' | 'html' | 'pdf' | 'document' | 'markdown' | 'text';
 
 export interface CachedPreviewFile {
   localPath: string;
@@ -62,6 +63,17 @@ export function classifyFilePreviewKind(filePath: string): FilePreviewKind {
   if (lower.endsWith('.pdf')) {
     return 'pdf';
   }
+  if (
+    lower.endsWith('.doc') ||
+    lower.endsWith('.docx') ||
+    lower.endsWith('.xls') ||
+    lower.endsWith('.xlsx') ||
+    lower.endsWith('.ppt') ||
+    lower.endsWith('.pptx') ||
+    lower.endsWith('.ofd')
+  ) {
+    return 'document';
+  }
   if (isMarkdownFilePath(filePath)) {
     return 'markdown';
   }
@@ -77,9 +89,53 @@ export function inferPreviewMimeType(filePath: string): string {
   if (lower.endsWith('.svg')) { return 'image/svg+xml'; }
   if (lower.endsWith('.html') || lower.endsWith('.htm')) { return 'text/html'; }
   if (lower.endsWith('.pdf')) { return 'application/pdf'; }
+  if (lower.endsWith('.doc')) { return 'application/msword'; }
+  if (lower.endsWith('.docx')) { return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'; }
+  if (lower.endsWith('.xls')) { return 'application/vnd.ms-excel'; }
+  if (lower.endsWith('.xlsx')) { return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; }
+  if (lower.endsWith('.ppt')) { return 'application/vnd.ms-powerpoint'; }
+  if (lower.endsWith('.pptx')) { return 'application/vnd.openxmlformats-officedocument.presentationml.presentation'; }
+  if (lower.endsWith('.ofd')) { return 'application/ofd'; }
   if (lower.endsWith('.md') || lower.endsWith('.markdown') || lower.endsWith('.mdx')) { return 'text/markdown'; }
   if (lower.endsWith('.json')) { return 'application/json'; }
   return 'text/plain';
+}
+
+/** Opens a downloaded file via HarmonyOS PreviewKit or system ACTION_VIEW, matching Android/iOS document handoff. */
+export async function openCachedFileWithSystemViewer(
+  context: common.UIAbilityContext | null,
+  cached: CachedPreviewFile,
+  title: string
+): Promise<boolean> {
+  if (!context || !cached.fileUri) {
+    return false;
+  }
+  try {
+    const canOpen = await filePreview.canPreview(context, cached.fileUri);
+    if (canOpen) {
+      const info: filePreview.PreviewInfo = {
+        title: title || 'Document',
+        uri: cached.fileUri,
+        mimeType: cached.mimeType
+      };
+      await filePreview.openPreview(context, info);
+      return true;
+    }
+  } catch {
+    // Fall back to system ability picker below.
+  }
+  try {
+    const want: Want = {
+      action: 'ohos.want.action.viewData',
+      uri: cached.fileUri,
+      type: cached.mimeType,
+      flags: wantConstant.Flags.FLAG_AUTH_READ_URI_PERMISSION
+    };
+    await context.startAbility(want);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function formatByteSize(bytes: number): string {
@@ -342,11 +398,116 @@ export async function compactDirectoryEntries(
   return result;
 }
 
+export interface ResolvedChatFileTarget {
+  worktreeSelector: string;
+  relativePath: string;
+  grantId: string;
+  absolutePath: string;
+  displayName: string;
+}
+
+function fileDisplayNameFromPath(path: string): string {
+  const normalized = path.replace(/\\/g, '/');
+  const slash = normalized.lastIndexOf('/');
+  return slash >= 0 ? (normalized.slice(slash + 1) || normalized) : normalized;
+}
+
+export async function resolveChatFilePath(
+  client: DirectTransport,
+  worktreeSelector: string,
+  pathText: string,
+  tabId: string = '',
+  sessionId: string = ''
+): Promise<ResolvedChatFileTarget | null> {
+  const params: Record<string, Object> = {
+    'worktree': worktreeSelector,
+    'pathText': pathText,
+    'crossWorkspace': true
+  };
+  if (tabId && sessionId) {
+    const ctx: Record<string, Object> = {
+      'tabId': tabId,
+      'sessionId': sessionId
+    };
+    params['nativeChatContext'] = ctx;
+  }
+  const res = readResult(await client.request('files.resolveTerminalPath', params));
+  if (res['exists'] !== true || res['isDirectory'] === true) {
+    return null;
+  }
+  const resolvedWtRaw = typeof res['worktree'] === 'string' ? (res['worktree'] as string).trim() : '';
+  const resolvedWorktree = resolvedWtRaw
+    ? (resolvedWtRaw.startsWith('id:') ? resolvedWtRaw : `id:${resolvedWtRaw}`)
+    : worktreeSelector;
+  const relPath = typeof res['relativePath'] === 'string' ? (res['relativePath'] as string).trim() : '';
+  const openTarget = res['openTarget'] as Record<string, Object> | undefined;
+  const targetKind = openTarget && typeof openTarget['kind'] === 'string' ? (openTarget['kind'] as string) : '';
+
+  if (targetKind === 'worktree-file') {
+    const targetRel = typeof openTarget?.['relativePath'] === 'string'
+      ? (openTarget['relativePath'] as string).trim()
+      : relPath;
+    if (targetRel) {
+      return {
+        worktreeSelector: resolvedWorktree,
+        relativePath: targetRel,
+        grantId: '',
+        absolutePath: '',
+        displayName: fileDisplayNameFromPath(targetRel)
+      };
+    }
+  }
+
+  if (relPath) {
+    return {
+      worktreeSelector: resolvedWorktree,
+      relativePath: relPath,
+      grantId: '',
+      absolutePath: '',
+      displayName: fileDisplayNameFromPath(relPath)
+    };
+  }
+
+  if (targetKind === 'absolute-file') {
+    const grantId = typeof openTarget?.['grantId'] === 'string' ? (openTarget['grantId'] as string).trim() : '';
+    const absPath = typeof openTarget?.['absolutePath'] === 'string'
+      ? (openTarget['absolutePath'] as string).trim()
+      : (typeof res['absolutePath'] === 'string' ? (res['absolutePath'] as string).trim() : '');
+    if (grantId && absPath) {
+      return {
+        worktreeSelector: resolvedWorktree,
+        relativePath: '',
+        grantId,
+        absolutePath: absPath,
+        displayName: fileDisplayNameFromPath(absPath)
+      };
+    }
+  }
+
+  return null;
+}
+
 export async function readWorkspaceFilePreview(
   client: DirectTransport,
   worktreeSelector: string,
-  relativePath: string
+  relativePath: string,
+  grantId: string = '',
+  absolutePath: string = ''
 ): Promise<string> {
+  if (grantId && absolutePath) {
+    const artifactParams: Record<string, Object> = {
+      'worktree': worktreeSelector,
+      'grantId': grantId,
+      'absolutePath': absolutePath
+    };
+    try {
+      const res = readResult(await client.request('files.readTerminalArtifact', artifactParams));
+      return typeof res['content'] === 'string' ? (res['content'] as string) : '';
+    } catch {
+      const res = readResult(await client.request('files.readTerminalArtifactPreview', artifactParams));
+      return typeof res['content'] === 'string' ? (res['content'] as string) : '';
+    }
+  }
   const params: Record<string, Object> = {
     'worktree': worktreeSelector,
     'relativePath': relativePath
@@ -490,15 +651,25 @@ export async function downloadWorkspaceBinaryFile(
   cacheDir: string,
   maxBytes: number,
   onProgress?: (loadedBytes: number, totalBytes: number) => void,
-  isCancelled?: () => boolean
+  isCancelled?: () => boolean,
+  grantId: string = '',
+  absolutePath: string = ''
 ): Promise<CachedPreviewFile> {
-  const params: Record<string, Object> = {
-    'worktree': worktreeSelector,
-    'relativePath': relativePath
-  };
+  const useArtifact = grantId.length > 0 && absolutePath.length > 0;
+  const effectivePath = useArtifact ? absolutePath : relativePath;
+  const params: Record<string, Object> = useArtifact
+    ? {
+        'worktree': worktreeSelector,
+        'grantId': grantId,
+        'absolutePath': absolutePath
+      }
+    : {
+        'worktree': worktreeSelector,
+        'relativePath': relativePath
+      };
   let statRes: Record<string, Object>;
   try {
-    statRes = readResult(await client.request('files.stat', params));
+    statRes = readResult(await client.request(useArtifact ? 'files.statTerminalArtifact' : 'files.stat', params));
   } catch (err) {
     const errorObj = err as Error;
     if (isMethodUnavailable(errorObj)) {
@@ -521,10 +692,10 @@ export async function downloadWorkspaceBinaryFile(
     throw new Error(t('files.harmony.fileTooLarge', buildI18nParams('limitMb', limitMb)));
   }
 
-  const mimeType = inferPreviewMimeType(relativePath);
+  const mimeType = inferPreviewMimeType(effectivePath);
   const dir = ensurePreviewCacheDir(cacheDir);
-  const ext = extractFileExtension(relativePath);
-  const cacheKey = hashCacheKey(`${worktreeSelector}:${relativePath}:${totalBytes}:${mtime}`);
+  const ext = extractFileExtension(effectivePath);
+  const cacheKey = hashCacheKey(`${worktreeSelector}:${effectivePath}:${totalBytes}:${mtime}`);
   const finalPath = `${dir}/bin-${cacheKey}${ext}`;
 
   // Reuse cached file when size matches verified remote stat
@@ -563,13 +734,23 @@ export async function downloadWorkspaceBinaryFile(
         throw new Error('cancelled');
       }
       const length = Math.min(PREVIEW_CHUNK_BYTES, totalBytes - offset);
-      const chunkParams: Record<string, Object> = {
-        'worktree': worktreeSelector,
-        'relativePath': relativePath,
-        'offset': offset,
-        'length': length
-      };
-      const chunkRes = readResult(await client.request('files.readChunk', chunkParams));
+      const chunkParams: Record<string, Object> = useArtifact
+        ? {
+            'worktree': worktreeSelector,
+            'grantId': grantId,
+            'absolutePath': absolutePath,
+            'offset': offset,
+            'length': length
+          }
+        : {
+            'worktree': worktreeSelector,
+            'relativePath': relativePath,
+            'offset': offset,
+            'length': length
+          };
+      const chunkRes = readResult(
+        await client.request(useArtifact ? 'files.readTerminalArtifactChunk' : 'files.readChunk', chunkParams)
+      );
       if (isCancelled && isCancelled()) {
         throw new Error('cancelled');
       }
@@ -632,14 +813,26 @@ export async function readWorkspaceImagePreview(
   relativePath: string,
   cacheDir: string,
   onProgress?: (loadedBytes: number, totalBytes: number) => void,
-  isCancelled?: () => boolean
+  isCancelled?: () => boolean,
+  grantId: string = '',
+  absolutePath: string = ''
 ): Promise<CachedPreviewFile> {
-  const params: Record<string, Object> = {
-    'worktree': worktreeSelector,
-    'relativePath': relativePath
-  };
+  const useArtifact = grantId.length > 0 && absolutePath.length > 0;
+  const effectivePath = useArtifact ? absolutePath : relativePath;
+  const params: Record<string, Object> = useArtifact
+    ? {
+        'worktree': worktreeSelector,
+        'grantId': grantId,
+        'absolutePath': absolutePath
+      }
+    : {
+        'worktree': worktreeSelector,
+        'relativePath': relativePath
+      };
   try {
-    const res = readResult(await client.request('files.readPreview', params));
+    const res = readResult(
+      await client.request(useArtifact ? 'files.readTerminalArtifactPreview' : 'files.readPreview', params)
+    );
     if (isCancelled && isCancelled()) {
       throw new Error('cancelled');
     }
@@ -647,12 +840,12 @@ export async function readWorkspaceImagePreview(
     const isImage = res['isImage'] === true;
     const mimeType = typeof res['mimeType'] === 'string' && (res['mimeType'] as string).length > 0
       ? (res['mimeType'] as string)
-      : inferPreviewMimeType(relativePath);
+      : inferPreviewMimeType(effectivePath);
     if (isImage && content.length > 0) {
       const bytes = fromBase64(content);
       const dir = ensurePreviewCacheDir(cacheDir);
-      const ext = extractFileExtension(relativePath) || '.png';
-      const key = hashCacheKey(`${worktreeSelector}:${relativePath}:${bytes.byteLength}`);
+      const ext = extractFileExtension(effectivePath) || '.png';
+      const key = hashCacheKey(`${worktreeSelector}:${effectivePath}:${bytes.byteLength}`);
       const localPath = `${dir}/img-${key}${ext}`;
       writeBytesToFile(localPath, bytes);
       prunePreviewCache(dir);
@@ -677,7 +870,9 @@ export async function readWorkspaceImagePreview(
     cacheDir,
     MAX_IMAGE_PREVIEW_BYTES,
     onProgress,
-    isCancelled
+    isCancelled,
+    grantId,
+    absolutePath
   );
 }
 

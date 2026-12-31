@@ -39,14 +39,14 @@ export class BasicDataSource<T> implements IDataSource {
     next: T[],
     keyOf: (item: T, index: number) => string,
     equals?: (a: T, b: T) => boolean
-  ): void {
+  ): boolean {
     const prev = this.items;
     const prevLen = prev.length;
     const nextLen = next.length;
 
     if (prevLen === 0 || nextLen === 0) {
       this.setItems(next);
-      return;
+      return true;
     }
 
     if (nextLen >= prevLen) {
@@ -72,11 +72,12 @@ export class BasicDataSource<T> implements IDataSource {
         for (let i = prevLen; i < nextLen; i++) {
           this.notifyDataAdd(i);
         }
-        return;
+        return false;
       }
     }
 
     this.setItems(next);
+    return true;
   }
 
   registerDataChangeListener(listener: DataChangeListener): void {

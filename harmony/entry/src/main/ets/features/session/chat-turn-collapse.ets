@@ -23,11 +23,30 @@ export class ToolRunLiveState {
   }
 }
 
+@ObservedV2
+export class ChatRowLiveState {
+  @Trace row: ChatRow;
+  @Trace revision: number = 0;
+
+  constructor(row: ChatRow) {
+    this.row = row;
+  }
+
+  sync(nextRow: ChatRow): void {
+    if (this.row === nextRow) {
+      return;
+    }
+    this.row = nextRow;
+    this.revision++;
+  }
+}
+
 export interface ChatTimelineEntry {
   kind: ChatTimelineEntryKind;
   entryKey: string;
   turnKey: string;
   row?: ChatRow;
+  rowState?: ChatRowLiveState;
   tools?: ChatToolItem[];
   toolRunLive?: boolean;
   toolRunState?: ToolRunLiveState;
@@ -67,11 +86,13 @@ interface TurnSegment {
 
 const MAX_TRACKED_CHATS = 64;
 const MAX_TRACKED_TOOL_RUNS = 128;
+const MAX_TRACKED_ROWS = 256;
 const fullMessageChats: Set<string> = new Set();
 const expandedTurnsByChat: Map<string, Set<string>> = new Map();
 const expandedToolRuns: Set<string> = new Set();
 const expandedToolItemsByRun: Map<string, Set<string>> = new Map();
 const toolRunLiveStateByKey: Map<string, ToolRunLiveState> = new Map();
+const rowLiveStateByKey: Map<string, ChatRowLiveState> = new Map();
 
 function toolItemsEqual(a: ChatToolItem[], b: ChatToolItem[]): boolean {
   if (a === b) {
@@ -111,6 +132,23 @@ function syncToolRunLiveState(runKey: string, tools: ChatToolItem[], live: boole
   }
   const created = new ToolRunLiveState(tools, live);
   toolRunLiveStateByKey.set(runKey, created);
+  return created;
+}
+
+function syncRowLiveState(entryKey: string, row: ChatRow): ChatRowLiveState {
+  const existing = rowLiveStateByKey.get(entryKey);
+  if (existing) {
+    existing.sync(row);
+    return existing;
+  }
+  if (rowLiveStateByKey.size >= MAX_TRACKED_ROWS) {
+    const oldest = rowLiveStateByKey.keys().next().value as string | undefined;
+    if (oldest !== undefined) {
+      rowLiveStateByKey.delete(oldest);
+    }
+  }
+  const created = new ChatRowLiveState(row);
+  rowLiveStateByKey.set(entryKey, created);
   return created;
 }
 
@@ -396,11 +434,13 @@ function makeRowEntry(
   suppressInlineWorkSummary: boolean,
   firstUnreadRowId: string
 ): ChatTimelineEntry {
+  const entryKey = row.id || `${fallbackIndex}:${row.role}`;
   return {
     kind: 'row',
-    entryKey: row.id || `${fallbackIndex}:${row.role}`,
+    entryKey: entryKey,
     turnKey: turnKey,
     row: row,
+    rowState: syncRowLiveState(entryKey, row),
     hideInlineWorkParts: hideInlineWorkParts,
     suppressInlineWorkSummary: suppressInlineWorkSummary,
     expanded: false,

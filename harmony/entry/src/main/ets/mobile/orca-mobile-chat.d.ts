@@ -121,10 +121,13 @@ export type ResolvedMarkdownFileLink = {
 
 export function isMarkdownFilePath(filePath: string): boolean
 
+export function extractHostFileLinkPath(rawUrl: string): string | null
+
 export function resolveMarkdownFileLinkTarget(
   rawUrl: string,
   currentRelativePath: string,
-  fromChatAttachment: boolean
+  fromChatAttachment: boolean,
+  workspaceRootPath?: string
 ): ResolvedMarkdownFileLink | null
 
 export const AGENT_SESSION_SWITCH_PROVIDER_V2_CAPABILITY: string
@@ -138,6 +141,12 @@ export const AGENT_SESSION_USAGE_LIMIT_PHONE_RESUME_V1_CAPABILITY: string
 export const AGENT_SESSION_SET_TARGET_SELECTION_METHOD: string
 
 export const AGENT_SESSION_QUEUE_BATCH_METHOD: string
+
+export const AGENT_SESSION_QUEUED_MESSAGE_SEND_METHOD: string
+
+export const AGENT_SESSION_QUEUED_MESSAGE_DELETE_METHOD: string
+
+export const AGENT_SESSION_QUEUED_MESSAGES_RESUME_METHOD: string
 
 export const AGENT_SESSION_CANCEL_USAGE_LIMIT_CONTINUE_METHOD: string
 
@@ -224,6 +233,28 @@ export function buildQueueBatchSendRequest(
   messageIds: string[],
   uuid: string
 ): Record<string, object> | null
+
+export function buildQueuedMessageSendRequest(
+  sessionId: string,
+  fence: number,
+  messageId: string,
+  uuid: string
+): Record<string, object> | null
+
+export function buildQueuedMessageDeleteRequest(
+  sessionId: string,
+  fence: number,
+  messageId: string,
+  uuid: string
+): Record<string, object> | null
+
+export function buildQueuedMessagesResumeRequest(
+  sessionId: string,
+  fence: number,
+  uuid: string
+): Record<string, object> | null
+
+export function formatQueueBatchBlockReason(reason: string): string
 
 export function parseUsageLimitContinueStatus(
   raw: object | null | undefined,

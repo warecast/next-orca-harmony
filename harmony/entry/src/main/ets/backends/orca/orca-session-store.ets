@@ -60,6 +60,9 @@ import {
   AGENT_SESSION_CONVERSATION_STOP_RUNTIME_CAPABILITY,
   AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY,
   AGENT_SESSION_QUEUE_BATCH_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGE_DELETE_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGE_SEND_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGES_RESUME_METHOD,
   AGENT_SESSION_QUEUED_MESSAGES_RUNTIME_CAPABILITY,
   AGENT_SESSION_SET_TARGET_SELECTION_METHOD,
   AGENT_SESSION_STAGED_TARGET_SELECTION_V1_CAPABILITY,
@@ -69,11 +72,15 @@ import {
   ApprovalChoice,
   approvalRequest,
   buildQueueBatchSendRequest,
+  buildQueuedMessageDeleteRequest,
+  buildQueuedMessageSendRequest,
+  buildQueuedMessagesResumeRequest,
   buildTargetSelection,
   buildTargetSelectionSendRequest,
   canSendQueueBatchLive,
   ChatAgent,
   evaluateQueueBatchEligibility,
+  formatQueueBatchBlockReason,
   HarmonyVisualImageLabels,
   HarmonyVisualReadResult,
   HarmonyVisualReadyResult,
@@ -253,9 +260,9 @@ export class SessionStore {
   private explicitUsageLimitStatus: boolean = false;
 
   private readonly offlineSendQueue: SessionOfflineSendQueue = new SessionOfflineSendQueue();
-  private serverQueuedMessages: QueuedMessageItem[] = [];
-  private serverQueuePaused: boolean = false;
-  private serverQueueSendsNext: boolean = true;
+  @Trace private serverQueuedMessages: QueuedMessageItem[] = [];
+  @Trace private serverQueuePaused: boolean = false;
+  @Trace private serverQueueSendsNext: boolean = true;
   private offlineEditingKey: string = '';
 
   private chatRevision: number = 0;
@@ -516,8 +523,20 @@ export class SessionStore {
   }
 
   private sessionClient(hostId: string, executionHost?: string): DirectTransport {
-    const resolved = executionHost !== undefined ? executionHost : this.catalogStore.selectedExecutionHost;
+    const resolved = executionHost !== undefined
+      ? executionHost
+      : this.catalogStore.effectiveExecutionHostForWorkspace(hostId, this.catalogStore.selectedWorkspace);
     return this.service!.scopedClient(hostId, resolved);
+  }
+
+  private trySessionClient(hostId: string, executionHost?: string): DirectTransport | null {
+    if (!this.service) {
+      return null;
+    }
+    const resolved = executionHost !== undefined
+      ? executionHost
+      : this.catalogStore.effectiveExecutionHostForWorkspace(hostId, this.catalogStore.selectedWorkspace);
+    return this.service.tryScopedClient(hostId, resolved);
   }
 
   private resolveBotExecutionHost(hostId: string, botId: string): string {
@@ -1948,6 +1967,14 @@ export class SessionStore {
         recentUserTexts.push(serverRows[i].text.trim());
       }
     }
+    if (this.chatScope() === sessionId) {
+      for (let i = 0; i < this.serverQueuedMessages.length; i++) {
+        const queuedText = this.serverQueuedMessages[i].text.trim();
+        if (queuedText.length > 0) {
+          recentUserTexts.push(queuedText);
+        }
+      }
+    }
     const remaining: ChatRow[] = [];
     for (let i = 0; i < pending.length; i++) {
       const candidate = pending[i];
@@ -2500,14 +2527,14 @@ export class SessionStore {
     }
     const workspace = this.catalogStore.selectedWorkspace;
     const key = session.terminal || session.providerId;
-    const client = this.sessionClient(host.id);
+    const client = this.trySessionClient(host.id);
 
     if (session.terminal) {
       if (attachments.length > 0) {
         this.bridge.setBanner(t('session.failure.attachmentUnsupportedType'), true);
         return 'rejected';
       }
-      if (!client.isAuthenticated()) {
+      if (!client || !client.isAuthenticated()) {
         this.showSendOutcome('disconnected');
         return 'disconnected';
       }
@@ -2571,7 +2598,7 @@ export class SessionStore {
           this.draft = '';
         }
         this.bridge.clearBanner();
-        if (edited && client.isAuthenticated() && this.chatFence >= 0) {
+        if (edited && client && client.isAuthenticated() && this.chatFence >= 0) {
           void this.flushOfflineSends(host.id, session.providerId);
         }
         this.bridge.notifyImmediate('chat');
@@ -2583,7 +2610,7 @@ export class SessionStore {
 
     const canQueueOffline = attachments.length === 0 && this.stagedTargetSelection === null && text.trim().length > 0;
     const hasOfflineBacklog = this.offlineSendQueue.hasPendingForScope(host.id, session.providerId);
-    if (canQueueOffline && (!client.isAuthenticated() || hasOfflineBacklog)) {
+    if (canQueueOffline && (!client || !client.isAuthenticated() || hasOfflineBacklog)) {
       const queuedId = formatClientOperationId(util.generateRandomUUID());
       this.offlineSendQueue.enqueue({
         hostId: host.id,
@@ -2602,11 +2629,15 @@ export class SessionStore {
         tDynamic('session.queuedMessages.queuedOffline', undefined, 'Queued — will send when reconnected'),
         false
       );
-      if (client.isAuthenticated() && this.chatFence >= 0) {
+      if (client && client.isAuthenticated() && this.chatFence >= 0) {
         void this.flushOfflineSends(host.id, session.providerId);
       }
       this.bridge.notifyImmediate('chat');
       return 'accepted';
+    }
+    if (!client || !client.isAuthenticated()) {
+      this.showSendOutcome('disconnected');
+      return 'disconnected';
     }
 
     const clientMessageId = formatClientOperationId(util.generateRandomUUID());
@@ -2672,6 +2703,7 @@ export class SessionStore {
       }
       const stagedTarget = this.stagedTargetSelection;
       let outcome: SendOutcome;
+      let sendQueued: boolean = false;
       let sendRefusalMessage: string = '';
       if (this.chatFence < 0 && client.isAuthenticated()) {
         const hydratedFence = await this.fetchFreshChatFence(client, session.providerId);
@@ -2720,6 +2752,7 @@ export class SessionStore {
           try {
             const detail = messageSendDetail(await client.request('agentSession.send', sendParams as Object));
             outcome = detail.outcome;
+            sendQueued = detail.queued === true;
             sendRefusalMessage = detail.refusalMessage ?? '';
           } catch {
             outcome = 'unknown';
@@ -2752,10 +2785,14 @@ export class SessionStore {
             queueIfActive
           );
           outcome = detail.outcome;
+          sendQueued = detail.queued === true;
           sendRefusalMessage = detail.refusalMessage ?? '';
         }
       }
       if (outcome === 'accepted') {
+        if (sendQueued) {
+          this.removePendingUserRow(scope, pendingId);
+        }
         if (
           stagedTarget !== null &&
           this.stagedTargetSelection === stagedTarget &&
@@ -2940,8 +2977,9 @@ export class SessionStore {
     }
     const host = this.catalogStore.currentHost;
     const session = this.currentSession;
-    const client = this.sessionClient(host.id);
-    if (!client.isAuthenticated()) {
+    const client = this.trySessionClient(host.id);
+    if (!client || !client.isAuthenticated()) {
+      this.showSendOutcome('disconnected');
       return;
     }
     try {
@@ -2977,8 +3015,8 @@ export class SessionStore {
     const host = this.catalogStore.currentHost;
     const session = this.currentSession;
     const terminalHandle = session.terminal;
-    const initialClient = this.sessionClient(host.id);
-    if (!initialClient.isAuthenticated()) {
+    const initialClient = this.trySessionClient(host.id);
+    if (!initialClient || !initialClient.isAuthenticated()) {
       this.bridge.setBanner(t('terminal.keyDock.attachDisconnected'), true);
       return;
     }
@@ -3613,7 +3651,8 @@ export class SessionStore {
     if (!body || typeof body !== 'object') {
       return '';
     }
-    const content = body['content'];
+    const blocks = body['blocks'];
+    const content = Array.isArray(blocks) ? blocks : body['content'];
     if (typeof content === 'string') {
       return content.trim();
     }
@@ -3645,7 +3684,8 @@ export class SessionStore {
     if (!body || typeof body !== 'object') {
       return 0;
     }
-    const content = body['content'];
+    const blocks = body['blocks'];
+    const content = Array.isArray(blocks) ? blocks : body['content'];
     if (!Array.isArray(content)) {
       return 0;
     }
@@ -3697,6 +3737,7 @@ export class SessionStore {
         const isPaused = rec['paused'] === true;
         const itemState: QueuedMessageState = isReturned ? 'returned' : (isPaused ? 'paused' : 'queued');
         const reason = typeof rec['returnedReason'] === 'string' ? (rec['returnedReason'] as string).trim() : '';
+        const canMutateServerQueue = !this.chatReadOnlyOffline;
         const item: QueuedMessageItem = {
           id: id,
           text: this.extractQueuedMessageText(body),
@@ -3705,7 +3746,7 @@ export class SessionStore {
           caption: reason.length > 0 ? reason : undefined,
           needsAttention: isReturned || isPaused,
           canEdit: false,
-          canRemove: false
+          canRemove: canMutateServerQueue
         };
         nextItems.push(item);
       }
@@ -3719,7 +3760,50 @@ export class SessionStore {
     this.queueBatchBlock = nextBlock;
     this.serverQueuePaused = nextPaused;
     this.serverQueueSendsNext = nextSendsNext;
+    this.prunePendingRowsMatchedByServerQueue();
     this.syncQueuedMessagesView();
+  }
+
+  private prunePendingRowsMatchedByServerQueue(): void {
+    if (this.serverQueuedMessages.length === 0) {
+      return;
+    }
+    const scope = this.chatScope();
+    const pending = this.pendingUserMessages.get(scope);
+    if (!pending || pending.length === 0) {
+      return;
+    }
+    const queuedTexts: string[] = [];
+    for (let i = 0; i < this.serverQueuedMessages.length; i++) {
+      const text = this.serverQueuedMessages[i].text.trim();
+      if (text.length > 0) {
+        queuedTexts.push(text);
+      }
+    }
+    if (queuedTexts.length === 0) {
+      return;
+    }
+    const removedIds = new Set<string>();
+    const kept: ChatRow[] = [];
+    for (let i = 0; i < pending.length; i++) {
+      const row = pending[i];
+      const idx = queuedTexts.indexOf(row.text.trim());
+      if (idx >= 0) {
+        queuedTexts.splice(idx, 1);
+        removedIds.add(row.id);
+      } else {
+        kept.push(row);
+      }
+    }
+    if (removedIds.size === 0) {
+      return;
+    }
+    if (kept.length === 0) {
+      this.pendingUserMessages.delete(scope);
+    } else {
+      this.pendingUserMessages.set(scope, kept);
+    }
+    this.chat = this.chat.filter((row: ChatRow) => !removedIds.has(row.id));
   }
 
   private async fetchFreshChatFence(client: DirectTransport, sessionId: string): Promise<number> {
@@ -4090,6 +4174,134 @@ export class SessionStore {
     );
   }
 
+  canSendSingleQueuedMessageNow(): boolean {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const session = this.currentSession;
+    if (
+      !hostId ||
+      !session ||
+      session.terminal ||
+      !session.providerId ||
+      !this.service ||
+      this.chatReadOnlyOffline ||
+      this.stoppingTurn ||
+      !this.catalogStore.connectedIds.includes(hostId)
+    ) {
+      return false;
+    }
+    return this.serverQueuedMessages.length === 1;
+  }
+
+  canSendQueuedAction(): boolean {
+    const hostId = this.catalogStore.currentHost?.id ?? '';
+    const sessionId = (this.currentSession && !this.currentSession.terminal)
+      ? this.currentSession.providerId
+      : '';
+    if (this.queuedMessages.length === 0) {
+      return false;
+    }
+    if (this.canSendSingleQueuedMessageNow()) {
+      return true;
+    }
+    if (this.serverQueuedMessages.length >= 2 && this.queueBatchEligibility().eligible) {
+      return true;
+    }
+    if (
+      hostId.length > 0 &&
+      sessionId.length > 0 &&
+      this.serverQueuedMessages.length === 0 &&
+      this.catalogStore.connectedIds.includes(hostId) &&
+      this.offlineSendQueue.hasPendingForScope(hostId, sessionId)
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  async sendQueuedMessageNow(messageId: string): Promise<boolean> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (!host || !session || session.terminal || !session.providerId || !this.service || !messageId) {
+      return false;
+    }
+    const client = this.trySessionClient(host.id);
+    if (!client || !client.isAuthenticated()) {
+      this.showSendOutcome('disconnected');
+      return false;
+    }
+    let fence = this.chatFence;
+    if (fence < 0) {
+      fence = await this.fetchFreshChatFence(client, session.providerId);
+      if (fence >= 0) {
+        this.chatFence = fence;
+      }
+    }
+    if (fence < 0) {
+      return false;
+    }
+    const req = buildQueuedMessageSendRequest(
+      session.providerId,
+      fence,
+      messageId,
+      util.generateRandomUUID()
+    );
+    if (!req) {
+      return false;
+    }
+    const revision = this.chatRevision;
+    const scope = this.chatScope();
+    this.queueSendAllBusy = true;
+    this.queueBusyItemId = messageId;
+    this.queueBusyAction = 'retry';
+    this.bridge.notifyImmediate('chat');
+    try {
+      let detail = messageSendDetail(
+        await client.request(AGENT_SESSION_QUEUED_MESSAGE_SEND_METHOD, req as Object)
+      );
+      if (detail.outcome === 'rejected' && detail.refusalCode === 'agent_session_fence_mismatch') {
+        const freshFence = await this.fetchFreshChatFence(client, session.providerId);
+        if (freshFence >= 0 && freshFence !== fence && revision === this.chatRevision && scope === this.chatScope()) {
+          this.chatFence = freshFence;
+          const retryReq = buildQueuedMessageSendRequest(
+            session.providerId,
+            freshFence,
+            messageId,
+            util.generateRandomUUID()
+          );
+          if (retryReq) {
+            detail = messageSendDetail(
+              await client.request(AGENT_SESSION_QUEUED_MESSAGE_SEND_METHOD, retryReq as Object)
+            );
+          }
+        }
+      }
+      if (revision !== this.chatRevision || scope !== this.chatScope()) {
+        return detail.outcome === 'accepted';
+      }
+      if (detail.outcome === 'accepted') {
+        this.kits?.haptics.impact('medium');
+        this.bridge.clearBanner();
+      } else {
+        this.showSendOutcome(detail.outcome, detail.refusalMessage ?? '');
+      }
+      void this.refreshQueuedMessages(true);
+      return detail.outcome === 'accepted';
+    } catch (err) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
+        void this.refreshQueuedMessages(true);
+      }
+      return false;
+    } finally {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.queueSendAllBusy = false;
+        this.queueBusyItemId = '';
+        this.queueBusyAction = '';
+        this.bridge.notifyImmediate('chat');
+      }
+    }
+  }
+
   async sendAllQueuedMessages(): Promise<boolean> {
     if (this.queueSendAllBusy) {
       return false;
@@ -4100,6 +4312,9 @@ export class SessionStore {
       return false;
     }
     const hasOffline = this.offlineSendQueue.hasPendingForScope(host.id, session.providerId);
+    if (this.serverQueuedMessages.length === 1) {
+      return await this.sendQueuedMessageNow(this.serverQueuedMessages[0].id);
+    }
     if (this.serverQueuedMessages.length < 2) {
       if (hasOffline) {
         this.queueSendAllBusy = true;
@@ -4121,7 +4336,7 @@ export class SessionStore {
     const eligibility = this.queueBatchEligibility();
     if (!eligibility.eligible) {
       if (eligibility.block.length > 0) {
-        this.bridge.setBanner(eligibility.block, true);
+        this.bridge.setBanner(formatQueueBatchBlockReason(eligibility.block), true);
       }
       return false;
     }
@@ -4202,7 +4417,53 @@ export class SessionStore {
       this.syncQueuedMessagesView();
       return;
     }
-    this.bridge.setBanner(tDynamic('session.queuedMessages.remove', undefined, 'Remove message'), false);
+    void this.deleteServerQueuedMessage(item.id);
+  }
+
+  private async deleteServerQueuedMessage(messageId: string): Promise<boolean> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (!host || !session || session.terminal || !session.providerId || !this.service || !messageId) {
+      return false;
+    }
+    const client = this.trySessionClient(host.id);
+    if (!client || !client.isAuthenticated() || this.chatFence < 0) {
+      return false;
+    }
+    const req = buildQueuedMessageDeleteRequest(
+      session.providerId,
+      this.chatFence,
+      messageId,
+      util.generateRandomUUID()
+    );
+    if (!req) {
+      return false;
+    }
+    const revision = this.chatRevision;
+    const scope = this.chatScope();
+    this.queueBusyItemId = messageId;
+    this.queueBusyAction = 'remove';
+    this.bridge.notifyImmediate('chat');
+    try {
+      readResult(await client.request(AGENT_SESSION_QUEUED_MESSAGE_DELETE_METHOD, req as Object));
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.kits?.haptics.impact('light');
+        void this.refreshQueuedMessages(true);
+      }
+      return true;
+    } catch (err) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
+        void this.refreshQueuedMessages(true);
+      }
+      return false;
+    } finally {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.queueBusyItemId = '';
+        this.queueBusyAction = '';
+        this.bridge.notifyImmediate('chat');
+      }
+    }
   }
 
   resumeQueuedMessages(): void {
@@ -4218,7 +4479,40 @@ export class SessionStore {
         return;
       }
     }
-    this.bridge.setBanner(tDynamic('session.queuedMessages.resume', undefined, 'Resume'), false);
+    void this.resumeServerQueuedMessages();
+  }
+
+  private async resumeServerQueuedMessages(): Promise<void> {
+    const host = this.catalogStore.currentHost;
+    const session = this.currentSession;
+    if (!host || !session || session.terminal || !session.providerId || !this.service) {
+      return;
+    }
+    const client = this.trySessionClient(host.id);
+    if (!client || !client.isAuthenticated() || this.chatFence < 0) {
+      return;
+    }
+    const req = buildQueuedMessagesResumeRequest(
+      session.providerId,
+      this.chatFence,
+      util.generateRandomUUID()
+    );
+    if (!req) {
+      return;
+    }
+    const revision = this.chatRevision;
+    const scope = this.chatScope();
+    try {
+      readResult(await client.request(AGENT_SESSION_QUEUED_MESSAGES_RESUME_METHOD, req as Object));
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.kits?.haptics.impact('light');
+        void this.refreshQueuedMessages(true);
+      }
+    } catch (err) {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.bridge.setBanner((err as Error).message || t('session.failure.writeFailed'), true);
+      }
+    }
   }
 
   clearAllQueuedMessages(): void {
@@ -4237,7 +4531,31 @@ export class SessionStore {
         return;
       }
     }
-    this.bridge.setBanner(tDynamic('session.queuedMessages.deleteAll', undefined, 'Delete all'), false);
+    void this.clearServerQueuedMessages();
+  }
+
+  private async clearServerQueuedMessages(): Promise<void> {
+    const ids = this.serverQueuedMessages.map((item: QueuedMessageItem) => item.id);
+    if (ids.length === 0 || this.queueClearAllBusy) {
+      return;
+    }
+    const revision = this.chatRevision;
+    const scope = this.chatScope();
+    this.queueClearAllBusy = true;
+    this.bridge.notifyImmediate('chat');
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        if (revision !== this.chatRevision || scope !== this.chatScope()) {
+          return;
+        }
+        await this.deleteServerQueuedMessage(ids[i]);
+      }
+    } finally {
+      if (revision === this.chatRevision && scope === this.chatScope()) {
+        this.queueClearAllBusy = false;
+        this.bridge.notifyImmediate('chat');
+      }
+    }
   }
 
   private syncUsageLimitFromRows(rows: ChatRow[]): void {

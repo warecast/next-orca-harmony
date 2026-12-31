@@ -95,10 +95,76 @@ function normalizeRelativeSegments(baseRelativePath: string, linkPath: string): 
   return HOST_SPECIAL_PREFIX_RE.test(normalized) ? `./${normalized}` : normalized
 }
 
+function normalizeFileUriBody(rawAfterScheme: string): string {
+  const decoded = decodeLinkTarget(rawAfterScheme)
+  // file://localhost/path -> /path
+  const withoutLocalhost = decoded.replace(/^localhost(?=\/)/i, '')
+  // file:///C:/foo -> C:/foo
+  if (/^\/[A-Za-z]:[\\/]/.test(withoutLocalhost)) {
+    return withoutLocalhost.slice(1)
+  }
+  return withoutLocalhost
+}
+
+function stripWorkspaceRootPrefix(rawPath: string, workspaceRootPath?: string): string | null {
+  const rootRaw = (workspaceRootPath ?? '').trim()
+  if (!rootRaw) {
+    return null
+  }
+  const normalizedPath = rawPath.replaceAll('\\', '/')
+  const normalizedRoot = rootRaw.replaceAll('\\', '/').replace(/\/+$/, '')
+  if (!normalizedRoot) {
+    return null
+  }
+  const isWindows = WINDOWS_DRIVE_ABS_RE.test(normalizedRoot)
+  const cmpPath = isWindows ? normalizedPath.toLowerCase() : normalizedPath
+  const cmpRoot = isWindows ? normalizedRoot.toLowerCase() : normalizedRoot
+  if (!cmpPath.startsWith(`${cmpRoot}/`)) {
+    return null
+  }
+  return normalizedPath.slice(normalizedRoot.length + 1)
+}
+
+/** Extracts an absolute/home host filesystem path from `file://` or absolute links for server-side resolution. */
+export function extractHostFileLinkPath(rawUrl: string): string | null {
+  let trimmed = rawUrl.trim()
+  if (trimmed.startsWith('<') && trimmed.endsWith('>') && trimmed.length > 2) {
+    trimmed = trimmed.slice(1, -1).trim()
+  }
+  if (!trimmed || trimmed.startsWith('#') || trimmed.includes('\0')) {
+    return null
+  }
+  let explicitFile = false
+  if (/^file:\/\//i.test(trimmed)) {
+    explicitFile = true
+    trimmed = normalizeFileUriBody(trimmed.replace(/^file:\/\//i, ''))
+  } else if (SANDBOX_SCHEME_RE.test(trimmed)) {
+    return null
+  } else if (EXTERNAL_SCHEME_RE.test(trimmed) && !WINDOWS_DRIVE_ABS_RE.test(trimmed)) {
+    return null
+  } else if (trimmed.includes('%')) {
+    trimmed = decodeLinkTarget(trimmed)
+  }
+  const { path } = splitPathLineColumn(trimmed)
+  if (!path || path.includes('\0') || path.startsWith('//')) {
+    return null
+  }
+  if (
+    explicitFile ||
+    path.startsWith('/') ||
+    /^~[\\/]/.test(path) ||
+    WINDOWS_DRIVE_ABS_RE.test(path)
+  ) {
+    return path
+  }
+  return null
+}
+
 export function resolveMarkdownFileLinkTarget(
   rawUrl: string,
   currentRelativePath: string,
-  fromChatAttachment: boolean
+  fromChatAttachment: boolean,
+  workspaceRootPath?: string
 ): ResolvedMarkdownFileLink | null {
   let trimmed = rawUrl.trim()
   if (trimmed.startsWith('<') && trimmed.endsWith('>') && trimmed.length > 2) {
@@ -110,7 +176,7 @@ export function resolveMarkdownFileLinkTarget(
   let explicitScheme = false
   if (/^file:\/\//i.test(trimmed)) {
     explicitScheme = true
-    trimmed = decodeLinkTarget(trimmed.replace(/^file:\/\//i, ''))
+    trimmed = normalizeFileUriBody(trimmed.replace(/^file:\/\//i, ''))
   } else if (SANDBOX_SCHEME_RE.test(trimmed)) {
     explicitScheme = true
     trimmed = decodeLinkTarget(trimmed.replace(SANDBOX_SCHEME_RE, ''))
@@ -122,13 +188,25 @@ export function resolveMarkdownFileLinkTarget(
   }
 
   const { path, line, column } = splitPathLineColumn(trimmed)
-  if (
-    !path ||
-    path.includes('\0') ||
-    /^~[\\/]/.test(path) ||
-    WINDOWS_DRIVE_RELATIVE_RE.test(path) ||
-    WINDOWS_DRIVE_ABS_RE.test(path)
-  ) {
+  if (!path || path.includes('\0') || WINDOWS_DRIVE_RELATIVE_RE.test(path)) {
+    return null
+  }
+
+  const insideWorkspace = stripWorkspaceRootPrefix(path, workspaceRootPath)
+  if (insideWorkspace !== null) {
+    const relativePath = normalizeRelativeSegments('', insideWorkspace)
+    if (!relativePath) {
+      return null
+    }
+    return {
+      relativePath,
+      line,
+      column,
+      isMarkdown: isMarkdownFilePath(relativePath)
+    }
+  }
+
+  if (/^~[\\/]/.test(path) || WINDOWS_DRIVE_ABS_RE.test(path)) {
     return null
   }
 

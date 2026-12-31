@@ -1,7 +1,4 @@
-import {
-  AGENT_SESSION_PHONE_USAGE_LIMIT_CONTINUE_CANCEL_RUNTIME_CAPABILITY,
-  AGENT_SESSION_QUEUE_BATCH_RUNTIME_CAPABILITY
-} from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
+import { AGENT_SESSION_PHONE_USAGE_LIMIT_CONTINUE_CANCEL_RUNTIME_CAPABILITY } from '../../src/shared/agent-session/capabilities/agent-session-runtime-capabilities'
 import {
   createStructuredAgentSessionOperationId,
   structuredAgentSessionPayloadFingerprint
@@ -10,20 +7,30 @@ import {
   structuredAgentSessionMessageSendMutation,
   structuredAgentSessionSendBody
 } from '../../src/shared/agent-session/requests/structured-agent-session-send-mutation'
-import {
-  QUEUE_BATCH_METHOD,
-  queueBatchClientBlock
-} from '../../src/shared/agent-session/view/structured-agent-session-queue-batch'
+
+export {
+  AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY,
+  AGENT_SESSION_QUEUE_BATCH_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGE_DELETE_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGE_SEND_METHOD,
+  AGENT_SESSION_QUEUED_MESSAGES_RESUME_METHOD,
+  buildQueueBatchSendRequest,
+  buildQueuedMessageDeleteRequest,
+  buildQueuedMessageSendRequest,
+  buildQueuedMessagesResumeRequest,
+  canSendQueueBatchLive,
+  evaluateQueueBatchEligibility,
+  formatQueueBatchBlockReason,
+  type QueueBatchEligibility
+} from './session-queued-message-requests'
 
 export const AGENT_SESSION_SWITCH_PROVIDER_V2_CAPABILITY = 'agent-session.switch-provider.v2'
 export const AGENT_SESSION_STAGED_TARGET_SELECTION_V1_CAPABILITY =
   'agent-session.staged-target-selection.v1'
-export const AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY = 'agent-session.queue-batch-live.v1'
 export const AGENT_SESSION_USAGE_LIMIT_PHONE_RESUME_V1_CAPABILITY =
   'agent-session.usage-limit-auto-continue.phone-resume.v1'
 
 export const AGENT_SESSION_SET_TARGET_SELECTION_METHOD = 'agentSession.setTargetSelection'
-export const AGENT_SESSION_QUEUE_BATCH_METHOD = QUEUE_BATCH_METHOD
 export const AGENT_SESSION_CANCEL_USAGE_LIMIT_CONTINUE_METHOD =
   'agentSession.cancelUsageLimitContinue'
 export const AGENT_SESSION_RESUME_USAGE_LIMIT_CONTINUE_METHOD =
@@ -35,12 +42,6 @@ export type TargetSelectionPayload = {
   agent: string
   options?: Record<string, string>
   permissionMode?: TargetSelectionPermissionMode
-}
-
-export type QueueBatchEligibility = {
-  eligible: boolean
-  live: boolean
-  block: string
 }
 
 export type UsageLimitContinueState = 'scheduled' | 'cancelled' | 'failed' | 'off'
@@ -174,80 +175,6 @@ export function buildTargetSelectionSendRequest(
     ...(delivery ? { delivery } : {}),
     ...(typedTarget ? { targetSelection: typedTarget } : {})
   })
-}
-
-export function canSendQueueBatchLive(
-  capabilities: string[],
-  runningTurnId: string | null | undefined,
-  queueSendsNext: boolean = true
-): boolean {
-  return (
-    capabilities.includes(AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY) &&
-    typeof runningTurnId === 'string' &&
-    runningTurnId.trim().length > 0 &&
-    queueSendsNext
-  )
-}
-
-export function evaluateQueueBatchEligibility(
-  capabilities: string[],
-  batchRevision: string | undefined,
-  messageIds: string[],
-  working: boolean,
-  runningTurnId: string | null | undefined,
-  queueSendsNext: boolean = true,
-  stopping: boolean = false,
-  promptOpen: boolean = false,
-  editing: boolean = false,
-  unavailable: boolean = false
-): QueueBatchEligibility {
-  if (!capabilities.includes(AGENT_SESSION_QUEUE_BATCH_RUNTIME_CAPABILITY)) {
-    return { eligible: false, live: false, block: 'unavailable' }
-  }
-  const live = canSendQueueBatchLive(capabilities, runningTurnId, queueSendsNext)
-  const block = queueBatchClientBlock({
-    stopping,
-    prompt: promptOpen,
-    editing,
-    working: working && !live,
-    unavailable
-  })
-  if (block) {
-    return { eligible: false, live, block }
-  }
-  if (!batchRevision || !batchRevision.trim() || messageIds.length < 2) {
-    return { eligible: false, live, block: 'changed' }
-  }
-  return { eligible: true, live, block: '' }
-}
-
-export function buildQueueBatchSendRequest(
-  sessionId: string,
-  fence: number,
-  revision: string,
-  messageIds: string[],
-  uuid: string
-) {
-  const cleanSessionId = sessionId.trim()
-  const cleanRevision = revision.trim()
-  const cleanIds = messageIds.map((id) => id.trim()).filter((id) => id.length > 0)
-  if (!cleanSessionId || fence < 0 || !cleanRevision || cleanIds.length < 2) {
-    return null
-  }
-  const batch = { revision: cleanRevision, messageIds: cleanIds }
-  return {
-    envelope: {
-      sessionId: cleanSessionId,
-      clientOperationId: createStructuredAgentSessionOperationId(() => uuid),
-      expectedRuntimeFence: fence,
-      payloadFingerprint: structuredAgentSessionPayloadFingerprint({
-        method: AGENT_SESSION_QUEUE_BATCH_METHOD,
-        sessionId: cleanSessionId,
-        fields: { batch }
-      })
-    },
-    batch
-  }
 }
 
 export function parseUsageLimitContinueStatus(
