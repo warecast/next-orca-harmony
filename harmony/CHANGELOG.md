@@ -5,6 +5,46 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2027.1.1] - 2027-01-01
+
+### 中文更新说明
+
+#### 新增功能
+
+- 新增多协议主机与统一收件箱（Herdr、tmux、纯 SSH、Rex）
+- 新增 6 款玻璃质感图标、动态配色、快捷卡片与防截屏隐私保护
+- 新增高帧率原生终端渲染、GitHub 代码托管与应用内检查更新
+- 支持离线推送直达与自动撤回，终端支持图片文件上传与宽屏快捷键
+
+#### 体验优化
+
+- 升级实况窗与通知展示，支持独立模型与推理强度快捷切换
+- 优化顶部搜索、页签回顶、深浅色对比度、图标尺寸与全屏回弹动效
+
+#### 问题修复
+
+- 修复断线弹窗闪退、终端并发竞争、键盘避让与冷启动恢复等稳定性问题
+- 祝大家 2027 新年快乐，coding 顺遂。
+
+### English Release Notes
+
+#### New Features
+
+- Add Herdr, tmux, SSH, Rex hosts & unified inbox
+- Add 6 glass icons, themes, widgets, privacy mode
+- Add native terminal, GitHub PRs, update check
+- Add offline push, uploads, and wide custom keys
+
+#### Improvements
+
+- Upgrade Live View, alerts, model/effort pickers
+- Refine search, contrast, icons, bounce, motion
+
+#### Bug Fixes
+
+- Fix sheet crash, races, keyboard, launch restore
+- Happy New Year 2027, happy coding.
+
 ## [2026.12.11] - 2026-12-31
 
 ### 中文更新说明

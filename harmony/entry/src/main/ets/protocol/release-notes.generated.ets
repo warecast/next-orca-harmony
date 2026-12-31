@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2026.12.11";
-export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复禁用按钮文字对比度偏低问题\n- 统一浅深色与六套主题按钮及标签对比度\n- 提升输入框与弹窗禁用态文字清晰度";
-export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix low text contrast on disabled buttons on Add Host\n- Improve button and badge contrast across light, dark, and accent themes\n- Improve disabled label legibility in inputs and sheet headers";
+export const RELEASE_NOTES_VERSION = "2027.1.1";
+export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增多协议主机与统一收件箱（Herdr、tmux、纯 SSH、Rex）\n- 新增 6 款玻璃质感图标、动态配色、快捷卡片与防截屏隐私保护\n- 新增高帧率原生终端渲染、GitHub 代码托管与应用内检查更新\n- 支持离线推送直达与自动撤回，终端支持图片文件上传与宽屏快捷键\n【体验优化】\n- 升级实况窗与通知展示，支持独立模型与推理强度快捷切换\n- 优化顶部搜索、页签回顶、深浅色对比度、图标尺寸与全屏回弹动效\n【问题修复】\n- 修复断线弹窗闪退、终端并发竞争、键盘避让与冷启动恢复等稳定性问题\n- 祝大家 2027 新年快乐，coding 顺遂。";
+export const RELEASE_NOTES_EN = "【New Features】\n- Add Herdr, tmux, SSH, Rex hosts & unified inbox\n- Add 6 glass icons, themes, widgets, privacy mode\n- Add native terminal, GitHub PRs, update check\n- Add offline push, uploads, and wide custom keys\n【Improvements】\n- Upgrade Live View, alerts, model/effort pickers\n- Refine search, contrast, icons, bounce, motion\n【Bug Fixes】\n- Fix sheet crash, races, keyboard, launch restore\n- Happy New Year 2027, happy coding.";
