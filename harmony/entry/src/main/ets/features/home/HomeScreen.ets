@@ -476,6 +476,7 @@ export struct HomeScreen {
     .height(52)
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
+    .id(`podpilot_tab_${tab.id}`)
   }
 
   @Builder

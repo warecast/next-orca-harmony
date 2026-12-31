@@ -1508,6 +1508,7 @@ public:
     void SetConfig(int fontSize, int scrollbackLines, uint32_t bgColor, uint32_t fgColor, int cursorStyle, bool cursorBlink) {
         std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
         m_fontSize = static_cast<float>(fontSize);
+        m_cursorBlinkEnabled.store(cursorBlink, std::memory_order_relaxed);
 
         if (m_renderer) {
             m_renderer->setFontSize(m_fontSize);
@@ -1729,7 +1730,7 @@ private:
         m_renderThread = std::thread([this]() {
             std::unique_lock<std::mutex> lock(m_renderMutex);
             while (m_renderThreadRunning) {
-                const bool animateCursor = m_renderer && m_renderer->cursorBlinkEnabled();
+                const bool animateCursor = m_cursorBlinkEnabled.load(std::memory_order_relaxed);
                 if (m_flingActive || m_subpixelSettling) {
                     RequestVsyncLocked();
                     m_renderCv.wait_for(lock, std::chrono::milliseconds(10), [this]() {
@@ -2069,6 +2070,9 @@ private:
     }
 
     void CleanupSurfaceLocked() {
+        if (m_terminal) {
+            m_terminal->setRenderer(nullptr);
+        }
         ReleaseNativeWindowLocked(m_nativeWindow);
         m_nativeWindow = nullptr;
         m_windowWidth = 0;
@@ -2568,6 +2572,7 @@ private:
     Renderer* m_renderer = nullptr;
     NativeResourceManager* m_resourceManager = nullptr;
     bool m_rendererReady = false;
+    std::atomic<bool> m_cursorBlinkEnabled{true};
     std::string m_rendererError;
     float m_density = 1.0f;
     float m_fontSize = 14.0f;

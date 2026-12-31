@@ -72,6 +72,7 @@ export struct OnboardingScreen {
             .hoverEffect(HoverEffect.Highlight)
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .accessibilityText(t('home.onboarding.skipA11y'))
+            .id('podpilot_onboarding_skip')
             .onClick(() => {
               this.shell.kits?.haptics.impact('light');
               this.shell.completeOnboarding();

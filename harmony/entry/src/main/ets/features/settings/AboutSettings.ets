@@ -47,6 +47,8 @@ export struct AboutSettings {
 
   @Local private legalSheetOpen: boolean = false;
   @Local private legalDocKind: LegalDocumentKind = 'privacy';
+  @Local private updateCheckBusy: boolean = false;
+  @Local private updateStatusText: string = '';
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private unregisterKnockShare: (() => void) | null = null;
@@ -86,6 +88,28 @@ export struct AboutSettings {
   private openLegalDocument(kind: LegalDocumentKind): void {
     this.legalDocKind = kind;
     this.legalSheetOpen = true;
+  }
+
+  private async checkForUpdates(): Promise<void> {
+    if (this.updateCheckBusy) {
+      return;
+    }
+    this.updateCheckBusy = true;
+    this.updateStatusText = t('settings.harmony.about.checkUpdateChecking');
+    try {
+      const status = await systemKits.checkForAppGalleryUpdate();
+      if (status === 'update_available') {
+        this.updateStatusText = t('settings.harmony.about.checkUpdateAvailable');
+      } else if (status === 'up_to_date') {
+        this.updateStatusText = t('settings.harmony.about.checkUpdateUpToDate');
+      } else {
+        this.updateStatusText = t('settings.harmony.about.checkUpdateUnavailable');
+      }
+    } catch {
+      this.updateStatusText = t('settings.harmony.about.checkUpdateUnavailable');
+    } finally {
+      this.updateCheckBusy = false;
+    }
   }
 
   @Builder
@@ -214,6 +238,18 @@ export struct AboutSettings {
           .constraintSize({ minHeight: 52 })
           .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
           .accessibilityGroup(true)
+
+          AppSettingsDivider()
+
+          SettingsRowItem({
+            title: t('settings.harmony.about.checkUpdateLabel'),
+            trailingValue: this.updateStatusText,
+            grouped: true,
+            onTap: () => {
+              void this.checkForUpdates();
+            }
+          })
+            .id('podpilot_about_check_update')
         }
 
         AppSettingsSection({

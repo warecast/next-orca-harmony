@@ -1,4 +1,4 @@
-import { TerminalSessionService } from '../main/ets/application/terminal-session-service';
+import { TerminalSessionService } from '../main/ets/backends/orca/services/terminal-session-service';
 import { phoneKey, phoneKeyRows, terminalGrid, terminalChatAction, selectBulkCloseTabs, buildMobileQuickCommandLaunch, activeSessionTabOf, computerSections, vpnCandidates, workerFrame, approvalCards, approvalRequest, createChatParams, messageRequest, MessageAttachmentRef, SmartKey, smartKeys, createTerminal } from '../main/ets/mobile/orca-mobile';
 import { describe, it, expect } from '@ohos/hypium';
 import { parsePairingCode } from '../main/ets/security/pairing-codec';

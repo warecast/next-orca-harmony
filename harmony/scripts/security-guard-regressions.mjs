@@ -144,6 +144,37 @@ assert.throws(() => normalizePushGatewayUrl('http://push.example.com'))
 assert.throws(() => normalizePushGatewayUrl('https://push.example.com/path'))
 assert.throws(() => normalizePushGatewayUrl('https://push.example.com/'))
 assert.ok(renderLocalBuildMetadata({}).includes('export const PUSH_GATEWAY_URL = "";'))
+assert.ok(
+  renderLocalBuildMetadata({}).includes('export const CLOUDTEST_SHOWCASE_ENABLED: boolean = false;')
+)
+assert.ok(
+  renderLocalBuildMetadata({ HARMONY_CLOUDTEST_SHOWCASE: '0' }).includes(
+    'export const CLOUDTEST_SHOWCASE_ENABLED: boolean = false;'
+  )
+)
+assert.ok(
+  renderLocalBuildMetadata({ HARMONY_CLOUDTEST_SHOWCASE: '1' }).includes(
+    'export const CLOUDTEST_SHOWCASE_ENABLED: boolean = true;'
+  )
+)
+
+// Enforce strict 7-permission ceiling in module.json5
+const moduleJson5 = readFileSync(
+  resolve(import.meta.dirname, '../entry/src/main/module.json5'),
+  'utf8'
+)
+const permMatches = [...moduleJson5.matchAll(/name:\s*'ohos\.permission\.([A-Z0-9_]+)'/g)].map(
+  (m) => m[1]
+)
+assert.deepEqual(permMatches.sort(), [
+  'ACCESS_BIOMETRIC',
+  'DETECT_GESTURE',
+  'GET_NETWORK_INFO',
+  'INTERNET',
+  'MICROPHONE',
+  'PRIVACY_WINDOW',
+  'VIBRATE'
+])
 
 // Boundary guard static checks for prebuilt .so & EXIF markers
 assert.equal(findForbiddenPublicPaths(['harmony/entry/libs/arm64-v8a/liborca_tsnet.so']).length, 1)

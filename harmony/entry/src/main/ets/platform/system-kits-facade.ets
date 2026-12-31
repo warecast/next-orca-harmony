@@ -12,13 +12,18 @@ import {
   setWindowStorageString,
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
+import { HarmonyAppGalleryUpdateService } from './app-gallery-update-service';
 import { HarmonyAppLinkingService } from './app-linking-service';
 import { HarmonyAuthKitService } from './auth-kit-service';
 import {
   continuationStateService,
   HarmonyContinuationStateService
 } from './continuation-state-service';
-import { OrcaCardSummaryInput, SystemKitsFacade } from './contracts';
+import {
+  AppGalleryUpdateStatus,
+  OrcaCardSummaryInput,
+  SystemKitsFacade
+} from './contracts';
 import { HarmonyDictationService } from './dictation-service';
 import { HarmonyFilePickerService } from './file-picker-service';
 import { HarmonyHapticsService } from './haptics-service';
@@ -64,6 +69,7 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
   readonly share: HarmonyShareKitService = new HarmonyShareKitService();
   readonly pdf: HarmonyPdfExportService;
   readonly appLinking: HarmonyAppLinkingService = new HarmonyAppLinkingService();
+  readonly appGalleryUpdate: HarmonyAppGalleryUpdateService = new HarmonyAppGalleryUpdateService();
   readonly liveView: HarmonyLiveViewService = new HarmonyLiveViewService();
   readonly push: PushKitController = new PushKitController();
   readonly settings: SettingsStore = new SettingsStore();
@@ -109,6 +115,10 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
     } catch {
       return false;
     }
+  }
+
+  async checkForAppGalleryUpdate(): Promise<AppGalleryUpdateStatus> {
+    return await this.appGalleryUpdate.checkForUpdate(this.appContext);
   }
 
   isInitialized(): boolean {

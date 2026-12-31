@@ -2148,6 +2148,11 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.appName"
   | "settings.harmony.about.baseline"
   | "settings.harmony.about.bundleNameLabel"
+  | "settings.harmony.about.checkUpdateAvailable"
+  | "settings.harmony.about.checkUpdateChecking"
+  | "settings.harmony.about.checkUpdateLabel"
+  | "settings.harmony.about.checkUpdateUnavailable"
+  | "settings.harmony.about.checkUpdateUpToDate"
   | "settings.harmony.about.communityNotice"
   | "settings.harmony.about.icpFilingLabel"
   | "settings.harmony.about.licenseLabel"
@@ -5219,6 +5224,11 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.appName": "PodPilot",
   "settings.harmony.about.baseline": "Baseline {{baseline}}",
   "settings.harmony.about.bundleNameLabel": "Bundle Name",
+  "settings.harmony.about.checkUpdateAvailable": "Update available",
+  "settings.harmony.about.checkUpdateChecking": "Checking...",
+  "settings.harmony.about.checkUpdateLabel": "Check for Updates",
+  "settings.harmony.about.checkUpdateUnavailable": "Unavailable",
+  "settings.harmony.about.checkUpdateUpToDate": "Up to date",
   "settings.harmony.about.communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and upcoming protocols such as Rex). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
   "settings.harmony.about.icpFilingLabel": "APP Filing",
   "settings.harmony.about.licenseLabel": "License",

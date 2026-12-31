@@ -70,6 +70,7 @@ export struct DemoModeSettings {
             this.shell.setDemoModeEnabled(enabled);
           }
         })
+          .id('podpilot_demo_mode_toggle')
       }
 
       AppSettingsSection({

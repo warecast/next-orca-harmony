@@ -588,6 +588,12 @@ export interface OrcaCardSummaryInput {
   items?: OrcaWidgetFocusItem[];
 }
 
+export type AppGalleryUpdateStatus = 'update_available' | 'up_to_date' | 'unavailable';
+
+export interface AppGalleryUpdateService {
+  checkForUpdate(context: common.UIAbilityContext | null): Promise<AppGalleryUpdateStatus>;
+}
+
 // ---------------------------------------------------------------------------
 // Unified SystemKitsFacade
 // ---------------------------------------------------------------------------
@@ -603,6 +609,7 @@ export interface SystemKitsFacade {
   readonly share: ShareKitService;
   readonly pdf: PdfExportService;
   readonly appLinking: AppLinkingService;
+  readonly appGalleryUpdate: AppGalleryUpdateService;
   readonly liveView: LiveViewService;
   readonly push: PushKitService;
   readonly settings: SettingsStoreService;

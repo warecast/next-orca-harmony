@@ -243,6 +243,34 @@ if (existsSync(routeBCppDir)) {
     /m_bufferSyncedGen/,
     'Route B renderer must track per-buffer dirty-Y sync generations'
   )
+  assert.match(
+    napi,
+    /std::atomic<bool>\s+m_cursorBlinkEnabled/,
+    'Route B napi_init.cpp must store m_cursorBlinkEnabled atomically for lock-free render-loop polling'
+  )
+  assert.equal(
+    napi.includes('m_renderer && m_renderer->cursorBlinkEnabled()'),
+    false,
+    'StartRenderLoop must not dereference m_renderer without holding m_surfaceMutex'
+  )
+  const cleanupMatch = napi.match(/void\s+CleanupSurfaceLocked\s*\(\)\s*\{([\s\S]*?)\n    \}/)
+  assert.ok(cleanupMatch, 'Route B napi_init.cpp must define CleanupSurfaceLocked')
+  const detachIdx = cleanupMatch[1].indexOf('m_terminal->setRenderer(nullptr)')
+  const deleteIdx = cleanupMatch[1].indexOf('delete m_renderer')
+  assert.ok(
+    detachIdx !== -1 && deleteIdx > detachIdx,
+    'CleanupSurfaceLocked must detach m_terminal->setRenderer(nullptr) before deleting m_renderer'
+  )
+
+  const richComposerSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/composer/RichComposer.ets'),
+    'utf8'
+  )
+  assert.match(
+    richComposerSrc,
+    /deviceInfo\.apiAvailable\(23\)[\s\S]{0,160}createCollaborationServiceMenuItems/,
+    'RichComposer.ets must guard createCollaborationServiceMenuItems with deviceInfo.apiAvailable(23)'
+  )
 }
 
 // Verify prepare-ghostty-vt helper dry-run succeeds cleanly.

@@ -389,7 +389,12 @@
         "icpFilingLabel": "APP Filing",
         "communityNotice": "PodPilot is an independent open-source multi-protocol HarmonyOS client for remote terminals and AI agents (supporting Orca, Herdr, tmux, and upcoming protocols such as Rex). Its Orca integration builds on stablyai/orca (MIT License) and is not affiliated with Lovecast Inc. / Stably AI or other upstream projects.",
         "whatsNewTitle": "What's New (v{{version}})",
-        "whatsNewEmpty": "No release notes available for this build."
+        "whatsNewEmpty": "No release notes available for this build.",
+        "checkUpdateLabel": "Check for Updates",
+        "checkUpdateChecking": "Checking...",
+        "checkUpdateAvailable": "Update available",
+        "checkUpdateUpToDate": "Up to date",
+        "checkUpdateUnavailable": "Unavailable"
       }
     }
   }

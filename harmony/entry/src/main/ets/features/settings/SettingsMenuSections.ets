@@ -369,6 +369,7 @@ export struct SettingsMenuSections {
             selected: this.isRouteSelected(ROUTE_SETTINGS_DEMO_MODE),
             onTap: () => this.onSelectRoute(ROUTE_SETTINGS_DEMO_MODE)
           })
+            .id('podpilot_settings_demo_mode')
           AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
         }
         SettingsDestinationRow({
@@ -389,6 +390,7 @@ export struct SettingsMenuSections {
           selected: this.isRouteSelected(ROUTE_SETTINGS_ABOUT),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_ABOUT)
         })
+          .id('podpilot_settings_about')
       }
     }
     .width('100%')

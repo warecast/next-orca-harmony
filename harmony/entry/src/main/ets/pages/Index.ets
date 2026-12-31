@@ -25,6 +25,7 @@ import {
   saveLaunchPlace
 } from '../persistence/launch-place-store';
 import { systemKits } from '../platform/system-kits-facade';
+import { AUTO_ENABLE_DEMO_SHOWCASE } from '../protocol/build-info';
 import { dismissHarmonySnackBar, showHarmonySnackBar, showToastMessage } from '../ui/Feedback';
 import { AppMotion } from '../ui/AppMotion';
 import { AppGroupedCard, AppIconButton, AppPrimaryButton, AppSecondaryButton } from '../ui/AppPrimitives';
@@ -365,7 +366,13 @@ struct Index {
       });
       this.storeInitialized = true;
       this.lastActiveTab = this.shell.activeTab;
-      this.showOnboarding = !this.shell.onboardingCompleted && this.shell.totalHostCount() === 0;
+      if (AUTO_ENABLE_DEMO_SHOWCASE && this.shell.totalHostCount() === 0) {
+        this.shell.completeOnboarding();
+        this.shell.setDemoModeEnabled(true);
+        this.showOnboarding = false;
+      } else {
+        this.showOnboarding = !this.shell.onboardingCompleted && this.shell.totalHostCount() === 0;
+      }
       this.restoreLaunchPlaceIfNeeded();
       this.ensureSplitDetailRoot();
       this.consumePendingTab();

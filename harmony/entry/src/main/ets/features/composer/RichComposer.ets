@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics, window } from '@kit.ArkUI';
 import { unifiedDataChannel, uniformTypeDescriptor } from '@kit.ArkData';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import {
   CollaborationServiceStateDialog,
   createCollaborationServiceMenuItems
@@ -487,10 +488,12 @@ export struct RichComposer {
   @Builder
   private collaborationCaptureMenu() {
     Menu() {
-      createCollaborationServiceMenuItems(
-        defaultCollaborationServiceFilters(),
-        defaultCollaborationReceiveLimit()
-      )
+      if (deviceInfo.apiAvailable(23)) {
+        createCollaborationServiceMenuItems(
+          defaultCollaborationServiceFilters(),
+          defaultCollaborationReceiveLimit()
+        )
+      }
     }
   }
 
