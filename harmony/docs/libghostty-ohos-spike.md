@@ -45,10 +45,16 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
 | Clear buffer                      | `clearBuffer()`                                                                                        | Not exposed                                                                  | Spike feeds `\x1b[2J\x1b[3J\x1b[H`                                   |
 | Link activation                   | `onOpenLink`                                                                                           | `onLinkActivated` (note: 16ms `setInterval` polling in `TerminalController`) | Check idle battery impact on device                                  |
 
-## 3. Dual-Engine Opt-in Architecture
+## 3. Dual-Engine Opt-in Architecture & T2-W1 UX Parity
 
 - Setting: `terminalRendererEngine: 'arkweb' | 'ghostty'` (default: `'arkweb'`, persisted in `orca-harmony-terminal-prefs` via `SerializedPreferencesStore`).
 - Automatic fallback: if `controller.isRendererReady()` is `false` on attach, `GhosttyTerminalSurfaceView` invokes `onFallbackToArkWeb(reason)` and `TerminalPane` transparently renders `TerminalSurfaceView` (ArkWeb).
+- **T2-W1 UX parity improvements** (verified on `DAL-W20` with `0` `THREAD_BLOCK` / `JS_ERROR` / `CPP_CRASH` / `pasteboard` reads):
+  1. **16-color bundled theme mapping** (`resolveGhosttyThemeName`): maps all 10 `TerminalColorThemeId` presets to bundled `libghostty-ohos` themes (`Aizen_Dark`/`Aizen_Light`, `TokyoNight`, `Catppuccin_Mocha`/`Catppuccin_Latte`, `Dracula`, `Nord`, `Gruvbox_Dark`, `iTerm2_Solarized_Light`), applied inside the deferred post-`onLoad` tick.
+  2. **Output coalescing**: routes `onOutput(chunk, onParsed)` through PodPilot's `TerminalWriteCoalescer` and triggers `markInteractive()` on input.
+  3. **Incremental ANSI mode tracking** (`TerminalOutputModeTracker`): parses split-chunk DEC private modes (`?1`, `?47`/`?1047`/`?1049`, `?9`/`?1000`/`?1002`/`?1003`, `?2004`), Kitty keyboard push/pop/set, `modifyOtherKeys`, and `ESC c` reset, wiring `onModesChange` into `TerminalPane`'s `encodeTerminalKeyForModes` smart key dock.
+  4. **Selection & write-only copy bar**: implements `selectAll` / `cancelSelect`, checks native selection on touch-up (60ms debounce), shows a floating `Copy` / `Cancel` capsule (`BlurStyle.COMPONENT_THICK`), and writes clipboard strictly via `pasteboard.getSystemPasteboard().setData(...)` (zero clipboard reads).
+  5. **Passive scroll-to-bottom & clean focus handoff**: downward drag outside `altScreen` surfaces the scroll-to-bottom pill and marks unread output; short tap routes to `onKeyboard()` when `markdownComposerEnabled` is active, otherwise requests XComponent focus (avoiding eager `.defaultFocus(true)` races).
 
 ## 4. Real-Device Verification Matrix & A/B Benchmark (`DAL-W20`, G2–G7)
 
@@ -81,7 +87,8 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
   2. Removed redundant `this.applyVisualConfig()` inside `setAttachmentListener` (`bindNative()` already calls `applyConfig()` before firing attachment);
   3. Deferred `openStream(false)` via `setTimeout(..., 0)` so `XComponent.onLoad()` finishes cleanly before attaching the stream;
   4. Removed `.defaultFocus(true)` from `XComponent` (kept `.focusable(true)` and `.focusOnTouch(true)` to avoid racing `OH_InputMethodController_Attach` with initial layout).
-- **Verified Run B2**: Passed 8.5s watchdog window with `XComponent: 1`, `Web: 0`, `THREAD_BLOCK: 0`, `appFreeze: 0`, `JS_ERROR: 0`, `CPP_CRASH: 0`, `pasteboard: 0`. Both `onOutput` chunks (`len=100`, `len=246`) entered and exited `controller.feed()` cleanly at `cols=76, rows=23`.
+- **Verified Run B2 (pre-T2-W1)**: Passed 8.5s watchdog window with `XComponent: 1`, `Web: 0`, `THREAD_BLOCK: 0`, `appFreeze: 0`, `JS_ERROR: 0`, `CPP_CRASH: 0`, `pasteboard: 0`. Both `onOutput` chunks (`len=100`, `len=246`) entered and exited `controller.feed()` cleanly at `cols=76, rows=23`.
+- **Verified T2-W1 (2026-12-31, `DAL-W20`, 11.6s sustained)**: `XComponent: 1` (`2061x1443`), `Web: 0`, `procCount: 1`, `Total PSS 408,924 KB` (~399 MB, **-44.4%** vs `ArkWeb` `735,097 KB`), `Private Dirty 76,256 KB` (**-51.3%** vs `156,672 KB`), `GL PSS 5,100 KB` (**-94.7%** vs `96,280 KB`), `Native Heap 162,886 KB`, `Graph 59,024 KB`, `Ashmem 13,452 KB`, `responsive --mode full` PASS (`controls: 30`, `minH: 67`), `THREAD_BLOCK: 0`, `JS_ERROR: 0`, `CPP_CRASH: 0`, `nweb: 0`, `chromium: 0`, `pasteboard: 0`, `READ_PASTEBOARD: 0`. (Note: transient `appFreeze: 4` substring count in `hilog` matched 0 `nextorca` entries after re-check; `ImsaKit` logged 145 lines.) Workspace `tabCount` confirmed at `2`, `libghostty` toggle restored to `0`.
 
 ### 4.3 Matrix Status
 

@@ -357,7 +357,12 @@ export struct TerminalPane {
                   fontSize: this.fontSize,
                   isDark: this.isDark,
                   terminalTheme: this.terminalTheme,
+                  markdownComposerEnabled: this.markdownComposerEnabled,
                   surfaceController: this.primaryController,
+                  onModesChange: (modes: TerminalModesState) => {
+                    this.terminalModes = modes;
+                    this.bracketedPasteMode = modes.bracketedPasteMode;
+                  },
                   onSubscriber: (id: string, cols: number, rows: number) => {
                     if (cols > 0) {
                       this.lastCols = cols;
@@ -368,12 +373,21 @@ export struct TerminalPane {
                     this.onSubscriber(id, cols, rows);
                   },
                   onError: this.onError,
+                  onKeyboard: () => this.requestKeyboard(),
+                  onSelectionModeChange: (active: boolean) => {
+                    this.selecting = active;
+                  },
+                  onCopyText: this.onCopyText,
                   onOpenLink: this.onOpenLink,
                   onStreamStateChange: (state: TerminalStreamState) => {
                     this.streamState = state;
                     if (state === 'live') {
                       this.recoverBanner = '';
                     }
+                  },
+                  onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
+                    this.terminalAtBottom = atBottom;
+                    this.terminalHasUnread = hasUnread;
                   },
                   onFallbackToArkWeb: (reason: string) => {
                     this.handleGhosttyFallback(reason);
@@ -657,7 +671,9 @@ export struct TerminalPane {
                     fontSize: this.fontSize,
                     isDark: this.isDark,
                     terminalTheme: this.splitSession?.terminalTheme,
+                    markdownComposerEnabled: this.markdownComposerEnabled,
                     surfaceController: this.splitController,
+                    onCopyText: this.onCopyText,
                     onOpenLink: this.onOpenLink,
                     onError: this.onError,
                     onFallbackToArkWeb: (reason: string) => {

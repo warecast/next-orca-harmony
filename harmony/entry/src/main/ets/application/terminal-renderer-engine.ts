@@ -43,3 +43,23 @@ export function sanitizeGhosttySurfaceId(
   const safeHandle = handle.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24)
   return `${prefix}-${seq}-${safeHost}-${safeHandle}`
 }
+
+const GHOSTTY_THEME_MAP: Readonly<Record<string, string>> = {
+  'tokyo-night': 'TokyoNight',
+  'catppuccin-mocha': 'Catppuccin_Mocha',
+  'catppuccin-latte': 'Catppuccin_Latte',
+  dracula: 'Dracula',
+  nord: 'Nord',
+  'gruvbox-dark': 'Gruvbox_Dark',
+  'solarized-light': 'iTerm2_Solarized_Light',
+  'podpilot-midnight': 'TokyoNight',
+  'podpilot-daylight': 'Aizen_Light'
+}
+
+export function resolveGhosttyThemeName(themeId: string, isDark: boolean): string {
+  const mapped = GHOSTTY_THEME_MAP[themeId]
+  if (mapped) {
+    return mapped
+  }
+  return isDark ? 'Aizen_Dark' : 'Aizen_Light'
+}
