@@ -3,8 +3,8 @@
     bundleName: 'io.github.warecast.nextorca',
     bundleType: 'app',
     vendor: 'warecast',
-    versionCode: 202612010,
-    versionName: '2026.12.10',
+    versionCode: 202612011,
+    versionName: '2026.12.11',
     icon: '$media:layered_image',
     alternateIcons: [
       {

@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2026.12.10";
-export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增原生终端渲染器：高帧率平滑滚动\n- 支持 GitHub 代码托管：应用内浏览拉取请求与议题\n【问题修复】\n- 修复动态与智能体头像状态环高频抽搐的问题\n- 修复 Agent 与 Bot 顶部标题异常位移及设置项高亮闪烁\n- 修复终端进场缓慢、重复滚动与切输入框重滚问题\n- 修复内网直连输入、长回复白屏、排队发送与本地预览";
-export const RELEASE_NOTES_EN = "【New Features】\n- Add native terminal renderer with smooth high-refresh scrolling\n- Add standalone GitHub code host for pull requests and issues\n【Bug Fixes】\n- Fix agent avatar status rings twitching on frequent updates\n- Fix Agent/Bot header drift and flashing selected settings rows\n- Fix slow terminal jump-to-bottom and input-toggle re-scrolling\n- Fix Tailscale input, blank tall replies, queued send, and preview";
+export const RELEASE_NOTES_VERSION = "2026.12.11";
+export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复禁用按钮文字对比度偏低问题\n- 统一浅深色与六套主题按钮及标签对比度\n- 提升输入框与弹窗禁用态文字清晰度";
+export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix low text contrast on disabled buttons on Add Host\n- Improve button and badge contrast across light, dark, and accent themes\n- Improve disabled label legibility in inputs and sheet headers";

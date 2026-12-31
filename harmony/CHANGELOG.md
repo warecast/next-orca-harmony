@@ -5,6 +5,24 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.11] - 2026-12-31
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复禁用按钮文字对比度偏低问题
+- 统一浅深色与六套主题按钮及标签对比度
+- 提升输入框与弹窗禁用态文字清晰度
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fix low text contrast on disabled buttons on Add Host
+- Improve button and badge contrast across light, dark, and accent themes
+- Improve disabled label legibility in inputs and sheet headers
+
 ## [2026.12.10] - 2026-12-31
 
 ### 中文更新说明
