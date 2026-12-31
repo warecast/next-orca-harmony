@@ -66,17 +66,28 @@ function clipText(text: string, maxChars: number): string {
   return `${text.slice(0, Math.max(1, maxChars - 1)).trimEnd()}…`
 }
 
+const MULTI_WHITESPACE_RE = /\s{2,}|[\r\n\t]/
+
 function cleanPlainLine(raw: string): string {
-  return raw.replace(/\s+/g, ' ').trim()
+  const trimmed = raw.trim()
+  if (trimmed.length === 0) {
+    return ''
+  }
+  return MULTI_WHITESPACE_RE.test(trimmed) ? trimmed.replace(/\s+/g, ' ') : trimmed
 }
 
 export function isOpaqueTerminalTitle(raw: string): boolean {
-  const trimmed = cleanPlainLine(raw)
+  const trimmed = raw.trim()
   if (trimmed.length === 0) {
     return true
   }
+  // All opaque terminal title patterns are short (<= 20 chars).
+  if (trimmed.length > 24) {
+    return false
+  }
+  const normalized = MULTI_WHITESPACE_RE.test(trimmed) ? trimmed.replace(/\s+/g, ' ') : trimmed
   for (let i = 0; i < OPAQUE_TERMINAL_PATTERNS.length; i++) {
-    if (OPAQUE_TERMINAL_PATTERNS[i].test(trimmed)) {
+    if (OPAQUE_TERMINAL_PATTERNS[i].test(normalized)) {
       return true
     }
   }

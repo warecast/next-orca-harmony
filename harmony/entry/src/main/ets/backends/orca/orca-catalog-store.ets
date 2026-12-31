@@ -160,6 +160,12 @@ export interface CatalogProjectionHooks {
   onHostReposChanged(hostId: string, repos: RepoCatalogOption[]): void;
 }
 
+interface AgentCatalogCacheEntry {
+  primitives: string;
+  refs: Array<Object | undefined>;
+  rows: HomeRow[];
+}
+
 @ObservedV2
 export class CatalogStore {
   @Trace hydratedFromCache: boolean = false;
@@ -1499,23 +1505,69 @@ export class CatalogStore {
     return true;
   }
 
+  private readonly agentCatalogCache: Map<string, AgentCatalogCacheEntry> = new Map();
+
   agentCatalog(id?: string): HomeRow[] {
     const filterHost = id !== undefined ? id : this.catalogHost;
-    const effectiveUnreadOnly = this.unreadOnly || this.agentsFilter === 'unread';
+    const query = this.agentQuery;
+    const showWorkers = this.showWorkers;
+    const unreadOnly = this.unreadOnly;
+    const agentsFilter = this.agentsFilter;
+    const groupBy = this.groupBy;
+    const demoMode = this.settingsState.demoModeEnabled;
+    const demoSessionFilter = this.settingsState.demoSessionFilter;
+    const showcaseBypassed = this.isShowcaseFilterBypassed();
+    const showcaseActive = this.isDemoShowcaseActive();
+    const hosts = this.hosts;
+    const connectedIds = this.connectedIds;
+    const visibleCatalogs = this.visibleCatalogs;
+    const dismissedKeys = this.dismissedRelayedNoticeKeys;
+    const pendingActivity = this.pendingAgentActivity;
+    const hostRefs: Array<Object | undefined> = [
+      hosts,
+      connectedIds,
+      visibleCatalogs,
+      dismissedKeys,
+      pendingActivity
+    ];
+    const offlineParts: string[] = [];
+    for (let i = 0; i < hosts.length; i++) {
+      const h = hosts[i];
+      hostRefs.push(visibleCatalogs.get(h.id));
+      hostRefs.push(this.hostCatalogs.get(h.id));
+      hostRefs.push(this.relayedWorkspacesByHost.get(h.id));
+      hostRefs.push(this.relayedHostsByHost.get(h.id));
+      offlineParts.push(`${h.id}:${this.hostInstallations.get(h.id) ?? ''}:${this.hostOfflineSince.get(h.id) ?? 0}:${this.displayHostName(h.id, h.name)}`);
+    }
+    const primitives = `${filterHost}\0${query}\0${showWorkers ? 1 : 0}\0${unreadOnly ? 1 : 0}\0${agentsFilter}\0${groupBy}\0${demoMode ? 1 : 0}\0${demoSessionFilter}\0${showcaseBypassed ? 1 : 0}\0${showcaseActive ? 1 : 0}\0${connectedIds.join(',')}\0${dismissedKeys.join(',')}\0${offlineParts.join('|')}`;
+    const cached = this.agentCatalogCache.get(filterHost);
+    if (cached && cached.primitives === primitives && cached.refs.length === hostRefs.length) {
+      let sameRefs = true;
+      for (let i = 0; i < hostRefs.length; i++) {
+        if (cached.refs[i] !== hostRefs[i]) {
+          sameRefs = false;
+          break;
+        }
+      }
+      if (sameRefs) {
+        return cached.rows;
+      }
+    }
+    const effectiveUnreadOnly = unreadOnly || agentsFilter === 'unread';
     let rows = agentSections(
       this.allFeedCatalogs(),
-      this.agentQuery,
-      this.showWorkers,
+      query,
+      showWorkers,
       effectiveUnreadOnly,
-      this.groupBy,
+      groupBy,
       filterHost ? filterHost : null,
-      this.pendingAgentActivity
+      pendingActivity
     );
-    if (isDemoFilterActive(this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter) && !this.isShowcaseFilterBypassed()) {
+    if (isDemoFilterActive(demoMode, demoSessionFilter) && !showcaseBypassed) {
       const matched = rows.filter((row: HomeRow) =>
-        homeRowMatchesDemoFilter(row, this.settingsState.demoModeEnabled, this.settingsState.demoSessionFilter)
+        homeRowMatchesDemoFilter(row, demoMode, demoSessionFilter)
       );
-      if (!this.isDemoShowcaseActive() || matched.length > 0) {
+      if (!showcaseActive || matched.length > 0) {
         rows = matched;
       }
     }
@@ -1582,9 +1634,12 @@ export class CatalogStore {
       });
     }
     if (this.agentsFilter === 'all' || this.agentsFilter === 'unread') {
+      this.agentCatalogCache.set(filterHost, { primitives, refs: hostRefs, rows });
       return rows;
     }
-    return rows.filter((row: HomeRow) => this.matchesAgentsFilter(row));
+    const filtered = rows.filter((row: HomeRow) => this.matchesAgentsFilter(row));
+    this.agentCatalogCache.set(filterHost, { primitives, refs: hostRefs, rows: filtered });
+    return filtered;
   }
 
   private readonly lastAgentRefreshAtByHost: Map<string, number> = new Map();

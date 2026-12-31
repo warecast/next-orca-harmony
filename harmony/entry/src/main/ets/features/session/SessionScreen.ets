@@ -91,7 +91,7 @@ import { AppInlineBanner } from '../../ui/AppFormRows';
 import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/AppMotion';
 import { AppSkeletonCard } from '../../ui/AppPrimitives';
 import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
-import { normalizeAppLiveState, AppLiveState } from '../../ui/AppStatusIndicator';
+import { normalizeAppLiveState, AppLiveState, notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import {
   contentMaxWidth,
   AppIconSize,
@@ -3922,10 +3922,11 @@ export struct SessionScreen {
                 )
                 .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
                 .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-                .fadingEdge(true)
+                .fadingEdge(false)
                 .contentStartOffset(8)
                 .contentEndOffset(16)
                 .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+                .onScrollStart(() => notifyListScrollStart())
                 .onWillScroll((offset: number, _state: ScrollState, source: ScrollSource) => {
                   if (source === ScrollSource.DRAG && offset < 0 && this.followChat) {
                     this.cancelFollowBottomTimers();
@@ -3952,6 +3953,7 @@ export struct SessionScreen {
                   }
                 })
                 .onScrollStop(() => {
+                  notifyListScrollStop();
                   this.syncRichContinuationState();
                 })
 

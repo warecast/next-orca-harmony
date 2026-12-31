@@ -5,6 +5,11 @@ import {
   formatAgentDisplayName,
   isOpaqueTerminalTitle
 } from '../../notifications/notification-content-builder'
+import {
+  extractHerdrSpaceKey,
+  extractHerdrSpaceName,
+  isHerdrBackgroundCliTerminal
+} from './herdr-space-filter'
 
 export type HerdrStatusState = 'idle' | 'working' | 'done' | 'blocked' | 'error'
 export type HerdrBlockedKind = 'permission' | 'question' | 'auth' | ''
@@ -210,37 +215,28 @@ export function classifyHerdrAttention(term: HerdrTerminalInfo): HerdrAttentionB
   return 'idle'
 }
 
+const HERDR_BUCKET_RANK: Record<HerdrAttentionBucket, number> = {
+  needs_you: 0,
+  working: 1,
+  error: 2,
+  done: 3,
+  idle: 4
+}
+
+const HERDR_LIVE_STATE: Record<HerdrAttentionBucket, HerdrLiveBadgeState> = {
+  needs_you: 'needs_you',
+  working: 'working',
+  error: 'error',
+  done: 'completed',
+  idle: 'idle'
+}
+
 export function herdrBucketRank(bucket: HerdrAttentionBucket): number {
-  if (bucket === 'needs_you') {
-    return 0
-  }
-  if (bucket === 'working') {
-    return 1
-  }
-  if (bucket === 'error') {
-    return 2
-  }
-  if (bucket === 'done') {
-    return 3
-  }
-  return 4
+  return HERDR_BUCKET_RANK[bucket]
 }
 
 export function herdrLiveStateForTerminal(term: HerdrTerminalInfo): HerdrLiveBadgeState {
-  const bucket = classifyHerdrAttention(term)
-  if (bucket === 'needs_you') {
-    return 'needs_you'
-  }
-  if (bucket === 'working') {
-    return 'working'
-  }
-  if (bucket === 'error') {
-    return 'error'
-  }
-  if (bucket === 'done') {
-    return 'completed'
-  }
-  return 'idle'
+  return HERDR_LIVE_STATE[classifyHerdrAttention(term)]
 }
 
 export function herdrDisplayTitle(term: HerdrTerminalInfo): string {
@@ -288,10 +284,15 @@ export function sortHerdrTerminalsForInbox(list: HerdrTerminalInfo[]): HerdrTerm
 export function projectHerdrTerminalToUnified(
   hostId: string,
   hostName: string,
-  term: HerdrTerminalInfo
+  term: HerdrTerminalInfo,
+  hasHostSpaces: boolean = false
 ): UnifiedInboxItem {
   const cwd = abbreviatePath(herdrDisplayCwd(term))
-  const subtitle = cwd.length > 0 ? `${term.address} · ${cwd}` : term.address
+  const where = (term.labels['where'] ?? '').trim()
+  const spaceName = extractHerdrSpaceName(term.labels)
+  const spaceKey = extractHerdrSpaceKey(term.labels)
+  const lead = where.length > 0 ? where : term.address
+  const subtitle = cwd.length > 0 ? `${lead} · ${cwd}` : lead
   const activityAt =
     term.statusMs > 0 ? term.statusMs : term.finishedMs > 0 ? term.finishedMs : term.createdMs
   return {
@@ -311,6 +312,9 @@ export function projectHerdrTerminalToUnified(
     terminalAddress: term.address,
     orcaFeedId: '',
     agentType: term.status?.app || term.template || '',
-    cwd
+    cwd,
+    groupName: spaceName.length > 0 ? spaceName : undefined,
+    groupKey: spaceKey.length > 0 ? spaceKey : undefined,
+    isBackgroundCli: isHerdrBackgroundCliTerminal(term, hasHostSpaces) ? true : undefined
   }
 }

@@ -11,7 +11,6 @@ import {
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
-  ROUTE_SETTINGS_ORCA,
   ROUTE_SETTINGS_PROTOCOLS,
   ROUTE_SETTINGS_SECURITY,
   ROUTE_SETTINGS_TAILSCALE,
@@ -127,16 +126,16 @@ export struct SettingsMenuSections {
 
   @Computed
   get totalHostCount(): number {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
-    return this.shell.totalHostCount();
+    return this.shell.peekAggregateHostStats().hostCount;
   }
 
   @Computed
   get totalConnectedCount(): number {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
-    return this.shell.totalOnlineHostCount();
+    return this.shell.peekAggregateHostStats().onlineHostCount;
   }
 
   private isRouteSelected(route: string): boolean {
@@ -144,9 +143,9 @@ export struct SettingsMenuSections {
   }
 
   private hostsPreviewLine(): string {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
-    const allHosts = this.shell.listAllHosts();
+    const allHosts = this.shell.peekListAllHosts();
     const allNames: string[] = [];
     for (let i = 0; i < allHosts.length; i++) {
       allNames.push(allHosts[i].name);
@@ -182,7 +181,7 @@ export struct SettingsMenuSections {
   }
 
   private protocolsTrailingText(): string {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
     const plugins = this.shell.listEnabledPlugins();
     let configured = 0;
@@ -192,13 +191,6 @@ export struct SettingsMenuSections {
       }
     }
     return `${configured}/${plugins.length}`;
-  }
-
-  private orcaTrailingText(): string {
-    if (this.shell.settingsState.defaultAgentView === 'chat') {
-      return t('settings.harmony.defaultAgentView.chatUi');
-    }
-    return t('settings.harmony.defaultAgentView.tui');
   }
 
   private tailscaleStatusDotColor(): Resource {
@@ -340,19 +332,6 @@ export struct SettingsMenuSections {
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_SECURITY),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_SECURITY)
-        })
-      }
-
-      AppSettingsSection({ title: t('settings.harmony.menu.backendSpecific') }) {
-        SettingsDestinationRow({
-          title: t('settings.harmony.menu.orcaDesktopTitle'),
-          subtitle: t('settings.harmony.menu.orcaDesktopSubtitle'),
-          trailingValue: this.orcaTrailingText(),
-          leadingSymbol: $r('sys.symbol.square_fill_grid_2x2'),
-          leadingSymbolColor: appAccent.accent,
-          leadingVariant: 'tinted',
-          selected: this.isRouteSelected(ROUTE_SETTINGS_ORCA),
-          onTap: () => this.onSelectRoute(ROUTE_SETTINGS_ORCA)
         })
       }
 

@@ -1,7 +1,7 @@
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
 import { BackendKind } from '../../backends/core/backend-types';
-import { ShellStore } from '../../state/ShellStore';
+import { AggregatedBackendStats, ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -79,8 +79,8 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
         barBottomMargin: this.bottomMargin,
         adaptToHandedness: this.adaptToHandedness,
         systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.IMMERSIVE,
-          materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
+          materialType: hdsMaterial.MaterialType.ADAPTIVE,
+          materialLevel: hdsMaterial.MaterialLevel.SMOOTH
         }
       });
     } else {
@@ -151,14 +151,21 @@ export struct HomeScreen {
     return this.visibleTabIds().join(',');
   }
 
+  @Computed
+  private get cachedHostStats(): AggregatedBackendStats {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.peekAggregateHostStats();
+  }
+
   private visibleTabIds(): string[] {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
     return resolveVisibleHomeTabIds(
       this.store.settingsState.homeTabOrder,
       this.store.settingsState.hiddenHomeTabs,
       this.store.hosts.length,
-      this.shell.nonBackendHostCount('orca')
+      this.shell.peekNonBackendHostCount('orca')
     );
   }
 
@@ -377,8 +384,8 @@ export struct HomeScreen {
       breakpoint: this.metrics.windowBreakpoint,
       activeTab: tabIndex,
       title: this.store.tabLabel(tabIndex),
-      hostCount: this.shell.totalHostCount(),
-      connectedCount: this.shell.totalOnlineHostCount(),
+      hostCount: this.cachedHostStats.hostCount,
+      connectedCount: this.cachedHostStats.onlineHostCount,
       showSidebarButton: (this.metrics.windowBreakpoint !== 'xl' || this.metrics.isFloatingWindow) &&
         this.store.isSidebarVisibleTab(tabIndex) &&
         (
@@ -409,9 +416,7 @@ export struct HomeScreen {
       return this.store.botsNeedsYou;
     }
     if (index === HOME_TAB_AGENTS) {
-      const _rev = this.shell.rev;
-      void _rev;
-      return this.shell.aggregateHostStats().pendingCount;
+      return this.cachedHostStats.pendingCount;
     }
     return 0;
   }
@@ -754,13 +759,6 @@ export struct HomeScreen {
         .barPosition(BarPosition.End)
         .divider({ mode: DividerMode.NONE, style: { strokeWidth: 0, color: Color.Transparent } })
         .attributeModifier(this.tabsModifier)
-        .onAppear(() => {
-          try {
-            this.tabsController.preloadItems([1, 2, 3, 4]);
-          } catch {
-            // Ignore on SDKs/environments where preloadItems is unavailable
-          }
-        })
         .onTabBarClick((slotIdx: number) => {
           const vis = this.visibleTabIds();
           if (slotIdx >= 0 && slotIdx < vis.length) {

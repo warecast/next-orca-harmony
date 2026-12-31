@@ -807,8 +807,10 @@ export type HarmonyI18nKey =
   | "herdr.host.emptyAll"
   | "herdr.host.emptySubtitle"
   | "herdr.host.filterActive"
+  | "herdr.host.filterAgents"
   | "herdr.host.filterAll"
   | "herdr.host.filterAllMachines"
+  | "herdr.host.filterLocalMachine"
   | "herdr.host.killConfirmBody"
   | "herdr.host.killConfirmTitle"
   | "herdr.host.labelCwd"
@@ -2391,15 +2393,20 @@ export type HarmonyI18nKey =
   | "settings.harmony.orca.title"
   | "settings.harmony.orca.workspaceAndChatSection"
   | "settings.harmony.protocols.addAction"
+  | "settings.harmony.protocols.addHostAction"
   | "settings.harmony.protocols.backendsFooter"
   | "settings.harmony.protocols.backendsSection"
   | "settings.harmony.protocols.capabilitiesSection"
   | "settings.harmony.protocols.compatFooter"
   | "settings.harmony.protocols.compatSection"
+  | "settings.harmony.protocols.compatSingleFooter"
   | "settings.harmony.protocols.copyInstallCmd"
   | "settings.harmony.protocols.generateAndCopy"
   | "settings.harmony.protocols.herdrKeyTitle"
   | "settings.harmony.protocols.herdrSubtitle"
+  | "settings.harmony.protocols.hideFingerprintA11y"
+  | "settings.harmony.protocols.hostsEmpty"
+  | "settings.harmony.protocols.hostsSection"
   | "settings.harmony.protocols.installCmdCopied"
   | "settings.harmony.protocols.keyGenerateFailed"
   | "settings.harmony.protocols.keyNotGenerated"
@@ -2409,6 +2416,7 @@ export type HarmonyI18nKey =
   | "settings.harmony.protocols.osc52Title"
   | "settings.harmony.protocols.rexKeyTitle"
   | "settings.harmony.protocols.rexSubtitle"
+  | "settings.harmony.protocols.showFingerprintA11y"
   | "settings.harmony.protocols.sshBridgeReady"
   | "settings.harmony.protocols.sshBridgeTitle"
   | "settings.harmony.protocols.sshBridgeUnavailable"
@@ -3883,8 +3891,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "herdr.host.emptyAll": "No terminals found",
   "herdr.host.emptySubtitle": "Start a new shell or template session to get going.",
   "herdr.host.filterActive": "Active",
+  "herdr.host.filterAgents": "Agents only",
   "herdr.host.filterAll": "All",
   "herdr.host.filterAllMachines": "All hosts",
+  "herdr.host.filterLocalMachine": "This host",
   "herdr.host.killConfirmBody": "Forcefully stops this remote terminal process. Unsaved work may be lost.",
   "herdr.host.killConfirmTitle": "Kill terminal?",
   "herdr.host.labelCwd": "Working directory (optional)",
@@ -5467,15 +5477,20 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.orca.title": "Orca Desktop",
   "settings.harmony.orca.workspaceAndChatSection": "Chat & Workspaces",
   "settings.harmony.protocols.addAction": "Add host",
-  "settings.harmony.protocols.backendsFooter": "Tap an unconfigured protocol to add a host, or manage existing hosts.",
+  "settings.harmony.protocols.addHostAction": "Add {{protocol}} Host",
+  "settings.harmony.protocols.backendsFooter": "Tap any protocol to configure its hosts, device SSH key, and supported capabilities.",
   "settings.harmony.protocols.backendsSection": "Supported Protocols",
   "settings.harmony.protocols.capabilitiesSection": "Terminal Capabilities",
   "settings.harmony.protocols.compatFooter": "PodPilot adapts upstream protocols through narrow capability ports; unsupported features stay hidden.",
   "settings.harmony.protocols.compatSection": "Protocol Compatibility",
+  "settings.harmony.protocols.compatSingleFooter": "This protocol connects through PodPilot's unified capability port; unsupported features stay hidden.",
   "settings.harmony.protocols.copyInstallCmd": "Copy Install Command",
   "settings.harmony.protocols.generateAndCopy": "Generate & Copy",
   "settings.harmony.protocols.herdrKeyTitle": "Herdr Ed25519 Key",
   "settings.harmony.protocols.herdrSubtitle": "Connect to Herdr (hc) remote terminals via SSH",
+  "settings.harmony.protocols.hideFingerprintA11y": "Hide key fingerprint",
+  "settings.harmony.protocols.hostsEmpty": "No hosts configured for this protocol yet",
+  "settings.harmony.protocols.hostsSection": "Configured Hosts",
   "settings.harmony.protocols.installCmdCopied": "Copied authorized_keys install command",
   "settings.harmony.protocols.keyGenerateFailed": "Failed to generate SSH key: {{reason}}",
   "settings.harmony.protocols.keyNotGenerated": "Not generated yet",
@@ -5485,6 +5500,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.protocols.osc52Title": "OSC 52 Clipboard Sync",
   "settings.harmony.protocols.rexKeyTitle": "Rex Ed25519 Key",
   "settings.harmony.protocols.rexSubtitle": "Connect to remote Rex sessions and terminal blocks via SSH",
+  "settings.harmony.protocols.showFingerprintA11y": "Show key fingerprint",
   "settings.harmony.protocols.sshBridgeReady": "Ready",
   "settings.harmony.protocols.sshBridgeTitle": "Built-in SSH & Mesh Engine",
   "settings.harmony.protocols.sshBridgeUnavailable": "Unavailable",

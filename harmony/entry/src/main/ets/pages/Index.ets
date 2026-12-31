@@ -14,7 +14,7 @@ import { BackendKind } from '../backends/core/backend-types';
 import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
 import { isOrcaManagedRoute, OrcaRouteDispatcher } from '../app/OrcaRouteDispatcher';
 import { codeHostStore } from '../application/code-host/code-host-store';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, CodeHostRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolSourceControlRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CODE_HOST, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_SOURCE_CONTROL, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_CODE_HOST, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, CodeHostRouteParam, HostRouteParam, ProtocolDetailRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolSourceControlRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CODE_HOST, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_SOURCE_CONTROL, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_CODE_HOST, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_PROTOCOL_DETAIL, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -40,7 +40,12 @@ import {
   appScrollBarState,
   appScrollBarWidth
 } from '../ui/AppTheme';
-import { AppActivityGlyph, AppLiveState, normalizeAppLiveState } from '../ui/AppStatusIndicator';
+import {
+  AppActivityGlyph,
+  AppLiveState,
+  isListScrolling,
+  normalizeAppLiveState
+} from '../ui/AppStatusIndicator';
 import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { HomeRow } from '../mobile/orca-mobile';
@@ -55,6 +60,7 @@ import { CodeHostScreen } from '../features/code-host/CodeHostScreen';
 import { CodeHostSettingsScreen } from '../features/code-host/CodeHostSettingsScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ProtocolsSettings } from '../features/settings/ProtocolsSettings';
+import { ProtocolDetailSettings } from '../features/settings/ProtocolDetailSettings';
 import {
   AppearanceCardMetaSettings,
   AppearanceLanguageSettings,
@@ -310,6 +316,7 @@ struct Index {
         route === ROUTE_SETTINGS_DEMO_MODE ||
         route === ROUTE_SETTINGS_DEVICES ||
         route === ROUTE_SETTINGS_PROTOCOLS ||
+        route === ROUTE_SETTINGS_PROTOCOL_DETAIL ||
         route === ROUTE_SETTINGS_CODE_HOST ||
         route === ROUTE_SETTINGS_ORCA ||
         route === ROUTE_SETTINGS_WORKSPACES ||
@@ -349,6 +356,7 @@ struct Index {
     this.shell.onRouteCommand = (command: AppRouteCommand) => {
       this.dispatchRouteCommand(command);
     };
+    this.shell.shouldDeferBump = () => isListScrolling();
     this.shell.onAnyBackendStateChanged = () => {
       if (this.storeInitialized) {
         void this.store.feedStore.syncFormWidgetStatus(false);
@@ -1133,7 +1141,7 @@ struct Index {
     .height('100%')
     .scrollBar(appScrollBarState(this.breakpoint, this.is2in1))
     .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.is2in1))
-    .fadingEdge(true)
+    .fadingEdge(false)
     .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .backgroundColor($r('app.color.orca_background'))
   }
@@ -1428,11 +1436,24 @@ struct Index {
           onNavigate: (route: string) => {
             this.nav.push(route);
           },
-          onOpenPairSheet: () => {
-            this.store.openPairingSheet();
+          onOpenProtocolDetail: (backend: BackendKind) => {
+            this.nav.push(ROUTE_SETTINGS_PROTOCOL_DETAIL, new ProtocolDetailRouteParam(backend));
+          }
+        })
+      } else if (name === ROUTE_SETTINGS_PROTOCOL_DETAIL) {
+        ProtocolDetailSettings({
+          shell: this.shell,
+          rev: this.shell.rev,
+          backend: (param as ProtocolDetailRouteParam | null)?.backend ?? '',
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
           },
-          onOpenProtocolPair: (backend: BackendKind) => {
-            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend));
+          onOpenProtocolPair: (backend: BackendKind, hostId?: string) => {
+            this.nav.push(ROUTE_PROTOCOL_PAIR, new ProtocolPairRouteParam(backend, hostId ?? ''));
+          },
+          onOpenProtocolHost: (backend: BackendKind, hostId: string) => {
+            this.nav.push(ROUTE_PROTOCOL_HOST, new ProtocolHostRouteParam(backend, hostId));
           }
         })
       } else if (name === ROUTE_ONBOARDING) {
@@ -1517,6 +1538,7 @@ struct Index {
                 DeviceSidebar({
                   shell: this.shell,
                   store: this.store,
+                  rev: this.shell.rev,
                   breakpoint: this.breakpoint,
                   embedded: true,
                   onOpenPair: () => {
@@ -1552,6 +1574,7 @@ struct Index {
                 HomeScreen({
                   shell: this.shell,
                   store: this.store,
+                  rev: this.shell.rev,
                   breakpoint: this.breakpoint,
                   navDepth: this.navDepth,
                   onOpenSettings: () => {
@@ -1638,6 +1661,7 @@ struct Index {
               DeviceSidebar({
                 shell: this.shell,
                 store: this.store,
+                rev: this.shell.rev,
                 breakpoint: this.breakpoint,
                 embedded: false,
                 onOpenPair: () => {

@@ -13,6 +13,39 @@ export type HerdrEventApplyResult = {
   lastSeq: number
   changed: boolean
   missed: boolean
+  changedAddress?: string
+}
+
+function statusesEqual(a: HerdrTerminalInfo['status'], b: HerdrTerminalInfo['status']): boolean {
+  if (a === b) {
+    return true
+  }
+  if (!a || !b) {
+    return false
+  }
+  return (
+    a.state === b.state &&
+    a.kind === b.kind &&
+    a.title === b.title &&
+    a.msg === b.msg &&
+    a.app === b.app &&
+    a.progress === b.progress
+  )
+}
+
+function stringLabelsEqual(a: Record<string, string>, b: Record<string, string>): boolean {
+  const keysA = Object.keys(a)
+  const keysB = Object.keys(b)
+  if (keysA.length !== keysB.length) {
+    return false
+  }
+  for (let i = 0; i < keysA.length; i++) {
+    const k = keysA[i]
+    if (!keysB.includes(k) || a[k] !== b[k]) {
+      return false
+    }
+  }
+  return true
 }
 
 function replaceSnapshot(
@@ -137,7 +170,7 @@ export function applyHerdrEvent(
     const targetAddr = addrFromField || (termObj ? readHerdrString(termObj, 'address') : '')
     if (targetAddr && terminals.has(targetAddr)) {
       terminals.delete(targetAddr)
-      return { lastSeq: nextSeq, changed: true, missed: false }
+      return { lastSeq: nextSeq, changed: true, missed: false, changedAddress: targetAddr }
     }
     return { lastSeq: nextSeq, changed: false, missed: false }
   }
@@ -146,7 +179,7 @@ export function applyHerdrEvent(
     const parsed = parseHerdrTerminal(data) ?? (termObj ? parseHerdrTerminal(termObj) : null)
     if (parsed) {
       terminals.set(parsed.address, parsed)
-      return { lastSeq: nextSeq, changed: true, missed: false }
+      return { lastSeq: nextSeq, changed: true, missed: false, changedAddress: parsed.address }
     }
     if (kind === 'restarted' && addrFromField) {
       const existing = terminals.get(addrFromField)
@@ -156,7 +189,7 @@ export function applyHerdrEvent(
         restarted.state = 'live'
         restarted.finishedMs = 0
         terminals.set(addrFromField, restarted)
-        return { lastSeq: nextSeq, changed: true, missed: false }
+        return { lastSeq: nextSeq, changed: true, missed: false, changedAddress: addrFromField }
       }
     }
     return { lastSeq: nextSeq, changed: false, missed: false }
@@ -166,7 +199,7 @@ export function applyHerdrEvent(
     const parsed = parseHerdrTerminal(termObj)
     if (parsed) {
       terminals.set(parsed.address, parsed)
-      return { lastSeq: nextSeq, changed: true, missed: false }
+      return { lastSeq: nextSeq, changed: true, missed: false, changedAddress: parsed.address }
     }
   }
   if (!addrFromField) {
@@ -179,7 +212,11 @@ export function applyHerdrEvent(
 
   const updated = cloneTerminal(existing)
   if (kind === 'status') {
-    updated.status = parseHerdrStatus(data['status'])
+    const nextStatus = parseHerdrStatus(data['status'])
+    if (statusesEqual(existing.status, nextStatus)) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
+    updated.status = nextStatus
     const ts =
       readHerdrNumber(data, 'status_ms') ||
       readHerdrNumber(envelope, 'status_ms') ||
@@ -202,15 +239,22 @@ export function applyHerdrEvent(
       return { lastSeq: nextSeq, changed: false, missed: false }
     }
   } else if (kind === 'title') {
-    updated.title = readHerdrString(data, 'title')
+    const nextTitle = readHerdrString(data, 'title')
+    if (nextTitle === existing.title) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
+    updated.title = nextTitle
   } else if (kind === 'foreground') {
-    if (typeof data['cwd'] !== 'string') {
+    if (typeof data['cwd'] !== 'string' || data['cwd'] === existing.foregroundCwd) {
       return { lastSeq: nextSeq, changed: false, missed: false }
     }
     updated.foregroundCwd = data['cwd']
   } else if (kind === 'size') {
     const cols = Math.floor(readHerdrNumber(data, 'cols') || readHerdrNumber(envelope, 'cols'))
     const rows = Math.floor(readHerdrNumber(data, 'rows') || readHerdrNumber(envelope, 'rows'))
+    if ((cols <= 0 || cols === existing.cols) && (rows <= 0 || rows === existing.rows)) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
     if (cols > 0) {
       updated.cols = cols
     }
@@ -222,8 +266,15 @@ export function applyHerdrEvent(
     if (!labelsRaw) {
       return { lastSeq: nextSeq, changed: false, missed: false }
     }
-    updated.labels = copyStringLabels(labelsRaw)
+    const nextLabels = copyStringLabels(labelsRaw)
+    if (stringLabelsEqual(existing.labels, nextLabels)) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
+    updated.labels = nextLabels
   } else if (kind === 'finished' || kind === 'lost') {
+    if (existing.isFinished && existing.state === kind && existing.status === null) {
+      return { lastSeq: nextSeq, changed: false, missed: false }
+    }
     updated.isFinished = true
     updated.state = kind
     updated.status = null
@@ -238,5 +289,5 @@ export function applyHerdrEvent(
     return { lastSeq: nextSeq, changed: false, missed: false }
   }
   terminals.set(addrFromField, updated)
-  return { lastSeq: nextSeq, changed: true, missed: false }
+  return { lastSeq: nextSeq, changed: true, missed: false, changedAddress: addrFromField }
 }

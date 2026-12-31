@@ -1,6 +1,6 @@
 import { LengthMetrics } from '@kit.ArkUI';
 import { BackendKind } from '../../backends/core/backend-types';
-import { SshHostRecord } from '../../backends/core/ssh-host-config';
+import { maskSshFingerprint, SshHostRecord } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { isDemoShowcaseHostId } from '../../state/demo-mode-mask';
@@ -239,6 +239,12 @@ export struct SshHostCardUpper {
   @Event onCopyEndpoint: () => void = () => {};
   @Event onRemove: () => void = () => {};
 
+  @Local private fingerprintRevealed: boolean = false;
+
+  aboutToDisappear(): void {
+    this.fingerprintRevealed = false;
+  }
+
   private displayName(): string {
     if (this.demoMode && !isDemoShowcaseHostId(this.host.id)) {
       return this.protocol === 'herdr'
@@ -252,7 +258,12 @@ export struct SshHostCardUpper {
     if (this.demoMode) {
       return '•••• •••• •••• ••••';
     }
-    return this.host.hostKeyFingerprint;
+    if (!this.host.hostKeyFingerprint) {
+      return '';
+    }
+    return this.fingerprintRevealed
+      ? this.host.hostKeyFingerprint
+      : maskSshFingerprint(this.host.hostKeyFingerprint);
   }
 
   private shouldShowBanner(): boolean {
@@ -452,9 +463,30 @@ export struct SshHostCardUpper {
               .fontSize($r('app.float.orca_badge_size'))
               .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
-              .copyOption(CopyOptions.LocalDevice)
+              .copyOption(this.fingerprintRevealed && !this.demoMode ? CopyOptions.LocalDevice : CopyOptions.None)
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+            if (!this.demoMode) {
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph(this.fingerprintRevealed ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'))
+                  .fontSize(AppIconSize.SM)
+                  .fontColor([$r('app.color.orca_muted')])
+              }
+              .width(24)
+              .height(24)
+              .padding(0)
+              .backgroundColor(Color.Transparent)
+              .responseRegion({ x: -8, y: -8, width: 40, height: 40 })
+              .accessibilityText(
+                this.fingerprintRevealed
+                  ? t('settings.harmony.protocols.hideFingerprintA11y')
+                  : t('settings.harmony.protocols.showFingerprintA11y')
+              )
+              .onClick(() => {
+                this.fingerprintRevealed = !this.fingerprintRevealed;
+              })
+            }
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)

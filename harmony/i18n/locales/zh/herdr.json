@@ -63,6 +63,8 @@
       "newTerminal": "新建终端",
       "filterActive": "活跃",
       "filterAll": "全部",
+      "filterAgents": "仅智能体",
+      "filterLocalMachine": "本机",
       "filterAllMachines": "全部主机",
       "emptyActive": "暂无活跃终端",
       "emptyAll": "暂无终端记录",

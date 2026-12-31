@@ -113,6 +113,7 @@ import { SessionContextUsage, SessionOptionItem, SessionOptionsState, SessionSto
 import { SettingsState, StoreBridge, StoreNotifyScope } from '../../state/SettingsState';
 import { TasksFilterPatch, TasksStore } from './orca-tasks-store';
 import { UsageStore } from './orca-usage-store';
+import { isListScrolling } from '../../ui/AppStatusIndicator';
 
 export { CreateBotInput, BotSettingsData, BotSettingsPatch, BotDetailSnapshot };
 export { BotItemEntry, BotChatEntry, BotAccessRequestEntry };
@@ -296,6 +297,24 @@ export class OrcaBackendStore {
   readonly feedStore: FeedStore = new FeedStore(this.settingsState, this.catalogStore, this.bridge);
 
   private demoModeHook: ((enabled: boolean, language: string) => void) | null = null;
+  private onShellStateChanged: (() => void) | null = null;
+  private lastShellStateSig: string = '';
+
+  setShellStateChangeHook(hook: (() => void) | null): void {
+    this.onShellStateChanged = hook;
+  }
+
+  private emitShellStateIfChanged(): void {
+    if (!this.onShellStateChanged) {
+      return;
+    }
+    const sig = `${this.catalogStore.hosts.length}:${this.catalogStore.connectedIds.join(',')}:${this.feedStore.activeAgentCount}:${this.feedStore.activeBotCount}:${this.feedStore.agentsNeedsYou}:${this.feedStore.botsNeedsYou}:${this.feedStore.feedItems.length}`;
+    if (sig === this.lastShellStateSig) {
+      return;
+    }
+    this.lastShellStateSig = sig;
+    this.onShellStateChanged();
+  }
 
   setDemoModeHook(hook: ((enabled: boolean, language: string) => void) | null): void {
     this.demoModeHook = hook;
@@ -676,6 +695,7 @@ export class OrcaBackendStore {
   }
   set connectedIds(value: string[]) {
     this.catalogStore.connectedIds = value;
+    this.emitShellStateIfChanged();
   }
 
   get hostStates(): Map<string, ConnectionState> {
@@ -1430,10 +1450,12 @@ export class OrcaBackendStore {
   // -------------------------------------------------------------------------
   scheduleNotify(_scope: StoreNotifyScope = 'all'): void {
     void _scope;
+    this.emitShellStateIfChanged();
   }
 
   notifyImmediate(_scope: StoreNotifyScope = 'all'): void {
     void _scope;
+    this.emitShellStateIfChanged();
   }
 
   notifyChatStream(): void {
@@ -1442,6 +1464,7 @@ export class OrcaBackendStore {
 
   notify(_scope: StoreNotifyScope = 'all'): void {
     void _scope;
+    this.emitShellStateIfChanged();
   }
 
   setNavDepth(depth: number): void {
@@ -2080,6 +2103,14 @@ export class OrcaBackendStore {
       this.connectedIds.length === 0 ||
       !this.service
     ) {
+      return;
+    }
+    if (isListScrolling()) {
+      this.stopLiveSyncTimer();
+      this.liveSyncTimer = setTimeout(() => {
+        this.liveSyncTimer = -1;
+        void this.runLiveSyncTick();
+      }, 800);
       return;
     }
     if (allowNavFallback) {

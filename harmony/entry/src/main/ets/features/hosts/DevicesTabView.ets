@@ -803,7 +803,6 @@ export struct DevicesTabView {
           }
           .alignListItem(ListItemAlign.Center)
           .cachedCount(6)
-          .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({
@@ -813,7 +812,7 @@ export struct DevicesTabView {
           })
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-          .fadingEdge(true)
+          .fadingEdge(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
         .layoutWeight(1)

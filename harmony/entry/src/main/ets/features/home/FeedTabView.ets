@@ -10,6 +10,7 @@ import {
 } from '../../application/unified-inbox';
 import { BackendKind } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
+import { notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import { t } from '../../i18n/harmony-i18n';
 import { ComputerCard, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
@@ -44,6 +45,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 let lastNeedsYouSkeletonRows: number = 2;
 let lastRunningSkeletonRows: number = 2;
+const EMPTY_HERDR_FEED_BUCKETS: HerdrFeedBuckets = { needsYou: [], completed: [], running: [] };
 
 function clampSkeletonRows(count: number, fallback: number): number {
   if (count <= 0) {
@@ -137,20 +139,28 @@ export struct FeedTabView {
   }
 
   private herdrHostsCount(): number {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
-    return this.shell.nonBackendHostCount('orca');
+    return this.shell.peekNonBackendHostCount('orca');
+  }
+
+  @Computed
+  private get cachedHerdrFeedBuckets(): HerdrFeedBuckets {
+    const _rev = this.rev;
+    void _rev;
+    if (this.store.catalogStore.catalogHost.length > 0) {
+      return EMPTY_HERDR_FEED_BUCKETS;
+    }
+    const items = this.shell.peekCollectUnifiedInbox('orca');
+    const filtered = filterUnifiedByQuery(items, this.store.feedFilterState.searchQuery);
+    if (filtered.length === 0) {
+      return EMPTY_HERDR_FEED_BUCKETS;
+    }
+    return splitHerdrFeedBuckets(filtered, Date.now(), this.shell.getSeenInboxItemMap());
   }
 
   private herdrFeedBuckets(): HerdrFeedBuckets {
-    const _rev = this.shell.rev;
-    void _rev;
-    if (this.store.catalogStore.catalogHost.length > 0) {
-      return { needsYou: [], completed: [], running: [] };
-    }
-    const items = this.shell.collectUnifiedInbox('orca');
-    const filtered = filterUnifiedByQuery(items, this.store.feedFilterState.searchQuery);
-    return splitHerdrFeedBuckets(filtered, Date.now(), this.shell.getSeenInboxItemMap());
+    return this.cachedHerdrFeedBuckets;
   }
 
   @Computed
@@ -204,10 +214,13 @@ export struct FeedTabView {
     );
   }
 
-  private crossHostSearchResults(): FeedSearchEntry[] {
+  private readonly emptySearchResults: FeedSearchEntry[] = [];
+
+  @Computed
+  private get cachedCrossHostSearchResults(): FeedSearchEntry[] {
     const query = this.store.feedFilterState.searchQuery.trim();
     if (!query) {
-      return [];
+      return this.emptySearchResults;
     }
     const entries: FeedSearchEntry[] = [];
     const seen = new Set<string>();
@@ -687,7 +700,7 @@ export struct FeedTabView {
     if (activeFilter !== 'all' && activeFilter !== section) {
       return [];
     }
-    const buckets = this.herdrFeedBuckets();
+    const buckets = this.cachedHerdrFeedBuckets;
     if (section === 'needs-you') {
       return buckets.needsYou;
     }
@@ -707,23 +720,32 @@ export struct FeedTabView {
     })
   }
 
+  @Computed
+  private get workspaceCardIndex(): Map<string, ComputerCard> {
+    const index = new Map<string, ComputerCard>();
+    const groups = this.store.catalogStore.workspaceGroups;
+    for (let i = 0; i < groups.length; i++) {
+      const grp = groups[i];
+      for (let j = 0; j < grp.flatCards.length; j++) {
+        const card = grp.flatCards[j];
+        index.set(`${grp.hostId}:${card.id}`, card);
+        if (!index.has(`:${card.id}`)) {
+          index.set(`:${card.id}`, card);
+        }
+      }
+    }
+    return index;
+  }
+
   private lookupWorkspaceCard(hostId: string, workspaceId: string): ComputerCard | null {
     if (!workspaceId) {
       return null;
     }
-    const groups = this.store.catalogStore.workspaceGroups;
-    for (let i = 0; i < groups.length; i++) {
-      const grp = groups[i];
-      if (hostId && grp.hostId !== hostId) {
-        continue;
-      }
-      for (let j = 0; j < grp.flatCards.length; j++) {
-        if (grp.flatCards[j].id === workspaceId) {
-          return grp.flatCards[j];
-        }
-      }
+    const index = this.workspaceCardIndex;
+    if (hostId) {
+      return index.get(`${hostId}:${workspaceId}`) ?? null;
     }
-    return null;
+    return index.get(`:${workspaceId}`) ?? null;
   }
 
   private lookupCachedDiffCount(hostId: string, workspaceId: string): number | undefined {
@@ -865,7 +887,7 @@ export struct FeedTabView {
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: AppSpacing.MD, scroller: this.listScroller }) {
-            if (!this.hasFeedItems && this.crossHostSearchResults().length === 0) {
+            if (!this.hasFeedItems && this.cachedCrossHostSearchResults.length === 0) {
               if (this.store.feedLoading && !this.hasActiveFilterOrSearch) {
                 ListItemGroup({
                   header: this.feedSectionHeader('needs-you')
@@ -946,15 +968,15 @@ export struct FeedTabView {
                 }
               }
 
-              if (this.crossHostSearchResults().length > 0) {
+              if (this.cachedCrossHostSearchResults.length > 0) {
                 ListItemGroup({
-                  header: this.crossHostSearchHeader(this.crossHostSearchResults().length)
+                  header: this.crossHostSearchHeader(this.cachedCrossHostSearchResults.length)
                 }) {
                   ListItem() {
                     Column() {
                       AppGroupedCard() {
                         ForEach(
-                          this.crossHostSearchResults(),
+                          this.cachedCrossHostSearchResults,
                           (entry: FeedSearchEntry, idx: number) => {
                             Column() {
                               if (idx > 0) {
@@ -1027,19 +1049,20 @@ export struct FeedTabView {
           }
           .cachedCount(6)
           .contentEndOffset(
-            (this.hasFeedItems || this.crossHostSearchResults().length > 0)
+            (this.hasFeedItems || this.cachedCrossHostSearchResults.length > 0)
               ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
               : 0
           )
           .alignListItem(ListItemAlign.Center)
-          .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({ left: this.horizontalPadding(), right: this.horizontalPadding() })
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .fadingEdge(true)
+          .fadingEdge(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .onScrollStart(() => notifyListScrollStart())
+          .onScrollStop(() => notifyListScrollStop())
         }
         .layoutWeight(1)
         .width('100%')

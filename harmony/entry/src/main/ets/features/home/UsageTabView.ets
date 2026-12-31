@@ -1148,7 +1148,7 @@ export struct UsageTabView {
         .height('100%')
         .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-        .fadingEdge(true)
+        .fadingEdge(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
       .layoutWeight(1)

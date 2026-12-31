@@ -7,6 +7,8 @@ import {
 } from '../../backends/herdr/herdr-projects';
 import {
   classifyHerdrAttention,
+  filterHerdrHostTerminals,
+  HERDR_LOCAL_MACHINE_FILTER,
   herdrDisplayCwd,
   herdrDisplayTitle,
   HerdrMachineInfo,
@@ -152,6 +154,7 @@ export struct HerdrHostScreen {
   @Event onOpenLink: (url: string) => void = () => {};
 
   @Local private showAll: boolean = false;
+  @Local private agentsOnly: boolean = false;
   @Local private groupMode: 'project' | 'flat' = 'project';
   @Local private collapsedProjects: string[] = [];
   @Local private selectedMachine: string = '';
@@ -206,15 +209,7 @@ export struct HerdrHostScreen {
     const _rev = herdrStore.rev;
     void _rev;
     const all = herdrStore.getInboxTerminals(this.hostId);
-    return all.filter((term: HerdrTerminalInfo) => {
-      if (!this.showAll && term.isFinished) {
-        return false;
-      }
-      if (this.selectedMachine.length > 0 && term.machineName !== this.selectedMachine) {
-        return false;
-      }
-      return true;
-    });
+    return filterHerdrHostTerminals(all, this.showAll, this.agentsOnly, this.selectedMachine);
   }
 
   private get projectGroups(): HerdrProjectGroup[] {
@@ -583,6 +578,11 @@ export struct HerdrHostScreen {
             onTap: () => { this.showAll = true; }
           })
           AppFilterChip({
+            label: t('herdr.host.filterAgents'),
+            selected: this.agentsOnly,
+            onTap: () => { this.agentsOnly = !this.agentsOnly; }
+          })
+          AppFilterChip({
             label: t('herdr.group.byProject'),
             selected: this.groupMode === 'project',
             onTap: () => { this.groupMode = 'project'; }
@@ -597,6 +597,11 @@ export struct HerdrHostScreen {
               label: t('herdr.host.filterAllMachines'),
               selected: this.selectedMachine.length === 0,
               onTap: () => { this.selectedMachine = ''; }
+            })
+            AppFilterChip({
+              label: t('herdr.host.filterLocalMachine'),
+              selected: this.selectedMachine === HERDR_LOCAL_MACHINE_FILTER,
+              onTap: () => { this.selectedMachine = HERDR_LOCAL_MACHINE_FILTER; }
             })
             ForEach(this.machines, (m: HerdrMachineInfo) => {
               AppFilterChip({

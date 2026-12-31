@@ -1,4 +1,5 @@
 import { LengthMetrics } from '@kit.ArkUI';
+import { maskSshFingerprint } from '../../backends/core/ssh-host-config';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -102,6 +103,12 @@ export struct HostDeviceCardUpper {
   @Event onRemove: () => void = () => {};
   @Event onCopyEndpoint: () => void = () => {};
 
+  @Local private fingerprintRevealed: boolean = false;
+
+  aboutToDisappear(): void {
+    this.fingerprintRevealed = false;
+  }
+
   @Computed
   private get effectiveSummary(): HostSummary {
     return this.host.id ? this.store.hostSummary(this.host) : this.summary;
@@ -118,10 +125,7 @@ export struct HostDeviceCardUpper {
     return `${t('hosts.tab.primary')}: ${this.store.displayEndpoint(this.host.endpoint, this.host.id)}`;
   }
 
-  private hostKeyFingerprint(): string {
-    if (this.store.demoModeEnabled) {
-      return '•••• •••• •••• ••••';
-    }
+  private rawHostKeyFingerprint(): string {
     if (this.host.publicKeyB64) {
       try {
         return hostFingerprint(this.host.publicKeyB64);
@@ -130,6 +134,17 @@ export struct HostDeviceCardUpper {
       }
     }
     return this.host.fingerprint ?? '';
+  }
+
+  private hostKeyFingerprint(): string {
+    if (this.store.demoModeEnabled) {
+      return '•••• •••• •••• ••••';
+    }
+    const raw = this.rawHostKeyFingerprint();
+    if (!raw) {
+      return '';
+    }
+    return this.fingerprintRevealed ? raw : maskSshFingerprint(raw);
   }
 
   @Builder
@@ -339,9 +354,34 @@ export struct HostDeviceCardUpper {
               .fontSize($r('app.float.orca_badge_size'))
               .fontFamily(AppTypography.MONO_FAMILY)
               .fontColor($r('app.color.orca_muted'))
-              .copyOption(CopyOptions.LocalDevice)
+              .copyOption(
+                this.fingerprintRevealed && !this.store.demoModeEnabled
+                  ? CopyOptions.LocalDevice
+                  : CopyOptions.None
+              )
               .maxLines(1)
               .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .layoutWeight(1)
+            if (!this.store.demoModeEnabled) {
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph(this.fingerprintRevealed ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'))
+                  .fontSize(AppIconSize.SM)
+                  .fontColor([$r('app.color.orca_muted')])
+              }
+              .width(24)
+              .height(24)
+              .padding(0)
+              .backgroundColor(Color.Transparent)
+              .responseRegion({ x: -8, y: -8, width: 40, height: 40 })
+              .accessibilityText(
+                this.fingerprintRevealed
+                  ? t('settings.harmony.protocols.hideFingerprintA11y')
+                  : t('settings.harmony.protocols.showFingerprintA11y')
+              )
+              .onClick(() => {
+                this.fingerprintRevealed = !this.fingerprintRevealed;
+              })
+            }
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)

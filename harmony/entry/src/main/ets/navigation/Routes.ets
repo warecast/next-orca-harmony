@@ -36,6 +36,7 @@ export const ROUTE_SETTINGS_DEVICES: string = 'settings/devices';
 export const ROUTE_SETTINGS_WORKSPACES: string = 'settings/workspaces';
 export const ROUTE_SETTINGS_USAGE: string = 'settings/usage';
 export const ROUTE_SETTINGS_PROTOCOLS: string = 'settings/protocols';
+export const ROUTE_SETTINGS_PROTOCOL_DETAIL: string = 'settings/protocols/detail';
 export const ROUTE_SETTINGS_ORCA: string = 'settings/orca';
 export const ROUTE_PROTOCOL_PAIR: string = 'protocol-pair';
 export const ROUTE_PROTOCOL_HOST: string = 'protocol-host';
@@ -267,6 +268,14 @@ export function routeCommandForUnifiedTarget(target: UnifiedRouteTarget): AppRou
     hostId: target.hostId,
     initialNewCwd: target.extraId
   };
+}
+
+export class ProtocolDetailRouteParam {
+  backend: BackendKind;
+
+  constructor(backend: BackendKind) {
+    this.backend = backend;
+  }
 }
 
 export class ProtocolPairRouteParam {

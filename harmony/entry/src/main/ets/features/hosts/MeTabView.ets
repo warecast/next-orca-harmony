@@ -71,9 +71,9 @@ export struct MeTabView {
   }
 
   private hasAnyPairedHost(): boolean {
-    const _rev = this.shell.rev;
+    const _rev = this.rev;
     void _rev;
-    return this.shell.totalHostCount() > 0;
+    return this.shell.peekAggregateHostStats().hostCount > 0;
   }
 
   private async handleRefreshAll(): Promise<void> {

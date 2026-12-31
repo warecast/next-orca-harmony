@@ -1,4 +1,5 @@
 import { sortUnifiedInbox, type UnifiedInboxItem } from '../../application/unified-inbox'
+import { extractHerdrSpaceKey, extractHerdrSpaceName } from './herdr-space-filter'
 import {
   herdrDisplayCwd,
   type HerdrTerminalInfo,
@@ -54,7 +55,9 @@ export function deriveHerdrProjectIdentity(term: HerdrTerminalInfo): HerdrProjec
   const rawPath = normalizeProjectPath(herdrDisplayCwd(term))
   const projectLabel = (term.labels?.['project'] ?? '').trim()
   const workspaceLabel = (term.labels?.['workspace'] ?? '').trim()
-  const labelName = projectLabel.length > 0 ? projectLabel : workspaceLabel
+  const spaceLabel = extractHerdrSpaceName(term.labels ?? {})
+  const labelName =
+    projectLabel.length > 0 ? projectLabel : workspaceLabel.length > 0 ? workspaceLabel : spaceLabel
   if (labelName.length > 0) {
     return { name: labelName, path: rawPath }
   }
@@ -93,7 +96,13 @@ export function groupHerdrTerminalsByProject(
       }
     }
 
-    const groupIdPart = identity.path.length > 0 ? identity.path : identity.name
+    const spaceKey = extractHerdrSpaceKey(entry.term.labels ?? {})
+    const groupIdPart =
+      spaceKey.length > 0
+        ? `space:${spaceKey}`
+        : identity.path.length > 0
+          ? identity.path
+          : identity.name
     const key = `${entry.hostId}::${groupIdPart}`
     let group = groupMap.get(key)
     if (!group) {

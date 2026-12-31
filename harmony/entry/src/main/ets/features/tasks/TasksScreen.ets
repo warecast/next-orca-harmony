@@ -655,8 +655,7 @@ export struct TasksScreen {
                 }, (section: TaskSectionGroup) => `sec:${section.key}`)
               }
               .cachedCount(6)
-              .chainAnimation(true)
-              .fadingEdge(true)
+              .fadingEdge(false)
               .width('100%')
               .height('100%')
               .padding({
@@ -753,8 +752,7 @@ export struct TasksScreen {
                 }
               }
               .cachedCount(6)
-              .chainAnimation(true)
-              .fadingEdge(true)
+              .fadingEdge(false)
               .width('100%')
               .height('100%')
               .padding({

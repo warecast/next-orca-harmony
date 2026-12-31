@@ -26,6 +26,9 @@ export type UnifiedInboxItem = {
   worktree?: string
   prNumber?: string
   diffCount?: number
+  groupName?: string
+  groupKey?: string
+  isBackgroundCli?: boolean
 }
 
 export type UnifiedAttentionSummary = {
@@ -134,6 +137,26 @@ export function filterUnifiedInbox(
     }
     return !item.isFinished
   })
+}
+
+export function isVisibleInAgentsTab(item: UnifiedInboxItem): boolean {
+  if (item.isFinished || item.isBackgroundCli === true) {
+    return false
+  }
+  if (item.backend === 'herdr') {
+    return item.attention !== 'idle'
+  }
+  return true
+}
+
+export function isVisibleInWorkspacesTab(item: UnifiedInboxItem, onlyActive: boolean): boolean {
+  if (item.isBackgroundCli === true) {
+    return false
+  }
+  if (onlyActive && item.isFinished) {
+    return false
+  }
+  return true
 }
 
 export function countUnifiedAttention(items: readonly UnifiedInboxItem[]): UnifiedAttentionSummary {

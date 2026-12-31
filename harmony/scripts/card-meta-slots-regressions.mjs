@@ -177,12 +177,31 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
   const tsSvg = read(`${mediaRoot}/protocol_tailscale.svg`)
   assert.equal((tsSvg.match(/<circle\b/g) || []).length, 9, 'Tailscale SVG must contain 9 dots')
 
-  // 7. ProtocolsSettings fingerprint masking & unified 3-level Settings IA
+  // 7. ProtocolsSettings routes consistently; ProtocolDetailSettings & level-3 cards mask fingerprints
   const protocolsSrc = read('harmony/entry/src/main/ets/features/settings/ProtocolsSettings.ets')
-  assert.equal(protocolsSrc.includes('maskSshFingerprint'), true)
-  assert.equal(protocolsSrc.includes('ProtocolSshKeyRow'), true)
-  assert.equal(protocolsSrc.includes('ProtocolCompatibilityRow'), true)
-  assert.equal(protocolsSrc.includes('resolveProtocolWireSummary'), true)
+  assert.equal(protocolsSrc.includes('onOpenProtocolDetail'), true)
+  assert.equal(protocolsSrc.includes('ProtocolSshKeyRow'), false)
+  const protocolDetailSrc = read(
+    'harmony/entry/src/main/ets/features/settings/ProtocolDetailSettings.ets'
+  )
+  assert.equal(protocolDetailSrc.includes('maskSshFingerprint'), true)
+  assert.equal(protocolDetailSrc.includes('ProtocolSshKeyRow'), true)
+  assert.equal(protocolDetailSrc.includes('ProtocolCompatibilityRow'), true)
+  assert.equal(protocolDetailSrc.includes('resolveProtocolWireSummary'), true)
+  assert.equal(protocolDetailSrc.includes('aboutToDisappear'), true)
+  for (const rel of [
+    'harmony/entry/src/main/ets/features/ssh/SshPairScreen.ets',
+    'harmony/entry/src/main/ets/features/hosts/SshHostCard.ets',
+    'harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets'
+  ]) {
+    const src = read(rel)
+    assert.equal(src.includes('maskSshFingerprint'), true, `${rel} must mask fingerprints`)
+    assert.equal(
+      src.includes('fingerprintRevealed'),
+      true,
+      `${rel} must support reveal toggle for fingerprints`
+    )
+  }
 
   // 8. Protocol compatibility summary mapping accuracy
   assert.equal(resolveProtocolWireSummary('orca'), 'E2EE WS · Orca RPC')

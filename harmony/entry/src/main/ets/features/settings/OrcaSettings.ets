@@ -1,3 +1,8 @@
+import { ORCA_BACKEND_DESCRIPTOR } from '../../backends/core/backend-types';
+import {
+  resolveProtocolCapabilityLabels,
+  resolveProtocolWireSummary
+} from '../../backends/core/protocol-compatibility-summary';
 import { t } from '../../i18n/harmony-i18n';
 import {
   BreakpointType,
@@ -19,6 +24,7 @@ import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppT
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { countConnectedHosts } from '../hosts/host-device-actions';
 import { OrcaTerminalAutoRestoreSection } from './OrcaTerminalAutoRestoreSection';
+import { ProtocolCompatibilityRow } from './ProtocolDetailSettings';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -189,6 +195,20 @@ export struct OrcaSettings {
         OrcaTerminalAutoRestoreSection({
           store: this.store,
           rev: this.rev
+        })
+      }
+
+      AppSettingsSection({
+        title: t('settings.harmony.protocols.compatSection'),
+        footer: t('settings.harmony.protocols.compatSingleFooter')
+      }) {
+        ProtocolCompatibilityRow({
+          name: t('settings.harmony.orca.title'),
+          wireProtocol: resolveProtocolWireSummary(ORCA_BACKEND_DESCRIPTOR.kind),
+          capabilities: resolveProtocolCapabilityLabels(
+            ORCA_BACKEND_DESCRIPTOR.capabilities,
+            this.store.language.toLowerCase().startsWith('zh')
+          )
         })
       }
     }

@@ -63,6 +63,8 @@
       "newTerminal": "New terminal",
       "filterActive": "Active",
       "filterAll": "All",
+      "filterAgents": "Agents only",
+      "filterLocalMachine": "This host",
       "filterAllMachines": "All hosts",
       "emptyActive": "No active terminals",
       "emptyAll": "No terminals found",

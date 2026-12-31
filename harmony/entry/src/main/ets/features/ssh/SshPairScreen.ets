@@ -1,6 +1,7 @@
 import { pasteboard } from '@kit.BasicServicesKit';
 import {
   buildAuthorizedKeysInstallCommand,
+  maskSshFingerprint,
   SshAuthMethod,
   SshDialVia,
   SshHostDraft
@@ -17,6 +18,7 @@ import { AppToggleRow } from '../../ui/AppFormRows';
 import {
   AppFilterChip,
   AppGroupedCard,
+  AppIconButton,
   AppPrimaryButton,
   AppSecondaryButton,
   AppTextField
@@ -61,6 +63,7 @@ export struct SshPairScreen {
   @Local private remoteCommand: string = '';
   @Local private authorizedKey: string = '';
   @Local private deviceFingerprint: string = '';
+  @Local private fingerprintRevealed: boolean = false;
   @Local private keyLoading: boolean = false;
   @Local private submitting: boolean = false;
   @Local private errorText: string = '';
@@ -122,6 +125,10 @@ export struct SshPairScreen {
       this.peers = (online.length > 0 ? online : withIp).slice(0, 8);
     }
     void this.loadDeviceKey();
+  }
+
+  aboutToDisappear(): void {
+    this.fingerprintRevealed = false;
   }
 
   private async loadDeviceKey(): Promise<void> {
@@ -444,16 +451,43 @@ export struct SshPairScreen {
                 })
               } else {
                 Column({ space: AppSpacing.XS }) {
-                  Text(
-                    this.keyLoading
-                      ? t('common.loading')
-                      : (this.deviceFingerprint || t('settings.harmony.protocols.keyNotGenerated'))
-                  )
-                    .fontSize($r('app.float.orca_meta_size'))
-                    .fontFamily(AppTypography.MONO_FAMILY)
-                    .fontColor(appAccent.accent)
-                    .maxLines(2)
-                    .width('100%')
+                  Row({ space: AppSpacing.SM }) {
+                    Text(
+                      this.keyLoading
+                        ? t('common.loading')
+                        : (this.deviceFingerprint
+                          ? (this.fingerprintRevealed
+                            ? this.deviceFingerprint
+                            : maskSshFingerprint(this.deviceFingerprint))
+                          : t('settings.harmony.protocols.keyNotGenerated'))
+                    )
+                      .fontSize($r('app.float.orca_meta_size'))
+                      .fontFamily(AppTypography.MONO_FAMILY)
+                      .fontColor(appAccent.accent)
+                      .maxLines(this.fingerprintRevealed ? 2 : 1)
+                      .textOverflow({ overflow: TextOverflow.Ellipsis })
+                      .copyOption(
+                        this.fingerprintRevealed && this.deviceFingerprint.length > 0
+                          ? CopyOptions.LocalDevice
+                          : CopyOptions.None
+                      )
+                      .layoutWeight(1)
+                    if (!this.keyLoading && this.deviceFingerprint.length > 0) {
+                      AppIconButton({
+                        symbol: this.fingerprintRevealed ? $r('sys.symbol.eye_slash') : $r('sys.symbol.eye'),
+                        iconSize: AppIconSize.MD,
+                        buttonSize: 36,
+                        a11yLabel: this.fingerprintRevealed
+                          ? t('settings.harmony.protocols.hideFingerprintA11y')
+                          : t('settings.harmony.protocols.showFingerprintA11y'),
+                        onTap: () => {
+                          this.fingerprintRevealed = !this.fingerprintRevealed;
+                        }
+                      })
+                    }
+                  }
+                  .width('100%')
+                  .alignItems(VerticalAlign.Center)
                   AppSecondaryButton({
                     label: t('settings.harmony.protocols.copyInstallCmd'),
                     isEnabled: this.authorizedKey.length > 0,

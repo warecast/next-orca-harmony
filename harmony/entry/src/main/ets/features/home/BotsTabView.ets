@@ -12,6 +12,7 @@ import {
 } from '../../application/card-meta-slots';
 import { selectInlineBotChats } from '../../application/bot-chat-tree';
 import { ShellStore } from '../../state/ShellStore';
+import { notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import {
   BotGroupRecord,
   formatGroupLatestPreview,
@@ -963,7 +964,6 @@ export struct BotsTabView {
           .cachedCount(6)
           .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp))
           .alignListItem(ListItemAlign.Center)
-          .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({
@@ -972,8 +972,10 @@ export struct BotsTabView {
           })
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .fadingEdge(true)
+          .fadingEdge(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .onScrollStart(() => notifyListScrollStart())
+          .onScrollStop(() => notifyListScrollStop())
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .focusable(true)
           .onKeyEvent((event: KeyEvent) => this.handleListKeyEvent(event))

@@ -36,7 +36,7 @@ import {
   AppStatusPill,
   AppTextField
 } from '../../ui/AppPrimitives';
-import { normalizeAppLiveState, AppActivityGlyph, AppActivityPill } from '../../ui/AppStatusIndicator';
+import { normalizeAppLiveState, AppActivityGlyph, AppActivityPill, notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import {
   AppIconSize,
   AppRadius,
@@ -51,6 +51,7 @@ import {
 } from '../../ui/AppTheme';
 import {
   filterUnifiedByQuery,
+  isVisibleInWorkspacesTab,
   sortUnifiedInbox,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
@@ -879,25 +880,28 @@ export struct WorkspacesTabView {
     }
   }
 
-  private externalWorkspaceGroups(): ExternalWorkspaceGroup[] {
-    const _rev = this.shell.rev;
+  @Computed
+  private get cachedExternalWorkspaceGroups(): ExternalWorkspaceGroup[] {
+    const _rev = this.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
     const filterState = this.store.catalogStore.workspacesFilterState;
-    const filtered = filterUnifiedByQuery(this.shell.collectUnifiedInbox('orca'), filterState.searchQuery);
-    const items = filterState.onlyActive
-      ? filtered.filter((item: UnifiedInboxItem) => !item.isFinished)
-      : filtered;
+    const query = filterState.searchQuery.trim();
+    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), filterState.searchQuery);
+    const items = query.length > 0
+      ? filtered
+      : filtered.filter((item: UnifiedInboxItem) => isVisibleInWorkspacesTab(item, filterState.onlyActive));
     const map = new Map<string, ExternalWorkspaceGroup>();
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const projectPath = item.workspace || '';
-      const rawName = projectPath.length > 0
+      const rawName = item.groupName || (projectPath.length > 0
         ? (projectPath.split('/').pop() || projectPath)
-        : (item.hostName || item.backend);
-      const key = `${item.backend}:${item.hostId}:${projectPath || item.hostName}`;
+        : (item.hostName || item.backend));
+      const groupId = item.groupKey ? `space:${item.groupKey}` : (projectPath || item.hostName);
+      const key = `${item.backend}:${item.hostId}:${groupId}`;
       let grp = map.get(key);
       if (!grp) {
         grp = {
@@ -929,6 +933,10 @@ export struct WorkspacesTabView {
       groups.push(grp);
     });
     return groups;
+  }
+
+  private externalWorkspaceGroups(): ExternalWorkspaceGroup[] {
+    return this.cachedExternalWorkspaceGroups;
   }
 
   @Builder
@@ -1620,14 +1628,15 @@ export struct WorkspacesTabView {
               : safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           )
           .alignListItem(ListItemAlign.Center)
-          .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({ left: horizontalInset(this.effectiveBreakpoint()), right: horizontalInset(this.effectiveBreakpoint()) })
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .fadingEdge(true)
+          .fadingEdge(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .onScrollStart(() => notifyListScrollStart())
+          .onScrollStop(() => notifyListScrollStop())
           .focusable(true)
           .onWillScroll((_offset: number, _state: ScrollState, source: ScrollSource) => {
             if (source === ScrollSource.DRAG || source === ScrollSource.FLING) {

@@ -89,6 +89,10 @@ export async function cancelAgentTurnFromWidget(
   return await activeWidgetCancelHandler(hostId, worktreeId, paneKey);
 }
 
+const SHELL_BUMP_COALESCE_MS = 400;
+const SHELL_NOTIFY_COALESCE_MS = 1200;
+const SHELL_BUMP_SCROLL_DEFER_MS = 250;
+
 export interface AggregatedBackendStats {
   hostCount: number;
   onlineHostCount: number;
@@ -115,11 +119,35 @@ export class ShellStore {
   onAttentionEvent: ((event: BackendAttentionEvent) => void) | null = null;
   onAnyBackendStateChanged: (() => void) | null = null;
   onClipboardText: ((text: string) => void) | null = null;
+  shouldDeferBump: (() => boolean) | null = null;
 
   private settings: SettingsState | null = null;
   private settingsBridge: ShellSettingsBridge | null = null;
   private chromeBridge: ShellChromeBridge | null = null;
   private readonly seenInboxItemAt: Map<string, number> = new Map();
+  private bumpTimer: number = -1;
+  private notifyTimer: number = -1;
+  private cachedAllHosts: UnifiedHostSummary[] | null = null;
+  private cachedHostStats: AggregatedBackendStats | null = null;
+  private readonly cachedUnifiedInboxByExclude: Map<string, UnifiedInboxItem[]> = new Map();
+  private readonly cachedNonBackendHostCountByExclude: Map<string, number> = new Map();
+
+  private invalidateCaches(): void {
+    this.cachedAllHosts = null;
+    this.cachedHostStats = null;
+    this.cachedUnifiedInboxByExclude.clear();
+    this.cachedNonBackendHostCountByExclude.clear();
+  }
+
+  private scheduleBackendStateNotify(): void {
+    if (this.notifyTimer !== -1) {
+      return;
+    }
+    this.notifyTimer = setTimeout(() => {
+      this.notifyTimer = -1;
+      this.onAnyBackendStateChanged?.();
+    }, SHELL_NOTIFY_COALESCE_MS);
+  }
 
   markInboxItemSeen(key: string, activityAt: number): void {
     if (!key) {
@@ -129,7 +157,7 @@ export class ShellStore {
     const prev = this.seenInboxItemAt.get(key) ?? 0;
     if (ts > prev) {
       this.seenInboxItemAt.set(key, ts);
-      this.rev += 1;
+      this.bumpImmediate();
     }
   }
 
@@ -304,13 +332,35 @@ export class ShellStore {
   }
 
   bump(): void {
+    this.invalidateCaches();
+    if (this.bumpTimer !== -1) {
+      return;
+    }
+    const flush = (): void => {
+      if (this.shouldDeferBump?.()) {
+        this.bumpTimer = setTimeout(flush, SHELL_BUMP_SCROLL_DEFER_MS);
+        return;
+      }
+      this.bumpTimer = -1;
+      this.rev += 1;
+      this.scheduleBackendStateNotify();
+    };
+    this.bumpTimer = setTimeout(flush, SHELL_BUMP_COALESCE_MS);
+  }
+
+  bumpImmediate(): void {
+    if (this.bumpTimer !== -1) {
+      clearTimeout(this.bumpTimer);
+      this.bumpTimer = -1;
+    }
+    this.invalidateCaches();
     this.rev += 1;
-    this.onAnyBackendStateChanged?.();
+    this.scheduleBackendStateNotify();
   }
 
   registerPlugin(plugin: BackendPlugin): void {
     this.backends.register(plugin);
-    this.bump();
+    this.bumpImmediate();
   }
 
   getPlugin(kind: BackendKind): BackendPlugin | undefined {
@@ -350,13 +400,20 @@ export class ShellStore {
         });
       }
     }
-    this.bump();
+    this.bumpImmediate();
+  }
+
+  peekListAllHosts(): UnifiedHostSummary[] {
+    if (this.cachedAllHosts === null) {
+      this.cachedAllHosts = this.backends.collectAllHosts();
+    }
+    return this.cachedAllHosts;
   }
 
   listAllHosts(): UnifiedHostSummary[] {
     const _rev = this.rev;
     void _rev;
-    return this.backends.collectAllHosts();
+    return this.peekListAllHosts();
   }
 
   listHostsForBackend(kind: BackendKind): UnifiedHostSummary[] {
@@ -365,10 +422,17 @@ export class ShellStore {
     return this.backends.listHostsForBackend(kind);
   }
 
+  peekAggregateHostStats(): AggregatedBackendStats {
+    if (this.cachedHostStats === null) {
+      this.cachedHostStats = this.backends.aggregateHostStats();
+    }
+    return this.cachedHostStats;
+  }
+
   aggregateHostStats(): AggregatedBackendStats {
     const _rev = this.rev;
     void _rev;
-    return this.backends.aggregateHostStats();
+    return this.peekAggregateHostStats();
   }
 
   totalHostCount(): number {
@@ -379,10 +443,12 @@ export class ShellStore {
     return this.aggregateHostStats().onlineHostCount;
   }
 
-  nonBackendHostCount(excludeBackend: BackendKind): number {
-    const _rev = this.rev;
-    void _rev;
+  peekNonBackendHostCount(excludeBackend: BackendKind): number {
     const normalizedExclude = excludeBackend.trim().toLowerCase();
+    const cached = this.cachedNonBackendHostCountByExclude.get(normalizedExclude);
+    if (cached !== undefined) {
+      return cached;
+    }
     const plugins = this.backends.listEnabledPlugins();
     let count = 0;
     for (let i = 0; i < plugins.length; i++) {
@@ -392,13 +458,22 @@ export class ShellStore {
       }
       count += p.getHostStats().hostCount;
     }
+    this.cachedNonBackendHostCountByExclude.set(normalizedExclude, count);
     return count;
   }
 
-  collectUnifiedInbox(excludeBackend?: BackendKind): UnifiedInboxItem[] {
+  nonBackendHostCount(excludeBackend: BackendKind): number {
     const _rev = this.rev;
     void _rev;
+    return this.peekNonBackendHostCount(excludeBackend);
+  }
+
+  peekCollectUnifiedInbox(excludeBackend?: BackendKind): UnifiedInboxItem[] {
     const normalizedExclude = (excludeBackend ?? '').trim().toLowerCase();
+    const cached = this.cachedUnifiedInboxByExclude.get(normalizedExclude);
+    if (cached !== undefined) {
+      return cached;
+    }
     const plugins = this.backends.listEnabledPlugins();
     const out: UnifiedInboxItem[] = [];
     for (let i = 0; i < plugins.length; i++) {
@@ -414,7 +489,14 @@ export class ShellStore {
         out.push(items[j]);
       }
     }
+    this.cachedUnifiedInboxByExclude.set(normalizedExclude, out);
     return out;
+  }
+
+  collectUnifiedInbox(excludeBackend?: BackendKind): UnifiedInboxItem[] {
+    const _rev = this.rev;
+    void _rev;
+    return this.peekCollectUnifiedInbox(excludeBackend);
   }
 
   collectExternalLiveViewItems(excludeBackend: BackendKind): UnifiedInboxItem[] {
@@ -478,7 +560,7 @@ export class ShellStore {
       throw new Error(`Backend ${kind} does not support SSH device keys.`);
     }
     const meta = await plugin.ensureDeviceKeypair();
-    this.bump();
+    this.bumpImmediate();
     return meta;
   }
 
@@ -538,7 +620,7 @@ export class ShellStore {
     for (let i = 0; i < plugins.length; i++) {
       plugins[i].setDemoMode?.(enabled, language);
     }
-    this.bump();
+    this.bumpImmediate();
   }
 
   openRoute(command: AppRouteCommand): void {

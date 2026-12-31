@@ -284,6 +284,7 @@ export struct OrcaRouteDispatcher {
       DevicesTabView({
         shell: this.shell,
         store: this.store,
+        rev: this.shell.rev,
         breakpoint: this.breakpoint,
         onBack: () => {
           this.nav.pop();
@@ -317,6 +318,7 @@ export struct OrcaRouteDispatcher {
       WorkspacesScreen({
         shell: this.shell,
         store: this.store,
+        rev: this.shell.rev,
         breakpoint: this.breakpoint,
         onBack: () => {
           this.nav.pop();

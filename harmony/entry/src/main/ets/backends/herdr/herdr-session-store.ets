@@ -76,6 +76,8 @@ const MAX_RECONNECT_DELAY_MS = 30000;
 @ObservedV2
 export class HerdrSessionStore {
   @Trace rev: number = 0;
+  dataRev: number = 0;
+  private liveBumpTimer: number = -1;
 
   private hostStore: HerdrHostStore | null = null;
   private initialized: boolean = false;
@@ -84,6 +86,7 @@ export class HerdrSessionStore {
   private readonly statuses: Map<string, HerdrConnectionStatus> = new Map();
   private readonly errors: Map<string, string> = new Map();
   private readonly terminalsByHost: Map<string, Map<string, HerdrTerminalInfo>> = new Map();
+  private readonly sortedInboxCache: Map<string, HerdrTerminalInfo[]> = new Map();
   private readonly templatesByHost: Map<string, HerdrTemplateInfo[]> = new Map();
   private readonly machinesByHost: Map<string, HerdrMachineInfo[]> = new Map();
   private readonly lastSeqByHost: Map<string, number> = new Map();
@@ -108,6 +111,7 @@ export class HerdrSessionStore {
       this.demoTerminalsByHost = new Map();
       this.demoTemplatesByHost = new Map();
       this.demoMachinesByHost = new Map();
+      this.sortedInboxCache.clear();
       this.bump();
       return;
     }
@@ -116,6 +120,7 @@ export class HerdrSessionStore {
     this.demoTerminalsByHost = dataset.terminalsByHost;
     this.demoTemplatesByHost = dataset.templatesByHost;
     this.demoMachinesByHost = dataset.machinesByHost;
+    this.sortedInboxCache.clear();
     this.bump();
   }
 
@@ -137,10 +142,29 @@ export class HerdrSessionStore {
   }
 
   private bump(): void {
+    if (this.liveBumpTimer !== -1) {
+      clearTimeout(this.liveBumpTimer);
+      this.liveBumpTimer = -1;
+    }
+    this.dataRev += 1;
     this.rev += 1;
     if (this.externalHooks.onStateChanged) {
       this.externalHooks.onStateChanged();
     }
+  }
+
+  private scheduleLiveBump(): void {
+    this.dataRev += 1;
+    if (this.externalHooks.onStateChanged) {
+      this.externalHooks.onStateChanged();
+    }
+    if (this.liveBumpTimer !== -1) {
+      return;
+    }
+    this.liveBumpTimer = setTimeout(() => {
+      this.liveBumpTimer = -1;
+      this.rev += 1;
+    }, 400);
   }
 
   private maybeEmitTerminalAttention(hostId: string, term: HerdrTerminalInfo): void {
@@ -210,13 +234,19 @@ export class HerdrSessionStore {
   }
 
   getInboxTerminals(hostId: string): HerdrTerminalInfo[] {
+    const cached = this.sortedInboxCache.get(hostId);
+    if (cached) {
+      return cached;
+    }
     const map = this.demoShowcaseEnabled
       ? this.demoTerminalsByHost.get(hostId)
       : this.terminalsByHost.get(hostId);
     if (!map) {
       return [];
     }
-    return sortHerdrTerminalsForInbox(Array.from(map.values()));
+    const sorted = sortHerdrTerminalsForInbox(Array.from(map.values()));
+    this.sortedInboxCache.set(hostId, sorted);
+    return sorted;
   }
 
   getTerminal(hostId: string, address: string): HerdrTerminalInfo | undefined {
@@ -610,10 +640,18 @@ export class HerdrSessionStore {
         void this.refreshMetadata(hostId);
       }
       if (applied.changed) {
-        map.forEach((term: HerdrTerminalInfo) => {
-          this.maybeEmitTerminalAttention(hostId, term);
-        });
-        this.bump();
+        this.sortedInboxCache.delete(hostId);
+        if (applied.changedAddress) {
+          const updatedTerm = map.get(applied.changedAddress);
+          if (updatedTerm) {
+            this.maybeEmitTerminalAttention(hostId, updatedTerm);
+          }
+        } else {
+          map.forEach((term: HerdrTerminalInfo) => {
+            this.maybeEmitTerminalAttention(hostId, term);
+          });
+        }
+        this.scheduleLiveBump();
       }
     });
 
@@ -631,6 +669,7 @@ export class HerdrSessionStore {
           this.maybeEmitTerminalAttention(hostId, res.terminals[i]);
         }
         this.terminalsByHost.set(hostId, refreshed);
+        this.sortedInboxCache.delete(hostId);
         this.lastSeqByHost.set(hostId, res.seq);
         this.bump();
         void this.refreshMetadata(hostId);
@@ -659,6 +698,7 @@ export class HerdrSessionStore {
       this.maybeEmitTerminalAttention(hostId, sub.terminals[i]);
     }
     this.terminalsByHost.set(hostId, map);
+    this.sortedInboxCache.delete(hostId);
     this.lastSeqByHost.set(hostId, sub.seq);
     this.bump();
 
@@ -684,6 +724,7 @@ export class HerdrSessionStore {
         this.maybeEmitTerminalAttention(hostId, listRes.terminals[i]);
       }
       this.terminalsByHost.set(hostId, map);
+      this.sortedInboxCache.delete(hostId);
       this.machinesByHost.set(hostId, listRes.machines);
       this.bump();
     } catch {
@@ -729,6 +770,7 @@ export class HerdrSessionStore {
     }
     await this.disconnectHost(hostId);
     this.terminalsByHost.delete(hostId);
+    this.sortedInboxCache.delete(hostId);
     this.templatesByHost.delete(hostId);
     this.machinesByHost.delete(hostId);
     this.lastSeqByHost.delete(hostId);
@@ -755,6 +797,7 @@ export class HerdrSessionStore {
         this.terminalsByHost.set(hostId, map);
       }
       map.set(created.address, created);
+      this.sortedInboxCache.delete(hostId);
       this.bump();
     }
     return created;

@@ -246,23 +246,20 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   const idxProtocols = menuBuild.indexOf('ROUTE_SETTINGS_PROTOCOLS')
   const idxTailscale = menuBuild.indexOf('ROUTE_SETTINGS_TAILSCALE')
   const idxAppearance = menuBuild.indexOf('ROUTE_SETTINGS_APPEARANCE')
-  const idxOrca = menuBuild.indexOf('ROUTE_SETTINGS_ORCA')
+  const protocolsSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/settings/ProtocolsSettings.ets'),
+    'utf8'
+  )
 
   assert.ok(idxDevices !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_DEVICES')
   assert.ok(idxTerminal !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_TERMINAL')
   assert.ok(idxProtocols !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_PROTOCOLS')
   assert.ok(idxTailscale !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_TAILSCALE')
   assert.ok(idxAppearance !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_APPEARANCE')
-  assert.ok(idxOrca !== -1, 'SettingsMenuSections must include ROUTE_SETTINGS_ORCA')
-
-  assert.ok(
-    idxTerminal < idxAppearance && idxProtocols < idxAppearance,
-    'Terminal and Protocols must appear before Appearance'
-  )
-  assert.ok(
-    idxTerminal < idxOrca && idxProtocols < idxOrca,
-    'Terminal and Protocols must appear before Orca Desktop'
-  )
+  assert.equal(menuBuild.includes('ROUTE_SETTINGS_ORCA'), false)
+  assert.equal(protocolsSrc.includes('ROUTE_SETTINGS_ORCA'), true)
+  assert.equal(protocolsSrc.includes('onOpenProtocolDetail'), true)
+  assert.ok(idxTerminal < idxAppearance && idxProtocols < idxAppearance)
 
   assert.equal(menuSrc.includes('ROUTE_SETTINGS_CHAT'), false)
   assert.equal(menuSrc.includes('ROUTE_SETTINGS_WORKSPACES'), false)
@@ -274,7 +271,7 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(orcaSrc.includes('ROUTE_SETTINGS_WORKSPACES'), true)
   assert.equal(orcaSrc.includes('ROUTE_SETTINGS_USAGE'), true)
 
-  assert.equal(meTabSrc.includes('this.shell.totalHostCount()'), true)
+  assert.equal(meTabSrc.includes('this.shell.peekAggregateHostStats().hostCount'), true)
   assert.equal(meTabSrc.includes('herdrStore'), false)
   assert.equal(meTabSrc.includes('tmuxStore'), false)
   assert.equal(terminalSrc.includes('this.store.hosts'), false)

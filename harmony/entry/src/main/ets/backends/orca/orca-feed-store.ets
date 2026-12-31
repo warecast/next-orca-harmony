@@ -756,7 +756,7 @@ export class FeedStore {
       itemToneSig !== this.lastWidgetItemTones;
     const urgent =
       immediate ||
-      merged.pendingApprovals > 0 ||
+      merged.pendingApprovals > this.lastWidgetPendingApprovals ||
       stateTransitioned ||
       this.lastFormWidgetSignature.length === 0;
     if (!urgent) {

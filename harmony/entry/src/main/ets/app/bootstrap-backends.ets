@@ -140,6 +140,7 @@ class OrcaShellChromeBridge implements ShellChromeBridge {
 export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = new OrcaBackendStore()): BootstrappedApp {
   const orcaPlugin = new OrcaBackendPlugin(orca);
   shell.registerPlugin(orcaPlugin);
+  orca.setShellStateChangeHook(() => orcaPlugin.notifyStateChanged());
   shell.registerPlugin(herdrBackendPlugin);
   shell.registerPlugin(tmuxBackendPlugin);
   shell.registerPlugin(sshPtyBackendPlugin);

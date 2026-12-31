@@ -135,6 +135,26 @@ class SharedActivityPulseClock {
   private haloTimerId: number = -1;
   private lifecycleBound: boolean = false;
   private inForeground: boolean = true;
+  private activeScrollCount: number = 0;
+  private scrollResumeTimerId: number = -1;
+  private readonly scrollListeners: Set<(scrolling: boolean) => void> = new Set();
+
+  private emitScrollState(scrolling: boolean): void {
+    this.scrollListeners.forEach((listener: (scrolling: boolean) => void) => {
+      listener(scrolling);
+    });
+  }
+
+  isScrolling(): boolean {
+    return this.activeScrollCount > 0;
+  }
+
+  subscribeScroll(listener: (scrolling: boolean) => void): () => void {
+    this.scrollListeners.add(listener);
+    return (): void => {
+      this.scrollListeners.delete(listener);
+    };
+  }
 
   private ensureLifecycleBound(): void {
     if (this.lifecycleBound) {
@@ -163,15 +183,22 @@ class SharedActivityPulseClock {
     }
   }
 
+  private clearScrollResumeTimer(): void {
+    if (this.scrollResumeTimerId !== -1) {
+      clearTimeout(this.scrollResumeTimerId);
+      this.scrollResumeTimerId = -1;
+    }
+  }
+
   private syncTimers(): void {
-    if (!this.inForeground) {
+    if (!this.inForeground || this.activeScrollCount > 0) {
       this.stopAllTimers();
       return;
     }
     if (this.waveSubscribers > 0 && this.waveTimerId === -1) {
       this.waveTimerId = setInterval(() => {
         this.waveStep = (this.waveStep + 1) % WAVE_BAR_FRAMES.length;
-      }, 280);
+      }, 750);
     } else if (this.waveSubscribers <= 0 && this.waveTimerId !== -1) {
       clearInterval(this.waveTimerId);
       this.waveTimerId = -1;
@@ -180,10 +207,43 @@ class SharedActivityPulseClock {
     if (this.haloSubscribers > 0 && this.haloTimerId === -1) {
       this.haloTimerId = setInterval(() => {
         this.haloExpanded = !this.haloExpanded;
-      }, 950);
+      }, 1800);
     } else if (this.haloSubscribers <= 0 && this.haloTimerId !== -1) {
       clearInterval(this.haloTimerId);
       this.haloTimerId = -1;
+    }
+  }
+
+  notifyScrollStart(): void {
+    const wasScrolling = this.activeScrollCount > 0;
+    this.activeScrollCount++;
+    this.clearScrollResumeTimer();
+    this.stopAllTimers();
+    if (!wasScrolling) {
+      this.emitScrollState(true);
+    }
+    this.scrollResumeTimerId = setTimeout(() => {
+      this.scrollResumeTimerId = -1;
+      const prevScrolling = this.activeScrollCount > 0;
+      this.activeScrollCount = 0;
+      this.syncTimers();
+      if (prevScrolling) {
+        this.emitScrollState(false);
+      }
+    }, 1500);
+  }
+
+  notifyScrollStop(): void {
+    const wasScrolling = this.activeScrollCount > 0;
+    if (this.activeScrollCount > 0) {
+      this.activeScrollCount--;
+    }
+    if (this.activeScrollCount === 0) {
+      this.clearScrollResumeTimer();
+      this.syncTimers();
+      if (wasScrolling) {
+        this.emitScrollState(false);
+      }
     }
   }
 
@@ -216,6 +276,22 @@ class SharedActivityPulseClock {
 
 const sharedActivityClock: SharedActivityPulseClock = new SharedActivityPulseClock();
 
+export function notifyListScrollStart(): void {
+  sharedActivityClock.notifyScrollStart();
+}
+
+export function notifyListScrollStop(): void {
+  sharedActivityClock.notifyScrollStop();
+}
+
+export function isListScrolling(): boolean {
+  return sharedActivityClock.isScrolling();
+}
+
+export function subscribeListScroll(listener: (scrolling: boolean) => void): () => void {
+  return sharedActivityClock.subscribeScroll(listener);
+}
+
 @ComponentV2
 export struct AppActivityGlyph {
   @Param state: AppLiveState = 'idle';
@@ -224,12 +300,14 @@ export struct AppActivityGlyph {
 
   private readonly pulseClock: SharedActivityPulseClock = sharedActivityClock;
   private activeSlot: 'none' | 'wave' | 'halo' = 'none';
+  private isVisibleOnScreen: boolean = false;
 
   aboutToAppear(): void {
     this.syncSubscription();
   }
 
   aboutToDisappear(): void {
+    this.isVisibleOnScreen = false;
     this.releaseSubscription();
   }
 
@@ -248,10 +326,11 @@ export struct AppActivityGlyph {
   }
 
   private syncSubscription(): void {
-    const desired: 'none' | 'wave' | 'halo' =
-      this.state === 'working'
+    const desired: 'none' | 'wave' | 'halo' = !this.isVisibleOnScreen
+      ? 'none'
+      : (this.state === 'working'
         ? 'wave'
-        : (this.state === 'monitoring' || this.state === 'needs_you' ? 'halo' : 'none');
+        : (this.state === 'monitoring' || this.state === 'needs_you' ? 'halo' : 'none'));
     if (desired === this.activeSlot) {
       return;
     }
@@ -279,10 +358,13 @@ export struct AppActivityGlyph {
     return Math.max(1.5, Math.round(this.glyphSize * 0.12));
   }
 
-  private barHeight(barIndex: number): number {
+  private barScale(barIndex: number): number {
     const frame = WAVE_BAR_FRAMES[this.pulseClock.waveStep % WAVE_BAR_FRAMES.length];
-    const ratio = frame[barIndex] ?? 0.5;
-    return Math.max(3, Math.round(this.glyphSize * 0.88 * ratio));
+    return frame[barIndex] ?? 0.5;
+  }
+
+  private fullBarHeight(): number {
+    return Math.max(4, Math.round(this.glyphSize * 0.88));
   }
 
   build() {
@@ -290,36 +372,66 @@ export struct AppActivityGlyph {
       Row({ space: this.barGap() }) {
         Column()
           .width(this.barWidth())
-          .height(this.barHeight(0))
+          .height(this.fullBarHeight())
           .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
-          .animation({ duration: 240, curve: Curve.EaseInOut })
+          .scale({ y: this.barScale(0), centerY: '50%' })
+          .animation({
+            duration: 300,
+            curve: Curve.EaseInOut,
+            expectedFrameRateRange: { expected: 20, min: 15, max: 30 }
+          })
         Column()
           .width(this.barWidth())
-          .height(this.barHeight(1))
+          .height(this.fullBarHeight())
           .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
-          .animation({ duration: 240, curve: Curve.EaseInOut })
+          .scale({ y: this.barScale(1), centerY: '50%' })
+          .animation({
+            duration: 300,
+            curve: Curve.EaseInOut,
+            expectedFrameRateRange: { expected: 20, min: 15, max: 30 }
+          })
         Column()
           .width(this.barWidth())
-          .height(this.barHeight(2))
+          .height(this.fullBarHeight())
           .borderRadius(AppRadius.PILL)
           .backgroundColor(this.resolveColor())
-          .animation({ duration: 240, curve: Curve.EaseInOut })
+          .scale({ y: this.barScale(2), centerY: '50%' })
+          .animation({
+            duration: 300,
+            curve: Curve.EaseInOut,
+            expectedFrameRateRange: { expected: 20, min: 15, max: 30 }
+          })
       }
       .width(this.glyphSize)
       .height(this.glyphSize)
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
+      .onVisibleAreaChange([0.0], (isExpanding: boolean, currentRatio: number) => {
+        const vis = isExpanding && currentRatio > 0;
+        if (this.isVisibleOnScreen !== vis) {
+          this.isVisibleOnScreen = vis;
+          this.syncSubscription();
+        }
+      })
     } else if (this.state === 'monitoring' || this.state === 'needs_you') {
       Stack({ alignContent: Alignment.Center }) {
         Row()
-          .width(this.pulseClock.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
-          .height(this.pulseClock.haloExpanded ? this.glyphSize : Math.round(this.glyphSize * 0.72))
+          .width(this.glyphSize)
+          .height(this.glyphSize)
           .borderRadius(99)
           .backgroundColor(this.resolveColor())
+          .scale({
+            x: this.pulseClock.haloExpanded ? 1 : 0.72,
+            y: this.pulseClock.haloExpanded ? 1 : 0.72
+          })
           .opacity(this.pulseClock.haloExpanded ? 0.16 : 0.34)
-          .animation({ duration: 850, curve: Curve.EaseInOut })
+          .animation({
+            duration: 650,
+            curve: Curve.EaseInOut,
+            expectedFrameRateRange: { expected: 20, min: 15, max: 30 }
+          })
         Row()
           .width(Math.max(5, Math.round(this.glyphSize * 0.48)))
           .height(Math.max(5, Math.round(this.glyphSize * 0.48)))
@@ -328,6 +440,13 @@ export struct AppActivityGlyph {
       }
       .width(this.glyphSize)
       .height(this.glyphSize)
+      .onVisibleAreaChange([0.0], (isExpanding: boolean, currentRatio: number) => {
+        const vis = isExpanding && currentRatio > 0;
+        if (this.isVisibleOnScreen !== vis) {
+          this.isVisibleOnScreen = vis;
+          this.syncSubscription();
+        }
+      })
     } else if (this.state === 'completed') {
       SymbolGlyph($r('sys.symbol.checkmark_circle_fill'))
         .fontSize(this.glyphSize)

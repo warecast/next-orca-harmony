@@ -31,6 +31,7 @@ import {
   herdrDisplayCwd,
   herdrDisplayTitle,
   herdrLiveStateForTerminal,
+  hostHasHerdrSpaces,
   projectHerdrTerminalToUnified
 } from './herdr-protocol';
 import { buildDemoHerdrShowcaseDataset } from './herdr-demo-showcase';
@@ -175,6 +176,8 @@ export class HerdrBackendPlugin implements BackendPlugin {
   readonly store: HerdrSessionStore;
   private readonly pairActions: HerdrSshPairActions;
   private readonly terminalActions: HerdrSshTerminalActions;
+  private cachedInboxRev: number = -1;
+  private cachedInboxItems: UnifiedInboxItem[] = [];
 
   constructor(store: HerdrSessionStore = herdrStore) {
     this.store = store;
@@ -213,7 +216,7 @@ export class HerdrBackendPlugin implements BackendPlugin {
   }
 
   getRevision(): number {
-    return this.store.rev;
+    return this.store.dataRev;
   }
 
   listHosts(): UnifiedHostSummary[] {
@@ -266,15 +269,22 @@ export class HerdrBackendPlugin implements BackendPlugin {
   }
 
   collectInboxItems(): UnifiedInboxItem[] {
+    const rev = this.store.dataRev;
+    if (rev === this.cachedInboxRev) {
+      return this.cachedInboxItems;
+    }
     const hosts = this.store.listHosts();
     const out: UnifiedInboxItem[] = [];
     for (let i = 0; i < hosts.length; i++) {
       const host = hosts[i];
       const terms = this.store.getInboxTerminals(host.id);
+      const hasSpaces = hostHasHerdrSpaces(terms);
       for (let j = 0; j < terms.length; j++) {
-        out.push(projectHerdrTerminalToUnified(host.id, host.name, terms[j]));
+        out.push(projectHerdrTerminalToUnified(host.id, host.name, terms[j], hasSpaces));
       }
     }
+    this.cachedInboxRev = rev;
+    this.cachedInboxItems = out;
     return out;
   }
 

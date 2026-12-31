@@ -1,6 +1,12 @@
 import { appAccent } from './AppAccentTheme';
 import { AppIcons } from './AppIcons';
-import { AppLiveState, normalizeAppLiveState } from './AppStatusIndicator';
+import { appLifecycleBus } from '../transport/network-monitor';
+import {
+  AppLiveState,
+  isListScrolling,
+  normalizeAppLiveState,
+  subscribeListScroll
+} from './AppStatusIndicator';
 import { AppIconSize } from './AppTheme';
 
 function isSpinningState(state: AppLiveState): boolean {
@@ -123,6 +129,11 @@ export struct AgentStatusRingWrapper {
 
   @Local private spinAngle: number = 0;
   private spinStarted: boolean = false;
+  private isVisibleOnScreen: boolean = false;
+  private inBackground: boolean = false;
+  private scrollPaused: boolean = false;
+  private unsubLifecycle: (() => void) | null = null;
+  private unsubScroll: (() => void) | null = null;
 
   @Builder
   private emptyContent() {}
@@ -139,8 +150,44 @@ export struct AgentStatusRingWrapper {
     return this.avatarSize >= 32 ? 15 : 13;
   }
 
+  aboutToAppear(): void {
+    this.inBackground = appLifecycleBus.isInBackground();
+    this.scrollPaused = isListScrolling();
+    this.unsubLifecycle = appLifecycleBus.subscribe((fg: boolean) => {
+      const nextBg = !fg;
+      if (this.inBackground !== nextBg) {
+        this.inBackground = nextBg;
+        this.syncSpin();
+      }
+    });
+    this.unsubScroll = subscribeListScroll((scrolling: boolean) => {
+      if (this.scrollPaused !== scrolling) {
+        this.scrollPaused = scrolling;
+        this.syncSpin();
+      }
+    });
+  }
+
   aboutToDisappear(): void {
-    this.spinStarted = false;
+    if (this.unsubLifecycle) {
+      this.unsubLifecycle();
+      this.unsubLifecycle = null;
+    }
+    if (this.unsubScroll) {
+      this.unsubScroll();
+      this.unsubScroll = null;
+    }
+    this.isVisibleOnScreen = false;
+    if (this.spinStarted) {
+      this.spinStarted = false;
+      try {
+        this.getUIContext().animateTo({ duration: 0 }, () => {
+          this.spinAngle = 0;
+        });
+      } catch {
+        this.spinAngle = 0;
+      }
+    }
   }
 
   @Monitor('state', 'dimmed')
@@ -149,13 +196,23 @@ export struct AgentStatusRingWrapper {
   }
 
   private syncSpin(): void {
-    const shouldSpin = isSpinningState(this.liveState()) && !this.dimmed;
+    const shouldSpin =
+      isSpinningState(this.liveState()) &&
+      !this.dimmed &&
+      this.isVisibleOnScreen &&
+      !this.inBackground &&
+      !this.scrollPaused;
     if (shouldSpin && !this.spinStarted) {
       this.spinStarted = true;
       this.spinAngle = 0;
       try {
         this.getUIContext().animateTo(
-          { duration: 1100, curve: Curve.Linear, iterations: -1 },
+          {
+            duration: 1400,
+            curve: Curve.Linear,
+            iterations: -1,
+            expectedFrameRateRange: { expected: 30, min: 15, max: 30 }
+          },
           () => {
             this.spinAngle = 360;
           }
@@ -224,6 +281,13 @@ export struct AgentStatusRingWrapper {
     }
     .width(this.outerSize())
     .height(this.outerSize())
+    .onVisibleAreaChange([0.0], (isExpanding: boolean, currentRatio: number) => {
+      const vis = isExpanding && currentRatio > 0;
+      if (this.isVisibleOnScreen !== vis) {
+        this.isVisibleOnScreen = vis;
+        this.syncSpin();
+      }
+    })
   }
 }
 

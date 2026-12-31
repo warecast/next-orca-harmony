@@ -47,12 +47,14 @@ import {
 import { BotAvatarView } from '../bots/BotAvatarView';
 import {
   filterUnifiedByQuery,
+  isVisibleInAgentsTab,
   sortUnifiedInbox,
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
 import { BackendKind } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
+import { notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import { stripMarkdownPreview } from './FeedActionCard';
 import { UnifiedAgentRow } from './UnifiedInboxRows';
 import { HOME_TAB_AGENTS } from './HomeTabConfig';
@@ -213,7 +215,7 @@ struct AgentBucketCardList {
             }
             .width('100%')
           })
-          .key((row: HomeRow) => `agent:${this.bucketKey}:${agentRowId(row)}`)
+          .key((row: HomeRow) => `agent:${this.bucketKey}:${agentRowId(row)}:${row.offline ? 1 : 0}`)
       }
       .width('100%')
       .backgroundColor(appAccent.cardBg)
@@ -897,27 +899,51 @@ export struct AgentsTabView {
     this.onOpenSession();
   }
 
-  private visibleExternalHosts(): UnifiedHostSummary[] {
-    const _rev = this.shell.rev;
+  @Computed
+  private get cachedVisibleExternalHosts(): UnifiedHostSummary[] {
+    const _rev = this.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
-    return this.shell.listAllHosts().filter((h: UnifiedHostSummary) => h.backend !== 'orca');
+    return this.shell.peekListAllHosts().filter((h: UnifiedHostSummary) => h.backend !== 'orca');
+  }
+
+  private visibleExternalHosts(): UnifiedHostSummary[] {
+    return this.cachedVisibleExternalHosts;
+  }
+
+  @Computed
+  private get cachedExternalItemsByHostKey(): Map<string, UnifiedInboxItem[]> {
+    const _rev = this.rev;
+    void _rev;
+    const map = new Map<string, UnifiedInboxItem[]>();
+    if (this.store.catalogStore.catalogHost.length > 0) {
+      return map;
+    }
+    const query = this.store.catalogStore.agentQuery.trim();
+    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query);
+    const activeOnly = query.length > 0
+      ? filtered
+      : filtered.filter((item: UnifiedInboxItem) => isVisibleInAgentsTab(item));
+    for (let i = 0; i < activeOnly.length; i++) {
+      const item = activeOnly[i];
+      const hostKey = `${item.backend}:${item.hostId}`;
+      let list = map.get(hostKey);
+      if (!list) {
+        list = [];
+        map.set(hostKey, list);
+      }
+      list.push(item);
+    }
+    map.forEach((list: UnifiedInboxItem[], key: string) => {
+      map.set(key, sortUnifiedInbox(list));
+    });
+    return map;
   }
 
   private externalItemsForHost(host: UnifiedHostSummary): UnifiedInboxItem[] {
-    const _rev = this.shell.rev;
-    void _rev;
-    const all = this.shell.collectUnifiedInbox('orca').filter(
-      (item: UnifiedInboxItem) => item.backend === host.backend && item.hostId === host.hostId
-    );
-    const query = this.store.catalogStore.agentQuery.trim();
-    const filtered = filterUnifiedByQuery(all, query);
-    const activeOnly = query.length > 0
-      ? filtered
-      : filtered.filter((item: UnifiedInboxItem) => !item.isFinished);
-    return sortUnifiedInbox(activeOnly);
+    return this.cachedExternalItemsByHostKey.get(`${host.backend}:${host.hostId}`) ?? [];
   }
 
   private effectiveExternalGroupMode(): 'project' | 'host' {
@@ -927,25 +953,27 @@ export struct AgentsTabView {
     return this.externalGroupMode;
   }
 
-  private externalProjectGroups(): ExternalProjectGroup[] {
-    const _rev = this.shell.rev;
+  @Computed
+  private get cachedExternalProjectGroups(): ExternalProjectGroup[] {
+    const _rev = this.rev;
     void _rev;
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
     const query = this.store.catalogStore.agentQuery.trim();
-    const filtered = filterUnifiedByQuery(this.shell.collectUnifiedInbox('orca'), query);
+    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query);
     const items = query.length > 0
       ? filtered
-      : filtered.filter((item: UnifiedInboxItem) => !item.isFinished);
+      : filtered.filter((item: UnifiedInboxItem) => isVisibleInAgentsTab(item));
     const map = new Map<string, ExternalProjectGroup>();
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       const projectPath = item.workspace || '';
-      const rawName = projectPath.length > 0
+      const rawName = item.groupName || (projectPath.length > 0
         ? (projectPath.split('/').pop() || projectPath)
-        : (item.hostName || item.backend);
-      const key = `${item.backend}:${item.hostId}:${projectPath || item.hostName}`;
+        : (item.hostName || item.backend));
+      const groupId = item.groupKey ? `space:${item.groupKey}` : (projectPath || item.hostName);
+      const key = `${item.backend}:${item.hostId}:${groupId}`;
       let grp = map.get(key);
       if (!grp) {
         grp = {
@@ -976,6 +1004,20 @@ export struct AgentsTabView {
     return groups;
   }
 
+  @Computed
+  private get cachedExternalProjectGroupMap(): Map<string, ExternalProjectGroup> {
+    const map = new Map<string, ExternalProjectGroup>();
+    const groups = this.cachedExternalProjectGroups;
+    for (let i = 0; i < groups.length; i++) {
+      map.set(groups[i].key, groups[i]);
+    }
+    return map;
+  }
+
+  private externalProjectGroups(): ExternalProjectGroup[] {
+    return this.cachedExternalProjectGroups;
+  }
+
   private isExternalProjectCollapsed(key: string): boolean {
     return this.collapsedExternalProjects.indexOf(key) >= 0;
   }
@@ -992,7 +1034,7 @@ export struct AgentsTabView {
   }
 
   private findExternalProjectGroup(groupKey: string): ExternalProjectGroup | undefined {
-    return this.externalProjectGroups().find((g: ExternalProjectGroup) => g.key === groupKey);
+    return this.cachedExternalProjectGroupMap.get(groupKey);
   }
 
   private findExternalHost(backend: string, hostId: string): UnifiedHostSummary | undefined {
@@ -1275,7 +1317,7 @@ export struct AgentsTabView {
                             }
                             .width('100%')
                           })
-                          .key((row: HomeRow) => `idle:${agentRowId(row)}`)
+                          .key((row: HomeRow) => `idle:${agentRowId(row)}:${row.offline ? 1 : 0}`)
                       }
                     }
                     .width('100%')
@@ -1452,14 +1494,13 @@ export struct AgentsTabView {
                       .width('100%')
                     }
                   })
-                  .key((hHost: UnifiedHostSummary) => `ext-host-group:${hHost.backend}:${hHost.hostId}`)
+                  .key((hHost: UnifiedHostSummary) => `ext-host-group:${hHost.backend}:${hHost.hostId}:${hHost.connected ? 1 : 0}`)
               }
             }
           }
           .cachedCount(6)
           .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp))
           .alignListItem(ListItemAlign.Center)
-          .chainAnimation(true)
           .width('100%')
           .height('100%')
           .padding({
@@ -1468,8 +1509,10 @@ export struct AgentsTabView {
           })
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-          .fadingEdge(true)
+          .fadingEdge(false)
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+          .onScrollStart(() => notifyListScrollStart())
+          .onScrollStop(() => notifyListScrollStop())
           .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
           .focusable(true)
           .onKeyEvent((event: KeyEvent) => this.handleListKeyEvent(event))
