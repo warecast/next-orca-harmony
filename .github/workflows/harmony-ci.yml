@@ -226,6 +226,9 @@ jobs:
           version: '26.0.1.450'
           cache: true
 
+      - name: Prepare libghostty_vt.a (SHA-256 verified)
+        run: node harmony/scripts/prepare-ghostty-vt.mjs --from-ohpm
+
       - name: Install HarmonyOS packages
         working-directory: harmony
         run: ohpm install --all

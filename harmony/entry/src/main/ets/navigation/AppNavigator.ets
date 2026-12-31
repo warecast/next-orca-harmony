@@ -3,13 +3,16 @@ import {
   BotDetailRouteParam,
   BotGroupRouteParam,
   BrowserRouteParam,
+  CodeHostRouteParam,
   HostRouteParam,
   ProtocolHostRouteParam,
   ProtocolPairRouteParam,
+  ProtocolSourceControlRouteParam,
   ProtocolTerminalRouteParam,
   ROUTE_BOT_DETAIL,
   ROUTE_BOT_GROUP,
   ROUTE_BROWSER,
+  ROUTE_CODE_HOST,
   ROUTE_HOME,
   ROUTE_HOST,
   ROUTE_MCP,
@@ -17,12 +20,14 @@ import {
   ROUTE_PAIR,
   ROUTE_PROTOCOL_HOST,
   ROUTE_PROTOCOL_PAIR,
+  ROUTE_PROTOCOL_SOURCE_CONTROL,
   ROUTE_PROTOCOL_TERMINAL,
   ROUTE_SESSION,
   ROUTE_SETTINGS,
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
   ROUTE_SETTINGS_CHAT,
+  ROUTE_SETTINGS_CODE_HOST,
   ROUTE_SETTINGS_DEFAULT_AGENT_VIEW,
   ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DEVICES,
@@ -124,6 +129,21 @@ export class AppNavigator implements AppRouteDispatcher {
       this.push(
         ROUTE_PROTOCOL_TERMINAL,
         new ProtocolTerminalRouteParam(command.backend, command.hostId, command.targetId)
+      );
+    } else if (command.kind === 'protocol-source-control') {
+      this.push(
+        ROUTE_PROTOCOL_SOURCE_CONTROL,
+        new ProtocolSourceControlRouteParam(
+          command.backend,
+          command.hostId,
+          command.targetId,
+          command.title ?? ''
+        )
+      );
+    } else if (command.kind === 'code-host') {
+      this.push(
+        ROUTE_CODE_HOST,
+        new CodeHostRouteParam(command.repoFullName ?? '', command.initialPrNumber ?? 0)
       );
     }
   }

@@ -21,14 +21,16 @@
   },
   modules: [
     {
+      name: 'libghostty_ohos',
+      srcPath: './libghostty-ohos'
+    },
+    {
       name: 'entry',
       srcPath: './entry',
       targets: [
         {
           name: 'default',
-          applyToProducts: [
-            'default'
-          ]
+          applyToProducts: ['default']
         }
       ]
     }

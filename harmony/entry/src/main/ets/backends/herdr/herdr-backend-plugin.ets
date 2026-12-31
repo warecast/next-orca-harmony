@@ -13,6 +13,7 @@ import {
 } from '../core/backend-plugin';
 import { SshAttentionMeta } from '../core/ssh-session-store-base';
 import {
+  BackendExecResult,
   BackendPlugin,
   SshPairActionsPort,
   SshPairSubmitResult,
@@ -34,6 +35,8 @@ import {
 } from './herdr-protocol';
 import { buildDemoHerdrShowcaseDataset } from './herdr-demo-showcase';
 import { HerdrConnectionStatus, HerdrSessionStore, herdrStore } from './herdr-session-store';
+import { HerdrSourceControlAdapter } from './herdr-source-control-adapter';
+import { SourceControlPort } from '../core/source-control-port-runtime';
 
 function mapHerdrStatus(status: HerdrConnectionStatus): UnifiedHostStatus {
   if (status === 'hc-missing') {
@@ -381,6 +384,44 @@ export class HerdrBackendPlugin implements BackendPlugin {
 
   async acceptHostKeyAndReconnect(hostId: string, fingerprint: string, keyType: string): Promise<void> {
     await this.store.acceptHostKeyAndReconnect(hostId, fingerprint, keyType);
+  }
+
+  canOpenSourceControl(hostId: string, targetId: string): boolean {
+    const client = this.store.getClient(hostId);
+    const term = this.store.getTerminal(hostId, targetId);
+    return Boolean(client && client.isConnected() && term && term.cwd.trim().length > 0);
+  }
+
+  createSourceControlPort(hostId: string, targetId: string): SourceControlPort | null {
+    const term = this.store.getTerminal(hostId, targetId);
+    if (!term || !term.cwd.trim()) {
+      return null;
+    }
+    return new HerdrSourceControlAdapter(this.store, hostId, term.cwd);
+  }
+
+  canExecCommand(hostId: string): boolean {
+    const client = this.store.getClient(hostId);
+    return Boolean(client && client.isConnected());
+  }
+
+  async execCommand(
+    hostId: string,
+    argv: string[],
+    cwd: string,
+    timeoutMs: number = 15000
+  ): Promise<BackendExecResult> {
+    const client = this.store.getClient(hostId);
+    if (!client || !client.isConnected()) {
+      throw new Error('Herdr host is disconnected');
+    }
+    const res = await client.machineExec(argv, cwd, timeoutMs);
+    const out: BackendExecResult = {
+      exitCode: res.exitCode,
+      stdout: res.stdout,
+      stderr: res.stderr
+    };
+    return out;
   }
 }
 

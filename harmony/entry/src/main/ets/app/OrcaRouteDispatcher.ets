@@ -1,6 +1,8 @@
 import { Workspace } from '../backends/orca/services/agent-catalog-service';
 import { BackendKind } from '../backends/core/backend-types';
+import { CodeHostRouteParam, ROUTE_CODE_HOST } from '../navigation/Routes';
 import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
+import { OrcaSourceControlAdapter } from '../backends/orca/orca-source-control-adapter';
 import { BotDetailScreen } from '../features/bots/BotDetailScreen';
 import { BotGroupRoomScreen } from '../features/bots/BotGroupRoomScreen';
 import { FilesScreen } from '../features/files/FilesScreen';
@@ -215,12 +217,20 @@ export struct OrcaRouteDispatcher {
       })
     } else if (this.name === ROUTE_SOURCE_CONTROL) {
       SourceControlScreen({
-        store: this.store,
-        hostId: (this.param as WorkspaceToolParam | null)?.hostId ?? '',
-        workspaceId: (this.param as WorkspaceToolParam | null)?.workspaceId ?? '',
+        port: new OrcaSourceControlAdapter(
+          this.store,
+          (this.param as WorkspaceToolParam | null)?.hostId ?? '',
+          (this.param as WorkspaceToolParam | null)?.workspaceId ?? ''
+        ),
         workspaceName: (this.param as WorkspaceToolParam | null)?.workspaceName ?? '',
         onBack: () => {
           this.nav.pop();
+        },
+        onBanner: (message: string, isError: boolean) => {
+          this.store.setBanner(message, isError);
+        },
+        onOpenCodeHostPr: (repoFullName: string, prNumber: number) => {
+          this.nav.push(ROUTE_CODE_HOST, new CodeHostRouteParam(repoFullName, prNumber));
         }
       })
     } else if (this.name === ROUTE_FILES) {

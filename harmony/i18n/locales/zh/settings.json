@@ -254,7 +254,11 @@
         "wideDockPinnedCount": "已选 {{count}} 项",
         "wideDockResetDefault": "恢复默认",
         "wideDockFooter": "在宽度 ≥ 560vp 的终端窗口生效；手机竖屏与窄小窗仍保持精简快捷键栏。下方关闭的按键也会同步隐藏。",
-        "visibleKeys": "快捷键栏显示按键"
+        "visibleKeys": "快捷键栏显示按键",
+        "experimentalSection": "实验性渲染",
+        "ghosttyEngine": "原生终端引擎 (libghostty · 实验性)",
+        "ghosttyEngineDesc": "使用 libghostty-vt 原生 XComponent 渲染替代 ArkWeb；初始化失败时自动回退至 ArkWeb。",
+        "ghosttyFallbackBanner": "原生引擎不可用（{{reason}}），已自动回退至 ArkWeb"
       },
       "diagnostics": {
         "title": "反馈与诊断",

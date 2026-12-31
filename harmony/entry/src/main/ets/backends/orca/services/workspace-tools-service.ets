@@ -1,3 +1,12 @@
+import {
+  GitBranchCompareSnapshot,
+  GitChangeEntry,
+  GitCommitCompareSnapshot,
+  GitComparedFileEntry,
+  GitHistoryCommitItem,
+  GitHistoryPage,
+  GitStatusSnapshot
+} from '../../core/source-control-port';
 import { common, Want, wantConstant } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
@@ -159,75 +168,15 @@ export interface FileNodeEntry {
   size: number;
 }
 
-export interface GitChangeEntry {
-  path: string;
-  status: string;
-  staged: boolean;
-}
-
-export interface GitStatusSnapshot {
-  branch: string;
-  ahead: number;
-  behind: number;
-  changes: GitChangeEntry[];
-  readError?: string;
-  hasUpstream?: boolean;
-  upstreamName?: string;
-  didHitLimit?: boolean;
-}
-
-export interface GitHistoryCommitItem {
-  id: string;
-  shortId: string;
-  parentIds: string[];
-  subject: string;
-  message: string;
-  author: string;
-  timestamp: number | null;
-  files: number;
-  insertions: number;
-  deletions: number;
-  pushed: boolean | null;
-}
-
-export interface GitHistoryPage {
-  items: GitHistoryCommitItem[];
-  hasMore: boolean;
-  canPage: boolean;
-  nextSkip: number;
-  baseRefName: string;
-}
-
-export interface GitComparedFileEntry {
-  path: string;
-  status: string;
-  oldPath: string;
-  added: number;
-  removed: number;
-}
-
-export interface GitCommitCompareSnapshot {
-  commitOid: string;
-  parentOid: string;
-  status: string;
-  changedFiles: number;
-  entries: GitComparedFileEntry[];
-  errorMessage: string;
-}
-
-export interface GitBranchCompareSnapshot {
-  baseRef: string;
-  compareRef: string;
-  baseOid: string;
-  headOid: string;
-  mergeBase: string;
-  status: string;
-  changedFiles: number;
-  commitsAhead: number;
-  commitsBehind: number;
-  entries: GitComparedFileEntry[];
-  errorMessage: string;
-}
+export {
+  GitBranchCompareSnapshot,
+  GitChangeEntry,
+  GitCommitCompareSnapshot,
+  GitComparedFileEntry,
+  GitHistoryCommitItem,
+  GitHistoryPage,
+  GitStatusSnapshot
+};
 
 export interface McpServerItem {
   id: string;

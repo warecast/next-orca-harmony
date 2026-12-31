@@ -386,6 +386,20 @@ export struct SshTerminalContent {
         attaching: this.attaching,
         immersive: this.immersive,
         liveState: toLiveState(this.snapshot.liveState),
+        canOpenSourceControl:
+          this.shell.getPlugin(this.backend)?.canOpenSourceControl?.(
+            this.hostId,
+            this.effectiveTargetId()
+          ) === true,
+        onOpenSourceControl: () => {
+          this.shell.onRouteCommand?.({
+            kind: 'protocol-source-control',
+            backend: this.backend,
+            hostId: this.hostId,
+            targetId: this.effectiveTargetId(),
+            title: this.snapshot.title
+          });
+        },
         onFontSizeChange: (nextSize: number) => this.onFontSizeChange(nextSize),
         onToggleImmersive: () => {
           this.immersive = !this.immersive;

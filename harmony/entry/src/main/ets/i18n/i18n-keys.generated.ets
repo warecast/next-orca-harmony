@@ -599,6 +599,68 @@ export type HarmonyI18nKey =
   | "chats.delete.groupRoom"
   | "chats.delete.home"
   | "chats.delete.workerOwed"
+  | "codehost.addRepo"
+  | "codehost.agentPromptCopied"
+  | "codehost.apiBaseLabel"
+  | "codehost.apiBasePlaceholder"
+  | "codehost.approve"
+  | "codehost.authExpired"
+  | "codehost.checksFailed"
+  | "codehost.checksPassed"
+  | "codehost.checksPending"
+  | "codehost.checksTitle"
+  | "codehost.clearToken"
+  | "codehost.commentPlaceholder"
+  | "codehost.commentSubmitted"
+  | "codehost.confirmReviewMessage"
+  | "codehost.confirmReviewTitle"
+  | "codehost.copyAgentPrompt"
+  | "codehost.emptySubtitle"
+  | "codehost.emptyTitle"
+  | "codehost.filterClosed"
+  | "codehost.filterOpen"
+  | "codehost.ghConnected"
+  | "codehost.ghModeFooter"
+  | "codehost.handoffToAgent"
+  | "codehost.invalidRepo"
+  | "codehost.linkedPrLabel"
+  | "codehost.modeHostGh"
+  | "codehost.modePat"
+  | "codehost.noAgentHosts"
+  | "codehost.noComments"
+  | "codehost.noDescription"
+  | "codehost.noExecHosts"
+  | "codehost.noItemsSubtitle"
+  | "codehost.noItemsTitle"
+  | "codehost.notConfigured"
+  | "codehost.openInBrowser"
+  | "codehost.openSettings"
+  | "codehost.repoPlaceholder"
+  | "codehost.reposCount"
+  | "codehost.reposSection"
+  | "codehost.requestChanges"
+  | "codehost.reviewSubmitted"
+  | "codehost.selectAgentHost"
+  | "codehost.sendComment"
+  | "codehost.settingsTitle"
+  | "codehost.stateClosed"
+  | "codehost.stateDraft"
+  | "codehost.stateMerged"
+  | "codehost.stateOpen"
+  | "codehost.tabComments"
+  | "codehost.tabFiles"
+  | "codehost.tabIssues"
+  | "codehost.tabOverview"
+  | "codehost.tabPrs"
+  | "codehost.title"
+  | "codehost.tokenFooter"
+  | "codehost.tokenLabel"
+  | "codehost.tokenPlaceholder"
+  | "codehost.tokenSection"
+  | "codehost.updateToken"
+  | "codehost.useHostGh"
+  | "codehost.verifiedAs"
+  | "codehost.verifyAndSave"
   | "common.allow"
   | "common.attachment"
   | "common.back"
@@ -2404,8 +2466,12 @@ export type HarmonyI18nKey =
   | "settings.harmony.tailscale.switchConfirmMessage"
   | "settings.harmony.tailscale.switchConfirmTitle"
   | "settings.harmony.terminal.behavior"
+  | "settings.harmony.terminal.experimentalSection"
   | "settings.harmony.terminal.fontFamily"
   | "settings.harmony.terminal.fontSize"
+  | "settings.harmony.terminal.ghosttyEngine"
+  | "settings.harmony.terminal.ghosttyEngineDesc"
+  | "settings.harmony.terminal.ghosttyFallbackBanner"
   | "settings.harmony.terminal.haptics"
   | "settings.harmony.terminal.keepScreenAwake"
   | "settings.harmony.terminal.layoutAuto"
@@ -3604,6 +3670,68 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "chats.delete.groupRoom": "A group room's chat can't be deleted",
   "chats.delete.home": "A managed agent's Home Chat can't be deleted",
   "chats.delete.workerOwed": "An orchestration still waits on this chat",
+  "codehost.addRepo": "Add",
+  "codehost.agentPromptCopied": "Agent prompt copied",
+  "codehost.apiBaseLabel": "API Base URL (optional Enterprise)",
+  "codehost.apiBasePlaceholder": "https://api.github.com",
+  "codehost.approve": "Approve",
+  "codehost.authExpired": "GitHub token expired or unauthorized. Showing cached list if available.",
+  "codehost.checksFailed": "{{failed}} failed",
+  "codehost.checksPassed": "{{passed}}/{{total}} checks passed",
+  "codehost.checksPending": "{{pending}} pending",
+  "codehost.checksTitle": "CI Checks",
+  "codehost.clearToken": "Clear Token",
+  "codehost.commentPlaceholder": "Write a comment or review note…",
+  "codehost.commentSubmitted": "Comment posted",
+  "codehost.confirmReviewMessage": "This submits a review on GitHub for #{{number}}.",
+  "codehost.confirmReviewTitle": "Submit {{action}}?",
+  "codehost.copyAgentPrompt": "Copy Agent Prompt",
+  "codehost.emptySubtitle": "Configure a fine-grained Personal Access Token (stored in HUKS) and add repositories to watch.",
+  "codehost.emptyTitle": "Connect GitHub to review PRs & Issues",
+  "codehost.filterClosed": "Closed",
+  "codehost.filterOpen": "Open",
+  "codehost.ghConnected": "gh via {{host}}",
+  "codehost.ghModeFooter": "Read-only fallback using gh already authenticated on a paired host (zero tokens stored on phone).",
+  "codehost.handoffToAgent": "Hand off to Agent",
+  "codehost.invalidRepo": "Enter a valid owner/repo or Git URL",
+  "codehost.linkedPrLabel": "PR #{{number}}",
+  "codehost.modeHostGh": "Host gh CLI",
+  "codehost.modePat": "GitHub PAT",
+  "codehost.noAgentHosts": "No paired hosts available.",
+  "codehost.noComments": "No comments yet.",
+  "codehost.noDescription": "No description provided.",
+  "codehost.noExecHosts": "No connected host supports remote command execution (connect a Herdr host first).",
+  "codehost.noItemsSubtitle": "Switch repository, state filter, or pull to refresh.",
+  "codehost.noItemsTitle": "No matching items",
+  "codehost.notConfigured": "Not configured",
+  "codehost.openInBrowser": "Open in Browser",
+  "codehost.openSettings": "Configure GitHub",
+  "codehost.repoPlaceholder": "owner/repo or GitHub URL",
+  "codehost.reposCount": "{{count}} repos",
+  "codehost.reposSection": "Watched Repositories",
+  "codehost.requestChanges": "Request Changes",
+  "codehost.reviewSubmitted": "Review submitted",
+  "codehost.selectAgentHost": "Choose Agent Host",
+  "codehost.sendComment": "Comment",
+  "codehost.settingsTitle": "Code Host (GitHub)",
+  "codehost.stateClosed": "Closed",
+  "codehost.stateDraft": "Draft",
+  "codehost.stateMerged": "Merged",
+  "codehost.stateOpen": "Open",
+  "codehost.tabComments": "Comments",
+  "codehost.tabFiles": "Files",
+  "codehost.tabIssues": "Issues",
+  "codehost.tabOverview": "Overview",
+  "codehost.tabPrs": "Pull Requests",
+  "codehost.title": "Code Host",
+  "codehost.tokenFooter": "Encrypted locally with HarmonyOS HUKS (AES-256-GCM). Never sent to any third-party server or logged.",
+  "codehost.tokenLabel": "Fine-grained Personal Access Token",
+  "codehost.tokenPlaceholder": "github_pat_... or ghp_...",
+  "codehost.tokenSection": "GitHub Authentication",
+  "codehost.updateToken": "Update Token",
+  "codehost.useHostGh": "Use",
+  "codehost.verifiedAs": "Verified as @{{user}}",
+  "codehost.verifyAndSave": "Verify & Save",
   "common.allow": "Allow",
   "common.attachment": "Attachment",
   "common.back": "Back",
@@ -5409,8 +5537,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.tailscale.switchConfirmMessage": "This will disconnect your current session. You'll need to sign in on the new server.",
   "settings.harmony.tailscale.switchConfirmTitle": "Switch Server?",
   "settings.harmony.terminal.behavior": "Behavior & Feedback",
+  "settings.harmony.terminal.experimentalSection": "Experimental Rendering",
   "settings.harmony.terminal.fontFamily": "Font family",
   "settings.harmony.terminal.fontSize": "Font size {{size}}",
+  "settings.harmony.terminal.ghosttyEngine": "Native terminal engine (libghostty · Experimental)",
+  "settings.harmony.terminal.ghosttyEngineDesc": "Uses libghostty-vt native XComponent rendering instead of ArkWeb. Automatically falls back to ArkWeb if initialization fails.",
+  "settings.harmony.terminal.ghosttyFallbackBanner": "Native engine unavailable ({{reason}}); fell back to ArkWeb",
   "settings.harmony.terminal.haptics": "Haptic feedback",
   "settings.harmony.terminal.keepScreenAwake": "Keep screen awake",
   "settings.harmony.terminal.layoutAuto": "Auto",

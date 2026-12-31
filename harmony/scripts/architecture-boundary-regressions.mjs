@@ -75,6 +75,7 @@ const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
 const TERMINAL_SINGLE_TRACK_FILES = [
   'application/terminal-surface-controller.ets',
   'features/terminal/TerminalSurfaceView.ets',
+  'features/terminal/GhosttyTerminalSurfaceView.ets',
   'features/terminal/TerminalPane.ets'
 ]
 
@@ -261,6 +262,30 @@ function checkRule8GenericSettingsPurity(files) {
   return violations
 }
 
+function checkRule9SourceControlPurity(files) {
+  const violations = []
+  for (const [relPath, source] of Object.entries(files)) {
+    if (
+      !relPath.startsWith('features/source-control/') &&
+      !relPath.startsWith('features/code-host/')
+    ) {
+      continue
+    }
+    const specs = extractImportSpecifiers(source)
+    for (const spec of specs) {
+      const resolved = resolveSpecifier(relPath, spec)
+      if (
+        /^backends\/orca(?:\/|$)/.test(resolved) ||
+        /^transport\/direct-transport(?:$|\.)/.test(resolved) ||
+        resolved.includes('orca-mobile')
+      ) {
+        violations.push(`${relPath}: forbidden Orca coupling "${spec}" in source-control/code-host`)
+      }
+    }
+  }
+  return violations
+}
+
 // Prove It Fails: every rule must catch its matching negative fixture.
 {
   assert.equal(
@@ -358,6 +383,15 @@ function checkRule8GenericSettingsPurity(files) {
     2,
     'Rule 8 must reject OrcaBackendStore import and usage in generic settings screens'
   )
+  assert.equal(
+    checkRule9SourceControlPurity({
+      'features/source-control/Bad.ets':
+        "import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';\nimport { DirectTransport } from '../../transport/direct-transport';",
+      'features/code-host/Bad.ets': "import { foo } from '../../mobile/orca-mobile';"
+    }).length,
+    3,
+    'Rule 9 must reject Orca/DirectTransport/orca-mobile imports in source-control and code-host'
+  )
 }
 
 // Evaluate all 7 rules against the real harmony/entry/src/main/ets/ tree.
@@ -376,7 +410,8 @@ const allViolations = [
   ...checkRule5PureUiLayer(realFiles),
   ...checkRule6NoAppStoreResurrection(realFiles),
   ...checkRule7BackendIsolation(realFiles),
-  ...checkRule8GenericSettingsPurity(realFiles)
+  ...checkRule8GenericSettingsPurity(realFiles),
+  ...checkRule9SourceControlPurity(realFiles)
 ]
 
 assert.deepEqual(
@@ -386,5 +421,5 @@ assert.deepEqual(
 )
 
 console.log(
-  `Architecture boundary gate passed (8 rules, Prove-It-Fails self-tests, ${Object.keys(realFiles).length} files checked)`
+  `Architecture boundary gate passed (9 rules, Prove-It-Fails self-tests, ${Object.keys(realFiles).length} files checked)`
 )
