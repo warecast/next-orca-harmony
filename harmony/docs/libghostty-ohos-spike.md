@@ -52,21 +52,21 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
 
 ## 4. Real-Device Verification Matrix (G2–G7)
 
-> Status: Connected device detected (`hdc list targets` returned 1 target), but this Spike intentionally ran `--build-only` without overwriting the installed daily-driver app. Mark G2–G7 as **Pending Manual QA** until explicitly installed on device.
+> Automated on-device pass executed 2026-12-31 on `DAL-W20` (`HarmonyOS 7.0.0.130`, `3036x1952`, full-screen tablet mode) using in-place `hdc install -r` (commit `6a41ddbc80`). Note: live interactive session checks (real typing, TUI stress, Bluetooth keyboard, multi-session replay benchmark) were intentionally skipped during automated read-only QA to avoid touching user hosts/data.
 
-| ID  | Check                                | Pass Criteria                                                                                   | Status                                    |
-| --- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| G1  | Build + boundary + license + privacy | `assembleHap` passes on `6.0.0(20)`; boundary passes; MIT compatible; `pasteboard` issue logged | **DONE** (see `pasteboard` blocker above) |
-| G2  | Chinese IME composition              | Pinyin pre-edit, commit, backspace, enter without dup/drop/garble                               | Pending device QA                         |
-| G3  | Full-screen TUI high refresh         | Claude Code / Codex / `vim` / `htop` smooth scroll, no corruption/crash                         | Pending device QA                         |
-| G4  | Multi-form-factor resize reflow      | Phone portrait/landscape, Tablet split, floating window drag                                    | Pending device QA                         |
-| G5  | Selection, copy, `TerminalKeyDock`   | Long-press copy, Ctrl/Esc/Arrow/Tab keys, `PasteButton` paste                                   | Pending device QA                         |
-| G6  | Hardware keyboard (`2in1` prep)      | Bluetooth keyboard `Ctrl+C/D/Z/L`, arrows, modifiers pass through                               | Pending device QA                         |
-| G7  | Perf benchmark vs ArkWeb             | Same device & replay trace: cold/warm first frame + 1 & 4 session memory footprint              | Pending device QA                         |
+| ID  | Check                                | Pass Criteria                                                                                   | Status                                                                                                                                                                     |
+| --- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| G1  | Build + boundary + license + privacy | `assembleHap` passes on `6.0.0(20)`; boundary passes; MIT compatible; `pasteboard` issue logged | **DONE** (`pasteboard` bypass implemented in `6a41ddbc80`; 0 `pasteboard`/`READ_PASTEBOARD` hits in 8,586 `hilog` lines on device)                                         |
+| G2  | Chinese IME composition              | Pinyin pre-edit, commit, backspace, enter without dup/drop/garble                               | Pending manual QA                                                                                                                                                          |
+| G3  | Full-screen TUI high refresh         | Claude Code / Codex / `vim` / `htop` smooth scroll, no corruption/crash                         | Pending manual QA                                                                                                                                                          |
+| G4  | Multi-form-factor resize reflow      | Phone portrait/landscape, Tablet split, floating window drag                                    | Partial (tablet full `3036x1952` smoke & responsive pass; `TerminalSettings` Opt-in toggle renders cleanly & toggles `0 -> 1 -> 0` with 0 crashes; floating/phone pending) |
+| G5  | Selection, copy, `TerminalKeyDock`   | Long-press copy, Ctrl/Esc/Arrow/Tab keys, `PasteButton` paste                                   | Pending manual QA                                                                                                                                                          |
+| G6  | Hardware keyboard (`2in1` prep)      | Bluetooth keyboard `Ctrl+C/D/Z/L`, arrows, modifiers pass through                               | Pending manual QA                                                                                                                                                          |
+| G7  | Perf benchmark vs ArkWeb             | Same device & replay trace: cold/warm first frame + 1 & 4 session memory footprint              | Pending manual QA (idle launch baseline on `DAL-W20`: `Total PSS 401,838 KB`, `Private Dirty 17,828 KB`, `Heap Alloc 178,326 KB`)                                          |
 
 ## 5. Recommendation
 
 - **Do NOT promote `libghostty-ohos@0.1.1` as default yet.** Keep it strictly behind the `Opt-in` experimental toggle until:
-  1. `TerminalSurface`'s direct `pasteboard.getDataSync()` call is replaced with a `PasteButton`-compliant wrapper;
+  1. ~~`TerminalSurface`'s direct `pasteboard.getDataSync()` call is replaced with a `PasteButton`-compliant wrapper~~ — **Resolved in `6a41ddbc80`** (direct `XComponent` + `TerminalController` wrapper with regression guard);
   2. Terminal modes (`altScreen`, `applicationCursorKeysMode`, `kittyKeyboardFlags`, `bracketedPasteMode`) and scroll state are evaluated/bridged;
-  3. G2–G7 device benchmarks demonstrate clear memory/latency wins over ArkWeb.
+  3. G2–G7 live interactive device benchmarks (including `GhosttyTerminalSurfaceView` mounted on a real/demo session) demonstrate clear memory/latency wins over ArkWeb.
