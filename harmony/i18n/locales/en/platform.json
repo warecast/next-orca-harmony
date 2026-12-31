@@ -27,7 +27,7 @@
     "liveView": {
       "disabled": "Live View is disabled",
       "systemDisabled": "Live View is turned off in HarmonyOS system settings",
-      "updateFailed": "Live View formal entitlement not enabled (add this device's Push Token to AGC test devices)",
+      "updateFailed": "System Live View unavailable (ensure an official AppGallery/AppTest build and enable Live View in system settings)",
       "rateLimited": "Live View update throttled; retrying",
       "noneActive": "No active Live View",
       "closeFailed": "Failed to close Live View",

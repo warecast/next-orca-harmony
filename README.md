@@ -51,7 +51,7 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 | :------------------------- | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
 | 界面与本地存储             | `ArkUI` / `ArkData`                                                | 手机单栏与平板分栏自适应、深浅色主题、6 款同源玻璃配色与图标切换、10 套终端配色、全局字号调节与离线缓存 |
 | 桌面服务卡片               | `FormKit`                                                          | 2×2 / 2×4 / 4×4 状态与快捷发起桌面卡片，直览活跃状态并一键发起任务或语音输入                            |
-| 通知与实况窗               | `NotificationKit` / `PushKit` / `LiveViewKit`                      | 本地通知快捷回复、可选离线推送与跨端撤回，及系统实况窗（白名单/审批后可用）                             |
+| 通知与实况窗               | `NotificationKit` / `PushKit` / `LiveViewKit`                      | 本地通知快捷回复、可选离线推送与跨端撤回，及系统实况窗（胶囊与锁屏卡片实时展示任务进度与审批）          |
 | 系统语音听写               | `CoreSpeechKit`                                                    | 输入框内实时语音转文字，音频由系统处理、应用不留存音频文件                                              |
 | 生物识别应用锁             | `UserAuthenticationKit`                                            | 指纹、面容或锁屏密码保护本地配对凭据                                                                    |
 | 扫码配对                   | `ScanKit`                                                          | 扫描桌面端一次性二维码完成端到端加密配对                                                                |
@@ -87,7 +87,7 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 
 <img src="./docs/assets/podpilot-widgets.jpg" width="680" alt="桌面服务卡片与实况窗胶囊预览" />
 
-**系统实况窗展开卡片预览（Live View — 当前处于正式权益申请前调测态，白名单设备可用）**
+**系统实况窗展开卡片预览（Live View — 正式权益已获批）**
 
 <img src="./docs/assets/podpilot-liveview.jpg" width="520" alt="系统实况窗预览" />
 
@@ -127,7 +127,7 @@ Release 附件 `entry-default-unsigned.hap` 已内置原生库与前端资源，
 
 1. **远程客户端架构**：所有代码执行、终端命令与智能体任务均运行在已配对的个人桌面端或远程主机（Orca / Herdr / Rex / tmux / SSH 等）上，客户端不内置本地 Shell 或公网大模型推理服务。
 2. **权限与隐私**：仅申请 `INTERNET`、`GET_NETWORK_INFO`、`VIBRATE`、`ACCESS_BIOMETRIC`、`PRIVACY_WINDOW`、`DETECT_GESTURE`、`MICROPHONE` 7 项常规权限；诊断日志默认关闭，剪贴板读取使用系统 `PasteButton` 临时授权。
-3. **实况窗与后台**：实况窗正式权益尚未开通前，非白名单设备自动回退至本地通知与应用内状态提示；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
+3. **实况窗与后台**：系统实况窗正式权益已获批，需在系统设置中开启 PodPilot 实况窗开关（未开启或自签重签包自动回退至本地通知与应用内状态提示）；未配置云端推送通道前，应用进程彻底退出后无法离线唤醒。
 4. **协议与 WSL**：Bot 群聊、成员管理与交互图表依赖 Orca 桌面端对应协议版本，旧版自动降级；Windows 挂载的 WSL 仅连接已运行发行版，不从移动端冷启动。
 
 ---

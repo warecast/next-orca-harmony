@@ -36,4 +36,4 @@
 
 - Native concurrency & memory smoothness under multi-host, high-session workloads.
 - Weak-network/offline seamless recovery across LAN, `tsnet`, and relay.
-- LiveView formal entitlement approval and `App Linking` (`podpilot.cn`) activation.
+- `App Linking` (`podpilot.cn`) activation and LiveView formal rollout verification (LiveView formal entitlement approved).
