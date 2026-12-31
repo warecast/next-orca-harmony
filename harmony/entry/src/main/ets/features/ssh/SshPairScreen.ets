@@ -68,6 +68,15 @@ export struct SshPairScreen {
   @Local private pendingChallenge: SshHostKeyChallenge | null = null;
 
   private readonly metrics: WindowMetricsState = getWindowMetrics();
+  private readonly scrollController: Scroller = new Scroller();
+
+  private scrollToTop(): void {
+    try {
+      this.scrollController.scrollEdge(Edge.Top);
+    } catch {
+      // Ignore if scroller is not attached
+    }
+  }
 
   private effectiveBreakpoint(): BreakpointType {
     return this.metrics.windowBreakpoint || this.breakpoint;
@@ -189,13 +198,16 @@ export struct SshPairScreen {
       }
       if (res.challenge) {
         this.pendingChallenge = res.challenge;
+        this.scrollToTop();
         return;
       }
       const cfg = this.pairConfig();
       const errText = res.error.includes('.') ? tDynamic(res.error) : res.error;
       this.errorText = errText || tDynamic(cfg ? cfg.connectFailedKey : 'ssh.pair.statusError');
+      this.scrollToTop();
     } catch (err) {
       this.errorText = err instanceof Error ? err.message : String(err);
+      this.scrollToTop();
     } finally {
       this.submitting = false;
     }
@@ -211,7 +223,7 @@ export struct SshPairScreen {
         onBack: () => this.onBack()
       })
 
-      Scroll() {
+      Scroll(this.scrollController) {
         Column({ space: AppSpacing.MD }) {
           if (this.backend.length > 0) {
             AppGroupedCard({ cardPadding: AppSpacing.MD }) {
@@ -278,19 +290,26 @@ export struct SshPairScreen {
                   .fontColor($r('app.color.orca_foreground'))
                   .width('100%')
                 Row({ space: AppSpacing.SM }) {
-                  AppSecondaryButton({
-                    label: t('common.cancel'),
-                    onTap: () => {
-                      this.pendingChallenge = null;
-                    }
-                  })
-                  AppPrimaryButton({
-                    label: t('ssh.pair.trustAndConnect'),
-                    onTap: () => {
-                      const fp = this.pendingChallenge?.fingerprint ?? '';
-                      void this.submit(fp, true);
-                    }
-                  })
+                  Column() {
+                    AppSecondaryButton({
+                      label: t('common.cancel'),
+                      onTap: () => {
+                        this.pendingChallenge = null;
+                      }
+                    })
+                  }
+                  .layoutWeight(1)
+
+                  Column() {
+                    AppPrimaryButton({
+                      label: t('ssh.pair.trustAndConnect'),
+                      onTap: () => {
+                        const fp = this.pendingChallenge?.fingerprint ?? '';
+                        void this.submit(fp, true);
+                      }
+                    })
+                  }
+                  .layoutWeight(1)
                 }
                 .width('100%')
               }
@@ -334,33 +353,6 @@ export struct SshPairScreen {
                 }
               })
 
-              if (this.peers.length > 0) {
-                Scroll() {
-                  Row({ space: AppSpacing.XS }) {
-                    ForEach(
-                      this.peers,
-                      (peer: TailscalePeer) => {
-                        AppFilterChip({
-                          label: peer.hostName || peer.dnsName || peer.tailscaleIps[0],
-                          selected: this.host === peer.tailscaleIps[0],
-                          onTap: () => {
-                            this.host = peer.tailscaleIps[0];
-                            this.dialVia = 'tailscale';
-                            if (!this.name) {
-                              this.name = peer.hostName || peer.dnsName || peer.tailscaleIps[0];
-                            }
-                          }
-                        })
-                      },
-                      (peer: TailscalePeer) => peer.tailscaleIps[0]
-                    )
-                  }
-                }
-                .scrollable(ScrollDirection.Horizontal)
-                .scrollBar(BarState.Off)
-                .width('100%')
-              }
-
               Row({ space: AppSpacing.SM }) {
                 AppFilterChip({
                   label: t('ssh.pair.pathDirect'),
@@ -378,6 +370,41 @@ export struct SshPairScreen {
                 })
               }
               .width('100%')
+
+              if (this.dialVia === 'tailscale' && this.peers.length > 0) {
+                Column({ space: AppSpacing.XS }) {
+                  Text(t('ssh.pair.tailscalePeersHint'))
+                    .fontSize($r('app.float.orca_meta_size'))
+                    .fontColor($r('app.color.orca_muted'))
+                    .width('100%')
+                  Scroll() {
+                    Row({ space: AppSpacing.XS }) {
+                      ForEach(
+                        this.peers,
+                        (peer: TailscalePeer) => {
+                          AppFilterChip({
+                            label: peer.hostName || peer.dnsName || peer.tailscaleIps[0],
+                            selected: this.host === peer.tailscaleIps[0],
+                            onTap: () => {
+                              this.host = peer.tailscaleIps[0];
+                              this.dialVia = 'tailscale';
+                              if (!this.name) {
+                                this.name = peer.hostName || peer.dnsName || peer.tailscaleIps[0];
+                              }
+                            }
+                          })
+                        },
+                        (peer: TailscalePeer) => peer.tailscaleIps[0]
+                      )
+                    }
+                  }
+                  .scrollable(ScrollDirection.Horizontal)
+                  .scrollBar(BarState.Off)
+                  .width('100%')
+                }
+                .width('100%')
+                .alignItems(HorizontalAlign.Start)
+              }
 
               Row({ space: AppSpacing.SM }) {
                 AppFilterChip({

@@ -697,6 +697,7 @@ export struct WorkspacesTabView {
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Param embeddedInTab: boolean = true;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenNewWorkspace: () => void = () => {};
   @Event onOpenSession: () => void = () => {};
   @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
@@ -733,6 +734,17 @@ export struct WorkspacesTabView {
   aboutToAppear(): void {
     this.store.refreshWorkspacesTab();
     this.maybeScrollToActiveWorkspace();
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
+    }
   }
 
   aboutToDisappear(): void {
@@ -1604,7 +1616,7 @@ export struct WorkspacesTabView {
           .cachedCount(6)
           .contentEndOffset(
             this.embeddedInTab
-              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 48
+              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
               : safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           )
           .alignListItem(ListItemAlign.Center)

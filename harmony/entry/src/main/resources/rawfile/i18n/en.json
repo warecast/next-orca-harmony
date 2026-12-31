@@ -2939,6 +2939,7 @@
         "tmux": "Connect over SSH Control Mode to remote tmux sessions and panes."
       },
       "statusError": "Connection error",
+      "tailscalePeersHint": "Quick-fill target host from Tailscale",
       "title": "Add SSH Host",
       "trustAndConnect": "Trust & Connect"
     },

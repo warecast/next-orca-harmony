@@ -2939,6 +2939,7 @@
         "tmux": "通过 SSH Control Mode 接入远程主机上的 tmux 会话与窗格。"
       },
       "statusError": "连接异常",
+      "tailscalePeersHint": "从 Tailscale 节点快捷填入目标主机",
       "title": "添加 SSH 主机",
       "trustAndConnect": "信任并连接"
     },

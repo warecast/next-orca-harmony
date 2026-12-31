@@ -613,6 +613,7 @@ export struct BotsTabView {
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenSession: () => void = () => {};
 
   @Local private refreshing: boolean = false;
@@ -626,6 +627,17 @@ export struct BotsTabView {
 
   private effectiveBreakpoint(): BreakpointType {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
+    }
   }
 
   private async handleRefresh(): Promise<void> {
@@ -969,10 +981,7 @@ export struct BotsTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(
-            floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) +
-            (this.effectiveBreakpoint() === 'sm' ? 62 : 48)
-          )
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp))
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

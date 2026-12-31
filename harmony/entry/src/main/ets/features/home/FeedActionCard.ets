@@ -6,6 +6,7 @@ import {
   DEFAULT_CARD_META_SLOTS
 } from '../../application/card-meta-slots';
 import { isFeedContextLong } from '../../application/feed-context-text';
+import { stripMarkdownPreview } from '../../application/markdown-preview';
 import {
   FeedItemModel,
   FEED_BOT_SNOOZE_OPTION_ID
@@ -39,43 +40,7 @@ import { appAccent } from '../../ui/AppAccentTheme';
 
 export const FEED_SUBMIT_MULTI_OPTION_ID: string = '__submit_multi__';
 export const FEED_CUSTOM_REPLY_OPTION_ID: string = '__custom_reply__';
-
-/** Strips common Markdown syntax so single/two-line list previews render clean plain text. */
-export function stripMarkdownPreview(raw: string): string {
-  if (!raw) {
-    return '';
-  }
-  const lines = raw.split(/\r?\n/);
-  const cleanedLines: string[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    let line = lines[i].trim();
-    if (!line) {
-      continue;
-    }
-    if (/^```/.test(line) || /^\|?[\s:-]+(?:\|[\s:-]+)+\|?$/.test(line)) {
-      continue;
-    }
-    line = line.replace(/^#{1,6}\s+/, '');
-    line = line.replace(/^(?:>\s*)+/, '');
-    if (line.includes('|')) {
-      line = line.replace(/^\|\s*/, '').replace(/\s*\|$/, '').replace(/\s*\|\s*/g, ' · ');
-    }
-    line = line.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
-    line = line.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
-    line = line.replace(/`+([^`]*)`+/g, '$1');
-    line = line.replace(/\*\*([^*]+)\*\*/g, '$1');
-    line = line.replace(/__([^_]+)__/g, '$1');
-    line = line.replace(/~~([^~]+)~~/g, '$1');
-    line = line.replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?;:]|$)/g, '$1$2');
-    line = line.replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?;:]|$)/g, '$1$2');
-    line = line.replace(/`/g, '');
-    line = line.replace(/\s+/g, ' ').trim();
-    if (line) {
-      cleanedLines.push(line);
-    }
-  }
-  return cleanedLines.join(' ').replace(/\s+/g, ' ').trim();
-}
+export { stripMarkdownPreview } from '../../application/markdown-preview';
 
 const EMPTY_HOME_ROW: HomeRow = {
   title: '',

@@ -2498,6 +2498,7 @@ export type HarmonyI18nKey =
   | "ssh.pair.protocolHint.ssh"
   | "ssh.pair.protocolHint.tmux"
   | "ssh.pair.statusError"
+  | "ssh.pair.tailscalePeersHint"
   | "ssh.pair.title"
   | "ssh.pair.trustAndConnect"
   | "ssh.sectionTitle"
@@ -5502,6 +5503,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "ssh.pair.protocolHint.ssh": "Zero remote daemon required — direct interactive SSH PTY shell.",
   "ssh.pair.protocolHint.tmux": "Connect over SSH Control Mode to remote tmux sessions and panes.",
   "ssh.pair.statusError": "Connection error",
+  "ssh.pair.tailscalePeersHint": "Quick-fill target host from Tailscale",
   "ssh.pair.title": "Add SSH Host",
   "ssh.pair.trustAndConnect": "Trust & Connect",
   "ssh.sectionTitle": "SSH Hosts",

@@ -28,7 +28,6 @@ export struct HomeTopBar {
   @Param sidebarButtonOverlay: boolean = false;
   @Param sidebarActive: boolean = false;
   @Param searchTrigger: number = 0;
-  @Param compactThumbBarActive: boolean = false;
   @Param showPrimaryCreateAction: boolean = false;
   @Event onOpenFilter: () => void = () => {};
   @Event onToggleSidebar: () => void = () => {};
@@ -48,9 +47,6 @@ export struct HomeTopBar {
   }
 
   private supportsSearchAndFilter(): boolean {
-    if (this.compactThumbBarActive) {
-      return false;
-    }
     return this.hostCount > 0 && this.activeTab !== HOME_TAB_ME && this.activeTab !== HOME_TAB_USAGE;
   }
 
@@ -59,9 +55,6 @@ export struct HomeTopBar {
   }
 
   private showFeedStartAction(): boolean {
-    if (this.compactThumbBarActive) {
-      return false;
-    }
     return this.activeTab === HOME_TAB_FEED && this.hostCount > 0;
   }
 
@@ -105,7 +98,7 @@ export struct HomeTopBar {
             this.onOpenFeedStart();
           }
         })
-      } else if (!this.compactThumbBarActive && this.showPrimaryCreateAction) {
+      } else if (this.showPrimaryCreateAction) {
         AppIconButton({
           symbol: $r('sys.symbol.plus'),
           iconSize: AppIconSize.XL,

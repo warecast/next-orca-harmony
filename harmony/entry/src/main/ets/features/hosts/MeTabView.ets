@@ -27,6 +27,7 @@ export struct MeTabView {
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Param navDepth: number = 0;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenPairSheet: () => void = () => {};
 
   @Local private refreshing: boolean = false;
@@ -45,6 +46,17 @@ export struct MeTabView {
   onNavDepthChanged(): void {
     if (this.navDepth <= 0) {
       this.activeSettingsRoute = '';
+    }
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.scrollController.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
     }
   }
 

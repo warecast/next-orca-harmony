@@ -668,6 +668,7 @@ export struct UsageTabView {
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
   @Param active: boolean = false;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenPairSheet: () => void = () => {};
 
   @Local private refreshing: boolean = false;
@@ -697,6 +698,17 @@ export struct UsageTabView {
 
   private effectiveBreakpoint(): BreakpointType {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.scrollController.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
+    }
   }
 
   @Monitor('active')

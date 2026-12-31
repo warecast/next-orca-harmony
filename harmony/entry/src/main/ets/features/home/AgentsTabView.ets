@@ -733,6 +733,7 @@ export struct AgentsTabView {
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenSession: () => void = () => {};
   @Event onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => void = () => {};
   @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
@@ -749,6 +750,17 @@ export struct AgentsTabView {
 
   private effectiveBreakpoint(): BreakpointType {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
+    }
   }
 
   private async handleRefresh(): Promise<void> {
@@ -1436,7 +1448,7 @@ export struct AgentsTabView {
             }
           }
           .cachedCount(6)
-          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + 40)
+          .contentEndOffset(floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp))
           .alignListItem(ListItemAlign.Center)
           .chainAnimation(true)
           .width('100%')

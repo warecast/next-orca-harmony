@@ -21,6 +21,7 @@
       "labelUsername": "用户名",
       "pathDirect": "局域网 / 直连",
       "pathTailscale": "Tailscale",
+      "tailscalePeersHint": "从 Tailscale 节点快捷填入目标主机",
       "authPassword": "密码",
       "authKey": "设备密钥",
       "labelPassword": "SSH 密码",

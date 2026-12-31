@@ -10,6 +10,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-service';
 import { createInitialTailscaleSnapshot, TailscaleStateSnapshot } from '../../tailscale/tailscale-types';
 import { AppIcons } from '../../ui/AppIcons';
+import { AppInlineBanner } from '../../ui/AppFormRows';
 import { resolveProtocolVisualMeta, TAILSCALE_ICON_IMAGE } from '../../ui/AppProtocolMeta';
 import { AppGroupedCard, AppPrimaryButton, AppTextArea } from '../../ui/AppPrimitives';
 import { AppSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/AppSettingsShell';
@@ -42,6 +43,7 @@ export struct PairingScreen {
   @Event onOpenProtocolPair: ((backend: BackendKind) => void) | undefined = undefined;
 
   @Local private code: string = '';
+  @Local private errorText: string = '';
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
@@ -83,13 +85,15 @@ export struct PairingScreen {
         this.code = res.text;
         this.store.pairingCode = res.text;
         if (this.store.acceptPairingCode(res.text)) {
+          this.errorText = '';
           this.onOfferReady();
+        } else {
+          this.errorText = t('platform.state.invalidPairingCode');
         }
       } else if (!res.cancelled) {
-        this.store.setBanner(
-          res.message || t('home.pairing.scanFailed'),
-          true
-        );
+        const msg = res.message || t('home.pairing.scanFailed');
+        this.errorText = msg;
+        this.store.setBanner(msg, true);
       }
       return;
     }
@@ -100,13 +104,15 @@ export struct PairingScreen {
       this.code = result.originalValue;
       this.store.pairingCode = result.originalValue;
       if (this.store.acceptPairingCode(result.originalValue)) {
+        this.errorText = '';
         this.onOfferReady();
+      } else {
+        this.errorText = t('platform.state.invalidPairingCode');
       }
     } catch {
-      this.store.setBanner(
-        t('home.harmony.scanFailed'),
-        true
-      );
+      const msg = t('home.harmony.scanFailed');
+      this.errorText = msg;
+      this.store.setBanner(msg, true);
     }
   }
 
@@ -125,6 +131,7 @@ export struct PairingScreen {
       if (trimmed.length > 0) {
         this.code = trimmed;
         this.store.pairingCode = this.code;
+        this.errorText = '';
       } else {
         this.store.setBanner(t('home.pairing.clipboardEmpty'), false);
       }
@@ -144,6 +151,7 @@ export struct PairingScreen {
       if (trimmed.length > 0) {
         this.code = trimmed;
         this.store.pairingCode = this.code;
+        this.errorText = '';
       } else {
         this.store.setBanner(t('home.pairing.clipboardEmpty'), false);
       }
@@ -171,6 +179,14 @@ export struct PairingScreen {
       Scroll() {
         Column() {
           Column({ space: AppSpacing.LG }) {
+            if (this.errorText.length > 0) {
+              AppInlineBanner({
+                message: this.errorText,
+                tone: 'error',
+                cardRadius: AppRadius.SURFACE
+              })
+            }
+
             AppPrimaryButton({
               label: t('app.pairScan.scanCode'),
               leadingSymbol: $r('sys.symbol.qrcode'),
@@ -262,6 +278,9 @@ export struct PairingScreen {
                 onChange: (value: string) => {
                   this.code = value;
                   this.store.pairingCode = value;
+                  if (this.errorText.length > 0) {
+                    this.errorText = '';
+                  }
                 }
               })
             }
@@ -273,7 +292,10 @@ export struct PairingScreen {
               isEnabled: this.code.trim().length > 0,
               onTap: () => {
                 if (this.store.acceptPairingCode(this.code)) {
+                  this.errorText = '';
                   this.onOfferReady();
+                } else {
+                  this.errorText = t('platform.state.invalidPairingCode');
                 }
               }
             })

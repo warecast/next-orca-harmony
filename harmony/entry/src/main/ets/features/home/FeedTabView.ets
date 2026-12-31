@@ -112,6 +112,7 @@ export struct FeedTabView {
   @Param rev: number = 0;
   @Param breakpoint: BreakpointType = 'sm';
   @Param inSplitPane: boolean = false;
+  @Param scrollToTopTrigger: number = 0;
   @Event onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => void = () => {};
 
   @Local private refreshing: boolean = false;
@@ -184,6 +185,17 @@ export struct FeedTabView {
   @Monitor('rev')
   onFeedRevisionChanged(): void {
     this.rememberSkeletonLayout();
+  }
+
+  @Monitor('scrollToTopTrigger')
+  onScrollToTopTrigger(): void {
+    if (this.scrollToTopTrigger > 0) {
+      try {
+        this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: { duration: 220, curve: Curve.EaseOut } });
+      } catch {
+        // Ignore if scroller is not attached
+      }
+    }
   }
 
   private horizontalPadding(): number {
@@ -1028,7 +1040,7 @@ export struct FeedTabView {
           .cachedCount(6)
           .contentEndOffset(
             (this.hasFeedItems || this.crossHostSearchResults().length > 0)
-              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + (this.effectiveBreakpoint() === 'sm' ? 62 : 0)
+              ? floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
               : 0
           )
           .alignListItem(ListItemAlign.Center)

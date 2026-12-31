@@ -1,5 +1,6 @@
 import { PairingOfferSchema, parseOfficialPairingCode } from '../mobile/orca-mobile';
 import { fromUtf8, fromBase64 } from './byte-codec';
+import { cleanPastedPairingCode } from './pasted-pairing-code';
 import { t } from '../i18n/harmony-i18n';
 
 const MAX_INPUT = 132096;
@@ -74,12 +75,13 @@ export function parsePairingCode(input: string, _nowMs: number = Date.now()): Pa
   if (input.length === 0 || input.length > MAX_INPUT) {
     return null;
   }
-  const official = parseOfficialPairingCode(input);
+  const cleanedInput = cleanPastedPairingCode(input);
+  const official = parseOfficialPairingCode(cleanedInput);
   if (official) {
     return mapValidatedOffer(official);
   }
   try {
-    const code = extractCode(input);
+    const code = extractCode(cleanedInput);
     if (!code || code.length > MAX_CODE || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(code)) {
       return null;
     }

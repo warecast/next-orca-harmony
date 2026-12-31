@@ -15,7 +15,6 @@ import {
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppMotion } from '../../ui/AppMotion';
 import { appSheetOptions } from '../../ui/AppSheet';
-import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTypography } from '../../ui/AppTheme';
 import { NewBotSheet } from '../bots/NewBotSheet';
 import { MeTabView } from '../hosts/MeTabView';
 import { AgentsFilterSheet } from './AgentsFilterSheet';
@@ -120,10 +119,9 @@ export struct HomeScreen {
   @Local private showFeedStartSheet: boolean = false;
   private pendingFeedStartTarget: '' | FeedStartTarget = '';
   @Local private createTargetHostId: string = '';
-  @Local private fabBounce: number = 0;
   @Local private tabBounceTrigger: number = -1;
+  @Local private scrollToTopSeq: number = 0;
   @Local private searchTrigger: number = 0;
-  @Local private thumbSearchOpen: boolean = false;
   @Local private localWidthVp: number = 0;
   @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 400, 440, 8, true);
 
@@ -308,51 +306,7 @@ export struct HomeScreen {
     return this.store.hosts[0]?.id ?? '';
   }
 
-  private fabMargin(): Margin {
-    const bottomClearance = 68 + Math.max(8, this.metrics.navIndicatorHeightVp);
-    return { right: 20, bottom: bottomClearance };
-  }
-
-  private shouldShowThumbBar(): boolean {
-    const _rev = this.shell.rev;
-    void _rev;
-    const totalHosts = this.shell.totalHostCount();
-    return (
-      this.metrics.windowBreakpoint === 'sm' &&
-      totalHosts > 0 &&
-      (this.activeTab === HOME_TAB_FEED ||
-        this.activeTab === HOME_TAB_BOTS ||
-        this.activeTab === HOME_TAB_AGENTS ||
-        this.activeTab === HOME_TAB_WORKSPACES)
-    );
-  }
-
-  private thumbBarPlaceholder(): string {
-    if (this.activeTab === HOME_TAB_FEED) {
-      return t('home.harmony.searchFeed');
-    }
-    if (this.activeTab === HOME_TAB_BOTS) {
-      return t('home.bots.search');
-    }
-    if (this.activeTab === HOME_TAB_WORKSPACES) {
-      return t('home.harmony.searchWorkspaces');
-    }
-    return t('agents.search.placeholder');
-  }
-
-  private triggerThumbPrimaryAction(): void {
-    if (this.activeTab === HOME_TAB_FEED) {
-      this.pendingFeedStartTarget = '';
-      this.showFeedStartSheet = true;
-      return;
-    }
-    this.triggerPrimaryFab();
-  }
-
   private shouldShowTopBarCreateAction(tabIndex: number): boolean {
-    if (this.shouldShowThumbBar() && this.activeTab === tabIndex) {
-      return false;
-    }
     if (tabIndex === HOME_TAB_BOTS) {
       return this.store.hosts.length > 0;
     }
@@ -362,12 +316,7 @@ export struct HomeScreen {
     return false;
   }
 
-  private shouldShowPrimaryFab(): boolean {
-    return false;
-  }
-
   private triggerPrimaryFab(): void {
-    this.fabBounce++;
     this.store.kits?.haptics.impact('medium');
     this.createTargetHostId = this.resolveCreateTargetHostId();
     if (this.activeTab === HOME_TAB_BOTS) {
@@ -443,7 +392,6 @@ export struct HomeScreen {
       sidebarButtonOverlay: true,
       sidebarActive: this.store.deviceSidebarOpen,
       searchTrigger: this.activeTab === tabIndex ? this.searchTrigger : 0,
-      compactThumbBarActive: this.shouldShowThumbBar() && this.activeTab === tabIndex,
       showPrimaryCreateAction: this.shouldShowTopBarCreateAction(tabIndex),
       onOpenFilter: () => this.openFilterSheetForTab(tabIndex),
       onToggleSidebar: () => this.store.toggleDeviceSidebar(),
@@ -669,6 +617,7 @@ export struct HomeScreen {
           rev: this.activeTab === HOME_TAB_FEED ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
+          scrollToTopTrigger: this.activeTab === HOME_TAB_FEED ? this.scrollToTopSeq : 0,
           onOpenProtocolTerminal: (backend: BackendKind, hostId: string, targetId: string) => {
             this.onOpenProtocolTerminal(backend, hostId, targetId);
           }
@@ -687,6 +636,7 @@ export struct HomeScreen {
           rev: this.activeTab === HOME_TAB_BOTS ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
+          scrollToTopTrigger: this.activeTab === HOME_TAB_BOTS ? this.scrollToTopSeq : 0,
           onOpenSession: () => this.onOpenSession()
         })
           .layoutWeight(1)
@@ -703,6 +653,7 @@ export struct HomeScreen {
           rev: this.activeTab === HOME_TAB_AGENTS ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
+          scrollToTopTrigger: this.activeTab === HOME_TAB_AGENTS ? this.scrollToTopSeq : 0,
           onOpenSession: () => this.onOpenSession(),
           onOpenProtocolHost: (backend: BackendKind, hostId: string, initialNewCwd?: string) => {
             this.onOpenProtocolHost(backend, hostId, initialNewCwd);
@@ -725,6 +676,7 @@ export struct HomeScreen {
           rev: this.activeTab === HOME_TAB_WORKSPACES ? this.rev : 0,
           breakpoint: this.metrics.windowBreakpoint,
           embeddedInTab: true,
+          scrollToTopTrigger: this.activeTab === HOME_TAB_WORKSPACES ? this.scrollToTopSeq : 0,
           onOpenNewWorkspace: () => {
             this.createTargetHostId = this.resolveCreateTargetHostId();
             this.showNewWorkspaceSheet = true;
@@ -751,6 +703,7 @@ export struct HomeScreen {
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
           active: this.activeTab === HOME_TAB_USAGE,
+          scrollToTopTrigger: this.activeTab === HOME_TAB_USAGE ? this.scrollToTopSeq : 0,
           onOpenPairSheet: () => {
             this.store.openPairingSheet();
           }
@@ -769,6 +722,7 @@ export struct HomeScreen {
           breakpoint: this.metrics.windowBreakpoint,
           inSplitPane: this.isInSplitPane(),
           navDepth: this.navDepth,
+          scrollToTopTrigger: this.activeTab === HOME_TAB_ME ? this.scrollToTopSeq : 0,
           onOpenPairSheet: () => {
             this.store.openPairingSheet();
           }
@@ -806,6 +760,16 @@ export struct HomeScreen {
             // Ignore on SDKs/environments where preloadItems is unavailable
           }
         })
+        .onTabBarClick((slotIdx: number) => {
+          const vis = this.visibleTabIds();
+          if (slotIdx >= 0 && slotIdx < vis.length) {
+            const canonicalIdx = canonicalTabForSlotIndex(this.store.settingsState.homeTabOrder, slotIdx, vis);
+            if (canonicalIdx === this.activeTab) {
+              this.scrollToTopSeq++;
+              this.store.kits?.haptics.impact('selection');
+            }
+          }
+        })
         .onChange((slotIdx: number) => {
           const vis = this.visibleTabIds();
           if (slotIdx >= 0 && slotIdx < vis.length) {
@@ -827,182 +791,6 @@ export struct HomeScreen {
           this.feedFilterSheetBuilder(),
           appSheetOptions(this.metrics.windowBreakpoint, SheetSize.FIT_CONTENT)
         )
-
-        if (this.shouldShowThumbBar()) {
-          Column({ space: AppSpacing.XS }) {
-            if (this.thumbSearchOpen) {
-              Row({ space: AppSpacing.XS }) {
-                Search({
-                  value: this.store.getSearchQueryForTab(this.activeTab),
-                  placeholder: this.thumbBarPlaceholder()
-                })
-                  .cancelButton({ style: CancelButtonStyle.INPUT })
-                  .layoutWeight(1)
-                  .height(38)
-                  .onChange((q: string) => {
-                    this.store.setSearchQueryForTab(this.activeTab, q);
-                  })
-
-                Button(t('common.cancel'), { type: ButtonType.Capsule })
-                  .height(34)
-                  .padding({ left: 10, right: 10 })
-                  .fontSize($r('app.float.orca_meta_size'))
-                  .fontColor($r('app.color.orca_muted'))
-                  .backgroundColor(Color.Transparent)
-                  .onClick(() => {
-                    this.thumbSearchOpen = false;
-                  })
-              }
-              .width('100%')
-              .padding({ left: AppSpacing.SM, right: AppSpacing.XS, top: 4, bottom: 4 })
-              .borderRadius(AppRadius.FLOATING)
-              .backgroundColor($r('app.color.orca_composer_surface'))
-              .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
-              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .shadow(AppShadow.RAISED)
-            }
-
-            Row({ space: AppSpacing.XS }) {
-              Badge({
-                count: this.store.activeFilterCountForTab(this.activeTab),
-                maxCount: 99,
-                position: BadgePosition.RightTop,
-                style: {
-                  badgeColor: appAccent.accent,
-                  badgeSize: 14,
-                  fontSize: 9,
-                  color: $r('app.color.orca_button_primary_fg')
-                }
-              }) {
-                Button({ type: ButtonType.Circle }) {
-                  SymbolGlyph($r('sys.symbol.slider_horizontal_2'))
-                    .fontSize(AppIconSize.LG)
-                    .fontColor([$r('app.color.orca_foreground')])
-                }
-                .width(40)
-                .height(40)
-                .padding(0)
-                .backgroundColor(Color.Transparent)
-                .accessibilityText(t('agents.filterSheet.title'))
-                .onClick(() => this.openFilterSheetForTab(this.activeTab))
-              }
-              .width(40)
-              .height(40)
-
-              Button({ type: ButtonType.Capsule }) {
-                Row({ space: AppSpacing.XS }) {
-                  SymbolGlyph($r('sys.symbol.magnifyingglass'))
-                    .fontSize(AppIconSize.MD)
-                    .fontColor([$r('app.color.orca_muted')])
-                  Text(
-                    this.store.getSearchQueryForTab(this.activeTab).trim().length > 0
-                      ? this.store.getSearchQueryForTab(this.activeTab)
-                      : this.thumbBarPlaceholder()
-                  )
-                    .fontSize($r('app.float.orca_meta_size'))
-                    .fontColor(
-                      this.store.getSearchQueryForTab(this.activeTab).trim().length > 0
-                        ? $r('app.color.orca_foreground')
-                        : $r('app.color.orca_muted')
-                    )
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .layoutWeight(1)
-                }
-                .width('100%')
-                .alignItems(VerticalAlign.Center)
-              }
-              .height(40)
-              .layoutWeight(1)
-              .padding({ left: 12, right: 12 })
-              .backgroundColor(appAccent.panelBg)
-              .border({ width: 0.5, color: appAccent.cardBorder })
-              .onClick(() => {
-                this.store.kits?.haptics.impact('selection');
-                this.thumbSearchOpen = !this.thumbSearchOpen;
-              })
-
-              Button({ type: ButtonType.Circle }) {
-                SymbolGlyph($r('sys.symbol.plus'))
-                  .fontSize(AppIconSize.LG)
-                  .fontWeight(FontWeight.Medium)
-                  .fontColor([$r('app.color.orca_button_primary_fg')])
-              }
-              .width(40)
-              .height(40)
-              .padding(0)
-              .backgroundColor(Color.Transparent)
-              .linearGradient({
-                angle: 150,
-                colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
-              })
-              .border({ width: 0.5, color: '#26FFFFFF' })
-              .shadow({ radius: 8, color: appAccent.glowColor, offsetX: 0, offsetY: 2 })
-              .clip(true)
-              .accessibilityText(
-                this.activeTab === HOME_TAB_BOTS
-                  ? t('home.harmony.newBot')
-                  : (this.activeTab === HOME_TAB_FEED
-                    ? t('home.feed.startAction')
-                    : t('home.harmony.newAgentSession'))
-              )
-              .onClick(() => this.triggerThumbPrimaryAction())
-            }
-            .width('100%')
-            .padding({ left: 6, right: 6, top: 6, bottom: 6 })
-            .borderRadius(AppRadius.FLOATING)
-            .backgroundColor($r('app.color.orca_composer_surface'))
-            .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
-            .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-            .shadow(AppShadow.RAISED)
-            .alignItems(VerticalAlign.Center)
-          }
-          .width('100%')
-          .padding({ left: 12, right: 12 })
-          .margin({ bottom: 64 + Math.max(8, this.metrics.navIndicatorHeightVp) })
-        }
-
-        if (this.shouldShowPrimaryFab()) {
-          Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.plus'))
-              .fontSize(AppIconSize.XXL)
-              .fontWeight(FontWeight.Medium)
-              .fontColor([$r('app.color.orca_button_primary_fg')])
-              .symbolEffect(new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.fabBounce)
-          }
-          .width(56)
-          .height(56)
-          .margin(this.fabMargin())
-          .transition(
-            TransitionEffect.OPACITY.animation({ duration: 140, curve: Curve.EaseOut })
-              .combine(TransitionEffect.scale({ x: 0.88, y: 0.88 }).animation({ duration: 140, curve: Curve.EaseOut }))
-          )
-          .stateEffect(false)
-          .backgroundColor(Color.Transparent)
-          .linearGradient({
-            angle: 150,
-            colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
-          })
-          .border({ width: 0.5, color: '#26FFFFFF' })
-          .clip(true)
-          .stateStyles({
-            normal: {
-              .opacity(1)
-            },
-            pressed: {
-              .opacity(0.86)
-            }
-          })
-          .shadow({ radius: 14, color: appAccent.glowColor, offsetX: 0, offsetY: 5 })
-          .accessibilityText(
-            this.activeTab === HOME_TAB_BOTS
-              ? t('home.harmony.newBot')
-              : t('home.harmony.newAgentSession')
-          )
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-          .hoverEffect(HoverEffect.Scale)
-          .onClick(() => this.triggerPrimaryFab())
-        }
 
         // Dedicated 0x0 sheet anchors so each bindSheet has its own node
         Column().width(0).height(0)

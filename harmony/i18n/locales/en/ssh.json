@@ -21,6 +21,7 @@
       "labelUsername": "Username",
       "pathDirect": "Direct / LAN",
       "pathTailscale": "Tailscale",
+      "tailscalePeersHint": "Quick-fill target host from Tailscale",
       "authPassword": "Password",
       "authKey": "Device Key",
       "labelPassword": "SSH Password",
