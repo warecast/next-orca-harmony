@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.10] - 2026-12-31
+
+### 中文更新说明
+
+#### 新增功能
+
+- 新增原生终端渲染器：高帧率平滑滚动
+- 支持 GitHub 代码托管：应用内浏览拉取请求与议题
+
+#### 问题修复
+
+- 修复动态与智能体头像状态环高频抽搐的问题
+- 修复 Agent 与 Bot 顶部标题异常位移及设置项高亮闪烁
+- 修复终端进场缓慢、重复滚动与切输入框重滚问题
+- 修复内网直连输入、长回复白屏、排队发送与本地预览
+
+### English Release Notes
+
+#### New Features
+
+- Add native terminal renderer with smooth high-refresh scrolling
+- Add standalone GitHub code host for pull requests and issues
+
+#### Bug Fixes
+
+- Fix agent avatar status rings twitching on frequent updates
+- Fix Agent/Bot header drift and flashing selected settings rows
+- Fix slow terminal jump-to-bottom and input-toggle re-scrolling
+- Fix Tailscale input, blank tall replies, queued send, and preview
+
 ## [2026.12.9] - 2026-12-31
 
 ### 中文更新说明

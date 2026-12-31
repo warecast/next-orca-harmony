@@ -1,57 +1,63 @@
 # PodPilot 更新说明模板
 
-将下方版本段复制到 `harmony/CHANGELOG.md` 顶部，替换版本号、日期和方括号内的内容。
+将下方版本段复制到 `harmony/CHANGELOG.md` 顶部，替换版本号、日期和方括号内容。本模板兼容 `harmony/scripts/release-notes.mjs` 与 `harmony/scripts/check-changelog.mjs`（脚本会自动将 `#### 分类` 转为 `【分类】` 供应用内「关于」页与华为应用市场使用）。
 
-## 填写规则
+## 填写规则（最佳实践）
 
-- 只写面向最终用户的可见变化；省略无内容的分类标题和条目。
-- 中英文逐项 1:1 对应（相同分类、相同条数、相同顺序）。
-- 使用纯文本：不使用反引号、加粗、嵌套列表、内联 HTML、代码符号、内部组件/接口名或 PR/Issue 编号（应用内「关于」页按纯文本渲染）。
-- 首条中文说明控制在前 20 字内表达核心变化；中英文各自控制在 500 字符以内（建议 <= 450 字符）。
-- 仅记录用户可感知的功能更新、体验优化与问题修复；内部重构、构建脚本、CI 调整或工程备注请放在 PR 描述与提交说明中。
+- **精简为 3 个固定分类**：`新增功能` / `体验优化` / `问题修复`（英文对应 `New Features` / `Improvements` / `Bug Fixes`）；无内容的分类直接省略，总条数控制在 **3–6 条**，优先写用户感知最强的亮点。
+- **中英文逐项 1:1**：相同分类、相同条数、相同顺序。
+- **首条中文 14–18 字自成亮点**：发布脚本会将首条拼为 `vX.Y.Z <首条>` 作为 30 字符摘要，避免关键信息被截断。
+- **严守字数与纯文本预算**：中英文各自严格 **≤ 500 字符**（英文原始 Markdown 建议 ≤ 490 字符）；不使用反引号、加粗、嵌套列表、HTML、代码符号、内部类名或 PR/Issue 编号。
+- **末尾可选 1 行寄语 / 提示**：仅在确有升级前提，或节日/重要里程碑正式版需要祝福时，于末尾单列 1 行纯文本（不单开空标题、无 emoji，且计入 500 字符预算）。
+- **只写用户可见变化**：内部重构、构建脚本、CI 调整写在 PR 描述与提交说明中。
 
+## 模板一：日常单版（写入 `harmony/CHANGELOG.md`）
+
+```markdown
 ## [X.Y.Z] - YYYY-MM-DD
 
 ### 中文更新说明
 
 #### 新增功能
 
-- [简短标题]：可在[入口]完成[用户操作或效果]。
-
-#### 功能更新
-
-- [功能名称]支持[新能力/新规则]，[适用条件或兼容性说明]。
-
-#### 问题修复
-
-- 修复[触发条件]下[用户看到的异常现象]。
+- [14–18 字核心亮点]：[补充入口或适用条件]
 
 #### 体验优化
 
-- 优化[场景/页面]的[具体交互、显示或响应体验]。
+- [场景/页面]：[具体的交互、显示或响应提升]
 
-#### 使用提示
+#### 问题修复
 
-- [最低桌面端版本要求、操作步骤或已知限制；无则删除本节。]
+- 修复[触发条件]下[用户看到的异常现象]
 
 ### English Release Notes
 
 #### New Features
 
-- [Short title]: [Action or outcome] from [entry point].
-
-#### Updates
-
-- [Feature] now supports [new capability or behavior], with [requirements or notes].
-
-#### Bug Fixes
-
-- Fixed [visible issue] when [trigger condition].
+- [Short outcome]: [Entry point or requirement]
 
 #### Improvements
 
-- Improved [specific interaction, display, or responsiveness] in [scenario].
+- Improved [interaction, display, or speed] in [scenario]
 
-#### Notes for Users
+#### Bug Fixes
 
-- [Desktop version requirements, steps, or limitations; omit if none.]
+- Fixed [visible issue] when [trigger condition]
+```
+
+## 模板二：正式版跨版汇总（华为应用市场直贴参考）
+
+- 从上次正式上架版起，将多个测试版亮点合并为 **3 个分类、5–6 条**；
+- 额外避开正式审核禁词（`测试版`、`Beta`、`内部试用` 等），确认中英原始与纯文本输出均 ≤ 500 字符；
+- 可在两语种末尾各附 1 行简短的升级提示或节日寄语（示例：无额外标题，纯文本收尾）。
+
+```text
+【新增功能】
+- [跨版最核心亮点 1]
+- [跨版亮点 2]
+【体验优化】
+- [合并后的高频体验提升]
+【问题修复】
+- [合并后的关键稳定性修复]
+[可选：一句升级提示或节日祝福，无则删除。]
+```

@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2026.12.9";
-export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复 SSH 指纹确认按钮溢出屏幕问题\n- 指纹确认或报错时自动滚动到页面顶部\n- Tailscale 节点快捷栏仅在对应路径显示\n【体验优化】\n- 手机端搜索改为顶部标题栏展开样式\n- 移除底部悬浮工具条并精简列表留白\n- 再次点击当前底部页签平滑回到顶部\n- 粘贴配对码自动清理换行、空格与引号\n- 扫码或配对码无效时页内直接提示原因\n- 清理消息摘要中的提醒块标记文本";
-export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix SSH trust button overflow on phones\n- Scroll to top on host-key prompt or error\n- Limit Tailscale peer chips to Tailscale path\n【Improvements】\n- Move phone search to top header bar\n- Drop bottom floating bar and extra padding\n- Re-tap active Home tab to scroll to top\n- Clean spaces and quotes in pairing codes\n- Show inline error on invalid QR or code\n- Strip alert markers from message previews";
+export const RELEASE_NOTES_VERSION = "2026.12.10";
+export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增原生终端渲染器：高帧率平滑滚动\n- 支持 GitHub 代码托管：应用内浏览拉取请求与议题\n【问题修复】\n- 修复动态与智能体头像状态环高频抽搐的问题\n- 修复 Agent 与 Bot 顶部标题异常位移及设置项高亮闪烁\n- 修复终端进场缓慢、重复滚动与切输入框重滚问题\n- 修复内网直连输入、长回复白屏、排队发送与本地预览";
+export const RELEASE_NOTES_EN = "【New Features】\n- Add native terminal renderer with smooth high-refresh scrolling\n- Add standalone GitHub code host for pull requests and issues\n【Bug Fixes】\n- Fix agent avatar status rings twitching on frequent updates\n- Fix Agent/Bot header drift and flashing selected settings rows\n- Fix slow terminal jump-to-bottom and input-toggle re-scrolling\n- Fix Tailscale input, blank tall replies, queued send, and preview";
