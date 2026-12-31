@@ -1,33 +1,22 @@
+import { CodeHostBranchPrLookup, codeHostStore } from '../../application/code-host/code-host-store';
+import { summarizeCheckRuns } from '../../application/code-host/code-host-types';
+import { parseGitRemoteOriginUrl } from '../../backends/core/git-cli-parser';
+import { SingleFlightGenerationGuard } from '../../backends/core/single-flight-guard';
 import {
-  bulkStageGitFiles,
-  bulkUnstageGitFiles,
-  commitGitChanges,
-  fastForwardGitBranch,
-  fetchGitRemote,
   GitBranchCompareSnapshot,
   GitChangeEntry,
   GitCommitCompareSnapshot,
   GitComparedFileEntry,
   GitHistoryCommitItem,
-  loadGitBranchCompare,
-  loadGitBranchDiff,
-  loadGitCommitCompare,
-  loadGitCommitDiff,
-  loadGitDiff,
-  loadGitHistory,
-  loadGitLocalBranches,
-  loadGitStatus,
-  pullGitBranch,
-  pushGitBranch,
-  setGitFileStaged
-} from '../../backends/orca/services/workspace-tools-service';
+  READ_ONLY_SOURCE_CONTROL_CAPABILITIES,
+  SourceControlCapabilities
+} from '../../backends/core/source-control-port';
+import { SourceControlPort } from '../../backends/core/source-control-port-runtime';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { DirectTransport } from '../../transport/direct-transport';
 import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
 import {
   AppFilterChip,
@@ -77,13 +66,13 @@ const HISTORY_PAGE_SIZE = 50;
 
 @ComponentV2
 export struct SourceControlScreen {
-  @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param port: SourceControlPort | undefined = undefined;
   @Param rev: number = 0;
-  @Param hostId: string = '';
-  @Param workspaceId: string = '';
   @Param workspaceName: string = '';
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
+  @Event onBanner: (message: string, isError: boolean) => void = () => {};
+  @Event onOpenCodeHostPr: (repoFullName: string, prNumber: number) => void = () => {};
 
   @Local private activeTab: SourceControlTab = 'changes';
 
@@ -137,9 +126,11 @@ export struct SourceControlScreen {
   @Local private compareRefreshing: boolean = false;
   @Local private compareError: string = '';
   @Local private compareUnsupported: boolean = false;
+  @Local private linkedPr: CodeHostBranchPrLookup | null = null;
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
+  private readonly prLookupGuard: SingleFlightGenerationGuard = new SingleFlightGenerationGuard();
 
   private effectiveBreakpoint(): BreakpointType {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
@@ -149,17 +140,8 @@ export struct SourceControlScreen {
     void this.loadStatus();
   }
 
-  private effectiveHostId(): string {
-    return this.hostId || this.store.currentHost?.id || '';
-  }
-
-  private effectiveWorkspaceId(): string {
-    return this.workspaceId || this.store.selectedWorkspace || this.store.workspaces[0]?.id || '';
-  }
-
-  private gitClient(hId: string, wId: string): DirectTransport {
-    const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hId, wId);
-    return this.store.service!.scopedClient(hId, execHost);
+  private capabilities(): SourceControlCapabilities {
+    return this.port ? this.port.getCapabilities() : READ_ONLY_SOURCE_CONTROL_CAPABILITIES;
   }
 
   private stagedPaths(): string[] {
@@ -222,6 +204,12 @@ export struct SourceControlScreen {
   }
 
   private selectTab(tab: SourceControlTab): void {
+    if (tab === 'history' && !this.capabilities().canHistory) {
+      return;
+    }
+    if (tab === 'compare' && !this.capabilities().canCompare) {
+      return;
+    }
     this.activeTab = tab;
     if (tab === 'history' && !this.historyLoaded && !this.historyLoading) {
       void this.loadHistory(true);
@@ -231,16 +219,15 @@ export struct SourceControlScreen {
   }
 
   private async loadStatus(): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected()) {
       this.refreshing = false;
       return;
     }
     this.loading = true;
     this.errorText = '';
     try {
-      const snapshot = await loadGitStatus(this.gitClient(hId, wId), wId);
+      const snapshot = await port.loadStatus();
       this.branch = snapshot.branch;
       this.ahead = snapshot.ahead;
       this.behind = snapshot.behind;
@@ -250,6 +237,7 @@ export struct SourceControlScreen {
       this.didHitLimit = snapshot.didHitLimit === true;
       this.statusReadError = snapshot.readError ?? '';
       this.changes = snapshot.changes;
+      void this.lookupLinkedPr(port, snapshot.branch);
     } catch (err) {
       this.errorText = formatErrorText(err);
     } finally {
@@ -258,23 +246,48 @@ export struct SourceControlScreen {
     }
   }
 
+  private async lookupLinkedPr(port: SourceControlPort, branchName: string): Promise<void> {
+    if (!port.loadRemoteOriginUrl || !codeHostStore.isConfigured() || !branchName || branchName === 'HEAD') {
+      this.linkedPr = null;
+      return;
+    }
+    const gen = this.prLookupGuard.next();
+    try {
+      const rawUrl = await port.loadRemoteOriginUrl();
+      if (!rawUrl || !this.prLookupGuard.isCurrent(gen)) {
+        return;
+      }
+      const parsed = parseGitRemoteOriginUrl(rawUrl);
+      if (!parsed) {
+        return;
+      }
+      const lookup = await codeHostStore.lookupBranchPullRequest(parsed.owner, parsed.repo, branchName);
+      if (this.prLookupGuard.isCurrent(gen)) {
+        this.linkedPr = lookup;
+      }
+    } catch {
+      if (this.prLookupGuard.isCurrent(gen)) {
+        this.linkedPr = null;
+      }
+    }
+  }
+
   private async runRemoteAction(
     actionId: string,
     successText: string,
-    runner: (client: DirectTransport, wId: string) => Promise<void>,
+    runner: (port: SourceControlPort) => Promise<void>,
     refreshHistory: boolean = false
   ): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service || this.busyAction.length > 0 || this.committing) {
+    const port = this.port;
+    if (!port || !port.isConnected() || this.busyAction.length > 0 || this.committing) {
       return;
     }
     this.busyAction = actionId;
     this.errorText = '';
     try {
-      await runner(this.gitClient(hId, wId), wId);
-      this.store.kits?.haptics.notify('success');
-      this.store.setBanner(successText, false);
+      await runner(port);
+      systemKits.haptics.notify('success');
+      this.onBanner(successText, false);
       await this.loadStatus();
       if (refreshHistory && this.historyLoaded) {
         await this.loadHistory(true);
@@ -282,7 +295,7 @@ export struct SourceControlScreen {
     } catch (err) {
       const message = formatErrorText(err);
       this.errorText = message;
-      this.store.setBanner(message, true);
+      this.onBanner(message, true);
     } finally {
       this.busyAction = '';
     }
@@ -292,8 +305,8 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'fetch',
       scText('sourceControl.harmony.fetched', 'Fetched remote updates', '已获取远端更新'),
-      async (client: DirectTransport, wId: string) => {
-        await fetchGitRemote(client, wId);
+      async (port: SourceControlPort) => {
+        await port.fetchRemote();
       }
     );
   }
@@ -302,8 +315,8 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'pull',
       scText('sourceControl.harmony.pulled', 'Pulled remote changes', '已拉取远端变更'),
-      async (client: DirectTransport, wId: string) => {
-        await pullGitBranch(client, wId);
+      async (port: SourceControlPort) => {
+        await port.pullBranch();
       },
       true
     );
@@ -313,8 +326,8 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'fast-forward',
       scText('sourceControl.harmony.fastForwarded', 'Branch fast-forwarded', '分支已快进'),
-      async (client: DirectTransport, wId: string) => {
-        await fastForwardGitBranch(client, wId);
+      async (port: SourceControlPort) => {
+        await port.fastForwardBranch();
       },
       true
     );
@@ -327,8 +340,8 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'push',
       label,
-      async (client: DirectTransport, wId: string) => {
-        await pushGitBranch(client, wId, publish);
+      async (port: SourceControlPort) => {
+        await port.pushBranch(publish);
       },
       true
     );
@@ -343,8 +356,8 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'stage-all',
       scText('sourceControl.harmony.stagedAll', 'All changes staged', '已暂存全部变更'),
-      async (client: DirectTransport, wId: string) => {
-        await bulkStageGitFiles(client, wId, paths, useScopeAll);
+      async (port: SourceControlPort) => {
+        await port.bulkStage(paths, useScopeAll);
       }
     );
   }
@@ -357,16 +370,15 @@ export struct SourceControlScreen {
     void this.runRemoteAction(
       'unstage-all',
       scText('sourceControl.harmony.unstagedAll', 'All changes unstaged', '已取消暂存全部变更'),
-      async (client: DirectTransport, wId: string) => {
-        await bulkUnstageGitFiles(client, wId, paths);
+      async (port: SourceControlPort) => {
+        await port.bulkUnstage(paths);
       }
     );
   }
 
   private async openDiff(entry: GitChangeEntry): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected()) {
       return;
     }
     this.diffPath = entry.path;
@@ -374,7 +386,7 @@ export struct SourceControlScreen {
     this.diffLoading = true;
     this.diffSheetOpen = true;
     try {
-      const diff = await loadGitDiff(this.gitClient(hId, wId), wId, entry.path, entry.staged);
+      const diff = await port.loadDiff(entry.path, entry.staged);
       this.diffContent = diff.trim().length > 0 ? diff : t('sourceControl.harmony.noDiff');
     } catch (err) {
       this.diffContent = formatErrorText(err);
@@ -384,10 +396,9 @@ export struct SourceControlScreen {
   }
 
   private async openBranchCompareDiff(entry: GitComparedFileEntry): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
+    const port = this.port;
     const snap = this.compareSnapshot;
-    if (!hId || !wId || !this.store.service || !snap) {
+    if (!port || !port.isConnected() || !snap) {
       return;
     }
     this.diffPath = entry.path;
@@ -395,9 +406,7 @@ export struct SourceControlScreen {
     this.diffLoading = true;
     this.diffSheetOpen = true;
     try {
-      const diff = await loadGitBranchDiff(
-        this.gitClient(hId, wId),
-        wId,
+      const diff = await port.loadBranchDiff(
         snap.mergeBase,
         snap.headOid,
         entry.path,
@@ -414,47 +423,44 @@ export struct SourceControlScreen {
   }
 
   private async toggleStage(entry: GitChangeEntry): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected() || !this.capabilities().canStage) {
       return;
     }
     try {
-      await setGitFileStaged(this.gitClient(hId, wId), wId, entry.path, !entry.staged);
-      this.store.kits?.haptics.impact('light');
+      await port.setFileStaged(entry.path, !entry.staged);
+      systemKits.haptics.impact('light');
       await this.loadStatus();
     } catch (err) {
-      this.store.setBanner(formatErrorText(err), true);
+      this.onBanner(formatErrorText(err), true);
     }
   }
 
   private async runCommit(): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service || !this.commitMessage.trim() || this.committing) {
+    const port = this.port;
+    if (!port || !port.isConnected() || !this.capabilities().canCommit || !this.commitMessage.trim() || this.committing) {
       return;
     }
     this.committing = true;
     try {
-      await commitGitChanges(this.gitClient(hId, wId), wId, this.commitMessage);
+      await port.commitChanges(this.commitMessage);
       this.commitMessage = '';
-      this.store.kits?.haptics.notify('success');
-      this.store.setBanner(t('sourceControl.harmony.committed'), false);
+      systemKits.haptics.notify('success');
+      this.onBanner(t('sourceControl.harmony.committed'), false);
       await this.loadStatus();
       if (this.historyLoaded) {
         await this.loadHistory(true);
       }
     } catch (err) {
-      this.store.setBanner(formatErrorText(err), true);
+      this.onBanner(formatErrorText(err), true);
     } finally {
       this.committing = false;
     }
   }
 
   private async loadHistory(reset: boolean): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected()) {
       this.historyRefreshing = false;
       return;
     }
@@ -470,7 +476,7 @@ export struct SourceControlScreen {
     }
     try {
       const skip = reset ? 0 : this.historyNextSkip;
-      const page = await loadGitHistory(this.gitClient(hId, wId), wId, HISTORY_PAGE_SIZE, skip);
+      const page = await port.loadHistory(HISTORY_PAGE_SIZE, skip);
       this.historyItems = reset ? page.items : mergeHistoryPageItems(this.historyItems, page.items);
       this.historyHasMore = page.hasMore;
       this.historyCanPage = page.canPage;
@@ -492,9 +498,8 @@ export struct SourceControlScreen {
   }
 
   private async openCommitDetail(item: GitHistoryCommitItem): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected()) {
       return;
     }
     this.selectedCommit = item;
@@ -506,7 +511,7 @@ export struct SourceControlScreen {
     this.commitDiffLoading = false;
     this.commitDetailSheetOpen = true;
     try {
-      this.commitCompare = await loadGitCommitCompare(this.gitClient(hId, wId), wId, item.id);
+      this.commitCompare = await port.loadCommitCompare(item.id);
     } catch (err) {
       this.commitCompareError = formatErrorText(err);
     } finally {
@@ -515,10 +520,9 @@ export struct SourceControlScreen {
   }
 
   private async openCommitFileDiff(entry: GitComparedFileEntry): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
+    const port = this.port;
     const commit = this.selectedCommit;
-    if (!hId || !wId || !this.store.service || !commit) {
+    if (!port || !port.isConnected() || !commit) {
       return;
     }
     const parentOid = this.commitCompare?.parentOid || (commit.parentIds.length > 0 ? commit.parentIds[0] : '');
@@ -526,9 +530,7 @@ export struct SourceControlScreen {
     this.commitDiffContent = '';
     this.commitDiffLoading = true;
     try {
-      const diff = await loadGitCommitDiff(
-        this.gitClient(hId, wId),
-        wId,
+      const diff = await port.loadCommitDiff(
         commit.id,
         parentOid,
         entry.path,
@@ -543,16 +545,15 @@ export struct SourceControlScreen {
   }
 
   private async initCompare(): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
-    if (!hId || !wId || !this.store.service) {
+    const port = this.port;
+    if (!port || !port.isConnected()) {
       this.compareRefreshing = false;
       return;
     }
     this.compareLoading = true;
     this.compareError = '';
     this.compareUnsupported = false;
-    const branches = await loadGitLocalBranches(this.gitClient(hId, wId), wId);
+    const branches = await port.loadLocalBranches();
     this.localBranches = branches;
     const chosen = this.compareBaseRef.trim().length > 0
       ? this.compareBaseRef.trim()
@@ -563,10 +564,9 @@ export struct SourceControlScreen {
   }
 
   private async runBranchCompare(targetBaseRef: string): Promise<void> {
-    const hId = this.effectiveHostId();
-    const wId = this.effectiveWorkspaceId();
+    const port = this.port;
     const trimmed = targetBaseRef.trim();
-    if (!hId || !wId || !this.store.service || !trimmed) {
+    if (!port || !port.isConnected() || !trimmed) {
       this.compareLoading = false;
       this.compareRefreshing = false;
       return;
@@ -575,7 +575,7 @@ export struct SourceControlScreen {
     this.compareError = '';
     this.compareUnsupported = false;
     try {
-      this.compareSnapshot = await loadGitBranchCompare(this.gitClient(hId, wId), wId, trimmed);
+      this.compareSnapshot = await port.loadBranchCompare(trimmed);
     } catch (err) {
       const message = formatErrorText(err);
       this.compareUnsupported = isGitMethodUnsupportedMessage(message);
@@ -676,13 +676,13 @@ export struct SourceControlScreen {
       AppSheetHeader({
         title: this.diffPath,
         cancelLabel: t('common.close'),
-        actionLabel: this.store.kits && this.diffContent ? t('common.share') : '',
+        actionLabel: this.diffContent ? t('common.share') : '',
         actionEnabled: !this.diffLoading && this.diffContent.length > 0,
         onCancel: () => {
           this.diffSheetOpen = false;
         },
         onAction: () => {
-          void this.store.kits?.share.shareText({
+          void systemKits.share.shareText({
             title: `Diff: ${this.diffPath}`,
             text: this.diffContent
           });
@@ -710,14 +710,14 @@ export struct SourceControlScreen {
         AppSheetHeader({
           title: this.commitDiffFilePath,
           cancelLabel: t('common.back'),
-          actionLabel: this.store.kits && this.commitDiffContent ? t('common.share') : '',
+          actionLabel: this.commitDiffContent ? t('common.share') : '',
           actionEnabled: !this.commitDiffLoading && this.commitDiffContent.length > 0,
           onCancel: () => {
             this.commitDiffFilePath = '';
             this.commitDiffContent = '';
           },
           onAction: () => {
-            void this.store.kits?.share.shareText({
+            void systemKits.share.shareText({
               title: `${this.selectedCommit?.shortId ?? 'Commit'}: ${this.commitDiffFilePath}`,
               text: this.commitDiffContent
             });
@@ -1017,22 +1017,26 @@ export struct SourceControlScreen {
             chipHeight: 36,
             onTap: () => this.selectTab('changes')
           })
-          AppFilterChip({
-            label: scText('sourceControl.harmony.tabHistory', 'History', '历史'),
-            leadingSymbol: $r('sys.symbol.clock'),
-            selected: this.activeTab === 'history',
-            fullWidth: false,
-            chipHeight: 36,
-            onTap: () => this.selectTab('history')
-          })
-          AppFilterChip({
-            label: scText('sourceControl.harmony.tabCompare', 'Compare', '对比'),
-            leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
-            selected: this.activeTab === 'compare',
-            fullWidth: false,
-            chipHeight: 36,
-            onTap: () => this.selectTab('compare')
-          })
+          if (this.capabilities().canHistory) {
+            AppFilterChip({
+              label: scText('sourceControl.harmony.tabHistory', 'History', '历史'),
+              leadingSymbol: $r('sys.symbol.clock'),
+              selected: this.activeTab === 'history',
+              fullWidth: false,
+              chipHeight: 36,
+              onTap: () => this.selectTab('history')
+            })
+          }
+          if (this.capabilities().canCompare) {
+            AppFilterChip({
+              label: scText('sourceControl.harmony.tabCompare', 'Compare', '对比'),
+              leadingSymbol: $r('sys.symbol.arrow_triangle_merge'),
+              selected: this.activeTab === 'compare',
+              fullWidth: false,
+              chipHeight: 36,
+              onTap: () => this.selectTab('compare')
+            })
+          }
         }
         .width('100%')
         .padding({
@@ -1040,7 +1044,7 @@ export struct SourceControlScreen {
           right: horizontalInset(this.effectiveBreakpoint())
         })
 
-        if (this.activeTab === 'changes') {
+        if (this.activeTab === 'changes' && this.capabilities().canCommit) {
           if (this.branch) {
             Column() {
               AppGroupedCard({
@@ -1081,7 +1085,38 @@ export struct SourceControlScreen {
                   .width('100%')
                   .alignItems(VerticalAlign.Center)
 
-                  this.remoteActionStrip()
+                  if (this.linkedPr) {
+                    Row({ space: AppSpacing.XS }) {
+                      AppFilterChip({
+                        label: t('codehost.linkedPrLabel', buildI18nParams('number', this.linkedPr.pr.number)),
+                        leadingSymbol: $r('sys.symbol.link'),
+                        selected: true,
+                        chipHeight: 30,
+                        onTap: () => {
+                          if (this.linkedPr) {
+                            this.onOpenCodeHostPr(this.linkedPr.repoFullName, this.linkedPr.pr.number);
+                          }
+                        }
+                      })
+                      if (this.linkedPr.checks.length > 0) {
+                        AppStatusPill({
+                          label: t(
+                            'codehost.checksPassed',
+                            buildI18nParams('passed', summarizeCheckRuns(this.linkedPr.checks).passed)
+                          ).replace('{{total}}', String(summarizeCheckRuns(this.linkedPr.checks).total)),
+                          tone: summarizeCheckRuns(this.linkedPr.checks).overall === 'pass'
+                            ? 'done'
+                            : (summarizeCheckRuns(this.linkedPr.checks).overall === 'fail' ? 'destructive' : 'working')
+                        })
+                      }
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }
+
+                  if (this.capabilities().canSync) {
+                    this.remoteActionStrip()
+                  }
                 }
                 .width('100%')
               }
@@ -1150,7 +1185,7 @@ export struct SourceControlScreen {
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-              if (this.unstagedPaths().length > 0 || this.didHitLimit) {
+              if (this.capabilities().canStage && (this.unstagedPaths().length > 0 || this.didHitLimit)) {
                 AppSecondaryButton({
                   label: scText('sourceControl.harmony.stageAll', 'Stage all', '全部暂存'),
                   fullWidth: false,
@@ -1160,7 +1195,7 @@ export struct SourceControlScreen {
                   onTap: () => this.runStageAll()
                 })
               }
-              if (this.stagedPaths().length > 0) {
+              if (this.capabilities().canStage && this.stagedPaths().length > 0) {
                 AppSecondaryButton({
                   label: scText('sourceControl.harmony.unstageAll', 'Unstage all', '全部取消暂存'),
                   fullWidth: false,
@@ -1243,16 +1278,18 @@ export struct SourceControlScreen {
                           .layoutWeight(1)
                           .alignItems(HorizontalAlign.Start)
 
-                          AppIconButton({
-                            symbol: $r(entryWrap.item.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
-                            iconSize: AppIconSize.LG,
-                            buttonSize: 40,
-                            glass: true,
-                            a11yLabel: entryWrap.item.staged
-                              ? t('sourceControl.harmony.unstageFile')
-                              : t('sourceControl.harmony.stageFile'),
-                            onTap: () => void this.toggleStage(entryWrap.item)
-                          })
+                          if (this.capabilities().canStage) {
+                            AppIconButton({
+                              symbol: $r(entryWrap.item.staged ? 'sys.symbol.minus' : 'sys.symbol.plus'),
+                              iconSize: AppIconSize.LG,
+                              buttonSize: 40,
+                              glass: true,
+                              a11yLabel: entryWrap.item.staged
+                                ? t('sourceControl.harmony.unstageFile')
+                                : t('sourceControl.harmony.stageFile'),
+                              onTap: () => void this.toggleStage(entryWrap.item)
+                            })
+                          }
                         }
                         .width('100%')
                         .padding({ left: 14, right: AppSpacing.MD, top: 10, bottom: 10 })
@@ -1361,7 +1398,7 @@ export struct SourceControlScreen {
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
 
-      if (this.activeTab === 'changes') {
+      if (this.activeTab === 'changes' && this.capabilities().canCommit) {
         Column() {
           Row({ space: AppSpacing.SM }) {
             Column() {

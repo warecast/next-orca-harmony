@@ -1,7 +1,7 @@
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { webSocket } from '@kit.NetworkKit';
-import { utf8 } from '../../security/byte-codec';
+import { fromBase64, fromUtf8, utf8 } from '../../security/byte-codec';
 import {
   decodeHerdrFrame,
   decodeHerdrResizePayload,
@@ -54,6 +54,12 @@ export interface HerdrRunTerminalParams {
   argv?: string[];
   cwd?: string;
   name?: string;
+}
+
+export interface HerdrExecResult {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
 }
 
 function arrayBufferFromUint8(bytes: Uint8Array): ArrayBuffer {
@@ -408,6 +414,38 @@ export class HerdrClient {
       throw new Error(`Failed to send Herdr RPC: ${method}`);
     }
     return replyPromise;
+  }
+
+  async machineExec(
+    argv: string[],
+    cwd: string,
+    timeoutMs: number = 15000
+  ): Promise<HerdrExecResult> {
+    const params: Record<string, Object> = {
+      'argv': argv,
+      'cwd': cwd,
+      'timeout': Math.max(1, Math.ceil(timeoutMs / 1000))
+    };
+    const raw = await this.sendRpc('machine.exec', params);
+    const rec = raw as Record<string, Object>;
+    const exitRaw = rec['exit_code'] ?? rec['exitCode'] ?? rec['status'];
+    const exitCode = typeof exitRaw === 'number' && Number.isFinite(exitRaw) ? exitRaw : 0;
+    const decodeField = (value: Object | undefined): string => {
+      if (typeof value !== 'string' || value.length === 0) {
+        return '';
+      }
+      try {
+        return fromUtf8(fromBase64(value));
+      } catch {
+        return value;
+      }
+    };
+    const out: HerdrExecResult = {
+      exitCode: exitCode,
+      stdout: decodeField(rec['stdout']),
+      stderr: decodeField(rec['stderr'])
+    };
+    return out;
   }
 
   async subscribeEvents(): Promise<HerdrSubscribeResult> {
