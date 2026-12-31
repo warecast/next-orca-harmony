@@ -50,9 +50,9 @@ flowchart TD
 
 ## Rollout Waves
 
-| Wave      | Scope                                                                                                                                                           | Status                        |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| **T1-W1** | `SourceControlPort`, `OrcaSourceControlAdapter`, decouple `SourceControlScreen` / Compare / History views, enforce Rule 9, add `source-control-regressions.mjs` | **In progress (this branch)** |
-| **T1-W2** | `SshSourceControlAdapter` (read-only Git for Herdr / SSH / tmux / Rex) + command injection regressions                                                          | Planned                       |
-| **T1-W3** | `CodeHostPort` + HUKS PAT vault + GitHub REST provider + PR/Issue UI, CI Checks, Diff reuse, branch PR bar                                                      | Planned                       |
-| **T1-W4** | Cross-protocol "Hand off Issue/PR to Agent" + optional `SshGhProvider` host fallback                                                                            | Planned                       |
+| Wave      | Scope                                                                                                                                                                      | Status                  |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| **T1-W1** | `SourceControlPort`, `OrcaSourceControlAdapter`, decouple `SourceControlScreen` / Compare / History views, enforce Rule 9, add `source-control-regressions.mjs`            | **Done (`338bb515f1`)** |
+| **T1-W2** | `HerdrSourceControlAdapter` + `git-cli-parser.ts` (read-only Git for Herdr via `machine.exec`) + command injection regressions                                             | **Done (`5875921545`)** |
+| **T1-W3** | `CodeHost` module (`code-host-types.ts`, `github-rest-parsers.ts`, HUKS PAT vault, GitHub REST client, `CodeHostStore`, PR/Issue UI, CI Checks, Diff reuse, branch PR bar) | **Done**                |
+| **T1-W4** | Cross-protocol "Hand off Issue/PR to Agent" + optional `SshGhProvider` host fallback                                                                                       | Planned                 |

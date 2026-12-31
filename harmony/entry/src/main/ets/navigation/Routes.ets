@@ -41,6 +41,8 @@ export const ROUTE_PROTOCOL_PAIR: string = 'protocol-pair';
 export const ROUTE_PROTOCOL_HOST: string = 'protocol-host';
 export const ROUTE_PROTOCOL_TERMINAL: string = 'protocol-terminal';
 export const ROUTE_PROTOCOL_SOURCE_CONTROL: string = 'protocol-source-control';
+export const ROUTE_CODE_HOST: string = 'code-host';
+export const ROUTE_SETTINGS_CODE_HOST: string = 'settings/code-host';
 
 export interface HostRouteCommand {
   kind: 'host';
@@ -126,6 +128,12 @@ export interface ProtocolSourceControlRouteCommand {
   title?: string;
 }
 
+export interface CodeHostRouteCommand {
+  kind: 'code-host';
+  repoFullName?: string;
+  initialPrNumber?: number;
+}
+
 export type AppRouteCommand =
   | HostRouteCommand
   | SessionRouteCommand
@@ -139,7 +147,8 @@ export type AppRouteCommand =
   | ProtocolPairRouteCommand
   | ProtocolHostRouteCommand
   | ProtocolTerminalRouteCommand
-  | ProtocolSourceControlRouteCommand;
+  | ProtocolSourceControlRouteCommand
+  | CodeHostRouteCommand;
 
 export function legacyRouteNameForCommand(command: AppRouteCommand): string {
   if (command.kind === 'settings') {
@@ -305,6 +314,16 @@ export class ProtocolSourceControlRouteParam {
     this.hostId = hostId;
     this.targetId = targetId;
     this.title = title;
+  }
+}
+
+export class CodeHostRouteParam {
+  repoFullName: string;
+  initialPrNumber: number;
+
+  constructor(repoFullName: string = '', initialPrNumber: number = 0) {
+    this.repoFullName = repoFullName;
+    this.initialPrNumber = initialPrNumber;
   }
 }
 

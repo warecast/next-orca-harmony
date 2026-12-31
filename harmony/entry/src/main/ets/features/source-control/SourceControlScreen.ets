@@ -1,3 +1,7 @@
+import { CodeHostBranchPrLookup, codeHostStore } from '../../application/code-host/code-host-store';
+import { summarizeCheckRuns } from '../../application/code-host/code-host-types';
+import { parseGitRemoteOriginUrl } from '../../backends/core/git-cli-parser';
+import { SingleFlightGenerationGuard } from '../../backends/core/single-flight-guard';
 import {
   GitBranchCompareSnapshot,
   GitChangeEntry,
@@ -68,6 +72,7 @@ export struct SourceControlScreen {
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
   @Event onBanner: (message: string, isError: boolean) => void = () => {};
+  @Event onOpenCodeHostPr: (repoFullName: string, prNumber: number) => void = () => {};
 
   @Local private activeTab: SourceControlTab = 'changes';
 
@@ -121,9 +126,11 @@ export struct SourceControlScreen {
   @Local private compareRefreshing: boolean = false;
   @Local private compareError: string = '';
   @Local private compareUnsupported: boolean = false;
+  @Local private linkedPr: CodeHostBranchPrLookup | null = null;
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: Scroller = new Scroller();
+  private readonly prLookupGuard: SingleFlightGenerationGuard = new SingleFlightGenerationGuard();
 
   private effectiveBreakpoint(): BreakpointType {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
@@ -230,11 +237,38 @@ export struct SourceControlScreen {
       this.didHitLimit = snapshot.didHitLimit === true;
       this.statusReadError = snapshot.readError ?? '';
       this.changes = snapshot.changes;
+      void this.lookupLinkedPr(port, snapshot.branch);
     } catch (err) {
       this.errorText = formatErrorText(err);
     } finally {
       this.loading = false;
       this.refreshing = false;
+    }
+  }
+
+  private async lookupLinkedPr(port: SourceControlPort, branchName: string): Promise<void> {
+    if (!port.loadRemoteOriginUrl || !codeHostStore.isConfigured() || !branchName || branchName === 'HEAD') {
+      this.linkedPr = null;
+      return;
+    }
+    const gen = this.prLookupGuard.next();
+    try {
+      const rawUrl = await port.loadRemoteOriginUrl();
+      if (!rawUrl || !this.prLookupGuard.isCurrent(gen)) {
+        return;
+      }
+      const parsed = parseGitRemoteOriginUrl(rawUrl);
+      if (!parsed) {
+        return;
+      }
+      const lookup = await codeHostStore.lookupBranchPullRequest(parsed.owner, parsed.repo, branchName);
+      if (this.prLookupGuard.isCurrent(gen)) {
+        this.linkedPr = lookup;
+      }
+    } catch {
+      if (this.prLookupGuard.isCurrent(gen)) {
+        this.linkedPr = null;
+      }
     }
   }
 
@@ -1050,6 +1084,35 @@ export struct SourceControlScreen {
                   }
                   .width('100%')
                   .alignItems(VerticalAlign.Center)
+
+                  if (this.linkedPr) {
+                    Row({ space: AppSpacing.XS }) {
+                      AppFilterChip({
+                        label: t('codehost.linkedPrLabel', buildI18nParams('number', this.linkedPr.pr.number)),
+                        leadingSymbol: $r('sys.symbol.link'),
+                        selected: true,
+                        chipHeight: 30,
+                        onTap: () => {
+                          if (this.linkedPr) {
+                            this.onOpenCodeHostPr(this.linkedPr.repoFullName, this.linkedPr.pr.number);
+                          }
+                        }
+                      })
+                      if (this.linkedPr.checks.length > 0) {
+                        AppStatusPill({
+                          label: t(
+                            'codehost.checksPassed',
+                            buildI18nParams('passed', summarizeCheckRuns(this.linkedPr.checks).passed)
+                          ).replace('{{total}}', String(summarizeCheckRuns(this.linkedPr.checks).total)),
+                          tone: summarizeCheckRuns(this.linkedPr.checks).overall === 'pass'
+                            ? 'done'
+                            : (summarizeCheckRuns(this.linkedPr.checks).overall === 'fail' ? 'destructive' : 'working')
+                        })
+                      }
+                    }
+                    .width('100%')
+                    .alignItems(VerticalAlign.Center)
+                  }
 
                   if (this.capabilities().canSync) {
                     this.remoteActionStrip()

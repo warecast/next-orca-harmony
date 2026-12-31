@@ -1,8 +1,12 @@
+import { codeHostStore } from '../../application/code-host/code-host-store';
+import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import {
+  ROUTE_CODE_HOST,
   ROUTE_SETTINGS_ABOUT,
   ROUTE_SETTINGS_APPEARANCE,
+  ROUTE_SETTINGS_CODE_HOST,
   ROUTE_SETTINGS_DEMO_MODE,
   ROUTE_SETTINGS_DEVICES,
   ROUTE_SETTINGS_DIAGNOSTICS,
@@ -79,12 +83,18 @@ export struct SettingsMenuSections {
   @Event onSelectRoute: (route: string) => void = () => {};
 
   @Local private tailscaleSnap: TailscaleStateSnapshot = createInitialTailscaleSnapshot();
+  @Local private codeHostRev: number = 0;
   private unsubscribeTailscale: (() => void) | null = null;
+  private unsubscribeCodeHost: (() => void) | null = null;
 
   aboutToAppear(): void {
     this.tailscaleSnap = embeddedTailscaleService.getSnapshot();
+    this.codeHostRev = codeHostStore.rev;
     this.unsubscribeTailscale = embeddedTailscaleService.onStateChange((next: TailscaleStateSnapshot) => {
       this.tailscaleSnap = next;
+    });
+    this.unsubscribeCodeHost = codeHostStore.subscribe(() => {
+      this.codeHostRev = codeHostStore.rev;
     });
     if (embeddedTailscaleService.isAvailable()) {
       void embeddedTailscaleService.refreshStatus();
@@ -96,6 +106,23 @@ export struct SettingsMenuSections {
       this.unsubscribeTailscale();
       this.unsubscribeTailscale = null;
     }
+    if (this.unsubscribeCodeHost) {
+      this.unsubscribeCodeHost();
+      this.unsubscribeCodeHost = null;
+    }
+  }
+
+  private codeHostTrailingText(): string {
+    const _rev = this.codeHostRev;
+    void _rev;
+    if (!codeHostStore.isConfigured()) {
+      return t('codehost.notConfigured');
+    }
+    const repoCount = codeHostStore.config.watchedRepos.length;
+    if (repoCount > 0) {
+      return `@${codeHostStore.config.username} · ${t('codehost.reposCount', buildI18nParams('count', repoCount))}`;
+    }
+    return `@${codeHostStore.config.username}`;
   }
 
   @Computed
@@ -266,6 +293,17 @@ export struct SettingsMenuSections {
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TAILSCALE),
           onTap: () => this.onSelectRoute(ROUTE_SETTINGS_TAILSCALE)
+        })
+        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+        SettingsDestinationRow({
+          title: t('codehost.settingsTitle'),
+          subtitle: t('codehost.tabPrs') + ' / ' + t('codehost.tabIssues'),
+          trailingValue: this.codeHostTrailingText(),
+          leadingSymbol: $r('sys.symbol.link'),
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
+          selected: this.isRouteSelected(ROUTE_CODE_HOST) || this.isRouteSelected(ROUTE_SETTINGS_CODE_HOST),
+          onTap: () => this.onSelectRoute(codeHostStore.isConfigured() ? ROUTE_CODE_HOST : ROUTE_SETTINGS_CODE_HOST)
         })
       }
 
