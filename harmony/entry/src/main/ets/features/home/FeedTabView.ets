@@ -1,5 +1,5 @@
 import { FeedItemModel } from '../../backends/orca/services/feed-action-service';
-import { CardMetaValues, cardMetaSlotsKey } from '../../application/card-meta-slots';
+import { CardMetaValues } from '../../application/card-meta-slots';
 import { FeedSearchEntry, filterFeedCrossHostSearch } from '../../application/feed-quick-search';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import {
@@ -50,15 +50,6 @@ function clampSkeletonRows(count: number, fallback: number): number {
     return fallback;
   }
   return Math.max(1, Math.min(4, count));
-}
-
-function feedItemRenderKey(item: FeedItemModel, idx: number): string {
-  const stripBusy = item.actionStrip?.busy ? 1 : 0;
-  const stripOpts = item.actionStrip?.options.length ?? 0;
-  const stripKind = item.actionStrip?.kind ?? '';
-  const promptLen = (item.actionStrip?.promptText ?? '').length;
-  const contextLen = (item.actionStrip?.contextText ?? '').length;
-  return `${item.id}:${idx}:${item.offline ? 1 : 0}:${item.paused ? 1 : 0}:${item.state}:${item.needsYou}:${item.unread ? 1 : 0}:${item.mascot}:${item.avatarUri ? 1 : 0}:${item.row.avatarVersion ?? ''}:${stripKind}:${stripBusy}:${stripOpts}:${promptLen}:${contextLen}:${item.title}`;
 }
 
 function feedSectionTitle(section: string): string {
@@ -776,64 +767,60 @@ export struct FeedTabView {
     ListItem() {
       Column() {
         AppGroupedCard() {
-          ForEach(
-            this.sectionItems(section),
-            (item: FeedItemModel, idx: number) => {
+          Repeat(this.sectionItems(section))
+            .each((ri: RepeatItem<FeedItemModel>) => {
               Column() {
-                if (idx > 0) {
+                if (ri.index > 0) {
                   Divider()
                     .color($r('app.color.orca_separator'))
                     .strokeWidth(0.5)
                     .margin({ left: 66 })
                 }
                 FeedActionCard({
-                  item: this.maskedFeedItem(item),
+                  item: this.maskedFeedItem(ri.item),
                   embedded: true,
                   cardMetaSlots: this.shell.settingsState.cardMetaSlots,
-                  metaValues: this.metaValuesForFeedItem(item),
+                  metaValues: this.metaValuesForFeedItem(ri.item),
                   onOpenBody: () => {
-                    void this.store.openFeedItem(item);
+                    void this.store.openFeedItem(ri.item);
                   },
                   onSelectOption: (option: FeedQuickActionOption) => {
-                    void this.runQuickAction(item, option);
+                    void this.runQuickAction(ri.item, option);
                   },
                   onToggleOption: (optionId: string) => {
-                    this.store.toggleFeedQuestionOption(item, optionId);
+                    this.store.toggleFeedQuestionOption(ri.item, optionId);
                   },
                   onOpenCustomReply: (_option: FeedQuickActionOption) => {
-                    this.openCustomReplyForItem(item);
+                    this.openCustomReplyForItem(ri.item);
                   }
                 })
               }
               .width('100%')
-            },
-            (item: FeedItemModel, idx: number) => `${feedItemRenderKey(item, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-          )
+            })
+            .key((item: FeedItemModel) => item.id || `${item.hostId}:${item.workspace}:${item.pane}:${item.sourceKind}`)
 
-          ForEach(
-            this.herdrSectionItems(section),
-            (hItem: UnifiedInboxItem, hIdx: number) => {
+          Repeat(this.herdrSectionItems(section))
+            .each((ri: RepeatItem<UnifiedInboxItem>) => {
               Column() {
-                if (this.sectionItems(section).length > 0 || hIdx > 0) {
+                if (this.sectionItems(section).length > 0 || ri.index > 0) {
                   Divider()
                     .color($r('app.color.orca_separator'))
                     .strokeWidth(0.5)
                     .margin({ left: 66 })
                 }
                 UnifiedFeedRow({
-                  item: hItem,
+                  item: ri.item,
                   embedded: true,
                   cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                   onOpen: () => {
-                    this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
-                    this.onOpenProtocolTerminal(hItem.backend, hItem.hostId, hItem.terminalAddress);
+                    this.shell.markInboxItemSeen(ri.item.key, ri.item.activityAt);
+                    this.onOpenProtocolTerminal(ri.item.backend, ri.item.hostId, ri.item.terminalAddress);
                   }
                 })
               }
               .width('100%')
-            },
-            (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${hItem.preview}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-          )
+            })
+            .key((hItem: UnifiedInboxItem) => hItem.key)
         }
       }
       .width('100%')

@@ -8,8 +8,7 @@ import {
 } from '../../backends/orca/services/bot-management-service';
 import {
   CardMetaSlotsConfig,
-  DEFAULT_CARD_META_SLOTS,
-  cardMetaSlotsKey
+  DEFAULT_CARD_META_SLOTS
 } from '../../application/card-meta-slots';
 import { selectInlineBotChats } from '../../application/bot-chat-tree';
 import { ShellStore } from '../../state/ShellStore';
@@ -49,11 +48,6 @@ import {
   resolveSelectedHostName
 } from './HomeTabControlStrip';
 import { appAccent } from '../../ui/AppAccentTheme';
-
-function botRowRenderKey(hostId: string, connected: boolean, row: HomeRow, idx: number): string {
-  const idPart = row.botId || `${row.workspace}:${row.pane}`;
-  return `bot:${hostId}:${idPart}:${idx}:${connected ? 1 : 0}:${row.paused ? 1 : 0}:${row.state ?? ''}:${row.dot ?? ''}:${row.unread ? 1 : 0}:${row.needsYou ?? 0}:${row.mascot ?? ''}:${row.avatarVersion ?? ''}:${row.avatarUri ? 1 : 0}:${row.detail.length}:${row.title}`;
-}
 
 function filterBotsForHost(rawBots: HomeRow[], displayHost: string, store: OrcaBackendStore): HomeRow[] {
   const words = normalizeBotSearchQuery(store.catalogStore.botQuery);
@@ -290,22 +284,9 @@ struct BotHostCardList {
     return target === row || (!!row.botId && target.botId === row.botId && target.hostId === row.hostId);
   }
 
-  private botRowExpandKey(row: HomeRow, idx: number): string {
-    const base = botRowRenderKey(this.hostId, this.isConnected, row, idx);
-    const botId = row.botId ?? '';
-    if (!botId) {
-      return base;
-    }
-    const expanded = this.store.isBotChatsExpanded(this.hostId, botId);
-    if (!expanded) {
-      return `${base}:c`;
-    }
-    const loading = this.store.isBotChatsLoading(this.hostId, botId);
-    const unsupported = this.store.isBotChatsUnsupported(this.hostId, botId);
-    const chats = this.store.cachedBotChats(this.hostId, botId);
-    const top = chats.length > 0 ? chats[0] : undefined;
-    const activeSid = this.store.currentSession?.id ?? '';
-    return `${base}:e:${loading ? 1 : 0}:${unsupported ? 1 : 0}:${chats.length}:${top?.id ?? ''}:${top?.lastActivityAt ?? 0}:${top?.title ?? ''}:${activeSid}:${this.chatsCacheRev}`;
+  private botRowStableKey(row: HomeRow): string {
+    const idPart = row.botId || `${row.workspace}:${row.pane}`;
+    return `bot:${this.hostId}:${idPart}`;
   }
 
   private inlineSelection(botId: string) {
@@ -549,49 +530,47 @@ struct BotHostCardList {
           }
 
           if (this.bots.length > 0) {
-            ForEach(
-              this.bots,
-              (row: HomeRow, idx: number) => {
+            Repeat(this.bots)
+              .each((ri: RepeatItem<HomeRow>) => {
                 Column() {
-                  if (idx > 0) {
+                  if (ri.index > 0) {
                     Divider()
                       .color($r('app.color.orca_separator'))
                       .strokeWidth(0.5)
                       .margin({ left: this.rowDividerLeftInset() })
                   }
                   BotRowCard({
-                    row: row,
-                    showComputerSubtitle: !this.store.catalogStore.catalogHost && this.duplicateBotTitleSet.has(row.title.trim().normalize('NFC').toLowerCase()),
+                    row: ri.item,
+                    showComputerSubtitle: !this.store.catalogStore.catalogHost && this.duplicateBotTitleSet.has(ri.item.title.trim().normalize('NFC').toLowerCase()),
                     computerSubtitleOverride: this.resolvedHostName,
-                    first: idx === 0 && this.groups.length === 0,
-                    last: idx === this.bots.length - 1,
+                    first: ri.index === 0 && this.groups.length === 0,
+                    last: ri.index === this.bots.length - 1,
                     embedded: true,
                     dimmed: !this.isConnected,
                     useHostOffline: true,
                     hostOffline: !this.isConnected,
-                    isSelected: this.isBotRowSelected(row) || this.isBotRowFocused(row),
+                    isSelected: this.isBotRowSelected(ri.item) || this.isBotRowFocused(ri.item),
                     breakpoint: this.effectiveBreakpoint(),
-                    expandable: !!row.botId,
-                    expanded: !!row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId),
-                    expandLoading: !!row.botId && this.store.isBotChatsLoading(this.hostId, row.botId),
+                    expandable: !!ri.item.botId,
+                    expanded: !!ri.item.botId && this.store.isBotChatsExpanded(this.hostId, ri.item.botId),
+                    expandLoading: !!ri.item.botId && this.store.isBotChatsLoading(this.hostId, ri.item.botId),
                     cardMetaSlots: this.shell.settingsState.cardMetaSlots,
-                    onSelect: () => this.onOpenBotRow(row),
+                    onSelect: () => this.onOpenBotRow(ri.item),
                     onToggleExpand: () => {
-                      if (row.botId) {
-                        this.store.toggleBotChatsExpanded(this.hostId, row.botId);
+                      if (ri.item.botId) {
+                        this.store.toggleBotChatsExpanded(this.hostId, ri.item.botId);
                       }
                     }
                   })
-                    .bindContextMenu(this.botRowContextMenu(row), ResponseType.LongPress, appContextMenuOptions())
+                    .bindContextMenu(this.botRowContextMenu(ri.item), ResponseType.LongPress, appContextMenuOptions())
 
-                  if (row.botId && this.store.isBotChatsExpanded(this.hostId, row.botId)) {
-                    this.inlineBotChatsList(row)
+                  if (ri.item.botId && this.store.isBotChatsExpanded(this.hostId, ri.item.botId)) {
+                    this.inlineBotChatsList(ri.item)
                   }
                 }
                 .width('100%')
-              },
-              (row: HomeRow, idx: number) => `${this.botRowExpandKey(row, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-            )
+              })
+              .key((row: HomeRow) => this.botRowStableKey(row))
           }
         }
         .width('100%')

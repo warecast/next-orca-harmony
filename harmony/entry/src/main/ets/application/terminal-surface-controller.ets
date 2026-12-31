@@ -32,7 +32,7 @@ const MAX_RENDER_RECOVERY_ATTEMPTS = 4;
 const MAX_STREAM_RECOVERY_ATTEMPTS = 3;
 const WEB_READY_WATCHDOG_MS = 15000;
 const INITIAL_FIT_DEBOUNCE_MS = 60;
-const VIEWPORT_REFIT_DEBOUNCE_MS = 150;
+const VIEWPORT_REFIT_DEBOUNCE_MS = 260;
 const WEBVIEW_INPUT_GESTURE_DEADLINE_MS = 400;
 
 export interface TerminalModesState {
@@ -286,6 +286,8 @@ export class TerminalSurfaceOrchestrator {
   private cellHeight: number = 0;
   private measuredScale: number = 1;
   private streamStarted: boolean = false;
+  private lastFittedCols: number = 0;
+  private lastFittedRows: number = 0;
   private pendingScrollToBottomAfterShrink: boolean = false;
   private viewportAtBottom: boolean = true;
   private unreadWhileScrolledUp: boolean = false;
@@ -568,6 +570,8 @@ export class TerminalSurfaceOrchestrator {
       this.unsubPredictiveInput = null;
     }
     this.epoch++;
+    this.lastFittedCols = 0;
+    this.lastFittedRows = 0;
     this.writeCoalescer.clear();
     this.pendingQueue.clear();
     props.stream?.cancelPending?.(props.handle);
@@ -609,9 +613,12 @@ export class TerminalSurfaceOrchestrator {
     if (!this.live || !this.streamStarted) {
       return;
     }
+    if (this.frameWidth === 0 || this.frameHeight === 0) {
+      return;
+    }
     // Refit (debounced) so the terminal viewport shrinks above the ephemeral
     // input bar / soft keyboard instead of clipping bottom rows.
-    if (props.keyboardVisible) {
+    if (props.keyboardVisible && this.viewportAtBottom) {
       this.pendingScrollToBottomAfterShrink = true;
     }
     this.scheduleFit(false, false);
@@ -702,7 +709,7 @@ export class TerminalSurfaceOrchestrator {
         const prevHeight = this.frameHeight;
         this.frameWidth = event.width;
         this.frameHeight = event.height;
-        if (prevHeight > 0 && event.height < prevHeight - 1 && props.keyboardVisible) {
+        if (prevHeight > 0 && event.height < prevHeight - 1 && props.keyboardVisible && this.viewportAtBottom) {
           this.pendingScrollToBottomAfterShrink = true;
         }
         if (!this.streamStarted) {
@@ -818,9 +825,13 @@ export class TerminalSurfaceOrchestrator {
     this.clearWebReadyWatchdog();
     this.webReady = false;
     this.streamStarted = false;
+    this.lastFittedCols = 0;
+    this.lastFittedRows = 0;
     this.predictiveDirty = false;
     this.pendingScrollToBottomAfterShrink = false;
     this.epoch++;
+    this.lastFittedCols = 0;
+    this.lastFittedRows = 0;
     this.writeCoalescer.clear();
     this.pendingQueue.clear((droppedAckId: number) => {
       this.writeCoalescer.ackParsed(droppedAckId);
@@ -958,6 +969,14 @@ export class TerminalSurfaceOrchestrator {
         if (!props.stream) {
           return;
         }
+        if (grid.cols === this.lastFittedCols && grid.rows === this.lastFittedRows) {
+          if (this.live && shouldScrollBottom && !this.altScreen) {
+            this.scrollToBottom();
+          }
+          return;
+        }
+        this.lastFittedCols = grid.cols;
+        this.lastFittedRows = grid.rows;
         void props.stream.fit(props.handle, grid.cols, grid.rows).then(() => {
           if (this.live && shouldScrollBottom && !this.altScreen) {
             this.scrollToBottom();
@@ -969,6 +988,8 @@ export class TerminalSurfaceOrchestrator {
         return;
       }
       this.streamStarted = true;
+      this.lastFittedCols = grid.cols;
+      this.lastFittedRows = grid.rows;
       const epoch = ++this.epoch;
       const themePayload = buildTerminalThemePayload(props.isDark, props.terminalTheme);
       const fontStylePayload = buildTerminalFontStylePayload(props.fontFamily, props.lineHeight, props.fontWeight);

@@ -1305,7 +1305,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE) {
         AppearanceSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1317,7 +1316,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE_THEME) {
         AppearanceThemeSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1326,7 +1324,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE_TEXT) {
         AppearanceTextSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1335,7 +1332,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE_CARD_META) {
         AppearanceCardMetaSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1344,7 +1340,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_APPEARANCE_LANGUAGE) {
         AppearanceLanguageSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1353,7 +1348,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TERMINAL) {
         TerminalSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1365,7 +1359,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TERMINAL_THEME) {
         TerminalThemeSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1374,7 +1367,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TERMINAL_KEYS) {
         TerminalKeysSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1383,7 +1375,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_SECURITY) {
         SecuritySettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1392,7 +1383,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_ABOUT) {
         AboutSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1405,7 +1395,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_TAILSCALE) {
         TailscaleSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();
@@ -1414,7 +1403,6 @@ struct Index {
       } else if (name === ROUTE_SETTINGS_DEMO_MODE) {
         DemoModeSettings({
           shell: this.shell,
-          rev: this.shell.rev,
           breakpoint: this.breakpoint,
           onBack: () => {
             this.nav.pop();

@@ -18,9 +18,16 @@ export struct SettingsRowItem {
   @Param leadingImage: Resource | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param leadingVariant: GlassIconVariant | null = null;
+  @Param selected: boolean = false;
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
-  @Local private tapBounce: number = -1;
+
+  private normalBgColor(): ResourceColor {
+    if (this.selected) {
+      return appAccent.selectedBg;
+    }
+    return this.grouped ? Color.Transparent : appAccent.cardBg;
+  }
 
   build() {
     Row({ space: 12 }) {
@@ -32,8 +39,7 @@ export struct SettingsRowItem {
           glyphSize: AppIconSize.MD,
           variant: this.destructive ? 'destructive' : (this.leadingVariant ?? 'tinted'),
           iconColor: this.leadingSymbolColor,
-          effect: 'bounce',
-          effectTrigger: this.tapBounce
+          effect: 'none',
         })
       }
       Column({ space: 2 }) {
@@ -92,23 +98,22 @@ export struct SettingsRowItem {
     .width('100%')
     .constraintSize({ minHeight: 52 })
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
-    .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
+    .backgroundColor(this.normalBgColor())
     .borderRadius(this.grouped ? 0 : this.cornerRadius)
     .clip(!this.grouped)
     .stateStyles({
       normal: {
-        .backgroundColor(this.grouped ? Color.Transparent : appAccent.cardBg)
+        .backgroundColor(this.normalBgColor())
       },
       pressed: {
         .backgroundColor($r('app.color.orca_pressed'))
       }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
-    .hoverEffect(HoverEffect.Highlight)
+    .hoverEffect(this.selected ? HoverEffect.None : HoverEffect.Highlight)
     .accessibilityGroup(true)
     .accessibilityText(this.a11yLabel || this.title)
     .onClick(() => {
-      this.tapBounce = this.tapBounce < 0 ? 1 : this.tapBounce + 1;
       systemKits.haptics.impact('selection');
       this.onTap();
     })

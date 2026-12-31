@@ -8,6 +8,10 @@ import { HerdrClient } from './herdr-client';
 import { SingleFlightGenerationGuard } from './herdr-protocol';
 
 /** Adapts HerdrClient framed PTY streams to TerminalSurfaceView's narrow stream port. */
+const INITIAL_HISTORY_QUIET_MS = 60;
+const INITIAL_HISTORY_MAX_WAIT_MS = 240;
+const INITIAL_HISTORY_MAX_CHARS = 262144;
+
 export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
   private readonly getClient: () => HerdrClient | null;
   private readonly onClipboard?: (text: string) => void;
@@ -20,6 +24,21 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
   private openFlag: boolean = false;
   private lastCols: number = 0;
   private lastRows: number = 0;
+  private lastRequestedCols: number = 0;
+  private lastRequestedRows: number = 0;
+  private initQuietTimer: number = -1;
+  private initMaxTimer: number = -1;
+
+  private clearInitTimers(): void {
+    if (this.initQuietTimer >= 0) {
+      clearTimeout(this.initQuietTimer);
+      this.initQuietTimer = -1;
+    }
+    if (this.initMaxTimer >= 0) {
+      clearTimeout(this.initMaxTimer);
+      this.initMaxTimer = -1;
+    }
+  }
 
   constructor(getClient: () => HerdrClient | null, onClipboard?: (text: string) => void) {
     this.getClient = getClient;
@@ -98,27 +117,46 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
       return;
     }
     const gen = this.guard.next();
+    this.clearInitTimers();
     this.oscObserver.reset();
     this.activeHandle = handle;
     this.openFlag = false;
     this.lastCols = cols;
     this.lastRows = rows;
+    this.lastRequestedCols = cols;
+    this.lastRequestedRows = rows;
     callbacks.onStateChange('opening');
 
-    const initFrame: Record<string, Object> = {};
-    initFrame['type'] = 'init';
-    initFrame['cols'] = cols;
-    initFrame['rows'] = rows;
-    initFrame['initialData'] = '';
-    initFrame['fontScale'] = fontScale;
-    initFrame['preserveScroll'] = preserveScroll;
-    if (terminalTheme) {
-      initFrame['terminalTheme'] = terminalTheme;
-    }
-    if (fontStyle) {
-      initFrame['fontStyle'] = fontStyle;
-    }
-    callbacks.onFrame(initFrame);
+    // Buffer initial history burst before sending init so xterm/ghostty paints at the bottom immediately.
+    let initCommitted = false;
+    let initialChars = 0;
+    const initialChunks: string[] = [];
+    const commitInit = (markLive: boolean): void => {
+      if (initCommitted || !this.guard.isCurrent(gen)) {
+        return;
+      }
+      initCommitted = true;
+      this.clearInitTimers();
+      const initialData = initialChunks.join('');
+      initialChunks.length = 0;
+      const initFrame: Record<string, Object> = {};
+      initFrame['type'] = 'init';
+      initFrame['cols'] = cols;
+      initFrame['rows'] = rows;
+      initFrame['initialData'] = initialData;
+      initFrame['fontScale'] = fontScale;
+      initFrame['preserveScroll'] = preserveScroll;
+      if (terminalTheme) {
+        initFrame['terminalTheme'] = terminalTheme;
+      }
+      if (fontStyle) {
+        initFrame['fontStyle'] = fontStyle;
+      }
+      callbacks.onFrame(initFrame);
+      if (markLive) {
+        callbacks.onStateChange('live');
+      }
+    };
 
     try {
       const attached = await client.attachTerminal(handle, cols, rows, {
@@ -127,6 +165,24 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
             return;
           }
           this.oscObserver.feed(text, Date.now());
+          if (!initCommitted) {
+            initialChunks.push(text);
+            initialChars += text.length;
+            // Credit immediately during snapshot capture so Herdr delivers history at full speed.
+            onConsumed();
+            if (initialChars >= INITIAL_HISTORY_MAX_CHARS) {
+              commitInit(true);
+              return;
+            }
+            if (this.initQuietTimer >= 0) {
+              clearTimeout(this.initQuietTimer);
+            }
+            this.initQuietTimer = setTimeout(() => {
+              this.initQuietTimer = -1;
+              commitInit(true);
+            }, INITIAL_HISTORY_QUIET_MS) as number;
+            return;
+          }
           callbacks.onStateChange('live');
           callbacks.onOutput(text, onConsumed);
         },
@@ -134,8 +190,13 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
           if (!this.guard.isCurrent(gen)) {
             return;
           }
+          if (nextCols === this.lastCols && nextRows === this.lastRows) {
+            return;
+          }
           this.lastCols = nextCols;
           this.lastRows = nextRows;
+          this.lastRequestedCols = nextCols;
+          this.lastRequestedRows = nextRows;
           const resizeCmd: Record<string, Object> = {};
           resizeCmd['type'] = 'resize';
           resizeCmd['cols'] = nextCols;
@@ -146,6 +207,8 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
           if (!this.guard.isCurrent(gen)) {
             return;
           }
+          commitInit(false);
+          this.clearInitTimers();
           this.openFlag = false;
           callbacks.onStateChange('ended');
           if (client.isConnected()) {
@@ -154,16 +217,31 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
         }
       });
       if (!this.guard.isCurrent(gen)) {
+        this.clearInitTimers();
         return;
       }
       if (attached) {
         this.openFlag = true;
-        callbacks.onStateChange('live');
+        if (!initCommitted) {
+          this.initMaxTimer = setTimeout(() => {
+            this.initMaxTimer = -1;
+            commitInit(true);
+          }, INITIAL_HISTORY_MAX_WAIT_MS) as number;
+          if (this.initQuietTimer < 0) {
+            this.initQuietTimer = setTimeout(() => {
+              this.initQuietTimer = -1;
+              commitInit(true);
+            }, INITIAL_HISTORY_QUIET_MS) as number;
+          }
+        }
+      } else {
+        commitInit(false);
       }
     } catch (err) {
       if (!this.guard.isCurrent(gen)) {
         return;
       }
+      this.clearInitTimers();
       this.openFlag = false;
       callbacks.onStateChange('error');
       callbacks.onError(err instanceof Error ? err.message : String(err));
@@ -174,17 +252,22 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
     if (!this.openFlag || handle !== this.activeHandle) {
       return;
     }
-    if (cols === this.lastCols && rows === this.lastRows) {
+    if (cols === this.lastRequestedCols && rows === this.lastRequestedRows) {
       return;
     }
     const client = this.getClient();
     if (!client || !client.isConnected()) {
       return;
     }
+    this.lastRequestedCols = cols;
+    this.lastRequestedRows = rows;
     const ok = await client.sendAttachResize(cols, rows);
     if (ok) {
       this.lastCols = cols;
       this.lastRows = rows;
+    } else if (this.lastRequestedCols === cols && this.lastRequestedRows === rows) {
+      this.lastRequestedCols = this.lastCols;
+      this.lastRequestedRows = this.lastRows;
     }
   }
 
@@ -201,8 +284,13 @@ export class HerdrTerminalStreamDriver implements TerminalStreamDriver {
 
   async close(): Promise<void> {
     this.guard.invalidate();
+    this.clearInitTimers();
     this.openFlag = false;
     this.activeHandle = '';
+    this.lastCols = 0;
+    this.lastRows = 0;
+    this.lastRequestedCols = 0;
+    this.lastRequestedRows = 0;
     const client = this.getClient();
     if (client) {
       await client.detachTerminal();

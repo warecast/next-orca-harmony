@@ -2,8 +2,7 @@ import { UnifiedHostStatus, UnifiedHostSummary } from '../../backends/core/backe
 import {
   CardMetaSlotsConfig,
   CardMetaValues,
-  DEFAULT_CARD_META_SLOTS,
-  cardMetaSlotsKey
+  DEFAULT_CARD_META_SLOTS
 } from '../../application/card-meta-slots';
 import {
   formatUnifiedAge,
@@ -593,25 +592,23 @@ export struct UnifiedHostSectionCard {
         })
         .alignItems(VerticalAlign.Center)
 
-        ForEach(
-          this.items,
-          (item: UnifiedInboxItem) => {
+        Repeat(this.items)
+          .each((ri: RepeatItem<UnifiedInboxItem>) => {
             Column() {
               Divider()
                 .color($r('app.color.orca_separator'))
                 .strokeWidth(0.5)
                 .margin({ left: 44 })
               UnifiedAgentRow({
-                item,
+                item: ri.item,
                 grouped: true,
                 cardMetaSlots: this.cardMetaSlots,
-                onOpen: () => this.onOpenItem(item)
+                onOpen: () => this.onOpenItem(ri.item)
               })
             }
             .width('100%')
-          },
-          (item: UnifiedInboxItem) => `${item.key}:${item.attention}:${item.activityAt}:${cardMetaSlotsKey(this.cardMetaSlots)}`
-        )
+          })
+          .key((item: UnifiedInboxItem) => item.key)
       }
       .width('100%')
     }

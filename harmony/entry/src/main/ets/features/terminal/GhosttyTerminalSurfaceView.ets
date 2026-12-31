@@ -411,7 +411,16 @@ export struct GhosttyTerminalSurfaceView {
           return;
         }
         const cmdType = command['type'];
-        if (cmdType === 'clear') {
+        if (cmdType === 'init') {
+          const initialData = typeof command['initialData'] === 'string' ? (command['initialData'] as string) : '';
+          if (initialData.length > 0) {
+            if (this.modeTracker.feed(initialData)) {
+              this.onModesChange(this.modeTracker.getSnapshot());
+            }
+            this.controller.feed(initialData);
+            this.controller.resetScroll();
+          }
+        } else if (cmdType === 'clear') {
           this.writeCoalescer?.flushNow();
           this.controller.feed('\x1b[2J\x1b[3J\x1b[H');
         } else if (cmdType === 'reset') {

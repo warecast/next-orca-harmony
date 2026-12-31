@@ -10,8 +10,7 @@ import { UnavailableRelayedHostNotice } from '../../application/relayed-host-not
 import {
   CardMetaSlotsConfig,
   CardMetaValues,
-  DEFAULT_CARD_META_SLOTS,
-  cardMetaSlotsKey
+  DEFAULT_CARD_META_SLOTS
 } from '../../application/card-meta-slots';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { t } from '../../i18n/harmony-i18n';
@@ -100,17 +99,6 @@ function sortAgentBucketRows(rows: HomeRow[]): HomeRow[] {
     }
     return (b.activityAt ?? 0) - (a.activityAt ?? 0);
   });
-}
-
-function agentRowRenderKey(prefix: string, store: OrcaBackendStore, row: HomeRow, idx: number): string {
-  const offline = isAgentRowOffline(store, row);
-  const state = offline ? 'idle' : (row.state || 'working');
-  const stale = row.stale === true ? 1 : 0;
-  const unread = !offline && row.unread === true ? 1 : 0;
-  const needsYou = offline ? 0 : (row.needsYou ?? 0);
-  const clearable = !offline && row.clearable === true ? 1 : 0;
-  const workers = row.workers?.length ?? 0;
-  return `${prefix}:${agentRowId(row)}:${idx}:${offline ? 1 : 0}:${state}:${stale}:${unread}:${needsYou}:${clearable}:${workers}:${row.title}`;
 }
 
 @ComponentV2
@@ -207,27 +195,25 @@ struct AgentBucketCardList {
   build() {
     Column() {
       Column() {
-        ForEach(
-          this.bucketRows,
-          (row: HomeRow, idx: number) => {
+        Repeat(this.bucketRows)
+          .each((ri: RepeatItem<HomeRow>) => {
             Column() {
-              if (idx > 0) {
+              if (ri.index > 0) {
                 Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
               }
               AgentRowItem({
                 compact: this.compact,
                 store: this.store,
-                row: row,
+                row: ri.item,
                 isChild: false,
-                isFocused: !!this.focusedRowId && agentRowId(row) === this.focusedRowId,
+                isFocused: !!this.focusedRowId && agentRowId(ri.item) === this.focusedRowId,
                 cardMetaSlots: this.cardMetaSlots,
                 onOpenRow: (r: HomeRow) => this.onOpenRow(r)
               })
             }
             .width('100%')
-          },
-          (row: HomeRow, idx: number) => `${agentRowRenderKey(`agent:${this.bucketKey}`, this.store, row, idx)}:${cardMetaSlotsKey(this.cardMetaSlots)}`
-        )
+          })
+          .key((row: HomeRow) => `agent:${this.bucketKey}:${agentRowId(row)}`)
       }
       .width('100%')
       .backgroundColor(appAccent.cardBg)
@@ -686,15 +672,14 @@ struct AgentRowItem {
 
       if (!this.isChild && this.row.workers && this.row.workers.length > 0 && this.store.catalogStore.expandedCoordinators.includes(agentRowId(this.row))) {
         Column() {
-          ForEach(
-            this.row.workers,
-            (worker: HomeRow) => {
+          Repeat(this.row.workers)
+            .each((ri: RepeatItem<HomeRow>) => {
               Column() {
                 Divider().color(appAccent.cardBorder).strokeWidth(0.5).margin({ left: 42 })
                 AgentRowItem({
                   compact: this.compact,
                   store: this.store,
-                  row: worker,
+                  row: ri.item,
                   isChild: true,
                   isFocused: false,
                   cardMetaSlots: this.cardMetaSlots,
@@ -702,9 +687,8 @@ struct AgentRowItem {
                 })
               }
               .width('100%')
-            },
-            (worker: HomeRow, idx: number) => `${agentRowRenderKey(`worker:${agentRowId(this.row)}`, this.store, worker, idx)}:${cardMetaSlotsKey(this.cardMetaSlots)}`
-          )
+            })
+            .key((worker: HomeRow) => `worker:${agentRowId(this.row)}:${agentRowId(worker)}`)
         }
         .width('100%')
       }
@@ -1007,15 +991,51 @@ export struct AgentsTabView {
     this.collapsedExternalProjects = next;
   }
 
+  private findExternalProjectGroup(groupKey: string): ExternalProjectGroup | undefined {
+    return this.externalProjectGroups().find((g: ExternalProjectGroup) => g.key === groupKey);
+  }
+
+  private findExternalHost(backend: string, hostId: string): UnifiedHostSummary | undefined {
+    return this.visibleExternalHosts().find((h: UnifiedHostSummary) => h.backend === backend && h.hostId === hostId);
+  }
+
+  private externalProjectHeaderTitle(groupKey: string): string {
+    const group = this.findExternalProjectGroup(groupKey);
+    if (!group) {
+      return '';
+    }
+    return group.hostName ? `${group.name} · ${group.hostName}` : group.name;
+  }
+
+  private externalProjectHeaderCount(groupKey: string): string {
+    const group = this.findExternalProjectGroup(groupKey);
+    return String(group ? group.items.length : 0);
+  }
+
+  private externalHostHeaderTitle(backend: string, hostId: string): string {
+    const host = this.findExternalHost(backend, hostId);
+    if (!host) {
+      return backend.toUpperCase();
+    }
+    return host.connected
+      ? `${host.name} · ${host.backend.toUpperCase()}`
+      : `${host.name} · ${host.backend.toUpperCase()} · ${t('home.harmony.offline')}`;
+  }
+
+  private externalHostHeaderCount(backend: string, hostId: string): string {
+    const host = this.findExternalHost(backend, hostId);
+    return String(host ? this.externalItemsForHost(host).length : 0);
+  }
+
   @Builder
-  private externalProjectHeader(group: ExternalProjectGroup) {
+  private externalProjectHeader(groupKey: string) {
     Column() {
       Column() {
         SectionHeaderView({
-          title: group.hostName ? `${group.name} · ${group.hostName}` : group.name,
-          countText: String(group.items.length),
-          actionLabel: this.isExternalProjectCollapsed(group.key) ? '▸' : '▾',
-          onAction: () => this.toggleExternalProjectCollapsed(group.key)
+          title: this.externalProjectHeaderTitle(groupKey),
+          countText: this.externalProjectHeaderCount(groupKey),
+          actionLabel: this.isExternalProjectCollapsed(groupKey) ? '▸' : '▾',
+          onAction: () => this.toggleExternalProjectCollapsed(groupKey)
         })
       }
       .width('100%')
@@ -1026,17 +1046,15 @@ export struct AgentsTabView {
   }
 
   @Builder
-  private externalHostHeader(host: UnifiedHostSummary) {
+  private externalHostHeader(backend: string, hostId: string) {
     Column() {
       Column() {
         SectionHeaderView({
-          title: host.connected
-            ? `${host.name} · ${host.backend.toUpperCase()}`
-            : `${host.name} · ${host.backend.toUpperCase()} · ${t('home.harmony.offline')}`,
-          countText: String(this.externalItemsForHost(host).length),
+          title: this.externalHostHeaderTitle(backend, hostId),
+          countText: this.externalHostHeaderCount(backend, hostId),
           actionLabel: t('herdr.home.manageHost'),
           onAction: () => {
-            this.onOpenProtocolHost(host.backend, host.hostId);
+            this.onOpenProtocolHost(backend, hostId);
           }
         })
       }
@@ -1241,25 +1259,23 @@ export struct AgentsTabView {
                       })
 
                       if (this.store.catalogStore.idleOpen) {
-                        ForEach(
-                          this.idleAgents,
-                          (row: HomeRow) => {
+                        Repeat(this.idleAgents)
+                          .each((ri: RepeatItem<HomeRow>) => {
                             Column() {
                               Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                               AgentRowItem({
                                 compact: this.inSplitPane,
                                 store: this.store,
-                                row: row,
+                                row: ri.item,
                                 isChild: false,
-                                isFocused: this.isAgentRowFocused(row),
+                                isFocused: this.isAgentRowFocused(ri.item),
                                 cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                 onOpenRow: (r: HomeRow) => this.openAgentRow(r)
                               })
                             }
                             .width('100%')
-                          },
-                          (row: HomeRow, idx: number) => `${agentRowRenderKey('idle', this.store, row, idx)}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-                        )
+                          })
+                          .key((row: HomeRow) => `idle:${agentRowId(row)}`)
                       }
                     }
                     .width('100%')
@@ -1315,41 +1331,38 @@ export struct AgentsTabView {
               }
 
               if (this.effectiveExternalGroupMode() === 'project') {
-                ForEach(
-                  this.externalProjectGroups(),
-                  (pGroup: ExternalProjectGroup) => {
+                Repeat(this.externalProjectGroups())
+                  .each((pgItem: RepeatItem<ExternalProjectGroup>) => {
                     ListItemGroup({
-                      header: this.externalProjectHeader(pGroup)
+                      header: this.externalProjectHeader(pgItem.item.key)
                     }) {
-                      if (!this.isExternalProjectCollapsed(pGroup.key)) {
+                      if (!this.isExternalProjectCollapsed(pgItem.item.key)) {
                         ListItem() {
                           Column() {
                             Column() {
-                              ForEach(
-                                pGroup.items,
-                                (hItem: UnifiedInboxItem, hIdx: number) => {
+                              Repeat(pgItem.item.items)
+                                .each((ri: RepeatItem<UnifiedInboxItem>) => {
                                   Column() {
-                                    if (hIdx > 0) {
+                                    if (ri.index > 0) {
                                       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                                     }
                                     UnifiedAgentRow({
-                                      item: hItem,
+                                      item: ri.item,
                                       grouped: true,
                                       cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                       onOpen: () => {
-                                        this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
+                                        this.shell.markInboxItemSeen(ri.item.key, ri.item.activityAt);
                                         this.onOpenProtocolTerminal(
-                                          hItem.backend,
-                                          hItem.hostId,
-                                          hItem.terminalAddress || hItem.pane
+                                          ri.item.backend,
+                                          ri.item.hostId,
+                                          ri.item.terminalAddress || ri.item.pane
                                         );
                                       }
                                     })
                                   }
                                   .width('100%')
-                                },
-                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-                              )
+                                })
+                                .key((hItem: UnifiedInboxItem) => hItem.key)
                             }
                             .width('100%')
                             .backgroundColor($r('app.color.orca_card'))
@@ -1363,45 +1376,41 @@ export struct AgentsTabView {
                         .width('100%')
                       }
                     }
-                  },
-                  (pGroup: ExternalProjectGroup) => `agent-ext-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${this.isExternalProjectCollapsed(pGroup.key) ? 1 : 0}`
-                )
+                  })
+                  .key((pGroup: ExternalProjectGroup) => `agent-ext-proj:${pGroup.key}`)
               } else {
-                ForEach(
-                  this.visibleExternalHosts(),
-                  (hHost: UnifiedHostSummary) => {
+                Repeat(this.visibleExternalHosts())
+                  .each((hhItem: RepeatItem<UnifiedHostSummary>) => {
                     ListItemGroup({
-                      header: this.externalHostHeader(hHost)
+                      header: this.externalHostHeader(hhItem.item.backend, hhItem.item.hostId)
                     }) {
                       ListItem() {
                         Column() {
                           Column() {
-                            if (this.externalItemsForHost(hHost).length > 0) {
-                              ForEach(
-                                this.externalItemsForHost(hHost),
-                                (hItem: UnifiedInboxItem, hIdx: number) => {
+                            if (this.externalItemsForHost(hhItem.item).length > 0) {
+                              Repeat(this.externalItemsForHost(hhItem.item))
+                                .each((ri: RepeatItem<UnifiedInboxItem>) => {
                                   Column() {
-                                    if (hIdx > 0) {
+                                    if (ri.index > 0) {
                                       Divider().color($r('app.color.orca_separator')).strokeWidth(0.5).margin({ left: 44 })
                                     }
                                     UnifiedAgentRow({
-                                      item: hItem,
+                                      item: ri.item,
                                       grouped: true,
                                       cardMetaSlots: this.shell.settingsState.cardMetaSlots,
                                       onOpen: () => {
-                                        this.shell.markInboxItemSeen(hItem.key, hItem.activityAt);
+                                        this.shell.markInboxItemSeen(ri.item.key, ri.item.activityAt);
                                         this.onOpenProtocolTerminal(
-                                          hItem.backend,
-                                          hItem.hostId,
-                                          hItem.terminalAddress || hItem.pane
+                                          ri.item.backend,
+                                          ri.item.hostId,
+                                          ri.item.terminalAddress || ri.item.pane
                                         );
                                       }
                                     })
                                   }
                                   .width('100%')
-                                },
-                                (hItem: UnifiedInboxItem) => `${hItem.key}:${hItem.attention}:${hItem.blockedKind}:${hItem.activityAt}:${hItem.title}:${cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots)}`
-                              )
+                                })
+                                .key((hItem: UnifiedInboxItem) => hItem.key)
                             } else {
                               Row({ space: AppSpacing.SM }) {
                                 SymbolGlyph($r('sys.symbol.desktop'))
@@ -1426,7 +1435,7 @@ export struct AgentsTabView {
                                 pressed: { .backgroundColor($r('app.color.orca_pressed')) }
                               })
                               .onClick(() => {
-                                this.onOpenProtocolHost(hHost.backend, hHost.hostId);
+                                this.onOpenProtocolHost(hhItem.item.backend, hhItem.item.hostId);
                               })
                             }
                           }
@@ -1441,9 +1450,8 @@ export struct AgentsTabView {
                       }
                       .width('100%')
                     }
-                  },
-                  (hHost: UnifiedHostSummary) => `ext-host-group:${hHost.backend}:${hHost.hostId}:${hHost.status}:${hHost.needsYouCount}:${this.externalItemsForHost(hHost).length}`
-                )
+                  })
+                  .key((hHost: UnifiedHostSummary) => `ext-host-group:${hHost.backend}:${hHost.hostId}`)
               }
             }
           }

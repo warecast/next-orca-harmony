@@ -143,7 +143,7 @@ export struct AgentStatusRingWrapper {
     this.spinStarted = false;
   }
 
-  @Monitor('state')
+  @Monitor('state', 'dimmed')
   private onStateChanged(): void {
     this.syncSpin();
   }

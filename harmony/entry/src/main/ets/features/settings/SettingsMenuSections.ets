@@ -51,22 +51,19 @@ struct SettingsDestinationRow {
   @Event onTap: () => void = () => {};
 
   build() {
-    Column() {
-      SettingsRowItem({
-        title: this.title,
-        subtitle: this.subtitle,
-        trailingValue: this.trailingValue,
-        trailingDotColor: this.trailingDotColor,
-        leadingSymbol: this.leadingSymbol,
-        leadingImage: this.leadingImage,
-        leadingSymbolColor: this.leadingSymbolColor,
-        leadingVariant: this.leadingVariant,
-        grouped: true,
-        onTap: () => this.onTap()
-      })
-    }
-    .width('100%')
-    .backgroundColor(this.selected ? appAccent.selectedBg : Color.Transparent)
+    SettingsRowItem({
+      title: this.title,
+      subtitle: this.subtitle,
+      trailingValue: this.trailingValue,
+      trailingDotColor: this.trailingDotColor,
+      leadingSymbol: this.leadingSymbol,
+      leadingImage: this.leadingImage,
+      leadingSymbolColor: this.leadingSymbolColor,
+      leadingVariant: this.leadingVariant,
+      selected: this.selected,
+      grouped: true,
+      onTap: () => this.onTap()
+    })
   }
 }
 

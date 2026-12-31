@@ -439,7 +439,7 @@ export struct AppSearchHeader {
 
   private useInlineSearch(): boolean {
     if (this.barWidthVp === 0) {
-      return this.breakpoint === 'lg' || this.breakpoint === 'xl';
+      return false;
     }
     return this.barWidthVp - this.cutoutLeftVp() - this.cutoutRightVp() >= this.inlineWidthThreshold;
   }
@@ -539,9 +539,10 @@ export struct AppSearchHeader {
       Row({ space: this.showSidebarButton ? AppSpacing.SM : AppSpacing.XSM }) {
         if (this.showSidebarButton) {
           if (this.sidebarButtonOverlay) {
-            Blank()
+            Row()
               .width(AppTouch.ICON_BUTTON)
               .height(AppTouch.ICON_BUTTON)
+              .flexShrink(0)
           } else {
             AppIconButton({
               symbol: this.sidebarActive ? $r('sys.symbol.open_sidebar') : $r('sys.symbol.close_sidebar'),
@@ -566,6 +567,8 @@ export struct AppSearchHeader {
             .lineHeight(responsivePageTitleLine(this.breakpoint))
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.orca_foreground'))
+            .textAlign(TextAlign.Start)
+            .constraintSize({ minWidth: 0 })
             .maxLines(1)
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })

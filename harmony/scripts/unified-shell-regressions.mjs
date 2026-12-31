@@ -484,7 +484,8 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(homeScreenSrc.includes('SymbolRenderingStrategy.MULTIPLE_OPACITY'), true)
 
   const swipeRowsSrc = read('harmony/entry/src/main/ets/ui/SwipeRows.ets')
-  assert.equal(swipeRowsSrc.includes("effect: 'bounce'"), true)
+  assert.equal(swipeRowsSrc.includes('@Param selected: boolean = false;'), true)
+  assert.equal(swipeRowsSrc.includes('normalBgColor()'), true)
 
   const hostCardSrc = read('harmony/entry/src/main/ets/features/hosts/HostDeviceCard.ets')
   const sshCardSrc = read('harmony/entry/src/main/ets/features/hosts/SshHostCard.ets')
