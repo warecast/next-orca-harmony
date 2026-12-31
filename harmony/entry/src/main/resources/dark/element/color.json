@@ -134,7 +134,7 @@
     },
     {
       "name": "orca_text_tertiary",
-      "value": "#7B85A3"
+      "value": "#8D97B5"
     },
     {
       "name": "orca_question_text",
@@ -154,7 +154,7 @@
     },
     {
       "name": "orca_merge_green",
-      "value": "#22C55E"
+      "value": "#15803D"
     },
     {
       "name": "orca_status_purple",
@@ -218,7 +218,7 @@
     },
     {
       "name": "orca_button_primary_bg",
-      "value": "#5B73FF"
+      "value": "#445CE8"
     },
     {
       "name": "orca_button_primary_fg",
@@ -231,6 +231,14 @@
     {
       "name": "orca_button_secondary_fg",
       "value": "#F5F7FF"
+    },
+    {
+      "name": "orca_button_disabled_bg",
+      "value": "#252E47"
+    },
+    {
+      "name": "orca_button_disabled_fg",
+      "value": "#9BA6C4"
     },
     {
       "name": "orca_dpad_surface",

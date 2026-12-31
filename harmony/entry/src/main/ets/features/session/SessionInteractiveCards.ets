@@ -1134,7 +1134,7 @@ export struct UsageLimitStatusCard {
                   LoadingProgress()
                     .width(14)
                     .height(14)
-                    .color($r('app.color.orca_button_primary_fg'))
+                    .color($r('app.color.orca_button_disabled_fg'))
                 } else {
                   SymbolGlyph($r('sys.symbol.play_circle'))
                     .fontSize(AppIconSize.SM)
@@ -1144,7 +1144,11 @@ export struct UsageLimitStatusCard {
                   .fontSize($r('app.float.orca_buttoncompact_size'))
                   .lineHeight($r('app.float.orca_buttoncompact_line'))
                   .fontWeight(FontWeight.Medium)
-                  .fontColor($r('app.color.orca_button_primary_fg'))
+                  .fontColor(
+                    this.resuming
+                      ? $r('app.color.orca_button_disabled_fg')
+                      : $r('app.color.orca_button_primary_fg')
+                  )
                   .maxLines(1)
                   .maxFontScale(AppTypography.MAX_CHROME_SCALE)
               }
@@ -1152,10 +1156,10 @@ export struct UsageLimitStatusCard {
             }
             .height(36)
             .padding({ left: AppSpacing.LG, right: AppSpacing.LG })
-            .backgroundColor(appAccent.primaryBg)
+            .backgroundColor(this.resuming ? $r('app.color.orca_button_disabled_bg') : appAccent.primaryBg)
             .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.ICON_BUTTON })
             .enabled(!this.resuming)
-            .opacity(this.resuming ? AppFeedback.DISABLED_OPACITY : 1)
+            .opacity(1)
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
             .onClick(() => {

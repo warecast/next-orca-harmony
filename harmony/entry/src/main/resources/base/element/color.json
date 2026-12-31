@@ -30,7 +30,7 @@
     },
     {
       "name": "orca_working",
-      "value": "#a16207"
+      "value": "#8A5305"
     },
     {
       "name": "orca_done",
@@ -66,7 +66,7 @@
     },
     {
       "name": "orca_destructive",
-      "value": "#e40014"
+      "value": "#CF0012"
     },
     {
       "name": "orca_terminal",
@@ -134,11 +134,11 @@
     },
     {
       "name": "orca_text_tertiary",
-      "value": "#6B748F"
+      "value": "#5A637D"
     },
     {
       "name": "orca_question_text",
-      "value": "#c2410c"
+      "value": "#B53A08"
     },
     {
       "name": "orca_question_tint",
@@ -154,7 +154,7 @@
     },
     {
       "name": "orca_merge_green",
-      "value": "#16a34a"
+      "value": "#15803D"
     },
     {
       "name": "orca_status_purple",
@@ -231,6 +231,14 @@
     {
       "name": "orca_button_secondary_fg",
       "value": "#0B0F1E"
+    },
+    {
+      "name": "orca_button_disabled_bg",
+      "value": "#E2E7F2"
+    },
+    {
+      "name": "orca_button_disabled_fg",
+      "value": "#4A536D"
     },
     {
       "name": "orca_dpad_surface",

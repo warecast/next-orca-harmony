@@ -394,7 +394,7 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(normalizeAppAccentThemeId('ocean'), 'daylight')
 
   assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#32DFBE')
-  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').gradientStart, '#00B8D4')
+  assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').gradientStart, '#04768A')
   assert.equal(resolveAppAccentTokens('follow-icon', false, 'sunrise').accent, '#DC4558')
   assert.equal(resolveAppAccentTokens('midnight', false, 'lagoon').accent, '#2C52E8')
   assert.equal(resolveAppAccentTokens('midnight', true, 'lagoon').accent, '#6E8BFF')

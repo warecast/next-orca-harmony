@@ -97,15 +97,19 @@ export struct AppSheetHeader {
             .backgroundColor(Color.Transparent)
             .fontSize($r('app.float.orca_navaction_size'))
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.actionDestructive ? $r('app.color.orca_destructive') : appAccent.accent)
+            .fontColor(
+              !this.actionEnabled
+                ? $r('app.color.orca_button_disabled_fg')
+                : (this.actionDestructive ? $r('app.color.orca_destructive') : appAccent.accent)
+            )
             .labelStyle({ maxLines: 1, overflow: TextOverflow.Ellipsis })
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .enabled(this.actionEnabled)
-            .opacity(this.actionEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
+            .opacity(1)
             .stateEffect(false)
             .stateStyles({
-              normal: { .opacity(this.actionEnabled ? 1 : AppFeedback.DISABLED_OPACITY) },
-              pressed: { .opacity(AppFeedback.PRESSED_OPACITY) }
+              normal: { .opacity(1) },
+              pressed: { .opacity(this.actionEnabled ? AppFeedback.PRESSED_OPACITY : 1) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .onClick(() => {

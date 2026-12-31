@@ -90,6 +90,24 @@ export struct AppPrimaryButton {
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
+  private isDisabledLook(): boolean {
+    return !this.isEnabled;
+  }
+
+  private resolvedFgColor(): Resource {
+    if (this.isDisabledLook()) {
+      return $r('app.color.orca_button_disabled_fg');
+    }
+    return this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg');
+  }
+
+  private resolvedBgColor(): ResourceColor {
+    if (this.isDisabledLook()) {
+      return $r('app.color.orca_button_disabled_bg');
+    }
+    return this.destructive ? $r('app.color.orca_destructive') : Color.Transparent;
+  }
+
   build() {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: AppSpacing.SM }) {
@@ -97,19 +115,17 @@ export struct AppPrimaryButton {
           LoadingProgress()
             .width(18)
             .height(18)
-            .color(this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg'))
+            .color(this.resolvedFgColor())
         } else if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.LG)
-            .fontColor([
-              this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg')
-            ])
+            .fontColor([this.resolvedFgColor()])
         }
         Text(this.label)
           .fontSize($r('app.float.orca_button_size'))
           .lineHeight($r('app.float.orca_button_line'))
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.destructive ? $r('app.color.orca_on_destructive') : $r('app.color.orca_button_primary_fg'))
+          .fontColor(this.resolvedFgColor())
           .flexShrink(1)
           .constraintSize({ minWidth: 0 })
           .maxLines(1)
@@ -122,13 +138,15 @@ export struct AppPrimaryButton {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.buttonHeight)
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
-    .backgroundColor(this.destructive ? $r('app.color.orca_destructive') : Color.Transparent)
-    .linearGradient(this.destructive ? undefined : {
+    .backgroundColor(this.resolvedBgColor())
+    .linearGradient((this.destructive || this.isDisabledLook()) ? undefined : {
       angle: 150,
       colors: [[appAccent.gradientStart, 0.0], [appAccent.gradientEnd, 1.0]]
     })
-    .border(this.destructive ? { width: 0 } : { width: 0.5, color: '#26FFFFFF' })
-    .shadow(this.destructive ? { radius: 0, color: Color.Transparent } : {
+    .border(this.isDisabledLook()
+      ? { width: 0.5, color: $r('app.color.orca_border') }
+      : (this.destructive ? { width: 0 } : { width: 0.5, color: '#26FFFFFF' }))
+    .shadow((this.destructive || this.isDisabledLook()) ? { radius: 0, color: Color.Transparent } : {
       radius: 10,
       color: appAccent.glowColor,
       offsetX: 0,
@@ -136,18 +154,18 @@ export struct AppPrimaryButton {
     })
     .clip(true)
     .enabled(this.isEnabled && !this.loading)
-    .opacity(this.isEnabled && !this.loading ? 1 : AppFeedback.DISABLED_OPACITY)
+    .opacity(1)
     .stateEffect(false)
     .stateStyles({
       normal: {
-        .opacity(this.isEnabled && !this.loading ? 1 : AppFeedback.DISABLED_OPACITY)
+        .opacity(1)
       },
       pressed: {
-        .opacity(0.86)
+        .opacity(this.isEnabled && !this.loading ? 0.86 : 1)
       }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-    .hoverEffect(HoverEffect.Highlight)
+    .hoverEffect(this.isDisabledLook() ? HoverEffect.None : HoverEffect.Highlight)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       if (!this.isEnabled || this.loading) {
@@ -171,21 +189,30 @@ export struct AppSecondaryButton {
   @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
+  private resolvedFgColor(): Resource {
+    if (!this.isEnabled) {
+      return $r('app.color.orca_button_disabled_fg');
+    }
+    return this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_secondary_fg');
+  }
+
+  private resolvedBgColor(): Resource {
+    return this.isEnabled ? $r('app.color.orca_button_secondary_bg') : $r('app.color.orca_button_disabled_bg');
+  }
+
   build() {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: AppSpacing.SM }) {
         if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.LG)
-            .fontColor([
-              this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_secondary_fg')
-            ])
+            .fontColor([this.resolvedFgColor()])
         }
         Text(this.label)
           .fontSize($r('app.float.orca_button_size'))
           .lineHeight($r('app.float.orca_button_line'))
           .fontWeight(FontWeight.Medium)
-          .fontColor(this.destructive ? $r('app.color.orca_destructive') : $r('app.color.orca_button_secondary_fg'))
+          .fontColor(this.resolvedFgColor())
           .flexShrink(1)
           .constraintSize({ minWidth: 0 })
           .maxLines(1)
@@ -198,21 +225,21 @@ export struct AppSecondaryButton {
     .width(this.fullWidth ? '100%' : undefined)
     .height(this.buttonHeight)
     .padding({ left: this.horizontalPadding, right: this.horizontalPadding })
-    .backgroundColor($r('app.color.orca_button_secondary_bg'))
+    .backgroundColor(this.resolvedBgColor())
     .border({ width: 0.5, color: appAccent.cardBorder })
     .enabled(this.isEnabled)
-    .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
+    .opacity(1)
     .stateEffect(false)
     .stateStyles({
       normal: {
-        .backgroundColor($r('app.color.orca_button_secondary_bg'))
+        .backgroundColor(this.resolvedBgColor())
       },
       pressed: {
-        .backgroundColor($r('app.color.orca_pressed'))
+        .backgroundColor(this.isEnabled ? $r('app.color.orca_pressed') : $r('app.color.orca_button_disabled_bg'))
       }
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
-    .hoverEffect(HoverEffect.Highlight)
+    .hoverEffect(this.isEnabled ? HoverEffect.Highlight : HoverEffect.None)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       if (!this.isEnabled) {

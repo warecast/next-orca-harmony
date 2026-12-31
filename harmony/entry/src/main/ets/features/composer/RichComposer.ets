@@ -1661,7 +1661,11 @@ export struct RichComposer {
                 } else {
                   SymbolGlyph(AppIcons.VOICE_STOP)
                     .fontSize(AppIconSize.MD)
-                    .fontColor([$r('app.color.orca_button_primary_fg')])
+                    .fontColor([
+                      this.stopping
+                        ? $r('app.color.orca_button_disabled_fg')
+                        : $r('app.color.orca_button_primary_fg')
+                    ])
                     .transition(CONTROL_SWAP_TRANSITION)
                 }
               }
@@ -1672,14 +1676,14 @@ export struct RichComposer {
             .height(38)
             .padding(0)
             .flexShrink(0)
-            .backgroundColor(appAccent.primaryBg)
+            .backgroundColor(this.stopping ? $r('app.color.orca_button_disabled_bg') : appAccent.primaryBg)
             .enabled(!this.stopping)
-            .opacity(this.stopping ? AppFeedback.DISABLED_OPACITY : 1)
+            .opacity(1)
             .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
-              normal: { .opacity(this.stopping ? AppFeedback.DISABLED_OPACITY : 1) },
-              pressed: { .opacity(0.84) }
+              normal: { .opacity(1) },
+              pressed: { .opacity(this.stopping ? 1 : 0.84) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .hoverEffect(HoverEffect.Scale)
@@ -1706,7 +1710,11 @@ export struct RichComposer {
                   SymbolGlyph($r('sys.symbol.arrow_up'))
                     .fontSize(AppIconSize.LG)
                     .fontWeight(FontWeight.Bold)
-                    .fontColor([$r('app.color.orca_button_primary_fg')])
+                    .fontColor([
+                      this.canSend()
+                        ? $r('app.color.orca_button_primary_fg')
+                        : $r('app.color.orca_button_disabled_fg')
+                    ])
                     .symbolEffect(new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.sendBounceTrigger)
                     .transition(CONTROL_SWAP_TRANSITION)
                 }
@@ -1718,14 +1726,14 @@ export struct RichComposer {
             .height(38)
             .padding(0)
             .flexShrink(0)
-            .backgroundColor(appAccent.primaryBg)
+            .backgroundColor(this.canSend() ? appAccent.primaryBg : $r('app.color.orca_button_disabled_bg'))
             .enabled(this.canSend())
-            .opacity(this.canSend() ? 1 : AppFeedback.DISABLED_OPACITY)
+            .opacity(1)
             .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
             .stateEffect(false)
             .stateStyles({
-              normal: { .opacity(this.canSend() ? 1 : AppFeedback.DISABLED_OPACITY) },
-              pressed: { .opacity(0.84) }
+              normal: { .opacity(1) },
+              pressed: { .opacity(this.canSend() ? 0.84 : 1) }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
             .hoverEffect(HoverEffect.Scale)

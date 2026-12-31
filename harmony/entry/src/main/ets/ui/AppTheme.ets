@@ -39,7 +39,7 @@ export class AppTouch {
 
 export class AppFeedback {
   static readonly PRESSED_OPACITY: number = 0.72;
-  static readonly DISABLED_OPACITY: number = 0.4;
+  static readonly DISABLED_OPACITY: number = 0.65;
 }
 
 export class AppTypography {
