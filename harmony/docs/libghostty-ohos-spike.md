@@ -50,23 +50,56 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
 - Setting: `terminalRendererEngine: 'arkweb' | 'ghostty'` (default: `'arkweb'`, persisted in `orca-harmony-terminal-prefs` via `SerializedPreferencesStore`).
 - Automatic fallback: if `controller.isRendererReady()` is `false` on attach, `GhosttyTerminalSurfaceView` invokes `onFallbackToArkWeb(reason)` and `TerminalPane` transparently renders `TerminalSurfaceView` (ArkWeb).
 
-## 4. Real-Device Verification Matrix (G2–G7)
+## 4. Real-Device Verification Matrix & A/B Benchmark (`DAL-W20`, G2–G7)
 
-> Automated on-device pass executed 2026-12-31 on `DAL-W20` (`HarmonyOS 7.0.0.130`, `3036x1952`, full-screen tablet mode) using in-place `hdc install -r` (commit `6a41ddbc80`). Note: live interactive session checks (real typing, TUI stress, Bluetooth keyboard, multi-session replay benchmark) were intentionally skipped during automated read-only QA to avoid touching user hosts/data.
+> Executed 2026-12-31 on `DAL-W20` (`HarmonyOS 7.0.0.130`, `3036x1952`, full-screen tablet mode) using in-place `hdc install -r` against the same live Orca terminal tab (`2061x1443` surface, read-only with zero commands sent).
 
-| ID  | Check                                | Pass Criteria                                                                                   | Status                                                                                                                                                                     |
-| --- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G1  | Build + boundary + license + privacy | `assembleHap` passes on `6.0.0(20)`; boundary passes; MIT compatible; `pasteboard` issue logged | **DONE** (`pasteboard` bypass implemented in `6a41ddbc80`; 0 `pasteboard`/`READ_PASTEBOARD` hits in 8,586 `hilog` lines on device)                                         |
-| G2  | Chinese IME composition              | Pinyin pre-edit, commit, backspace, enter without dup/drop/garble                               | Pending manual QA                                                                                                                                                          |
-| G3  | Full-screen TUI high refresh         | Claude Code / Codex / `vim` / `htop` smooth scroll, no corruption/crash                         | Pending manual QA                                                                                                                                                          |
-| G4  | Multi-form-factor resize reflow      | Phone portrait/landscape, Tablet split, floating window drag                                    | Partial (tablet full `3036x1952` smoke & responsive pass; `TerminalSettings` Opt-in toggle renders cleanly & toggles `0 -> 1 -> 0` with 0 crashes; floating/phone pending) |
-| G5  | Selection, copy, `TerminalKeyDock`   | Long-press copy, Ctrl/Esc/Arrow/Tab keys, `PasteButton` paste                                   | Pending manual QA                                                                                                                                                          |
-| G6  | Hardware keyboard (`2in1` prep)      | Bluetooth keyboard `Ctrl+C/D/Z/L`, arrows, modifiers pass through                               | Pending manual QA                                                                                                                                                          |
-| G7  | Perf benchmark vs ArkWeb             | Same device & replay trace: cold/warm first frame + 1 & 4 session memory footprint              | Pending manual QA (idle launch baseline on `DAL-W20`: `Total PSS 401,838 KB`, `Private Dirty 17,828 KB`, `Heap Alloc 178,326 KB`)                                          |
+### 4.1 Measured A/B Comparison: `ArkWeb` vs `libghostty-ohos@0.1.1`
+
+| Metric                                 | `ArkWeb` (`terminal.html`)          | `libghostty-ohos@0.1.1` (fixed wrapper) | Delta                                     |
+| -------------------------------------- | ----------------------------------- | --------------------------------------- | ----------------------------------------- |
+| Active UI surface node                 | `Web` (`2061x1443`)                 | `XComponent` (`2061x1443`)              | Native surface mounted (`0` fallback)     |
+| App process count                      | `3` (`main` + 2 `:render` children) | `1` (`main` only, `0` child procs)      | **-2 renderer processes**                 |
+| Main process PSS                       | `575,974 KB` (~562 MB)              | `385,807 KB` (~377 MB)                  | **-190,167 KB (-33.0%)**                  |
+| `:render` child processes PSS          | `159,123 KB` (`37,785` + `121,338`) | `0 KB`                                  | **-159,123 KB (-100%)**                   |
+| **Combined Total PSS**                 | **`735,097 KB` (~718 MB)**          | **`385,807 KB` (~377 MB)**              | **-349,290 KB (-47.5%)**                  |
+| Combined Private Dirty                 | `156,672 KB` (~153 MB)              | `61,360 KB` (~60 MB)                    | **-95,312 KB (-60.8%)**                   |
+| Main Native Heap PSS                   | `172,580 KB`                        | `164,659 KB`                            | `-7,921 KB (-4.6%)`                       |
+| Main GL PSS                            | `96,280 KB`                         | `1,724 KB`                              | **-94,556 KB (-98.2%)**                   |
+| Main Graph PSS                         | `46,880 KB`                         | `47,108 KB`                             | `+228 KB (+0.5%)`                         |
+| Total Ashmem                           | `2,552 KB` (+ `2,336 KB` children)  | `13,448 KB`                             | `+8,560 KB`                               |
+| `nweb` / `chromium` `hilog` lines      | `173` / `1,712`                     | **`0` / `0`**                           | Full Chromium elimination                 |
+| `pasteboard` / `READ_PASTEBOARD` hits  | `16` / `0`                          | **`0` / `0`**                           | Zero silent clipboard reads               |
+| `THREAD_BLOCK` / `JS_ERROR` / Crash    | `0` / `0` / `0`                     | **`0` / `0` / `0`** (8.5s sustained)    | Stable after lifecycle fix (see 4.2)      |
+| `device-qa.mjs responsive --mode full` | PASS (`controls: 30`, `minH: 67`)   | PASS (`controls: 30`, `minH: 67`)       | Clean layout budget in tablet full-screen |
+
+### 4.2 Real-Device Blocker Found & Fixed (`THREAD_BLOCK_6S`)
+
+- **Initial Run B (pre-fix `6a41ddbc80`)**: After `liblibghostty_ohos.so` loaded and registered `libghostty Mono` / `libghostty Nerd Symbols`, the main thread immediately entered `THREAD_BLOCK_6S` appFreeze (`reportTimes: 9`, `durationTime: 23,982ms`, `processExit: 1`).
+- **Root-cause mitigations applied in `GhosttyTerminalSurfaceView.ets`**:
+  1. Removed `controller.setLinkListener(...)` (eliminates `TerminalController`'s 16ms `setInterval` calling native `drainPendingLinkActivation()` 60 Hz on the main thread);
+  2. Removed redundant `this.applyVisualConfig()` inside `setAttachmentListener` (`bindNative()` already calls `applyConfig()` before firing attachment);
+  3. Deferred `openStream(false)` via `setTimeout(..., 0)` so `XComponent.onLoad()` finishes cleanly before attaching the stream;
+  4. Removed `.defaultFocus(true)` from `XComponent` (kept `.focusable(true)` and `.focusOnTouch(true)` to avoid racing `OH_InputMethodController_Attach` with initial layout).
+- **Verified Run B2**: Passed 8.5s watchdog window with `XComponent: 1`, `Web: 0`, `THREAD_BLOCK: 0`, `appFreeze: 0`, `JS_ERROR: 0`, `CPP_CRASH: 0`, `pasteboard: 0`. Both `onOutput` chunks (`len=100`, `len=246`) entered and exited `controller.feed()` cleanly at `cols=76, rows=23`.
+
+### 4.3 Matrix Status
+
+| ID  | Check                                | Pass Criteria                                                                                   | Status                                                                                                                                     |
+| --- | ------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| G1  | Build + boundary + license + privacy | `assembleHap` passes on `6.0.0(20)`; boundary passes; MIT compatible; `pasteboard` issue logged | **DONE** (`pasteboard` bypass in `6a41ddbc80`; `0` `pasteboard`/`READ_PASTEBOARD` hits on device)                                          |
+| G2  | Chinese IME composition              | Pinyin pre-edit, commit, backspace, enter without dup/drop/garble                               | Pending manual QA                                                                                                                          |
+| G3  | Full-screen TUI high refresh         | Claude Code / Codex / `vim` / `htop` smooth scroll, no corruption/crash                         | Pending manual QA                                                                                                                          |
+| G4  | Multi-form-factor resize reflow      | Phone portrait/landscape, Tablet split, floating window drag                                    | Partial (tablet full `3036x1952` `responsive` PASS with live `XComponent` `2061x1443`; floating/phone pending)                             |
+| G5  | Selection, copy, `TerminalKeyDock`   | Long-press copy, Ctrl/Esc/Arrow/Tab keys, `PasteButton` paste                                   | Pending manual QA                                                                                                                          |
+| G6  | Hardware keyboard (`2in1` prep)      | Bluetooth keyboard `Ctrl+C/D/Z/L`, arrows, modifiers pass through                               | Pending manual QA                                                                                                                          |
+| G7  | Perf benchmark vs ArkWeb             | Same device & replay trace: cold/warm first frame + 1 & 4 session memory footprint              | **1-session idle A/B DONE** (`385.8 MB` vs `735.1 MB` Total PSS, `-47.5%`; `1` vs `3` procs). 4-session & replay throughput still pending. |
 
 ## 5. Recommendation
 
-- **Do NOT promote `libghostty-ohos@0.1.1` as default yet.** Keep it strictly behind the `Opt-in` experimental toggle until:
-  1. ~~`TerminalSurface`'s direct `pasteboard.getDataSync()` call is replaced with a `PasteButton`-compliant wrapper~~ — **Resolved in `6a41ddbc80`** (direct `XComponent` + `TerminalController` wrapper with regression guard);
-  2. Terminal modes (`altScreen`, `applicationCursorKeysMode`, `kittyKeyboardFlags`, `bracketedPasteMode`) and scroll state are evaluated/bridged;
-  3. G2–G7 live interactive device benchmarks (including `GhosttyTerminalSurfaceView` mounted on a real/demo session) demonstrate clear memory/latency wins over ArkWeb.
+- **Strong signal to continue investing in `libghostty-ohos` (`-47.5%` Total PSS, `-60.8%` Private Dirty, `-98.2%` GL PSS, 0 Chromium child processes on a single live session).**
+- **Do NOT promote as default yet.** Keep behind the `Opt-in` experimental toggle until:
+  1. ~~`TerminalSurface`'s direct `pasteboard.getDataSync()` call is replaced with a `PasteButton`-compliant wrapper~~ — **Resolved in `6a41ddbc80`**;
+  2. ~~`THREAD_BLOCK_6S` mount deadlock in `GhosttyTerminalSurfaceView.ets`~~ — **Mitigated on `DAL-W20` (re-check link activation without 16ms polling)**;
+  3. Terminal modes (`altScreen`, `applicationCursorKeysMode`, `kittyKeyboardFlags`, `bracketedPasteMode`) and scroll state are evaluated/bridged;
+  4. G2 (Chinese IME), G3 (live TUI stress), G5 (selection/copy), G6 (Bluetooth keyboard), and 4-session benchmarks are completed manually.

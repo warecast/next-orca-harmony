@@ -71,6 +71,7 @@ export struct GhosttyTerminalSurfaceView {
   private colorThemeId: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
   private lastCols: number = 80;
   private lastRows: number = 24;
+  private openStreamTimer: number = -1;
 
   aboutToAppear(): void {
     this.alive = true;
@@ -96,12 +97,7 @@ export struct GhosttyTerminalSurfaceView {
       void this.stream.sendInput(this.handle, data, false);
     });
 
-    this.controller.setLinkListener((url: string) => {
-      if (this.alive && url.length > 0) {
-        this.onOpenLink(url);
-      }
-    });
-
+    // Avoid setLinkListener() in Spike wrapper: TerminalController polls native every 16ms via setInterval.
     this.controller.setSizeListener((size: TerminalSize) => {
       if (!this.alive || size.cols <= 0 || size.rows <= 0) {
         return;
@@ -120,22 +116,35 @@ export struct GhosttyTerminalSurfaceView {
         return;
       }
       if (!isAttached) {
+        if (this.openStreamTimer >= 0) {
+          clearTimeout(this.openStreamTimer);
+          this.openStreamTimer = -1;
+        }
         this.openGuard.invalidate();
         return;
       }
-      if (!this.controller.isRendererReady()) {
+      const ready = this.controller.isRendererReady();
+      const size = this.controller.getTerminalSize();
+      if (!ready) {
         const errMsg = this.controller.getRendererError() || 'libghostty-ohos renderer unavailable';
         this.emitFallback(errMsg);
         return;
       }
-      this.applyVisualConfig();
-      const size = this.controller.getTerminalSize();
       if (size.cols > 0 && size.rows > 0) {
         this.lastCols = size.cols;
         this.lastRows = size.rows;
         this.onSubscriber(this.surfaceId, size.cols, size.rows);
       }
-      void this.openStream(false);
+      if (this.openStreamTimer >= 0) {
+        clearTimeout(this.openStreamTimer);
+      }
+      // Yield back from XComponent.onLoad() before opening the terminal stream.
+      this.openStreamTimer = setTimeout(() => {
+        this.openStreamTimer = -1;
+        if (this.alive && this.attached) {
+          void this.openStream(false);
+        }
+      }, 0) as number;
     });
 
     this.surfaceController?.attach({
@@ -155,13 +164,16 @@ export struct GhosttyTerminalSurfaceView {
 
   aboutToDisappear(): void {
     this.alive = false;
+    if (this.openStreamTimer >= 0) {
+      clearTimeout(this.openStreamTimer);
+      this.openStreamTimer = -1;
+    }
     this.openGuard.invalidate();
     if (this.unsubColorTheme) {
       this.unsubColorTheme();
       this.unsubColorTheme = null;
     }
     this.controller.setInputListener(null);
-    this.controller.setLinkListener(null);
     this.controller.setSizeListener(null);
     this.controller.setAttachmentListener(null);
     this.surfaceController?.detach();
@@ -340,7 +352,6 @@ export struct GhosttyTerminalSurfaceView {
         })
         .focusable(true)
         .focusOnTouch(true)
-        .defaultFocus(true)
         .width('100%')
         .height('100%')
         .backgroundColor(this.resolveBackdropHex())
