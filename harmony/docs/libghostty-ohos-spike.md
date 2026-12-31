@@ -21,14 +21,14 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
 - `pnpm harmony:check-boundary`: **PASS** (dependencies remain in gitignored `oh_modules/`; no `.so` committed to Git).
 - `architecture-boundary-regressions.mjs`: `GhosttyTerminalSurfaceView.ets` added to `TERMINAL_SINGLE_TRACK_FILES` (Rule 4: zero `direct-transport` or `customStream` coupling).
 
-### 1.2 CRITICAL Privacy / AppGallery Finding (`pasteboard`)
+### 1.2 Privacy / AppGallery Finding (`pasteboard`) — **RESOLVED in wrapper**
 
-- `oh_modules/libghostty-ohos/src/main/ets/TerminalSurface.ets` (lines 3, 370, 391, 393, 397) calls:
+- Upstream `oh_modules/libghostty-ohos/src/main/ets/TerminalSurface.ets` (lines 3, 370, 391, 393, 397) calls:
   - `pasteboard.getSystemPasteboard().hasDataSync()`
   - `pasteboard.getSystemPasteboard().getDataSync()`
     inside its `ResponseType.RightClick` context menu without using HarmonyOS `PasteButton` temporary authorization.
 - **Impact**: `PRODUCT.md` restricts clipboard reads to temporary `PasteButton` authorization, and AppGallery review can reject silent/direct `getDataSync()` reads.
-- **Remediation before production promotion (T2-W1)**: Do **not** ship upstream `TerminalSurface.ets` unmodified to AppGallery. Replace it with a thin PodPilot-owned `XComponent` wrapper driving `TerminalController` directly (which has **zero** `pasteboard` imports), using `PasteButton` for paste actions and keeping `TerminalController` lifecycle ownership identical.
+- **Implemented Remediation**: `GhosttyTerminalSurfaceView.ets` now **bypasses** upstream `TerminalSurface.ets` completely and mounts `XComponent({ libraryname: 'libghostty_ohos' })` directly with `TerminalController` (zero `pasteboard` imports/reads). Clipboard pastes continue through PodPilot's existing `PasteButton`-compliant `TerminalKeyDock`. Enforced by `harmony/scripts/terminal-renderer-engine-regressions.mjs`.
 
 ## 2. API Surface vs. ArkWeb (`TerminalSurfaceView.ets`) Gaps
 

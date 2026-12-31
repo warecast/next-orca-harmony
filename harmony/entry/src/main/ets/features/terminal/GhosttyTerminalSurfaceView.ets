@@ -1,9 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import {
-  TerminalController,
-  TerminalSize,
-  TerminalSurface
-} from 'libghostty-ohos';
+import { display } from '@kit.ArkUI';
+import { TerminalController, TerminalSize } from 'libghostty-ohos';
 import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
 import {
   parseHexColorToArgb,
@@ -43,6 +40,11 @@ function readThemeHex(record: Record<string, Object> | undefined, field: string)
   return undefined;
 }
 
+/**
+ * Privacy-compliant XComponent wrapper driving libghostty-ohos TerminalController directly.
+ * Deliberately bypasses upstream TerminalSurface.ets, which calls pasteboard.getDataSync()
+ * without PasteButton authorization. Clipboard pastes go through TerminalKeyDock PasteButton.
+ */
 @ComponentV2
 export struct GhosttyTerminalSurfaceView {
   @Param stream: TerminalStreamDriver | undefined = undefined;
@@ -92,6 +94,12 @@ export struct GhosttyTerminalSurfaceView {
         return;
       }
       void this.stream.sendInput(this.handle, data, false);
+    });
+
+    this.controller.setLinkListener((url: string) => {
+      if (this.alive && url.length > 0) {
+        this.onOpenLink(url);
+      }
     });
 
     this.controller.setSizeListener((size: TerminalSize) => {
@@ -153,6 +161,7 @@ export struct GhosttyTerminalSurfaceView {
       this.unsubColorTheme = null;
     }
     this.controller.setInputListener(null);
+    this.controller.setLinkListener(null);
     this.controller.setSizeListener(null);
     this.controller.setAttachmentListener(null);
     this.surfaceController?.detach();
@@ -169,6 +178,14 @@ export struct GhosttyTerminalSurfaceView {
   @Monitor('isDark', 'terminalTheme')
   onThemePropsChanged(): void {
     this.applyVisualConfig();
+  }
+
+  private getDisplayDensity(): number {
+    try {
+      return display.getDefaultDisplaySync().densityPixels;
+    } catch {
+      return 1;
+    }
   }
 
   private resolveBackdropHex(): string {
@@ -289,14 +306,44 @@ export struct GhosttyTerminalSurfaceView {
 
   build() {
     Stack() {
-      TerminalSurface({
-        controller: this.controller,
-        surfaceId: this.surfaceId,
-        surfaceColor: this.resolveBackdropHex(),
-        onLinkActivated: (url: string) => {
-          this.onOpenLink(url);
-        }
+      XComponent({
+        id: this.surfaceId,
+        type: XComponentType.SURFACE,
+        libraryname: 'libghostty_ohos'
       })
+        .onLoad((nativeContext?: Object) => {
+          if (!nativeContext || !this.hostContext) {
+            this.emitFallback('Native context unavailable');
+            return;
+          }
+          this.controller.bindNative(nativeContext, this.hostContext, this.getDisplayDensity());
+        })
+        .onDestroy(() => {
+          this.controller.unbindNative();
+        })
+        .onAreaChange((_oldValue: Area, newValue: Area) => {
+          const density = this.getDisplayDensity();
+          const gx = Number(newValue.globalPosition?.x ?? 0);
+          const gy = Number(newValue.globalPosition?.y ?? 0);
+          const w = Number(newValue.width ?? 0);
+          const h = Number(newValue.height ?? 0);
+          if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(w) && Number.isFinite(h)) {
+            this.controller.setSurfaceFrame(gx * density, gy * density, w * density, h * density);
+          }
+        })
+        .onTouch(() => {
+          try {
+            focusControl.requestFocus(this.surfaceId);
+          } catch {
+            // Ignore focus error on teardown
+          }
+        })
+        .focusable(true)
+        .focusOnTouch(true)
+        .defaultFocus(true)
+        .width('100%')
+        .height('100%')
+        .backgroundColor(this.resolveBackdropHex())
     }
     .width('100%')
     .height('100%')

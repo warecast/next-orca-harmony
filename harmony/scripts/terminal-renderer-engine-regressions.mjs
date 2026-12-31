@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import {
   DEFAULT_TERMINAL_RENDERER_ENGINE,
   normalizeTerminalRendererEngine,
@@ -24,5 +26,21 @@ const idB = sanitizeGhosttySurfaceId('ghostty', 'host:1/a', 'term 01', 2)
 assert.notEqual(idA, idB)
 assert.match(idA, /^[a-zA-Z0-9_-]+$/)
 assert.match(idB, /^[a-zA-Z0-9_-]+$/)
+
+// Privacy guard: strip comments before asserting GhosttyTerminalSurfaceView bypasses upstream TerminalSurface.
+const ghosttyViewCode = readFileSync(
+  path.resolve('harmony/entry/src/main/ets/features/terminal/GhosttyTerminalSurfaceView.ets'),
+  'utf8'
+).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+assert.equal(
+  /\bTerminalSurface\b/.test(ghosttyViewCode),
+  false,
+  'GhosttyTerminalSurfaceView must not import/embed upstream TerminalSurface (direct pasteboard read)'
+)
+assert.equal(
+  /\b(?:getDataSync|hasDataSync)\b/.test(ghosttyViewCode),
+  false,
+  'GhosttyTerminalSurfaceView must not call direct pasteboard read APIs'
+)
 
 console.log('Terminal renderer engine regressions passed')
