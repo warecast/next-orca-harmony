@@ -9,6 +9,7 @@
 #include <inputmethod/inputmethod_inputmethod_proxy_capi.h>
 #include <inputmethod/inputmethod_text_config_capi.h>
 #include <inputmethod/inputmethod_text_editor_proxy_capi.h>
+#include <native_vsync/native_vsync.h>
 #include <rawfile/raw_file_manager.h>
 #include <algorithm>
 #include <atomic>
@@ -94,8 +95,13 @@ bool IsNearOrigin(double left, double top)
 
 constexpr uint64_t LONG_PRESS_MS = 500;
 constexpr uint64_t MULTI_CLICK_MS = 400;
-constexpr float MOVE_THRESHOLD = 20.0f;
-constexpr auto CURSOR_BLINK_TICK = std::chrono::milliseconds(250);
+constexpr float MOVE_THRESHOLD = 10.0f;
+constexpr auto CURSOR_BLINK_TICK = std::chrono::milliseconds(500);
+constexpr float FLING_MIN_START_VELOCITY = 180.0f;
+constexpr float FLING_MIN_ACTIVE_VELOCITY = 45.0f;
+constexpr float FLING_MAX_VELOCITY = 18000.0f;
+constexpr float FLING_DECAY_RATE = 3.4f;
+constexpr uint64_t FLING_STALE_MOVE_NS = 80000000ULL;
 constexpr OH_NativeXComponent_KeyCode LINUX_KEY_TAB =
     static_cast<OH_NativeXComponent_KeyCode>(15);
 constexpr OH_NativeXComponent_KeyCode LINUX_KEY_1 =
@@ -301,6 +307,12 @@ uint64_t getCurrentTimeMs() {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return static_cast<uint64_t>(ts.tv_sec) * 1000 + ts.tv_nsec / 1000000;
+}
+
+uint64_t getCurrentTimeNs() {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return static_cast<uint64_t>(ts.tv_sec) * 1000000000ULL + static_cast<uint64_t>(ts.tv_nsec);
 }
 
 bool IsCtrlPressed(uint64_t modifiers)
@@ -552,14 +564,21 @@ void ReleaseNativeWindowLocked(OHNativeWindow* window) {
 class TerminalHost {
 public:
     explicit TerminalHost(OH_NativeXComponent* component)
-        : m_component(component) {}
+        : m_component(component) {
+        m_nativeVsync = OH_NativeVSync_Create("ghostty_vsync", 13);
+    }
 
     ~TerminalHost() {
+        StopFling();
         StopRenderLoop();
+        if (m_nativeVsync != nullptr) {
+            OH_NativeVSync_Destroy(m_nativeVsync);
+            m_nativeVsync = nullptr;
+        }
         ClearInputCallback();
         ClearLinkCallback();
-        std::lock_guard<std::mutex> lock(m_surfaceMutex);
         DetachImeLocked();
+        std::lock_guard<std::mutex> lock(m_surfaceMutex);
         CleanupSurfaceLocked();
         if (m_terminal) {
             m_terminal->stop();
@@ -647,6 +666,7 @@ public:
             OH_LOG_WARN(LOG_APP, "OnSurfaceShow failed to get XComponent size");
         }
 
+        bool shouldShowIme = false;
         {
             std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
             auto* shownWindow = static_cast<OHNativeWindow*>(window);
@@ -671,10 +691,11 @@ public:
             if (m_terminal && m_rendererReady) {
                 m_terminal->setRenderer(m_renderer);
             }
-            if (m_wantsIme) {
-                ShowImeLocked(IME_REQUEST_REASON_OTHER);
-                NotifyImeStateLocked();
-            }
+            shouldShowIme = m_wantsIme;
+        }
+        if (shouldShowIme) {
+            ShowImeLocked(IME_REQUEST_REASON_OTHER);
+            NotifyImeStateLocked();
         }
 
         StartRenderLoop();
@@ -682,10 +703,11 @@ public:
     }
 
     void OnSurfaceHide() {
+        StopFling();
+        HideImeLocked();
         {
             std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
             m_surfaceReady = false;
-            HideImeLocked();
         }
         {
             std::lock_guard<std::mutex> lock(m_renderMutex);
@@ -694,8 +716,10 @@ public:
     }
 
     void OnSurfaceDestroyed() {
+        StopFling();
         StopRenderLoop();
         ClearLinkCallback();
+        DetachImeLocked();
 
         std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
         m_surfaceReady = false;
@@ -703,11 +727,9 @@ public:
         m_surfaceScreenOriginKnown = false;
         m_windowScreenOriginKnown = false;
         m_lastImeBaseKnown = false;
-        HideImeLocked();
         if (m_terminal) {
             m_terminal->setRenderer(nullptr);
         }
-        DetachImeLocked();
         CleanupSurfaceLocked();
         m_rendererReady = false;
     }
@@ -738,8 +760,7 @@ public:
         bool capsLock = false;
         OH_NativeXComponent_GetKeyEventCapsLockState(keyEvent, &capsLock);
 
-        if (m_wantsIme && !m_imeVisible) {
-            std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
+        if (m_wantsIme && !m_imeVisible.load(std::memory_order_relaxed)) {
             ShowImeLocked(IME_REQUEST_REASON_OTHER);
             NotifyImeStateLocked();
         }
@@ -796,13 +817,17 @@ public:
 
         switch (touchEvent.type) {
             case OH_NATIVEXCOMPONENT_DOWN: {
+                StopFling();
                 m_isTouching = true;
                 m_isSelecting = false;
-                m_touchScrollRemainderY = 0.0f;
+                m_touchDidScroll = false;
+                m_touchScrollRemainderY = m_terminal ? m_terminal->getSubpixelScrollOffset() : 0.0f;
+                m_scrollVelocityPxPerSec = 0.0f;
                 m_lastTouchY = touchEvent.y;
                 m_touchStartX = touchEvent.x;
                 m_touchStartY = touchEvent.y;
                 m_touchStartTime = getCurrentTimeMs();
+                m_lastMoveTimeNs = getCurrentTimeNs();
                 break;
             }
 
@@ -816,7 +841,8 @@ public:
                 const float moveDistance = std::sqrt(dx * dx + dy * dy);
                 const uint64_t elapsed = getCurrentTimeMs() - m_touchStartTime;
 
-                if (!m_isSelecting && elapsed >= LONG_PRESS_MS) {
+                if (!m_isSelecting && !m_touchDidScroll &&
+                    moveDistance < MOVE_THRESHOLD && elapsed >= LONG_PRESS_MS) {
                     int startRow = 0;
                     int startCol = 0;
                     MapPointToCell(m_touchStartX, m_touchStartY, cellWidth, cellHeight, startRow, startCol);
@@ -829,8 +855,19 @@ public:
                     int col = 0;
                     MapPointToCell(touchEvent.x, touchEvent.y, cellWidth, cellHeight, row, col);
                     m_terminal->updateSelection(row, col);
-                } else if (moveDistance >= MOVE_THRESHOLD) {
-                    ScrollViewportByPointerDelta(m_lastTouchY - touchEvent.y, cellHeight);
+                } else if (m_touchDidScroll || moveDistance >= MOVE_THRESHOLD) {
+                    m_touchDidScroll = true;
+                    const float deltaY = m_lastTouchY - touchEvent.y;
+                    const uint64_t nowNs = getCurrentTimeNs();
+                    const float dtSec = (nowNs > m_lastMoveTimeNs)
+                        ? static_cast<float>(nowNs - m_lastMoveTimeNs) * 1e-9f
+                        : 0.0f;
+                    if (dtSec >= 0.0005f && dtSec <= 0.1f) {
+                        const float instVelocity = std::clamp(deltaY / dtSec, -FLING_MAX_VELOCITY, FLING_MAX_VELOCITY);
+                        m_scrollVelocityPxPerSec = m_scrollVelocityPxPerSec * 0.35f + instVelocity * 0.65f;
+                    }
+                    m_lastMoveTimeNs = nowNs;
+                    ScrollViewportByPointerDelta(deltaY, cellHeight, touchEvent.x, touchEvent.y, cellWidth);
                 }
 
                 m_lastTouchY = touchEvent.y;
@@ -839,19 +876,33 @@ public:
 
             case OH_NATIVEXCOMPONENT_UP:
             case OH_NATIVEXCOMPONENT_CANCEL: {
-                if (m_isTouching && !m_isSelecting) {
+                if (touchEvent.type == OH_NATIVEXCOMPONENT_CANCEL) {
+                    StopFling();
+                } else if (m_isTouching && !m_isSelecting) {
                     const float dx = touchEvent.x - m_touchStartX;
                     const float dy = touchEvent.y - m_touchStartY;
                     const float moveDistance = std::sqrt(dx * dx + dy * dy);
                     const uint64_t elapsed = getCurrentTimeMs() - m_touchStartTime;
 
-                    if (elapsed >= LONG_PRESS_MS && moveDistance < MOVE_THRESHOLD) {
+                    if (m_touchDidScroll) {
+                        const uint64_t nowNs = getCurrentTimeNs();
+                        if (nowNs >= m_lastMoveTimeNs &&
+                            (nowNs - m_lastMoveTimeNs) <= FLING_STALE_MOVE_NS &&
+                            std::fabs(m_scrollVelocityPxPerSec) >= FLING_MIN_START_VELOCITY) {
+                            int flingRow = 0;
+                            int flingCol = 0;
+                            MapPointToCell(touchEvent.x, touchEvent.y, cellWidth, cellHeight, flingRow, flingCol);
+                            StartFling(m_scrollVelocityPxPerSec, m_touchScrollRemainderY, flingRow, flingCol);
+                        } else if (m_terminal && std::fabs(m_terminal->getSubpixelScrollOffset()) > 0.5f) {
+                            StartSubpixelSettle();
+                        }
+                    } else if (elapsed >= LONG_PRESS_MS && moveDistance < MOVE_THRESHOLD) {
                         int row = 0;
                         int col = 0;
                         MapPointToCell(touchEvent.x, touchEvent.y, cellWidth, cellHeight, row, col);
                         m_terminal->startSelection(row, col);
                         m_terminal->updateSelection(row, col);
-                    } else if (touchEvent.type == OH_NATIVEXCOMPONENT_UP && moveDistance < MOVE_THRESHOLD) {
+                    } else if (moveDistance < MOVE_THRESHOLD) {
                         ShowImeLocked(IME_REQUEST_REASON_TOUCH);
                         NotifyImeStateLocked();
                         QueueLinkActivationAtPoint(touchEvent.x, touchEvent.y, cellWidth, cellHeight);
@@ -860,7 +911,9 @@ public:
 
                 m_isTouching = false;
                 m_isSelecting = false;
+                m_touchDidScroll = false;
                 m_touchScrollRemainderY = 0.0f;
+                m_scrollVelocityPxPerSec = 0.0f;
                 break;
             }
 
@@ -1034,6 +1087,7 @@ public:
     }
 
     void SetDensity(double density) {
+        std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
         m_density = static_cast<float>(density > 0 ? density : 1.0);
         if (m_renderer) {
             m_renderer->setDensity(m_density);
@@ -1412,10 +1466,16 @@ public:
             return false;
         }
 
-        m_terminal->setTheme(theme);
-        if (m_renderer) {
-            m_renderer->setColors(theme.background, theme.foreground);
-            m_renderer->setCursorColors(theme.cursorColor, theme.cursorText);
+        {
+            std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
+            if (!m_terminal) {
+                return false;
+            }
+            m_terminal->setTheme(theme);
+            if (m_renderer) {
+                m_renderer->setColors(theme.background, theme.foreground);
+                m_renderer->setCursorColors(theme.cursorColor, theme.cursorText);
+            }
         }
         RequestRender();
         return true;
@@ -1446,12 +1506,15 @@ public:
     }
 
     void SetConfig(int fontSize, int scrollbackLines, uint32_t bgColor, uint32_t fgColor, int cursorStyle, bool cursorBlink) {
+        std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
         m_fontSize = static_cast<float>(fontSize);
 
         if (m_renderer) {
             m_renderer->setFontSize(m_fontSize);
-            m_renderer->setColors(bgColor, fgColor);
             m_renderer->setCursorStyle(cursorStyle, cursorBlink);
+            if (!m_terminal) {
+                m_renderer->setColors(bgColor, fgColor);
+            }
         }
 
         if (m_terminal) {
@@ -1592,6 +1655,63 @@ private:
         }
     }
 
+    static void OnVsyncFrame(long long /*timestamp*/, void* data) {
+        auto* host = static_cast<TerminalHost*>(data);
+        if (!host) {
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> lock(host->m_renderMutex);
+            host->m_vsyncRequested = false;
+            host->m_vsyncTicked = true;
+        }
+        host->m_renderCv.notify_one();
+    }
+
+    void RequestVsyncLocked() {
+        if (m_nativeVsync == nullptr || m_vsyncRequested) {
+            return;
+        }
+        if (OH_NativeVSync_RequestFrame(m_nativeVsync, &TerminalHost::OnVsyncFrame, this) == 0) {
+            m_vsyncRequested = true;
+        }
+    }
+
+    void StartFling(float velocityPxPerSec, float remainderPx, int row, int col) {
+        {
+            std::lock_guard<std::mutex> lock(m_renderMutex);
+            m_flingVelocityPxPerSec = std::clamp(velocityPxPerSec, -FLING_MAX_VELOCITY, FLING_MAX_VELOCITY);
+            m_flingRemainderPx = remainderPx;
+            m_flingRow = row;
+            m_flingCol = col;
+            m_flingLastTickNs = getCurrentTimeNs();
+            m_flingActive = true;
+            m_subpixelSettling = false;
+            m_vsyncTicked = false;
+            RequestVsyncLocked();
+        }
+        m_renderCv.notify_one();
+    }
+
+    void StartSubpixelSettle() {
+        {
+            std::lock_guard<std::mutex> lock(m_renderMutex);
+            m_subpixelSettling = true;
+            m_vsyncTicked = false;
+            RequestVsyncLocked();
+        }
+        m_renderCv.notify_one();
+    }
+
+    void StopFling() {
+        std::lock_guard<std::mutex> lock(m_renderMutex);
+        m_flingActive = false;
+        m_subpixelSettling = false;
+        m_flingVelocityPxPerSec = 0.0f;
+        m_flingRemainderPx = 0.0f;
+        m_vsyncTicked = false;
+    }
+
     void RequestRender() {
         {
             std::lock_guard<std::mutex> lock(m_renderMutex);
@@ -1610,13 +1730,21 @@ private:
             std::unique_lock<std::mutex> lock(m_renderMutex);
             while (m_renderThreadRunning) {
                 const bool animateCursor = m_renderer && m_renderer->cursorBlinkEnabled();
-                if (animateCursor) {
+                if (m_flingActive || m_subpixelSettling) {
+                    RequestVsyncLocked();
+                    m_renderCv.wait_for(lock, std::chrono::milliseconds(10), [this]() {
+                        return !m_renderThreadRunning || m_vsyncTicked || m_renderDirty || m_resizePending ||
+                            (!m_flingActive && !m_subpixelSettling);
+                    });
+                } else if (animateCursor) {
                     m_renderCv.wait_for(lock, CURSOR_BLINK_TICK, [this]() {
-                        return !m_renderThreadRunning || m_renderDirty || m_resizePending;
+                        return !m_renderThreadRunning || m_renderDirty || m_resizePending || m_flingActive ||
+                            m_subpixelSettling;
                     });
                 } else {
                     m_renderCv.wait(lock, [this]() {
-                        return !m_renderThreadRunning || m_renderDirty || m_resizePending;
+                        return !m_renderThreadRunning || m_renderDirty || m_resizePending || m_flingActive ||
+                            m_subpixelSettling;
                     });
                 }
 
@@ -1627,11 +1755,35 @@ private:
                 const bool shouldResize = m_resizePending;
                 const uint32_t resizeWidth = m_pendingWidth;
                 const uint32_t resizeHeight = m_pendingHeight;
-                const bool shouldRender = m_renderDirty || shouldResize || animateCursor;
+                const bool dirty = m_renderDirty;
+                const bool flingActive = m_flingActive;
+                const bool settling = !flingActive && m_subpixelSettling;
+                m_vsyncTicked = false;
                 m_resizePending = false;
                 m_renderDirty = false;
+
+                bool stopFlingAfterStep = false;
+                bool startSettleAfterFling = false;
+                bool stopSettleAfterStep = false;
+                if (flingActive) {
+                    const uint64_t nowNs = getCurrentTimeNs();
+                    const float dtSec = std::clamp(
+                        nowNs > m_flingLastTickNs ? static_cast<float>(nowNs - m_flingLastTickNs) * 1e-9f : 0.008f,
+                        0.001f,
+                        0.05f);
+                    m_flingLastTickNs = nowNs;
+                    const float distPx = m_flingVelocityPxPerSec * dtSec;
+                    m_flingVelocityPxPerSec *= std::exp(-FLING_DECAY_RATE * dtSec);
+                    m_flingRemainderPx += distPx;
+                    if (std::fabs(m_flingVelocityPxPerSec) < FLING_MIN_ACTIVE_VELOCITY) {
+                        stopFlingAfterStep = true;
+                        startSettleAfterFling = true;
+                    }
+                }
                 lock.unlock();
 
+                bool flingMoved = false;
+                bool settleMoved = false;
                 {
                     std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
                     if (m_renderer && shouldResize) {
@@ -1644,12 +1796,97 @@ private:
                             m_terminal->resetViewScroll();
                         }
                     }
+
+                    if (flingActive && m_renderer && m_terminal && m_surfaceReady) {
+                        const float cellHeight = m_renderer->getCellHeight();
+                        int flingScrollDelta = 0;
+                        float remainderPx = 0.0f;
+                        int flingRow = 0;
+                        int flingCol = 0;
+                        if (std::isfinite(cellHeight) && cellHeight > 0.0f) {
+                            std::lock_guard<std::mutex> renderLock(m_renderMutex);
+                            flingRow = m_flingRow;
+                            flingCol = m_flingCol;
+                            flingScrollDelta = static_cast<int>(m_flingRemainderPx / cellHeight);
+                            if (flingScrollDelta != 0) {
+                                m_flingRemainderPx -= static_cast<float>(flingScrollDelta) * cellHeight;
+                            }
+                            remainderPx = m_flingRemainderPx;
+                        }
+
+                        const float prevSubpixel = m_terminal->getSubpixelScrollOffset();
+                        bool rowMoved = false;
+                        bool hitBoundary = false;
+                        if (flingScrollDelta != 0) {
+                            const auto result = m_terminal->scrollViewAt(flingScrollDelta, flingRow, flingCol, false);
+                            if (result == Terminal::ScrollViewResult::LocalMoved) {
+                                rowMoved = true;
+                            } else if (result == Terminal::ScrollViewResult::NoChange) {
+                                hitBoundary = true;
+                            }
+                        }
+
+                        float clampedSubpixel = 0.0f;
+                        if (!hitBoundary && m_terminal->canSubpixelScroll(clampedSubpixel, remainderPx)) {
+                            const float maxSub = std::max(0.0f, cellHeight - 1.0f);
+                            clampedSubpixel = std::clamp(clampedSubpixel, -maxSub, maxSub);
+                            m_terminal->setSubpixelScrollOffset(clampedSubpixel);
+                        } else {
+                            m_terminal->setSubpixelScrollOffset(0.0f);
+                            if (hitBoundary) {
+                                std::lock_guard<std::mutex> renderLock(m_renderMutex);
+                                m_flingRemainderPx = 0.0f;
+                                stopFlingAfterStep = true;
+                                startSettleAfterFling = false;
+                            }
+                        }
+
+                        const float nextSubpixel = m_terminal->getSubpixelScrollOffset();
+                        flingMoved = rowMoved || (std::fabs(nextSubpixel - prevSubpixel) > 0.5f);
+                        if (stopFlingAfterStep && std::fabs(nextSubpixel) <= 0.5f) {
+                            startSettleAfterFling = false;
+                        }
+                    } else if (settling && m_terminal && m_surfaceReady) {
+                        const float prevSubpixel = m_terminal->getSubpixelScrollOffset();
+                        float nextSubpixel = prevSubpixel * 0.55f;
+                        if (std::fabs(nextSubpixel) < 0.75f) {
+                            nextSubpixel = 0.0f;
+                            stopSettleAfterStep = true;
+                        }
+                        m_terminal->setSubpixelScrollOffset(nextSubpixel);
+                        settleMoved = std::fabs(nextSubpixel - prevSubpixel) > 0.01f;
+                    }
+
+                    bool shouldRender = dirty || shouldResize || flingMoved || settleMoved;
+                    if (!shouldRender && animateCursor && m_renderer && m_terminal && m_surfaceReady) {
+                        if (m_terminal->isCursorVisibleInViewport()) {
+                            const bool blinkOn = m_renderer->shouldRenderCursor(true);
+                            if (blinkOn != m_lastCursorBlinkOn) {
+                                shouldRender = true;
+                            }
+                        }
+                    }
+
                     if (shouldRender && m_renderer && m_terminal && m_surfaceReady) {
+                        m_lastCursorBlinkOn = m_renderer->shouldRenderCursor(true);
                         m_terminal->drawFrame();
                     }
                 }
 
                 lock.lock();
+                if (stopFlingAfterStep) {
+                    m_flingActive = false;
+                    m_flingVelocityPxPerSec = 0.0f;
+                    m_flingRemainderPx = 0.0f;
+                    if (startSettleAfterFling) {
+                        m_subpixelSettling = true;
+                        RequestVsyncLocked();
+                    }
+                } else if (stopSettleAfterStep) {
+                    m_subpixelSettling = false;
+                } else if (m_flingActive || m_subpixelSettling) {
+                    RequestVsyncLocked();
+                }
             }
         });
     }
@@ -1660,6 +1897,9 @@ private:
             m_renderThreadRunning = false;
             m_renderDirty = false;
             m_resizePending = false;
+            m_flingActive = false;
+            m_subpixelSettling = false;
+            m_vsyncTicked = false;
         }
         m_renderCv.notify_all();
         if (m_renderThread.joinable()) {
@@ -1731,19 +1971,41 @@ private:
         m_pendingContextMenuRequest = std::to_string(ix) + "," + std::to_string(iy);
     }
 
-    void ScrollViewportByPointerDelta(float deltaY, float cellHeight) {
+    void ScrollViewportByPointerDelta(
+        float deltaY, float cellHeight, float touchX, float touchY, float cellWidth) {
         if (!m_terminal || !std::isfinite(deltaY) || !std::isfinite(cellHeight) || cellHeight <= 0.0f) {
             return;
         }
 
         m_touchScrollRemainderY += deltaY;
         const int scrollLines = static_cast<int>(m_touchScrollRemainderY / cellHeight);
-        if (scrollLines == 0) {
-            return;
+        Terminal::ScrollViewResult scrollRes = Terminal::ScrollViewResult::NoChange;
+        if (scrollLines != 0) {
+            int row = 0;
+            int col = 0;
+            if (std::isfinite(cellWidth) && cellWidth > 0.0f) {
+                MapPointToCell(touchX, touchY, cellWidth, cellHeight, row, col);
+            }
+            scrollRes = m_terminal->scrollViewAt(scrollLines, row, col, false);
+            m_touchScrollRemainderY -= static_cast<float>(scrollLines) * cellHeight;
+            if (scrollRes == Terminal::ScrollViewResult::NoChange) {
+                m_touchScrollRemainderY = 0.0f;
+            }
         }
 
-        m_terminal->scrollView(scrollLines);
-        m_touchScrollRemainderY -= static_cast<float>(scrollLines) * cellHeight;
+        float clamped = 0.0f;
+        if (m_terminal->canSubpixelScroll(clamped, m_touchScrollRemainderY)) {
+            const float maxSub = std::max(0.0f, cellHeight - 1.0f);
+            clamped = std::clamp(clamped, -maxSub, maxSub);
+            m_touchScrollRemainderY = clamped;
+            m_terminal->setSubpixelScrollOffset(clamped);
+            RequestRender();
+        } else {
+            m_terminal->setSubpixelScrollOffset(0.0f);
+            if (scrollLines != 0 && scrollRes == Terminal::ScrollViewResult::LocalMoved) {
+                RequestRender();
+            }
+        }
     }
 
     void TryInitializeTerminalLocked() {
@@ -1903,7 +2165,7 @@ private:
         const InputMethod_ErrorCode rc = OH_InputMethodProxy_ShowTextInput(m_imeInputMethodProxy, options);
         OH_AttachOptions_Destroy(options);
         if (rc == IME_ERR_OK) {
-            m_imeVisible = true;
+            m_imeVisible.store(true, std::memory_order_relaxed);
         } else {
             OH_LOG_WARN(LOG_APP, "Failed to show IME: %{public}d", static_cast<int>(rc));
         }
@@ -1911,11 +2173,11 @@ private:
 
     void HideImeLocked()
     {
-        if (m_imeInputMethodProxy == nullptr || !m_imeVisible) {
+        if (m_imeInputMethodProxy == nullptr || !m_imeVisible.load(std::memory_order_relaxed)) {
             return;
         }
         OH_InputMethodProxy_HideKeyboard(m_imeInputMethodProxy);
-        m_imeVisible = false;
+        m_imeVisible.store(false, std::memory_order_relaxed);
     }
 
     void FillImeTextConfig(InputMethod_TextConfig* config)
@@ -1972,8 +2234,7 @@ private:
 
     void HandleImeKeyboardStatus(InputMethod_KeyboardStatus keyboardStatus)
     {
-        std::lock_guard<std::mutex> lock(m_surfaceMutex);
-        m_imeVisible = keyboardStatus == IME_KEYBOARD_STATUS_SHOW;
+        m_imeVisible.store(keyboardStatus == IME_KEYBOARD_STATUS_SHOW, std::memory_order_relaxed);
     }
 
     void HandleImeEnterKey(InputMethod_EnterKeyType)
@@ -2314,6 +2575,20 @@ private:
     float m_lastTouchY = 0.0f;
     bool m_isTouching = false;
     bool m_isSelecting = false;
+    bool m_touchDidScroll = false;
+    float m_scrollVelocityPxPerSec = 0.0f;
+    uint64_t m_lastMoveTimeNs = 0;
+    bool m_lastCursorBlinkOn = true;
+    OH_NativeVSync* m_nativeVsync = nullptr;
+    bool m_vsyncRequested = false;
+    bool m_vsyncTicked = false;
+    bool m_flingActive = false;
+    bool m_subpixelSettling = false;
+    float m_flingVelocityPxPerSec = 0.0f;
+    float m_flingRemainderPx = 0.0f;
+    int m_flingRow = 0;
+    int m_flingCol = 0;
+    uint64_t m_flingLastTickNs = 0;
     bool m_isMousePressed = false;
     bool m_isMouseSelecting = false;
     bool m_mouseDragged = false;
@@ -2369,7 +2644,7 @@ private:
     napi_threadsafe_function m_linkTsfn = nullptr;
     InputMethod_TextEditorProxy* m_imeTextEditorProxy = nullptr;
     InputMethod_InputMethodProxy* m_imeInputMethodProxy = nullptr;
-    bool m_imeVisible = false;
+    std::atomic<bool> m_imeVisible {false};
     bool m_wantsIme = false;
 
     std::thread m_renderThread;

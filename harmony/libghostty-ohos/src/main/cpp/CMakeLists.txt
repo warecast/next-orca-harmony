@@ -17,6 +17,7 @@ find_library(native-window-lib native_window)
 find_library(native-buffer-lib native_buffer)
 find_library(native-fence-lib native_fence)
 find_library(native-drawing-lib native_drawing)
+find_library(native-vsync-lib native_vsync)
 find_library(inputmethod-lib ohinputmethod)
 
 # Source files
@@ -57,7 +58,7 @@ set_target_properties(ghostty_vt PROPERTIES
     IMPORTED_LOCATION ${GHOSTTY_LIB}
 )
 
-target_compile_options(libghostty_ohos PRIVATE -fstack-protector-strong -D_FORTIFY_SOURCE=2)
+target_compile_options(libghostty_ohos PRIVATE -O2 -fstack-protector-strong -D_FORTIFY_SOURCE=2)
 target_link_options(libghostty_ohos PRIVATE -Wl,-z,relro,-z,now)
 
 # Link libraries
@@ -71,5 +72,6 @@ target_link_libraries(libghostty_ohos PUBLIC
     ${native-buffer-lib}
     ${native-fence-lib}
     ${native-window-lib}
+    ${native-vsync-lib}
     ${inputmethod-lib}
 )

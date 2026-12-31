@@ -210,6 +210,14 @@ typedef enum ghostty_render_state_dirty {
     GHOSTTY_RENDER_STATE_DIRTY_FULL = 2,
 } ghostty_render_state_dirty_t;
 
+typedef enum ghostty_render_state_option {
+    GHOSTTY_RENDER_STATE_OPTION_DIRTY = 0,
+} ghostty_render_state_option_t;
+
+typedef enum ghostty_render_state_row_option {
+    GHOSTTY_RENDER_STATE_ROW_OPTION_DIRTY = 0,
+} ghostty_render_state_row_option_t;
+
 typedef enum ghostty_render_state_data {
     GHOSTTY_RENDER_STATE_DATA_INVALID = 0,
     GHOSTTY_RENDER_STATE_DATA_COLS = 1,
@@ -347,10 +355,15 @@ ghostty_result_t ghostty_terminal_mode_set(ghostty_terminal_t terminal, uint16_t
 ghostty_result_t ghostty_cell_get(ghostty_cell_t cell, ghostty_cell_data_t data, void* out);
 ghostty_result_t ghostty_grid_ref_cell(const ghostty_grid_ref_t* ref, ghostty_cell_t* out_cell);
 ghostty_result_t ghostty_grid_ref_row(const ghostty_grid_ref_t* ref, ghostty_row_t* out_row);
+ghostty_result_t ghostty_grid_ref_style(const ghostty_grid_ref_t* ref, ghostty_style_t* out_style);
 
 ghostty_result_t ghostty_render_state_new(const void* alloc, ghostty_render_state_t* result);
 void ghostty_render_state_free(ghostty_render_state_t state);
 ghostty_result_t ghostty_render_state_update(ghostty_render_state_t state, ghostty_terminal_t terminal);
+ghostty_result_t ghostty_render_state_set(
+    ghostty_render_state_t state,
+    ghostty_render_state_option_t option,
+    const void* value);
 ghostty_result_t ghostty_render_state_get(
     ghostty_render_state_t state,
     ghostty_render_state_data_t data,
@@ -366,6 +379,10 @@ ghostty_result_t ghostty_render_state_row_get(
     ghostty_row_iterator_t iterator,
     ghostty_render_state_row_data_t data,
     void* out);
+ghostty_result_t ghostty_render_state_row_set(
+    ghostty_row_iterator_t iterator,
+    ghostty_render_state_row_option_t option,
+    const void* value);
 
 ghostty_result_t ghostty_render_state_row_cells_new(const void* alloc, ghostty_row_cells_t* result);
 void ghostty_render_state_row_cells_free(ghostty_row_cells_t cells);

@@ -37,10 +37,22 @@ public:
     std::string getLinkAt(int row, int col) const;
 
     // Scrollback
+    enum class ScrollViewResult {
+        NoChange,
+        LocalMoved,
+        ForwardedToPty
+    };
+
     void scrollView(int delta);
+    bool scrollViewDelta(int delta);
+    ScrollViewResult scrollViewAt(int delta, int row, int col, bool notifyRender = true);
+    bool canSubpixelScroll(float& clampedOffsetPx, float requestedOffsetPx) const;
+    void setSubpixelScrollOffset(float offsetPx);
+    float getSubpixelScrollOffset() const;
     void resetViewScroll();
     int getScrollbackSize() const;
     bool isViewportAtBottom() const;
+    bool isCursorVisibleInViewport() const;
 
     // Selection
     bool hasSelection() const;
@@ -98,6 +110,10 @@ private:
     std::vector<std::string> captureScrollbackSnapshotLocked(size_t& viewportTopRow);
     void rebuildSearchMatchesLocked();
     void syncSearchSelectionToViewportLocked();
+    bool extractOverscanRowLocked(
+        size_t logicalRow,
+        const ghostty_render_state_colors_t& colors,
+        std::vector<Cell>& outCells) const;
 
     int m_cols;
     int m_rows;
@@ -131,4 +147,15 @@ private:
     std::vector<SearchMatch> m_searchMatches;
     size_t m_searchViewportTopRow = 0;
     int m_searchSelectedIndex = -1;
+    std::vector<Cell> m_frameCells;
+    std::vector<Cell> m_topOverscanRow;
+    std::vector<Cell> m_bottomOverscanRow;
+    size_t m_cachedTopOverscanRow = static_cast<size_t>(-1);
+    size_t m_cachedBottomOverscanRow = static_cast<size_t>(-1);
+    int m_cellsInitializedCols = 0;
+    int m_cellsInitializedRows = 0;
+    bool m_forceFullCellSync = true;
+    std::atomic<float> m_subpixelScrollOffsetPx {0.0f};
+    mutable std::atomic<bool> m_lastCursorVisibleInViewport {true};
+    mutable std::atomic<bool> m_cursorVisibilityKnown {false};
 };

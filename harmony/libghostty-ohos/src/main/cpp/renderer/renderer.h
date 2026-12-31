@@ -34,19 +34,39 @@ public:
         valid = m_lastCursorRectValid;
     }
 
+    virtual void invalidateFrameCache() {}
+    virtual void setSubpixelScroll(
+        float offsetPx,
+        const std::vector<Cell>* topOverscan,
+        const std::vector<Cell>* bottomOverscan) {
+        (void)topOverscan;
+        (void)bottomOverscan;
+        m_subpixelScrollOffsetPx = offsetPx;
+    }
+
     void setFontSize(float size) {
-        m_fontSize = size;
-        updateCellDimensions();
+        if (m_fontSize != size) {
+            m_fontSize = size;
+            updateCellDimensions();
+            invalidateFrameCache();
+        }
     }
 
     void setDensity(float density) {
-        m_density = density > 0 ? density : 1.0f;
-        updateCellDimensions();
+        const float normalized = density > 0 ? density : 1.0f;
+        if (m_density != normalized) {
+            m_density = normalized;
+            updateCellDimensions();
+            invalidateFrameCache();
+        }
     }
 
     void setColors(uint32_t bgColor, uint32_t fgColor) {
-        m_defaultBgColor = bgColor;
-        m_defaultFgColor = fgColor;
+        if (m_defaultBgColor != bgColor || m_defaultFgColor != fgColor) {
+            m_defaultBgColor = bgColor;
+            m_defaultFgColor = fgColor;
+            invalidateFrameCache();
+        }
     }
 
     void setCursorColors(uint32_t cursorColor, uint32_t cursorTextColor) {
@@ -98,4 +118,5 @@ protected:
     float m_lastCursorWidth = 0.0f;
     float m_lastCursorHeight = 0.0f;
     bool m_lastCursorRectValid = false;
+    float m_subpixelScrollOffsetPx = 0.0f;
 };

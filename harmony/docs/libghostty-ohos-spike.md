@@ -98,6 +98,29 @@ License: **MIT** (`Copyright (c) 2026 wiedymi`) — compatible with PodPilot Apa
   - **Mount + Teardown Proof (`20.7s` full cycle)**: `XComponent: 1` (`2061x1443`), `Web: 0`, `procCount: 1`, `Total PSS 399,788 KB` (~390 MB, **-45.6%** vs `ArkWeb` `735,097 KB`), `Private Dirty 80,696 KB` (**-48.5%** vs `156,672 KB`), `GL PSS 3,356 KB` (**-96.5%** vs `96,280 KB`), `Native Heap 156,173 KB`, `Graph 69,156 KB`, `Ashmem 5,240 KB`.
   - **Zero errors on both mount AND teardown**: `THREAD_BLOCK: 0`, `APP_INPUT_BLOCK: 0`, `nextorcaAppFreeze: 0`, `JS_ERROR: 0`, `CPP_CRASH: 0`, `nweb: 0`, `chromium: 0`, `pasteboard: 0`, `READ_PASTEBOARD: 0`, **`ImsaKit: 0`** (down from `145` -> `33` -> **`0`**). `responsive --mode full` PASS after teardown (`controls: 1`, `minH: 113`); `tabCount` confirmed at `2`, `libghostty` toggle restored to `0`.
 
+### 4.4 Route B v2/v3 Rendering & 120Hz Smooth Scroll Benchmark (`DAL-W20`, 562px live scrollback)
+
+> Executed 2026-12-31 on `DAL-W20` (`HarmonyOS 7.0.0.130`, `120Hz`) on a temporary terminal tab populated with 50 `Enter` keys for live primary scrollback (`x=2005, y=637 <-> 1199`). Raw traces were streamed and deleted on device without storing dumps.
+
+| Metric                                            |       `ArkWeb` (3 procs) |            Route B Before |                          Route B v2 |                                            **Route B v3** |
+| ------------------------------------------------- | -----------------------: | ------------------------: | ----------------------------------: | --------------------------------------------------------: |
+| Slow drag (`v=800`) eff FPS                       |            `12.6 / 16.1` |             `10.1 / 11.2` |                       `10.6 / 10.5` |                                       **`118.7 / 121.5`** |
+| Slow drag `AcquireBuffer` `p50`                   |        `91.62 / 83.42ms` |       `107.52 / 107.96ms` |                  `108.55 / 99.59ms` |                   **`8.31 / 8.34ms`** (`<=10ms`: `99.2%`) |
+| Slow drag `BLIT` (`UnmapBuffer-MapBuffer`) `p50`  |                      N/A | `34.96ms` (max `39.24ms`) |             `5.30ms` (max `8.30ms`) |                        **`2.15 / 2.18ms`** (max `6.67ms`) |
+| Slow drag `INPUT_LAST->FLUSH_END` `p50`           |                      N/A |                 `28.64ms` |                            `5.78ms` |                                       **`2.67 / 2.70ms`** |
+| Slow drag 4s CPU ticks (`utime+stime`)            |                    `271` |                     `189` |                                `82` |                            **`164`** (`-39.5%` vs ArkWeb) |
+| Fast flick (`v=3500`) eff FPS                     |            `60.1 / 52.3` |             `44.3 / 42.0` |                       `50.4 / 44.6` |                                       **`129.2 / 135.0`** |
+| Fast flick `AcquireBuffer` `p50`                  |        `16.56 / 16.69ms` |         `24.20 / 22.91ms` |                   `16.89 / 24.90ms` |                  **`8.32 / 8.32ms`** (`<=10ms`: `100.0%`) |
+| Fast flick `BLIT` (`UnmapBuffer-MapBuffer`) `p50` |                      N/A | `19.20ms` (max `26.01ms`) |            `3.28ms` (max `12.59ms`) |                        **`1.94 / 2.36ms`** (max `5.02ms`) |
+| Fast flick post-lift (`0..800ms`)                 | `9–10` frames (`~172ms`) |                `0` frames | `27 / 22` frames (8.3ms dup bursts) | **`96 / 96` frames** (`792ms`, `p50=8.31ms`, `dup<5ms=0`) |
+| In-process crash / freeze / render errors         |                      `0` |                       `0` |                                 `0` |                                                   **`0`** |
+
+- **v3 Architecture Highlights**: `-O2` + `native_vsync` pacing, direct `OH_Drawing_TextBlobCreateFromPosText` ASCII fast path, retained backing buffer with 1-row top/bottom overscan for sub-pixel drag/fling/settle, deferred `RequestBuffer` + 16-entry dirty-Y-band `Region` flush, native `GHOSTTY_RENDER_STATE_ROW_DATA_DIRTY` skip, TUI wheel/arrow scroll routing, and `notifyRender = false` eliminating the v2 `8.3ms` double-frame fling redundancy.
+- **Native Concurrency/Deadlock Fixes Caught on Device**:
+  1. **`SetConfig`/`LoadTheme`/`SetDensity` `SIGSEGV` race**: Main thread cleared `std::unordered_map m_bufferSyncedGen` without `m_surfaceMutex`. Replaced with fixed-size `std::array<SyncedGenSlot, 16>`, atomic `m_cacheInvalidated` consumed on render thread, and `m_surfaceMutex` guards.
+  2. **IME tab-close `THREAD_BLOCK_6S` / `APP_INPUT_BLOCK` deadlock**: `OnSurfaceDestroyed`/`OnSurfaceHide`/`OnSurfaceShow`/`~TerminalHost`/`DispatchKeyEvent` held non-recursive `m_surfaceMutex` across IMF C-API calls while synchronous `HandleImeKeyboardStatus` re-entered `m_surfaceMutex`. Changed `m_imeVisible` to `std::atomic<bool>`, removed the lock in `HandleImeKeyboardStatus`, and moved all IMF C-API calls outside `m_surfaceMutex`.
+- **CI Bootstrap**: `harmony/scripts/prepare-ghostty-vt.mjs --from-ohpm` downloads `libghostty-ohos@0.1.1` and verifies both HAR SHA-512 and extracted `libghostty_vt.a` SHA-256 without committing prebuilt binaries.
+
 ### 4.3 Matrix Status
 
 | ID  | Check                                | Pass Criteria                                                                                   | Status                                                                                                                                     |

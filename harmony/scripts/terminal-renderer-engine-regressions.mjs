@@ -160,9 +160,99 @@ if (existsSync(routeBEtsDir)) {
   assert.match(routeBController, /isViewportAtBottom/)
 }
 
+// Route B C++ responsiveness & rendering guards.
+const routeBCppDir = path.resolve('harmony/libghostty-ohos/src/main/cpp')
+if (existsSync(routeBCppDir)) {
+  const cmake = readFileSync(path.join(routeBCppDir, 'CMakeLists.txt'), 'utf8')
+  assert.match(cmake, /-O2/, 'Route B CMakeLists.txt must enable -O2 optimization')
+  assert.match(
+    cmake,
+    /native_vsync/,
+    'Route B CMakeLists.txt must link native_vsync for fling pacing'
+  )
+
+  const napi = readFileSync(path.join(routeBCppDir, 'napi_init.cpp'), 'utf8')
+  assert.match(
+    napi,
+    /!m_touchDidScroll/,
+    'Route B napi_init.cpp must guard LONG_PRESS_MS with !m_touchDidScroll'
+  )
+  assert.match(napi, /m_flingActive/, 'Route B napi_init.cpp must implement inertial fling state')
+  assert.match(
+    napi,
+    /StopFling/,
+    'Route B napi_init.cpp must cancel fling on new touch or teardown'
+  )
+  assert.match(
+    napi,
+    /std::atomic<bool>\s+m_imeVisible/,
+    'Route B napi_init.cpp must store m_imeVisible atomically to avoid IMF self-deadlock'
+  )
+  const imeStatusMatch = napi.match(/void\s+HandleImeKeyboardStatus\s*\([^)]*\)\s*\{([^}]*)\}/)
+  assert.ok(imeStatusMatch, 'Route B napi_init.cpp must define HandleImeKeyboardStatus')
+  assert.equal(
+    imeStatusMatch[1].includes('m_surfaceMutex'),
+    false,
+    'HandleImeKeyboardStatus must not lock m_surfaceMutex (synchronous IMF callback deadlock)'
+  )
+
+  const rendererCpp = readFileSync(
+    path.join(routeBCppDir, 'renderer/native_drawing_renderer.cpp'),
+    'utf8'
+  )
+  assert.match(rendererCpp, /m_backingPixels/, 'Route B renderer must retain CPU backing pixels')
+  assert.match(
+    rendererCpp,
+    /m_prevRowHashes/,
+    'Route B renderer must skip clean rows via row hashes'
+  )
+
+  const terminalCpp = readFileSync(path.join(routeBCppDir, 'terminal/terminal.cpp'), 'utf8')
+  assert.match(
+    terminalCpp,
+    /GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING/,
+    'Route B terminal.cpp must route wheel scrolls when mouse tracking is active'
+  )
+  assert.match(
+    terminalCpp,
+    /GHOSTTY_TERMINAL_SCREEN_ALTERNATE/,
+    'Route B terminal.cpp must route arrow scrolls on alternate screen'
+  )
+  assert.match(
+    terminalCpp,
+    /ForwardedToPty/,
+    'Route B terminal.cpp must report ForwardedToPty scroll result'
+  )
+  assert.match(
+    terminalCpp,
+    /GHOSTTY_RENDER_STATE_ROW_DATA_DIRTY/,
+    'Route B terminal.cpp must skip clean rows using native dirty flags'
+  )
+  assert.match(
+    terminalCpp,
+    /setSubpixelScrollOffset/,
+    'Route B terminal.cpp must support sub-pixel scroll offset'
+  )
+  assert.match(
+    rendererCpp,
+    /OH_Drawing_TextBlobCreateFromPosText/,
+    'Route B renderer must use direct TextBlob fast path for ASCII runs'
+  )
+  assert.match(
+    rendererCpp,
+    /m_bufferSyncedGen/,
+    'Route B renderer must track per-buffer dirty-Y sync generations'
+  )
+}
+
 // Verify prepare-ghostty-vt helper dry-run succeeds cleanly.
 execFileSync('node', [path.resolve('harmony/scripts/prepare-ghostty-vt.mjs'), '--dry-run'], {
   stdio: 'pipe'
 })
+execFileSync(
+  'node',
+  [path.resolve('harmony/scripts/prepare-ghostty-vt.mjs'), '--from-ohpm', '--dry-run'],
+  { stdio: 'pipe' }
+)
 
 console.log('Terminal renderer engine regressions passed')

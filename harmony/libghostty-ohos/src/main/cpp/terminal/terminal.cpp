@@ -369,9 +369,13 @@ void Terminal::resize(int cols, int rows) {
 
     m_cols = cols;
     m_rows = rows;
+    m_cursorVisibilityKnown = false;
 
     {
         std::lock_guard<std::mutex> lock(m_stateMutex);
+        m_forceFullCellSync = true;
+        m_cachedTopOverscanRow = static_cast<size_t>(-1);
+        m_cachedBottomOverscanRow = static_cast<size_t>(-1);
         ghostty_terminal_resize(
             m_vt,
             static_cast<uint16_t>(cols),
@@ -385,7 +389,10 @@ void Terminal::resize(int cols, int rows) {
 }
 
 void Terminal::feedOutput(const char* data, size_t len) {
+    m_cursorVisibilityKnown = false;
     std::lock_guard<std::mutex> lock(m_stateMutex);
+    m_cachedTopOverscanRow = static_cast<size_t>(-1);
+    m_cachedBottomOverscanRow = static_cast<size_t>(-1);
     if (m_vt && data && len > 0) {
         ghostty_terminal_vt_write(m_vt, reinterpret_cast<const uint8_t*>(data), len);
     }
@@ -964,24 +971,252 @@ std::string Terminal::getLinkAt(int row, int col) const
 }
 
 void Terminal::scrollView(int delta) {
+    scrollViewAt(delta, m_rows / 2, m_cols / 2);
+}
+
+bool Terminal::scrollViewDelta(int delta) {
+    return scrollViewAt(delta, m_rows / 2, m_cols / 2) != ScrollViewResult::NoChange;
+}
+
+Terminal::ScrollViewResult Terminal::scrollViewAt(int delta, int row, int col, bool notifyRender) {
+    if (delta == 0) {
+        return ScrollViewResult::NoChange;
+    }
+
+    std::string ptySequence;
+    bool localMoved = false;
+    {
+        std::lock_guard<std::mutex> lock(m_stateMutex);
+        if (!m_vt) {
+            return ScrollViewResult::NoChange;
+        }
+
+        ghostty_terminal_screen_t activeScreen = GHOSTTY_TERMINAL_SCREEN_PRIMARY;
+        ghostty_terminal_get(m_vt, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &activeScreen);
+        bool mouseTracking = false;
+        ghostty_terminal_get(m_vt, GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, &mouseTracking);
+
+        bool modeX10 = false;
+        bool mode1000 = false;
+        bool mode1002 = false;
+        bool mode1003 = false;
+        bool mode1006 = false;
+        bool decckm = false;
+        const bool q9 = ghostty_terminal_mode_get(m_vt, 9, &modeX10) == GHOSTTY_SUCCESS;
+        const bool q1000 = ghostty_terminal_mode_get(m_vt, 1000, &mode1000) == GHOSTTY_SUCCESS;
+        const bool q1002 = ghostty_terminal_mode_get(m_vt, 1002, &mode1002) == GHOSTTY_SUCCESS;
+        const bool q1003 = ghostty_terminal_mode_get(m_vt, 1003, &mode1003) == GHOSTTY_SUCCESS;
+        const bool q1006 = ghostty_terminal_mode_get(m_vt, 1006, &mode1006) == GHOSTTY_SUCCESS;
+        ghostty_terminal_mode_get(m_vt, 1, &decckm);
+
+        const bool anyMouseQueryOk = q9 || q1000 || q1002 || q1003;
+        const bool modeFallbackWheel = mouseTracking && (!anyMouseQueryOk || (!modeX10 && !mode1000 && !mode1002 && !mode1003));
+        const bool wheelMouse = mouseTracking && (mode1000 || mode1002 || mode1003 || modeFallbackWheel);
+        const int count = std::min(std::abs(delta), 16);
+
+        if (wheelMouse) {
+            const int cx = std::clamp(col + 1, 1, std::max(1, m_cols));
+            const int cy = std::clamp(row + 1, 1, std::max(1, m_rows));
+            const int btn = (delta < 0) ? 64 : 65;
+            const bool useSgr = mode1006 || !q1006 || (cx + 32 > 126) || (cy + 32 > 126);
+            if (useSgr) {
+                const std::string unit = "\x1b[<" + std::to_string(btn) + ";" +
+                    std::to_string(cx) + ";" + std::to_string(cy) + "M";
+                ptySequence.reserve(unit.size() * static_cast<size_t>(count));
+                for (int i = 0; i < count; ++i) {
+                    ptySequence += unit;
+                }
+            } else {
+                std::string unit;
+                unit.reserve(6);
+                unit += "\x1b[M";
+                unit.push_back(static_cast<char>(32 + btn));
+                unit.push_back(static_cast<char>(cx + 32));
+                unit.push_back(static_cast<char>(cy + 32));
+                ptySequence.reserve(unit.size() * static_cast<size_t>(count));
+                for (int i = 0; i < count; ++i) {
+                    ptySequence += unit;
+                }
+            }
+        } else if (activeScreen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE) {
+            const char* unit = (delta < 0)
+                ? (decckm ? "\x1bOA" : "\x1b[A")
+                : (decckm ? "\x1bOB" : "\x1b[B");
+            const size_t unitLen = std::strlen(unit);
+            ptySequence.reserve(unitLen * static_cast<size_t>(count));
+            for (int i = 0; i < count; ++i) {
+                ptySequence.append(unit, unitLen);
+            }
+        } else {
+            const uint64_t beforeOffset = getScrollbarLocked().offset;
+            ghostty_terminal_scroll_viewport_t behavior {};
+            behavior.tag = GHOSTTY_SCROLL_VIEWPORT_DELTA;
+            behavior.value.delta = delta;
+            // The prebuilt libghostty-vt binary expects a pointer here even though the
+            // local header declares the behavior parameter by value.
+            using ScrollViewportFn = void (*)(ghostty_terminal_t, const ghostty_terminal_scroll_viewport_t*);
+            auto scrollViewport = reinterpret_cast<ScrollViewportFn>(ghostty_terminal_scroll_viewport);
+            scrollViewport(m_vt, &behavior);
+            const uint64_t afterOffset = getScrollbarLocked().offset;
+            localMoved = afterOffset != beforeOffset;
+            if (localMoved) {
+                m_cursorVisibilityKnown = false;
+                m_forceFullCellSync = true;
+            }
+        }
+    }
+
+    if (!ptySequence.empty()) {
+        emitInput(ptySequence);
+        return ScrollViewResult::ForwardedToPty;
+    }
+    if (localMoved) {
+        if (notifyRender) {
+            notifyRenderNeeded();
+        }
+        return ScrollViewResult::LocalMoved;
+    }
+    return ScrollViewResult::NoChange;
+}
+
+bool Terminal::canSubpixelScroll(float& clampedOffsetPx, float requestedOffsetPx) const {
+    clampedOffsetPx = 0.0f;
     std::lock_guard<std::mutex> lock(m_stateMutex);
-    if (!m_vt) return;
-    ghostty_terminal_scroll_viewport_t behavior {};
-    behavior.tag = GHOSTTY_SCROLL_VIEWPORT_DELTA;
-    behavior.value.delta = delta;
-    // The prebuilt libghostty-vt binary expects a pointer here even though the
-    // local header declares the behavior parameter by value.
-    using ScrollViewportFn = void (*)(ghostty_terminal_t, const ghostty_terminal_scroll_viewport_t*);
-    auto scrollViewport = reinterpret_cast<ScrollViewportFn>(ghostty_terminal_scroll_viewport);
-    scrollViewport(m_vt, &behavior);
-    notifyRenderNeeded();
+    if (!m_vt) {
+        return false;
+    }
+    ghostty_terminal_screen_t activeScreen = GHOSTTY_TERMINAL_SCREEN_PRIMARY;
+    ghostty_terminal_get(m_vt, GHOSTTY_TERMINAL_DATA_ACTIVE_SCREEN, &activeScreen);
+    bool mouseTracking = false;
+    ghostty_terminal_get(m_vt, GHOSTTY_TERMINAL_DATA_MOUSE_TRACKING, &mouseTracking);
+    if (activeScreen == GHOSTTY_TERMINAL_SCREEN_ALTERNATE || mouseTracking) {
+        return false;
+    }
+    const ghostty_terminal_scrollbar_t sb = getScrollbarLocked();
+    if (sb.total <= sb.len) {
+        return false;
+    }
+    float offset = requestedOffsetPx;
+    if (sb.offset == 0 && offset < 0.0f) {
+        offset = 0.0f;
+    }
+    if (sb.offset + sb.len >= sb.total && offset > 0.0f) {
+        offset = 0.0f;
+    }
+    clampedOffsetPx = offset;
+    return true;
+}
+
+void Terminal::setSubpixelScrollOffset(float offsetPx) {
+    m_subpixelScrollOffsetPx.store(offsetPx);
+}
+
+float Terminal::getSubpixelScrollOffset() const {
+    return m_subpixelScrollOffsetPx.load();
+}
+
+bool Terminal::extractOverscanRowLocked(
+    size_t logicalRow,
+    const ghostty_render_state_colors_t& colors,
+    std::vector<Cell>& outCells) const
+{
+    if (!m_vt || m_cols <= 0) {
+        return false;
+    }
+    outCells.resize(static_cast<size_t>(m_cols));
+    for (int col = 0; col < m_cols; ++col) {
+        Cell& dst = outCells[static_cast<size_t>(col)];
+        dst.codepoint = 0;
+        dst.width = 1;
+        dst.attrs.bg = RgbToArgb(colors.background);
+        dst.attrs.fg = RgbToArgb(colors.foreground);
+        dst.attrs.bold = false;
+        dst.attrs.italic = false;
+        dst.attrs.underline = false;
+        dst.attrs.strikethrough = false;
+        dst.attrs.inverse = false;
+        dst.attrs.hidden = false;
+        dst.attrs.blink = false;
+        dst.selected = false;
+        ClearCellText(dst);
+
+        ghostty_point_t point {
+            .tag = GHOSTTY_POINT_TAG_SCREEN,
+            .value = { .coordinate = {
+                .x = static_cast<uint16_t>(col),
+                .y = static_cast<uint32_t>(logicalRow),
+            } },
+        };
+        ghostty_grid_ref_t ref = GHOSTTY_INIT_SIZED(ghostty_grid_ref_t);
+        if (ghostty_terminal_grid_ref(m_vt, point, &ref) != GHOSTTY_SUCCESS) {
+            continue;
+        }
+        ghostty_cell_t raw = 0;
+        if (ghostty_grid_ref_cell(&ref, &raw) != GHOSTTY_SUCCESS) {
+            continue;
+        }
+        bool hasText = false;
+        bool hasStyling = false;
+        ghostty_cell_wide_t wide = GHOSTTY_CELL_WIDE_NARROW;
+        uint32_t codepoint = 0;
+        ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_TEXT, &hasText);
+        ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_STYLING, &hasStyling);
+        ghostty_cell_get(raw, GHOSTTY_CELL_DATA_WIDE, &wide);
+        ghostty_cell_get(raw, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint);
+        dst.codepoint = codepoint;
+        dst.width = CellWidthFromGhostty(wide);
+        if (hasStyling) {
+            ghostty_style_t style {};
+            style.size = sizeof(style);
+            if (ghostty_grid_ref_style(&ref, &style) == GHOSTTY_SUCCESS) {
+                ApplyGhosttyStyle(dst.attrs, style, colors);
+            }
+        }
+        if (hasText && wide != GHOSTTY_CELL_WIDE_SPACER_TAIL && wide != GHOSTTY_CELL_WIDE_SPACER_HEAD && codepoint != 0) {
+            SetCellTextFromCodepoints(dst, &codepoint, 1);
+        }
+    }
+    return true;
 }
 
 void Terminal::resetViewScroll() {
+    bool moved = false;
+    {
+        std::lock_guard<std::mutex> lock(m_stateMutex);
+        if (!m_vt) return;
+        const uint64_t beforeOffset = getScrollbarLocked().offset;
+        scrollViewportLocked(GHOSTTY_SCROLL_VIEWPORT_BOTTOM);
+        moved = getScrollbarLocked().offset != beforeOffset;
+        if (moved) {
+            m_cursorVisibilityKnown = false;
+            m_forceFullCellSync = true;
+            m_subpixelScrollOffsetPx.store(0.0f);
+        }
+    }
+    if (moved) {
+        notifyRenderNeeded();
+    }
+}
+
+bool Terminal::isCursorVisibleInViewport() const {
+    if (m_cursorVisibilityKnown.load()) {
+        return m_lastCursorVisibleInViewport.load();
+    }
     std::lock_guard<std::mutex> lock(m_stateMutex);
-    if (!m_vt) return;
-    scrollViewportLocked(GHOSTTY_SCROLL_VIEWPORT_BOTTOM);
-    notifyRenderNeeded();
+    if (!m_vt || !m_renderState) {
+        return false;
+    }
+    if (ghostty_render_state_update(m_renderState, m_vt) != GHOSTTY_SUCCESS) {
+        return false;
+    }
+    bool cursorVisible = false;
+    bool cursorHasViewport = false;
+    ghostty_render_state_get(m_renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR_VISIBLE, &cursorVisible);
+    ghostty_render_state_get(m_renderState, GHOSTTY_RENDER_STATE_DATA_CURSOR_VIEWPORT_HAS_VALUE, &cursorHasViewport);
+    const bool visible = cursorVisible && cursorHasViewport;
+    m_lastCursorVisibleInViewport.store(visible);
+    m_cursorVisibilityKnown.store(true);
+    return visible;
 }
 
 ghostty_terminal_scrollbar_t Terminal::getScrollbarLocked() const
@@ -1253,6 +1488,7 @@ void Terminal::endSearch()
         m_searchQuery.clear();
         m_searchMatches.clear();
         m_searchSelectedIndex = -1;
+        m_forceFullCellSync = true;
     }
     notifyRenderNeeded();
 }
@@ -1493,6 +1729,7 @@ void Terminal::clearSelection() {
             return;
         }
         m_selectionActive = false;
+        m_forceFullCellSync = true;
         hadSelection = true;
     }
     if (hadSelection) {
@@ -1566,6 +1803,9 @@ void Terminal::setMaxScrollback(int lines) {
 void Terminal::setTheme(const TerminalTheme& theme) {
     std::lock_guard<std::mutex> lock(m_stateMutex);
     m_theme = theme;
+    m_forceFullCellSync = true;
+    m_cachedTopOverscanRow = static_cast<size_t>(-1);
+    m_cachedBottomOverscanRow = static_cast<size_t>(-1);
     applyThemeLocked();
     notifyRenderNeeded();
 }
@@ -1594,7 +1834,17 @@ void Terminal::drawFrame() {
     }
     const uint64_t frameId = ++g_drawFrameCounter;
 
-    std::vector<Cell> cells(m_cols * m_rows);
+    const size_t totalCells = static_cast<size_t>(std::max(0, m_cols)) * static_cast<size_t>(std::max(0, m_rows));
+    const bool sizeChanged = m_cellsInitializedCols != m_cols || m_cellsInitializedRows != m_rows;
+    if (sizeChanged) {
+        m_frameCells.resize(totalCells);
+        m_cellsInitializedCols = m_cols;
+        m_cellsInitializedRows = m_rows;
+        m_forceFullCellSync = true;
+    }
+    std::vector<Cell>& cells = m_frameCells;
+    ghostty_render_state_dirty_t dirtyState = GHOSTTY_RENDER_STATE_DIRTY_FULL;
+    ghostty_render_state_get(m_renderState, GHOSTTY_RENDER_STATE_DATA_DIRTY, &dirtyState);
     ghostty_render_state_colors_t colors {};
     colors.size = sizeof(colors);
     ghostty_render_state_colors_get(m_renderState, &colors);
@@ -1611,9 +1861,8 @@ void Terminal::drawFrame() {
     int selectionEndRow = 0;
     int selectionEndCol = 0;
     const bool selectionActive = m_selectionActive;
-    const bool searchActive = m_searchActive;
-    const std::string searchQuery = m_searchQuery;
-    const std::vector<SearchMatch> searchMatches = m_searchMatches;
+    const bool searchMatchActive = m_searchActive && !m_searchQuery.empty() && !m_searchMatches.empty();
+    const std::vector<SearchMatch>& searchMatches = m_searchMatches;
     const int selectedSearchIndex = m_searchSelectedIndex;
     if (selectionActive) {
         normalizeSelectionBounds(selectionStartRow, selectionStartCol, selectionEndRow, selectionEndCol);
@@ -1634,126 +1883,158 @@ void Terminal::drawFrame() {
             --cursorCol;
         }
     }
+    m_lastCursorVisibleInViewport.store(cursorVisible && cursorHasViewport);
+    m_cursorVisibilityKnown.store(true);
 
-    for (int row = 0; row < m_rows && ghostty_render_state_row_iterator_next(m_rowIterator); ++row) {
-        ghostty_render_state_row_get(m_rowIterator, GHOSTTY_RENDER_STATE_ROW_DATA_CELLS, &m_rowCells);
+    const bool fullSync = m_forceFullCellSync ||
+        selectionActive ||
+        searchMatchActive ||
+        dirtyState == GHOSTTY_RENDER_STATE_DIRTY_FULL;
+    const bool skipAllRows = !fullSync && dirtyState == GHOSTTY_RENDER_STATE_DIRTY_FALSE;
+
+    if (!skipAllRows) {
         std::string rowText;
-        std::vector<size_t> rowByteStart(static_cast<size_t>(m_cols), 0);
-        std::vector<size_t> rowByteEnd(static_cast<size_t>(m_cols), 0);
-        rowText.reserve(static_cast<size_t>(m_cols));
-        for (int col = 0; col < m_cols && ghostty_render_state_row_cells_next(m_rowCells); ++col) {
-            Cell& dst = cells[row * m_cols + col];
-            ghostty_cell_t raw = 0;
-            bool hasText = false;
-            bool hasStyling = false;
-            ghostty_cell_wide_t wide = GHOSTTY_CELL_WIDE_NARROW;
-            uint32_t codepoint = 0;
-            ghostty_style_t style {};
-            ghostty_style_color_t fgColor {};
-            ghostty_style_color_t bgColor {};
+        std::vector<size_t> rowByteStart;
+        std::vector<size_t> rowByteEnd;
+        if (searchMatchActive) {
+            rowText.reserve(static_cast<size_t>(m_cols));
+            rowByteStart.resize(static_cast<size_t>(m_cols), 0);
+            rowByteEnd.resize(static_cast<size_t>(m_cols), 0);
+        }
 
-            ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW, &raw);
-            ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_TEXT, &hasText);
-            ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_STYLING, &hasStyling);
-            ghostty_cell_get(raw, GHOSTTY_CELL_DATA_WIDE, &wide);
-            ghostty_cell_get(raw, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint);
-
-            rowByteStart[static_cast<size_t>(col)] = rowText.size();
-            if (!hasText || wide == GHOSTTY_CELL_WIDE_SPACER_TAIL || wide == GHOSTTY_CELL_WIDE_SPACER_HEAD || codepoint == 0) {
-                rowText.push_back(' ');
-            } else {
-                AppendCodepointUtf8(rowText, codepoint);
-            }
-            rowByteEnd[static_cast<size_t>(col)] = rowText.size();
-
-            dst.codepoint = codepoint;
-            dst.width = CellWidthFromGhostty(wide);
-            dst.attrs.bg = RgbToArgb(colors.background);
-            dst.attrs.fg = RgbToArgb(colors.foreground);
-            dst.attrs.bold = false;
-            dst.attrs.italic = false;
-            dst.attrs.underline = false;
-            dst.attrs.strikethrough = false;
-            dst.attrs.inverse = false;
-            dst.attrs.hidden = false;
-            dst.attrs.blink = false;
-            dst.selected = false;
-            ClearCellText(dst);
-
-            if (hasStyling) {
-                style.size = sizeof(style);
-                if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE, &style) ==
-                    GHOSTTY_SUCCESS) {
-                    ApplyGhosttyStyle(dst.attrs, style, colors);
+        const bool falseVal = false;
+        for (int row = 0; row < m_rows && ghostty_render_state_row_iterator_next(m_rowIterator); ++row) {
+            if (!fullSync) {
+                bool rowDirty = true;
+                ghostty_render_state_row_get(m_rowIterator, GHOSTTY_RENDER_STATE_ROW_DATA_DIRTY, &rowDirty);
+                if (!rowDirty) {
+                    continue;
                 }
             }
-
-            fgColor.tag = GHOSTTY_STYLE_COLOR_NONE;
-            if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_FG_COLOR, &fgColor) ==
-                GHOSTTY_SUCCESS) {
-                dst.attrs.fg = ResolveStyleColor(fgColor, colors, dst.attrs.fg);
+            ghostty_render_state_row_get(m_rowIterator, GHOSTTY_RENDER_STATE_ROW_DATA_CELLS, &m_rowCells);
+            if (searchMatchActive) {
+                rowText.clear();
             }
+            for (int col = 0; col < m_cols && ghostty_render_state_row_cells_next(m_rowCells); ++col) {
+                Cell& dst = cells[row * m_cols + col];
+                ghostty_cell_t raw = 0;
+                bool hasText = false;
+                bool hasStyling = false;
+                ghostty_cell_wide_t wide = GHOSTTY_CELL_WIDE_NARROW;
+                uint32_t codepoint = 0;
+                ghostty_style_t style {};
+                ghostty_style_color_t fgColor {};
+                ghostty_style_color_t bgColor {};
 
-            bgColor.tag = GHOSTTY_STYLE_COLOR_NONE;
-            if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_BG_COLOR, &bgColor) ==
-                GHOSTTY_SUCCESS) {
-                dst.attrs.bg = ResolveStyleColor(bgColor, colors, dst.attrs.bg);
-            }
+                ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW, &raw);
+                ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_TEXT, &hasText);
+                ghostty_cell_get(raw, GHOSTTY_CELL_DATA_HAS_STYLING, &hasStyling);
+                ghostty_cell_get(raw, GHOSTTY_CELL_DATA_WIDE, &wide);
+                ghostty_cell_get(raw, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint);
 
-            if (hasText && wide != GHOSTTY_CELL_WIDE_SPACER_TAIL && wide != GHOSTTY_CELL_WIDE_SPACER_HEAD) {
-                if (codepoint != 0) {
-                    SetCellTextFromCodepoints(dst, &codepoint, 1);
-                }
-            }
-
-            if (IsSuspiciousCodepoint(codepoint) && suspiciousCells < 8) {
-                ++suspiciousCells;
-                OH_LOG_ERROR(LOG_APP,
-                    "drawFrame suspicious cell frame=%{public}" PRIu64 " row=%{public}d col=%{public}d raw=0x%{public}" PRIX64 " cp=0x%{public}X hasText=%{public}d wide=%{public}d",
-                    frameId,
-                    row,
-                    col,
-                    static_cast<uint64_t>(raw),
-                    codepoint,
-                    hasText ? 1 : 0,
-                    static_cast<int>(wide));
-            }
-
-            if (searchActive && !searchQuery.empty()) {
-                const size_t logicalRow = viewportTopRow + static_cast<size_t>(row);
-                const size_t cellStartByte = rowByteStart[static_cast<size_t>(col)];
-                const size_t cellEndByte = rowByteEnd[static_cast<size_t>(col)];
-                for (size_t matchIndex = 0; matchIndex < searchMatches.size(); ++matchIndex) {
-                    const SearchMatch& match = searchMatches[matchIndex];
-                    if (match.row < logicalRow) {
-                        continue;
+                if (searchMatchActive) {
+                    rowByteStart[static_cast<size_t>(col)] = rowText.size();
+                    if (!hasText || wide == GHOSTTY_CELL_WIDE_SPACER_TAIL || wide == GHOSTTY_CELL_WIDE_SPACER_HEAD || codepoint == 0) {
+                        rowText.push_back(' ');
+                    } else {
+                        AppendCodepointUtf8(rowText, codepoint);
                     }
-                    if (match.row > logicalRow) {
+                    rowByteEnd[static_cast<size_t>(col)] = rowText.size();
+                }
+
+                dst.codepoint = codepoint;
+                dst.width = CellWidthFromGhostty(wide);
+                dst.attrs.bg = RgbToArgb(colors.background);
+                dst.attrs.fg = RgbToArgb(colors.foreground);
+                dst.attrs.bold = false;
+                dst.attrs.italic = false;
+                dst.attrs.underline = false;
+                dst.attrs.strikethrough = false;
+                dst.attrs.inverse = false;
+                dst.attrs.hidden = false;
+                dst.attrs.blink = false;
+                dst.selected = false;
+                ClearCellText(dst);
+
+                if (hasStyling) {
+                    style.size = sizeof(style);
+                    if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_STYLE, &style) ==
+                        GHOSTTY_SUCCESS) {
+                        ApplyGhosttyStyle(dst.attrs, style, colors);
+                    }
+                }
+
+                fgColor.tag = GHOSTTY_STYLE_COLOR_NONE;
+                if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_FG_COLOR, &fgColor) ==
+                    GHOSTTY_SUCCESS) {
+                    dst.attrs.fg = ResolveStyleColor(fgColor, colors, dst.attrs.fg);
+                }
+
+                bgColor.tag = GHOSTTY_STYLE_COLOR_NONE;
+                if (ghostty_render_state_row_cells_get(m_rowCells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_BG_COLOR, &bgColor) ==
+                    GHOSTTY_SUCCESS) {
+                    dst.attrs.bg = ResolveStyleColor(bgColor, colors, dst.attrs.bg);
+                }
+
+                if (hasText && wide != GHOSTTY_CELL_WIDE_SPACER_TAIL && wide != GHOSTTY_CELL_WIDE_SPACER_HEAD) {
+                    if (codepoint != 0) {
+                        SetCellTextFromCodepoints(dst, &codepoint, 1);
+                    }
+                }
+
+                if (IsSuspiciousCodepoint(codepoint) && suspiciousCells < 8) {
+                    ++suspiciousCells;
+                    OH_LOG_ERROR(LOG_APP,
+                        "drawFrame suspicious cell frame=%{public}" PRIu64 " row=%{public}d col=%{public}d raw=0x%{public}" PRIX64 " cp=0x%{public}X hasText=%{public}d wide=%{public}d",
+                        frameId,
+                        row,
+                        col,
+                        static_cast<uint64_t>(raw),
+                        codepoint,
+                        hasText ? 1 : 0,
+                        static_cast<int>(wide));
+                }
+
+                if (searchMatchActive) {
+                    const size_t logicalRow = viewportTopRow + static_cast<size_t>(row);
+                    const size_t cellStartByte = rowByteStart[static_cast<size_t>(col)];
+                    const size_t cellEndByte = rowByteEnd[static_cast<size_t>(col)];
+                    for (size_t matchIndex = 0; matchIndex < searchMatches.size(); ++matchIndex) {
+                        const SearchMatch& match = searchMatches[matchIndex];
+                        if (match.row < logicalRow) {
+                            continue;
+                        }
+                        if (match.row > logicalRow) {
+                            break;
+                        }
+                        if (!ByteRangesOverlap(cellStartByte, cellEndByte, match.startByte, match.endByte)) {
+                            continue;
+                        }
+
+                        if (static_cast<int>(matchIndex) == selectedSearchIndex) {
+                            dst.attrs.bg = kSearchCurrentMatchBackground;
+                            dst.attrs.fg = kSearchCurrentMatchForeground;
+                        } else {
+                            dst.attrs.bg = kSearchMatchBackground;
+                            dst.attrs.fg = kSearchMatchForeground;
+                        }
                         break;
                     }
-                    if (!ByteRangesOverlap(cellStartByte, cellEndByte, match.startByte, match.endByte)) {
-                        continue;
-                    }
+                }
 
-                    if (static_cast<int>(matchIndex) == selectedSearchIndex) {
-                        dst.attrs.bg = kSearchCurrentMatchBackground;
-                        dst.attrs.fg = kSearchCurrentMatchForeground;
-                    } else {
-                        dst.attrs.bg = kSearchMatchBackground;
-                        dst.attrs.fg = kSearchMatchForeground;
+                if (selectionActive) {
+                    if (IsCellSelected(true, selectionStartRow, selectionStartCol, selectionEndRow, selectionEndCol, row, col)) {
+                        dst.selected = true;
+                        dst.attrs.bg = m_theme.selectionBackground;
+                        dst.attrs.fg = m_theme.selectionForeground;
                     }
-                    break;
                 }
             }
-
-            if (selectionActive) {
-                if (IsCellSelected(true, selectionStartRow, selectionStartCol, selectionEndRow, selectionEndCol, row, col)) {
-                    dst.selected = true;
-                    dst.attrs.bg = m_theme.selectionBackground;
-                    dst.attrs.fg = m_theme.selectionForeground;
-                }
-            }
+            ghostty_render_state_row_set(m_rowIterator, GHOSTTY_RENDER_STATE_ROW_OPTION_DIRTY, &falseVal);
         }
+        const ghostty_render_state_dirty_t cleanVal = GHOSTTY_RENDER_STATE_DIRTY_FALSE;
+        ghostty_render_state_set(m_renderState, GHOSTTY_RENDER_STATE_OPTION_DIRTY, &cleanVal);
+        m_forceFullCellSync = false;
     }
 
     if (suspiciousCells > 0) {
@@ -1761,8 +2042,35 @@ void Terminal::drawFrame() {
             frameId, suspiciousCells, m_cols, m_rows);
     }
 
+    const float subpixelOffset = m_subpixelScrollOffsetPx.load();
+    const std::vector<Cell>* topOverscanPtr = nullptr;
+    const std::vector<Cell>* bottomOverscanPtr = nullptr;
+    if (subpixelOffset < -0.25f && viewportTopRow > 0) {
+        const size_t targetRow = viewportTopRow - 1;
+        if (m_cachedTopOverscanRow != targetRow) {
+            if (extractOverscanRowLocked(targetRow, colors, m_topOverscanRow)) {
+                m_cachedTopOverscanRow = targetRow;
+            }
+        }
+        if (m_cachedTopOverscanRow == targetRow) {
+            topOverscanPtr = &m_topOverscanRow;
+        }
+    }
+    if (subpixelOffset > 0.25f && viewportTopRow + viewportRows < totalRows) {
+        const size_t targetRow = viewportTopRow + viewportRows;
+        if (m_cachedBottomOverscanRow != targetRow) {
+            if (extractOverscanRowLocked(targetRow, colors, m_bottomOverscanRow)) {
+                m_cachedBottomOverscanRow = targetRow;
+            }
+        }
+        if (m_cachedBottomOverscanRow == targetRow) {
+            bottomOverscanPtr = &m_bottomOverscanRow;
+        }
+    }
+
     m_renderer->setColors(m_theme.background, m_theme.foreground);
     m_renderer->setCursorColors(m_theme.cursorColor, m_theme.cursorText);
+    m_renderer->setSubpixelScroll(subpixelOffset, topOverscanPtr, bottomOverscanPtr);
     m_renderer->beginFrame();
     m_renderer->renderGrid(cells, m_cols, m_rows, cursorRow, cursorCol, cursorVisible);
     m_renderer->endFrame();

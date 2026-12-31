@@ -91,6 +91,7 @@ export struct GhosttyTerminalSurfaceView {
   private lastRows: number = 24;
   private openStreamTimer: number = -1;
   private selectionCheckTimer: number = -1;
+  private postFlingScrollTimer: number = -1;
   private selectedTextCache: string = '';
   private scrolledUp: boolean = false;
   private hasUnreadWhileScrolled: boolean = false;
@@ -250,6 +251,10 @@ export struct GhosttyTerminalSurfaceView {
     if (this.selectionCheckTimer >= 0) {
       clearTimeout(this.selectionCheckTimer);
       this.selectionCheckTimer = -1;
+    }
+    if (this.postFlingScrollTimer >= 0) {
+      clearTimeout(this.postFlingScrollTimer);
+      this.postFlingScrollTimer = -1;
     }
     this.writeCoalescer?.clear();
     this.writeCoalescer = null;
@@ -474,6 +479,10 @@ export struct GhosttyTerminalSurfaceView {
     }
     const touch = event.touches[0];
     if (event.type === TouchType.Down) {
+      if (this.postFlingScrollTimer >= 0) {
+        clearTimeout(this.postFlingScrollTimer);
+        this.postFlingScrollTimer = -1;
+      }
       this.touchDownX = touch.x;
       this.touchDownY = touch.y;
       this.touchDownAtMs = Date.now();
@@ -521,6 +530,25 @@ export struct GhosttyTerminalSurfaceView {
         this.onScrollStateChange(atBottom, this.hasUnreadWhileScrolled);
       }
       this.scheduleSelectionCheck();
+      if (this.touchMoved) {
+        if (this.postFlingScrollTimer >= 0) {
+          clearTimeout(this.postFlingScrollTimer);
+        }
+        this.postFlingScrollTimer = setTimeout(() => {
+          this.postFlingScrollTimer = -1;
+          if (!this.alive || !this.attached) {
+            return;
+          }
+          const finalAtBottom = this.controller.isViewportAtBottom();
+          if (finalAtBottom !== !this.scrolledUp) {
+            this.scrolledUp = !finalAtBottom;
+            if (finalAtBottom) {
+              this.hasUnreadWhileScrolled = false;
+            }
+            this.onScrollStateChange(finalAtBottom, this.hasUnreadWhileScrolled);
+          }
+        }, 450) as number;
+      }
     }
   }
 
