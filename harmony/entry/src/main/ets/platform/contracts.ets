@@ -594,6 +594,26 @@ export interface AppGalleryUpdateService {
   checkForUpdate(context: common.UIAbilityContext | null): Promise<AppGalleryUpdateStatus>;
 }
 
+export type AppGalleryCommentStatus =
+  | 'shown'
+  | 'already_commented'
+  | 'limit_reached'
+  | 'not_signed_in'
+  | 'unavailable';
+
+export interface AppGalleryCommentService {
+  showCommentDialog(context: common.UIAbilityContext | null): Promise<AppGalleryCommentStatus>;
+}
+
+export interface SpeechSynthesisService {
+  isAvailable(): boolean;
+  getActiveItemId(): string;
+  subscribe(listener: (activeItemId: string) => void): () => void;
+  speak(itemId: string, rawText: string): Promise<boolean>;
+  stop(): Promise<void>;
+  shutdown(): void;
+}
+
 // ---------------------------------------------------------------------------
 // Unified SystemKitsFacade
 // ---------------------------------------------------------------------------
@@ -610,6 +630,8 @@ export interface SystemKitsFacade {
   readonly pdf: PdfExportService;
   readonly appLinking: AppLinkingService;
   readonly appGalleryUpdate: AppGalleryUpdateService;
+  readonly appGalleryComment: AppGalleryCommentService;
+  readonly speech: SpeechSynthesisService;
   readonly liveView: LiveViewService;
   readonly push: PushKitService;
   readonly settings: SettingsStoreService;

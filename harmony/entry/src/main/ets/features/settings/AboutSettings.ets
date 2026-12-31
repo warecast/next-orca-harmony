@@ -49,6 +49,8 @@ export struct AboutSettings {
   @Local private legalDocKind: LegalDocumentKind = 'privacy';
   @Local private updateCheckBusy: boolean = false;
   @Local private updateStatusText: string = '';
+  @Local private rateAppBusy: boolean = false;
+  @Local private rateAppStatusText: string = '';
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private unregisterKnockShare: (() => void) | null = null;
@@ -109,6 +111,31 @@ export struct AboutSettings {
       this.updateStatusText = t('settings.harmony.about.checkUpdateUnavailable');
     } finally {
       this.updateCheckBusy = false;
+    }
+  }
+
+  private async requestRateApp(): Promise<void> {
+    if (this.rateAppBusy) {
+      return;
+    }
+    this.rateAppBusy = true;
+    try {
+      const status = await systemKits.requestAppGalleryComment();
+      if (status === 'shown') {
+        this.rateAppStatusText = t('settings.harmony.about.rateAppOpened');
+      } else if (status === 'already_commented') {
+        this.rateAppStatusText = t('settings.harmony.about.rateAppAlreadyRated');
+      } else if (status === 'limit_reached') {
+        this.rateAppStatusText = t('settings.harmony.about.rateAppLimitReached');
+      } else if (status === 'not_signed_in') {
+        this.rateAppStatusText = t('settings.harmony.about.rateAppSignInRequired');
+      } else {
+        this.rateAppStatusText = t('settings.harmony.about.rateAppUnavailable');
+      }
+    } catch {
+      this.rateAppStatusText = t('settings.harmony.about.rateAppUnavailable');
+    } finally {
+      this.rateAppBusy = false;
     }
   }
 
@@ -250,6 +277,18 @@ export struct AboutSettings {
             }
           })
             .id('podpilot_about_check_update')
+
+          AppSettingsDivider()
+
+          SettingsRowItem({
+            title: t('settings.harmony.about.rateAppLabel'),
+            trailingValue: this.rateAppStatusText,
+            grouped: true,
+            onTap: () => {
+              void this.requestRateApp();
+            }
+          })
+            .id('podpilot_about_rate_app')
         }
 
         AppSettingsSection({

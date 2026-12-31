@@ -2209,10 +2209,12 @@
       "copyCode": "Copy code",
       "copyMessage": "Copy message",
       "quoteReply": "Quote reply",
+      "readAloud": "Read aloud",
       "replyingTo": "Replying to",
       "share": "Share",
       "shareCode": "Share code",
-      "shareMessage": "Share message"
+      "shareMessage": "Share message",
+      "stopReading": "Stop"
     },
     "queuedMessages": {
       "addToTurn": "Add to turn",
@@ -2550,6 +2552,12 @@
         "licenseLabel": "License",
         "mobileProtocol": "Mobile Protocol",
         "projectInfo": "Project & Open Source",
+        "rateAppAlreadyRated": "Already rated this version",
+        "rateAppLabel": "Rate on AppGallery",
+        "rateAppLimitReached": "Review limit reached",
+        "rateAppOpened": "Rating dialog opened",
+        "rateAppSignInRequired": "Sign in to HUAWEI ID first",
+        "rateAppUnavailable": "Unavailable on this device",
         "replayOnboarding": "Replay Onboarding",
         "repositoryLabel": "Repository",
         "sdkLabel": "HarmonyOS SDK",

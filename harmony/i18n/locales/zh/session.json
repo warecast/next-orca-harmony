@@ -165,7 +165,9 @@
       "copyMessage": "复制消息",
       "shareMessage": "分享消息",
       "quoteReply": "引用回复",
-      "replyingTo": "引用回复"
+      "replyingTo": "引用回复",
+      "readAloud": "朗读",
+      "stopReading": "停止"
     },
     "browser": {
       "title": "内置预览浏览器",

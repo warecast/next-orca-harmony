@@ -99,7 +99,9 @@
       "copyMessage": "Copy message",
       "shareMessage": "Share message",
       "quoteReply": "Quote reply",
-      "replyingTo": "Replying to"
+      "replyingTo": "Replying to",
+      "readAloud": "Read aloud",
+      "stopReading": "Stop"
     },
     "browser": {
       "title": "Browser Preview",

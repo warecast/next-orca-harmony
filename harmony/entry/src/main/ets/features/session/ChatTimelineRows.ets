@@ -1060,7 +1060,9 @@ export struct ChatTimelineRowView {
   @Local private expandedEvent: boolean = false;
   @Local private expandedWorkTools: boolean = false;
   @Local private expandedSubagentKeys: string[] = [];
+  @Local private speakingRowId: string = '';
   private lastRowId: string = '';
+  private unregisterSpeech: (() => void) | null = null;
 
   @Computed
   private get liveRow(): ChatRow {
@@ -1069,6 +1071,17 @@ export struct ChatTimelineRowView {
 
   aboutToAppear(): void {
     this.lastRowId = this.liveRow.id;
+    this.speakingRowId = systemKits.speech.getActiveItemId();
+    this.unregisterSpeech = systemKits.speech.subscribe((activeId: string) => {
+      this.speakingRowId = activeId;
+    });
+  }
+
+  aboutToDisappear(): void {
+    if (this.unregisterSpeech) {
+      this.unregisterSpeech();
+      this.unregisterSpeech = null;
+    }
   }
 
   @Monitor('row', 'rowState')
@@ -2421,6 +2434,40 @@ export struct ChatTimelineRowView {
                   rowId: this.liveRow.id
                 });
               })
+              if (systemKits.speech.isAvailable() && this.assistantPlainText(this.liveRow).trim().length > 0) {
+                Button({ type: ButtonType.Capsule }) {
+                  Row({ space: AppSpacing.XS }) {
+                    SymbolGlyph(this.speakingRowId === this.liveRow.id
+                      ? $r('sys.symbol.stop_circle')
+                      : $r('sys.symbol.speaker_wave_2'))
+                      .fontSize(AppIconSize.XS)
+                      .fontColor([this.speakingRowId === this.liveRow.id
+                        ? appAccent.accent
+                        : $r('app.color.orca_muted')])
+                    Text(this.speakingRowId === this.liveRow.id
+                      ? t('session.markdown.stopReading')
+                      : t('session.markdown.readAloud'))
+                      .fontSize($r('app.float.orca_badge_size'))
+                      .fontColor(this.speakingRowId === this.liveRow.id
+                        ? appAccent.accent
+                        : $r('app.color.orca_muted'))
+                  }
+                  .alignItems(VerticalAlign.Center)
+                }
+                .height(26)
+                .padding({ left: 10, right: 10 })
+                .backgroundColor(Color.Transparent)
+                .stateEffect(false)
+                .stateStyles({
+                  normal: { .backgroundColor(Color.Transparent) },
+                  pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                })
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+                .onClick(() => {
+                  systemKits.haptics.impact('selection');
+                  void systemKits.speech.speak(this.liveRow.id, this.assistantPlainText(this.liveRow));
+                })
+              }
             }
             .padding({ left: AppSpacing.XS })
           }

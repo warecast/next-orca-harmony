@@ -218,7 +218,11 @@ export function buildSourceControlKnockSharePayload(input: SourceControlKnockSha
 export class HarmonyKnockShareContextService {
   private readonly stack: RegisteredKnockShareEntry[] = [];
   private listenerRegistered: boolean = false;
+  private gesturesListenerRegistered: boolean = false;
   private readonly knockShareHandler = (target: harmonyShare.SharableTarget): void => {
+    this.handleKnockShare(target);
+  };
+  private readonly gesturesShareHandler = (target: harmonyShare.SharableTarget): void => {
     this.handleKnockShare(target);
   };
 
@@ -257,26 +261,43 @@ export class HarmonyKnockShareContextService {
   }
 
   private ensureListener(): void {
-    if (this.listenerRegistered || !isHarmonyShareSupported()) {
+    if (!isHarmonyShareSupported()) {
       return;
     }
-    try {
-      harmonyShare.on('knockShare', this.knockShareHandler);
-      this.listenerRegistered = true;
-    } catch {
-      this.listenerRegistered = false;
+    if (!this.listenerRegistered) {
+      try {
+        harmonyShare.on('knockShare', this.knockShareHandler);
+        this.listenerRegistered = true;
+      } catch {
+        this.listenerRegistered = false;
+      }
+    }
+    if (!this.gesturesListenerRegistered) {
+      try {
+        harmonyShare.on('gesturesShare', this.gesturesShareHandler);
+        this.gesturesListenerRegistered = true;
+      } catch {
+        this.gesturesListenerRegistered = false;
+      }
     }
   }
 
   private teardownListener(): void {
-    if (!this.listenerRegistered) {
-      return;
+    if (this.listenerRegistered) {
+      this.listenerRegistered = false;
+      try {
+        harmonyShare.off('knockShare', this.knockShareHandler);
+      } catch {
+        // Ignore cleanup failure
+      }
     }
-    this.listenerRegistered = false;
-    try {
-      harmonyShare.off('knockShare', this.knockShareHandler);
-    } catch {
-      // Ignore cleanup failure
+    if (this.gesturesListenerRegistered) {
+      this.gesturesListenerRegistered = false;
+      try {
+        harmonyShare.off('gesturesShare', this.gesturesShareHandler);
+      } catch {
+        // Ignore cleanup failure
+      }
     }
   }
 

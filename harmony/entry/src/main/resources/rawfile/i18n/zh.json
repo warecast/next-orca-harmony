@@ -2209,10 +2209,12 @@
       "copyCode": "复制代码",
       "copyMessage": "复制消息",
       "quoteReply": "引用回复",
+      "readAloud": "朗读",
       "replyingTo": "引用回复",
       "share": "分享",
       "shareCode": "分享代码",
-      "shareMessage": "分享消息"
+      "shareMessage": "分享消息",
+      "stopReading": "停止"
     },
     "queuedMessages": {
       "addToTurn": "补充到本轮",
@@ -2550,6 +2552,12 @@
         "licenseLabel": "开源协议",
         "mobileProtocol": "移动协议",
         "projectInfo": "项目与开源信息",
+        "rateAppAlreadyRated": "当前版本已评价过",
+        "rateAppLabel": "去应用市场评分",
+        "rateAppLimitReached": "评价次数已达上限",
+        "rateAppOpened": "已打开评分弹窗",
+        "rateAppSignInRequired": "请先登录华为账号",
+        "rateAppUnavailable": "当前环境暂不支持",
         "replayOnboarding": "重新查看新手引导",
         "repositoryLabel": "开源仓库",
         "sdkLabel": "HarmonyOS SDK",

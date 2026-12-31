@@ -400,7 +400,13 @@
         "checkUpdateChecking": "检查中...",
         "checkUpdateAvailable": "发现新版本",
         "checkUpdateUpToDate": "已是最新版本",
-        "checkUpdateUnavailable": "当前不可用"
+        "checkUpdateUnavailable": "当前不可用",
+        "rateAppLabel": "去应用市场评分",
+        "rateAppOpened": "已打开评分弹窗",
+        "rateAppAlreadyRated": "当前版本已评价过",
+        "rateAppLimitReached": "评价次数已达上限",
+        "rateAppSignInRequired": "请先登录华为账号",
+        "rateAppUnavailable": "当前环境暂不支持"
       }
     }
   },

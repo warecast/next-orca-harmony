@@ -400,7 +400,13 @@
         "checkUpdateChecking": "Checking...",
         "checkUpdateAvailable": "Update available",
         "checkUpdateUpToDate": "Up to date",
-        "checkUpdateUnavailable": "Unavailable"
+        "checkUpdateUnavailable": "Unavailable",
+        "rateAppLabel": "Rate on AppGallery",
+        "rateAppOpened": "Rating dialog opened",
+        "rateAppAlreadyRated": "Already rated this version",
+        "rateAppLimitReached": "Review limit reached",
+        "rateAppSignInRequired": "Sign in to HUAWEI ID first",
+        "rateAppUnavailable": "Unavailable on this device"
       }
     }
   }

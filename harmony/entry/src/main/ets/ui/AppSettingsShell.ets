@@ -36,13 +36,7 @@ export struct AppSettingsPage {
   }
 
   build() {
-    Column({ space: 0 }) {
-      PageHeaderBar({
-        title: this.title,
-        showBack: this.showBack,
-        onBack: () => this.onBack()
-      })
-
+    Stack({ alignContent: Alignment.Top }) {
       Scroll() {
         Column() {
           Column({ space: this.sectionGap }) {
@@ -53,7 +47,7 @@ export struct AppSettingsPage {
           .padding({
             left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
             right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
-            top: AppSpacing.SM,
+            top: 56 + this.windowMetrics.statusBarHeightVp + AppSpacing.SM,
             bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.XL)
           })
         }
@@ -61,12 +55,19 @@ export struct AppSettingsPage {
         .alignItems(HorizontalAlign.Center)
       }
       .align(Alignment.TopStart)
-      .layoutWeight(1)
       .width('100%')
+      .height('100%')
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .fadingEdge(false)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+
+      PageHeaderBar({
+        title: this.title,
+        showBack: this.showBack,
+        translucent: true,
+        onBack: () => this.onBack()
+      })
     }
     .width('100%')
     .height('100%')

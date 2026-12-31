@@ -12,6 +12,7 @@ import {
   setWindowStorageString,
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
+import { HarmonyAppGalleryCommentService } from './app-gallery-comment-service';
 import { HarmonyAppGalleryUpdateService } from './app-gallery-update-service';
 import { HarmonyAppLinkingService } from './app-linking-service';
 import { HarmonyAuthKitService } from './auth-kit-service';
@@ -20,6 +21,7 @@ import {
   HarmonyContinuationStateService
 } from './continuation-state-service';
 import {
+  AppGalleryCommentStatus,
   AppGalleryUpdateStatus,
   OrcaCardSummaryInput,
   SystemKitsFacade
@@ -42,6 +44,7 @@ import {
   serviceCollaborationService
 } from './service-collaboration-service';
 import { HarmonyShareKitService } from './share-kit-service';
+import { HarmonySpeechSynthesisService } from './speech-synthesis-service';
 
 export interface ContinuationSnapshot {
   activeTab: string;
@@ -70,6 +73,8 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
   readonly pdf: HarmonyPdfExportService;
   readonly appLinking: HarmonyAppLinkingService = new HarmonyAppLinkingService();
   readonly appGalleryUpdate: HarmonyAppGalleryUpdateService = new HarmonyAppGalleryUpdateService();
+  readonly appGalleryComment: HarmonyAppGalleryCommentService = new HarmonyAppGalleryCommentService();
+  readonly speech: HarmonySpeechSynthesisService = new HarmonySpeechSynthesisService();
   readonly liveView: HarmonyLiveViewService = new HarmonyLiveViewService();
   readonly push: PushKitController = new PushKitController();
   readonly settings: SettingsStore = new SettingsStore();
@@ -119,6 +124,10 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
 
   async checkForAppGalleryUpdate(): Promise<AppGalleryUpdateStatus> {
     return await this.appGalleryUpdate.checkForUpdate(this.appContext);
+  }
+
+  async requestAppGalleryComment(): Promise<AppGalleryCommentStatus> {
+    return await this.appGalleryComment.showCommentDialog(this.appContext);
   }
 
   isInitialized(): boolean {

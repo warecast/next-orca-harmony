@@ -1854,10 +1854,12 @@ export type HarmonyI18nKey =
   | "session.markdown.copyCode"
   | "session.markdown.copyMessage"
   | "session.markdown.quoteReply"
+  | "session.markdown.readAloud"
   | "session.markdown.replyingTo"
   | "session.markdown.share"
   | "session.markdown.shareCode"
   | "session.markdown.shareMessage"
+  | "session.markdown.stopReading"
   | "session.queuedMessages.addToTurn"
   | "session.queuedMessages.collapse"
   | "session.queuedMessages.countOne"
@@ -2160,6 +2162,12 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.licenseLabel"
   | "settings.harmony.about.mobileProtocol"
   | "settings.harmony.about.projectInfo"
+  | "settings.harmony.about.rateAppAlreadyRated"
+  | "settings.harmony.about.rateAppLabel"
+  | "settings.harmony.about.rateAppLimitReached"
+  | "settings.harmony.about.rateAppOpened"
+  | "settings.harmony.about.rateAppSignInRequired"
+  | "settings.harmony.about.rateAppUnavailable"
   | "settings.harmony.about.replayOnboarding"
   | "settings.harmony.about.repositoryLabel"
   | "settings.harmony.about.sdkLabel"
@@ -4938,10 +4946,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "session.markdown.copyCode": "Copy code",
   "session.markdown.copyMessage": "Copy message",
   "session.markdown.quoteReply": "Quote reply",
+  "session.markdown.readAloud": "Read aloud",
   "session.markdown.replyingTo": "Replying to",
   "session.markdown.share": "Share",
   "session.markdown.shareCode": "Share code",
   "session.markdown.shareMessage": "Share message",
+  "session.markdown.stopReading": "Stop",
   "session.queuedMessages.addToTurn": "Add to turn",
   "session.queuedMessages.collapse": "Collapse queued messages",
   "session.queuedMessages.countOne": "{{count}} queued message",
@@ -5244,6 +5254,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
   "settings.harmony.about.projectInfo": "Project & Open Source",
+  "settings.harmony.about.rateAppAlreadyRated": "Already rated this version",
+  "settings.harmony.about.rateAppLabel": "Rate on AppGallery",
+  "settings.harmony.about.rateAppLimitReached": "Review limit reached",
+  "settings.harmony.about.rateAppOpened": "Rating dialog opened",
+  "settings.harmony.about.rateAppSignInRequired": "Sign in to HUAWEI ID first",
+  "settings.harmony.about.rateAppUnavailable": "Unavailable on this device",
   "settings.harmony.about.replayOnboarding": "Replay Onboarding",
   "settings.harmony.about.repositoryLabel": "Repository",
   "settings.harmony.about.sdkLabel": "HarmonyOS SDK",

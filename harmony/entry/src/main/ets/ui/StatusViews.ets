@@ -311,6 +311,7 @@ export struct PageHeaderBar {
   @Param showBack: boolean = true;
   @Param backA11y: string = '';
   @Param includeStatusBarInset: boolean = true;
+  @Param translucent: boolean = false;
   @BuilderParam trailing: () => void = this.emptyTrailing;
   @Event onBack: () => void = () => {};
 
@@ -377,6 +378,10 @@ export struct PageHeaderBar {
       right: AppSpacing.MD + this.cutoutRightVp(),
       top: this.topInset()
     })
+    .backgroundBlurStyle(this.translucent ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
+    .border(this.translucent
+      ? { width: { bottom: 0.5 }, color: $r('app.color.orca_separator') }
+      : { width: 0 })
   }
 }
 
