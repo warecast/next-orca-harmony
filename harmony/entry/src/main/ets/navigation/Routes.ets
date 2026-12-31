@@ -40,6 +40,7 @@ export const ROUTE_SETTINGS_ORCA: string = 'settings/orca';
 export const ROUTE_PROTOCOL_PAIR: string = 'protocol-pair';
 export const ROUTE_PROTOCOL_HOST: string = 'protocol-host';
 export const ROUTE_PROTOCOL_TERMINAL: string = 'protocol-terminal';
+export const ROUTE_PROTOCOL_SOURCE_CONTROL: string = 'protocol-source-control';
 
 export interface HostRouteCommand {
   kind: 'host';
@@ -117,6 +118,14 @@ export interface ProtocolTerminalRouteCommand {
   targetId: string;
 }
 
+export interface ProtocolSourceControlRouteCommand {
+  kind: 'protocol-source-control';
+  backend: BackendKind;
+  hostId: string;
+  targetId: string;
+  title?: string;
+}
+
 export type AppRouteCommand =
   | HostRouteCommand
   | SessionRouteCommand
@@ -129,7 +138,8 @@ export type AppRouteCommand =
   | SettingsRouteCommand
   | ProtocolPairRouteCommand
   | ProtocolHostRouteCommand
-  | ProtocolTerminalRouteCommand;
+  | ProtocolTerminalRouteCommand
+  | ProtocolSourceControlRouteCommand;
 
 export function legacyRouteNameForCommand(command: AppRouteCommand): string {
   if (command.kind === 'settings') {
@@ -281,6 +291,20 @@ export class ProtocolTerminalRouteParam {
     this.backend = backend;
     this.hostId = hostId;
     this.targetId = targetId;
+  }
+}
+
+export class ProtocolSourceControlRouteParam {
+  backend: BackendKind;
+  hostId: string;
+  targetId: string;
+  title: string;
+
+  constructor(backend: BackendKind, hostId: string, targetId: string, title: string = '') {
+    this.backend = backend;
+    this.hostId = hostId;
+    this.targetId = targetId;
+    this.title = title;
   }
 }
 

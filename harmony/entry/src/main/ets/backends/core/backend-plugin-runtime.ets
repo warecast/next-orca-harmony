@@ -10,6 +10,7 @@ import {
 } from './backend-plugin';
 import { SshHostDraft, SshHostRecord } from './ssh-host-config';
 import { SshHostKeyChallenge } from './ssh-session-store-helpers';
+import { SourceControlPort } from './source-control-port-runtime';
 
 export interface SshPairSubmitResult {
   ok: boolean;
@@ -69,4 +70,6 @@ export interface BackendPlugin extends BackendPluginCore<UnifiedInboxItem, Widge
   setClipboardListener?(listener: ((text: string) => void) | null): void;
   acceptHostKeyAndReconnect?(hostId: string, fingerprint: string, keyType: string): Promise<void>;
   refreshAllHosts?(): Promise<void>;
+  canOpenSourceControl?(hostId: string, targetId: string): boolean;
+  createSourceControlPort?(hostId: string, targetId: string): SourceControlPort | null;
 }

@@ -34,6 +34,8 @@ import {
 } from './herdr-protocol';
 import { buildDemoHerdrShowcaseDataset } from './herdr-demo-showcase';
 import { HerdrConnectionStatus, HerdrSessionStore, herdrStore } from './herdr-session-store';
+import { HerdrSourceControlAdapter } from './herdr-source-control-adapter';
+import { SourceControlPort } from '../core/source-control-port-runtime';
 
 function mapHerdrStatus(status: HerdrConnectionStatus): UnifiedHostStatus {
   if (status === 'hc-missing') {
@@ -381,6 +383,20 @@ export class HerdrBackendPlugin implements BackendPlugin {
 
   async acceptHostKeyAndReconnect(hostId: string, fingerprint: string, keyType: string): Promise<void> {
     await this.store.acceptHostKeyAndReconnect(hostId, fingerprint, keyType);
+  }
+
+  canOpenSourceControl(hostId: string, targetId: string): boolean {
+    const client = this.store.getClient(hostId);
+    const term = this.store.getTerminal(hostId, targetId);
+    return Boolean(client && client.isConnected() && term && term.cwd.trim().length > 0);
+  }
+
+  createSourceControlPort(hostId: string, targetId: string): SourceControlPort | null {
+    const term = this.store.getTerminal(hostId, targetId);
+    if (!term || !term.cwd.trim()) {
+      return null;
+    }
+    return new HerdrSourceControlAdapter(this.store, hostId, term.cwd);
   }
 }
 

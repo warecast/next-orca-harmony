@@ -13,7 +13,7 @@ import { AppNavigator } from '../navigation/AppNavigator';
 import { BackendKind } from '../backends/core/backend-types';
 import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
 import { isOrcaManagedRoute, OrcaRouteDispatcher } from '../app/OrcaRouteDispatcher';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, HostRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolSourceControlRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_SOURCE_CONTROL, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -48,6 +48,7 @@ import { HomeScreen } from '../features/home/HomeScreen';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
 import { PairingScreen } from '../features/pairing/PairingScreen';
 import { BrowserScreen } from '../features/browser/BrowserScreen';
+import { SourceControlScreen } from '../features/source-control/SourceControlScreen';
 import { SettingsScreen } from '../features/settings/SettingsScreen';
 import { ProtocolsSettings } from '../features/settings/ProtocolsSettings';
 import {
@@ -1225,6 +1226,22 @@ struct Index {
           },
           onOpenLink: (url: string) => {
             this.nav.push(ROUTE_BROWSER, new BrowserRouteParam(url));
+          }
+        })
+      } else if (name === ROUTE_PROTOCOL_SOURCE_CONTROL) {
+        SourceControlScreen({
+          port: this.shell.getPlugin((param as ProtocolSourceControlRouteParam | null)?.backend ?? '')
+            ?.createSourceControlPort?.(
+              (param as ProtocolSourceControlRouteParam | null)?.hostId ?? '',
+              (param as ProtocolSourceControlRouteParam | null)?.targetId ?? ''
+            ) ?? undefined,
+          workspaceName: (param as ProtocolSourceControlRouteParam | null)?.title ?? '',
+          breakpoint: this.breakpoint,
+          onBack: () => {
+            this.nav.pop();
+          },
+          onBanner: (message: string, _isError: boolean) => {
+            showToastMessage(message, 2200, this.getUIContext());
           }
         })
       } else if (name === ROUTE_BROWSER) {
