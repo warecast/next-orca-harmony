@@ -5,6 +5,42 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2026.12.9] - 2026-12-31
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复 SSH 指纹确认按钮溢出屏幕问题
+- 指纹确认或报错时自动滚动到页面顶部
+- Tailscale 节点快捷栏仅在对应路径显示
+
+#### 体验优化
+
+- 手机端搜索改为顶部标题栏展开样式
+- 移除底部悬浮工具条并精简列表留白
+- 再次点击当前底部页签平滑回到顶部
+- 粘贴配对码自动清理换行、空格与引号
+- 扫码或配对码无效时页内直接提示原因
+- 清理消息摘要中的提醒块标记文本
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fix SSH trust button overflow on phones
+- Scroll to top on host-key prompt or error
+- Limit Tailscale peer chips to Tailscale path
+
+#### Improvements
+
+- Move phone search to top header bar
+- Drop bottom floating bar and extra padding
+- Re-tap active Home tab to scroll to top
+- Clean spaces and quotes in pairing codes
+- Show inline error on invalid QR or code
+- Strip alert markers from message previews
+
 ## [2026.12.8] - 2026-12-31
 
 ### 中文更新说明

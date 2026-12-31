@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2026.12.8";
-export const RELEASE_NOTES_ZH = "【体验优化】\n- 升级通知、实况窗与桌面卡片层级展示\n- 重构外观与终端为统一三级设置菜单\n- 修复卡片信息预览切换并加粗头像状态环\n- 新增多协议自定义图标、密钥脱敏与对接摘要\n【问题修复】\n- 消除通知与卡片中终端内部编号标题显示\n- 统一底部导航与全局组件图标配色风格";
-export const RELEASE_NOTES_EN = "【Improvements】\n- Upgrade notifications, Live View, and widget hierarchy\n- Unify Appearance and Terminal into three-level settings\n- Fix card metadata preview updates and thicken status rings\n- Add protocol icons, key masking, and compatibility summary\n【Bug Fixes】\n- Replace opaque terminal IDs in alerts and cards\n- Unify bottom tab and component icon styling";
+export const RELEASE_NOTES_VERSION = "2026.12.9";
+export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复 SSH 指纹确认按钮溢出屏幕问题\n- 指纹确认或报错时自动滚动到页面顶部\n- Tailscale 节点快捷栏仅在对应路径显示\n【体验优化】\n- 手机端搜索改为顶部标题栏展开样式\n- 移除底部悬浮工具条并精简列表留白\n- 再次点击当前底部页签平滑回到顶部\n- 粘贴配对码自动清理换行、空格与引号\n- 扫码或配对码无效时页内直接提示原因\n- 清理消息摘要中的提醒块标记文本";
+export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix SSH trust button overflow on phones\n- Scroll to top on host-key prompt or error\n- Limit Tailscale peer chips to Tailscale path\n【Improvements】\n- Move phone search to top header bar\n- Drop bottom floating bar and extra padding\n- Re-tap active Home tab to scroll to top\n- Clean spaces and quotes in pairing codes\n- Show inline error on invalid QR or code\n- Strip alert markers from message previews";
