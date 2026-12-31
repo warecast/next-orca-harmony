@@ -1,6 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { LengthMetrics } from '@kit.ArkUI';
 import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
+import { TerminalRendererEngine } from '../../application/terminal-renderer-engine';
+import { terminalRendererEngineStore } from '../../application/terminal-renderer-engine-store';
 import {
   TERMINAL_MAX_FONT_PX,
   TERMINAL_MIN_FONT_PX
@@ -65,8 +67,10 @@ export struct TerminalSettings {
   @Event onNavigate: (route: string) => void = () => {};
 
   @Local private selectedColorTheme: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
+  @Local private rendererEngine: TerminalRendererEngine = 'arkweb';
   private hostContext: common.UIAbilityContext | undefined = undefined;
   private unsubColorTheme: (() => void) | null = null;
+  private unsubRendererEngine: (() => void) | null = null;
 
   aboutToAppear(): void {
     try {
@@ -75,8 +79,12 @@ export struct TerminalSettings {
       this.hostContext = undefined;
     }
     this.selectedColorTheme = terminalColorThemeStore.ensureLoaded(this.hostContext);
+    this.rendererEngine = terminalRendererEngineStore.ensureLoaded(this.hostContext);
     this.unsubColorTheme = terminalColorThemeStore.subscribe((next: TerminalColorThemeId) => {
       this.selectedColorTheme = next;
+    });
+    this.unsubRendererEngine = terminalRendererEngineStore.subscribe((next: TerminalRendererEngine) => {
+      this.rendererEngine = next;
     });
   }
 
@@ -84,6 +92,10 @@ export struct TerminalSettings {
     if (this.unsubColorTheme) {
       this.unsubColorTheme();
       this.unsubColorTheme = null;
+    }
+    if (this.unsubRendererEngine) {
+      this.unsubRendererEngine();
+      this.unsubRendererEngine = null;
     }
   }
 
@@ -291,6 +303,23 @@ export struct TerminalSettings {
           leadingVariant: 'tinted',
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_TERMINAL_KEYS)
+        })
+      }
+
+      AppSettingsSection({
+        title: t('settings.harmony.terminal.experimentalSection')
+      }) {
+        AppToggleRow({
+          title: t('settings.harmony.terminal.ghosttyEngine'),
+          subtitle: t('settings.harmony.terminal.ghosttyEngineDesc'),
+          isOn: this.rendererEngine === 'ghostty',
+          grouped: true,
+          showDivider: false,
+          onChange: (enabled: boolean) => {
+            const next: TerminalRendererEngine = enabled ? 'ghostty' : 'arkweb';
+            this.rendererEngine = next;
+            terminalRendererEngineStore.setEngine(next, this.hostContext);
+          }
         })
       }
     }

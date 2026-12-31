@@ -2404,8 +2404,12 @@ export type HarmonyI18nKey =
   | "settings.harmony.tailscale.switchConfirmMessage"
   | "settings.harmony.tailscale.switchConfirmTitle"
   | "settings.harmony.terminal.behavior"
+  | "settings.harmony.terminal.experimentalSection"
   | "settings.harmony.terminal.fontFamily"
   | "settings.harmony.terminal.fontSize"
+  | "settings.harmony.terminal.ghosttyEngine"
+  | "settings.harmony.terminal.ghosttyEngineDesc"
+  | "settings.harmony.terminal.ghosttyFallbackBanner"
   | "settings.harmony.terminal.haptics"
   | "settings.harmony.terminal.keepScreenAwake"
   | "settings.harmony.terminal.layoutAuto"
@@ -5409,8 +5413,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.tailscale.switchConfirmMessage": "This will disconnect your current session. You'll need to sign in on the new server.",
   "settings.harmony.tailscale.switchConfirmTitle": "Switch Server?",
   "settings.harmony.terminal.behavior": "Behavior & Feedback",
+  "settings.harmony.terminal.experimentalSection": "Experimental Rendering",
   "settings.harmony.terminal.fontFamily": "Font family",
   "settings.harmony.terminal.fontSize": "Font size {{size}}",
+  "settings.harmony.terminal.ghosttyEngine": "Native terminal engine (libghostty · Experimental)",
+  "settings.harmony.terminal.ghosttyEngineDesc": "Uses libghostty-vt native XComponent rendering instead of ArkWeb. Automatically falls back to ArkWeb if initialization fails.",
+  "settings.harmony.terminal.ghosttyFallbackBanner": "Native engine unavailable ({{reason}}); fell back to ArkWeb",
   "settings.harmony.terminal.haptics": "Haptic feedback",
   "settings.harmony.terminal.keepScreenAwake": "Keep screen awake",
   "settings.harmony.terminal.layoutAuto": "Auto",

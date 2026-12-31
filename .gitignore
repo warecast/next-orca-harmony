@@ -79,6 +79,13 @@ prod-release-scan-*.md
 # Benchmark run output
 /tests/tools/benchmarks/results/*.json
 /.bench-fixtures/
+.cache/ghostty-vt/
+harmony/libghostty-ohos/.cxx/
+harmony/libghostty-ohos/build/
+harmony/libghostty-ohos/prebuilt/
+harmony/podpilot-ghostty-vt/.cxx/
+harmony/podpilot-ghostty-vt/build/
+harmony/podpilot-ghostty-vt/prebuilt/
 
 tmp/
 .tmp/

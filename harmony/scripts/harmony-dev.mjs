@@ -21,6 +21,10 @@ const UNSIGNED_DEBUG_HAP = resolve(
   'entry/build/default/outputs/default/entry-default-unsigned.hap'
 )
 const TSNET_SO = resolve(HARMONY_DIR, 'entry/libs/arm64-v8a/liborca_tsnet.so')
+const GHOSTTY_VT_ARCHIVE = resolve(
+  HARMONY_DIR,
+  'libghostty-ohos/prebuilt/arm64-v8a/libghostty_vt.a'
+)
 
 export function runHarmonyDev(argv = process.argv.slice(2)) {
   const { flags } = parseCliArgs(argv)
@@ -34,6 +38,11 @@ export function runHarmonyDev(argv = process.argv.slice(2)) {
   if (!existsSync(TSNET_SO)) {
     console.warn(
       '[harmony:dev] WARNING: entry/libs/arm64-v8a/liborca_tsnet.so is missing; embedded Tailscale will be unavailable. Run ./harmony/tailscale-go/build_ohos.sh to build it.'
+    )
+  }
+  if (!existsSync(GHOSTTY_VT_ARCHIVE)) {
+    console.warn(
+      '[harmony:dev] WARNING: libghostty-ohos/prebuilt/arm64-v8a/libghostty_vt.a is missing; run node harmony/scripts/prepare-ghostty-vt.mjs --from-path <path> before building Route B.'
     )
   }
 

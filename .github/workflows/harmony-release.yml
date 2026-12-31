@@ -89,6 +89,9 @@ jobs:
       - name: Verify embedded Tailscale native library exists
         run: test -f harmony/entry/libs/arm64-v8a/liborca_tsnet.so
 
+      - name: Prepare libghostty_vt.a (SHA-256 verified)
+        run: node harmony/scripts/prepare-ghostty-vt.mjs --from-ohpm
+
       - name: Install HarmonyOS packages
         working-directory: harmony
         run: ohpm install --all

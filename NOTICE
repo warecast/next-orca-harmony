@@ -11,8 +11,8 @@ This product incorporates upstream software from Orca (`stablyai/orca`):
   upstream MIT License (`LICENSE`).
 
 Third-party native and bundled dependencies (including Tailscale, WireGuard Go,
-gVisor, Go Standard Library, and fonts) are attributed in
-`THIRD_PARTY_NOTICES.md`.
+gVisor, Go Standard Library, libghostty-ohos, libghostty-vt, and fonts) are
+attributed in `THIRD_PARTY_NOTICES.md`.
 
 Trademark Notice:
 "PodPilot", its official application icons, store listing visuals, and

@@ -75,6 +75,7 @@ const PROTOCOL_AGNOSTIC_CORE_FILES = new Set([
 const TERMINAL_SINGLE_TRACK_FILES = [
   'application/terminal-surface-controller.ets',
   'features/terminal/TerminalSurfaceView.ets',
+  'features/terminal/GhosttyTerminalSurfaceView.ets',
   'features/terminal/TerminalPane.ets'
 ]
 
