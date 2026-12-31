@@ -118,9 +118,17 @@ export struct GhosttyTerminalSurfaceView {
           this.onModesChange(this.modeTracker.getSnapshot());
         }
         this.controller.feed(data);
-        if (this.scrolledUp && !this.modeTracker.getSnapshot().altScreen && !this.hasUnreadWhileScrolled) {
-          this.hasUnreadWhileScrolled = true;
-          this.onScrollStateChange(false, true);
+        const atBottom = this.controller.isViewportAtBottom();
+        if (!atBottom && !this.modeTracker.getSnapshot().altScreen) {
+          this.scrolledUp = true;
+          if (!this.hasUnreadWhileScrolled) {
+            this.hasUnreadWhileScrolled = true;
+            this.onScrollStateChange(false, true);
+          }
+        } else if (atBottom && this.scrolledUp) {
+          this.scrolledUp = false;
+          this.hasUnreadWhileScrolled = false;
+          this.onScrollStateChange(true, false);
         }
       }
       if (ackId > 0) {
@@ -143,7 +151,13 @@ export struct GhosttyTerminalSurfaceView {
       void this.stream.sendInput(this.handle, data, false);
     });
 
-    // Avoid setLinkListener() in wrapper: TerminalController polls native every 16ms via setInterval.
+    // Route B provides event-driven native setLinkCallback (zero 16ms polling).
+    this.controller.setLinkListener((url: string) => {
+      if (this.alive && url.length > 0) {
+        this.onOpenLink(url);
+      }
+    });
+
     this.controller.setSizeListener((size: TerminalSize) => {
       if (!this.alive || size.cols <= 0 || size.rows <= 0) {
         return;
@@ -245,6 +259,7 @@ export struct GhosttyTerminalSurfaceView {
       this.unsubColorTheme = null;
     }
     this.controller.setInputListener(null);
+    this.controller.setLinkListener(null);
     this.controller.setSizeListener(null);
     this.controller.setAttachmentListener(null);
     this.surfaceController?.detach();
@@ -471,15 +486,16 @@ export struct GhosttyTerminalSurfaceView {
       if (Math.abs(dx) > 10 || Math.abs(dy) > 10) {
         this.touchMoved = true;
       }
-      if (
-        !this.scrolledUp &&
-        dy > 28 &&
-        Math.abs(dy) > Math.abs(dx) &&
-        !this.modeTracker.getSnapshot().altScreen &&
-        this.controller.getScrollbackSize() > 0
-      ) {
-        this.scrolledUp = true;
-        this.onScrollStateChange(false, this.hasUnreadWhileScrolled);
+      const atBottom = this.controller.isViewportAtBottom();
+      if (!atBottom && !this.modeTracker.getSnapshot().altScreen) {
+        if (!this.scrolledUp) {
+          this.scrolledUp = true;
+          this.onScrollStateChange(false, this.hasUnreadWhileScrolled);
+        }
+      } else if (atBottom && this.scrolledUp) {
+        this.scrolledUp = false;
+        this.hasUnreadWhileScrolled = false;
+        this.onScrollStateChange(true, false);
       }
       return;
     }
@@ -495,6 +511,14 @@ export struct GhosttyTerminalSurfaceView {
             // Ignore focus error on teardown
           }
         }
+      }
+      const atBottom = this.controller.isViewportAtBottom();
+      if (atBottom !== !this.scrolledUp) {
+        this.scrolledUp = !atBottom;
+        if (atBottom) {
+          this.hasUnreadWhileScrolled = false;
+        }
+        this.onScrollStateChange(atBottom, this.hasUnreadWhileScrolled);
       }
       this.scheduleSelectionCheck();
     }

@@ -6,7 +6,7 @@
   license: 'Apache-2.0',
   dependencies: {
     'libtsnet_napi.so': 'file:./src/main/cpp/types/libtsnet_napi',
-    'libghostty-ohos': '^0.1.1'
+    'libghostty-ohos': 'file:../libghostty-ohos'
   },
   devDependencies: {
     '@ohos/hypium': '1.0.30'

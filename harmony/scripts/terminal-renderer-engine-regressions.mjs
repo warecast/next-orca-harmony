@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { TerminalOutputModeTracker } from '../entry/src/main/ets/application/terminal-output-mode-tracker.ts'
 import {
@@ -31,9 +32,7 @@ assert.match(idA, /^[a-zA-Z0-9_-]+$/)
 assert.match(idB, /^[a-zA-Z0-9_-]+$/)
 
 // Theme mapping covers all 10 TerminalColorThemeId values and points to bundled theme files.
-const ghosttyThemesDir = path.resolve(
-  'harmony/entry/oh_modules/libghostty-ohos/src/main/resources/rawfile/themes'
-)
+const ghosttyThemesDir = path.resolve('harmony/libghostty-ohos/src/main/resources/rawfile/themes')
 for (const spec of TERMINAL_COLOR_THEMES) {
   const darkTheme = resolveGhosttyThemeName(spec.id, true)
   const lightTheme = resolveGhosttyThemeName(spec.id, false)
@@ -112,11 +111,14 @@ assert.deepEqual(tracker.getSnapshot(), {
   modifyOtherKeys: 0
 })
 
-// Privacy & freeze guards: strip comments before asserting GhosttyTerminalSurfaceView constraints.
-const ghosttyViewCode = readFileSync(
-  path.resolve('harmony/entry/src/main/ets/features/terminal/GhosttyTerminalSurfaceView.ets'),
-  'utf8'
-).replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+// Privacy & freeze guards: strip comments before asserting GhosttyTerminalSurfaceView and Route B HAR constraints.
+const stripComments = (source) => source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')
+const ghosttyViewCode = stripComments(
+  readFileSync(
+    path.resolve('harmony/entry/src/main/ets/features/terminal/GhosttyTerminalSurfaceView.ets'),
+    'utf8'
+  )
+)
 assert.equal(
   /\bTerminalSurface\b/.test(ghosttyViewCode),
   false,
@@ -128,14 +130,39 @@ assert.equal(
   'GhosttyTerminalSurfaceView must not call direct pasteboard read APIs'
 )
 assert.equal(
-  /\bsetLinkListener\s*\(/.test(ghosttyViewCode),
-  false,
-  'GhosttyTerminalSurfaceView must not call setLinkListener (16ms native polling freeze hazard)'
-)
-assert.equal(
   /\.defaultFocus\s*\(\s*true\s*\)/.test(ghosttyViewCode),
   false,
   'GhosttyTerminalSurfaceView must not set defaultFocus(true) on XComponent'
 )
+
+const routeBEtsDir = path.resolve('harmony/libghostty-ohos/src/main/ets')
+if (existsSync(routeBEtsDir)) {
+  for (const name of readdirSync(routeBEtsDir)) {
+    if (!name.endsWith('.ets')) {
+      continue
+    }
+    const content = stripComments(readFileSync(path.join(routeBEtsDir, name), 'utf8'))
+    assert.equal(
+      /\b(?:getDataSync|hasDataSync|getData)\s*\(/.test(content),
+      false,
+      `Route B HAR file ${name} must not call direct pasteboard read APIs`
+    )
+  }
+  const routeBController = stripComments(
+    readFileSync(path.join(routeBEtsDir, 'TerminalController.ets'), 'utf8')
+  )
+  assert.equal(
+    /\bsetInterval\s*\(/.test(routeBController),
+    false,
+    'Route B TerminalController must use event-driven setLinkCallback instead of setInterval polling'
+  )
+  assert.match(routeBController, /setLinkCallback/)
+  assert.match(routeBController, /isViewportAtBottom/)
+}
+
+// Verify prepare-ghostty-vt helper dry-run succeeds cleanly.
+execFileSync('node', [path.resolve('harmony/scripts/prepare-ghostty-vt.mjs'), '--dry-run'], {
+  stdio: 'pipe'
+})
 
 console.log('Terminal renderer engine regressions passed')
