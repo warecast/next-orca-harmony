@@ -416,10 +416,13 @@ export struct BotItemsSheet {
     if (!uid || !this.store.service || !this.hostId) {
       return;
     }
+    const client = this.store.service.tryClient(this.hostId);
+    if (!client) {
+      return;
+    }
     const seq = ++this.detailLoadSeq;
     this.detailLoading = true;
     try {
-      const client = this.store.service.client(this.hostId);
       const detail: BotItemDetailResult | null = await readBotItemDetail(client, uid);
       if (seq !== this.detailLoadSeq || this.selectedItemUid !== uid) {
         return;
@@ -432,6 +435,8 @@ export struct BotItemsSheet {
         this.lastSelectedEventId = detail.item.othersLastEventId;
         this.setHydratedAsk(uid, detail.openAsk);
       }
+    } catch {
+      // Non-fatal detail refresh failure when host disconnects mid-flight
     } finally {
       if (seq === this.detailLoadSeq) {
         this.detailLoading = false;
@@ -488,7 +493,10 @@ export struct BotItemsSheet {
     if (!this.store.service || !this.hostId) {
       return;
     }
-    const client = this.store.service.client(this.hostId);
+    const client = this.store.service.tryClient(this.hostId);
+    if (!client) {
+      return;
+    }
     for (const item of this.needsYouItems) {
       if (item.question && item.question.decisions.length > 0 && !force) {
         continue;
@@ -562,7 +570,10 @@ export struct BotItemsSheet {
     let detail: BotItemDetailResult | null = prefetchedDetail ?? null;
     if (!detail && this.store.service && this.hostId) {
       try {
-        detail = await readBotItemDetail(this.store.service.client(this.hostId), item.uid);
+        const client = this.store.service.tryClient(this.hostId);
+        if (client) {
+          detail = await readBotItemDetail(client, item.uid);
+        }
       } catch {
         detail = null;
       }

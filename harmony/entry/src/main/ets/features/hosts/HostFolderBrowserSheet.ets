@@ -98,7 +98,6 @@ export struct HostFolderBrowserSheet {
       return;
     }
     const seq = ++this.navigationSeq;
-    const client = this.store.service.client(this.hostId);
     const opts = this.readOptions();
     const initialTarget = this.startPath.trim();
     this.loadingInitial = true;
@@ -107,6 +106,7 @@ export struct HostFolderBrowserSheet {
     this.failedPath = '';
 
     try {
+      const client = this.store.service.client(this.hostId);
       const homeListing = await readHostDirectory(client, '~', opts);
       if (seq !== this.navigationSeq) {
         return;
@@ -159,13 +159,13 @@ export struct HostFolderBrowserSheet {
       return;
     }
     const seq = ++this.navigationSeq;
-    const client = this.store.service.client(this.hostId);
     this.openingKey = key;
     this.errorText = '';
     this.failedPath = '';
     systemKits.haptics.impact('selection');
 
     try {
+      const client = this.store.service.client(this.hostId);
       const next = await readHostDirectory(client, targetPath, this.readOptions());
       if (seq !== this.navigationSeq) {
         return;

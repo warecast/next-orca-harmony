@@ -197,10 +197,10 @@ export struct FilePreviewSheet {
       ? this.worktreeSelector.slice(3)
       : this.worktreeSelector;
     const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(this.hostId, rawWorkspaceId);
-    const client = this.store.service.scopedClient(this.hostId, execHost);
     const cacheDir = this.resolveCacheDir();
 
     try {
+      const client = this.store.service.scopedClient(this.hostId, execHost);
       if (this.previewKind === 'image') {
         if (!cacheDir) {
           throw new Error(t('files.harmony.unableToOpenFile'));

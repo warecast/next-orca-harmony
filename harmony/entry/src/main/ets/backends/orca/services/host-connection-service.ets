@@ -338,6 +338,13 @@ export class HostConnectionService {
     return scoped;
   }
 
+  tryClient(hostId: string): DirectTransport | null {
+    if (!hostId) {
+      return null;
+    }
+    return this.clients.get(hostId) ?? null;
+  }
+
   tryScopedClient(hostId: string, executionHostId?: string): DirectTransport | null {
     if (!hostId || !this.clients.has(hostId)) {
       return null;

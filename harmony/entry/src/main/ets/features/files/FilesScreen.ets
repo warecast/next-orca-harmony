@@ -126,8 +126,8 @@ export struct FilesScreen {
     this.errorText = '';
     const rawWorkspaceId = selector.startsWith('id:') ? selector.slice(3) : selector;
     const execHost = this.store.catalogStore.effectiveExecutionHostForWorkspace(hId, rawWorkspaceId);
-    const client = this.store.service.scopedClient(hId, execHost);
     try {
+      const client = this.store.service.scopedClient(hId, execHost);
       const loaded = await readWorkspaceDirectory(client, selector, this.currentDir);
       if (seq !== this.loadSeq) {
         return;

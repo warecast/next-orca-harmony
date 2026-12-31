@@ -2418,7 +2418,7 @@ export class SessionStore {
 
   stopWorkerCards(): void {
     if (this.workerStream && this.workerHost && this.service) {
-      this.service.client(this.workerHost).unsubscribe(this.workerStream).catch(() => {});
+      this.service.tryClient(this.workerHost)?.unsubscribe(this.workerStream).catch(() => {});
     }
     this.workerStream = '';
     this.workerCards = [];
@@ -3039,7 +3039,6 @@ export class SessionStore {
     );
     const connectionId = resolveWorkspaceConnectionId(workspace);
     const agent = (session.agent || session.keyProfile || '').trim();
-    const logical = this.service.logicalClient(host.id);
 
     this.attachingTerminal = true;
     this.bridge.notifyImmediate('chat');
@@ -3047,6 +3046,7 @@ export class SessionStore {
     const uploadedPaths: string[] = [];
     let uploadError: Error | null = null;
     try {
+      const logical = this.service.logicalClient(host.id);
       for (let i = 0; i < picked.length; i++) {
         if (
           this.catalogStore.currentHost?.id !== host.id ||

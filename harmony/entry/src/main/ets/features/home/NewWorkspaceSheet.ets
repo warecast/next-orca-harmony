@@ -236,10 +236,17 @@ export struct NewWorkspaceSheet {
     if (!hostId || !this.store.service || !this.store.connectedIds.includes(hostId)) {
       return;
     }
-    const client = this.store.service.client(hostId);
-    const parentPath = await loadDefaultCreateParent(client);
-    if (this.selectedHostId === hostId && !this.cloneDestination.trim()) {
-      this.cloneDestination = parentPath || '~/orca/projects';
+    const client = this.store.service.tryClient(hostId);
+    if (!client) {
+      return;
+    }
+    try {
+      const parentPath = await loadDefaultCreateParent(client);
+      if (this.selectedHostId === hostId && !this.cloneDestination.trim()) {
+        this.cloneDestination = parentPath || '~/orca/projects';
+      }
+    } catch {
+      // Non-fatal default path prefill
     }
   }
 
@@ -350,9 +357,16 @@ export struct NewWorkspaceSheet {
       return;
     }
     const opId = this.activeCloneOpId;
-    const client = this.store.service.client(this.selectedHostId);
+    const client = this.store.service.tryClient(this.selectedHostId);
+    if (!client) {
+      return;
+    }
     systemKits.haptics.impact('light');
-    await cancelRepoCloneOnHost(client, opId);
+    try {
+      await cancelRepoCloneOnHost(client, opId);
+    } catch {
+      // Ignore cancel failures when host is offline
+    }
   }
 
   private async submitRepoAdmission(): Promise<void> {
@@ -364,13 +378,13 @@ export struct NewWorkspaceSheet {
       this.admissionError = t('home.createWorkspace.repoAdmissionOffline');
       return;
     }
-    const client = this.store.service.client(hostId);
     this.admittingRepo = true;
     this.admissionError = '';
     systemKits.haptics.impact('medium');
 
     let admitted: AdmittedRepoSummary | null = null;
     try {
+      const client = this.store.service.client(hostId);
       if (this.admissionMode === 'clone') {
         const opId = util.generateRandomUUID();
         this.activeCloneOpId = opId;
