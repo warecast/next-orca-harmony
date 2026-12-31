@@ -440,6 +440,7 @@ export struct TaskDetailSheet {
       if (onTap) {
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(AppIconSize.SM)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -890,7 +891,7 @@ export struct TaskDetailSheet {
         .width('100%')
         .scrollBar(appScrollBarState(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
         .scrollBarWidth(appScrollBarWidth(this.windowMetrics.windowBreakpoint, this.windowMetrics.is2in1))
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
         Column() {
           Divider().color($r('app.color.orca_separator')).strokeWidth(0.5)

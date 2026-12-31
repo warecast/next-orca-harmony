@@ -346,6 +346,7 @@ export struct BotGroupSettingsSheet {
       .width('100%')
       .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

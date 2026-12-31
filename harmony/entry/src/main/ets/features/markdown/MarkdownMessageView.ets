@@ -677,6 +677,7 @@ export struct MarkdownMessageView {
     .scrollBar(BarState.Auto)
     .align(Alignment.TopStart)
     .width('100%')
+      .edgeEffect(EdgeEffect.Spring)
   }
 
   @Builder
@@ -771,7 +772,8 @@ export struct MarkdownMessageView {
               if (this.role === 'user' && idx === 0) {
                 Row({ space: 4 }) {
                   SymbolGlyph($r('sys.symbol.arrowshape_turn_up_left'))
-                    .fontSize(11)
+                    .fontSize(AppIconSize.XS)
+                    .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                     .fontColor([appAccent.accent])
                   Text(t('session.markdown.replyingTo'))
                     .fontSize($r('app.float.orca_badge_size'))

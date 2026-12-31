@@ -1627,7 +1627,7 @@ export struct WorkspacesTabView {
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .focusable(true)
           .onWillScroll((_offset: number, _state: ScrollState, source: ScrollSource) => {
             if (source === ScrollSource.DRAG || source === ScrollSource.FLING) {

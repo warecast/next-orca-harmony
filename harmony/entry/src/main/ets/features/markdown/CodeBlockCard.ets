@@ -231,6 +231,7 @@ export struct CodeBlockCard {
       .scrollBar(BarState.Auto)
       .align(Alignment.TopStart)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring)
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)

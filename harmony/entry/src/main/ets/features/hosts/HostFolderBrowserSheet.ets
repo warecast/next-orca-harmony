@@ -368,6 +368,7 @@ export struct HostFolderBrowserSheet {
         } else {
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
       }
@@ -589,7 +590,7 @@ export struct HostFolderBrowserSheet {
         .width('100%')
         .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
         .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
 
       Divider()

@@ -333,6 +333,7 @@ export struct SshHostCardUpper {
 
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
         .layoutWeight(1)

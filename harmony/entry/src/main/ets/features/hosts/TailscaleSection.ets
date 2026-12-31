@@ -468,6 +468,7 @@ export struct TailscaleSection {
                   .maxLines(1)
                 SymbolGlyph(this.peersExpanded ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
                   .fontSize(AppIconSize.SM)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width('100%')

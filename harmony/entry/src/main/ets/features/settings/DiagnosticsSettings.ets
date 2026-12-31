@@ -678,6 +678,7 @@ export struct DiagnosticsSettings {
 
           SymbolGlyph($r(this.logViewerExpanded ? 'sys.symbol.chevron_up' : 'sys.symbol.chevron_down'))
             .fontSize(AppIconSize.MD)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
         .width('100%')
@@ -745,7 +746,7 @@ export struct DiagnosticsSettings {
                 }
                 .width('100%')
                 .constraintSize({ maxHeight: 280 })
-                .edgeEffect(EdgeEffect.Spring)
+                .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               }
             }
             .width('100%')

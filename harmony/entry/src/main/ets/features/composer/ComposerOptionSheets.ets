@@ -38,6 +38,7 @@ function addActionRow(symbol: Resource, iconColor: ResourceColor, label: string,
       .layoutWeight(1)
     SymbolGlyph(AppIcons.CHEVRON_RIGHT)
       .fontSize(AppIconSize.SM)
+      .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
       .fontColor([$r('app.color.orca_text_tertiary')])
   }
   .width('100%')
@@ -157,6 +158,7 @@ export struct AddToMessageSheet {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -279,6 +281,7 @@ export struct ModelEffortSheet {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -342,6 +345,7 @@ export struct EffortPickerSheet {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -417,6 +421,7 @@ export struct PermissionModeSheet {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -521,6 +526,7 @@ export struct ContextUsageSheet {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

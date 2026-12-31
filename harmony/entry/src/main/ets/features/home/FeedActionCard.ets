@@ -589,6 +589,7 @@ export struct FeedActionCard {
       if (!this.item.questionMultiSelect) {
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(AppIconSize.SM)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -898,6 +899,7 @@ export struct FeedActionCard {
                 .fontColor(appAccent.accent)
               SymbolGlyph(this.contextExpanded ? $r('sys.symbol.chevron_up') : $r('sys.symbol.chevron_down'))
                 .fontSize(AppIconSize.XS)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([appAccent.accent])
             }
             .padding({ top: AppSpacing.XXS, bottom: AppSpacing.XXS })

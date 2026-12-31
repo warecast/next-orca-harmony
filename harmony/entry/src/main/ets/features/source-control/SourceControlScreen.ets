@@ -665,6 +665,7 @@ export struct SourceControlScreen {
       right: AppSpacing.LG,
       bottom: safeBottomInset(this.windowMetrics.navIndicatorHeightVp, AppSpacing.LG)
     })
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .backgroundColor($r('app.color.orca_chat_panel'))
     .borderRadius(AppRadius.SURFACE)
     .border({ width: 0.5, color: $r('app.color.orca_border') })
@@ -858,6 +859,7 @@ export struct SourceControlScreen {
 
                       SymbolGlyph($r('sys.symbol.chevron_right'))
                         .fontSize(AppIconSize.MD)
+                        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                         .fontColor([$r('app.color.orca_muted')])
                     }
                     .width('100%')
@@ -896,6 +898,7 @@ export struct SourceControlScreen {
         }
         .layoutWeight(1)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
     }
     .width('100%')
@@ -997,6 +1000,7 @@ export struct SourceControlScreen {
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .width('100%')
+      .edgeEffect(EdgeEffect.Spring)
   }
 
   build() {
@@ -1230,6 +1234,7 @@ export struct SourceControlScreen {
               }
               .width('100%')
               .height('100%')
+                .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             } else if (this.changes.length === 0) {
               List() {
                 ListItem() {
@@ -1323,7 +1328,7 @@ export struct SourceControlScreen {
               .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
               .width('100%')
               .height('100%')
-              .edgeEffect(EdgeEffect.Spring)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               .padding({
                 left: horizontalInset(this.effectiveBreakpoint()),
                 right: horizontalInset(this.effectiveBreakpoint()),

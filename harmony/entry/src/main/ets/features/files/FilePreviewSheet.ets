@@ -805,6 +805,7 @@ export struct FilePreviewSheet {
       right: AppSpacing.LG,
       bottom: safeBottomInset(getWindowMetrics().navIndicatorHeightVp, AppSpacing.LG)
     })
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .backgroundColor($r('app.color.orca_chat_panel'))
     .borderRadius(AppRadius.SURFACE)
     .border({ width: 0.5, color: $r('app.color.orca_border') })

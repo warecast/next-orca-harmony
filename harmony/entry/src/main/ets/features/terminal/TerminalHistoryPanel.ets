@@ -389,7 +389,7 @@ export struct TerminalHistoryPanel {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .fadingEdge(true)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .align(Alignment.TopStart)
         .width('100%')
       }
@@ -489,7 +489,7 @@ export struct TerminalHistoryPanel {
         .fadingEdge(true)
         .layoutWeight(1)
         .width('100%')
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
     }
     .layoutWeight(1)

@@ -247,6 +247,7 @@ export struct WorkspaceHubSheet {
       if (trailingChevron) {
         SymbolGlyph(this.botPickerExpanded ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
           .fontSize(AppIconSize.SM)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
     }
@@ -365,7 +366,7 @@ export struct WorkspaceHubSheet {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .fadingEdge(true)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .width('100%')
       }
       .width('100%')
@@ -528,7 +529,7 @@ export struct WorkspaceHubSheet {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .fadingEdge(true)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .width('100%')
       }
       .width('100%')
@@ -1099,7 +1100,7 @@ export struct WorkspaceHubSheet {
       .width('100%')
       .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

@@ -990,6 +990,7 @@ struct Index {
 
                   SymbolGlyph($r('sys.symbol.chevron_right'))
                     .fontSize(AppIconSize.MD)
+                    .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                     .fontColor([$r('app.color.orca_muted')])
                 }
                 .width('100%')
@@ -1046,6 +1047,7 @@ struct Index {
 
                 SymbolGlyph($r('sys.symbol.chevron_right'))
                   .fontSize(AppIconSize.MD)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width('100%')
@@ -1132,7 +1134,7 @@ struct Index {
     .scrollBar(appScrollBarState(this.breakpoint, this.is2in1))
     .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.is2in1))
     .fadingEdge(true)
-    .edgeEffect(EdgeEffect.Spring)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     .backgroundColor($r('app.color.orca_background'))
   }
 
@@ -1466,6 +1468,16 @@ struct Index {
     })
   }
 
+  private dismissOnboardingTransitionDuration(): number {
+    if (this.breakpoint === 'xl') {
+      return 300;
+    }
+    if (this.breakpoint === 'lg') {
+      return 260;
+    }
+    return 220;
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       if (this.showOnboarding) {
@@ -1473,11 +1485,21 @@ struct Index {
           OnboardingScreen({
             shell: this.shell,
             onFinish: () => {
-              this.showOnboarding = false;
+              this.getUIContext().animateTo(
+                { duration: this.dismissOnboardingTransitionDuration(), curve: Curve.EaseOut },
+                () => {
+                  this.showOnboarding = false;
+                }
+              );
               this.ensureSplitDetailRoot();
             },
             onStartPair: () => {
-              this.showOnboarding = false;
+              this.getUIContext().animateTo(
+                { duration: this.dismissOnboardingTransitionDuration(), curve: Curve.EaseOut },
+                () => {
+                  this.showOnboarding = false;
+                }
+              );
               this.ensureSplitDetailRoot();
               this.nav.push(ROUTE_SETTINGS_PROTOCOLS);
             }
@@ -1486,6 +1508,7 @@ struct Index {
         .width('100%')
         .height('100%')
         .padding({ top: this.statusBarHeightVp, bottom: this.navIndicatorHeightVp })
+        .transition(TransitionEffect.OPACITY.animation({ duration: this.dismissOnboardingTransitionDuration(), curve: Curve.EaseOut }))
       } else {
         Stack({ alignContent: Alignment.TopStart }) {
           Row() {
@@ -1605,7 +1628,7 @@ struct Index {
               .height('100%')
               .backgroundColor($r('app.color.orca_scrim'))
               .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-              .transition(TransitionEffect.OPACITY.animation({ duration: 200, curve: Curve.EaseOut }))
+              .transition(TransitionEffect.OPACITY.animation({ duration: 240, curve: Curve.EaseOut }))
               .onClick(() => {
                 this.store.kits?.haptics.impact('light');
                 this.shell.setDeviceSidebarOpen(false);
@@ -1642,7 +1665,7 @@ struct Index {
             }
             .width(this.breakpoint === 'lg' ? 280 : 268)
             .height('100%')
-            .transition(TransitionEffect.move(TransitionEdge.START).animation({ duration: 220, curve: Curve.EaseOut }))
+            .transition(TransitionEffect.move(TransitionEdge.START).animation({ duration: 260, curve: Curve.EaseOut }))
           }
 
           if (this.shouldShowFloatingSidebarButton()) {

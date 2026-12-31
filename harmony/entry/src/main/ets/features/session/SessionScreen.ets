@@ -3925,7 +3925,7 @@ export struct SessionScreen {
                 .fadingEdge(true)
                 .contentStartOffset(8)
                 .contentEndOffset(16)
-                .edgeEffect(EdgeEffect.Spring)
+                .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
                 .onWillScroll((offset: number, _state: ScrollState, source: ScrollSource) => {
                   if (source === ScrollSource.DRAG && offset < 0 && this.followChat) {
                     this.cancelFollowBottomTimers();
@@ -3960,6 +3960,7 @@ export struct SessionScreen {
                     Row({ space: AppSpacing.XSM }) {
                       SymbolGlyph($r('sys.symbol.chevron_down'))
                         .fontSize(AppIconSize.MD)
+                        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                         .fontWeight(FontWeight.Bold)
                         .fontColor([$r('app.color.orca_foreground')])
                       Text(t('session.screen.scrollToBottom'))
@@ -4111,7 +4112,7 @@ export struct SessionScreen {
               .constraintSize({ maxHeight: '60%' })
               .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
               .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-              .edgeEffect(EdgeEffect.Spring)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             }
 
             Column() {
@@ -4194,6 +4195,7 @@ export struct SessionScreen {
                         }
                         SymbolGlyph($r('sys.symbol.chevron_down'))
                           .fontSize(AppIconSize.XS)
+                          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                           .fontColor([$r('app.color.orca_muted')])
                       }
                       .alignItems(VerticalAlign.Center)

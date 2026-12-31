@@ -491,6 +491,7 @@ export struct HerdrProjectSectionHeader {
       Row({ space: AppSpacing.XSM }) {
         SymbolGlyph(this.collapsed ? $r('sys.symbol.chevron_right') : $r('sys.symbol.chevron_down'))
           .fontSize(AppIconSize.XS)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
 
         SymbolGlyph($r('sys.symbol.folder'))

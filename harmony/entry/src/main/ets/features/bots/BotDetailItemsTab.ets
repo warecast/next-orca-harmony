@@ -190,6 +190,7 @@ export struct BotDetailItemsTab {
 
             SymbolGlyph($r('sys.symbol.chevron_right'))
               .fontSize(AppIconSize.MD)
+              .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
               .fontColor([$r('app.color.orca_muted')])
           }
           .width('100%')
@@ -454,6 +455,6 @@ export struct BotDetailItemsTab {
     .width('100%')
     .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
     .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-    .edgeEffect(EdgeEffect.Spring)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
   }
 }

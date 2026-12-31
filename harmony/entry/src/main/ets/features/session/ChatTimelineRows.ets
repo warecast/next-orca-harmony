@@ -513,6 +513,7 @@ export struct ChatTurnSummaryRowView {
               .constraintSize({ maxWidth: '82%' })
             SymbolGlyph(this.expanded ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
               .fontSize(AppIconSize.XS)
+              .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
               .fontColor([this.expanded ? appAccent.accent : $r('app.color.orca_muted')])
           }
           .constraintSize({ minHeight: 34 })
@@ -820,6 +821,7 @@ export struct ChatToolRunCardView {
         if (tool.inputDetail || tool.output) {
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
       }
@@ -891,6 +893,7 @@ export struct ChatToolRunCardView {
 
         SymbolGlyph(this.expanded ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
           .fontSize(TRANSCRIPT_CHEVRON_SIZE)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
@@ -937,7 +940,7 @@ export struct ChatToolRunCardView {
         .width('100%')
         .constraintSize({ maxHeight: 288 })
         .scrollBar(BarState.Auto)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .nestedScroll({
           scrollForward: NestedScrollMode.SELF_FIRST,
           scrollBackward: NestedScrollMode.SELF_FIRST
@@ -1238,6 +1241,7 @@ export struct ChatTimelineRowView {
         }
         SymbolGlyph($r(this.expandedReasoning ? 'sys.symbol.chevron_down' : 'sys.symbol.chevron_right'))
           .fontSize(AppIconSize.SM)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
@@ -1279,6 +1283,7 @@ export struct ChatTimelineRowView {
         .backgroundColor($r('app.color.orca_panel'))
         .borderRadius(AppRadius.SURFACE)
         .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
     }
     .width('100%')
@@ -1456,6 +1461,7 @@ export struct ChatTimelineRowView {
         if (tool.inputDetail || tool.output) {
           SymbolGlyph($r('sys.symbol.chevron_right'))
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
       }
@@ -1642,6 +1648,7 @@ export struct ChatTimelineRowView {
                 )
               )
                 .fontSize(AppIconSize.SM)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([$r('app.color.orca_muted')])
             }
           }
@@ -1771,6 +1778,7 @@ export struct ChatTimelineRowView {
           }
           SymbolGlyph(this.expandedEvent ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
         .width('100%')
@@ -2045,6 +2053,7 @@ export struct ChatTimelineRowView {
 
           SymbolGlyph(this.expandedEvent ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
             .fontSize(AppIconSize.SM)
+            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
             .fontColor([$r('app.color.orca_muted')])
         }
         .width('100%')
@@ -2270,6 +2279,7 @@ export struct ChatTimelineRowView {
                   .fontColor($r('app.color.orca_muted'))
                 SymbolGlyph(this.expandedWorkTools ? AppIcons.CHEVRON_DOWN : AppIcons.CHEVRON_RIGHT)
                   .fontSize(TRANSCRIPT_CHEVRON_SIZE)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([$r('app.color.orca_muted')])
               }
               .constraintSize({ minHeight: 32 })

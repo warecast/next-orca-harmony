@@ -155,6 +155,7 @@ export struct AttachmentStrip {
       .scrollBar(BarState.Off)
       .fadingEdge(true)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring)
     }
   }
 }

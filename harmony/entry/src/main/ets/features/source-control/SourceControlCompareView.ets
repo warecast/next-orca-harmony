@@ -151,6 +151,7 @@ export struct SourceControlCompareView {
           .scrollable(ScrollDirection.Horizontal)
           .scrollBar(BarState.Off)
           .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
         }
       }
       .width('100%')
@@ -242,6 +243,7 @@ export struct SourceControlCompareView {
           }
           .width('100%')
           .height('100%')
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         } else if (this.compareEntries().length === 0) {
           List() {
             ListItem() {
@@ -298,6 +300,7 @@ export struct SourceControlCompareView {
                       if (this.canOpenDiff()) {
                         SymbolGlyph($r('sys.symbol.chevron_right'))
                           .fontSize(AppIconSize.MD)
+                          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                           .fontColor([$r('app.color.orca_muted')])
                       }
                     }
@@ -328,7 +331,7 @@ export struct SourceControlCompareView {
           .scrollBarWidth(appScrollBarWidth(this.breakpoint, this.windowMetrics.is2in1))
           .width('100%')
           .height('100%')
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .padding({
             left: horizontalInset(this.breakpoint),
             right: horizontalInset(this.breakpoint),

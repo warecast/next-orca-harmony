@@ -1562,7 +1562,7 @@ export struct TerminalKeyDock {
             .width('100%')
             .constraintSize({ maxHeight: Math.max(132, this.maxDrawerHeight - AppTouch.ICON_BUTTON - AppSpacing.SM) })
             .scrollBar(BarState.Auto)
-            .edgeEffect(EdgeEffect.Spring)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             .nestedScroll({
               scrollForward: NestedScrollMode.SELF_ONLY,
               scrollBackward: NestedScrollMode.SELF_ONLY
@@ -1742,7 +1742,7 @@ export struct TerminalKeyDock {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .fadingEdge(true)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .constraintSize({ maxWidth: this.maxKeyStripWidth() })
 
         Divider()

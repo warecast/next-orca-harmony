@@ -880,6 +880,7 @@ export struct UsageTabView {
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
               SymbolGlyph($r('sys.symbol.chevron_down'))
                 .fontSize(AppIconSize.XS)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([$r('app.color.orca_muted')])
             }
             .height(36)
@@ -1148,7 +1149,7 @@ export struct UsageTabView {
         .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(true)
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
       .layoutWeight(1)
       .width('100%')

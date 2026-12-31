@@ -723,6 +723,7 @@ export struct RichComposer {
           .scrollBar(BarState.Off)
           .fadingEdge(true)
           .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
         }
         .width('100%')
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: 10, bottom: 10 })
@@ -809,6 +810,7 @@ export struct RichComposer {
           .scrollBar(BarState.Off)
           .fadingEdge(true)
           .width('100%')
+            .edgeEffect(EdgeEffect.Spring)
         }
         .width('100%')
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: 10, bottom: 10 })
@@ -1018,7 +1020,8 @@ export struct RichComposer {
             Column({ space: 2 }) {
               Row({ space: 4 }) {
                 SymbolGlyph($r('sys.symbol.arrowshape_turn_up_left'))
-                  .fontSize(11)
+                  .fontSize(AppIconSize.XS)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([appAccent.accent])
                 Text(this.replyingToLabel(this.pendingQuote.sourceLabel))
                   .fontSize($r('app.float.orca_badge_size'))
@@ -1134,7 +1137,8 @@ export struct RichComposer {
                     .maxLines(1)
                     .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                   SymbolGlyph(AppIcons.CLOSE)
-                    .fontSize(10)
+                    .fontSize(AppIconSize.XS)
+                    .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                     .fontColor([appAccent.token])
                 }
                 .alignItems(VerticalAlign.Center)
@@ -1506,7 +1510,8 @@ export struct RichComposer {
                   .fontColor(appAccent.token)
                   .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 SymbolGlyph(AppIcons.CLOSE)
-                  .fontSize(10)
+                  .fontSize(AppIconSize.XS)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([appAccent.token])
               }
               .alignItems(VerticalAlign.Center)

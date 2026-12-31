@@ -111,6 +111,7 @@ export struct TerminalShortcutEditor {
       }
       .width('100%')
       .constraintSize({ maxHeight: Math.max(112, this.maxHeight - AppTouch.COMPACT_CHIP - AppSpacing.SM) })
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
   }

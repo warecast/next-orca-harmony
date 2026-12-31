@@ -148,6 +148,7 @@ export struct McpServersScreen {
 
     SymbolGlyph($r('sys.symbol.chevron_right'))
       .fontSize(AppIconSize.SM)
+      .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
       .fontColor([$r('app.color.orca_text_tertiary')])
   }
 
@@ -259,6 +260,7 @@ export struct McpServersScreen {
             }
             .width('100%')
             .height('100%')
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           } else if (this.servers.length === 0) {
             List() {
               ListItem() {
@@ -361,7 +363,7 @@ export struct McpServersScreen {
             .fadingEdge(true)
             .width('100%')
             .height('100%')
-            .edgeEffect(EdgeEffect.Spring)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             .padding({
               left: horizontalInset(this.effectiveBreakpoint()),
               right: horizontalInset(this.effectiveBreakpoint()),

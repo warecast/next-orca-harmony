@@ -384,6 +384,7 @@ export struct TerminalMarkdownComposer {
     .scrollBar(BarState.Off)
     .fadingEdge(true)
     .layoutWeight(1)
+      .edgeEffect(EdgeEffect.Spring)
   }
 
   @Builder
@@ -552,6 +553,7 @@ export struct TerminalMarkdownComposer {
     .align(Alignment.TopStart)
     .scrollBar(BarState.Auto)
     .constraintSize(maxHeightVp > 0 ? { minHeight: 56, maxHeight: maxHeightVp } : {})
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
   }
 
   @Builder
@@ -694,6 +696,7 @@ export struct TerminalMarkdownComposer {
               Button({ type: ButtonType.Circle }) {
                 SymbolGlyph($r('sys.symbol.chevron_down'))
                   .fontSize(AppIconSize.SM)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontColor([$r('app.color.orca_muted')])
               }
               .width(30)

@@ -302,6 +302,7 @@ export struct FilesScreen {
     if (entry.isDir) {
       SymbolGlyph($r('sys.symbol.chevron_right'))
         .fontSize(AppIconSize.SM)
+        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
         .fontColor([$r('app.color.orca_text_tertiary')])
     } else if (entry.size > 0) {
       Text(formatByteSize(entry.size))
@@ -401,6 +402,7 @@ export struct FilesScreen {
             .scrollBar(BarState.Off)
             .fadingEdge(true)
             .layoutWeight(1)
+              .edgeEffect(EdgeEffect.Spring)
           } else {
             Text(this.rootPath ? abbreviateWorkspacePath(this.rootPath, 34) : '/')
               .fontSize($r('app.float.orca_meta_size'))
@@ -455,6 +457,7 @@ export struct FilesScreen {
             }
             .width('100%')
             .height('100%')
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           } else if (this.visibleEntriesList.length === 0) {
             List() {
               ListItem() {
@@ -555,7 +558,7 @@ export struct FilesScreen {
             .fadingEdge(true)
             .width('100%')
             .height('100%')
-            .edgeEffect(EdgeEffect.Spring)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             .padding({
               left: horizontalInset(this.effectiveBreakpoint()),
               right: horizontalInset(this.effectiveBreakpoint()),

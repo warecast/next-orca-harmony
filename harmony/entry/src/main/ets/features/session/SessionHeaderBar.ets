@@ -415,7 +415,8 @@ export struct SessionHeaderBar {
                   ? $r('sys.symbol.arrow_clockwise')
                   : $r('sys.symbol.exclamationmark_triangle_fill')
               )
-                .fontSize(11)
+                .fontSize(AppIconSize.XS)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([
                   this.hostAuthFailed
                     ? $r('app.color.orca_destructive')

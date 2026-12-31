@@ -523,6 +523,7 @@ export struct BotItemDetailPane {
       BotItemStatusPill({ item: this.item })
       SymbolGlyph(AppIcons.CHEVRON_DOWN)
         .fontSize(AppIconSize.XS)
+        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
         .fontColor([$r('app.color.orca_muted')])
     }
     .alignItems(VerticalAlign.Center)
@@ -1228,6 +1229,7 @@ export struct BotItemDetailPane {
                   if (this.item.chatId) {
                     SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                       .fontSize(AppIconSize.SM)
+                      .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                       .fontColor([$r('app.color.orca_muted')])
                   }
                 }
@@ -1330,6 +1332,7 @@ export struct BotItemDetailPane {
                     }
                     SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                       .fontSize(AppIconSize.XS)
+                      .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                       .fontColor([$r('app.color.orca_muted')])
                   }
                   .width('100%')
@@ -1424,7 +1427,7 @@ export struct BotItemDetailPane {
       .width('100%')
       .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .onDidScroll(() => {
         const yOffset = this.scrollController.currentOffset().yOffset;
         const nextAway = yOffset > 64;

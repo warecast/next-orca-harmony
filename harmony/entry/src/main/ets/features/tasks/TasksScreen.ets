@@ -458,6 +458,7 @@ export struct TasksScreen {
         .scrollBar(BarState.Off)
         .fadingEdge(true)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring)
       } else {
         Scroll() {
           Row({ space: AppSpacing.SM }) {
@@ -487,6 +488,7 @@ export struct TasksScreen {
         .scrollBar(BarState.Off)
         .fadingEdge(true)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring)
       }
     }
     .width('100%')
@@ -598,6 +600,7 @@ export struct TasksScreen {
               }
               .width('100%')
               .height('100%')
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             } else if (this.filteredTaskItems.length === 0) {
               List() {
                 ListItem() {
@@ -622,6 +625,7 @@ export struct TasksScreen {
               }
               .width('100%')
               .height('100%')
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             } else if (this.shouldShowGroupedSections()) {
               List({ space: 0, scroller: this.listScroller }) {
                 ForEach(this.store.taskSections, (section: TaskSectionGroup) => {
@@ -664,7 +668,7 @@ export struct TasksScreen {
               })
               .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-              .edgeEffect(EdgeEffect.Spring)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
             } else {
               List({ space: AppSpacing.SM, scroller: this.listScroller }) {
                 if (this.currentTaskLanes <= 1) {
@@ -763,7 +767,7 @@ export struct TasksScreen {
               })
               .scrollBar(appScrollBarState(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
               .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), getWindowMetrics().is2in1))
-              .edgeEffect(EdgeEffect.Spring)
+              .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
               .onReachEnd(() => {
                 if (this.store.tasksHasMore && !this.store.tasksLoadingMore && !this.store.tasksLoading) {
                   void this.store.loadMoreTasks();

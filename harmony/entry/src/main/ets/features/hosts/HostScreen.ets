@@ -674,6 +674,7 @@ export struct HostScreen {
                       .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     SymbolGlyph($r('sys.symbol.chevron_right'))
                       .fontSize(AppIconSize.XS)
+                      .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                       .fontColor([$r('app.color.orca_muted')])
                   }
                   .constraintSize({ minHeight: 34 })
@@ -748,6 +749,7 @@ export struct HostScreen {
                 .fadingEdge(true)
                 .width('100%')
                 .margin({ top: AppSpacing.SM })
+                  .edgeEffect(EdgeEffect.Spring)
               }
             }
             .width('100%')
@@ -887,7 +889,7 @@ export struct HostScreen {
         .fadingEdge(true)
         .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
         .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-        .edgeEffect(EdgeEffect.Spring)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .onVisibleAreaChange([0], (visible: boolean) => {
           clearInterval(this.refreshTimer);
           if (visible) {

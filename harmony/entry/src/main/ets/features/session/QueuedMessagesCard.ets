@@ -501,6 +501,7 @@ export struct QueuedMessagesCard {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph(this.isOpen ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_up'))
                 .fontSize(AppIconSize.SM)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([$r('app.color.orca_muted')])
             }
             .width(28)
@@ -550,7 +551,7 @@ export struct QueuedMessagesCard {
           .align(Alignment.Top)
           .constraintSize({ maxHeight: 200 })
           .width('100%')
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
       }
       .width('100%')

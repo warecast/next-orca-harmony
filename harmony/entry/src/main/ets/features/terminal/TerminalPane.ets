@@ -546,6 +546,7 @@ export struct TerminalPane {
                 }
                 SymbolGlyph($r('sys.symbol.chevron_down'))
                   .fontSize(AppIconSize.SM)
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontWeight(FontWeight.Bold)
                   .fontColor([$r('app.color.orca_foreground')])
               }

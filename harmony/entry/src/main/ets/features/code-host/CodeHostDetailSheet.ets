@@ -389,6 +389,7 @@ export struct CodeHostDetailSheet {
                 .padding(AppSpacing.XS)
                 .backgroundColor($r('app.color.orca_chat_panel'))
                 .borderRadius(AppRadius.TILE)
+                  .edgeEffect(EdgeEffect.Spring)
               }
             }
             .width('100%')
@@ -505,6 +506,7 @@ export struct CodeHostDetailSheet {
         }
         .layoutWeight(1)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
 
       if (this.subTab === 'comments' && !codeHostStore.isReadOnlyMode()) {
@@ -617,6 +619,7 @@ export struct CodeHostDetailSheet {
         }
         .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.LG })
         .layoutWeight(1)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       }
     }
     .width('100%')

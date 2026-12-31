@@ -567,7 +567,7 @@ export struct DeviceSidebar {
       .width('100%')
       .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
       // Bottom-pinned "Add New Device" action
       Column({ space: 10 }) {

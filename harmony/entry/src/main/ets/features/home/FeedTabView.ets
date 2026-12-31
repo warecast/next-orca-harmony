@@ -991,6 +991,7 @@ export struct FeedTabView {
 
                                 SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                                   .fontSize(AppIconSize.SM)
+                                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                                   .fontColor([$r('app.color.orca_muted')])
                               }
                               .width('100%')
@@ -1038,7 +1039,7 @@ export struct FeedTabView {
           .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
           .fadingEdge(true)
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
         .layoutWeight(1)
         .width('100%')

@@ -521,7 +521,7 @@ export struct TerminalPanels {
           .fadingEdge(true)
           .layoutWeight(1)
           .width('100%')
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
 
         if (this.errorMessage) {

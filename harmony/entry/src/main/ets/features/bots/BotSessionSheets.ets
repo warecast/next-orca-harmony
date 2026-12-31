@@ -170,6 +170,7 @@ export struct BotChatsHistorySheet {
             } else {
               SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                 .fontSize(AppIconSize.SM)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([$r('app.color.orca_muted')])
             }
           }
@@ -334,7 +335,7 @@ export struct BotChatsHistorySheet {
       .width('100%')
       .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -694,7 +695,7 @@ export struct BotAutomationsSheet {
       .width('100%')
       .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

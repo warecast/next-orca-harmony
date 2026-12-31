@@ -401,6 +401,7 @@ export struct SshPairScreen {
                   .scrollable(ScrollDirection.Horizontal)
                   .scrollBar(BarState.Off)
                   .width('100%')
+                    .edgeEffect(EdgeEffect.Spring)
                 }
                 .width('100%')
                 .alignItems(HorizontalAlign.Start)
@@ -502,6 +503,7 @@ export struct SshPairScreen {
       .width('100%')
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.metrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.metrics.is2in1))
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

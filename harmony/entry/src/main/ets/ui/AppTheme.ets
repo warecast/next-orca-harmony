@@ -23,6 +23,7 @@ export class AppRadius {
 }
 
 export class AppIconSize {
+  static readonly MIN_FRAME: number = 12;
   static readonly XS: number = 12;
   static readonly SM: number = 14;
   static readonly MD: number = 16;

@@ -66,7 +66,7 @@ export struct TerminalSmartRail {
       .scrollable(ScrollDirection.Horizontal)
       .scrollBar(BarState.Off)
       .fadingEdge(true)
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
       .width('100%')
     }
   }

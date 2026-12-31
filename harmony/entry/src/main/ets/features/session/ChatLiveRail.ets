@@ -81,6 +81,7 @@ export struct ChatLiveRail {
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.breakpoint) })
       .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
+        .edgeEffect(EdgeEffect.Spring)
     }
   }
 }
@@ -234,7 +235,7 @@ export struct ChatLiveActivitySheet {
       .align(Alignment.TopStart)
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
   }

@@ -613,7 +613,7 @@ export struct HarnessSwitchSheet {
       .width('100%')
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
       Divider()
         .color($r('app.color.orca_separator'))

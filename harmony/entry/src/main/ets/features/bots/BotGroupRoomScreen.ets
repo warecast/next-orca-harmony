@@ -496,6 +496,7 @@ struct BotGroupComposerBar {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring)
       }
 
       if (this.store.botGroupStore.pendingImages.length > 0) {
@@ -541,6 +542,7 @@ struct BotGroupComposerBar {
         .scrollable(ScrollDirection.Horizontal)
         .scrollBar(BarState.Off)
         .width('100%')
+          .edgeEffect(EdgeEffect.Spring)
       }
 
       Row({ space: AppSpacing.SM }) {
@@ -922,6 +924,7 @@ export struct BotGroupRoomScreen {
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .width('100%')
+      .edgeEffect(EdgeEffect.Spring)
   }
 
   build() {
@@ -1026,6 +1029,7 @@ export struct BotGroupRoomScreen {
             top: AppSpacing.SM,
             bottom: AppSpacing.SM
           })
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
       }
       .width('100%')

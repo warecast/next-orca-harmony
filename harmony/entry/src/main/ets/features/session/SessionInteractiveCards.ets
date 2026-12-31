@@ -202,6 +202,7 @@ export struct InlineApprovalCardsView {
           .align(Alignment.TopStart)
           .constraintSize({ maxHeight: this.isDetailExpanded(card) ? 320 : 108 })
           .width('100%')
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
           if (this.isDetailLong(card.detail)) {
             Row() {
@@ -328,7 +329,7 @@ export struct InlineApprovalCardsView {
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
     .width('100%')
-    .edgeEffect(EdgeEffect.Spring)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
   }
 }
 
@@ -756,7 +757,7 @@ export struct InlineQuestionCardsView {
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
     .width('100%')
-    .edgeEffect(EdgeEffect.Spring)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
   }
 }
 
@@ -931,7 +932,7 @@ export struct InlinePairedServerAsksView {
     .align(Alignment.Top)
     .constraintSize({ maxHeight: '60%' })
     .width('100%')
-    .edgeEffect(EdgeEffect.Spring)
+    .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
   }
 }
 

@@ -107,7 +107,7 @@ export struct LegalDocumentSheet {
       })
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

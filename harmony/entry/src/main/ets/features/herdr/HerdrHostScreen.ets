@@ -504,6 +504,7 @@ export struct HerdrHostScreen {
       }
       .layoutWeight(1)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')
@@ -612,6 +613,7 @@ export struct HerdrHostScreen {
       .scrollBar(BarState.Off)
       .fadingEdge(true)
       .width('100%')
+        .edgeEffect(EdgeEffect.Spring)
 
       if (this.filteredTerminals.length === 0) {
         Column() {
@@ -686,7 +688,7 @@ export struct HerdrHostScreen {
           })
           .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
         .layoutWeight(1)
         .width('100%')
@@ -776,7 +778,7 @@ export struct HerdrHostScreen {
           })
           .scrollBar(appScrollBarState(this.metrics.windowBreakpoint, this.metrics.is2in1))
           .scrollBarWidth(appScrollBarWidth(this.metrics.windowBreakpoint, this.metrics.is2in1))
-          .edgeEffect(EdgeEffect.Spring)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         }
         .layoutWeight(1)
         .width('100%')

@@ -256,6 +256,7 @@ export struct UnifiedPanelSheetView {
         .scrollBar(BarState.Off)
         .fadingEdge(true)
         .layoutWeight(1)
+          .edgeEffect(EdgeEffect.Spring)
 
         AppIconButton({
           symbol: AppIcons.CLOSE,
@@ -513,7 +514,7 @@ export struct NewAgentChatSheetView {
       .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.XL })
       .scrollBar(appScrollBarState(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
       .scrollBarWidth(appScrollBarWidth(getWindowMetrics().windowBreakpoint, getWindowMetrics().is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
     .height('100%')

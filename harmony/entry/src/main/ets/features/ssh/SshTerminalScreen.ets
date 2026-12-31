@@ -364,6 +364,7 @@ export struct SshTerminalContent {
           .width('100%')
           .backgroundColor($r('app.color.orca_surface_raised'))
           .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
+            .edgeEffect(EdgeEffect.Spring)
         }
       }
 

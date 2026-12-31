@@ -452,7 +452,7 @@ export struct HomeScreen {
           .height(28)
           .borderRadius(14)
           .backgroundColor(this.activeTab === tab.index ? appAccent.selectedBg : Color.Transparent)
-          .animation({ duration: 180, curve: Curve.EaseOut })
+          .animation({ duration: 220, curve: Curve.EaseOut })
         } else {
           Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
             .width(21)

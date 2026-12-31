@@ -95,6 +95,7 @@ export struct FeedStartSheet {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         SymbolGlyph(AppIcons.CHEVRON_RIGHT)
           .fontSize(AppIconSize.SM)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
@@ -201,6 +202,7 @@ export struct FeedStartSheet {
 
                           SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                             .fontSize(AppIconSize.SM)
+                            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                             .fontColor([$r('app.color.orca_muted')])
                         }
                         .width('100%')
@@ -279,6 +281,7 @@ export struct FeedStartSheet {
 
                           SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                             .fontSize(AppIconSize.SM)
+                            .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                             .fontColor([$r('app.color.orca_muted')])
                         }
                         .width('100%')
@@ -334,6 +337,7 @@ export struct FeedStartSheet {
 
               SymbolGlyph(AppIcons.CHEVRON_RIGHT)
                 .fontSize(AppIconSize.SM)
+                .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                 .fontColor([$r('app.color.orca_muted')])
             }
             .width('100%')
@@ -363,7 +367,7 @@ export struct FeedStartSheet {
       .align(Alignment.TopStart)
       .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
-      .edgeEffect(EdgeEffect.Spring)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
     }
     .width('100%')
   }

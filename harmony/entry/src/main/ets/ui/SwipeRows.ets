@@ -92,6 +92,7 @@ export struct SettingsRowItem {
       if (this.showChevron) {
         SymbolGlyph(this.externalLink ? $r('sys.symbol.arrow_up_right') : $r('sys.symbol.chevron_right'))
           .fontSize(this.externalLink ? AppIconSize.SM : AppIconSize.MD)
+          .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
       }
     }
