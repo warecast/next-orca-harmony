@@ -83,6 +83,7 @@ prod-release-scan-*.md
 harmony/libghostty-ohos/.cxx/
 harmony/libghostty-ohos/build/
 harmony/libghostty-ohos/prebuilt/
+harmony/libghostty-ohos/BuildProfile.ets
 harmony/podpilot-ghostty-vt/.cxx/
 harmony/podpilot-ghostty-vt/build/
 harmony/podpilot-ghostty-vt/prebuilt/
