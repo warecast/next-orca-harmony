@@ -2,7 +2,7 @@ import { unifiedDataChannel } from '@kit.ArkData';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { t } from '../../i18n/harmony-i18n';
 import { systemKits } from '../../platform/system-kits-facade';
-import { CONTROL_SWAP_TRANSITION, SPRING_SNAPPY } from '../../ui/AppMotion';
+import { SPRING_SNAPPY } from '../../ui/AppMotion';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 
 @ComponentV2
@@ -140,7 +140,6 @@ export struct CodeBlockCard {
               .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           }
           .alignItems(VerticalAlign.Center)
-          .transition(CONTROL_SWAP_TRANSITION)
         }
         .height(32)
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD })

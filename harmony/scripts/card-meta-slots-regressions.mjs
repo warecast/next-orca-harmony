@@ -15,11 +15,26 @@ import {
 } from '../entry/src/main/ets/backends/core/protocol-compatibility-summary.ts'
 import {
   ALL_CARD_META_FIELDS,
+  applyCardMetaSlotsToAllHosts,
   assignCardMetaFieldSlot,
+  assignCardMetaRowField,
+  DEFAULT_CARD_META_ROWS,
   DEFAULT_CARD_META_SLOTS,
+  defaultCardMetaHostSlots,
+  defaultCardMetaSlotsV2,
+  findCardMetaFieldLocation,
   getCardMetaFieldSlot,
+  getCardMetaRows,
+  migrateCardMetaSlotsToRows,
+  moveCardMetaRowField,
+  normalizeCardMetaHostSlots,
   normalizeCardMetaSlots,
-  resolveCardMetaSlotTokens
+  removeCardMetaRowField,
+  resolveCardMetaRows,
+  resolveCardMetaSlotsForHost,
+  resolveCardMetaSlotTokens,
+  setCardMetaSlotsForHost,
+  stripAgentPrefixFromTitle
 } from '../entry/src/main/ets/application/card-meta-slots.ts'
 import {
   parseHerdrTerminal,
@@ -72,6 +87,95 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
     tokens.right.map((item) => `${item.field}:${item.text}`),
     ['status:Working', 'pr:#142']
   )
+
+  // 2b. M1 3-row migration, row editing, per-host overrides, prefix strip, icon dedup, status styles, changes.
+  assert.equal(DEFAULT_CARD_META_ROWS.length, 3)
+  const migratedV1 = migrateCardMetaSlotsToRows({ left: ['cwd', 'host'], right: ['status', 'pr'] })
+  assert.deepEqual(migratedV1.rows[0], { left: ['clean_title'], right: [] })
+  assert.deepEqual(migratedV1.rows[1], { left: ['cwd', 'host'], right: ['status', 'pr'] })
+  assert.deepEqual(migratedV1.rows[2], { left: [], right: [] })
+  const migratedFromRaw = normalizeCardMetaHostSlots({ left: ['cwd'], right: ['pr'] })
+  assert.deepEqual(migratedFromRaw.defaultConfig.rows[1], { left: ['cwd'], right: ['pr'] })
+  assert.deepEqual(migratedFromRaw.byHost, {})
+
+  let cfg3 = defaultCardMetaSlotsV2()
+  cfg3 = assignCardMetaRowField(cfg3, 2, 'left', 'preset')
+  assert.deepEqual(findCardMetaFieldLocation(cfg3, 'preset'), {
+    rowIndex: 2,
+    side: 'left',
+    index: 0
+  })
+  cfg3 = assignCardMetaRowField(cfg3, 2, 'left', 'tag')
+  cfg3 = moveCardMetaRowField(cfg3, 2, 'left', 'tag', -1)
+  assert.deepEqual(getCardMetaRows(cfg3)[2].left, ['tag', 'preset'])
+  cfg3 = removeCardMetaRowField(cfg3, 'preset')
+  assert.equal(findCardMetaFieldLocation(cfg3, 'preset'), null)
+
+  let hostMap = defaultCardMetaHostSlots()
+  const hostCustom = assignCardMetaRowField(defaultCardMetaSlotsV2(), 2, 'right', 'backend')
+  hostMap = setCardMetaSlotsForHost(hostMap, hostCustom, 'herdr:h1')
+  assert.equal(
+    findCardMetaFieldLocation(resolveCardMetaSlotsForHost(hostMap, 'herdr:h1'), 'backend')
+      ?.rowIndex,
+    2
+  )
+  assert.equal(
+    findCardMetaFieldLocation(resolveCardMetaSlotsForHost(hostMap, 'orca:o1'), 'backend'),
+    null
+  )
+  hostMap = applyCardMetaSlotsToAllHosts(hostMap, hostCustom)
+  assert.deepEqual(hostMap.byHost, {})
+  assert.equal(
+    findCardMetaFieldLocation(resolveCardMetaSlotsForHost(hostMap, 'orca:o1'), 'backend')?.rowIndex,
+    2
+  )
+
+  assert.equal(
+    stripAgentPrefixFromTitle('Claude · Fix login redirect', 'claude'),
+    'Fix login redirect'
+  )
+  assert.equal(stripAgentPrefixFromTitle('[Antigravity] Audit icons'), 'Audit icons')
+  assert.equal(stripAgentPrefixFromTitle('Plain title'), 'Plain title')
+
+  const dedupRows = resolveCardMetaRows(
+    {
+      left: [],
+      right: [],
+      rows: [
+        { left: ['clean_title', 'agent'], right: ['host'] },
+        { left: ['agent'], right: [] },
+        { left: ['changes'], right: ['status', 'status_badge'] }
+      ]
+    },
+    {
+      terminalTitle: 'Claude · Refactor sync',
+      agent: 'Claude',
+      host: 'Dev Box',
+      statusLabel: 'Done',
+      statusState: 'completed',
+      additions: 12,
+      deletions: 4,
+      avatarShowsAgentIcon: true
+    }
+  )
+  assert.deepEqual(
+    dedupRows[0].left.map((t) => t.field),
+    ['clean_title'],
+    'agent omitted when row has other fields and avatar identifies it'
+  )
+  assert.deepEqual(
+    dedupRows[1].left.map((t) => t.field),
+    ['agent'],
+    'agent kept when alone in row'
+  )
+  assert.equal(dedupRows[2].left[0].kind, 'changes')
+  assert.equal(dedupRows[2].left[0].text, '+12 -4')
+  assert.equal(
+    dedupRows[2].right[0].kind,
+    'status_text',
+    'status renders as status_text in 3-row mode'
+  )
+  assert.equal(dedupRows[2].right[1].kind, 'status', 'status_badge renders as capsule pill')
 }
 
 // 3. Backend projection populates agentType and cwd for icon & slot rendering.
@@ -119,7 +223,11 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
       true,
       `${rel} must adopt AgentStatusAvatar or AgentStatusRingWrapper`
     )
-    assert.equal(src.includes('CardMetaSlotRow'), true, `${rel} must adopt CardMetaSlotRow`)
+    assert.equal(
+      src.includes('CardMetaSlotRow') || src.includes('CardMetaRowsBlock'),
+      true,
+      `${rel} must adopt CardMetaSlotRow or CardMetaRowsBlock`
+    )
   }
 
   // ArkUI V2 reactivity guard: CardMetaSlotRow must not pass reactive data to parameterized @Builder.

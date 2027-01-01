@@ -1,4 +1,11 @@
-import { LengthMetrics } from '@kit.ArkUI';
+import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
+import {
+  ComposerActionCapabilities,
+  ComposerToolbarActionId,
+  ComposerToolbarConfig,
+  DEFAULT_COMPOSER_TOOLBAR_CONFIG,
+  resolveVisibleComposerToolbar
+} from '../../application/composer-toolbar-config';
 import { HarmonyI18nKey, I18nParams, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -25,6 +32,7 @@ import {
   MarkdownFormatAction,
   summarizeDraftMetrics
 } from './markdown-composer-format';
+import { isComposerSendShortcut } from './terminal-hardware-keyboard';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 interface FormatShortcutChip {
@@ -45,6 +53,8 @@ const FORMAT_CHIPS: FormatShortcutChip[] = [
 export struct TerminalMarkdownComposer {
   @Param draftText: string = '';
   @Param editorOpen: boolean = false;
+  @Param embeddedInDock: boolean = false;
+  @Param compactHeight: boolean = false;
   @Param sending: boolean = false;
   @Param isDark: boolean = true;
   @Param isWide: boolean = false;
@@ -58,6 +68,17 @@ export struct TerminalMarkdownComposer {
   @Param supportsDictation: boolean = false;
   @Param dictationEngine: 'local' | 'desktop' = 'local';
   @Param armedPrefix: string = '';
+  @Param toolbarConfig: ComposerToolbarConfig = DEFAULT_COMPOSER_TOOLBAR_CONFIG;
+  @Param capabilities: ComposerActionCapabilities = {
+    canAdd: true,
+    canTerminalLink: false,
+    canModel: false,
+    canEffort: false,
+    canVoice: false
+  };
+  @Param linkedTerminalCount: number = 0;
+  @Param modelLabel: string = '';
+  @Param effortLabel: string = '';
 
   @Event onDraftChange: (text: string) => void = () => {};
   @Event onSelectionChange: (start: number, end: number) => void = () => {};
@@ -68,9 +89,16 @@ export struct TerminalMarkdownComposer {
   @Event onToggleDictationEngine: () => void = () => {};
   @Event onHapticTap: () => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
+  @Event onAttachImage: () => void = () => {};
+  @Event onCapturePhoto: () => void = () => {};
+  @Event onAttachFile: () => void = () => {};
+  @Event onOpenTerminalLink: () => void = () => {};
+  @Event onOpenModelPicker: () => void = () => {};
+  @Event onOpenEffortPicker: () => void = () => {};
 
   @Local private previewMode: boolean = false;
   @Local private sheetOpen: boolean = false;
+  @Local private localDraft: string = '';
 
   private readonly inlineController: TextAreaController = new TextAreaController();
   private readonly sheetController: TextAreaController = new TextAreaController();
@@ -78,20 +106,45 @@ export struct TerminalMarkdownComposer {
   private selEnd: number = -1;
   private focusTimer: number = -1;
   private caretTimer: number = -1;
+  private draftSyncTimer: number = -1;
   private pendingSentDraft: string = '';
   private pendingSentAtMs: number = 0;
   private suppressEchoText: string = '';
   private suppressEchoUntilMs: number = 0;
+  private readonly interceptedComposerKeys: Set<number> = new Set<number>();
 
   aboutToAppear(): void {
+    this.localDraft = this.draftText;
     if (this.editorOpen && !this.previewMode && !this.sheetOpen) {
       this.requestInlineFocus();
     }
   }
 
   aboutToDisappear(): void {
+    this.flushDraftSync();
     clearTimeout(this.focusTimer);
     clearTimeout(this.caretTimer);
+    clearTimeout(this.draftSyncTimer);
+    this.interceptedComposerKeys.clear();
+  }
+
+  @Monitor('draftText')
+  private onDraftPropChanged(): void {
+    if (this.draftText !== this.localDraft) {
+      clearTimeout(this.draftSyncTimer);
+      this.draftSyncTimer = -1;
+      this.localDraft = this.draftText;
+    }
+  }
+
+  private flushDraftSync(): void {
+    if (this.draftSyncTimer !== -1) {
+      clearTimeout(this.draftSyncTimer);
+      this.draftSyncTimer = -1;
+    }
+    if (this.localDraft !== this.draftText) {
+      this.onDraftChange(this.localDraft);
+    }
   }
 
   @Monitor('focusTrigger')
@@ -131,8 +184,28 @@ export struct TerminalMarkdownComposer {
     }
   }
 
+  private effectiveCapabilities(): ComposerActionCapabilities {
+    return {
+      canAdd: this.capabilities.canAdd,
+      canTerminalLink: this.capabilities.canTerminalLink && this.linkedTerminalCount > 0,
+      canModel: this.capabilities.canModel && this.modelLabel.length > 0,
+      canEffort: this.capabilities.canEffort && this.effortLabel.length > 0,
+      canVoice: this.supportsDictation && this.capabilities.canVoice
+    };
+  }
+
+  private visibleToolbar() {
+    const collapsed = this.localDraft.trim().length === 0;
+    return resolveVisibleComposerToolbar(
+      this.toolbarConfig,
+      this.effectiveCapabilities(),
+      collapsed && !this.editorOpen
+    );
+  }
+
   private triggerSendDraft(enter: boolean): void {
-    this.pendingSentDraft = this.draftText;
+    this.flushDraftSync();
+    this.pendingSentDraft = this.localDraft;
     this.pendingSentAtMs = Date.now();
     this.onSendDraft(enter);
   }
@@ -147,15 +220,28 @@ export struct TerminalMarkdownComposer {
     const now = Date.now();
     if (
       (now < this.suppressEchoUntilMs && value === this.suppressEchoText) ||
-      (this.draftText.length === 0 &&
+      (this.localDraft.length === 0 &&
         this.pendingSentDraft.length > 0 &&
         now - this.pendingSentAtMs < 1500 &&
         value === this.pendingSentDraft)
     ) {
       return;
     }
-    if (value !== this.draftText) {
-      this.onDraftChange(value);
+    if (value !== this.localDraft) {
+      this.localDraft = value;
+      if (value.length === 0) {
+        clearTimeout(this.draftSyncTimer);
+        this.draftSyncTimer = -1;
+        this.onDraftChange('');
+      } else {
+        clearTimeout(this.draftSyncTimer);
+        this.draftSyncTimer = setTimeout(() => {
+          this.draftSyncTimer = -1;
+          if (this.localDraft !== this.draftText) {
+            this.onDraftChange(this.localDraft);
+          }
+        }, 220);
+      }
     }
   }
 
@@ -191,7 +277,7 @@ export struct TerminalMarkdownComposer {
   }
 
   private metricsLabel(): string {
-    const metrics = summarizeDraftMetrics(this.draftText);
+    const metrics = summarizeDraftMetrics(this.localDraft);
     if (metrics.chars === 0) {
       return '';
     }
@@ -202,7 +288,47 @@ export struct TerminalMarkdownComposer {
   }
 
   private canSendDraft(): boolean {
-    return !this.sending && this.draftText.length > 0;
+    return !this.sending && this.localDraft.length > 0;
+  }
+
+  private readKeyModifier(event: KeyEvent, name: string): boolean {
+    try {
+      if (event.getModifierKeyState) {
+        return event.getModifierKeyState([name]);
+      }
+    } catch {
+      // Ignore if modifier query is unsupported on this event source
+    }
+    return false;
+  }
+
+  private handleComposerKeyPreIme(event: KeyEvent): boolean {
+    if (event.type === KeyType.Up) {
+      if (this.interceptedComposerKeys.delete(event.keyCode)) {
+        event.stopPropagation();
+        return true;
+      }
+      return false;
+    }
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const isSend = isComposerSendShortcut({
+      keyCode: event.keyCode,
+      ctrl: this.readKeyModifier(event, 'Ctrl'),
+      alt: this.readKeyModifier(event, 'Alt'),
+      shift: this.readKeyModifier(event, 'Shift')
+    });
+    if (!isSend) {
+      return false;
+    }
+    this.interceptedComposerKeys.add(event.keyCode);
+    if (this.canSendDraft()) {
+      this.onHapticTap();
+      this.triggerSendDraft(true);
+    }
+    event.stopPropagation();
+    return true;
   }
 
   private activeController(): TextAreaController {
@@ -226,9 +352,12 @@ export struct TerminalMarkdownComposer {
     } catch {
       // Fall back to tracked selection offsets
     }
-    const edited = applyMarkdownFormat(this.draftText, start, end, action);
+    const edited = applyMarkdownFormat(this.localDraft, start, end, action);
     this.selStart = edited.selectionStart;
     this.selEnd = edited.selectionEnd;
+    clearTimeout(this.draftSyncTimer);
+    this.draftSyncTimer = -1;
+    this.localDraft = edited.text;
     this.onDraftChange(edited.text);
     this.onSelectionChange(edited.selectionStart, edited.selectionEnd);
     clearTimeout(this.caretTimer);
@@ -246,7 +375,9 @@ export struct TerminalMarkdownComposer {
   }
 
   private clearDraftNow(): void {
-    const cleared = this.draftText;
+    clearTimeout(this.draftSyncTimer);
+    this.draftSyncTimer = -1;
+    const cleared = this.localDraft;
     if (cleared.length > 0) {
       this.suppressEchoText = cleared;
       this.suppressEchoUntilMs = Date.now() + 300;
@@ -258,16 +389,17 @@ export struct TerminalMarkdownComposer {
     }
     this.selStart = 0;
     this.selEnd = 0;
+    this.localDraft = '';
     this.onDraftChange('');
     this.onSelectionChange(0, 0);
   }
 
   private requestClearDraft(): void {
     this.onHapticTap();
-    if (this.draftText.length === 0) {
+    if (this.localDraft.length === 0) {
       return;
     }
-    if (this.draftText.length <= 40) {
+    if (this.localDraft.length <= 40) {
       this.clearDraftNow();
       return;
     }
@@ -288,6 +420,7 @@ export struct TerminalMarkdownComposer {
 
   private openExpandedWorkbench(): void {
     this.onHapticTap();
+    this.flushDraftSync();
     try {
       this.inlineController.stopEditing();
     } catch {
@@ -452,32 +585,66 @@ export struct TerminalMarkdownComposer {
   }
 
   @Builder
-  private sendActions(expanded: boolean) {
-    Row({ space: AppSpacing.XSM }) {
-      this.dictationButton()
-
-      Button(t('terminal.keyDock.writeOnly'), { type: ButtonType.Capsule })
-        .height(expanded ? 36 : 32)
-        .padding({ left: 11, right: 11 })
-        .fontSize($r('app.float.orca_meta_size'))
-        .fontWeight(FontWeight.Medium)
-        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-        .backgroundColor($r('app.color.orca_composer_control'))
-        .fontColor($r('app.color.orca_foreground'))
-        .border({ width: 0.5, color: $r('app.color.orca_border') })
-        .enabled(this.canSendDraft())
-        .opacity(this.canSendDraft() ? 1 : AppFeedback.DISABLED_OPACITY)
-        .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
-        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
-        .focusable(false)
-        .accessibilityText(t('terminal.keyDock.writeOnlyA11y'))
+  private composerAddMenu() {
+    Menu() {
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.picture')),
+        content: t('terminal.keyDock.attachImage')
+      })
         .onClick(() => {
           this.onHapticTap();
-          this.triggerSendDraft(false);
+          this.onAttachImage();
         })
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.camera')),
+        content: t('terminal.keyDock.capturePhoto')
+      })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onCapturePhoto();
+        })
+      MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.doc_text')),
+        content: t('terminal.keyDock.attachFile')
+      })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onAttachFile();
+        })
+    }
+  }
 
-      Button({ type: ButtonType.Capsule }) {
-        Row({ space: 4 }) {
+  @Builder
+  private sendActions(expanded: boolean) {
+    Row({ space: AppSpacing.XSM }) {
+      if (this.visibleToolbar().besideSend.includes('voice')) {
+        this.dictationButton()
+      }
+
+      if (expanded) {
+        Button(t('terminal.keyDock.writeOnly'), { type: ButtonType.Capsule })
+          .height(36)
+          .padding({ left: 11, right: 11 })
+          .fontSize($r('app.float.orca_meta_size'))
+          .fontWeight(FontWeight.Medium)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+          .backgroundColor($r('app.color.orca_composer_control'))
+          .fontColor($r('app.color.orca_foreground'))
+          .border({ width: 0.5, color: $r('app.color.orca_border') })
+          .enabled(this.canSendDraft())
+          .opacity(this.canSendDraft() ? 1 : AppFeedback.DISABLED_OPACITY)
+          .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+          .focusable(false)
+          .accessibilityText(t('terminal.keyDock.writeOnlyA11y'))
+          .onClick(() => {
+            this.onHapticTap();
+            this.triggerSendDraft(false);
+          })
+      }
+
+      Button({ type: ButtonType.Circle }) {
+        Stack({ alignContent: Alignment.Center }) {
           if (this.sending) {
             AppActivityGlyph({
               state: 'working',
@@ -495,27 +662,28 @@ export struct TerminalMarkdownComposer {
                   : $r('app.color.orca_button_disabled_fg')
               ])
           }
-          Text(t('terminal.keyDock.sendWithEnter'))
-            .fontSize($r('app.float.orca_meta_size'))
-            .fontWeight(FontWeight.Medium)
-            .fontColor(
-              this.canSendDraft()
-                ? $r('app.color.orca_button_primary_fg')
-                : $r('app.color.orca_button_disabled_fg')
-            )
-            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
-        .alignItems(VerticalAlign.Center)
+        .width('100%')
+        .height('100%')
       }
-      .height(expanded ? 36 : 32)
-      .padding({ left: 12, right: 12 })
+      .width(expanded ? 36 : 34)
+      .height(expanded ? 36 : 34)
+      .padding(0)
       .backgroundColor(this.canSendDraft() ? appAccent.primaryBg : $r('app.color.orca_button_disabled_bg'))
       .enabled(this.canSendDraft())
       .opacity(1)
-      .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
+      .responseRegion({ x: -3, y: -5, width: 40, height: AppTouch.MIN_TARGET })
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
       .focusable(false)
       .accessibilityText(t('terminal.keyDock.sendToTerminal'))
+      .gesture(
+        LongPressGesture({ repeat: false, duration: 420 }).onAction(() => {
+          if (this.canSendDraft()) {
+            this.onHapticTap();
+            this.triggerSendDraft(false);
+          }
+        })
+      )
       .onClick(() => {
         this.onHapticTap();
         this.triggerSendDraft(true);
@@ -525,12 +693,101 @@ export struct TerminalMarkdownComposer {
   }
 
   @Builder
+  private leftActionStrip() {
+    Row({ space: 6 }) {
+      ForEach(
+        this.visibleToolbar().textLeft,
+        (id: ComposerToolbarActionId) => {
+          if (id === 'add') {
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.plus'))
+                .fontSize(AppIconSize.MD)
+                .fontColor([$r('app.color.orca_foreground')])
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .focusable(false)
+            .accessibilityText(t('terminal.keyDock.attach'))
+            .bindMenu(this.composerAddMenu())
+          } else if (id === 'terminal_link') {
+            Button({ type: ButtonType.Capsule }) {
+              Row({ space: 3 }) {
+                SymbolGlyph($r('sys.symbol.link'))
+                  .fontSize(12)
+                  .fontColor([$r('app.color.orca_foreground')])
+                Text(String(this.linkedTerminalCount))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+              }
+            }
+            .height(32)
+            .padding({ left: 9, right: 9 })
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .focusable(false)
+            .accessibilityText(t('terminal.keyDock.linkedSessions'))
+            .onClick(() => {
+              this.onHapticTap();
+              this.onOpenTerminalLink();
+            })
+          } else if (id === 'model') {
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.star_hexagon'))
+                .fontSize(AppIconSize.SM)
+                .fontColor([$r('app.color.orca_foreground')])
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .focusable(false)
+            .onClick(() => {
+              this.onHapticTap();
+              this.onOpenModelPicker();
+            })
+          } else if (id === 'effort') {
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.slider_horizontal_2'))
+                .fontSize(AppIconSize.SM)
+                .fontColor([$r('app.color.orca_foreground')])
+            }
+            .width(34)
+            .height(34)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_border') })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .focusable(false)
+            .onClick(() => {
+              this.onHapticTap();
+              this.onOpenEffortPicker();
+            })
+          }
+        },
+        (id: ComposerToolbarActionId) => `tc-act:${id}:${this.linkedTerminalCount}`
+      )
+    }
+    .alignItems(VerticalAlign.Center)
+  }
+
+  @Builder
   private markdownPreviewBody(maxHeightVp: number) {
     Scroll() {
       Column() {
-        if (this.draftText.trim().length > 0) {
+        if (this.localDraft.trim().length > 0) {
           MarkdownMessageView({
-            content: this.draftText,
+            content: this.localDraft,
             isDark: this.isDark,
             fontSize: 14,
             role: 'user',
@@ -562,8 +819,8 @@ export struct TerminalMarkdownComposer {
       AppSheetHeader({
         title: t('terminal.keyDock.markdownTitle'),
         cancelLabel: t('terminal.keyDock.collapseEditor'),
-        actionLabel: this.draftText.length > 0 ? t('terminal.keyDock.clearDraft') : '',
-        actionEnabled: this.draftText.length > 0 && !this.sending,
+        actionLabel: this.localDraft.length > 0 ? t('terminal.keyDock.clearDraft') : '',
+        actionEnabled: this.localDraft.length > 0 && !this.sending,
         actionDestructive: true,
         onCancel: () => {
           this.sheetOpen = false;
@@ -599,7 +856,7 @@ export struct TerminalMarkdownComposer {
       } else {
         TextArea({
           controller: this.sheetController,
-          text: this.draftText,
+          text: this.localDraft,
           placeholder: this.effectivePlaceholder()
         })
           .layoutWeight(1)
@@ -613,6 +870,10 @@ export struct TerminalMarkdownComposer {
           .lineSpacing(LengthMetrics.vp(4))
           .barState(BarState.Auto)
           .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
+          .onKeyPreIme((event: KeyEvent): boolean => this.handleComposerKeyPreIme(event))
+          .onKeyEvent((event: KeyEvent) => {
+            event.stopPropagation();
+          })
           .onTextSelectionChange((start: number, end: number) => {
             this.selStart = start;
             this.selEnd = end;
@@ -652,81 +913,111 @@ export struct TerminalMarkdownComposer {
   build() {
     Column() {
       if (this.editorOpen) {
-        Column({ space: AppSpacing.XS }) {
-          Row({ space: AppSpacing.XS }) {
-            this.modeTabs()
+        Column({ space: this.embeddedInDock && this.compactHeight ? 2 : AppSpacing.XS }) {
+          if (this.embeddedInDock) {
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(32)
+                .height(3)
+                .borderRadius(2)
+                .backgroundColor($r('app.color.orca_border'))
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                .accessibilityText(t('terminal.keyDock.expandEditor'))
+                .onClick(() => this.openExpandedWorkbench())
 
-            if (!this.previewMode) {
-              this.formatStrip()
-            } else {
-              Blank()
+              if (this.localDraft.length > 0) {
+                Button(t('terminal.keyDock.clearDraft'), { type: ButtonType.Capsule })
+                  .height(24)
+                  .padding({ left: 8, right: 8 })
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_muted'))
+                  .backgroundColor(Color.Transparent)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                  .focusable(false)
+                  .position({ right: 0, top: -3 })
+                  .onClick(() => this.requestClearDraft())
+              }
             }
+            .width('100%')
+            .height(this.compactHeight ? 8 : 10)
+            .onClick(() => this.openExpandedWorkbench())
+          } else {
+            Row({ space: AppSpacing.XS }) {
+              this.modeTabs()
 
-            if (this.draftText.length > 0) {
-              Button(t('terminal.keyDock.clearDraft'), { type: ButtonType.Capsule })
-                .height(26)
-                .padding({ left: 8, right: 8 })
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_muted'))
-                .backgroundColor(Color.Transparent)
-                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+              if (!this.previewMode) {
+                this.formatStrip()
+              } else {
+                Blank()
+              }
+
+              if (this.localDraft.length > 0) {
+                Button(t('terminal.keyDock.clearDraft'), { type: ButtonType.Capsule })
+                  .height(26)
+                  .padding({ left: 8, right: 8 })
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_muted'))
+                  .backgroundColor(Color.Transparent)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                  .focusable(false)
+                  .onClick(() => this.requestClearDraft())
+              }
+
+              Row({ space: AppSpacing.SM }) {
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.arrow_up_left_and_arrow_down_right'))
+                    .fontSize(AppIconSize.XS)
+                    .fontColor([$r('app.color.orca_foreground')])
+                }
+                .width(30)
+                .height(30)
+                .padding(0)
+                .flexShrink(0)
+                .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
+                .backgroundColor($r('app.color.orca_composer_control'))
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
                 .focusable(false)
-                .onClick(() => this.requestClearDraft())
-            }
+                .accessibilityText(t('terminal.keyDock.expandEditor'))
+                .onClick(() => this.openExpandedWorkbench())
 
-            Row({ space: AppSpacing.SM }) {
-              Button({ type: ButtonType.Circle }) {
-                SymbolGlyph($r('sys.symbol.arrow_up_left_and_arrow_down_right'))
-                  .fontSize(AppIconSize.XS)
-                  .fontColor([$r('app.color.orca_foreground')])
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.chevron_down'))
+                    .fontSize(AppIconSize.SM)
+                    .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
+                    .fontColor([$r('app.color.orca_muted')])
+                }
+                .width(30)
+                .height(30)
+                .padding(0)
+                .flexShrink(0)
+                .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
+                .backgroundColor($r('app.color.orca_composer_control'))
+                .border({ width: 0.5, color: $r('app.color.orca_border') })
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+                .focusable(false)
+                .accessibilityText(t('terminal.keyDock.hideKeyboard'))
+                .onClick(() => this.closeInlineEditor())
               }
-              .width(30)
-              .height(30)
-              .padding(0)
-              .flexShrink(0)
-              .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
-              .backgroundColor($r('app.color.orca_composer_control'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
-              .focusable(false)
-              .accessibilityText(t('terminal.keyDock.expandEditor'))
-              .onClick(() => this.openExpandedWorkbench())
-
-              Button({ type: ButtonType.Circle }) {
-                SymbolGlyph($r('sys.symbol.chevron_down'))
-                  .fontSize(AppIconSize.SM)
-                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
-                  .fontColor([$r('app.color.orca_muted')])
-              }
-              .width(30)
-              .height(30)
-              .padding(0)
-              .flexShrink(0)
-              .responseRegion({ x: -4, y: -7, width: 38, height: AppTouch.ICON_BUTTON })
-              .backgroundColor($r('app.color.orca_composer_control'))
-              .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
-              .focusable(false)
-              .accessibilityText(t('terminal.keyDock.hideKeyboard'))
-              .onClick(() => this.closeInlineEditor())
+              .alignItems(VerticalAlign.Center)
             }
+            .width('100%')
             .alignItems(VerticalAlign.Center)
           }
-          .width('100%')
-          .alignItems(VerticalAlign.Center)
 
           if (this.previewMode) {
             this.markdownPreviewBody(this.isWide ? 196 : 148)
           } else {
             TextArea({
               controller: this.inlineController,
-              text: this.draftText,
+              text: this.localDraft,
               placeholder: this.effectivePlaceholder()
             })
               .id(this.composerId)
               .width('100%')
-              .constraintSize({ minHeight: 48, maxHeight: this.isWide ? 180 : 136 })
+              .height(this.embeddedInDock ? (this.compactHeight ? 36 : 44) : (this.isWide ? 112 : 88))
               .fontSize($r('app.float.orca_field_size'))
               .fontColor($r('app.color.orca_foreground'))
               .placeholderColor($r('app.color.orca_muted'))
@@ -735,7 +1026,27 @@ export struct TerminalMarkdownComposer {
               .enablePreviewText(true)
               .lineSpacing(LengthMetrics.vp(3))
               .barState(BarState.Auto)
-              .padding({ left: AppSpacing.XS, right: AppSpacing.XS, top: 6, bottom: 6 })
+              .padding(
+                this.embeddedInDock
+                  ? {
+                      left: AppSpacing.XS,
+                      right: AppSpacing.XS,
+                      top: this.compactHeight ? 1 : 3,
+                      bottom: this.compactHeight ? 1 : 3
+                    }
+                  : { left: AppSpacing.XS, right: AppSpacing.XS, top: 6, bottom: 6 }
+              )
+              .onKeyPreIme((event: KeyEvent): boolean => this.handleComposerKeyPreIme(event))
+              .onKeyEvent((event: KeyEvent) => {
+                event.stopPropagation();
+              })
+              .onEditChange((isEditing: boolean) => {
+                if (isEditing) {
+                  this.onOpenEditor();
+                } else {
+                  this.flushDraftSync();
+                }
+              })
               .onTextSelectionChange((start: number, end: number) => {
                 this.selStart = start;
                 this.selEnd = end;
@@ -747,27 +1058,39 @@ export struct TerminalMarkdownComposer {
           }
 
           Row({ space: AppSpacing.SM }) {
-            Text(this.metricsLabel())
-              .fontSize($r('app.float.orca_badge_size'))
-              .fontColor($r('app.color.orca_muted'))
-              .maxLines(1)
-              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+            this.leftActionStrip()
             Blank()
+            if (this.metricsLabel().length > 0) {
+              Text(this.metricsLabel())
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontColor($r('app.color.orca_muted'))
+                .maxLines(1)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+            }
             this.sendActions(false)
           }
           .width('100%')
           .alignItems(VerticalAlign.Center)
         }
         .width('100%')
-        .constraintSize(this.maxWidthVp > 0 ? { maxWidth: this.maxWidthVp } : {})
-        .padding({ left: 10, right: 10, top: AppSpacing.SM, bottom: AppSpacing.SM })
-        .borderRadius(AppRadius.CARD)
+        .constraintSize(
+          !this.embeddedInDock && this.maxWidthVp > 0 ? { maxWidth: this.maxWidthVp } : {}
+        )
+        .padding(
+          this.embeddedInDock
+            ? { left: 10, right: 10, top: 2, bottom: 3 }
+            : { left: 10, right: 10, top: AppSpacing.SM, bottom: AppSpacing.SM }
+        )
+        .borderRadius(this.embeddedInDock ? 0 : AppRadius.CARD)
         .backgroundColor(Color.Transparent)
-        .backgroundBlurStyle(BlurStyle.COMPONENT_ULTRA_THICK)
-        .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-        .shadow(AppShadow.HAIRLINE)
-        .transition(BANNER_TRANSITION)
-      } else if (this.draftText.length > 0) {
+        .backgroundBlurStyle(this.embeddedInDock ? BlurStyle.NONE : BlurStyle.COMPONENT_ULTRA_THICK)
+        .border(
+          this.embeddedInDock
+            ? { width: 0 }
+            : { width: 0.5, color: $r('app.color.orca_floating_border') }
+        )
+        .transition(this.embeddedInDock ? TransitionEffect.IDENTITY : BANNER_TRANSITION)
+      } else if (this.localDraft.length > 0) {
         Row({ space: AppSpacing.SM }) {
           Row({ space: AppSpacing.XS }) {
             Text(t('terminal.keyDock.draftBadge'))
@@ -779,7 +1102,7 @@ export struct TerminalMarkdownComposer {
               .backgroundColor(appAccent.tokenBg)
               .maxFontScale(AppTypography.MAX_CHROME_SCALE)
 
-            Text(extractDraftPreviewLine(this.draftText))
+            Text(extractDraftPreviewLine(this.localDraft))
               .fontSize($r('app.float.orca_meta_size'))
               .fontColor($r('app.color.orca_foreground'))
               .maxLines(1)
@@ -855,7 +1178,7 @@ export struct TerminalMarkdownComposer {
     .bindSheet(
       this.sheetOpen!!,
       this.expandedWorkbenchSheet(),
-      appSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
+      appSheetOptions(this.breakpoint, SheetSize.MEDIUM, () => {
         this.sheetOpen = false;
       })
     )

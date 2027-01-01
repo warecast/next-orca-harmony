@@ -43,6 +43,8 @@ export interface SshTerminalPaneChip {
 export interface SshTerminalHeaderSnapshot {
   title: string;
   subtitle: string;
+  hostName?: string;
+  cwdPath?: string;
   badgeText: string;
   badgeTone: 'question' | 'working' | 'destructive' | 'done' | 'muted';
   liveState: 'needs_you' | 'working' | 'error' | 'completed' | 'idle';

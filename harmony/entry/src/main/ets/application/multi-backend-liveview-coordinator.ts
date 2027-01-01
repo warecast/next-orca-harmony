@@ -43,7 +43,8 @@ export function selectUnifiedLiveViewSnapshot(
   externalItems: UnifiedInboxItem[],
   recentCompleted: LiveViewCandidateRecord[],
   nowMs: number,
-  maxSessions: number = 16
+  maxSessions: number = 16,
+  keepRecentCompleted: boolean = false
 ): UnifiedLiveViewSelection | null {
   const projected: ExternalLiveViewCandidate[] =
     projectUnifiedItemsToLiveViewCandidates(externalItems)
@@ -76,6 +77,14 @@ export function selectUnifiedLiveViewSnapshot(
     (item: LiveViewCandidateRecord) => item.phase === 'approval' || item.phase === 'running'
   )
   if (!hasActiveWork || merged.length === 0) {
+    if (keepRecentCompleted && recentCompleted.length > 0) {
+      const sortedDone = mergeLiveViewCandidates(recentCompleted, [])
+      return {
+        primary: sortedDone[0],
+        sessions: sortedDone.slice(0, maxSessions),
+        totalSessionCount: sortedDone.length
+      }
+    }
     return null
   }
   const finalCandidates = mergeLiveViewCandidates(merged, recentCompleted)

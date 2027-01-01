@@ -735,7 +735,7 @@ public:
     }
 
     bool DispatchKeyEvent(OH_NativeXComponent* component) {
-        if (!m_terminal) {
+        if (!m_terminal || !m_nativeImeEnabled) {
             return false;
         }
 
@@ -1505,10 +1505,21 @@ public:
         return themes;
     }
 
-    void SetConfig(int fontSize, int scrollbackLines, uint32_t bgColor, uint32_t fgColor, int cursorStyle, bool cursorBlink) {
+    void SetConfig(
+        int fontSize,
+        int scrollbackLines,
+        uint32_t bgColor,
+        uint32_t fgColor,
+        int cursorStyle,
+        bool cursorBlink,
+        bool nativeImeEnabled) {
         std::lock_guard<std::mutex> surfaceLock(m_surfaceMutex);
         m_fontSize = static_cast<float>(fontSize);
         m_cursorBlinkEnabled.store(cursorBlink, std::memory_order_relaxed);
+        m_nativeImeEnabled = nativeImeEnabled;
+        if (!nativeImeEnabled) {
+            DetachImeLocked();
+        }
 
         if (m_renderer) {
             m_renderer->setFontSize(m_fontSize);
@@ -2153,6 +2164,9 @@ private:
 
     void ShowImeLocked(InputMethod_RequestKeyboardReason reason)
     {
+        if (!m_nativeImeEnabled) {
+            return;
+        }
         m_wantsIme = true;
         if (m_imeInputMethodProxy == nullptr) {
             AttachImeLocked();
@@ -2651,6 +2665,7 @@ private:
     InputMethod_InputMethodProxy* m_imeInputMethodProxy = nullptr;
     std::atomic<bool> m_imeVisible {false};
     bool m_wantsIme = false;
+    bool m_nativeImeEnabled = true;
 
     std::thread m_renderThread;
     std::mutex m_renderMutex;
@@ -3241,12 +3256,14 @@ static napi_value SetConfig(napi_env env, napi_callback_info info) {
     napi_value fgColorVal;
     napi_value cursorStyleVal;
     napi_value cursorBlinkVal;
+    napi_value nativeImeEnabledVal;
     napi_get_named_property(env, args[0], "fontSize", &fontSizeVal);
     napi_get_named_property(env, args[0], "scrollbackLines", &scrollbackVal);
     napi_get_named_property(env, args[0], "bgColor", &bgColorVal);
     napi_get_named_property(env, args[0], "fgColor", &fgColorVal);
     napi_get_named_property(env, args[0], "cursorStyle", &cursorStyleVal);
     napi_get_named_property(env, args[0], "cursorBlink", &cursorBlinkVal);
+    napi_get_named_property(env, args[0], "nativeImeEnabled", &nativeImeEnabledVal);
 
     int32_t fontSize = 14;
     int32_t scrollbackLines = 10000;
@@ -3254,6 +3271,7 @@ static napi_value SetConfig(napi_env env, napi_callback_info info) {
     uint32_t fgColor = 0xFFFFFFFF;
     int32_t cursorStyle = 0;
     bool cursorBlink = true;
+    bool nativeImeEnabled = true;
 
     napi_get_value_int32(env, fontSizeVal, &fontSize);
     napi_get_value_int32(env, scrollbackVal, &scrollbackLines);
@@ -3261,7 +3279,12 @@ static napi_value SetConfig(napi_env env, napi_callback_info info) {
     napi_get_value_uint32(env, fgColorVal, &fgColor);
     napi_get_value_int32(env, cursorStyleVal, &cursorStyle);
     napi_get_value_bool(env, cursorBlinkVal, &cursorBlink);
-    host->SetConfig(fontSize, scrollbackLines, bgColor, fgColor, cursorStyle, cursorBlink);
+    napi_valuetype nativeImeType = napi_undefined;
+    if (napi_typeof(env, nativeImeEnabledVal, &nativeImeType) == napi_ok &&
+        nativeImeType == napi_boolean) {
+        napi_get_value_bool(env, nativeImeEnabledVal, &nativeImeEnabled);
+    }
+    host->SetConfig(fontSize, scrollbackLines, bgColor, fgColor, cursorStyle, cursorBlink, nativeImeEnabled);
     return nullptr;
 }
 

@@ -235,3 +235,44 @@ export function resolveTerminalDockLayout(
     stripKeys
   }
 }
+
+export function formatAdaptiveHostPath(
+  hostName: string,
+  rawPath: string,
+  availableWidthVp: number
+): string {
+  const host = hostName.trim()
+  const path = rawPath.trim()
+  if (host.length === 0 && path.length === 0) {
+    return ''
+  }
+  if (path.length === 0) {
+    return host
+  }
+  const width = Number.isFinite(availableWidthVp) && availableWidthVp > 0 ? availableWidthVp : 240
+  const maxChars = Math.max(12, Math.floor(width / 6))
+  const prefix = host.length > 0 ? `${host} · ` : ''
+  if (prefix.length + path.length <= maxChars) {
+    return `${prefix}${path}`
+  }
+  const parts = path.split('/').filter((segment: string) => segment.length > 0)
+  if (parts.length === 0) {
+    return `${prefix}${path}`
+  }
+  const pathBudget = maxChars - prefix.length
+  const lastIdx = parts.length - 1
+  const leaf = parts[lastIdx]
+  const kept: string[] = [leaf]
+  let usedLen = leaf.length
+  for (let i = parts.length - 2; i >= 0; i--) {
+    const nextLen = parts[i].length + 1 + usedLen
+    const ellipsisCost = i > 0 ? 2 : 0
+    if (nextLen + ellipsisCost > pathBudget) {
+      break
+    }
+    kept.unshift(parts[i])
+    usedLen = nextLen
+  }
+  const fittedPath = kept.length < parts.length ? `…/${kept.join('/')}` : path
+  return `${prefix}${fittedPath}`
+}

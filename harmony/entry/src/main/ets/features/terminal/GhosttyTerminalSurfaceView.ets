@@ -60,7 +60,7 @@ export struct GhosttyTerminalSurfaceView {
   @Param fontSize: number = 13;
   @Param isDark: boolean = true;
   @Param terminalTheme: Record<string, Object> | undefined = undefined;
-  @Param markdownComposerEnabled: boolean = true;
+  @Param markdownComposerEnabled: boolean = false;
   @Param surfaceController: TerminalSurfaceController | undefined = undefined;
   @Event onModesChange: (modes: TerminalModesState) => void = () => {};
   @Event onSubscriber: (id: string, cols: number, rows: number) => void = () => {};
@@ -72,6 +72,7 @@ export struct GhosttyTerminalSurfaceView {
   @Event onStreamStateChange: (state: TerminalStreamState) => void = () => {};
   @Event onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => void = () => {};
   @Event onFallbackToArkWeb: (reason: string) => void = () => {};
+  @Event onHardwareKey: (event: KeyEvent) => boolean = () => false;
 
   @Local private selectionActive: boolean = false;
 
@@ -89,6 +90,10 @@ export struct GhosttyTerminalSurfaceView {
   private appliedThemeName: string = '';
   private lastCols: number = 80;
   private lastRows: number = 24;
+  private lastSurfaceFrameW: number = 0;
+  private lastSurfaceFrameH: number = 0;
+  private lastSurfaceFrameX: number = -1;
+  private lastSurfaceFrameY: number = -1;
   private openStreamTimer: number = -1;
   private selectionCheckTimer: number = -1;
   private postFlingScrollTimer: number = -1;
@@ -238,7 +243,14 @@ export struct GhosttyTerminalSurfaceView {
           void this.openStream(false);
         }
       },
-      setInteractionActive: (_active: boolean) => {}
+      setInteractionActive: (_active: boolean) => {},
+      requestFocus: () => {
+        try {
+          this.getUIContext().getFocusController().requestFocus(this.surfaceId);
+        } catch {
+          // Ignore if focus controller is unavailable during teardown
+        }
+      }
     });
   }
 
@@ -374,7 +386,8 @@ export struct GhosttyTerminalSurfaceView {
       scrollbackLines: 10000,
       bgColor: bgArgb,
       fgColor: fgArgb,
-      cursorBlink: true
+      cursorBlink: false,
+      nativeImeEnabled: false
     });
   }
 
@@ -520,15 +533,7 @@ export struct GhosttyTerminalSurfaceView {
     if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
       const elapsed = Date.now() - this.touchDownAtMs;
       if (event.type === TouchType.Up && !this.touchMoved && elapsed < 320 && !this.selectionActive) {
-        if (this.markdownComposerEnabled) {
-          this.onKeyboard();
-        } else {
-          try {
-            focusControl.requestFocus(this.surfaceId);
-          } catch {
-            // Ignore focus error on teardown
-          }
-        }
+        this.onKeyboard();
       }
       const atBottom = this.controller.isViewportAtBottom();
       if (atBottom !== !this.scrolledUp) {
@@ -585,12 +590,30 @@ export struct GhosttyTerminalSurfaceView {
           const w = Number(newValue.width ?? 0);
           const h = Number(newValue.height ?? 0);
           if (Number.isFinite(gx) && Number.isFinite(gy) && Number.isFinite(w) && Number.isFinite(h)) {
-            this.controller.setSurfaceFrame(gx * density, gy * density, w * density, h * density);
+            const px = Math.round(gx * density);
+            const py = Math.round(gy * density);
+            const pw = Math.round(w * density);
+            const ph = Math.round(h * density);
+            if (
+              pw > 0 &&
+              ph > 0 &&
+              (Math.abs(pw - this.lastSurfaceFrameW) >= 2 ||
+                Math.abs(ph - this.lastSurfaceFrameH) >= 2 ||
+                Math.abs(px - this.lastSurfaceFrameX) >= 2 ||
+                Math.abs(py - this.lastSurfaceFrameY) >= 2)
+            ) {
+              this.lastSurfaceFrameX = px;
+              this.lastSurfaceFrameY = py;
+              this.lastSurfaceFrameW = pw;
+              this.lastSurfaceFrameH = ph;
+              this.controller.setSurfaceFrame(px, py, pw, ph);
+            }
           }
         })
         .onTouch((event?: TouchEvent) => {
           this.handleSurfaceTouch(event);
         })
+        .onKeyPreIme((event: KeyEvent): boolean => this.onHardwareKey(event))
         .focusable(true)
         .focusOnTouch(true)
         .width('100%')

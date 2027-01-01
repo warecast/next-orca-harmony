@@ -73,6 +73,36 @@ export function formatHostSummary(hostNames: readonly string[], fallback: string
   return `${unique[0]} +${unique.length - 1}`
 }
 
+export function extractHostInitial(hostName: string): string {
+  const trimmed = hostName.trim()
+  if (trimmed.length === 0) {
+    return 'P'
+  }
+  const match = /[A-Za-z0-9\u4e00-\u9fff]/.exec(trimmed)
+  if (!match) {
+    return 'P'
+  }
+  return match[0].toUpperCase()
+}
+
+export function formatLiveViewOverflowSummary(
+  overflow: LiveViewOverflowBreakdown,
+  _counts: LiveViewHeaderCounts,
+  labels: LiveViewExpandedLabels
+): string {
+  if (overflow.totalHidden <= 0) {
+    return ''
+  }
+  const parts: string[] = []
+  if (overflow.hiddenUnfinished > 0) {
+    parts.push(`${labels.unfinished} +${overflow.hiddenUnfinished}`)
+  }
+  if (overflow.hiddenCompleted > 0) {
+    parts.push(`${labels.done} +${overflow.hiddenCompleted}`)
+  }
+  return parts.join(' · ')
+}
+
 export function resolveLiveViewCardDensity(
   sessionCount: number,
   availableHeightVp: number,
@@ -102,7 +132,7 @@ export function resolveLiveViewMaxRows(
     return 1
   }
   if (density === 'miniCards') {
-    return 3
+    return 2
   }
   if (density === 'twoLine') {
     return 2

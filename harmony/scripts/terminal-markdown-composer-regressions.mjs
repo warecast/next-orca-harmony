@@ -203,12 +203,12 @@ for (const sample of ['', 'git status', '你好世界——测试', '😀🚀中
     'utf8'
   )
   assert.ok(
-    settingsStoreSrc.includes('terminalMarkdownComposer: true'),
-    'defaultAppSettings must enable terminalMarkdownComposer by default'
+    settingsStoreSrc.includes('terminalMarkdownComposer: false'),
+    'defaultAppSettings must default terminalMarkdownComposer to false (Live mode)'
   )
   assert.ok(
-    settingsStoreSrc.includes('input.terminalMarkdownComposer !== false'),
-    'sanitizeSettings must default missing terminalMarkdownComposer to true'
+    settingsStoreSrc.includes('input.terminalMarkdownComposer === true'),
+    'sanitizeSettings must default missing terminalMarkdownComposer to false (Live mode)'
   )
 
   const controllerSrc = readFileSync(

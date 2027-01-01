@@ -391,7 +391,21 @@ export struct FeedActionCard {
       statusSolid: base?.statusSolid ?? (this.isNeedsYou() || this.isFailedState()),
       worktree: base?.worktree ?? '',
       diffCount: base?.diffCount,
-      pr: base?.pr ?? ''
+      pr: base?.pr ?? '',
+      workspace: base?.workspace,
+      repo: base?.repo,
+      directory: base?.directory,
+      path: base?.path ?? base?.cwd ?? this.item.subtitle,
+      tab: base?.tab,
+      pane: base?.pane,
+      agent: base?.agent ?? this.item.agentType,
+      terminalTitle: base?.terminalTitle ?? this.item.title,
+      backend: base?.backend ?? 'Orca',
+      preset: base?.preset,
+      additions: base?.additions,
+      deletions: base?.deletions,
+      tags: base?.tags,
+      avatarShowsAgentIcon: base?.avatarShowsAgentIcon ?? (!this.isBotItem() && !!this.item.agentType)
     };
   }
 

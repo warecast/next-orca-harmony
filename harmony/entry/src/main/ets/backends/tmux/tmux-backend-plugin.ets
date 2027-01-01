@@ -139,6 +139,8 @@ class TmuxSshTerminalActions implements SshTerminalActionsPort {
     return {
       title: current.currentCommand || current.title || targetId,
       subtitle: current.currentPath,
+      hostName: this.store.getHost(hostId)?.name ?? '',
+      cwdPath: current.currentPath,
       badgeText,
       badgeTone,
       liveState,

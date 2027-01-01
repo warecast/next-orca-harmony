@@ -65,6 +65,7 @@ export interface TerminalSurfaceActions {
   notifyPredictiveInput?: (data: string, seq?: number) => void;
   notifyPredictiveAck?: (seq: number) => void;
   resetPredictiveEcho?: () => void;
+  requestFocus?: () => void;
 }
 
 export class TerminalSurfaceController {
@@ -120,6 +121,10 @@ export class TerminalSurfaceController {
 
   resetPredictiveEcho(): void {
     this.actions?.resetPredictiveEcho?.();
+  }
+
+  requestFocus(): void {
+    this.actions?.requestFocus?.();
   }
 }
 

@@ -8,9 +8,13 @@ import {
 } from '../entry/src/main/ets/application/card-meta-slots.ts'
 import {
   computeAttentionCount,
+  extractHostInitial,
   formatHostSummary,
+  formatLiveViewOverflowSummary,
+  resolveLiveViewMaxRows,
   resolveLiveViewVisualMode
 } from '../entry/src/main/ets/liveview/live-view-card-layout.ts'
+import { selectUnifiedLiveViewSnapshot } from '../entry/src/main/ets/application/multi-backend-liveview-coordinator.ts'
 import { projectUnifiedItemsToLiveViewCandidates } from '../entry/src/main/ets/liveview/multi-backend-live-view.ts'
 import {
   buildStructuredNotificationContent,
@@ -46,6 +50,49 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
       totalCount: 7
     }),
     3
+  )
+
+  // M5 2-column miniCards, host initial badge, overflow summary, and completed-state retention.
+  assert.equal(resolveLiveViewMaxRows('miniCards', 80), 2)
+  assert.equal(extractHostInitial('Floyd Dev'), 'F')
+  assert.equal(extractHostInitial(''), 'P')
+  assert.equal(
+    formatLiveViewOverflowSummary(
+      { hiddenCompleted: 2, hiddenUnfinished: 0, totalHidden: 2 },
+      {
+        approvalCount: 0,
+        runningCount: 0,
+        errorCount: 0,
+        completedCount: 4,
+        unfinishedCount: 0,
+        totalCount: 4
+      },
+      { done: '已完成', unfinished: '进行中', approval: '待审批', running: '运行中', error: '出错' }
+    ),
+    '已完成 +2'
+  )
+  const doneOnly = [
+    {
+      key: 'done-1',
+      backend: 'orca',
+      priority: 3,
+      activityAt: 200,
+      hostId: 'h1',
+      hostName: 'Floyd Dev',
+      worktreeId: 'w1',
+      paneKey: 'p1',
+      agentName: 'Claude',
+      agentType: 'claude',
+      isBot: false,
+      title: 'Finished task',
+      phase: 'completed',
+      startedAtMs: 200
+    }
+  ]
+  assert.equal(selectUnifiedLiveViewSnapshot([], [], doneOnly, 300, 16), null)
+  assert.equal(
+    selectUnifiedLiveViewSnapshot([], [], doneOnly, 300, 16, true)?.primary.key,
+    'done-1'
   )
 }
 
@@ -257,6 +304,21 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
 
   const lvPage = read('harmony/entry/src/main/ets/pages/LiveViewCardPage.ets')
   assert.equal(lvPage.includes('row.d || row.l'), true, 'LiveView miniCards must prioritize row.d')
+  assert.equal(
+    lvPage.includes('.vertical(true)'),
+    true,
+    'LiveView 2-col layout must render vertical divider'
+  )
+  assert.equal(
+    lvPage.includes('effectiveHostInitial()'),
+    true,
+    'LiveView footer must render host initial badge'
+  )
+  assert.equal(
+    lvPage.includes('effectiveOverflowSummary()'),
+    true,
+    'LiveView footer must render overflow summary'
+  )
 
   const notifCtrl = read(
     'harmony/entry/src/main/ets/notifications/local-notification-controller.ets'

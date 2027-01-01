@@ -15,6 +15,7 @@ import { resolveAgentIcon } from '../../mobile/agent-icons';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { appAccent } from '../../ui/AppAccentTheme';
+import { AppMotion } from '../../ui/AppMotion';
 import { AppGroupedCard, AppStatusPill } from '../../ui/AppPrimitives';
 import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
@@ -145,9 +146,10 @@ function unifiedStatusLabel(item: UnifiedInboxItem): string {
 }
 
 function unifiedMetaValues(item: UnifiedInboxItem): CardMetaValues {
+  const backendLabel = resolveProtocolVisualMeta(item.backend).label;
   const hostText = item.hostName
-    ? `${resolveProtocolVisualMeta(item.backend).label} · ${item.hostName}`
-    : resolveProtocolVisualMeta(item.backend).label;
+    ? `${backendLabel} · ${item.hostName}`
+    : backendLabel;
   return {
     host: hostText,
     cwd: item.cwd || item.subtitle || '',
@@ -156,7 +158,21 @@ function unifiedMetaValues(item: UnifiedInboxItem): CardMetaValues {
     statusSolid: item.attention === 'needs_you' || item.attention === 'error',
     worktree: item.worktree ?? '',
     diffCount: item.diffCount,
-    pr: item.prNumber ?? ''
+    pr: item.prNumber ?? '',
+    workspace: item.groupName ?? item.workspace ?? '',
+    repo: item.repo ?? item.groupName ?? '',
+    directory: item.directory ?? '',
+    path: item.cwd ?? item.workspace ?? '',
+    tab: item.tabTitle ?? '',
+    pane: item.paneTitle ?? item.pane ?? '',
+    agent: item.agentType ?? '',
+    terminalTitle: item.terminalTitle ?? item.title ?? '',
+    backend: backendLabel,
+    preset: item.preset ?? '',
+    additions: item.additions,
+    deletions: item.deletions,
+    tags: item.tags,
+    avatarShowsAgentIcon: unifiedAvatarIcon(item) !== undefined
   };
 }
 
@@ -501,7 +517,12 @@ export struct UnifiedHostSectionCard {
   @Param workingCount: number = 0;
   @Param items: UnifiedInboxItem[] = [];
   @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
+  @Param collapsible: boolean = false;
+  @Param collapsed: boolean = false;
+  @Event onToggle: () => void = () => {};
   @Event onOpenItem: (item: UnifiedInboxItem) => void = () => {};
+
+  @Local private headerHovered: boolean = false;
 
   private metaLine(): string {
     const parts: string[] = [];
@@ -567,6 +588,16 @@ export struct UnifiedHostSectionCard {
                   .backgroundColor($r('app.color.orca_accent'))
                   .flexShrink(0)
               }
+
+              if (this.collapsible) {
+                SymbolGlyph($r('sys.symbol.chevron_down'))
+                  .fontSize(AppIconSize.SM)
+                  .fontColor([$r('app.color.orca_muted')])
+                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
+                  .flexShrink(0)
+                  .rotate({ angle: this.collapsed ? -90 : 0 })
+                  .animation({ duration: AppMotion.DURATION_FAST, curve: AppMotion.FLUID_CURVE })
+              }
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
@@ -590,25 +621,60 @@ export struct UnifiedHostSectionCard {
           top: AppSpacing.SM,
           bottom: AppSpacing.SM
         })
+        .backgroundColor(
+          this.collapsible && this.headerHovered ? $r('app.color.orca_accent') : Color.Transparent
+        )
+        .stateStyles({
+          normal: {
+            .backgroundColor(
+              this.collapsible && this.headerHovered ? $r('app.color.orca_accent') : Color.Transparent
+            )
+          },
+          pressed: {
+            .backgroundColor(this.collapsible ? $r('app.color.orca_pressed') : Color.Transparent)
+          }
+        })
+        .hoverEffect(this.collapsible ? HoverEffect.Highlight : HoverEffect.None)
+        .onHover((hovered: boolean) => {
+          this.headerHovered = hovered;
+        })
         .alignItems(VerticalAlign.Center)
+        .accessibilityGroup(this.collapsible)
+        .accessibilityText(
+          this.collapsible
+            ? `${this.title}, ${this.collapsed ? t('home.groups.expand') : t('home.groups.collapse')}`
+            : this.title
+        )
+        .onClick(() => {
+          if (!this.collapsible) {
+            return;
+          }
+          this.onToggle();
+        })
 
-        Repeat(this.items)
-          .each((ri: RepeatItem<UnifiedInboxItem>) => {
-            Column() {
-              Divider()
-                .color($r('app.color.orca_separator'))
-                .strokeWidth(0.5)
-                .margin({ left: 44 })
-              UnifiedAgentRow({
-                item: ri.item,
-                grouped: true,
-                cardMetaSlots: this.cardMetaSlots,
-                onOpen: () => this.onOpenItem(ri.item)
+        if (!this.collapsed) {
+          Column({ space: 0 }) {
+            Repeat(this.items)
+              .each((ri: RepeatItem<UnifiedInboxItem>) => {
+                Column() {
+                  Divider()
+                    .color($r('app.color.orca_separator'))
+                    .strokeWidth(0.5)
+                    .margin({ left: 44 })
+                  UnifiedAgentRow({
+                    item: ri.item,
+                    grouped: true,
+                    cardMetaSlots: this.cardMetaSlots,
+                    onOpen: () => this.onOpenItem(ri.item)
+                  })
+                }
+                .width('100%')
               })
-            }
-            .width('100%')
-          })
-          .key((item: UnifiedInboxItem) => item.key)
+              .key((item: UnifiedInboxItem) => item.key)
+          }
+          .width('100%')
+          .transition(AppMotion.INLINE_SWAP_TRANSITION)
+        }
       }
       .width('100%')
     }

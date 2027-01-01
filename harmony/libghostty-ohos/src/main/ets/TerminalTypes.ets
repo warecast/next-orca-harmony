@@ -32,6 +32,7 @@ export interface TerminalConfig {
   fgColor: number;
   cursorStyle: number;
   cursorBlink: boolean;
+  nativeImeEnabled?: boolean;
 }
 
 export interface TerminalConfigPatch {
@@ -41,6 +42,7 @@ export interface TerminalConfigPatch {
   fgColor?: number;
   cursorStyle?: number;
   cursorBlink?: boolean;
+  nativeImeEnabled?: boolean;
 }
 
 export const DEFAULT_THEME_NAME: string = 'Aizen_Dark';
@@ -51,7 +53,8 @@ export const DEFAULT_TERMINAL_CONFIG: TerminalConfig = {
   bgColor: 0xFF1A1A1A,
   fgColor: 0xFFD0D6F0,
   cursorStyle: 0,
-  cursorBlink: true
+  cursorBlink: true,
+  nativeImeEnabled: true
 };
 
 export function cloneTerminalConfig(config: TerminalConfig): TerminalConfig {
@@ -61,6 +64,7 @@ export function cloneTerminalConfig(config: TerminalConfig): TerminalConfig {
     bgColor: config.bgColor,
     fgColor: config.fgColor,
     cursorStyle: config.cursorStyle,
-    cursorBlink: config.cursorBlink
+    cursorBlink: config.cursorBlink,
+    nativeImeEnabled: config.nativeImeEnabled !== false
   };
 }

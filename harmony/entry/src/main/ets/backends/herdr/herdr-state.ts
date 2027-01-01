@@ -77,29 +77,23 @@ export function readHerdrNumber(rec: HerdrJsonRecord, key: string): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
+const STATUS_STATE_MAP: Record<string, HerdrStatusState> = {
+  working: 'working',
+  running: 'working',
+  done: 'done',
+  completed: 'done',
+  blocked: 'blocked',
+  error: 'error',
+  failed: 'error'
+}
+
 function normalizeStatusState(raw: string): HerdrStatusState {
-  const s = raw.trim().toLowerCase()
-  if (s === 'working' || s === 'running') {
-    return 'working'
-  }
-  if (s === 'done' || s === 'completed') {
-    return 'done'
-  }
-  if (s === 'blocked') {
-    return 'blocked'
-  }
-  if (s === 'error' || s === 'failed') {
-    return 'error'
-  }
-  return 'idle'
+  return STATUS_STATE_MAP[raw.trim().toLowerCase()] ?? 'idle'
 }
 
 function normalizeBlockedKind(raw: string): HerdrBlockedKind {
   const s = raw.trim().toLowerCase()
-  if (s === 'permission' || s === 'question' || s === 'auth') {
-    return s
-  }
-  return ''
+  return s === 'permission' || s === 'question' || s === 'auth' ? s : ''
 }
 
 export function parseHerdrStatus(
@@ -147,9 +141,7 @@ export function parseHerdrTerminal(raw: HerdrJsonRecord): HerdrTerminalInfo | nu
   const labels: Record<string, string> = {}
   const labelsRaw = asHerdrRecord(raw['labels'])
   if (labelsRaw) {
-    const labelKeys = Object.keys(labelsRaw)
-    for (let i = 0; i < labelKeys.length; i++) {
-      const k = labelKeys[i]
+    for (const k of Object.keys(labelsRaw)) {
       const v = labelsRaw[k]
       if (typeof v === 'string') {
         labels[k] = v
@@ -200,19 +192,17 @@ export function parseHerdrMachine(raw: HerdrJsonRecord): HerdrMachineInfo | null
 }
 
 export function classifyHerdrAttention(term: HerdrTerminalInfo): HerdrAttentionBucket {
-  if (term.status?.state === 'blocked' && !term.isFinished) {
+  const st = term.status?.state
+  if (st === 'blocked' && !term.isFinished) {
     return 'needs_you'
   }
-  if (term.status?.state === 'error') {
+  if (st === 'error') {
     return 'error'
   }
-  if (term.status?.state === 'working' && !term.isFinished) {
+  if (st === 'working' && !term.isFinished) {
     return 'working'
   }
-  if (term.status?.state === 'done' || term.isFinished) {
-    return 'done'
-  }
-  return 'idle'
+  return st === 'done' || term.isFinished ? 'done' : 'idle'
 }
 
 const HERDR_BUCKET_RANK: Record<HerdrAttentionBucket, number> = {
@@ -222,7 +212,6 @@ const HERDR_BUCKET_RANK: Record<HerdrAttentionBucket, number> = {
   done: 3,
   idle: 4
 }
-
 const HERDR_LIVE_STATE: Record<HerdrAttentionBucket, HerdrLiveBadgeState> = {
   needs_you: 'needs_you',
   working: 'working',
@@ -295,6 +284,11 @@ export function projectHerdrTerminalToUnified(
   const subtitle = cwd.length > 0 ? `${lead} · ${cwd}` : lead
   const activityAt =
     term.statusMs > 0 ? term.statusMs : term.finishedMs > 0 ? term.finishedMs : term.createdMs
+  const rawCwd = herdrDisplayCwd(term)
+  const dirMatch = rawCwd.trim().match(/([^\\/]+)[\\/]*$/)
+  const tags = Object.keys(term.labels)
+    .filter((k: string) => k !== 'where' && term.labels[k].trim().length > 0)
+    .map((k: string) => term.labels[k].trim())
   return {
     key: `herdr:${hostId}:${term.address}`,
     backend: BACKEND_HERDR,
@@ -307,12 +301,18 @@ export function projectHerdrTerminalToUnified(
     blockedKind: term.status?.kind ?? '',
     activityAt,
     isFinished: term.isFinished,
-    workspace: herdrDisplayCwd(term),
+    workspace: rawCwd,
     pane: '',
     terminalAddress: term.address,
     orcaFeedId: '',
     agentType: term.status?.app || term.template || '',
     cwd,
+    directory: dirMatch ? dirMatch[1] : undefined,
+    repo: spaceName.length > 0 ? spaceName : undefined,
+    paneTitle: term.name || undefined,
+    terminalTitle: term.title || undefined,
+    preset: term.template || undefined,
+    tags: tags.length > 0 ? tags : undefined,
     groupName: spaceName.length > 0 ? spaceName : undefined,
     groupKey: spaceKey.length > 0 ? spaceKey : undefined,
     isBackgroundCli: isHerdrBackgroundCliTerminal(term, hasHostSpaces) ? true : undefined

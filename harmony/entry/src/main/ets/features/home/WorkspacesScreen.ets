@@ -108,6 +108,12 @@ export struct WorkspacesScreen {
     }
   }
 
+  private hasConfiguredHosts(): boolean {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.peekAggregateHostStats().hostCount > 0 || this.store.hosts.length > 0;
+  }
+
   build() {
     Column() {
       AppSearchHeader({
@@ -115,8 +121,8 @@ export struct WorkspacesScreen {
         breakpoint: this.metrics.windowBreakpoint,
         includeStatusBarInset: true,
         glassButtons: true,
-        showSearch: this.store.hosts.length > 0,
-        showFilter: this.store.hosts.length > 0,
+        showSearch: this.hasConfiguredHosts(),
+        showFilter: this.hasConfiguredHosts(),
         searchQuery: this.store.workspacesFilterState.searchQuery,
         searchPlaceholder: t('home.harmony.searchWorkspaces'),
         searchInputIdPrefix: 'orca_workspace_search',

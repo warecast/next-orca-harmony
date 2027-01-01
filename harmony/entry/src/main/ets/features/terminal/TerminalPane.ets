@@ -1,3 +1,17 @@
+import { common } from '@kit.AbilityKit';
+import { image } from '@kit.ImageKit';
+import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
+import {
+  DEFAULT_TERMINAL_COLOR_THEME_ID,
+  resolveTerminalBackdropHex,
+  TerminalColorThemeId
+} from './terminal-color-themes';
+import {
+  ComposerActionCapabilities,
+  ComposerToolbarConfig,
+  DEFAULT_COMPOSER_TOOLBAR_CONFIG
+} from '../../application/composer-toolbar-config';
+import { terminalOverviewCache } from '../../application/terminal-overview-cache';
 import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
 import { TerminalRendererEngine } from '../../application/terminal-renderer-engine';
 import { terminalRendererEngineStore } from '../../application/terminal-renderer-engine-store';
@@ -9,13 +23,18 @@ import { TerminalCustomKey } from '../../persistence/settings-store';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { AppLoadingBanner } from '../../ui/AppFormRows';
-import { BANNER_TRANSITION, CONTROL_SWAP_TRANSITION } from '../../ui/AppMotion';
+import { AppIcons } from '../../ui/AppIcons';
+import {
+  BANNER_TRANSITION,
+  CONTROL_SWAP_TRANSITION,
+  TOP_BANNER_TRANSITION
+} from '../../ui/AppMotion';
 import { AppIconButton } from '../../ui/AppPrimitives';
 import { AppLiveState } from '../../ui/AppStatusIndicator';
-import { StatusDot } from '../../ui/StatusViews';
 import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { TerminalSurfaceController } from './terminal-bridge';
 import { GhosttyTerminalSurfaceView } from './GhosttyTerminalSurfaceView';
+import { encodeHarmonyHardwareKey } from './terminal-hardware-keyboard';
 import { TerminalKeyDock } from './TerminalKeyDock';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
 import {
@@ -47,7 +66,7 @@ export struct TerminalPane {
   @Param agentId: string = '';
   @Param smartKeys: SmartKey[] = [];
   @Param showSmartRail: boolean = true;
-  @Param markdownComposerEnabled: boolean = true;
+  @Param markdownComposerEnabled: boolean = false;
   @Param draftText: string = '';
   @Param showKeyDock: boolean = true;
   @Param hiddenKeys: string[] = [];
@@ -69,11 +88,35 @@ export struct TerminalPane {
   @Param rttMs: number | null = null;
   @Param canOpenSourceControl: boolean = false;
   @Param canSwitchToChat: boolean = false;
+  @Param toolbarConfig: ComposerToolbarConfig = DEFAULT_COMPOSER_TOOLBAR_CONFIG;
+  @Param composerCapabilities: ComposerActionCapabilities = {
+    canAdd: true,
+    canTerminalLink: false,
+    canModel: false,
+    canEffort: false,
+    canVoice: false
+  };
+  @Param linkedTerminalCount: number = 0;
+  @Param modelLabel: string = '';
+  @Param effortLabel: string = '';
+  @Param showOverviewHandle: boolean = false;
+  @Param surfaceSnapshotId: string = '';
+  @Param overviewSnapshotKey: string = '';
+  @Param topSafeInsetVp: number = 0;
+  @Param headerTitle: string = '';
+  @Param headerSubtitle: string = '';
+  @Param headerHostName: string = '';
+  @Param headerPath: string = '';
+  @Param showHeaderBack: boolean = false;
+  @Param canHeaderInterrupt: boolean = false;
+  @Param canHeaderKill: boolean = false;
 
   @Event onMode: (mode: string) => void = () => {};
   @Event onFontSizeChange: (fontSize: number) => void = () => {};
+  @Event onFontFamilyChange: (fontFamily: string) => void = () => {};
   @Event onToggleImmersive: () => void = () => {};
   @Event onOpenHub: () => void = () => {};
+  @Event onOpenOverview: () => void = () => {};
   @Event onOpenFiles: () => void = () => {};
   @Event onOpenSourceControl: () => void = () => {};
   @Event onSwitchToChat: () => void = () => {};
@@ -95,9 +138,16 @@ export struct TerminalPane {
   @Event onOpenLink: (url: string) => void = () => {};
   @Event onMoreKeysToggle: (open: boolean) => void = () => {};
   @Event onAttachImage: () => void = () => {};
+  @Event onCapturePhoto: () => void = () => {};
   @Event onAttachFile: () => void = () => {};
+  @Event onOpenTerminalLink: () => void = () => {};
+  @Event onOpenModelPicker: () => void = () => {};
+  @Event onOpenEffortPicker: () => void = () => {};
   @Event onHapticTap: () => void = () => {};
   @Event onError: (message: string) => void = () => {};
+  @Event onHeaderBack: () => void = () => {};
+  @Event onHeaderInterrupt: () => void = () => {};
+  @Event onHeaderKill: () => void = () => {};
 
   private primaryController: TerminalSurfaceController = new TerminalSurfaceController();
   private splitController: TerminalSurfaceController = new TerminalSurfaceController();
@@ -117,16 +167,21 @@ export struct TerminalPane {
   @Local private bracketedPasteMode: boolean = false;
   @Local private rendererEngine: TerminalRendererEngine = 'arkweb';
   @Local private ghosttyFallbackToArkWeb: boolean = false;
+  @Local private colorThemeId: TerminalColorThemeId = DEFAULT_TERMINAL_COLOR_THEME_ID;
   private terminalModes: TerminalModesState | undefined = undefined;
   private unsubRendererEngine: (() => void) | null = null;
+  private unsubColorTheme: (() => void) | null = null;
   private lastCols: number = 80;
   private pinchBaseFontPx: number = 13;
   private pinchLastEmittedPx: number = 13;
   private fontHudTimer: number = -1;
+  private surfaceFocusTimer: number = -1;
+  private readonly interceptedSurfaceKeys: Set<number> = new Set<number>();
 
   aboutToAppear(): void {
+    let ctx: common.Context | undefined = undefined;
     try {
-      const ctx = this.getUIContext().getHostContext();
+      ctx = this.getUIContext().getHostContext();
       this.rendererEngine = terminalRendererEngineStore.ensureLoaded(ctx);
     } catch {
       this.rendererEngine = terminalRendererEngineStore.getEngine();
@@ -137,6 +192,13 @@ export struct TerminalPane {
         this.ghosttyFallbackToArkWeb = false;
       }
     });
+    this.colorThemeId = terminalColorThemeStore.ensureLoaded(ctx);
+    this.unsubColorTheme = terminalColorThemeStore.subscribe((next: TerminalColorThemeId) => {
+      this.colorThemeId = next;
+    });
+    if (!this.markdownComposerEnabled) {
+      this.requestPrimarySurfaceFocus(180);
+    }
   }
 
   aboutToDisappear(): void {
@@ -144,7 +206,24 @@ export struct TerminalPane {
       this.unsubRendererEngine();
       this.unsubRendererEngine = null;
     }
+    if (this.unsubColorTheme) {
+      this.unsubColorTheme();
+      this.unsubColorTheme = null;
+    }
     clearTimeout(this.fontHudTimer);
+    clearTimeout(this.surfaceFocusTimer);
+    this.interceptedSurfaceKeys.clear();
+  }
+
+  private terminalBackdropHex(): string {
+    return resolveTerminalBackdropHex(this.colorThemeId, this.isDark);
+  }
+
+  private effectiveTopInsetVp(): number {
+    if (this.topSafeInsetVp > 0) {
+      return this.topSafeInsetVp;
+    }
+    return this.immersive ? getWindowMetrics().statusBarHeightVp : 0;
   }
 
   private useGhosttyEngine(): boolean {
@@ -207,8 +286,97 @@ export struct TerminalPane {
     return getWindowMetrics().windowBreakpoint;
   }
 
+  private readKeyModifier(event: KeyEvent, name: string): boolean {
+    try {
+      if (event.getModifierKeyState) {
+        return event.getModifierKeyState([name]);
+      }
+    } catch {
+      // Ignore if modifier query is unavailable
+    }
+    return false;
+  }
+
+  @Monitor('markdownComposerEnabled')
+  private onMarkdownModeChanged(): void {
+    this.interceptedSurfaceKeys.clear();
+    if (!this.markdownComposerEnabled) {
+      this.requestPrimarySurfaceFocus(60);
+    }
+  }
+
+  private requestPrimarySurfaceFocus(delayMs: number = 40): void {
+    clearTimeout(this.surfaceFocusTimer);
+    this.surfaceFocusTimer = setTimeout(() => {
+      this.surfaceFocusTimer = -1;
+      if (
+        !this.markdownComposerEnabled &&
+        !this.selecting &&
+        !this.keyboardVisible &&
+        !this.externalPanelOpen
+      ) {
+        this.primaryController.requestFocus();
+      }
+    }, delayMs);
+  }
+
+  private handleSurfaceHardwareKey(event: KeyEvent): boolean {
+    if (this.markdownComposerEnabled || this.selecting) {
+      return false;
+    }
+    if (event.type === KeyType.Up) {
+      if (this.interceptedSurfaceKeys.delete(event.keyCode)) {
+        event.stopPropagation();
+        return true;
+      }
+      return false;
+    }
+    if (event.type !== KeyType.Down) {
+      return false;
+    }
+    const encoded = encodeHarmonyHardwareKey({
+      keyCode: event.keyCode,
+      unicode: event.unicode,
+      ctrl: this.readKeyModifier(event, 'Ctrl'),
+      alt: this.readKeyModifier(event, 'Alt'),
+      shift: this.readKeyModifier(event, 'Shift')
+    });
+    if (encoded.bytes.length === 0) {
+      return false;
+    }
+    this.interceptedSurfaceKeys.add(event.keyCode);
+    const seq = encodeTerminalKeyForModes(
+      encoded.bytes,
+      this.terminalModes,
+      this.hostPlatform || undefined
+    );
+    this.onSendSequence(seq);
+    event.stopPropagation();
+    return true;
+  }
+
   private requestKeyboard(): void {
     this.keyboardTrigger++;
+  }
+
+  private captureOverviewSnapshotAndOpen(): void {
+    systemKits.haptics.impact('selection');
+    const snapId = this.surfaceSnapshotId;
+    const snapKey = this.overviewSnapshotKey || this.surfaceKey();
+    if (snapId.length > 0 && snapKey.length > 0) {
+      try {
+        this.getUIContext()
+          .getComponentSnapshot()
+          .get(snapId, { scale: 0.4 })
+          .then((pm: image.PixelMap) => {
+            terminalOverviewCache.putSnapshot(snapKey, pm);
+          })
+          .catch(() => {});
+      } catch {
+        // Snapshot capture is best-effort; overview falls back to themed preview lines
+      }
+    }
+    this.onOpenOverview();
   }
 
   private statusLabel(): string {
@@ -335,7 +503,7 @@ export struct TerminalPane {
         .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
         .shadow(AppShadow.HAIRLINE)
         .alignItems(VerticalAlign.Center)
-        .transition(BANNER_TRANSITION)
+        .transition(TOP_BANNER_TRANSITION)
       }
 
       Flex({
@@ -391,7 +559,8 @@ export struct TerminalPane {
                   },
                   onFallbackToArkWeb: (reason: string) => {
                     this.handleGhosttyFallback(reason);
-                  }
+                  },
+                  onHardwareKey: (event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event)
                 })
                   .width('100%')
                   .height('100%')
@@ -444,7 +613,8 @@ export struct TerminalPane {
                   onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
                     this.terminalAtBottom = atBottom;
                     this.terminalHasUnread = hasUnread;
-                  }
+                  },
+                  onHardwareKey: (event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event)
                 })
                   .width('100%')
                   .height('100%')
@@ -452,7 +622,7 @@ export struct TerminalPane {
             }, (key: string) => key)
           }
 
-          // Top-right compact viewport controls: Fit/Original mode toggle + Immersive toggle
+          // Top-right compact viewport controls: Fit/Original, Quick-Switch Overview, and Immersive toggle
           Row({ space: 6 }) {
             if (this.fontHudText.length > 0) {
               Text(this.fontHudText)
@@ -486,6 +656,27 @@ export struct TerminalPane {
               .onClick(() => {
                 this.toggleWidthMode();
               })
+
+            if (this.showOverviewHandle) {
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph(AppIcons.TABS)
+                  .fontSize(12)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .width(26)
+              .height(26)
+              .padding(0)
+              .backgroundColor($r('app.color.orca_composer_surface'))
+              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+              .responseRegion({ x: -7, y: -7, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .accessibilityText(t('terminal.keyDock.overviewHandleA11y'))
+              .onClick(() => {
+                this.captureOverviewSnapshotAndOpen();
+              })
+            }
 
             if (this.immersive) {
               Button({ type: ButtonType.Circle }) {
@@ -587,9 +778,12 @@ export struct TerminalPane {
             .transition(CONTROL_SWAP_TRANSITION)
           }
         }
+        .id(this.surfaceSnapshotId.length > 0 ? this.surfaceSnapshotId : undefined)
         .layoutWeight(1)
         .width('100%')
         .height('100%')
+        .focusable(!this.markdownComposerEnabled)
+        .onKeyPreIme((event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event))
         .parallelGesture(
           PinchGesture({ fingers: 2 })
             .onActionStart(() => {
@@ -679,7 +873,8 @@ export struct TerminalPane {
                     onError: this.onError,
                     onFallbackToArkWeb: (reason: string) => {
                       this.handleGhosttyFallback(reason);
-                    }
+                    },
+                    onHardwareKey: (event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event)
                   })
                     .layoutWeight(1)
                     .width('100%')
@@ -699,7 +894,8 @@ export struct TerminalPane {
                     onFontSizeChange: this.onFontSizeChange,
                     onCopyText: this.onCopyText,
                     onOpenLink: this.onOpenLink,
-                    onError: this.onError
+                    onError: this.onError,
+                    onHardwareKey: (event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event)
                   })
                     .layoutWeight(1)
                     .width('100%')
@@ -730,67 +926,6 @@ export struct TerminalPane {
       })
 
       if (this.showKeyDock) {
-        if (!this.selecting) {
-          Row({ space: AppSpacing.SM }) {
-            Row({ space: 5 }) {
-              StatusDot({
-                state: this.liveState === 'needs_you'
-                  ? 'waiting'
-                  : (this.liveState === 'working' ? 'working' : (this.liveState === 'offline' ? 'inactive' : 'ready')),
-                dotSize: 6
-              })
-              Text(this.statusLabel())
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_muted'))
-                .maxLines(1)
-              if (this.branchName.length > 0) {
-                Text('·')
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_text_tertiary'))
-                Text(`⎇ ${this.branchName}`)
-                  .fontFamily(AppTypography.MONO_FAMILY)
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_muted'))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-                  .constraintSize({ maxWidth: 160 })
-              }
-            }
-            .layoutWeight(1)
-            .alignItems(VerticalAlign.Center)
-
-            if (this.pathBadgeLabel().length > 0 || this.rttMs !== null) {
-              Row({ space: 4 }) {
-                if (this.pathBadgeLabel().length > 0) {
-                  Text(this.pathBadgeLabel())
-                    .fontSize($r('app.float.orca_badge_size'))
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor($r('app.color.orca_text_tertiary'))
-                    .maxLines(1)
-                }
-                if (this.rttMs !== null) {
-                  Text(`${Math.round(this.rttMs)}ms`)
-                    .fontFamily(AppTypography.MONO_FAMILY)
-                    .fontSize($r('app.float.orca_badge_size'))
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.rttColor())
-                    .fontFeature('"tnum" on')
-                    .maxLines(1)
-                }
-              }
-              .alignItems(VerticalAlign.Center)
-              .flexShrink(0)
-            }
-          }
-          .width('100%')
-          .height(24)
-          .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
-          .backgroundColor($r('app.color.orca_background'))
-          .border({ width: { top: 0.5 }, color: $r('app.color.orca_separator') })
-          .alignItems(VerticalAlign.Center)
-        }
-
         TerminalKeyDock({
           hostId: this.hostId,
           terminalHandle: this.handle,
@@ -810,6 +945,13 @@ export struct TerminalPane {
           selecting: this.selecting,
           isDark: this.isDark,
           maxDrawerHeight: this.drawerMaxHeight(),
+          availableHeightVp: this.availableHeight,
+          liveState: this.liveState,
+          statusLabel: this.statusLabel(),
+          branchName: this.branchName,
+          pathBadgeLabel: this.pathBadgeLabel(),
+          rttMs: this.rttMs,
+          rttColor: this.rttColor(),
           composerId: this.composerId,
           keyboardTrigger: this.keyboardTrigger,
           isDictating: this.isDictating,
@@ -817,6 +959,23 @@ export struct TerminalPane {
           supportsDictation: this.supportsDictation,
           dictationEngine: this.dictationEngine,
           externalPanelOpen: this.externalPanelOpen,
+          toolbarConfig: this.toolbarConfig,
+          composerCapabilities: this.composerCapabilities,
+          linkedTerminalCount: this.linkedTerminalCount,
+          modelLabel: this.modelLabel,
+          effortLabel: this.effortLabel,
+          fontSize: this.fontSize,
+          fontFamily: this.fontFamily,
+          headerTitle: this.headerTitle,
+          headerSubtitle: this.headerSubtitle,
+          headerHostName: this.headerHostName,
+          headerPath: this.headerPath,
+          showHeaderBack: this.showHeaderBack,
+          canHeaderInterrupt: this.canHeaderInterrupt,
+          canHeaderKill: this.canHeaderKill,
+          onHeaderBack: this.onHeaderBack,
+          onHeaderInterrupt: this.onHeaderInterrupt,
+          onHeaderKill: this.onHeaderKill,
           onSendText: this.onSendText,
           onSendSequence: (bytes: string) => {
             const encoded = encodeTerminalKeyForModes(bytes, this.terminalModes, this.hostPlatform || undefined);
@@ -843,7 +1002,13 @@ export struct TerminalPane {
             this.keyboardVisible = visible;
           },
           onAttachImage: this.onAttachImage,
+          onCapturePhoto: this.onCapturePhoto,
           onAttachFile: this.onAttachFile,
+          onOpenTerminalLink: this.onOpenTerminalLink,
+          onOpenModelPicker: this.onOpenModelPicker,
+          onOpenEffortPicker: this.onOpenEffortPicker,
+          onFontSizeChange: this.onFontSizeChange,
+          onFontFamilyChange: this.onFontFamilyChange,
           canAcceptText: () => {
             if (!this.stream) {
               return true;
@@ -854,11 +1019,13 @@ export struct TerminalPane {
             return this.stream.isConnected();
           },
           onHapticTap: this.onHapticTap,
-          onError: this.onError
+          onError: this.onError,
+          onReturnFocusToTerminal: () => this.requestPrimarySurfaceFocus(40)
         })
       }
     }
     .width('100%')
+    .padding({ top: this.effectiveTopInsetVp() })
     .onAreaChange((_oldArea: Area, area: Area) => {
       const h = Number(area.height);
       if (h > 0) {
@@ -866,5 +1033,6 @@ export struct TerminalPane {
       }
     })
     .height('100%')
+    .backgroundColor(this.terminalBackdropHex())
   }
 }

@@ -232,6 +232,7 @@ const PROTOCOL_AGNOSTIC_SHELL_UI_FILES = new Set([
   'features/settings/SettingsMenuSections.ets',
   'features/settings/AppearanceSettings.ets',
   'features/settings/TerminalSettings.ets',
+  'features/settings/ComposerToolbarSettings.ets',
   'features/settings/ProtocolsSettings.ets',
   'features/settings/ProtocolDetailSettings.ets',
   'features/settings/SecuritySettings.ets',

@@ -83,6 +83,7 @@ export interface PhotoPickOptions {
 
 export interface PhotoPickerService {
   pickMedia(options?: PhotoPickOptions): Promise<PickedAttachment[]>;
+  capturePhoto?(context?: common.Context): Promise<PickedAttachment | null>;
 }
 
 // ---------------------------------------------------------------------------

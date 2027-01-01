@@ -88,7 +88,7 @@ import {
 import { DirectTransport } from '../../transport/direct-transport';
 import { showConfirmDialog } from '../../ui/Feedback';
 import { AppInlineBanner } from '../../ui/AppFormRows';
-import { BANNER_TRANSITION, SPRING_SMOOTH } from '../../ui/AppMotion';
+import { BANNER_TRANSITION, SPRING_SMOOTH, TOP_BANNER_TRANSITION } from '../../ui/AppMotion';
 import { AppSkeletonCard } from '../../ui/AppPrimitives';
 import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import { normalizeAppLiveState, AppLiveState, notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
@@ -109,6 +109,9 @@ import { MarkdownMessageView } from '../markdown/MarkdownMessageView';
 import { LeaveDraftSheet } from '../composer/LeaveDraftSheet';
 import { ComposerQuote, composerReceipt, formatQuotedPrompt, normalizeQuotedText } from '../composer/quote-state';
 import { QuickSlashCommand, RichComposer } from '../composer/RichComposer';
+import { common } from '@kit.AbilityKit';
+import { OverviewLiveState, OverviewSessionItem } from '../../application/terminal-overview-model';
+import { TerminalOverviewSheet } from '../terminal/TerminalOverviewSheet';
 import { TerminalPane } from '../terminal/TerminalPane';
 import {
   HistoryScope,
@@ -271,6 +274,7 @@ export struct SessionScreen {
   @Local private approvalDockForceExpanded: boolean = false;
   @Local private composerKeyboardHeightVp: number = 0;
   @Local private terminalImmersive: boolean = false;
+  @Local private overviewOpen: boolean = false;
   @Local private terminalRttMs: number | null = null;
   @Local private terminalActivePath: string = '';
   @Local private chatFontHudText: string = '';
@@ -417,6 +421,9 @@ export struct SessionScreen {
 
   aboutToAppear(): void {
     this.mountToken = ++latestSessionScreenMountToken;
+    if (this.store.terminalMarkdownComposer) {
+      this.store.setTerminalMarkdownComposer(false);
+    }
     this.store.onSessionBackRequest = (): boolean => this.handleSessionBackRequest();
     this.store.onSessionEscapeKey = (): boolean => this.handleSessionEscapeKey();
     if (this.routeHostId && this.store.currentHost?.id !== this.routeHostId) {
@@ -1656,6 +1663,101 @@ export struct SessionScreen {
       this.quickCommandError = '';
       void this.runTerminalAction('quick');
     }
+  }
+
+  private toOverviewLiveState(state: AppLiveState): OverviewLiveState {
+    if (state === 'offline') {
+      return 'idle';
+    }
+    if (state === 'monitoring') {
+      return 'working';
+    }
+    return state;
+  }
+
+  private sessionOverviewItems(): OverviewSessionItem[] {
+    const items: OverviewSessionItem[] = [];
+    const hostId = this.store.currentHost?.id ?? '';
+    const hostName = hostId ? this.store.displayHostName(hostId, this.store.currentHost?.name ?? '') : '';
+    const wsId = this.store.selectedWorkspace;
+    const ws = this.store.workspaces.find((w: Workspace) => w.id === wsId);
+    const wsName = ws?.name ?? '';
+    const activeId = this.store.currentSession?.id ?? '';
+    const activeTerm = this.store.currentSession?.terminal ?? '';
+    for (let i = 0; i < this.store.sessions.length; i++) {
+      const s = this.store.sessions[i];
+      if (s.status === 'closed' || s.status === 'archived') {
+        continue;
+      }
+      const isCurrent = (activeId.length > 0 && s.id === activeId) || (activeTerm.length > 0 && s.terminal === activeTerm);
+      items.push({
+        key: `orca:${hostId}:${s.terminal || s.id}`,
+        kind: (s.agent || s.providerId) ? 'agent' : 'terminal',
+        backend: 'orca',
+        hostId,
+        hostName,
+        workspaceId: wsId,
+        workspaceName: wsName,
+        targetId: s.id || s.terminal,
+        title: s.title || (s.agent ? s.agent : t('terminal.hub.terminal')),
+        subtitle: wsName || hostName,
+        agentType: s.agent || '',
+        liveState: isCurrent ? this.toOverviewLiveState(this.activeLiveState()) : 'idle',
+        statusLabel: isCurrent ? t('terminal.pane.statusWorking') : t('terminal.pane.statusIdle'),
+        isActive: isCurrent,
+        previewLines: [],
+        activityAt: isCurrent ? Date.now() : 0
+      });
+    }
+    return items;
+  }
+
+  private async handleCaptureTerminalPhoto(): Promise<void> {
+    if (!systemKits.photos.capturePhoto) {
+      return;
+    }
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const photo = await systemKits.photos.capturePhoto(ctx);
+      if (photo) {
+        await this.store.attachToTerminal('photos');
+      }
+    } catch {
+      // Cancelled or unavailable on this device
+    }
+  }
+
+  @Builder
+  private overviewSheetBuilder() {
+    TerminalOverviewSheet({
+      items: this.sessionOverviewItems(),
+      subtitle: [this.store.workspaces.find((w: Workspace) => w.id === this.store.selectedWorkspace)?.name ?? '', this.store.currentHost?.name ?? ''].filter((v: string) => v.length > 0).join(' · '),
+      isDark: this.isDarkTheme(),
+      breakpoint: this.currentBreakpoint(),
+      canCreateAgent: true,
+      canCreateTerminal: true,
+      onSelectItem: (item: OverviewSessionItem) => {
+        this.overviewOpen = false;
+        const matched = this.store.sessions.find((s: SessionTab) => s.id === item.targetId || s.terminal === item.targetId);
+        if (matched) {
+          this.store.prepareSession(matched);
+        }
+      },
+      onCreateAgent: () => {
+        this.overviewOpen = false;
+        this.newAgentSheetOpen = true;
+      },
+      onCreateTerminal: () => {
+        this.overviewOpen = false;
+        void this.createNewTerminal();
+      },
+      onClose: () => {
+        this.overviewOpen = false;
+      },
+      onHapticTap: () => {
+        this.store.kits?.haptics.impact('selection');
+      }
+    })
   }
 
   private openPanelSheet(index: number): void {
@@ -3636,7 +3738,7 @@ export struct SessionScreen {
         .backgroundColor($r('app.color.orca_card'))
         .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
         .alignItems(VerticalAlign.Center)
-        .transition(BANNER_TRANSITION)
+        .transition(TOP_BANNER_TRANSITION)
       }
       }
 
@@ -3668,6 +3770,9 @@ export struct SessionScreen {
               sending: this.store.sending,
               attaching: this.store.attachingTerminal,
               immersive: this.terminalImmersive,
+              topSafeInsetVp: this.terminalImmersive ? getWindowMetrics().statusBarHeightVp : 0,
+              headerTitle: this.terminalImmersive ? (this.store.currentSession?.title ?? '') : '',
+              headerSubtitle: this.terminalImmersive ? this.sessionSubtitle() : '',
               externalPanelOpen: this.panelSheetOpen || this.terminalPanelVisible || this.newAgentSheetOpen || this.filePreviewOpen || this.leaveSheetOpen,
               liveState: this.activeLiveState(),
               branchName: this.currentWorkspaceBranchName(),
@@ -3675,6 +3780,20 @@ export struct SessionScreen {
               rttMs: this.terminalRttMs,
               canOpenSourceControl: !!this.store.selectedWorkspace && !isFolderWorkspaceId(this.store.selectedWorkspace) && !this.resolvedActiveBot(),
               canSwitchToChat: !!this.pairedTab() || (this.chatAction === 'toggle' && !!this.store.currentSession?.providerId),
+              toolbarConfig: this.store.settingsState.getComposerToolbarForHost(`orca:${this.store.currentHost?.id ?? ''}`),
+              composerCapabilities: {
+                canAdd: true,
+                canTerminalLink: this.store.sessions.length > 1,
+                canModel: Boolean(this.sessionOptions && this.sessionOptions.models.length > 0),
+                canEffort: Boolean(this.sessionOptions && this.sessionOptions.efforts.length > 0),
+                canVoice: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable
+              },
+              linkedTerminalCount: this.store.sessions.length,
+              modelLabel: this.sessionOptions?.currentModel ?? '',
+              effortLabel: this.sessionOptions?.currentEffort ?? '',
+              showOverviewHandle: true,
+              surfaceSnapshotId: `orca-term-snap-${this.store.currentHost?.id ?? 'host'}`,
+              overviewSnapshotKey: `orca:${this.store.currentHost?.id ?? ''}:${this.store.currentSession?.terminal || this.store.currentSession?.id || ''}`,
               isDictating: this.isDictating,
               isDictationTranscribing: this.isDictationTranscribing,
               supportsDictation: (this.store.kits?.dictation.isAvailable() ?? false) || this.desktopDictationAvailable,
@@ -3692,6 +3811,15 @@ export struct SessionScreen {
               },
               onFontSizeChange: (nextSize: number) => {
                 this.store.setTerminalFont(nextSize);
+              },
+              onFontFamilyChange: (family: string) => {
+                this.store.settingsState.setTerminalFontFamily(family);
+              },
+              onOpenOverview: () => {
+                this.overviewOpen = true;
+              },
+              onOpenTerminalLink: () => {
+                this.overviewOpen = true;
               },
               onSubscriber: (id: string, cols: number, rows: number) => {
                 this.subscriberId = id;
@@ -3736,6 +3864,7 @@ export struct SessionScreen {
                 this.moreKeysOpen = open;
               },
               onAttachImage: () => void this.store.attachToTerminal('photos'),
+              onCapturePhoto: () => void this.handleCaptureTerminalPhoto(),
               onAttachFile: () => void this.store.attachToTerminal('files'),
               onHapticTap: () => {
                 this.store.kits?.haptics.impact('selection');
@@ -4248,6 +4377,7 @@ export struct SessionScreen {
                   loadingThumbnailKeys: this.loadingThumbnailKeys,
                   paneCompact: this.paneCompact,
                   pendingQuote: this.pendingQuote,
+                  toolbarConfig: this.store.settingsState.getComposerToolbarForHost(`orca:${this.store.currentHost?.id ?? ''}`),
                   onClearQuote: () => {
                     this.pendingQuote = null;
                     this.syncRichContinuationState();
@@ -4442,6 +4572,14 @@ export struct SessionScreen {
           this.harnessSwitchSheetOpen!!,
           this.harnessSwitchSheetBuilder(),
           appSheetOptions(this.currentBreakpoint(), SheetSize.LARGE)
+        )
+      Column().width(0).height(0)
+        .bindSheet(
+          this.overviewOpen!!,
+          this.overviewSheetBuilder(),
+          appSheetOptions(this.currentBreakpoint(), SheetSize.LARGE, () => {
+            this.overviewOpen = false;
+          })
         )
     }
     .width('100%')

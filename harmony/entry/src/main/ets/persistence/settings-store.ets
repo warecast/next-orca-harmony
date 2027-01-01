@@ -1,10 +1,19 @@
 import { preferences } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import {
+  ComposerToolbarHostMap,
+  defaultComposerToolbarHostMap,
+  normalizeComposerToolbarHostMap
+} from '../application/composer-toolbar-config';
+import {
+  CardMetaHostSlotsMap,
   CardMetaSlotsConfig,
+  defaultCardMetaHostSlots,
   defaultCardMetaSlots,
+  normalizeCardMetaHostSlots,
   normalizeCardMetaSlots
 } from '../application/card-meta-slots';
+import { normalizeHiddenProtocols } from '../application/protocol-filter';
 import {
   DEFAULT_NOTIFICATION_DELIVERY,
   TERMINAL_MAX_FONT_PX,
@@ -31,6 +40,40 @@ const DEFAULT_AGENT_VIEW_KEY = 'default_agent_view_v1';
 const FONT_SCALE_KEY = 'app_font_scale_v1';
 const DISMISSED_RELAY_NOTICES_KEY = 'dismissed_relay_notices_v1';
 const CARD_META_SLOTS_KEY = 'card_meta_slots_v1';
+const CARD_META_SLOTS_V2_KEY = 'card_meta_slots_v2';
+const COMPOSER_TOOLBAR_CONFIG_KEY = 'composer_toolbar_config_v1';
+
+export function loadComposerToolbarHostMap(context?: common.Context): ComposerToolbarHostMap {
+  if (!context) {
+    return defaultComposerToolbarHostMap();
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const raw = store.getSync(COMPOSER_TOOLBAR_CONFIG_KEY, '') as Object;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return defaultComposerToolbarHostMap();
+    }
+    return normalizeComposerToolbarHostMap(JSON.parse(raw) as Object);
+  } catch {
+    return defaultComposerToolbarHostMap();
+  }
+}
+
+export async function saveComposerToolbarHostMap(
+  map: ComposerToolbarHostMap,
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    store.putSync(COMPOSER_TOOLBAR_CONFIG_KEY, JSON.stringify(normalizeComposerToolbarHostMap(map)));
+    await store.flush();
+  } catch {
+    // Best-effort persistence for composer toolbar customization
+  }
+}
 
 export function loadCardMetaSlots(context?: common.Context): CardMetaSlotsConfig {
   if (!context) {
@@ -38,6 +81,10 @@ export function loadCardMetaSlots(context?: common.Context): CardMetaSlotsConfig
   }
   try {
     const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const rawV2 = store.getSync(CARD_META_SLOTS_V2_KEY, '') as Object;
+    if (typeof rawV2 === 'string' && rawV2.length > 0) {
+      return normalizeCardMetaHostSlots(JSON.parse(rawV2) as Object).defaultConfig;
+    }
     const raw = store.getSync(CARD_META_SLOTS_KEY, '') as Object;
     if (typeof raw !== 'string' || raw.length === 0) {
       return defaultCardMetaSlots();
@@ -45,6 +92,26 @@ export function loadCardMetaSlots(context?: common.Context): CardMetaSlotsConfig
     return normalizeCardMetaSlots(JSON.parse(raw) as Object);
   } catch {
     return defaultCardMetaSlots();
+  }
+}
+
+export function loadCardMetaHostSlots(context?: common.Context): CardMetaHostSlotsMap {
+  if (!context) {
+    return defaultCardMetaHostSlots();
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    const rawV2 = store.getSync(CARD_META_SLOTS_V2_KEY, '') as Object;
+    if (typeof rawV2 === 'string' && rawV2.length > 0) {
+      return normalizeCardMetaHostSlots(JSON.parse(rawV2) as Object);
+    }
+    const rawV1 = store.getSync(CARD_META_SLOTS_KEY, '') as Object;
+    if (typeof rawV1 === 'string' && rawV1.length > 0) {
+      return normalizeCardMetaHostSlots(JSON.parse(rawV1) as Object);
+    }
+    return defaultCardMetaHostSlots();
+  } catch {
+    return defaultCardMetaHostSlots();
   }
 }
 
@@ -61,6 +128,27 @@ export async function saveCardMetaSlots(
     await store.flush();
   } catch {
     // Best-effort persistence for card metadata slot configuration
+  }
+}
+
+export async function saveCardMetaHostSlots(
+  map: CardMetaHostSlotsMap,
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const normalized = normalizeCardMetaHostSlots(map);
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    store.putSync(CARD_META_SLOTS_V2_KEY, JSON.stringify(normalized));
+    store.putSync(CARD_META_SLOTS_KEY, JSON.stringify({
+      left: normalized.defaultConfig.left,
+      right: normalized.defaultConfig.right
+    }));
+    await store.flush();
+  } catch {
+    // Best-effort persistence for per-host 3-row card metadata configuration
   }
 }
 
@@ -327,7 +415,7 @@ export function defaultAppSettings(): AppSettings {
     tasksProvider: 'github',
     splitLayout: 'auto',
     smartRail: true,
-    terminalMarkdownComposer: true,
+    terminalMarkdownComposer: false,
     hiddenTerminalKeys: [],
     wideDockExpanded: true,
     wideDockKeys: [],
@@ -785,7 +873,7 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     tasksProvider: input.tasksProvider,
     splitLayout: input.splitLayout === 'split' || input.splitLayout === 'stack' ? input.splitLayout : 'auto',
     smartRail: input.smartRail,
-    terminalMarkdownComposer: input.terminalMarkdownComposer !== false,
+    terminalMarkdownComposer: input.terminalMarkdownComposer === true,
     hiddenTerminalKeys: input.hiddenTerminalKeys.filter((item: string) => item.length > 0),
     wideDockExpanded: input.wideDockExpanded !== false,
     wideDockKeys: input.wideDockKeys.filter((item: string) => item.length > 0),
@@ -964,6 +1052,72 @@ export async function saveHiddenHomeTabs(tabs: string[] | null, context?: common
   } catch {
     // Best-effort persistence for bottom tab visibility
   }
+}
+
+const HIDDEN_AGENT_PROTOCOLS_KEY = 'hidden_agent_protocols_v1';
+const HIDDEN_WORKSPACE_PROTOCOLS_KEY = 'hidden_workspace_protocols_v1';
+
+function loadHiddenProtocolsByKey(key: string, context?: common.Context): string[] {
+  if (!context) {
+    return [];
+  }
+  try {
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    if (!store.hasSync(key)) {
+      return [];
+    }
+    const raw = store.getSync(key, '') as Object;
+    if (typeof raw !== 'string' || raw.length === 0) {
+      return [];
+    }
+    return normalizeHiddenProtocols(JSON.parse(raw) as Object);
+  } catch {
+    return [];
+  }
+}
+
+async function saveHiddenProtocolsByKey(
+  key: string,
+  protocols: string[],
+  context?: common.Context
+): Promise<void> {
+  if (!context) {
+    return;
+  }
+  try {
+    const normalized = normalizeHiddenProtocols(protocols);
+    const store = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    if (normalized.length === 0) {
+      store.deleteSync(key);
+    } else {
+      store.putSync(key, JSON.stringify(normalized));
+    }
+    await store.flush();
+  } catch {
+    // Best-effort persistence for protocol filter preferences
+  }
+}
+
+export function loadHiddenAgentProtocols(context?: common.Context): string[] {
+  return loadHiddenProtocolsByKey(HIDDEN_AGENT_PROTOCOLS_KEY, context);
+}
+
+export async function saveHiddenAgentProtocols(
+  protocols: string[],
+  context?: common.Context
+): Promise<void> {
+  await saveHiddenProtocolsByKey(HIDDEN_AGENT_PROTOCOLS_KEY, protocols, context);
+}
+
+export function loadHiddenWorkspaceProtocols(context?: common.Context): string[] {
+  return loadHiddenProtocolsByKey(HIDDEN_WORKSPACE_PROTOCOLS_KEY, context);
+}
+
+export async function saveHiddenWorkspaceProtocols(
+  protocols: string[],
+  context?: common.Context
+): Promise<void> {
+  await saveHiddenProtocolsByKey(HIDDEN_WORKSPACE_PROTOCOLS_KEY, protocols, context);
 }
 
 function sanitizeCustomKeys(input: Object): TerminalCustomKey[] {

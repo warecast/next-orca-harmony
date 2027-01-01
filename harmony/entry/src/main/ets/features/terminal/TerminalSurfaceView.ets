@@ -34,6 +34,7 @@ import {
 export { TerminalModesState };
 
 let cachedPredictiveEchoScript: string | null = null;
+let webSurfaceFocusSeq = 0;
 
 function loadPredictiveEchoScriptSync(context: common.Context | undefined): string | null {
   if (cachedPredictiveEchoScript !== null) {
@@ -87,6 +88,7 @@ export struct TerminalSurfaceView {
   @Event onStreamStateChange: (state: TerminalStreamState) => void = () => {};
   @Event onRenderRecover: (attempt: number) => void = () => {};
   @Event onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => void = () => {};
+  @Event onHardwareKey: (event: KeyEvent) => boolean = () => false;
 
   @Computed
   private get appForeground(): boolean {
@@ -96,6 +98,7 @@ export struct TerminalSurfaceView {
   private controller: webview.WebviewController = new webview.WebviewController();
   private bridge: TerminalDocumentBridge = new TerminalDocumentBridge();
   private readonly webViewportModifier: TerminalWebViewportModifier = new TerminalWebViewportModifier();
+  private readonly webFocusId: string = 'orca-terminal-web-' + String(++webSurfaceFocusSeq);
   private alive: boolean = false;
   private hostContext: common.Context | undefined = undefined;
   private predictiveEchoMode: PredictiveEchoMode = DEFAULT_PREDICTIVE_ECHO_MODE;
@@ -187,7 +190,14 @@ export struct TerminalSurfaceView {
       notifyPredictiveAck: (seq: number) => {
         this.orchestrator.notifyPredictiveAck(seq);
       },
-      resetPredictiveEcho: () => this.orchestrator.resetPredictiveEcho()
+      resetPredictiveEcho: () => this.orchestrator.resetPredictiveEcho(),
+      requestFocus: () => {
+        try {
+          this.getUIContext().getFocusController().requestFocus(this.webFocusId);
+        } catch {
+          // Ignore if focus controller is unavailable during teardown
+        }
+      }
     });
   }
 
@@ -293,6 +303,10 @@ export struct TerminalSurfaceView {
       .onRenderProcessNotResponding(() => {
         this.orchestrator.recoverWebView(true);
       })
+      .onKeyPreIme((event: KeyEvent): boolean => this.onHardwareKey(event))
+      .id(this.webFocusId)
+      .focusable(true)
+      .focusOnTouch(true)
       .width('100%')
       .height('100%')
   }

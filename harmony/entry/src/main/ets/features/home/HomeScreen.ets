@@ -13,7 +13,6 @@ import {
   WINDOW_STORAGE_KEYS
 } from '../../state/WindowStorageKeys';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { AppMotion } from '../../ui/AppMotion';
 import { appSheetOptions } from '../../ui/AppSheet';
 import { NewBotSheet } from '../bots/NewBotSheet';
 import { MeTabView } from '../hosts/MeTabView';

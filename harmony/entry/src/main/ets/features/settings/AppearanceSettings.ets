@@ -38,25 +38,33 @@ import {
   isAlternateIconSupported
 } from '../../platform/app-icon-service';
 import {
-  ALL_CARD_META_FIELDS,
+  CARD_META_FIELD_CATALOG,
   CardMetaField,
-  CardMetaSlotTarget,
+  CardMetaRowIndex,
+  CardMetaSlotsConfig,
   CardMetaValues,
-  DEFAULT_CARD_META_SLOTS,
+  CardMetaFieldSpec,
+  assignCardMetaRowField,
   cardMetaSlotsKey,
-  getCardMetaFieldSlot
+  defaultCardMetaSlotsV2,
+  findCardMetaFieldLocation,
+  getCardMetaRows,
+  moveCardMetaRowField,
+  removeCardMetaRowField
 } from '../../application/card-meta-slots';
+import { UnifiedHostSummary } from '../../backends/core/backend-plugin';
 import { showToastMessage } from '../../ui/Feedback';
 import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
+import { AppFilterChip } from '../../ui/AppPrimitives';
 import {
   AppSettingsDivider,
   AppSettingsPage,
   AppSettingsSection,
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/AppSettingsShell';
-import { appSheetOptions } from '../../ui/AppSheet';
-import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
+import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
+import { CardMetaRowsBlock } from '../../ui/CardMetaSlotRow';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { TabOrderSheet } from '../home/TabOrderSheet';
 import { AppIconSize, AppRadius, AppSpacing, AppTypography } from '../../ui/AppTheme';
@@ -94,7 +102,7 @@ const APP_ICON_ROWS: AppIconOption[][] = [
 ];
 const FOLLOW_ICON_THEME_SPEC: AppAccentThemeSpec = APP_ACCENT_THEMES[0];
 const COLOR_ACCENT_THEME_ROWS: AppAccentThemeSpec[][] = buildAccentRows(APP_ACCENT_THEMES.slice(1), 2);
-const CARD_META_SLOT_TARGETS: ReadonlyArray<CardMetaSlotTarget> = ['left', 'right', 'hidden'];
+const CARD_META_ROW_INDICES: ReadonlyArray<CardMetaRowIndex> = [0, 1, 2];
 
 function buildAccentRows(
   items: ReadonlyArray<AppAccentThemeSpec>,
@@ -153,66 +161,205 @@ function languageOptionDisplayTitle(option: string): string {
 }
 
 @ComponentV2
-struct CardMetaFieldControlRow {
-  @Param fieldLabel: string = '';
-  @Param activeTarget: CardMetaSlotTarget = 'hidden';
-  @Param leftLabel: string = '';
-  @Param rightLabel: string = '';
-  @Param hiddenLabel: string = '';
-  @Event onSelect: (target: CardMetaSlotTarget) => void = () => {};
+struct CardMetaFieldActionChip {
+  @Param field: CardMetaField = 'host';
+  @Param label: string = '';
+  @Param rowIndex: CardMetaRowIndex = 0;
+  @Param side: 'left' | 'right' = 'left';
+  @Param indexInSide: number = 0;
+  @Param sideCount: number = 1;
+  @Event onMoveWithin: (delta: -1 | 1) => void = () => {};
+  @Event onSwapSide: () => void = () => {};
+  @Event onMoveRow: (targetRow: CardMetaRowIndex) => void = () => {};
+  @Event onToggleStatusStyle: () => void = () => {};
+  @Event onRemove: () => void = () => {};
 
-  private labelFor(target: CardMetaSlotTarget): string {
-    if (target === 'left') {
-      return this.leftLabel;
+  @Builder
+  private chipMenu() {
+    Menu() {
+      if (this.indexInSide > 0) {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.moveLeft') })
+          .onClick(() => this.onMoveWithin(-1))
+      }
+      if (this.indexInSide < this.sideCount - 1) {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.moveRight') })
+          .onClick(() => this.onMoveWithin(1))
+      }
+      MenuItem({ content: t('settings.harmony.appearance.cardMeta.swapSide') })
+        .onClick(() => this.onSwapSide())
+      if (this.rowIndex !== 0) {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.moveToRow', buildI18nParams('row', 1)) })
+          .onClick(() => this.onMoveRow(0))
+      }
+      if (this.rowIndex !== 1) {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.moveToRow', buildI18nParams('row', 2)) })
+          .onClick(() => this.onMoveRow(1))
+      }
+      if (this.rowIndex !== 2) {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.moveToRow', buildI18nParams('row', 3)) })
+          .onClick(() => this.onMoveRow(2))
+      }
+      if (this.field === 'status' || this.field === 'status_badge') {
+        MenuItem({ content: t('settings.harmony.appearance.cardMeta.toggleStatusStyle') })
+          .onClick(() => this.onToggleStatusStyle())
+      }
+      MenuItem({ content: t('settings.harmony.appearance.cardMeta.remove') })
+        .contentFontColor($r('app.color.orca_destructive'))
+        .onClick(() => this.onRemove())
     }
-    if (target === 'right') {
-      return this.rightLabel;
-    }
-    return this.hiddenLabel;
   }
 
   build() {
-    Row({ space: AppSpacing.SM }) {
-      Text(this.fieldLabel)
-        .layoutWeight(1)
-        .fontSize($r('app.float.orca_rowtitle_size'))
-        .fontColor($r('app.color.orca_foreground'))
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
+    Text(this.label)
+      .fontFamily(AppTypography.MONO_FAMILY)
+      .fontSize($r('app.float.orca_meta_size'))
+      .fontWeight(FontWeight.Medium)
+      .fontColor($r('app.color.orca_foreground'))
+      .padding({ left: 10, right: 10, top: 6, bottom: 6 })
+      .borderRadius(AppRadius.CONTROL)
+      .backgroundColor(appAccent.panelBg)
+      .border({ width: 0.5, color: appAccent.cardBorder })
+      .maxLines(1)
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+      .bindMenu(this.chipMenu())
+  }
+}
 
-      Row({ space: 4 }) {
-        ForEach(
-          CARD_META_SLOT_TARGETS.slice(),
-          (target: CardMetaSlotTarget) => {
-            Text(this.labelFor(target))
-              .fontSize($r('app.float.orca_meta_size'))
-              .fontWeight(this.activeTarget === target ? FontWeight.Medium : FontWeight.Regular)
-              .fontColor(this.activeTarget === target ? appAccent.accent : $r('app.color.orca_muted'))
-              .padding({ left: 10, right: 10, top: 5, bottom: 5 })
-              .borderRadius(AppRadius.PILL)
-              .backgroundColor(this.activeTarget === target ? appAccent.selectedBg : appAccent.panelBg)
-              .border({
-                width: 0.5,
-                color: this.activeTarget === target ? appAccent.accent : appAccent.cardBorder
-              })
-              .animation({ duration: 150, curve: Curve.EaseOut })
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
-              .onClick(() => this.onSelect(target))
-          },
-          (target: CardMetaSlotTarget) => target
-        )
+@ComponentV2
+struct CardMetaRowEditor {
+  @Param rowIndex: CardMetaRowIndex = 0;
+  @Param leftFields: CardMetaField[] = [];
+  @Param rightFields: CardMetaField[] = [];
+  @Event onAdd: (rowIndex: CardMetaRowIndex, side: 'left' | 'right') => void = () => {};
+  @Event onMoveWithin: (rowIndex: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField, delta: -1 | 1) => void = () => {};
+  @Event onSwapSide: (rowIndex: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => void = () => {};
+  @Event onMoveRow: (targetRow: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => void = () => {};
+  @Event onToggleStatusStyle: (rowIndex: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => void = () => {};
+  @Event onRemove: (field: CardMetaField) => void = () => {};
+
+  private fieldTitle(field: CardMetaField): string {
+    return t(`settings.harmony.appearance.cardMeta.fields.${field}`);
+  }
+
+  build() {
+    Column({ space: AppSpacing.XS }) {
+      Text(t('settings.harmony.appearance.cardMeta.rowTitle', buildI18nParams('row', this.rowIndex + 1)))
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .width('100%')
+
+      Row({ space: AppSpacing.SM }) {
+        Flex({ wrap: FlexWrap.Wrap, alignItems: ItemAlign.Center }) {
+          ForEach(
+            this.leftFields,
+            (field: CardMetaField, idx: number) => {
+              Row() {
+                CardMetaFieldActionChip({
+                  field: field,
+                  label: this.fieldTitle(field),
+                  rowIndex: this.rowIndex,
+                  side: 'left',
+                  indexInSide: idx,
+                  sideCount: this.leftFields.length,
+                  onMoveWithin: (delta: -1 | 1) => this.onMoveWithin(this.rowIndex, 'left', field, delta),
+                  onSwapSide: () => this.onSwapSide(this.rowIndex, 'left', field),
+                  onMoveRow: (targetRow: CardMetaRowIndex) => this.onMoveRow(targetRow, 'left', field),
+                  onToggleStatusStyle: () => this.onToggleStatusStyle(this.rowIndex, 'left', field),
+                  onRemove: () => this.onRemove(field)
+                })
+              }
+              .margin({ right: 6, bottom: 6 })
+            },
+            (field: CardMetaField) => `l:${this.rowIndex}:${field}`
+          )
+
+          Button({ type: ButtonType.Capsule }) {
+            Row({ space: 3 }) {
+              SymbolGlyph($r('sys.symbol.plus'))
+                .fontSize(12)
+                .fontColor([appAccent.accent])
+              if (this.leftFields.length === 0) {
+                Text(t('settings.harmony.appearance.cardMeta.addField'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appAccent.accent)
+                  .maxLines(1)
+              }
+            }
+            .alignItems(VerticalAlign.Center)
+          }
+          .height(30)
+          .padding({ left: this.leftFields.length === 0 ? 10 : 8, right: this.leftFields.length === 0 ? 10 : 8 })
+          .backgroundColor(appAccent.selectedBg)
+          .border({ width: 0.5, color: appAccent.accent })
+          .margin({ bottom: 6 })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+          .onClick(() => this.onAdd(this.rowIndex, 'left'))
+        }
+        .layoutWeight(1)
+        .constraintSize({ minWidth: 0 })
+
+        Flex({ wrap: FlexWrap.Wrap, justifyContent: FlexAlign.End, alignItems: ItemAlign.Center }) {
+          ForEach(
+            this.rightFields,
+            (field: CardMetaField, idx: number) => {
+              Row() {
+                CardMetaFieldActionChip({
+                  field: field,
+                  label: this.fieldTitle(field),
+                  rowIndex: this.rowIndex,
+                  side: 'right',
+                  indexInSide: idx,
+                  sideCount: this.rightFields.length,
+                  onMoveWithin: (delta: -1 | 1) => this.onMoveWithin(this.rowIndex, 'right', field, delta),
+                  onSwapSide: () => this.onSwapSide(this.rowIndex, 'right', field),
+                  onMoveRow: (targetRow: CardMetaRowIndex) => this.onMoveRow(targetRow, 'right', field),
+                  onToggleStatusStyle: () => this.onToggleStatusStyle(this.rowIndex, 'right', field),
+                  onRemove: () => this.onRemove(field)
+                })
+              }
+              .margin({ left: 6, bottom: 6 })
+            },
+            (field: CardMetaField) => `r:${this.rowIndex}:${field}`
+          )
+
+          Button({ type: ButtonType.Capsule }) {
+            Row({ space: 3 }) {
+              SymbolGlyph($r('sys.symbol.plus'))
+                .fontSize(12)
+                .fontColor([appAccent.accent])
+              if (this.rightFields.length === 0) {
+                Text(t('settings.harmony.appearance.cardMeta.addRight'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appAccent.accent)
+                  .maxLines(1)
+              }
+            }
+            .alignItems(VerticalAlign.Center)
+          }
+          .height(30)
+          .padding({ left: this.rightFields.length === 0 ? 10 : 8, right: this.rightFields.length === 0 ? 10 : 8 })
+          .backgroundColor(appAccent.selectedBg)
+          .border({ width: 0.5, color: appAccent.accent })
+          .margin({ left: 6, bottom: 6 })
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+          .onClick(() => this.onAdd(this.rowIndex, 'right'))
+        }
+        .constraintSize({ maxWidth: '48%' })
+        .flexShrink(0)
       }
-      .flexShrink(0)
+      .width('100%')
+      .alignItems(VerticalAlign.Top)
     }
     .width('100%')
-    .constraintSize({ minHeight: 46 })
     .padding({
       left: AppSpacing.LG,
       right: AppSpacing.LG,
-      top: AppSpacing.XS,
-      bottom: AppSpacing.XS
+      top: AppSpacing.SM,
+      bottom: AppSpacing.SM
     })
-    .alignItems(VerticalAlign.Center)
   }
 }
 
@@ -276,13 +423,20 @@ export struct AppearanceSettings {
   }
 
   private cardMetaSummary(): string {
-    const slots = this.shell.settingsState.cardMetaSlots;
-    const leftCount = slots.left.length;
-    const rightCount = slots.right.length;
-    if (leftCount === 0 && rightCount === 0) {
+    const rows = getCardMetaRows(this.shell.settingsState.cardMetaSlots);
+    let activeRows = 0;
+    let totalFields = 0;
+    for (let r = 0; r < 3; r++) {
+      const count = rows[r].left.length + rows[r].right.length;
+      if (count > 0) {
+        activeRows++;
+        totalFields += count;
+      }
+    }
+    if (totalFields === 0) {
       return this.isZh() ? '全部隐藏' : 'Hidden';
     }
-    return this.isZh() ? `左 ${leftCount} · 右 ${rightCount}` : `L${leftCount} · R${rightCount}`;
+    return this.isZh() ? `${activeRows} 行 · ${totalFields} 项` : `${activeRows} rows · ${totalFields}`;
   }
 
   private languageSummary(): string {
@@ -883,44 +1037,113 @@ export struct AppearanceCardMetaSettings {
   @Param breakpoint: BreakpointType = 'sm';
   @Event onBack: () => void = () => {};
 
+  @Local private selectedHostKey: string = '';
+  @Local private pickerOpen: boolean = false;
+  @Local private pickerRowIndex: CardMetaRowIndex = 0;
+  @Local private pickerSide: 'left' | 'right' = 'left';
+
   private isZh(): boolean {
     return this.shell.language.toLowerCase().startsWith('zh');
   }
 
-  private cardMetaFieldLabel(field: CardMetaField): string {
-    return t(`settings.harmony.appearance.cardMeta.fields.${field}`);
+  private availableHosts(): UnifiedHostSummary[] {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.listAllHosts();
   }
 
-  private cardMetaTargetLabel(target: CardMetaSlotTarget): string {
-    if (target === 'left') {
-      return t('settings.harmony.appearance.cardMeta.slotLeft');
+  private hostKeyFor(host: UnifiedHostSummary): string {
+    return `${host.backend}:${host.hostId}`;
+  }
+
+  private selectedHostLabel(): string {
+    if (this.selectedHostKey.length === 0) {
+      return t('settings.harmony.appearance.cardMeta.allHostsDefault');
     }
-    if (target === 'right') {
-      return t('settings.harmony.appearance.cardMeta.slotRight');
+    const hosts = this.availableHosts();
+    for (let i = 0; i < hosts.length; i++) {
+      if (this.hostKeyFor(hosts[i]) === this.selectedHostKey) {
+        return hosts[i].name;
+      }
     }
-    return t('settings.harmony.appearance.cardMeta.slotHidden');
+    return this.selectedHostKey;
+  }
+
+  private activeConfig(): CardMetaSlotsConfig {
+    return this.shell.settingsState.getCardMetaSlotsForHost(this.selectedHostKey);
+  }
+
+  private commitConfig(next: CardMetaSlotsConfig): void {
+    this.shell.settingsState.setCardMetaSlotsForHost(next, this.selectedHostKey);
+  }
+
+  private cardMetaFieldDesc(field: CardMetaField): string {
+    return t(`settings.harmony.appearance.cardMeta.descriptions.${field}`);
   }
 
   private previewCardMetaValues(): CardMetaValues {
     return {
-      host: 'Demo Box',
+      host: this.selectedHostKey.length > 0 ? this.selectedHostLabel() : 'Demo Box',
       cwd: '…/podpilot-core',
-      statusLabel: t('common.status.working'),
-      statusState: 'working',
+      workspace: 'podpilot-core',
+      repo: 'podpilot-core',
+      directory: 'podpilot-core',
+      path: '/work/podpilot-core',
+      tab: 'main',
+      pane: 'agent-1',
+      agent: 'Claude',
+      terminalTitle: this.isZh() ? 'Claude · 优化多协议状态同步' : 'Claude · Refine multi-protocol sync',
+      backend: 'Herdr',
+      preset: 'default',
+      tags: ['prod'],
+      statusLabel: this.isZh() ? '已完成' : t('common.status.done'),
+      statusState: 'completed',
       statusSolid: false,
       worktree: 'feat/sync',
       diffCount: 3,
-      pr: '#142'
+      additions: 12,
+      deletions: 4,
+      pr: '#142',
+      avatarShowsAgentIcon: true
     };
   }
 
   private isCardMetaDefault(): boolean {
-    return cardMetaSlotsKey(this.shell.settingsState.cardMetaSlots) === cardMetaSlotsKey(DEFAULT_CARD_META_SLOTS);
+    if (this.selectedHostKey.length > 0) {
+      return !this.shell.settingsState.hasCardMetaHostOverride(this.selectedHostKey);
+    }
+    const defaultCfg = defaultCardMetaSlotsV2();
+    return cardMetaSlotsKey(this.activeConfig()) === cardMetaSlotsKey(defaultCfg);
   }
 
-  private isAllCardMetaHidden(): boolean {
-    const slots = this.shell.settingsState.cardMetaSlots;
-    return slots.left.length === 0 && slots.right.length === 0;
+  private isAllRowsEmpty(): boolean {
+    const rows = getCardMetaRows(this.activeConfig());
+    for (let r = 0; r < 3; r++) {
+      if (rows[r].left.length > 0 || rows[r].right.length > 0) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private availableSpecsForCategory(category: 'core' | 'terminal' | 'tag'): CardMetaFieldSpec[] {
+    const cfg = this.activeConfig();
+    const out: CardMetaFieldSpec[] = [];
+    for (let i = 0; i < CARD_META_FIELD_CATALOG.length; i++) {
+      const spec = CARD_META_FIELD_CATALOG[i];
+      if (spec.category === category && findCardMetaFieldLocation(cfg, spec.field) === null) {
+        out.push(spec);
+      }
+    }
+    return out;
+  }
+
+  private hasAnyAvailableField(): boolean {
+    return (
+      this.availableSpecsForCategory('core').length > 0 ||
+      this.availableSpecsForCategory('terminal').length > 0 ||
+      this.availableSpecsForCategory('tag').length > 0
+    );
   }
 
   @Builder
@@ -934,38 +1157,24 @@ export struct AppearanceCardMetaSettings {
       Column({ space: AppSpacing.XS }) {
         Row({ space: AppSpacing.MD }) {
           AgentStatusAvatar({
-            state: 'working',
-            avatarSize: 32,
+            state: 'completed',
+            avatarSize: 34,
             cutoutColor: appAccent.panelBg
           })
 
-          Column({ space: 3 }) {
-            Row({ space: AppSpacing.SM }) {
-              Text(this.isZh() ? '优化多协议状态同步' : 'Refine multi-protocol sync')
-                .layoutWeight(1)
-                .fontSize($r('app.float.orca_rowtitle_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_foreground'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              Text('2m')
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontColor($r('app.color.orca_text_tertiary'))
-            }
-            .width('100%')
-            .alignItems(VerticalAlign.Center)
-
-            if (this.isAllCardMetaHidden()) {
+          Column({ space: 2 }) {
+            if (this.isAllRowsEmpty()) {
               Text(this.isZh() ? '已隐藏所有信息位' : 'All metadata slots hidden')
                 .fontSize($r('app.float.orca_meta_size'))
                 .lineHeight($r('app.float.orca_meta_line'))
                 .fontColor($r('app.color.orca_text_tertiary'))
                 .maxLines(1)
             } else {
-              CardMetaSlotRow({
-                config: this.shell.settingsState.cardMetaSlots,
+              CardMetaRowsBlock({
+                config: this.activeConfig(),
                 values: this.previewCardMetaValues(),
-                compact: true
+                compact: true,
+                includePrimaryRow: true
               })
             }
           }
@@ -974,14 +1183,6 @@ export struct AppearanceCardMetaSettings {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-
-        Text(this.isZh() ? '已完成 3 个文件校验，等待确认合并。' : 'Checked 3 files, ready to review.')
-          .fontSize($r('app.float.orca_meta_size'))
-          .lineHeight($r('app.float.orca_meta_line'))
-          .fontColor($r('app.color.orca_muted'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-          .width('100%')
       }
       .width('100%')
       .padding(AppSpacing.MD)
@@ -998,66 +1199,358 @@ export struct AppearanceCardMetaSettings {
     })
   }
 
-  build() {
-    AppSettingsPage({
-      title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
-      breakpoint: this.breakpoint,
-      onBack: () => this.onBack()
-    }) {
-      AppSettingsSection({
-        footer: t('settings.harmony.appearance.cardMeta.footer')
-      }) {
-        this.cardMetaPreviewCard()
-        AppSettingsDivider()
+  @Builder
+  private addFieldSheetBuilder() {
+    Column({ space: 0 }) {
+      AppSheetHeader({
+        title: t('settings.harmony.appearance.cardMeta.addToRowTitle', buildI18nParams('row', this.pickerRowIndex + 1)),
+        cancelLabel: t('common.cancel'),
+        onCancel: () => {
+          this.pickerOpen = false;
+        }
+      })
 
-        ForEach(
-          ALL_CARD_META_FIELDS.slice(),
-          (field: CardMetaField, idx: number) => {
-            Column() {
-              if (idx > 0) {
-                AppSettingsDivider()
+      Text(`${this.selectedHostLabel()} · ${
+        this.pickerSide === 'left'
+          ? t('settings.harmony.appearance.cardMeta.slotLeft')
+          : t('settings.harmony.appearance.cardMeta.slotRight')
+      }`)
+        .fontSize($r('app.float.orca_meta_size'))
+        .fontColor($r('app.color.orca_muted'))
+        .width('100%')
+        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.XS })
+
+      Scroll() {
+        Column({ space: AppSpacing.MD }) {
+          if (!this.hasAnyAvailableField()) {
+            Text(t('settings.harmony.appearance.cardMeta.allFieldsPlaced'))
+              .fontSize($r('app.float.orca_meta_size'))
+              .fontColor($r('app.color.orca_muted'))
+              .width('100%')
+              .textAlign(TextAlign.Center)
+              .padding({ top: AppSpacing.XL, bottom: AppSpacing.XL })
+          } else {
+            if (this.availableSpecsForCategory('core').length > 0) {
+              AppSettingsSection({ title: t('settings.harmony.appearance.cardMeta.categoryCore') }) {
+                ForEach(
+                  this.availableSpecsForCategory('core'),
+                  (spec: CardMetaFieldSpec, idx: number) => {
+                    Column() {
+                      if (idx > 0) {
+                        AppSettingsDivider()
+                      }
+                      Row({ space: AppSpacing.SM }) {
+                        Column({ space: 2 }) {
+                          Text(spec.field)
+                            .fontFamily(AppTypography.MONO_FAMILY)
+                            .fontSize($r('app.float.orca_rowtitle_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_foreground'))
+                          Text(this.cardMetaFieldDesc(spec.field))
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontColor($r('app.color.orca_muted'))
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+
+                        Button({ type: ButtonType.Circle }) {
+                          SymbolGlyph($r('sys.symbol.plus'))
+                            .fontSize(AppIconSize.SM)
+                            .fontColor([Color.White])
+                        }
+                        .width(30)
+                        .height(30)
+                        .padding(0)
+                        .backgroundColor(appAccent.accent)
+                        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                        .onClick(() => {
+                          this.shell.kits?.haptics.impact('selection');
+                          this.commitConfig(
+                            assignCardMetaRowField(this.activeConfig(), this.pickerRowIndex, this.pickerSide, spec.field)
+                          );
+                          this.pickerOpen = false;
+                        })
+                      }
+                      .width('100%')
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
+                      .alignItems(VerticalAlign.Center)
+                    }
+                    .width('100%')
+                  },
+                  (spec: CardMetaFieldSpec) => `pick-core:${spec.field}`
+                )
               }
-              CardMetaFieldControlRow({
-                fieldLabel: this.cardMetaFieldLabel(field),
-                activeTarget: getCardMetaFieldSlot(this.shell.settingsState.cardMetaSlots, field),
-                leftLabel: this.cardMetaTargetLabel('left'),
-                rightLabel: this.cardMetaTargetLabel('right'),
-                hiddenLabel: this.cardMetaTargetLabel('hidden'),
-                onSelect: (target: CardMetaSlotTarget) => {
-                  this.shell.kits?.haptics.impact('selection');
-                  this.shell.settingsState.setCardMetaFieldSlot(field, target);
-                }
-              })
             }
-            .width('100%')
-          },
-          (field: CardMetaField) => `card-meta-field:${field}`
-        )
 
-        AppSettingsDivider()
+            if (this.availableSpecsForCategory('terminal').length > 0) {
+              AppSettingsSection({ title: t('settings.harmony.appearance.cardMeta.categoryTerminal') }) {
+                ForEach(
+                  this.availableSpecsForCategory('terminal'),
+                  (spec: CardMetaFieldSpec, idx: number) => {
+                    Column() {
+                      if (idx > 0) {
+                        AppSettingsDivider()
+                      }
+                      Row({ space: AppSpacing.SM }) {
+                        Column({ space: 2 }) {
+                          Text(spec.field)
+                            .fontFamily(AppTypography.MONO_FAMILY)
+                            .fontSize($r('app.float.orca_rowtitle_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_foreground'))
+                          Text(this.cardMetaFieldDesc(spec.field))
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontColor($r('app.color.orca_muted'))
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
 
-        Row() {
-          Text(t('settings.harmony.appearance.cardMeta.reset'))
-            .fontSize($r('app.float.orca_rowtitle_size'))
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.isCardMetaDefault() ? $r('app.color.orca_muted') : appAccent.accent)
+                        Button({ type: ButtonType.Circle }) {
+                          SymbolGlyph($r('sys.symbol.plus'))
+                            .fontSize(AppIconSize.SM)
+                            .fontColor([Color.White])
+                        }
+                        .width(30)
+                        .height(30)
+                        .padding(0)
+                        .backgroundColor(appAccent.accent)
+                        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                        .onClick(() => {
+                          this.shell.kits?.haptics.impact('selection');
+                          this.commitConfig(
+                            assignCardMetaRowField(this.activeConfig(), this.pickerRowIndex, this.pickerSide, spec.field)
+                          );
+                          this.pickerOpen = false;
+                        })
+                      }
+                      .width('100%')
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
+                      .alignItems(VerticalAlign.Center)
+                    }
+                    .width('100%')
+                  },
+                  (spec: CardMetaFieldSpec) => `pick-term:${spec.field}`
+                )
+              }
+            }
+
+            if (this.availableSpecsForCategory('tag').length > 0) {
+              AppSettingsSection({ title: t('settings.harmony.appearance.cardMeta.categoryTag') }) {
+                ForEach(
+                  this.availableSpecsForCategory('tag'),
+                  (spec: CardMetaFieldSpec, idx: number) => {
+                    Column() {
+                      if (idx > 0) {
+                        AppSettingsDivider()
+                      }
+                      Row({ space: AppSpacing.SM }) {
+                        Column({ space: 2 }) {
+                          Text(spec.field)
+                            .fontFamily(AppTypography.MONO_FAMILY)
+                            .fontSize($r('app.float.orca_rowtitle_size'))
+                            .fontWeight(FontWeight.Medium)
+                            .fontColor($r('app.color.orca_foreground'))
+                          Text(this.cardMetaFieldDesc(spec.field))
+                            .fontSize($r('app.float.orca_meta_size'))
+                            .fontColor($r('app.color.orca_muted'))
+                        }
+                        .layoutWeight(1)
+                        .alignItems(HorizontalAlign.Start)
+
+                        Button({ type: ButtonType.Circle }) {
+                          SymbolGlyph($r('sys.symbol.plus'))
+                            .fontSize(AppIconSize.SM)
+                            .fontColor([Color.White])
+                        }
+                        .width(30)
+                        .height(30)
+                        .padding(0)
+                        .backgroundColor(appAccent.accent)
+                        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                        .onClick(() => {
+                          this.shell.kits?.haptics.impact('selection');
+                          this.commitConfig(
+                            assignCardMetaRowField(this.activeConfig(), this.pickerRowIndex, this.pickerSide, spec.field)
+                          );
+                          this.pickerOpen = false;
+                        })
+                      }
+                      .width('100%')
+                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
+                      .alignItems(VerticalAlign.Center)
+                    }
+                    .width('100%')
+                  },
+                  (spec: CardMetaFieldSpec) => `pick-tag:${spec.field}`
+                )
+              }
+            }
+          }
         }
         .width('100%')
-        .constraintSize({ minHeight: 46 })
-        .justifyContent(FlexAlign.Center)
-        .alignItems(VerticalAlign.Center)
-        .opacity(this.isCardMetaDefault() ? 0.45 : 1)
-        .enabled(!this.isCardMetaDefault())
-        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
-        .onClick(() => {
-          if (this.isCardMetaDefault()) {
-            return;
+        .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.XL })
+      }
+      .layoutWeight(1)
+      .width('100%')
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+    }
+    .width('100%')
+    .height('100%')
+  }
+
+  build() {
+    Column() {
+      AppSettingsPage({
+        title: t('settings.harmony.appearance.cardMeta.sectionTitle'),
+        breakpoint: this.breakpoint,
+        onBack: () => this.onBack()
+      }) {
+        if (this.availableHosts().length > 0) {
+          Scroll() {
+            Row({ space: AppSpacing.XS }) {
+              AppFilterChip({
+                label: t('settings.harmony.appearance.cardMeta.allHostsDefault'),
+                selected: this.selectedHostKey.length === 0,
+                onTap: () => {
+                  this.shell.kits?.haptics.impact('selection');
+                  this.selectedHostKey = '';
+                }
+              })
+              ForEach(
+                this.availableHosts(),
+                (host: UnifiedHostSummary) => {
+                  AppFilterChip({
+                    label: this.shell.settingsState.hasCardMetaHostOverride(this.hostKeyFor(host))
+                      ? `${host.name} · ${t('settings.harmony.appearance.cardMeta.hostOverrideBadge')}`
+                      : host.name,
+                    selected: this.selectedHostKey === this.hostKeyFor(host),
+                    onTap: () => {
+                      this.shell.kits?.haptics.impact('selection');
+                      this.selectedHostKey = this.hostKeyFor(host);
+                    }
+                  })
+                },
+                (host: UnifiedHostSummary) => this.hostKeyFor(host)
+              )
+            }
+            .padding({ left: AppSpacing.XS, right: AppSpacing.XS })
           }
-          this.shell.kits?.haptics.impact('selection');
-          this.shell.settingsState.resetCardMetaSlots();
-        })
+          .scrollable(ScrollDirection.Horizontal)
+          .scrollBar(BarState.Off)
+          .edgeEffect(EdgeEffect.Spring)
+          .width('100%')
+          .margin({ bottom: AppSpacing.XS })
+        }
+
+        AppSettingsSection({
+          footer: t('settings.harmony.appearance.cardMeta.footer')
+        }) {
+          this.cardMetaPreviewCard()
+          AppSettingsDivider()
+
+          ForEach(
+            CARD_META_ROW_INDICES.slice(),
+            (rowIndex: CardMetaRowIndex) => {
+              Column() {
+                if (rowIndex > 0) {
+                  AppSettingsDivider()
+                }
+                CardMetaRowEditor({
+                  rowIndex: rowIndex,
+                  leftFields: getCardMetaRows(this.activeConfig())[rowIndex].left,
+                  rightFields: getCardMetaRows(this.activeConfig())[rowIndex].right,
+                  onAdd: (r: CardMetaRowIndex, side: 'left' | 'right') => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.pickerRowIndex = r;
+                    this.pickerSide = side;
+                    this.pickerOpen = true;
+                  },
+                  onMoveWithin: (r: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField, delta: -1 | 1) => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.commitConfig(moveCardMetaRowField(this.activeConfig(), r, side, field, delta));
+                  },
+                  onSwapSide: (r: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.commitConfig(assignCardMetaRowField(this.activeConfig(), r, side === 'left' ? 'right' : 'left', field));
+                  },
+                  onMoveRow: (targetRow: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.commitConfig(assignCardMetaRowField(this.activeConfig(), targetRow, side, field));
+                  },
+                  onToggleStatusStyle: (r: CardMetaRowIndex, side: 'left' | 'right', field: CardMetaField) => {
+                    this.shell.kits?.haptics.impact('selection');
+                    const nextField: CardMetaField = field === 'status' ? 'status_badge' : 'status';
+                    const removed = removeCardMetaRowField(this.activeConfig(), field);
+                    this.commitConfig(assignCardMetaRowField(removed, r, side, nextField));
+                  },
+                  onRemove: (field: CardMetaField) => {
+                    this.shell.kits?.haptics.impact('selection');
+                    this.commitConfig(removeCardMetaRowField(this.activeConfig(), field));
+                  }
+                })
+              }
+              .width('100%')
+            },
+            (rowIndex: CardMetaRowIndex) => `cm-row:${rowIndex}:${cardMetaSlotsKey(this.activeConfig())}`
+          )
+
+          AppSettingsDivider()
+
+          Row({ space: AppSpacing.SM }) {
+            SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+              .fontSize(AppIconSize.MD)
+              .fontColor([appAccent.accent])
+            Text(t('settings.harmony.appearance.cardMeta.applyAll'))
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor(appAccent.accent)
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 46 })
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+          .onClick(() => {
+            this.shell.kits?.haptics.impact('selection');
+            this.shell.settingsState.applyCardMetaSlotsToAllHosts(this.activeConfig());
+            showToastMessage(t('settings.harmony.appearance.cardMeta.appliedAll'), 1600, this.getUIContext());
+          })
+
+          AppSettingsDivider()
+
+          Row() {
+            Text(t('settings.harmony.appearance.cardMeta.reset'))
+              .fontSize($r('app.float.orca_rowtitle_size'))
+              .fontWeight(FontWeight.Medium)
+              .fontColor(this.isCardMetaDefault() ? $r('app.color.orca_muted') : $r('app.color.orca_foreground'))
+          }
+          .width('100%')
+          .constraintSize({ minHeight: 46 })
+          .justifyContent(FlexAlign.Center)
+          .alignItems(VerticalAlign.Center)
+          .opacity(this.isCardMetaDefault() ? 0.45 : 1)
+          .enabled(!this.isCardMetaDefault())
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+          .onClick(() => {
+            if (this.isCardMetaDefault()) {
+              return;
+            }
+            this.shell.kits?.haptics.impact('selection');
+            this.shell.settingsState.resetCardMetaSlots(this.selectedHostKey);
+          })
+        }
       }
     }
+    .width('100%')
+    .height('100%')
+    .bindSheet(
+      this.pickerOpen!!,
+      this.addFieldSheetBuilder(),
+      appSheetOptions(this.breakpoint, SheetSize.LARGE, () => {
+        this.pickerOpen = false;
+      })
+    )
   }
 }
 
