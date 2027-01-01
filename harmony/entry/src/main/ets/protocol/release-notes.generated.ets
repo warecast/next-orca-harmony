@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2027.1.2";
-export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增隔空传送与语音朗读回复\n- 关于页新增华为应用市场应用内评分入口\n【体验优化】\n- 升级设置页沉浸式毛玻璃顶栏，滚动观感更通透";
-export const RELEASE_NOTES_EN = "【New Features】\n- Add gesture share and AI speech read-aloud for replies\n- Add in-app AppGallery rating entry on the About screen\n【Improvements】\n- Upgrade settings headers with translucent blur glass material";
+export const RELEASE_NOTES_VERSION = "2027.1.3";
+export const RELEASE_NOTES_ZH = "【问题修复】\n- 修复部分页面顶栏按钮触发的偶发闪退问题\n- 恢复底部导航栏光感悬浮玻璃视觉效果\n- 暂时下线代码托管入口，聚焦核心终端与智能体体验";
+export const RELEASE_NOTES_EN = "【Bug Fixes】\n- Fix an occasional crash triggered by header action buttons on certain screens\n- Restore optical floating glass material on the bottom navigation bar\n- Temporarily hide the code host entry to focus on core terminal and agent workflows";

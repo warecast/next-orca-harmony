@@ -22,12 +22,12 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 
 ## 下载渠道
 
-| 渠道                                  | 当前版本                                  | 适用人群          | 更新方式 | 入口                                                                                |
-| :------------------------------------ | :---------------------------------------- | :---------------- | :------- | :---------------------------------------------------------------------------------- |
-| **华为应用市场（AppGallery 正式版）** | `v0.1.38`（`v2027.1.1` 审核中）           | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca) |
-| **应用尝鲜（AppTest 邀测）**          | `v2026.12.9` 已开放（`v2027.1.2` 审核中） | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/7SuxZzbPYOb)                       |
-| **GitHub Releases（未签名 `.hap`）**  | `v2027.1.2`                               | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                  |
-| **源码构建（DevEco Studio）**         | `main`                                    | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                     |
+| 渠道                                  | 当前版本                              | 适用人群          | 更新方式 | 入口                                                                                |
+| :------------------------------------ | :------------------------------------ | :---------------- | :------- | :---------------------------------------------------------------------------------- |
+| **华为应用市场（AppGallery 正式版）** | `v2027.1.1`（`v2027.1.3` 热修审核中） | 推荐所有用户      | 自动更新 | [打开商店](https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca) |
+| **应用尝鲜（AppTest 邀测）**          | `v2027.1.2` 已开放                    | 抢先体验新修复    | 自动更新 | [加入尝鲜](https://appgallery.huawei.com/apptest/7SuxZzbPYOb)                       |
+| **GitHub Releases（未签名 `.hap`）**  | `v2027.1.3`                           | 开发者 / 自签安装 | 手动重签 | [Releases](https://github.com/warecast/next-orca-harmony/releases)                  |
+| **源码构建（DevEco Studio）**         | `main`                                | 贡献者            | 本地编译 | [下方构建步骤](#开发者快速开始)                                                     |
 
 - **系统要求**：HarmonyOS `6.0.0(20)`（API 20）及以上；支持手机（Phone）与平板（Tablet），`arm64-v8a`；软件包名 `io.github.warecast.nextorca`。
 - **应用尝鲜加入提示**：新版 AppTest 邀测**无需邀请码**；请在华为设备**自带浏览器**中打开上方「加入尝鲜」链接，并确保已安装最新版华为 **AppTest** 客户端。

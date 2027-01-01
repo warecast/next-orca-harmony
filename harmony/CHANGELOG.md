@@ -5,6 +5,24 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2027.1.3] - 2027-01-01
+
+### 中文更新说明
+
+#### 问题修复
+
+- 修复部分页面顶栏按钮触发的偶发闪退问题
+- 恢复底部导航栏光感悬浮玻璃视觉效果
+- 暂时下线代码托管入口，聚焦核心终端与智能体体验
+
+### English Release Notes
+
+#### Bug Fixes
+
+- Fix an occasional crash triggered by header action buttons on certain screens
+- Restore optical floating glass material on the bottom navigation bar
+- Temporarily hide the code host entry to focus on core terminal and agent workflows
+
 ## [2027.1.2] - 2027-01-01
 
 ### 中文更新说明
