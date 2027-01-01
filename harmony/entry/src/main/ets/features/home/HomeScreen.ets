@@ -79,8 +79,8 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
         barBottomMargin: this.bottomMargin,
         adaptToHandedness: this.adaptToHandedness,
         systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.ADAPTIVE,
-          materialLevel: hdsMaterial.MaterialLevel.SMOOTH
+          materialType: hdsMaterial.MaterialType.IMMERSIVE,
+          materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
         }
       });
     } else {

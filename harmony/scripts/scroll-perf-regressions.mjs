@@ -246,7 +246,7 @@ for (const rel of [
   assert.ok(shellSrc.includes('shouldDeferBump'), 'ShellStore.ets must support shouldDeferBump')
 }
 
-// 11. AppStatusIndicator uses GPU scale transforms, off-screen gate, and capped FPS; HomeScreen uses SMOOTH material.
+// 11. AppStatusIndicator uses GPU scale transforms, off-screen gate, and capped FPS; HomeScreen uses IMMERSIVE+ADAPTIVE optical glass.
 {
   const indicatorSrc = read('ui/AppStatusIndicator.ets')
   for (const snippet of ['onVisibleAreaChange', 'expectedFrameRateRange', '.scale(']) {
@@ -258,8 +258,12 @@ for (const rel of [
   )
   const homeSrc = read('features/home/HomeScreen.ets')
   assert.ok(
-    homeSrc.includes('MaterialLevel.SMOOTH'),
-    'HomeScreen.ets must use MaterialLevel.SMOOTH on floating tabs'
+    homeSrc.includes('MaterialType.IMMERSIVE') && homeSrc.includes('MaterialLevel.ADAPTIVE'),
+    'HomeScreen.ets must use MaterialType.IMMERSIVE + MaterialLevel.ADAPTIVE on floating tabs'
+  )
+  assert.ok(
+    !/\.barBackgroundColor\s*\(\s*Color\.Transparent\s*\)/.test(homeSrc),
+    'HomeScreen.ets must not set .barBackgroundColor(Color.Transparent) on HdsTabs'
   )
 }
 
