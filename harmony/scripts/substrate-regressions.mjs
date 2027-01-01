@@ -23,6 +23,7 @@ import {
   encodeSecretEnvelope,
   parseSecretEnvelope
 } from '../entry/src/main/ets/security/secret-envelope.ts'
+import { parsePreferencesJsonSafe } from '../entry/src/main/ets/persistence/json-preferences-codec.ts'
 
 // 1. Secret envelope backward compatibility: dot (Orca/Herdr) and v1-colon (tmux).
 {
@@ -303,6 +304,26 @@ import {
   assert.equal(terminalTextScaleForPx(13), 1)
   assert.equal(pinchedTerminalTextScale(1, 1.03), 1)
   assert.equal(terminalFontPxForScale(pinchedTerminalTextScale(1, 1.2)), 16)
+}
+
+// 9. Preferences JSON safe-parse codec (corrupt detection without deleting unset keys)
+{
+  assert.deepEqual(parsePreferencesJsonSafe('', { ok: false }), {
+    value: { ok: false },
+    corrupted: false
+  })
+  assert.deepEqual(parsePreferencesJsonSafe('   ', [1, 2]), {
+    value: [1, 2],
+    corrupted: false
+  })
+  assert.deepEqual(parsePreferencesJsonSafe('{"ok":true,"n":3}', { ok: false, n: 0 }), {
+    value: { ok: true, n: 3 },
+    corrupted: false
+  })
+  assert.deepEqual(parsePreferencesJsonSafe('{broken-json', { ok: false }), {
+    value: { ok: false },
+    corrupted: true
+  })
 }
 
 console.log(

@@ -69,7 +69,8 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   }
 
   applyNormalAttribute(instance: HdsTabsAttribute): void {
-    if (deviceInfo.sdkApiVersion >= 23) {
+    // Keep literal deviceInfo.apiAvailable(23) standalone so DevEco ArkTS suppresses API 23 warnings.
+    if (deviceInfo.apiAvailable(23)) {
       instance.barFloatingStyle({
         barWidth: {
           smallWidth: this.smallWidthVp,

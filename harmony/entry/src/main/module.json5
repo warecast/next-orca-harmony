@@ -55,6 +55,9 @@
         launchType: 'singleton',
         exported: true,
         continuable: true,
+        preferMultiWindowOrientation: 'landscape_auto',
+        minWindowWidth: 360,
+        minWindowHeight: 480,
         metadata: [
           {
             name: 'ohos.ability.shortcuts',
@@ -111,7 +114,7 @@
         label: '$string:EntryAbility_label',
         description: '$string:module_desc',
         type: 'form',
-        exported: true,
+        exported: false,
         metadata: [
           {
             name: 'ohos.extension.form',

@@ -183,6 +183,7 @@ export struct SourceControlHistoryView {
                 }
               })
               .key((item: GitHistoryCommitItem) => item.id)
+              .virtualScroll()
 
             if (this.hasMore) {
               ListItem() {

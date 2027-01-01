@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
+import { supportsServiceCollaborationApi } from './sdk-capability-guard';
 import { fileIo, fileUri } from '@kit.CoreFileKit';
 import { CollaborationServiceFilter } from '@kit.ServiceCollaborationKit';
 import { getHarmonyLocale } from '../i18n/harmony-i18n';
@@ -124,7 +125,7 @@ export class HarmonyServiceCollaborationService {
    */
   isSupported(): boolean {
     try {
-      if ((deviceInfo.sdkApiVersion ?? 0) < 23) {
+      if (!supportsServiceCollaborationApi()) {
         return false;
       }
       if (!canIUse('SystemCapability.Collaboration.Service')) {

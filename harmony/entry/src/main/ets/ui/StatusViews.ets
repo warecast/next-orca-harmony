@@ -312,6 +312,7 @@ export struct PageHeaderBar {
   @Param backA11y: string = '';
   @Param includeStatusBarInset: boolean = true;
   @Param translucent: boolean = false;
+  @Param scrolled: boolean = true;
   @BuilderParam trailing: () => void = this.emptyTrailing;
   @Event onBack: () => void = () => {};
 
@@ -378,10 +379,11 @@ export struct PageHeaderBar {
       right: AppSpacing.MD + this.cutoutRightVp(),
       top: this.topInset()
     })
-    .backgroundBlurStyle(this.translucent ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
-    .border(this.translucent
+    .backgroundBlurStyle(this.translucent && this.scrolled ? BlurStyle.COMPONENT_THICK : BlurStyle.NONE)
+    .border(this.translucent && this.scrolled
       ? { width: { bottom: 0.5 }, color: $r('app.color.orca_separator') }
       : { width: 0 })
+    .animation({ duration: 180, curve: Curve.EaseOut })
   }
 }
 

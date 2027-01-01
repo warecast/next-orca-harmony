@@ -466,6 +466,7 @@ export struct ChatEmptyStateView {
   }
 }
 
+@ReusableV2
 @ComponentV2
 export struct ChatTurnSummaryRowView {
   @Param expanded: boolean = false;

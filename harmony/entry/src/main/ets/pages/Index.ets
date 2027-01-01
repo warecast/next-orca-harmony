@@ -1616,6 +1616,7 @@ struct Index {
                   ? NavigationMode.Split
                   : NavigationMode.Stack
               )
+              // xl narrows navBar to 360vp so the 256vp embedded sidebar + 320vp minContentWidth fit cleanly.
               .navBarWidth(this.breakpoint === 'xl' ? 360 : (this.breakpoint === 'lg' ? 380 : 280))
               .navBarWidthRange([260, 440])
               .minContentWidth(320)

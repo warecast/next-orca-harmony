@@ -97,8 +97,13 @@ function normalizeTab(value: string): string {
   return '';
 }
 
+export function shouldEnableMissionContinuation(privacyModeEnabled: boolean): boolean {
+  return !privacyModeEnabled;
+}
+
 export class HarmonyContinuationStateService {
   private context: common.UIAbilityContext | null = null;
+  private lastContinueActive: boolean | null = null;
   private state: RichContinuationState = {
     activeTab: 'feed',
     hostId: '',
@@ -117,6 +122,27 @@ export class HarmonyContinuationStateService {
 
   setContext(context: common.UIAbilityContext): void {
     this.context = context;
+    this.syncMissionContinueState(context);
+  }
+
+  syncMissionContinueState(context?: common.UIAbilityContext | null): void {
+    const ctx = context ?? this.context;
+    if (!ctx) {
+      return;
+    }
+    const shouldBeActive = shouldEnableMissionContinuation(isWindowPrivacyModeEnabledSync(ctx));
+    if (this.lastContinueActive === shouldBeActive) {
+      return;
+    }
+    this.lastContinueActive = shouldBeActive;
+    const state = shouldBeActive
+      ? AbilityConstant.ContinueState.ACTIVE
+      : AbilityConstant.ContinueState.INACTIVE;
+    try {
+      void ctx.setMissionContinueState(state).catch(() => {});
+    } catch {
+      // Ignore if mission continuation toggle is unavailable on this device
+    }
   }
 
   updateState(patch: PartialRichContinuationState): void {
@@ -161,6 +187,7 @@ export class HarmonyContinuationStateService {
       this.state.alwaysShowFullMessages = patch.alwaysShowFullMessages;
     }
     this.state.updatedAtMs = Date.now();
+    this.syncMissionContinueState();
   }
 
   private applyStateSnapshot(snap: RichContinuationState): void {
@@ -354,6 +381,7 @@ export class HarmonyContinuationStateService {
   }
 
   dispose(): void {
+    this.lastContinueActive = null;
     this.pendingRestore = null;
     this.restoreListeners.clear();
   }

@@ -21,7 +21,8 @@ export function appSheetOptions(
   onDisappear?: () => void
 ): SheetOptions {
   const metrics = getWindowMetrics();
-  const useBottomSheet = breakpoint === 'sm' || metrics.windowHeightCompact || metrics.isFloatingWindow;
+  const useBottomSheet =
+    breakpoint === 'sm' || metrics.windowHeightCompact || metrics.isFloatingWindow || metrics.isWideSquareWindow;
   const options: SheetOptions = {
     height: height,
     dragBar: true,
@@ -29,6 +30,7 @@ export function appSheetOptions(
     blurStyle: BlurStyle.COMPONENT_ULTRA_THICK,
     backgroundColor: $r('app.color.orca_sheet_surface'),
     preferType: useBottomSheet ? SheetType.BOTTOM : SheetType.CENTER,
+    keyboardAvoidMode: SheetKeyboardAvoidMode.TRANSLATE_AND_RESIZE,
     shouldDismiss: (sheetDismiss: SheetDismiss) => {
       sheetDismiss.dismiss();
     }

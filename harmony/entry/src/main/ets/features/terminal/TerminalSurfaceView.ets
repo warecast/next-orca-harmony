@@ -252,6 +252,7 @@ export struct TerminalSurfaceView {
       .fileAccess(false)
       .geolocationAccess(false)
       .allowWindowOpenMethod(false)
+      .allowDrop(null)
       .mixedMode(MixedMode.None)
       .blockNetwork(true)
       .domStorageAccess(false)
@@ -279,6 +280,9 @@ export struct TerminalSurfaceView {
       .onLoadIntercept((event) => {
         const address = event?.data.getRequestUrl() ?? '';
         return !address.startsWith('resource://rawfile/terminal.html');
+      })
+      .onSslErrorEventReceive((event) => {
+        event.handler.handleCancel();
       })
       .onRenderExited(() => {
         this.orchestrator.recoverWebView(true);

@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { preferences } from '@kit.ArkData';
+import { parsePreferencesJsonSafe } from './json-preferences-codec';
 
 export class SerializedPreferencesStore {
   private readonly store: preferences.Preferences | null;
@@ -47,6 +48,20 @@ export class SerializedPreferencesStore {
     } catch {
       return fallback;
     }
+  }
+
+  /**
+   * Reads and parses a JSON value safely. Deletes the key only when `deleteOnCorrupt` is true
+   * (intended for rebuildable caches, never user pairing secrets or host records).
+   */
+  getJsonSyncSafe<T>(key: string, fallback: T, deleteOnCorrupt: boolean = false): T {
+    const raw = this.getStringSync(key, '');
+    const parsed = parsePreferencesJsonSafe<T>(raw, fallback);
+    if (parsed.corrupted && deleteOnCorrupt) {
+      this.deleteSyncSafe(key);
+      void this.flush().catch(() => {});
+    }
+    return parsed.value;
   }
 
   putStringSync(key: string, value: string): void {

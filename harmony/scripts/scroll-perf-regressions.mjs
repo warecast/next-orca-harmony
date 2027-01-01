@@ -304,6 +304,27 @@ for (const rel of [
   )
 }
 
+// 13. Direct List -> Repeat -> ListItem source-control lists must opt into virtualScroll().
+{
+  for (const rel of [
+    'features/source-control/SourceControlHistoryView.ets',
+    'features/source-control/SourceControlScreen.ets',
+    'features/source-control/SourceControlCompareView.ets',
+    'features/files/FilesScreen.ets'
+  ]) {
+    const src = read(rel)
+    assert.ok(src.includes('.virtualScroll()'), `${rel} must call .virtualScroll() on its Repeat`)
+  }
+  assert.ok(
+    read('features/tasks/TaskRowCard.ets').includes('@ReusableV2'),
+    'TaskRowCard.ets must use @ReusableV2'
+  )
+  assert.ok(
+    read('features/session/ChatTimelineRows.ets').includes('@ReusableV2'),
+    'ChatTimelineRows.ets must use @ReusableV2'
+  )
+}
+
 console.log(
   'Scroll perf, event dedup, ShellStore caching, and active-tab isolation invariants passed'
 )

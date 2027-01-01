@@ -1,21 +1,15 @@
-import { AbilityConstant, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
-import { display, KeyboardAvoidMode, window } from '@kit.ArkUI';
+import { AbilityConstant, appRecovery, Configuration, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
+import { window } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
-import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError } from '@kit.BasicServicesKit';
 import { rpc } from '@kit.IPCKit';
 import { pushCommon, pushService } from '@kit.PushKit';
-import { computeBreakpoint } from '../navigation/Routes';
 import { registerFallbackUIContext } from '../ui/Feedback';
 import { appAccent } from '../ui/AppAccentTheme';
-import { QUICK_REPLY_INPUT_KEY } from '../notifications/local-notification-controller';
-import { nextNotificationTapIntent, notificationRoutes } from '../notifications/notification-route';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
+import { supportsArkWebEvergreen } from '../platform/sdk-capability-guard';
 import { systemKits } from '../platform/system-kits-facade';
-import {
-  consumeNotificationReplyNonce,
-  QUICK_REPLY_NONCE_PARAM,
-  verifyWidgetCallTokenForContext
-} from '../security/local-action-guard';
+import { verifyWidgetCallTokenForContext } from '../security/local-action-guard';
 import { cancelAgentTurnFromWidget } from '../state/ShellStore';
 import { botAvatarRegistry } from '../state/BotAvatarRegistry';
 import {
@@ -24,10 +18,8 @@ import {
   sanitizeFontScale
 } from '../persistence/settings-store';
 import {
-  setWindowBreakpointStorage,
   setWindowStorageBoolean,
   setWindowStorageNumber,
-  setWindowStorageString,
   WINDOW_STORAGE_KEYS
 } from '../state/WindowStorageKeys';
 import { embeddedTailscaleBridge } from '../tailscale/embedded-tailscale-bridge';
@@ -35,16 +27,8 @@ import { embeddedTailscaleService } from '../tailscale/embedded-tailscale-servic
 import { appLifecycleBus, networkMonitor } from '../transport/network-monitor';
 import { networkBoostObserver } from '../transport/network-boost-observer';
 import { registerTailscaleBridge } from '../transport/tailscale-bridge';
-
-interface FormRouterPayload {
-  source?: string;
-  backend?: string;
-  targetTab?: string;
-  targetUri?: string;
-  hostId?: string;
-  worktreeId?: string;
-  paneKey?: string;
-}
+import { handleIncomingAbilityWant, restoreContinuationFromWant } from './entry-want-router';
+import { WindowMetricsController } from './window-metrics-controller';
 
 interface WidgetCancelTurnPayload {
   hostId?: string;
@@ -52,10 +36,6 @@ interface WidgetCancelTurnPayload {
   paneKey?: string;
   widgetCallToken?: string;
 }
-
-const FLOATING_DECOR_FALLBACK_VP = 40;
-const FULLSCREEN_STATUS_BAR_FALLBACK_VP = 38;
-const WINDOW_INSET_RESYNC_DELAY_MS = 150;
 
 class CalleeVoidParcelable implements rpc.Parcelable {
   marshalling(_dataOut: rpc.MessageSequence): boolean {
@@ -68,67 +48,11 @@ class CalleeVoidParcelable implements rpc.Parcelable {
 }
 
 export default class EntryAbility extends UIAbility {
-  private mainWin: window.Window | null = null;
-  private currentColorMode: ConfigurationConstant.ColorMode = ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+  private readonly windowMetrics: WindowMetricsController = new WindowMetricsController();
   private currentSystemLanguage: string = '';
-  private foldListenerRegistered: boolean = false;
   private deferredServicesStarted: boolean = false;
   private deferredServicesTimer: number = -1;
-  private insetResyncTimer: number = -1;
-  private rawStatusBarHeightVp: number = 0;
-  private lastKnownFullscreenStatusBarHeightVp: number = 0;
-  private currentWindowStatus: window.WindowStatusType = window.WindowStatusType.UNDEFINED;
-  private currentDecorHeightVp: number = 0;
-  private layoutFullScreenActive: boolean = false;
-  private lastLoggedEffectiveStatusBarVp: number = -1;
-  private readonly foldStatusHandler = (status: display.FoldStatus): void => {
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, status);
-  };
-  private readonly avoidAreaHandler = (data: window.AvoidAreaOptions): void => {
-    if (!this.mainWin) {
-      return;
-    }
-    if (data.type === window.AvoidAreaType.TYPE_SYSTEM) {
-      this.rawStatusBarHeightVp = this.pxToVp(this.mainWin, data.area.topRect.height);
-      this.syncEffectiveStatusBarHeight();
-    } else if (data.type === window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR) {
-      setWindowStorageNumber(
-        WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP,
-        this.pxToVp(this.mainWin, data.area.bottomRect.height)
-      );
-    } else if (data.type === window.AvoidAreaType.TYPE_CUTOUT) {
-      setWindowStorageNumber(
-        WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP,
-        this.pxToVp(this.mainWin, data.area.leftRect.width)
-      );
-      setWindowStorageNumber(
-        WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP,
-        this.pxToVp(this.mainWin, data.area.rightRect.width)
-      );
-    }
-  };
-  private readonly windowSizeHandler = (size: window.Size): void => {
-    if (!this.mainWin) {
-      return;
-    }
-    const widthVp = this.pxToVp(this.mainWin, size.width);
-    const heightVp = this.pxToVp(this.mainWin, size.height);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
-    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_COMPACT, heightVp > 0 && heightVp < 500);
-    setWindowBreakpointStorage(computeBreakpoint(widthVp));
-    this.syncAvoidAreas(this.mainWin);
-    this.syncKeyboardAvoidMode(this.mainWin);
-  };
-  private readonly windowStatusHandler = (status: window.WindowStatusType): void => {
-    if (!this.mainWin) {
-      return;
-    }
-    this.applyWindowStatus(this.mainWin, status, true);
-    this.syncAvoidAreas(this.mainWin);
-    this.syncWindowMetrics(this.mainWin);
-    this.scheduleInsetResync();
-  };
+
   private readonly refreshWidgetCalleeHandler = (data: rpc.MessageSequence): rpc.Parcelable => {
     let widgetCallToken = '';
     try {
@@ -150,6 +74,7 @@ export default class EntryAbility extends UIAbility {
     void systemKits.triggerSilentWidgetRefresh(this.context);
     return new CalleeVoidParcelable();
   };
+
   private readonly cancelAgentTurnCalleeHandler = (data: rpc.MessageSequence): rpc.Parcelable => {
     let hostId = '';
     let worktreeId = '';
@@ -190,6 +115,11 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     diagnosticLogService.info('OrcaLifecycle', `onCreate launchReason=${launchParam.launchReason}`);
     try {
+      appRecovery.enableAppRecovery(appRecovery.RestartFlag.RESTART_WHEN_JS_CRASH);
+    } catch {
+      // Ignore if appRecovery is unavailable in this runtime context
+    }
+    try {
       this.callee.on('refreshWidget', this.refreshWidgetCalleeHandler);
     } catch {
       // Ignore if callee registration is unavailable
@@ -204,7 +134,8 @@ export default class EntryAbility extends UIAbility {
     if (this.context.cacheDir) {
       botAvatarRegistry.init(this.context.cacheDir);
     }
-    this.currentColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+    const initialColorMode = this.context.config?.colorMode ?? ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET;
+    this.windowMetrics.setColorMode(initialColorMode);
     this.currentSystemLanguage = (this.context.config?.language ?? '').trim();
     const initialSystemFontScale = sanitizeFontScale(this.context.config?.fontSizeScale, 1.0);
     setWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE, initialSystemFontScale);
@@ -218,38 +149,29 @@ export default class EntryAbility extends UIAbility {
         // Ignore font scale updates on unsupported contexts
       }
     }
-    setWindowStorageBoolean(
-      WINDOW_STORAGE_KEYS.IS_DARK_MODE,
-      this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-    );
     appAccent.init(
       this.context,
-      this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
+      initialColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
     );
     void systemKits.init(this.context).then(() => {
-      const updatedMode = this.context.config?.colorMode ?? this.currentColorMode;
-      if (updatedMode !== this.currentColorMode) {
-        this.currentColorMode = updatedMode;
-        setWindowStorageBoolean(
-          WINDOW_STORAGE_KEYS.IS_DARK_MODE,
-          this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-        );
-        this.applySystemBarAppearance();
+      const updatedMode = this.context.config?.colorMode ?? this.windowMetrics.getColorMode();
+      if (updatedMode !== this.windowMetrics.getColorMode()) {
+        this.windowMetrics.updateColorMode(updatedMode);
       }
     }).catch(() => {});
     if (launchParam.launchReason === AbilityConstant.LaunchReason.CONTINUATION) {
-      this.restoreContinuation(want);
+      restoreContinuationFromWant(this.context, want);
       return;
     }
-    this.handleIncomingWant(want);
+    handleIncomingAbilityWant(this.context, want);
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     if (launchParam.launchReason === AbilityConstant.LaunchReason.CONTINUATION) {
-      this.restoreContinuation(want);
+      restoreContinuationFromWant(this.context, want);
       return;
     }
-    this.handleIncomingWant(want);
+    handleIncomingAbilityWant(this.context, want);
   }
 
   onContinue(wantParam: Record<string, Object>): AbilityConstant.OnContinueResult {
@@ -258,12 +180,7 @@ export default class EntryAbility extends UIAbility {
 
   onConfigurationUpdate(newConfig: Configuration): void {
     if (newConfig.colorMode !== undefined) {
-      this.currentColorMode = newConfig.colorMode;
-      setWindowStorageBoolean(
-        WINDOW_STORAGE_KEYS.IS_DARK_MODE,
-        this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK
-      );
-      this.applySystemBarAppearance();
+      this.windowMetrics.updateColorMode(newConfig.colorMode);
     }
     if (typeof newConfig.language === 'string') {
       const lang = newConfig.language.trim();
@@ -283,74 +200,20 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    this.rawStatusBarHeightVp = 0;
-    this.lastKnownFullscreenStatusBarHeightVp = 0;
-    this.currentWindowStatus = window.WindowStatusType.UNDEFINED;
-    this.currentDecorHeightVp = 0;
-    this.layoutFullScreenActive = false;
-    this.lastLoggedEffectiveStatusBarVp = -1;
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.STATUS_BAR_HEIGHT_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, 0);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_STATUS, window.WindowStatusType.UNDEFINED);
-    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FLOATING_WINDOW, false);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.DECOR_HEIGHT_VP, 0);
-    setWindowBreakpointStorage('sm');
-    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FOLDABLE, false);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, 0);
-    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_2IN1, this.is2in1Device());
-    this.syncFoldableState();
+    this.windowMetrics.resetForWindowStageCreate();
     windowStage.getMainWindow().then((mainWindow: window.Window) => {
-      this.mainWin = mainWindow;
       systemKits.attachWindow(mainWindow);
-      if (this.is2in1Device()) {
-        this.apply2in1WindowPolicy(mainWindow);
-        this.syncWindowStatus(mainWindow);
-        this.syncAvoidAreas(mainWindow);
-        this.syncWindowMetrics(mainWindow);
-      } else {
-        this.syncWindowStatus(mainWindow, true);
-        this.syncAvoidAreas(mainWindow);
-        this.syncWindowMetrics(mainWindow);
-      }
-      this.applySystemBarAppearance();
-      this.syncWindowStatus(mainWindow);
-      this.syncAvoidAreas(mainWindow);
-      this.syncWindowMetrics(mainWindow);
-      try {
-        mainWindow.on('avoidAreaChange', this.avoidAreaHandler);
-      } catch {
-        // Ignore if avoidAreaChange listener registration fails
-      }
-      try {
-        mainWindow.on('windowSizeChange', this.windowSizeHandler);
-      } catch {
-        // Ignore if windowSizeChange listener registration fails
-      }
-      try {
-        mainWindow.on('windowStatusChange', this.windowStatusHandler);
-      } catch {
-        // Ignore if windowStatusChange listener registration fails
-      }
+      this.windowMetrics.attachWindow(mainWindow);
     }).catch(() => {});
     // Register embedded Tailscale bridge before loading Index so cold-start dials wait for tsnet readiness.
     registerTailscaleBridge(embeddedTailscaleBridge);
     try {
       windowStage.loadContent('pages/Index', () => {
         appAccent.applySystemTheme();
-        if (this.mainWin) {
-          if (this.is2in1Device()) {
-            this.apply2in1WindowPolicy(this.mainWin);
-          }
-          this.syncWindowStatus(this.mainWin);
-          this.syncAvoidAreas(this.mainWin);
-          this.syncWindowMetrics(this.mainWin);
-          this.syncKeyboardAvoidMode(this.mainWin);
+        const loadedWindow = this.windowMetrics.onContentLoaded();
+        if (loadedWindow) {
           try {
-            registerFallbackUIContext(this.mainWin.getUIContext());
+            registerFallbackUIContext(loadedWindow.getUIContext());
           } catch {
             // Ignore UIContext registration failure
           }
@@ -362,303 +225,6 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
-  private scheduleDeferredServices(): void {
-    if (this.deferredServicesStarted || this.deferredServicesTimer !== -1) {
-      return;
-    }
-    this.deferredServicesTimer = setTimeout(() => {
-      this.deferredServicesTimer = -1;
-      if (this.deferredServicesStarted) {
-        return;
-      }
-      this.deferredServicesStarted = true;
-      embeddedTailscaleService.init(this.context);
-      networkMonitor.start();
-      networkBoostObserver.start(() => {
-        networkMonitor.notifyExternalHandover();
-      });
-    }, 0);
-  }
-
-  private registerPushListeners(): void {
-    if (!canIUse('SystemCapability.Push.PushService')) {
-      return;
-    }
-    try {
-      pushService.receiveMessage('BACKGROUND', this, (data: pushCommon.PushPayload) => {
-        void systemKits.push.handleBackgroundPushMessage(data.data);
-      });
-    } catch (err) {
-      const error = err as BusinessError;
-      diagnosticLogService.warn('OrcaPush', `receiveMessage(BACKGROUND) failed code=${error.code ?? 'unknown'}`);
-    }
-    try {
-      pushService.on('tokenUpdate', this, (token: string) => {
-        systemKits.push.handleTokenUpdated(token);
-      });
-    } catch (err) {
-      const error = err as BusinessError;
-      diagnosticLogService.warn('OrcaPush', `on(tokenUpdate) failed code=${error.code ?? 'unknown'}`);
-    }
-  }
-
-  private configureArkWebEngine(): void {
-    if (!deviceInfo.apiAvailable(23) || !canIUse('SystemCapability.Web.Webview.Core')) {
-      return;
-    }
-    try {
-      webview.WebviewController.setActiveWebEngineVersion(webview.ArkWebEngineVersion.ARKWEB_EVERGREEN);
-      diagnosticLogService.info('OrcaWeb', 'ArkWeb active engine set to ARKWEB_EVERGREEN');
-    } catch {
-      // Ignore if Evergreen engine is unavailable on this device
-    }
-  }
-
-  private is2in1Device(): boolean {
-    try {
-      return deviceInfo.deviceType === '2in1';
-    } catch {
-      return false;
-    }
-  }
-
-  private vpToPx(win: window.Window, vpValue: number): number {
-    if (vpValue <= 0) {
-      return 0;
-    }
-    try {
-      return Math.round(win.getUIContext().vp2px(vpValue));
-    } catch {
-      try {
-        const density = display.getDefaultDisplaySync().densityPixels;
-        return Math.round(density > 0 ? vpValue * density : vpValue * 3);
-      } catch {
-        return Math.round(vpValue * 3);
-      }
-    }
-  }
-
-  private apply2in1WindowPolicy(win: window.Window): void {
-    try {
-      win.setWindowDecorVisible(true);
-    } catch {
-      // Ignore if window decor control is unavailable
-    }
-    try {
-      const limits: window.WindowLimits = {
-        minWidth: this.vpToPx(win, 600),
-        minHeight: this.vpToPx(win, 400)
-      };
-      void win.setWindowLimits(limits).catch(() => {});
-    } catch {
-      // Ignore if window limits API is unavailable
-    }
-  }
-
-  private pxToVp(win: window.Window, pxValue: number): number {
-    if (pxValue <= 0) {
-      return 0;
-    }
-    try {
-      return win.getUIContext().px2vp(pxValue);
-    } catch {
-      try {
-        const density = display.getDefaultDisplaySync().densityPixels;
-        return density > 0 ? pxValue / density : pxValue / 3;
-      } catch {
-        return pxValue / 3;
-      }
-    }
-  }
-
-  private syncKeyboardAvoidMode(win: window.Window): void {
-    try {
-      win.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
-    } catch {
-      // Ignore if UI context is not ready or keyboard avoid mode is unavailable
-    }
-  }
-
-  private syncEffectiveStatusBarHeight(): void {
-    const isFloating = this.currentWindowStatus === window.WindowStatusType.FLOATING;
-    let effective = this.rawStatusBarHeightVp;
-    if (!this.is2in1Device()) {
-      if (isFloating) {
-        effective = this.layoutFullScreenActive
-          ? Math.max(this.rawStatusBarHeightVp, this.currentDecorHeightVp)
-          : 0;
-      } else if (this.rawStatusBarHeightVp > 0) {
-        this.lastKnownFullscreenStatusBarHeightVp = this.rawStatusBarHeightVp;
-        effective = this.rawStatusBarHeightVp;
-      } else if (
-        this.currentWindowStatus === window.WindowStatusType.FULL_SCREEN ||
-        this.currentWindowStatus === window.WindowStatusType.UNDEFINED
-      ) {
-        effective = this.lastKnownFullscreenStatusBarHeightVp > 0
-          ? this.lastKnownFullscreenStatusBarHeightVp
-          : FULLSCREEN_STATUS_BAR_FALLBACK_VP;
-      } else {
-        effective = 0;
-      }
-    }
-    if (effective !== this.lastLoggedEffectiveStatusBarVp) {
-      this.lastLoggedEffectiveStatusBarVp = effective;
-      diagnosticLogService.info(
-        'OrcaWindow',
-        `statusBarVp=${effective} raw=${this.rawStatusBarHeightVp} status=${this.currentWindowStatus} fullScreen=${this.layoutFullScreenActive}`
-      );
-    }
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.STATUS_BAR_HEIGHT_VP, effective);
-  }
-
-  private applyLayoutFullScreenPolicy(win: window.Window, shouldFullScreen: boolean): void {
-    if (this.is2in1Device()) {
-      return;
-    }
-    void win.setWindowLayoutFullScreen(shouldFullScreen).then(() => {
-      if (this.mainWin !== win) {
-        return;
-      }
-      this.layoutFullScreenActive = shouldFullScreen;
-      this.syncAvoidAreas(win);
-      this.syncWindowMetrics(win);
-    }).catch(() => {
-      if (this.mainWin !== win) {
-        return;
-      }
-      this.syncAvoidAreas(win);
-    });
-  }
-
-  private scheduleInsetResync(): void {
-    if (this.insetResyncTimer !== -1) {
-      clearTimeout(this.insetResyncTimer);
-      this.insetResyncTimer = -1;
-    }
-    this.insetResyncTimer = setTimeout(() => {
-      this.insetResyncTimer = -1;
-      if (!this.mainWin) {
-        return;
-      }
-      this.syncWindowStatus(this.mainWin);
-      this.syncAvoidAreas(this.mainWin);
-      this.syncWindowMetrics(this.mainWin);
-    }, WINDOW_INSET_RESYNC_DELAY_MS);
-  }
-
-  private queryDecorHeightVp(win: window.Window, isFloating: boolean): number {
-    try {
-      const decorVp = win.getWindowDecorHeight();
-      if (decorVp > 0) {
-        return decorVp;
-      }
-    } catch {
-      // Fall back below when getWindowDecorHeight is unavailable before loadContent or on this device
-    }
-    return isFloating ? FLOATING_DECOR_FALLBACK_VP : 0;
-  }
-
-  private applyWindowStatus(win: window.Window, status: window.WindowStatusType, forceLayoutPolicy: boolean = false): void {
-    const statusChanged = this.currentWindowStatus !== status;
-    this.currentWindowStatus = status;
-    const isFloating = status === window.WindowStatusType.FLOATING;
-    this.currentDecorHeightVp = isFloating ? this.queryDecorHeightVp(win, true) : 0;
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_STATUS, status);
-    setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FLOATING_WINDOW, isFloating);
-    setWindowStorageNumber(WINDOW_STORAGE_KEYS.DECOR_HEIGHT_VP, this.currentDecorHeightVp);
-    if (!this.is2in1Device() && (forceLayoutPolicy || statusChanged)) {
-      this.applyLayoutFullScreenPolicy(win, !isFloating);
-    }
-    this.syncEffectiveStatusBarHeight();
-  }
-
-  private syncWindowStatus(win: window.Window, forceLayoutPolicy: boolean = false): void {
-    try {
-      const status = win.getWindowStatus();
-      this.applyWindowStatus(win, status, forceLayoutPolicy);
-    } catch {
-      if (forceLayoutPolicy) {
-        this.applyLayoutFullScreenPolicy(win, true);
-      }
-    }
-  }
-
-  private syncAvoidAreas(win: window.Window): void {
-    try {
-      const sysArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
-      this.rawStatusBarHeightVp = this.pxToVp(win, sysArea.topRect.height);
-      this.syncEffectiveStatusBarHeight();
-    } catch {
-      // Ignore if TYPE_SYSTEM avoid area is unavailable
-    }
-    try {
-      const navArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
-      setWindowStorageNumber(
-        WINDOW_STORAGE_KEYS.NAV_INDICATOR_HEIGHT_VP,
-        this.pxToVp(win, navArea.bottomRect.height)
-      );
-    } catch {
-      // Ignore if TYPE_NAVIGATION_INDICATOR avoid area is unavailable
-    }
-    try {
-      const cutoutArea = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_CUTOUT);
-      setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_LEFT_VP, this.pxToVp(win, cutoutArea.leftRect.width));
-      setWindowStorageNumber(WINDOW_STORAGE_KEYS.CUTOUT_RIGHT_VP, this.pxToVp(win, cutoutArea.rightRect.width));
-    } catch {
-      // Ignore if TYPE_CUTOUT avoid area is unavailable
-    }
-  }
-
-  private syncFoldableState(): void {
-    try {
-      const foldable = display.isFoldable();
-      setWindowStorageBoolean(WINDOW_STORAGE_KEYS.IS_FOLDABLE, foldable);
-      if (foldable) {
-        setWindowStorageNumber(WINDOW_STORAGE_KEYS.FOLD_STATUS, display.getFoldStatus());
-        if (!this.foldListenerRegistered) {
-          display.on('foldStatusChange', this.foldStatusHandler);
-          this.foldListenerRegistered = true;
-        }
-      }
-    } catch {
-      // Ignore if foldable display API is unavailable on this device
-    }
-  }
-
-  private syncWindowMetrics(win: window.Window): void {
-    try {
-      const rect = win.getWindowProperties().windowRect;
-      const widthVp = this.pxToVp(win, rect.width);
-      const heightVp = this.pxToVp(win, rect.height);
-      if (widthVp > 0) {
-        setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_WIDTH_VP, widthVp);
-        setWindowStorageNumber(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_VP, heightVp);
-        setWindowStorageBoolean(WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_COMPACT, heightVp > 0 && heightVp < 500);
-        setWindowBreakpointStorage(computeBreakpoint(widthVp));
-      }
-    } catch {
-      // Ignore if window properties are unavailable
-    }
-  }
-
-  private applySystemBarAppearance(): void {
-    if (!this.mainWin || this.is2in1Device()) {
-      return;
-    }
-    const isDark = this.currentColorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
-    const contentColor = isDark ? '#E5FFFFFF' : '#E5000000';
-    try {
-      void this.mainWin.setWindowSystemBarProperties({
-        statusBarColor: '#00000000',
-        navigationBarColor: '#00000000',
-        statusBarContentColor: contentColor,
-        navigationBarContentColor: contentColor
-      });
-    } catch {
-      // Ignore if system bar properties update fails
-    }
-  }
-
   onWindowStageRestore(windowStage: window.WindowStage): void {
     this.onWindowStageCreate(windowStage);
   }
@@ -666,12 +232,8 @@ export default class EntryAbility extends UIAbility {
   onForeground(): void {
     diagnosticLogService.info('OrcaLifecycle', 'onForeground');
     setWindowStorageBoolean(WINDOW_STORAGE_KEYS.APP_FOREGROUND, true);
-    if (this.mainWin) {
-      this.syncWindowStatus(this.mainWin, true);
-      this.syncAvoidAreas(this.mainWin);
-      this.syncWindowMetrics(this.mainWin);
-      this.scheduleInsetResync();
-    }
+    this.windowMetrics.onForegroundResync();
+    systemKits.continuationState.syncMissionContinueState(this.context);
     networkMonitor.start();
     networkBoostObserver.setLowPowerMode(false);
     appLifecycleBus.notifyForeground();
@@ -709,36 +271,7 @@ export default class EntryAbility extends UIAbility {
       clearTimeout(this.deferredServicesTimer);
       this.deferredServicesTimer = -1;
     }
-    if (this.insetResyncTimer !== -1) {
-      clearTimeout(this.insetResyncTimer);
-      this.insetResyncTimer = -1;
-    }
-    if (this.foldListenerRegistered) {
-      try {
-        display.off('foldStatusChange', this.foldStatusHandler);
-      } catch {
-        // Ignore cleanup failure
-      }
-      this.foldListenerRegistered = false;
-    }
-    if (this.mainWin) {
-      try {
-        this.mainWin.off('avoidAreaChange', this.avoidAreaHandler);
-      } catch {
-        // Ignore cleanup failure
-      }
-      try {
-        this.mainWin.off('windowSizeChange', this.windowSizeHandler);
-      } catch {
-        // Ignore cleanup failure
-      }
-      try {
-        this.mainWin.off('windowStatusChange', this.windowStatusHandler);
-      } catch {
-        // Ignore cleanup failure
-      }
-      this.mainWin = null;
-    }
+    this.windowMetrics.dispose();
     networkMonitor.stop();
     networkBoostObserver.stop();
     systemKits.continuationState.dispose();
@@ -746,221 +279,65 @@ export default class EntryAbility extends UIAbility {
     diagnosticLogService.dispose();
   }
 
-  private restoreContinuation(want: Want): void {
-    const restored = systemKits.continuationState.restoreFromWant(this.context, want);
-    if (!restored) {
+  private scheduleDeferredServices(): void {
+    if (this.deferredServicesStarted || this.deferredServicesTimer !== -1) {
       return;
     }
-    const tab = this.normalizeTab(restored.activeTab);
-    if (tab) {
-      this.publishTabNavigation(tab);
-    }
-    if (restored.hostId) {
-      notificationRoutes.publish({
-        hostId: restored.hostId,
-        worktreeId: restored.worktreeId,
-        paneKey: restored.paneKey,
-        tapIntent: nextNotificationTapIntent()
+    this.deferredServicesTimer = setTimeout(() => {
+      this.deferredServicesTimer = -1;
+      if (this.deferredServicesStarted) {
+        return;
+      }
+      this.deferredServicesStarted = true;
+      if (canIUse('SystemCapability.Web.Webview.Core')) {
+        try {
+          webview.WebviewController.initializeWebEngine();
+        } catch {
+          // Ignore if ArkWeb engine warmup is unavailable
+        }
+      }
+      embeddedTailscaleService.init(this.context);
+      networkMonitor.start();
+      networkBoostObserver.start(() => {
+        networkMonitor.notifyExternalHandover();
       });
-    }
+    }, 0);
   }
 
-  private handleIncomingWant(want: Want): void {
-    // 1. Direct URI launch (orca://pair, orca://tab/bots, orca://host/..., etc.)
-    if (typeof want.uri === 'string' && want.uri.length > 0) {
-      if (this.handleOrcaUri(want.uri)) {
-        return;
-      }
-    }
-
-    const parameters = want.parameters;
-    if (!parameters) {
+  private registerPushListeners(): void {
+    if (!canIUse('SystemCapability.Push.PushService')) {
       return;
-    }
-
-    // 2. Form Kit postCardAction({ action: 'router', params: {...} }) arrives serialized under parameters['params']
-    const formPayload = this.parseFormRouterParams(parameters);
-    if (formPayload) {
-      if (formPayload.targetUri && this.handleOrcaUri(formPayload.targetUri)) {
-        return;
-      }
-      const formTab = this.normalizeTab(formPayload.targetTab);
-      if (formTab) {
-        this.publishTabNavigation(formTab);
-        return;
-      }
-      if (formPayload.hostId) {
-        const backend = formPayload.backend || '';
-        const worktreeId = formPayload.worktreeId || '';
-        const paneKey = formPayload.paneKey || '';
-        systemKits.updateContinuationState({ hostId: formPayload.hostId, worktreeId, paneKey });
-        notificationRoutes.publish({
-          backend: backend || undefined,
-          hostId: formPayload.hostId,
-          worktreeId,
-          paneKey,
-          tapIntent: nextNotificationTapIntent()
-        });
-        return;
-      }
-    }
-
-    // 3. HarmonyOS App Icon Quick Shortcuts (shortcuts_config.json)
-    const shortcutUri = this.readStringParam(parameters, 'targetUri');
-    if (shortcutUri && this.handleOrcaUri(shortcutUri)) {
-      return;
-    }
-
-    const shortcutAction = this.readStringParam(parameters, 'shortcutAction');
-    if (shortcutAction === 'pair') {
-      this.handleOrcaUri('orca://pair');
-      return;
-    }
-
-    const directTab = this.normalizeTab(parameters['targetTab']) || this.normalizeTab(shortcutAction);
-    if (directTab) {
-      this.publishTabNavigation(directTab);
-      return;
-    }
-
-    // 4. Local Notification / LiveView / Remote Push Kit tap parameters
-    const hostId = this.readStringParam(parameters, 'hostId');
-    const hostFingerprint = this.readStringParam(parameters, 'hostFingerprint');
-    if (!hostId && !hostFingerprint) {
-      return;
-    }
-    const backend = this.readStringParam(parameters, 'backend');
-    const worktreeId = this.readStringParam(parameters, 'worktreeId');
-    const paneKey = this.readStringParam(parameters, 'paneKey');
-    const botId = this.readStringParam(parameters, 'botId');
-    const agentState = this.readStringParam(parameters, 'agentState');
-    const focusApproval = this.readStringParam(parameters, 'focusApproval');
-    const paneIntent = this.readStringParam(parameters, 'paneIntent') || nextNotificationTapIntent();
-    const rawReplyText = this.extractNotificationReplyText(parameters);
-    const replyNonce = this.readStringParam(parameters, QUICK_REPLY_NONCE_PARAM);
-    let replyText = '';
-    if (rawReplyText.length > 0) {
-      const authorized = hostId.length > 0 && consumeNotificationReplyNonce(this.context, replyNonce, {
-        hostId: hostId,
-        worktreeId: worktreeId,
-        paneKey: paneKey,
-        botId: botId
-      });
-      if (authorized) {
-        replyText = rawReplyText;
-      } else {
-        diagnosticLogService.warn('OrcaNotif', 'dropped unauthorized notification quick-reply Want payload');
-      }
-    }
-    if (focusApproval === '1' && hostId) {
-      setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_FOCUS_APPROVAL, `${hostId}:${paneKey || worktreeId}`);
-    }
-    if (hostId) {
-      systemKits.updateContinuationState({ hostId, worktreeId, paneKey });
-    }
-    notificationRoutes.publish({
-      backend: backend || undefined,
-      hostId,
-      hostFingerprint: hostFingerprint || undefined,
-      worktreeId,
-      paneKey,
-      botId: botId || undefined,
-      agentState: agentState || undefined,
-      replyText: replyText || undefined,
-      tapIntent: paneIntent
-    });
-  }
-
-  private handleOrcaUri(uri: string): boolean {
-    const trimmed = uri.trim();
-    if (!trimmed) {
-      return false;
-    }
-
-    // Support orca://quick/new | orca://quick/voice | orca://quick/terminal
-    const quickMatch = trimmed.match(/^orca:\/\/quick\/(new|voice|terminal)/i);
-    if (quickMatch && quickMatch[1]) {
-      const action = quickMatch[1].toLowerCase();
-      this.publishTabNavigation(action === 'terminal' ? 'agents' : 'feed');
-      setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_QUICK_ACTION, action);
-      return true;
-    }
-
-    // Support orca://tab/feed | orca://tab/bots | orca://tab/agents
-    const tabMatch = trimmed.match(/^orca:\/\/tab\/([a-zA-Z0-9_-]+)/i);
-    if (tabMatch && tabMatch[1]) {
-      const normalized = this.normalizeTab(tabMatch[1]);
-      if (normalized) {
-        this.publishTabNavigation(normalized);
-        return true;
-      }
-    }
-
-    const deepLink = systemKits.appLinking.parseDeepLink(trimmed);
-    if (!deepLink) {
-      return false;
-    }
-    systemKits.appLinking.publishDeepLink(deepLink);
-    if (deepLink.hostId) {
-      systemKits.updateContinuationState({
-        hostId: deepLink.hostId,
-        worktreeId: deepLink.worktreeId,
-        paneKey: deepLink.paneKey
-      });
-    }
-    return true;
-  }
-
-  private publishTabNavigation(tab: string): void {
-    setWindowStorageString(WINDOW_STORAGE_KEYS.PENDING_TAB, tab);
-    systemKits.updateContinuationState({ activeTab: tab });
-  }
-
-  private parseFormRouterParams(parameters: Record<string, Object>): FormRouterPayload | null {
-    const raw = parameters['params'];
-    if (typeof raw !== 'string' || raw.length === 0) {
-      return null;
     }
     try {
-      const parsed = JSON.parse(raw) as FormRouterPayload;
-      if (parsed && typeof parsed === 'object') {
-        return parsed;
-      }
+      pushService.receiveMessage('BACKGROUND', this, (data: pushCommon.PushPayload) => {
+        void systemKits.push.handleBackgroundPushMessage(data.data);
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      diagnosticLogService.warn('OrcaPush', `receiveMessage(BACKGROUND) failed code=${error.code ?? 'unknown'}`);
+    }
+    try {
+      pushService.on('tokenUpdate', this, (token: string) => {
+        systemKits.push.handleTokenUpdated(token);
+      });
+    } catch (err) {
+      const error = err as BusinessError;
+      diagnosticLogService.warn('OrcaPush', `on(tokenUpdate) failed code=${error.code ?? 'unknown'}`);
+    }
+  }
+
+  private configureArkWebEngine(): void {
+    if (!supportsArkWebEvergreen()) {
+      return;
+    }
+    if (!canIUse('SystemCapability.Web.Webview.Core')) {
+      return;
+    }
+    try {
+      webview.WebviewController.setActiveWebEngineVersion(webview.ArkWebEngineVersion.ARKWEB_EVERGREEN);
+      diagnosticLogService.info('OrcaWeb', 'ArkWeb active engine set to ARKWEB_EVERGREEN');
     } catch {
-      // Not JSON form params
+      // Ignore if Evergreen engine is unavailable on this device
     }
-    return null;
-  }
-
-  private normalizeTab(value: Object | undefined): string {
-    if (typeof value !== 'string') {
-      return '';
-    }
-    const lower = value.trim().toLowerCase();
-    if (lower === 'feed' || lower === 'bots' || lower === 'agents') {
-      return lower;
-    }
-    return '';
-  }
-
-  private extractNotificationReplyText(parameters: Record<string, Object>): string {
-    const direct = parameters[QUICK_REPLY_INPUT_KEY];
-    if (typeof direct === 'string' && direct.trim().length > 0) {
-      return direct.trim();
-    }
-    const nested = parameters['ohos.notification.userInput'];
-    if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
-      const inputMap = nested as Record<string, Object>;
-      const nestedValue = inputMap[QUICK_REPLY_INPUT_KEY];
-      if (typeof nestedValue === 'string' && nestedValue.trim().length > 0) {
-        return nestedValue.trim();
-      }
-    }
-    return '';
-  }
-
-  private readStringParam(parameters: Record<string, Object>, key: string): string {
-    const value = parameters[key];
-    return typeof value === 'string' ? value : '';
   }
 }

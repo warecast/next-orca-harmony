@@ -43,6 +43,22 @@
     {
       "name": "form_quick_widget_desc",
       "value": "一鍵新建對話、語音輸入或直達智能體與終端"
+    },
+    {
+      "name": "form_lock_widget_display_name",
+      "value": "PodPilot 狀態"
+    },
+    {
+      "name": "form_lock_widget_desc",
+      "value": "1×1 鎖屏速覽：待審批與運行中智能體計數。"
+    },
+    {
+      "name": "form_lock_lg_widget_display_name",
+      "value": "PodPilot 鎖屏焦點"
+    },
+    {
+      "name": "form_lock_lg_widget_desc",
+      "value": "1×2 鎖屏狀態卡：直達待審批或活躍智能體會話。"
     }
   ]
 }

@@ -616,6 +616,7 @@ export struct FilePreviewSheet {
           .fileAccess(false)
           .geolocationAccess(false)
           .allowWindowOpenMethod(false)
+          .allowDrop(null)
           .blockNetwork(true)
           .mixedMode(MixedMode.None)
           .width('100%')
@@ -623,6 +624,9 @@ export struct FilePreviewSheet {
           .onControllerAttached(() => {
             this.htmlControllerAttached = true;
             this.loadSandboxedWebContent();
+          })
+          .onSslErrorEventReceive((event) => {
+            event.handler.handleCancel();
           })
           .onInterceptRequest((event) => {
             const reqUrl = event?.request?.getRequestUrl() ?? '';
@@ -732,10 +736,15 @@ export struct FilePreviewSheet {
             .domStorageAccess(false)
             .geolocationAccess(false)
             .allowWindowOpenMethod(false)
+            .allowDrop(null)
             .blockNetwork(true)
             .mixedMode(MixedMode.None)
             .width('100%')
             .height('100%')
+            .onSslErrorEventReceive((event) => {
+              event.handler.handleCancel();
+              this.pdfInlineError = true;
+            })
             .onInterceptRequest((event) => {
               const reqUrl = event?.request?.getRequestUrl() ?? '';
               return isAllowedPdfPreviewUrl(reqUrl, this.cachedFile?.fileUri || '')

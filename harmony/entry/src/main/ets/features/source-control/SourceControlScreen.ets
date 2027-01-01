@@ -1323,6 +1323,7 @@ export struct SourceControlScreen {
                     })
                   })
                   .key((entry: GitChangeEntry) => `${entry.staged ? 'S' : 'U'}:${entry.path}`)
+                  .virtualScroll()
               }
               .cachedCount(6)
               .scrollBar(appScrollBarState(this.effectiveBreakpoint(), this.windowMetrics.is2in1))

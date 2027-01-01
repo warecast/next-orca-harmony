@@ -313,6 +313,7 @@ struct InlineVisualFrame {
       .domStorageAccess(false)
       .fileAccess(false)
       .geolocationAccess(false)
+      .allowDrop(null)
       .mixedMode(MixedMode.None)
       .zoomAccess(this.fullscreenMode)
       .overviewModeAccess(false)
@@ -340,6 +341,9 @@ struct InlineVisualFrame {
           return false;
         }
         return true;
+      })
+      .onSslErrorEventReceive((event) => {
+        event.handler.handleCancel();
       })
       .onPageEnd(() => {
         if (this.live && !this.webReady) {

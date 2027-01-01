@@ -43,6 +43,22 @@
     {
       "name": "form_quick_widget_desc",
       "value": "Start a new chat, dictate by voice, or jump to agents and terminal"
+    },
+    {
+      "name": "form_lock_widget_display_name",
+      "value": "PodPilot Status"
+    },
+    {
+      "name": "form_lock_widget_desc",
+      "value": "1x1 lock screen glance for pending approvals and running agents."
+    },
+    {
+      "name": "form_lock_lg_widget_display_name",
+      "value": "PodPilot Focus"
+    },
+    {
+      "name": "form_lock_lg_widget_desc",
+      "value": "1x2 lock screen status card for active agents and approvals."
     }
   ]
 }

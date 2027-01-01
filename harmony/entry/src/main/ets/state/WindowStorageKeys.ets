@@ -10,6 +10,8 @@ export class WINDOW_STORAGE_KEYS {
   static readonly WINDOW_WIDTH_VP: string = 'windowWidthVp';
   static readonly WINDOW_HEIGHT_VP: string = 'windowHeightVp';
   static readonly WINDOW_HEIGHT_COMPACT: string = 'windowHeightCompact';
+  static readonly WINDOW_ASPECT_RATIO: string = 'windowAspectRatio';
+  static readonly IS_WIDE_SQUARE_WINDOW: string = 'isWideSquareWindow';
   static readonly WINDOW_STATUS: string = 'windowStatus';
   static readonly IS_FLOATING_WINDOW: string = 'isFloatingWindow';
   static readonly DECOR_HEIGHT_VP: string = 'decorHeightVp';
@@ -57,6 +59,10 @@ function syncMetricNumber(key: string, value: number): void {
     if (metrics.windowHeightVp !== value) {
       metrics.windowHeightVp = value;
     }
+  } else if (key === WINDOW_STORAGE_KEYS.WINDOW_ASPECT_RATIO) {
+    if (metrics.windowAspectRatio !== value) {
+      metrics.windowAspectRatio = value;
+    }
   } else if (key === WINDOW_STORAGE_KEYS.FOLD_STATUS) {
     if (metrics.foldStatus !== value) {
       metrics.foldStatus = value;
@@ -77,6 +83,10 @@ function syncMetricBoolean(key: string, value: boolean): void {
   if (key === WINDOW_STORAGE_KEYS.WINDOW_HEIGHT_COMPACT) {
     if (metrics.windowHeightCompact !== value) {
       metrics.windowHeightCompact = value;
+    }
+  } else if (key === WINDOW_STORAGE_KEYS.IS_WIDE_SQUARE_WINDOW) {
+    if (metrics.isWideSquareWindow !== value) {
+      metrics.isWideSquareWindow = value;
     }
   } else if (key === WINDOW_STORAGE_KEYS.IS_FOLDABLE) {
     if (metrics.isFoldable !== value) {

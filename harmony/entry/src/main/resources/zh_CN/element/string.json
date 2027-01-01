@@ -43,6 +43,22 @@
     {
       "name": "form_quick_widget_desc",
       "value": "一键新建对话、语音输入或直达 Agent 与终端"
+    },
+    {
+      "name": "form_lock_widget_display_name",
+      "value": "PodPilot 状态"
+    },
+    {
+      "name": "form_lock_widget_desc",
+      "value": "1×1 锁屏速览：待审批与运行中智能体计数。"
+    },
+    {
+      "name": "form_lock_lg_widget_display_name",
+      "value": "PodPilot 锁屏焦点"
+    },
+    {
+      "name": "form_lock_lg_widget_desc",
+      "value": "1×2 锁屏状态卡：直达待审批或活跃智能体会话。"
     }
   ]
 }

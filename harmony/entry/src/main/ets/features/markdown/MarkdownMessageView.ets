@@ -903,6 +903,7 @@ export struct MarkdownMessageView {
           .fileAccess(false)
           .geolocationAccess(false)
           .allowWindowOpenMethod(false)
+          .allowDrop(null)
           .mixedMode(MixedMode.None)
           .blockNetwork(true)
           .backgroundColor(Color.Transparent)
@@ -945,6 +946,9 @@ export struct MarkdownMessageView {
           .onLoadIntercept((event) => {
             const url = event?.data.getRequestUrl() ?? '';
             return !url.startsWith('resource://rawfile/markdown.html');
+          })
+          .onSslErrorEventReceive((event) => {
+            event.handler.handleCancel();
           })
           .onRenderExited(() => {
             if (!this.live) {

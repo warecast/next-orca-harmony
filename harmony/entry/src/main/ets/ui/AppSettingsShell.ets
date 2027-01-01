@@ -26,6 +26,8 @@ export struct AppSettingsPage {
   @Event onBack: () => void = () => {};
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
+  private readonly scroller: Scroller = new Scroller();
+  @Local private scrolled: boolean = false;
 
   @Builder
   private defaultContent() {
@@ -37,7 +39,7 @@ export struct AppSettingsPage {
 
   build() {
     Stack({ alignContent: Alignment.Top }) {
-      Scroll() {
+      Scroll(this.scroller) {
         Column() {
           Column({ space: this.sectionGap }) {
             this.content()
@@ -61,11 +63,19 @@ export struct AppSettingsPage {
       .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
       .fadingEdge(false)
       .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+      .onDidScroll(() => {
+        const y = this.scroller.currentOffset()?.yOffset ?? 0;
+        const next = y > 6;
+        if (next !== this.scrolled) {
+          this.scrolled = next;
+        }
+      })
 
       PageHeaderBar({
         title: this.title,
         showBack: this.showBack,
         translucent: true,
+        scrolled: this.scrolled,
         onBack: () => this.onBack()
       })
     }

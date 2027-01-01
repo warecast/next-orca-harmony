@@ -43,6 +43,50 @@
       "enableBlurBackground": true,
       "renderingMode": "autoColor",
       "supportDeviceTypes": ["phone", "tablet"]
+    },
+    {
+      "name": "OrcaLockScreenWidget",
+      "displayName": "$string:form_lock_widget_display_name",
+      "description": "$string:form_lock_widget_desc",
+      "src": "./ets/formability/OrcaLockScreenCard.ets",
+      "uiSyntax": "arkts",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": false,
+      "scheduledUpdateTime": "09:00",
+      "updateDuration": 1,
+      "renderingMode": "singleColor",
+      "metadata": [
+        {
+          "name": "renderingMode",
+          "value": "2"
+        }
+      ],
+      "defaultDimension": "1*1",
+      "supportDimensions": ["1*1"],
+      "supportDeviceTypes": ["phone", "tablet"]
+    },
+    {
+      "name": "OrcaLockScreenLGWidget",
+      "displayName": "$string:form_lock_lg_widget_display_name",
+      "description": "$string:form_lock_lg_widget_desc",
+      "src": "./ets/formability/OrcaLockScreenCardLG.ets",
+      "uiSyntax": "arkts",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": false,
+      "scheduledUpdateTime": "09:00",
+      "updateDuration": 1,
+      "renderingMode": "singleColor",
+      "metadata": [
+        {
+          "name": "renderingMode",
+          "value": "2"
+        }
+      ],
+      "defaultDimension": "1*2",
+      "supportDimensions": ["1*2"],
+      "supportDeviceTypes": ["phone", "tablet"]
     }
   ]
 }

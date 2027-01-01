@@ -68,6 +68,7 @@ function itemStatusDotState(item: TaskItemEntry): string {
   return 'active';
 }
 
+@ReusableV2
 @ComponentV2
 export struct TaskRowCard {
   @Param item: TaskItemEntry = EMPTY_TASK_ITEM;

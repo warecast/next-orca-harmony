@@ -473,41 +473,43 @@ export struct FilesScreen {
           } else {
             List({ space: AppSpacing.SM, scroller: this.listScroller }) {
               if (this.effectiveLanes() <= 1) {
-                ForEach(this.visibleEntriesList, (entry: FileNodeEntry) => {
-                  ListItem() {
-                    AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
-                      Row({ space: AppSpacing.MD }) {
-                        this.fileEntryRowContent(entry)
+                Repeat(this.visibleEntriesList)
+                  .each((ri: RepeatItem<FileNodeEntry>) => {
+                    ListItem() {
+                      AppGroupedCard({ cardRadius: AppRadius.SURFACE }) {
+                        Row({ space: AppSpacing.MD }) {
+                          this.fileEntryRowContent(ri.item)
+                        }
+                        .width('100%')
+                        .constraintSize({ minHeight: 52 })
+                        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
+                        .backgroundColor($r('app.color.orca_card'))
+                        .stateStyles({
+                          normal: { .backgroundColor($r('app.color.orca_card')) },
+                          pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+                        })
+                        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
+                        .hoverEffect(HoverEffect.Highlight)
+                        .accessibilityGroup(true)
+                        .onClick(() => {
+                          systemKits.haptics.impact('selection');
+                          void this.openPreview(ri.item);
+                        })
                       }
-                      .width('100%')
-                      .constraintSize({ minHeight: 52 })
-                      .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 10, bottom: 10 })
-                      .backgroundColor($r('app.color.orca_card'))
-                      .stateStyles({
-                        normal: { .backgroundColor($r('app.color.orca_card')) },
-                        pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-                      })
-                      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
-                      .hoverEffect(HoverEffect.Highlight)
-                      .accessibilityGroup(true)
-                      .onClick(() => {
-                        systemKits.haptics.impact('selection');
-                        void this.openPreview(entry);
-                      })
                     }
-                  }
-                }, (entry: FileNodeEntry) => entry.path)
+                  })
+                  .key((entry: FileNodeEntry) => entry.path)
+                  .virtualScroll()
               } else {
-                ForEach(
-                  chunkGridRows(this.visibleEntriesList, this.effectiveLanes()),
-                  (row: FileNodeEntry[]) => {
+                Repeat(chunkGridRows(this.visibleEntriesList, this.effectiveLanes()))
+                  .each((rowItem: RepeatItem<FileNodeEntry[]>) => {
                     ListItem() {
                       Flex({
                         direction: FlexDirection.Row,
                         alignItems: ItemAlign.Stretch,
                         space: { main: LengthMetrics.vp(AppSpacing.MD) }
                       }) {
-                        ForEach(row, (entry: FileNodeEntry) => {
+                        ForEach(rowItem.item, (entry: FileNodeEntry) => {
                           Row({ space: AppSpacing.MD }) {
                             this.fileEntryRowContent(entry)
                           }
@@ -532,9 +534,9 @@ export struct FilesScreen {
                           })
                         }, (entry: FileNodeEntry) => entry.path)
 
-                        if (row.length < this.effectiveLanes()) {
+                        if (rowItem.item.length < this.effectiveLanes()) {
                           ForEach(
-                            emptyGridSlotIndices(this.effectiveLanes() - row.length),
+                            emptyGridSlotIndices(this.effectiveLanes() - rowItem.item.length),
                             (slotIdx: number) => {
                               Column()
                                 .layoutWeight(1)
@@ -546,9 +548,9 @@ export struct FilesScreen {
                       .width('100%')
                     }
                     .width('100%')
-                  },
-                  (row: FileNodeEntry[]) => `${row.map((entry: FileNodeEntry) => entry.path).join('|')}:${this.effectiveLanes()}`
-                )
+                  })
+                  .key((row: FileNodeEntry[]) => `${row.map((entry: FileNodeEntry) => entry.path).join('|')}:${this.effectiveLanes()}`)
+                  .virtualScroll()
               }
             }
             .cachedCount(6)

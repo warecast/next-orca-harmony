@@ -34,6 +34,15 @@ export struct BrowserScreen {
     const start = normalizeBrowserTargetUrl(this.initialUrl) ?? 'http://localhost:3000';
     this.urlInput = start;
     this.currentUrl = start;
+    if (canIUse('SystemCapability.Web.Webview.Core')) {
+      if (start.startsWith('http://') || start.startsWith('https://')) {
+        try {
+          webview.WebviewController.prepareForPageLoad(start, true, 2);
+        } catch {
+          // Ignore if ArkWeb preconnect is unavailable
+        }
+      }
+    }
   }
 
 
@@ -171,6 +180,10 @@ export struct BrowserScreen {
         .fileAccess(false)
         .geolocationAccess(false)
         .allowWindowOpenMethod(false)
+        .allowDrop(null)
+        .darkMode(WebDarkMode.Auto)
+        .forceDarkAccess(true)
+        .cacheMode(CacheMode.Default)
         .mixedMode(this.isLocalDevUrl(this.currentUrl) ? MixedMode.Compatible : MixedMode.None)
         .layoutWeight(1)
         .width('100%')
@@ -180,6 +193,10 @@ export struct BrowserScreen {
             return true;
           }
           return isBlockedLoopbackPortUrl(reqUrl, embeddedTailscaleService.getActiveTunnelPorts());
+        })
+        .onSslErrorEventReceive((event) => {
+          event.handler.handleCancel();
+          this.pageError = t('session.browser.loadFailed');
         })
         .onProgressChange((event) => {
           this.progress = event?.newProgress ?? 0;

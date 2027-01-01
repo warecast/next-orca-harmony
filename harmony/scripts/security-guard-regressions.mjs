@@ -1,6 +1,10 @@
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import {
+  isTrustedInternalWantCaller,
+  readCallerBundleName
+} from '../entry/src/main/ets/security/want-caller-guard.ts'
 import {
   consumeReplyNonce,
   registerReplyNonce,
@@ -211,5 +215,86 @@ const mdHtmlSrc = readFileSync(
 )
 assert.ok(mdHtmlSrc.includes('MAX_RENDER_DEPTH'))
 assert.ok(mdHtmlSrc.includes('isSafeImageUrl'))
+
+// Want caller whitelist checks (guards internal Form/Shortcut/focusApproval parameters)
+assert.equal(isTrustedInternalWantCaller('', 'io.github.warecast.nextorca'), true)
+assert.equal(isTrustedInternalWantCaller(undefined, 'io.github.warecast.nextorca'), true)
+assert.equal(
+  isTrustedInternalWantCaller('io.github.warecast.nextorca', 'io.github.warecast.nextorca'),
+  true
+)
+assert.equal(
+  isTrustedInternalWantCaller('com.ohos.sceneboard', 'io.github.warecast.nextorca'),
+  true
+)
+assert.equal(
+  isTrustedInternalWantCaller('com.huawei.hmos.aidispatchservice', 'io.github.warecast.nextorca'),
+  true
+)
+assert.equal(isTrustedInternalWantCaller('com.ohos.systemui', 'io.github.warecast.nextorca'), true)
+assert.equal(
+  isTrustedInternalWantCaller('com.huawei.hmos.pushservice', 'io.github.warecast.nextorca'),
+  true
+)
+assert.equal(isTrustedInternalWantCaller('com.evil.attacker', 'io.github.warecast.nextorca'), false)
+assert.equal(
+  readCallerBundleName({ 'ohos.aafwk.param.callerBundleName': '  com.evil.app  ' }),
+  'com.evil.app'
+)
+assert.equal(readCallerBundleName(undefined), '')
+
+const wantRouterSrc = readFileSync(
+  resolve(harmonyRoot, 'entry/src/main/ets/entryability/entry-want-router.ets'),
+  'utf8'
+)
+assert.ok(wantRouterSrc.includes('isTrustedInternalWantCaller('))
+
+// Every Web(...) component must declare onSslErrorEventReceive and invoke handleCancel()
+function checkWebSslErrorHandlers(files) {
+  const violations = []
+  for (const [relPath, source] of Object.entries(files)) {
+    const webMatches = [...source.matchAll(/\bWeb\s*\(/g)]
+    if (webMatches.length === 0) {
+      continue
+    }
+    const handlerMatches = [...source.matchAll(/\.onSslErrorEventReceive\s*\(/g)]
+    if (handlerMatches.length < webMatches.length || !source.includes('.handleCancel()')) {
+      violations.push(
+        `${relPath}: found ${webMatches.length} Web(s) but ${handlerMatches.length} onSslErrorEventReceive handler(s)`
+      )
+    }
+  }
+  return violations
+}
+
+// Negative self-test (Prove It Fails)
+assert.equal(
+  checkWebSslErrorHandlers({ 'bad.ets': "Web({ src: 'https://example.com', controller: c })" })
+    .length,
+  1
+)
+assert.equal(
+  checkWebSslErrorHandlers({
+    'good.ets':
+      "Web({ src: 'https://example.com', controller: c }).onSslErrorEventReceive((e) => { e.handler.handleCancel() })"
+  }).length,
+  0
+)
+
+const etsRoot = resolve(harmonyRoot, 'entry/src/main/ets')
+const etsFiles = {}
+function collectEts(dir, prefix = '') {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name)
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      collectEts(full, rel)
+    } else if (entry.name.endsWith('.ets')) {
+      etsFiles[rel] = readFileSync(full, 'utf8')
+    }
+  }
+}
+collectEts(etsRoot)
+assert.deepEqual(checkWebSslErrorHandlers(etsFiles), [])
 
 console.log('security-guard-regressions: all checks passed')

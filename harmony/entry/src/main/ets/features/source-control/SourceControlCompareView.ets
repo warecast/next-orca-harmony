@@ -325,6 +325,7 @@ export struct SourceControlCompareView {
                 }
               })
               .key((entry: GitComparedFileEntry) => `${entry.status}:${entry.path}`)
+              .virtualScroll()
           }
           .cachedCount(6)
           .scrollBar(appScrollBarState(this.breakpoint, this.windowMetrics.is2in1))

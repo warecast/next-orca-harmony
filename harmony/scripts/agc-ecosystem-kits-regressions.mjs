@@ -92,4 +92,55 @@ assert.deepEqual(permissionNames, [
   'ohos.permission.MICROPHONE'
 ])
 
+// 4. Governance checks: FormAbility least privilege, multi-window metadata, appRecovery, brand alignment
+assert.match(moduleJson, /name:\s*'OrcaFormAbility'[\s\S]*?exported:\s*false/)
+assert.match(moduleJson, /preferMultiWindowOrientation:\s*'landscape_auto'/)
+assert.match(moduleJson, /minWindowWidth:\s*360/)
+assert.match(moduleJson, /minWindowHeight:\s*480/)
+
+const entryAbilitySource = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/ets/entryability/EntryAbility.ets'),
+  'utf8'
+)
+assert.match(entryAbilitySource, /appRecovery\.enableAppRecovery\(/)
+assert.match(entryAbilitySource, /syncMissionContinueState\(/)
+
+const continuationSource = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/ets/platform/continuation-state-service.ets'),
+  'utf8'
+)
+assert.match(continuationSource, /setMissionContinueState\(/)
+
+const insightIntentJson = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/resources/base/profile/insight_intent.json'),
+  'utf8'
+)
+assert.match(insightIntentJson, /in PodPilot\./)
+assert.doesNotMatch(insightIntentJson, /in Orca\./)
+
+// 5. Phase 3 UX & perf contracts: LockScreen 1x1/1x2 cards, Sheet keyboard avoid, Browser preconnect/dark mode
+const formConfigJson = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/resources/base/profile/form_config.json'),
+  'utf8'
+)
+assert.match(formConfigJson, /"name":\s*"OrcaLockScreenWidget"/)
+assert.match(formConfigJson, /"defaultDimension":\s*"1\*1"/)
+assert.match(formConfigJson, /"name":\s*"OrcaLockScreenLGWidget"/)
+assert.match(formConfigJson, /"defaultDimension":\s*"1\*2"/)
+assert.match(formConfigJson, /"renderingMode":\s*"singleColor"/)
+
+const appSheetSource = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/ets/ui/AppSheet.ets'),
+  'utf8'
+)
+assert.match(appSheetSource, /SheetKeyboardAvoidMode\.TRANSLATE_AND_RESIZE/)
+assert.match(appSheetSource, /metrics\.isWideSquareWindow/)
+
+const browserScreenSource = readFileSync(
+  resolve(WORKTREE_ROOT, 'harmony/entry/src/main/ets/features/browser/BrowserScreen.ets'),
+  'utf8'
+)
+assert.match(browserScreenSource, /WebDarkMode\.Auto/)
+assert.match(browserScreenSource, /prepareForPageLoad/)
+
 console.log('agc-ecosystem-kits-regressions: ALL PASSED')
