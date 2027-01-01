@@ -21,14 +21,19 @@ assert.equal(mapAppGalleryCommentErrorCode(undefined), 'unavailable')
 // 2. CoreSpeechKit TTS text sanitization & language detection
 assert.equal(prepareSpeechSynthesisText(''), '')
 assert.equal(
-  prepareSpeechSynthesisText('## 标题\n\n请查看 [文档](https://example.com) 并运行 `pnpm test`：\n```ts\nconst x = 1;\n```\n> **完成**'),
+  prepareSpeechSynthesisText(
+    '## 标题\n\n请查看 [文档](https://example.com) 并运行 `pnpm test`：\n```ts\nconst x = 1;\n```\n> **完成**'
+  ),
   '标题 请查看 文档 并运行 pnpm test： 完成'
 )
 assert.equal(
   prepareSpeechSynthesisText('![图](a.png) Hello *world* ~~~js\nfoo\n~~~ done'),
   '图 Hello world done'
 )
-assert.equal(prepareSpeechSynthesisText('a'.repeat(SPEECH_SYNTHESIS_MAX_CHARS + 50)).length, SPEECH_SYNTHESIS_MAX_CHARS)
+assert.equal(
+  prepareSpeechSynthesisText('a'.repeat(SPEECH_SYNTHESIS_MAX_CHARS + 50)).length,
+  SPEECH_SYNTHESIS_MAX_CHARS
+)
 assert.equal(detectSpeechSynthesisLanguage('你好 world'), 'zh-CN')
 assert.equal(detectSpeechSynthesisLanguage('Hello PodPilot'), 'en-US')
 
