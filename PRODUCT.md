@@ -24,12 +24,10 @@
 - Clipboard reads use temporary `PasteButton` authorization.
 - Public open-source code excludes `PodPilot` trademark, icons, and store assets (see `TRADEMARK.md`, `NOTICE`).
 
-## Solo + Agents Operating Model & Release Cadence
+## Maintenance & Release Cadence
 
-- Maintained by `1 human + Agents` with community contributions; recurring ops automation (upstream tracking, triage, AGC copy drafts) lives in the private local `podpilot-ops` repo.
-- **Dual-track cadence (`Asia/Shanghai`)**:
-  - AppTest beta: at most 1 build/day, weekday `10:30–14:30` window.
-  - AppGallery release: weekly Wednesday `09:30–11:30` **Promote-only** from a Monday `14:30`-cutoff beta RC soaked >= 24h in AppTest (hotfix only for P0).
+- A solo maintainer works with agents and community contributors. The public repository contains the code, build instructions, and regression checks needed to contribute and self-host.
+- AppTest carries beta builds. AppGallery releases normally follow a weekly cadence and promote a tested candidate. See the [README](README.md) for current availability.
 - **Sustainability**: purely voluntary donations (`SPONSOR.md`: Afdian / WeChat Tip QR) with no paid feature unlocks or SLA. Any future optional hosted service (e.g. relay/push gateway) stays strictly opt-in and non-essential for self-hosters.
 
 ## Current Milestones & Focus (2027)
