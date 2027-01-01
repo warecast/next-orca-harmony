@@ -247,7 +247,8 @@ export struct SourceControlScreen {
   }
 
   private async lookupLinkedPr(port: SourceControlPort, branchName: string): Promise<void> {
-    if (!port.loadRemoteOriginUrl || !codeHostStore.isConfigured() || !branchName || branchName === 'HEAD') {
+    const CODE_HOST_ENABLED = false;
+    if (!CODE_HOST_ENABLED || !port.loadRemoteOriginUrl || !codeHostStore.isConfigured() || !branchName || branchName === 'HEAD') {
       this.linkedPr = null;
       return;
     }

@@ -114,6 +114,17 @@ export struct CodeHostScreen {
   }
 
   @Builder
+  private headerTrailing() {
+    AppIconButton({
+      symbol: $r('sys.symbol.gearshape'),
+      iconSize: AppIconSize.MD,
+      buttonSize: 38,
+      a11yLabel: t('codehost.settingsTitle'),
+      onTap: () => this.onOpenSettings()
+    })
+  }
+
+  @Builder
   private detailSheetBuilder() {
     CodeHostDetailSheet({
       shell: this.shell,
@@ -134,13 +145,7 @@ export struct CodeHostScreen {
         showBack: true,
         onBack: () => this.onBack(),
         trailing: () => {
-          AppIconButton({
-            symbol: $r('sys.symbol.gearshape'),
-            iconSize: AppIconSize.MD,
-            buttonSize: 38,
-            a11yLabel: t('codehost.settingsTitle'),
-            onTap: () => this.onOpenSettings()
-          })
+          this.headerTrailing();
         }
       })
 
