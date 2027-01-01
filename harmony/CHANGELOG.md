@@ -5,6 +5,30 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2027.1.2] - 2027-01-01
+
+### 中文更新说明
+
+#### 新增功能
+
+- 新增隔空传送与语音朗读回复
+- 关于页新增华为应用市场应用内评分入口
+
+#### 体验优化
+
+- 升级设置页沉浸式毛玻璃顶栏，滚动观感更通透
+
+### English Release Notes
+
+#### New Features
+
+- Add gesture share and AI speech read-aloud for replies
+- Add in-app AppGallery rating entry on the About screen
+
+#### Improvements
+
+- Upgrade settings headers with translucent blur glass material
+
 ## [2027.1.1] - 2027-01-01
 
 ### 中文更新说明

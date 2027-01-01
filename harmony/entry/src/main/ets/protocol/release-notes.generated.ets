@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2027.1.1";
-export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增多协议主机与统一收件箱（Herdr、tmux、纯 SSH、Rex）\n- 新增 6 款玻璃质感图标、动态配色、快捷卡片与防截屏隐私保护\n- 新增高帧率原生终端渲染、GitHub 代码托管与应用内检查更新\n- 支持离线推送直达与自动撤回，终端支持图片文件上传与宽屏快捷键\n【体验优化】\n- 升级实况窗与通知展示，支持独立模型与推理强度快捷切换\n- 优化顶部搜索、页签回顶、深浅色对比度、图标尺寸与全屏回弹动效\n【问题修复】\n- 修复断线弹窗闪退、终端并发竞争、键盘避让与冷启动恢复等稳定性问题\n- 祝大家 2027 新年快乐，coding 顺遂。";
-export const RELEASE_NOTES_EN = "【New Features】\n- Add Herdr, tmux, SSH, Rex hosts & unified inbox\n- Add 6 glass icons, themes, widgets, privacy mode\n- Add native terminal, GitHub PRs, update check\n- Add offline push, uploads, and wide custom keys\n【Improvements】\n- Upgrade Live View, alerts, model/effort pickers\n- Refine search, contrast, icons, bounce, motion\n【Bug Fixes】\n- Fix sheet crash, races, keyboard, launch restore\n- Happy New Year 2027, happy coding.";
+export const RELEASE_NOTES_VERSION = "2027.1.2";
+export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增隔空传送与语音朗读回复\n- 关于页新增华为应用市场应用内评分入口\n【体验优化】\n- 升级设置页沉浸式毛玻璃顶栏，滚动观感更通透";
+export const RELEASE_NOTES_EN = "【New Features】\n- Add gesture share and AI speech read-aloud for replies\n- Add in-app AppGallery rating entry on the About screen\n【Improvements】\n- Upgrade settings headers with translucent blur glass material";
