@@ -101,6 +101,7 @@
     },
     "agentsFilter": {
       "status": "Status",
+      "protocols": "Protocols",
       "needsYou": "Needs you",
       "running": "Running",
       "unread": "Unread",
@@ -179,6 +180,7 @@
     "workspaces": {
       "meEntrySubtitle": "Browse and manage workspaces and folders across devices",
       "filterTitle": "Workspace Filter",
+      "protocols": "Protocols",
       "groupBy": "Group by",
       "byDevice": "By Device",
       "byDeviceDesc": "Group workspaces under each device",
@@ -218,6 +220,10 @@
       "multiProtocolSection": "Multi-Protocol Projects",
       "searchResults": "Search Results",
       "recentWorkspaces": "Recent Workspaces"
+    },
+    "groups": {
+      "collapse": "Collapse group",
+      "expand": "Expand group"
     },
     "createSession": {
       "emptyTitle": "New session",

@@ -27,6 +27,7 @@ export const ROUTE_SETTINGS_NOTIFICATIONS: string = 'settings/notifications';
 export const ROUTE_SETTINGS_TERMINAL: string = 'settings/terminal';
 export const ROUTE_SETTINGS_TERMINAL_THEME: string = 'settings/terminal/theme';
 export const ROUTE_SETTINGS_TERMINAL_KEYS: string = 'settings/terminal/keys';
+export const ROUTE_SETTINGS_TERMINAL_COMPOSER: string = 'settings/terminal/composer';
 export const ROUTE_SETTINGS_SECURITY: string = 'settings/security';
 export const ROUTE_SETTINGS_DIAGNOSTICS: string = 'settings/diagnostics';
 export const ROUTE_SETTINGS_ABOUT: string = 'settings/about';

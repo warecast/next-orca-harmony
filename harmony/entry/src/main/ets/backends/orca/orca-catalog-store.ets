@@ -1069,6 +1069,7 @@ export class CatalogStore {
     this.showWorkers = true;
     this.unreadOnly = false;
     this.catalogHost = '';
+    this.settingsState.resetHiddenAgentProtocols();
     void this.kits?.settings.patch({
       agentsFilter: 'all',
       agentGroupBy: 'status',
@@ -1094,6 +1095,9 @@ export class CatalogStore {
       count++;
     }
     if (this.catalogHost) {
+      count++;
+    }
+    if (this.settingsState.hiddenAgentProtocols.length > 0) {
       count++;
     }
     return count;
@@ -1153,6 +1157,7 @@ export class CatalogStore {
       hideFolders: false,
       searchQuery: this.workspacesFilterState.searchQuery
     };
+    this.settingsState.resetHiddenWorkspaceProtocols();
     void this.kits?.settings.patch({
       workspacesGroupBy: 'desktop',
       workspacesOnlyActive: false,
@@ -1174,6 +1179,9 @@ export class CatalogStore {
       count++;
     }
     if (this.catalogHost) {
+      count++;
+    }
+    if (this.settingsState.hiddenWorkspaceProtocols.length > 0) {
       count++;
     }
     return count;

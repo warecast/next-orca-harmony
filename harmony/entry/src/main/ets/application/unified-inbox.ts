@@ -29,6 +29,15 @@ export type UnifiedInboxItem = {
   groupName?: string
   groupKey?: string
   isBackgroundCli?: boolean
+  repo?: string
+  directory?: string
+  tabTitle?: string
+  paneTitle?: string
+  terminalTitle?: string
+  preset?: string
+  tags?: string[]
+  additions?: number
+  deletions?: number
 }
 
 export type UnifiedAttentionSummary = {

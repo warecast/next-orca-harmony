@@ -1,0 +1,6 @@
+await import('./composer-toolbar-config-regressions.mjs')
+await import('./terminal-soft-keyboard-regressions.mjs')
+await import('./terminal-hardware-keyboard-regressions.mjs')
+await import('./terminal-overview-regressions.mjs')
+await import('./app-motion-regressions.mjs')
+await import('./protocol-filter-regressions.mjs')

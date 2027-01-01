@@ -6,6 +6,12 @@ import {
   CollaborationServiceStateDialog,
   createCollaborationServiceMenuItems
 } from '@kit.ServiceCollaborationKit';
+import {
+  ComposerToolbarActionId,
+  ComposerToolbarConfig,
+  DEFAULT_COMPOSER_TOOLBAR_CONFIG,
+  getComposerToolbarActionZone
+} from '../../application/composer-toolbar-config';
 import { getHarmonyLocale, I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import {
@@ -28,6 +34,9 @@ import { AppIcons } from '../../ui/AppIcons';
 import {
   CARD_APPEAR_TRANSITION,
   CONTROL_SWAP_TRANSITION,
+  DURATION_PANEL,
+  FLUID_CURVE,
+  INLINE_SWAP_TRANSITION,
   SPRING_SMOOTH
 } from '../../ui/AppMotion';
 import { AppTextField } from '../../ui/AppPrimitives';
@@ -125,6 +134,7 @@ export struct RichComposer {
   @Param paneCompact: boolean = false;
   @Param pendingQuote: ComposerQuote | null = null;
   @Param agentId: string = '';
+  @Param toolbarConfig: ComposerToolbarConfig = DEFAULT_COMPOSER_TOOLBAR_CONFIG;
 
   @Event onChange: (text: string) => void = () => {};
   @Event onSend: (text: string, attachments: PickedAttachment[], enter: boolean) => void = () => {};
@@ -329,12 +339,16 @@ export struct RichComposer {
     this.setMentionTray(false);
   }
 
+  private isToolbarActionEnabled(id: ComposerToolbarActionId): boolean {
+    return getComposerToolbarActionZone(this.toolbarConfig, id) !== 'hidden';
+  }
+
   private toolbarBudget(): ComposerBarBudget {
     const hasPerm = Boolean(
       this.sessionOptions &&
         (this.sessionOptions.permissionModes.length > 0 || this.sessionOptions.currentPermissionMode.length > 0)
     );
-    const hasModel = this.hasOptionsPill();
+    const hasModel = this.isToolbarActionEnabled('model') && this.hasOptionsPill();
     let labelLen = 0;
     if (hasModel) {
       const display = this.composerModelDisplay();
@@ -343,15 +357,15 @@ export struct RichComposer {
     return computeComposerBarBudget({
       barWidthVp: this.toolbarWidthVp,
       paneCompact: this.paneCompact,
-      hasCamera: this.canUseServiceCollaboration(),
+      hasCamera: this.isToolbarActionEnabled('add') && this.canUseServiceCollaboration(),
       hasPermission: hasPerm,
       hasModelPill: hasModel,
       modelLabelChars: labelLen,
-      hasEffortPill: this.effortMeterState() !== null,
+      hasEffortPill: this.isToolbarActionEnabled('effort') && this.effortMeterState() !== null,
       hasContextRing: Boolean(this.sessionOptions?.contextUsage),
       hasPlanPill: this.planFirst,
       hasRawSend: this.showRawSend,
-      hasDictation: this.supportsDictation
+      hasDictation: this.isToolbarActionEnabled('voice') && this.supportsDictation
     });
   }
 
@@ -611,8 +625,21 @@ export struct RichComposer {
     );
   }
 
+  private setComposerFocusedAnimated(focused: boolean): void {
+    if (this.composerFocused === focused) {
+      return;
+    }
+    try {
+      this.getUIContext().animateTo({ duration: DURATION_PANEL, curve: FLUID_CURVE }, () => {
+        this.composerFocused = focused;
+      });
+    } catch {
+      this.composerFocused = focused;
+    }
+  }
+
   private focusComposerTextArea(): void {
-    this.composerFocused = true;
+    this.setComposerFocusedAnimated(true);
     setTimeout(() => {
       try {
         this.getUIContext().getFocusController().requestFocus(this.composerId);
@@ -858,7 +885,7 @@ export struct RichComposer {
               this.focusComposerTextArea();
             })
 
-          if (this.hasOptionsPill()) {
+          if (this.isToolbarActionEnabled('model') && this.hasOptionsPill()) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
                 this.modelIcon(AppIconSize.MD, $r('app.color.orca_muted'))
@@ -935,7 +962,7 @@ export struct RichComposer {
             })
           }
 
-          if (this.supportsDictation) {
+          if (this.supportsDictation && this.isToolbarActionEnabled('voice')) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
                 SymbolGlyph(AppIcons.VOICE)
@@ -965,6 +992,7 @@ export struct RichComposer {
         .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
         .shadow(AppShadow.HAIRLINE)
         .alignItems(VerticalAlign.Center)
+        .transition(INLINE_SWAP_TRANSITION)
       } else {
         Column({ space: AppSpacing.SM }) {
         if (this.sessionOptions?.contextUsage && this.sessionOptions.contextUsage.percent >= 80) {
@@ -1113,9 +1141,9 @@ export struct RichComposer {
           })
           .onEditChange((isEditing: boolean) => {
             if (!isEditing && this.value.length === 0) {
-              this.composerFocused = false;
+              this.setComposerFocusedAnimated(false);
             } else if (isEditing) {
-              this.composerFocused = true;
+              this.setComposerFocusedAnimated(true);
             }
           })
 
@@ -1185,36 +1213,38 @@ export struct RichComposer {
         }
 
         Row({ space: this.toolbarBudget().gapVp }) {
-          Button({ type: ButtonType.Circle }) {
-            Stack({ alignContent: Alignment.Center }) {
-              SymbolGlyph($r('sys.symbol.plus'))
-                .fontSize(AppIconSize.LG)
-                .fontWeight(FontWeight.Medium)
-                .fontColor([$r('app.color.orca_foreground')])
+          if (this.isToolbarActionEnabled('add')) {
+            Button({ type: ButtonType.Circle }) {
+              Stack({ alignContent: Alignment.Center }) {
+                SymbolGlyph($r('sys.symbol.plus'))
+                  .fontSize(AppIconSize.LG)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor([$r('app.color.orca_foreground')])
+              }
+              .width('100%')
+              .height('100%')
             }
-            .width('100%')
-            .height('100%')
+            .width(38)
+            .height(38)
+            .padding(0)
+            .flexShrink(0)
+            .backgroundColor($r('app.color.orca_composer_control'))
+            .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
+            .enabled(this.composerEnabled && !this.sending)
+            .opacity(this.composerEnabled && !this.sending ? 1 : AppFeedback.DISABLED_OPACITY)
+            .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+            .stateEffect(false)
+            .stateStyles({
+              normal: { .backgroundColor($r('app.color.orca_composer_control')) },
+              pressed: { .backgroundColor($r('app.color.orca_pressed')) }
+            })
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .hoverEffect(HoverEffect.Scale)
+            .accessibilityText(t('session.composer.addToMessage'))
+            .onClick(() => {
+              this.openOptionSheet('add');
+            })
           }
-          .width(38)
-          .height(38)
-          .padding(0)
-          .flexShrink(0)
-          .backgroundColor($r('app.color.orca_composer_control'))
-          .border({ width: 0.5, color: $r('app.color.orca_composer_border') })
-          .enabled(this.composerEnabled && !this.sending)
-          .opacity(this.composerEnabled && !this.sending ? 1 : AppFeedback.DISABLED_OPACITY)
-          .responseRegion({ x: -3, y: -3, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
-          .stateEffect(false)
-          .stateStyles({
-            normal: { .backgroundColor($r('app.color.orca_composer_control')) },
-            pressed: { .backgroundColor($r('app.color.orca_pressed')) }
-          })
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-          .hoverEffect(HoverEffect.Scale)
-          .accessibilityText(t('session.composer.addToMessage'))
-          .onClick(() => {
-            this.openOptionSheet('add');
-          })
 
           if (this.toolbarBudget().showCameraInline) {
             Button({ type: ButtonType.Circle }) {
@@ -1298,7 +1328,7 @@ export struct RichComposer {
             })
           }
 
-          if (this.hasOptionsPill()) {
+          if (this.isToolbarActionEnabled('model') && this.hasOptionsPill()) {
             if (this.toolbarBudget().modelPillMode === 'icon') {
               Button({ type: ButtonType.Circle }) {
                 Stack({ alignContent: Alignment.Center }) {
@@ -1584,7 +1614,7 @@ export struct RichComposer {
               })
           }
 
-          if (this.supportsDictation) {
+          if (this.supportsDictation && this.isToolbarActionEnabled('voice')) {
             Button({ type: ButtonType.Circle }) {
               Stack({ alignContent: Alignment.Center }) {
                 if (this.isDictationTranscribing) {
@@ -1788,6 +1818,7 @@ export struct RichComposer {
       .onDrop((event: DragEvent) => {
         this.handleDropText(event);
       })
+      .transition(INLINE_SWAP_TRANSITION)
       }
 
       if (this.canUseServiceCollaboration()) {

@@ -28,7 +28,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppIcons } from '../../ui/AppIcons';
-import { appContextMenuOptions } from '../../ui/AppMotion';
+import { AppMotion, appContextMenuOptions } from '../../ui/AppMotion';
 import {
   AppGroupedCard,
   AppPrimaryButton,
@@ -49,6 +49,7 @@ import {
   appScrollBarWidth,
   safeBottomInset
 } from '../../ui/AppTheme';
+import { isProtocolVisible } from '../../application/protocol-filter';
 import {
   filterUnifiedByQuery,
   isVisibleInWorkspacesTab,
@@ -124,6 +125,8 @@ struct WorkspacesDeviceSectionHeader {
   @Param hostId: string = '';
   @Param fallbackHostName: string = '';
   @Param fallbackBreakpoint: BreakpointType = 'sm';
+  @Param collapsed: boolean = false;
+  @Event onToggle: () => void = () => {};
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
 
@@ -160,6 +163,9 @@ struct WorkspacesDeviceSectionHeader {
             ? t('home.harmony.online')
             : t('home.harmony.offline'),
           actionLabel: t('hosts.tab.openHost'),
+          collapsible: true,
+          collapsed: this.collapsed,
+          onToggle: () => this.onToggle(),
           onAction: () => {
             this.store.kits?.haptics.impact('selection');
             this.store.openRoute({ kind: 'host', hostId: this.hostId });
@@ -725,6 +731,9 @@ export struct WorkspacesTabView {
   private deleteCheckToken: number = 0;
   private openingWorkspace: boolean = false;
   @Local private focusedIndex: number = -1;
+  @Local private collapsedDeviceIds: string[] = [];
+  @Local private externalSectionCollapsed: boolean = false;
+  @Local private collapsedExternalGroupKeys: string[] = [];
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private readonly listScroller: ListScroller = new ListScroller();
@@ -787,7 +796,7 @@ export struct WorkspacesTabView {
     const hostId = sep >= 0 ? activeKey.slice(0, sep) : '';
     const workspaceId = sep >= 0 ? activeKey.slice(sep + 1) : activeKey;
     if (this.useFlatRecentList) {
-      const recent = this.store.catalogStore.recentWorkspaces;
+      const recent = this.visibleRecentWorkspaces;
       for (let i = 0; i < recent.length; i++) {
         const entry = recent[i];
         if (entry.card.id === workspaceId && (!hostId || entry.hostId === hostId)) {
@@ -799,6 +808,9 @@ export struct WorkspacesTabView {
     const groups = this.visibleGroups;
     for (let g = 0; g < groups.length; g++) {
       const group = groups[g];
+      if (this.isDeviceCollapsed(group.hostId)) {
+        continue;
+      }
       if (hostId && group.hostId !== hostId) {
         continue;
       }
@@ -880,6 +892,64 @@ export struct WorkspacesTabView {
     }
   }
 
+  private isDeviceCollapsed(hostId: string): boolean {
+    return this.collapsedDeviceIds.includes(hostId);
+  }
+
+  private toggleDeviceCollapsed(hostId: string): void {
+    systemKits.haptics.impact('selection');
+    const next = this.isDeviceCollapsed(hostId)
+      ? this.collapsedDeviceIds.filter((id: string) => id !== hostId)
+      : this.collapsedDeviceIds.concat([hostId]);
+    this.getUIContext().animateTo(
+      { duration: AppMotion.DURATION_STANDARD, curve: AppMotion.FLUID_CURVE },
+      () => {
+        this.collapsedDeviceIds = next;
+      }
+    );
+  }
+
+  private toggleExternalSectionCollapsed(): void {
+    systemKits.haptics.impact('selection');
+    const next = !this.externalSectionCollapsed;
+    this.getUIContext().animateTo(
+      { duration: AppMotion.DURATION_STANDARD, curve: AppMotion.FLUID_CURVE },
+      () => {
+        this.externalSectionCollapsed = next;
+      }
+    );
+  }
+
+  private isExternalGroupCollapsed(groupKey: string): boolean {
+    return this.collapsedExternalGroupKeys.includes(groupKey);
+  }
+
+  private toggleExternalGroupCollapsed(groupKey: string): void {
+    systemKits.haptics.impact('selection');
+    const next = this.isExternalGroupCollapsed(groupKey)
+      ? this.collapsedExternalGroupKeys.filter((k: string) => k !== groupKey)
+      : this.collapsedExternalGroupKeys.concat([groupKey]);
+    this.getUIContext().animateTo(
+      { duration: AppMotion.DURATION_STANDARD, curve: AppMotion.FLUID_CURVE },
+      () => {
+        this.collapsedExternalGroupKeys = next;
+      }
+    );
+  }
+
+  @Computed
+  private get isOrcaProtocolVisible(): boolean {
+    return isProtocolVisible('orca', this.store.settingsState.hiddenWorkspaceProtocols);
+  }
+
+  @Computed
+  private get visibleRecentWorkspaces(): WorkspaceCardItem[] {
+    if (!this.isOrcaProtocolVisible) {
+      return [];
+    }
+    return this.store.catalogStore.recentWorkspaces;
+  }
+
   @Computed
   private get cachedExternalWorkspaceGroups(): ExternalWorkspaceGroup[] {
     const _rev = this.rev;
@@ -887,9 +957,13 @@ export struct WorkspacesTabView {
     if (this.store.catalogStore.catalogHost.length > 0) {
       return [];
     }
+    const hiddenProtocols = this.store.settingsState.hiddenWorkspaceProtocols;
     const filterState = this.store.catalogStore.workspacesFilterState;
     const query = filterState.searchQuery.trim();
-    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), filterState.searchQuery);
+    const protocolFiltered = this.shell
+      .peekCollectUnifiedInbox('orca')
+      .filter((item: UnifiedInboxItem) => isProtocolVisible(item.backend, hiddenProtocols));
+    const filtered = filterUnifiedByQuery(protocolFiltered, filterState.searchQuery);
     const items = query.length > 0
       ? filtered
       : filtered.filter((item: UnifiedInboxItem) => isVisibleInWorkspacesTab(item, filterState.onlyActive));
@@ -945,7 +1019,10 @@ export struct WorkspacesTabView {
       Column() {
         SectionHeaderView({
           title: t('home.workspaces.multiProtocolSection'),
-          countText: String(this.externalWorkspaceGroups().length)
+          countText: String(this.externalWorkspaceGroups().length),
+          collapsible: true,
+          collapsed: this.externalSectionCollapsed,
+          onToggle: () => this.toggleExternalSectionCollapsed()
         })
       }
       .width('100%')
@@ -963,6 +1040,9 @@ export struct WorkspacesTabView {
 
   @Computed
   get visibleGroups(): WorkspaceHostGroup[] {
+    if (!this.isOrcaProtocolVisible) {
+      return [];
+    }
     const groups = this.store.catalogStore.workspaceGroups;
     if (groups.length <= 1) {
       return groups;
@@ -976,10 +1056,13 @@ export struct WorkspacesTabView {
     if (this.externalWorkspaceGroups().length > 0) {
       return true;
     }
-    if (this.useFlatRecentList) {
-      return this.store.catalogStore.recentWorkspaces.length > 0;
+    if (!this.isOrcaProtocolVisible) {
+      return false;
     }
-    for (const grp of this.store.catalogStore.workspaceGroups) {
+    if (this.useFlatRecentList) {
+      return this.visibleRecentWorkspaces.length > 0;
+    }
+    for (const grp of this.visibleGroups) {
       if (grp.flatCards.length > 0) {
         return true;
       }
@@ -997,6 +1080,7 @@ export struct WorkspacesTabView {
     const filterState = this.store.catalogStore.workspacesFilterState;
     return filterState.onlyActive ||
       filterState.hideFolders ||
+      this.store.settingsState.hiddenWorkspaceProtocols.length > 0 ||
       this.hasSearchQuery;
   }
 
@@ -1004,11 +1088,14 @@ export struct WorkspacesTabView {
   get flatNavEntries(): WorkspaceNavEntry[] {
     const entries: WorkspaceNavEntry[] = [];
     if (this.useFlatRecentList) {
-      for (const item of this.store.catalogStore.recentWorkspaces) {
+      for (const item of this.visibleRecentWorkspaces) {
         entries.push({ hostId: item.hostId, workspaceId: item.card.id });
       }
     } else {
       for (const group of this.visibleGroups) {
+        if (this.isDeviceCollapsed(group.hostId)) {
+          continue;
+        }
         for (const card of group.flatCards) {
           entries.push({ hostId: group.hostId, workspaceId: card.id });
         }
@@ -1033,6 +1120,9 @@ export struct WorkspacesTabView {
     let offset = 0;
     const groups = this.visibleGroups;
     for (let i = 0; i < groups.length; i++) {
+      if (this.isDeviceCollapsed(groups[i].hostId)) {
+        continue;
+      }
       const len = groups[i].flatCards.length;
       if (flatIdx < offset + len) {
         return { groupIdx: i, cardIdx: flatIdx - offset };
@@ -1323,6 +1413,7 @@ export struct WorkspacesTabView {
     Column() {
       OfflineBanner({
         visible: !this.store.demoModeEnabled &&
+          this.isOrcaProtocolVisible &&
           this.store.catalogStore.hosts.length > 0 &&
           this.store.catalogStore.connectedIds.length === 0,
         message: t('home.workspaces.cachedOffline'),
@@ -1406,82 +1497,84 @@ export struct WorkspacesTabView {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ space: AppSpacing.MD, scroller: this.listScroller }) {
             if (this.useFlatRecentList) {
-              ListItemGroup({
-                header: this.recentSectionHeader()
-              }) {
-                Repeat(this.store.catalogStore.recentWorkspaces)
-                  .each((entryItem: RepeatItem<WorkspaceCardItem>) => {
-                    ListItem() {
-                      Column() {
+              if (this.visibleRecentWorkspaces.length > 0) {
+                ListItemGroup({
+                  header: this.recentSectionHeader()
+                }) {
+                  Repeat(this.visibleRecentWorkspaces)
+                    .each((entryItem: RepeatItem<WorkspaceCardItem>) => {
+                      ListItem() {
                         Column() {
-                          if (entryItem.index > 0) {
-                            Divider()
-                              .color($r('app.color.orca_separator'))
-                              .strokeWidth(0.5)
-                              .margin({ left: 44 })
+                          Column() {
+                            if (entryItem.index > 0) {
+                              Divider()
+                                .color($r('app.color.orca_separator'))
+                                .strokeWidth(0.5)
+                                .margin({ left: 44 })
+                            }
+                            WorkspaceCardItemView({
+                              store: this.store,
+                              hostId: entryItem.item.hostId,
+                              hostName: entryItem.item.hostName,
+                              card: entryItem.item.card,
+                              showDeviceBadge: true,
+                              isFocused: this.isCardFocused(entryItem.item.hostId, entryItem.item.card.id),
+                              isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
+                                entryItem.item.hostId,
+                                entryItem.item.card.id
+                              ),
+                              onOpenWorkspace: (hId: string, wId: string, pane: string) => {
+                                void this.openWorkspace(hId, wId, pane);
+                              },
+                              onOpenFiles: (hId: string, wId: string, title: string) => {
+                                this.openWorkspaceFiles(hId, wId, title);
+                              },
+                              onOpenSourceControl: (hId: string, wId: string, title: string) => {
+                                this.openWorkspaceSourceControl(hId, wId, title);
+                              },
+                              onArchive: (hId: string, c: ComputerCard) => {
+                                this.confirmArchiveWorkspace(hId, c);
+                              },
+                              onTogglePin: (hId: string, c: ComputerCard) => {
+                                this.toggleWorkspacePin(hId, c);
+                              },
+                              onRename: (hId: string, c: ComputerCard) => {
+                                this.openRenameSheet(hId, c);
+                              },
+                              onToggleMute: (hId: string, c: ComputerCard) => {
+                                this.toggleWorkspaceMute(hId, c);
+                              },
+                              onDelete: (hId: string, c: ComputerCard) => {
+                                this.openDeleteSheet(hId, c);
+                              }
+                            })
                           }
-                          WorkspaceCardItemView({
-                            store: this.store,
-                            hostId: entryItem.item.hostId,
-                            hostName: entryItem.item.hostName,
-                            card: entryItem.item.card,
-                            showDeviceBadge: true,
-                            isFocused: this.isCardFocused(entryItem.item.hostId, entryItem.item.card.id),
-                            isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
-                              entryItem.item.hostId,
-                              entryItem.item.card.id
-                            ),
-                            onOpenWorkspace: (hId: string, wId: string, pane: string) => {
-                              void this.openWorkspace(hId, wId, pane);
+                          .width('100%')
+                          .backgroundColor(appAccent.cardBg)
+                          .border({
+                            width: {
+                              left: 0.5,
+                              right: 0.5,
+                              top: entryItem.index === 0 ? 0.5 : 0,
+                              bottom: entryItem.index === this.visibleRecentWorkspaces.length - 1 ? 0.5 : 0
                             },
-                            onOpenFiles: (hId: string, wId: string, title: string) => {
-                              this.openWorkspaceFiles(hId, wId, title);
-                            },
-                            onOpenSourceControl: (hId: string, wId: string, title: string) => {
-                              this.openWorkspaceSourceControl(hId, wId, title);
-                            },
-                            onArchive: (hId: string, c: ComputerCard) => {
-                              this.confirmArchiveWorkspace(hId, c);
-                            },
-                            onTogglePin: (hId: string, c: ComputerCard) => {
-                              this.toggleWorkspacePin(hId, c);
-                            },
-                            onRename: (hId: string, c: ComputerCard) => {
-                              this.openRenameSheet(hId, c);
-                            },
-                            onToggleMute: (hId: string, c: ComputerCard) => {
-                              this.toggleWorkspaceMute(hId, c);
-                            },
-                            onDelete: (hId: string, c: ComputerCard) => {
-                              this.openDeleteSheet(hId, c);
+                            color: appAccent.cardBorder,
+                            radius: {
+                              topLeft: entryItem.index === 0 ? AppRadius.CARD : 0,
+                              topRight: entryItem.index === 0 ? AppRadius.CARD : 0,
+                              bottomLeft: entryItem.index === this.visibleRecentWorkspaces.length - 1 ? AppRadius.CARD : 0,
+                              bottomRight: entryItem.index === this.visibleRecentWorkspaces.length - 1 ? AppRadius.CARD : 0
                             }
                           })
+                          .clip(true)
                         }
                         .width('100%')
-                        .backgroundColor(appAccent.cardBg)
-                        .border({
-                          width: {
-                            left: 0.5,
-                            right: 0.5,
-                            top: entryItem.index === 0 ? 0.5 : 0,
-                            bottom: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? 0.5 : 0
-                          },
-                          color: appAccent.cardBorder,
-                          radius: {
-                            topLeft: entryItem.index === 0 ? AppRadius.CARD : 0,
-                            topRight: entryItem.index === 0 ? AppRadius.CARD : 0,
-                            bottomLeft: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? AppRadius.CARD : 0,
-                            bottomRight: entryItem.index === this.store.catalogStore.recentWorkspaces.length - 1 ? AppRadius.CARD : 0
-                          }
-                        })
-                        .clip(true)
+                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                       }
                       .width('100%')
-                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                    }
-                    .width('100%')
-                  })
-                  .key((entry: WorkspaceCardItem) => `ws-recent:${entry.hostId}:${entry.card.id}`)
+                    })
+                    .key((entry: WorkspaceCardItem) => `ws-recent:${entry.hostId}:${entry.card.id}`)
+                }
               }
             } else {
               Repeat(this.visibleGroups)
@@ -1489,95 +1582,99 @@ export struct WorkspacesTabView {
                   ListItemGroup({
                     header: this.deviceSectionHeader(groupItem.item.hostId, groupItem.item.hostName)
                   }) {
-                    if (groupItem.item.flatCards.length === 0) {
-                      ListItem() {
-                        Column() {
-                          AppGroupedCard() {
-                            Text(t('home.workspaces.noOnDevice'))
-                              .fontSize($r('app.float.orca_footnote_size'))
-                              .fontColor($r('app.color.orca_muted'))
-                              .width('100%')
-                              .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: 14 })
-                          }
-                        }
-                        .width('100%')
-                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                      }
-                      .width('100%')
-                    } else {
-                      Repeat(groupItem.item.flatCards)
-                        .each((cardItem: RepeatItem<ComputerCard>) => {
-                          ListItem() {
-                            Column() {
-                              Column() {
-                                if (cardItem.index > 0) {
-                                  Divider()
-                                    .color($r('app.color.orca_separator'))
-                                    .strokeWidth(0.5)
-                                    .margin({ left: 44 })
-                                }
-                                WorkspaceCardItemView({
-                                  store: this.store,
-                                  hostId: groupItem.item.hostId,
-                                  hostName: groupItem.item.hostName,
-                                  card: cardItem.item,
-                                  showDeviceBadge: false,
-                                  isFocused: this.isCardFocused(groupItem.item.hostId, cardItem.item.id),
-                                  isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
-                                    groupItem.item.hostId,
-                                    cardItem.item.id
-                                  ),
-                                  onOpenWorkspace: (hId: string, wId: string, pane: string) => {
-                                    void this.openWorkspace(hId, wId, pane);
-                                  },
-                                  onOpenFiles: (hId: string, wId: string, title: string) => {
-                                    this.openWorkspaceFiles(hId, wId, title);
-                                  },
-                                  onOpenSourceControl: (hId: string, wId: string, title: string) => {
-                                    this.openWorkspaceSourceControl(hId, wId, title);
-                                  },
-                                  onArchive: (hId: string, c: ComputerCard) => {
-                                    this.confirmArchiveWorkspace(hId, c);
-                                  },
-                                  onTogglePin: (hId: string, c: ComputerCard) => {
-                                    this.toggleWorkspacePin(hId, c);
-                                  },
-                                  onRename: (hId: string, c: ComputerCard) => {
-                                    this.openRenameSheet(hId, c);
-                                  },
-                                  onToggleMute: (hId: string, c: ComputerCard) => {
-                                    this.toggleWorkspaceMute(hId, c);
-                                  },
-                                  onDelete: (hId: string, c: ComputerCard) => {
-                                    this.openDeleteSheet(hId, c);
-                                  }
-                                })
-                              }
-                              .width('100%')
-                              .backgroundColor(appAccent.cardBg)
-                              .border({
-                                width: {
-                                  left: 0.5,
-                                  right: 0.5,
-                                  top: cardItem.index === 0 ? 0.5 : 0,
-                                  bottom: cardItem.index === groupItem.item.flatCards.length - 1 ? 0.5 : 0
-                                },
-                                color: appAccent.cardBorder,
-                                radius: {
-                                  topLeft: cardItem.index === 0 ? AppRadius.CARD : 0,
-                                  topRight: cardItem.index === 0 ? AppRadius.CARD : 0,
-                                  bottomLeft: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0,
-                                  bottomRight: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0
-                                }
-                              })
-                              .clip(true)
+                    if (!this.isDeviceCollapsed(groupItem.item.hostId)) {
+                      if (groupItem.item.flatCards.length === 0) {
+                        ListItem() {
+                          Column() {
+                            AppGroupedCard() {
+                              Text(t('home.workspaces.noOnDevice'))
+                                .fontSize($r('app.float.orca_footnote_size'))
+                                .fontColor($r('app.color.orca_muted'))
+                                .width('100%')
+                                .padding({ left: AppSpacing.LG, right: AppSpacing.LG, top: 14, bottom: 14 })
                             }
-                            .width('100%')
-                            .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                           }
                           .width('100%')
-                        })
-                        .key((card: ComputerCard) => `ws-card:${groupItem.item.hostId}:${card.id}`)
+                          .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                        }
+                        .width('100%')
+                        .transition(AppMotion.INLINE_SWAP_TRANSITION)
+                      } else {
+                        Repeat(groupItem.item.flatCards)
+                          .each((cardItem: RepeatItem<ComputerCard>) => {
+                            ListItem() {
+                              Column() {
+                                Column() {
+                                  if (cardItem.index > 0) {
+                                    Divider()
+                                      .color($r('app.color.orca_separator'))
+                                      .strokeWidth(0.5)
+                                      .margin({ left: 44 })
+                                  }
+                                  WorkspaceCardItemView({
+                                    store: this.store,
+                                    hostId: groupItem.item.hostId,
+                                    hostName: groupItem.item.hostName,
+                                    card: cardItem.item,
+                                    showDeviceBadge: false,
+                                    isFocused: this.isCardFocused(groupItem.item.hostId, cardItem.item.id),
+                                    isMuted: this.store.catalogStore.isWorkspaceNotificationMuted(
+                                      groupItem.item.hostId,
+                                      cardItem.item.id
+                                    ),
+                                    onOpenWorkspace: (hId: string, wId: string, pane: string) => {
+                                      void this.openWorkspace(hId, wId, pane);
+                                    },
+                                    onOpenFiles: (hId: string, wId: string, title: string) => {
+                                      this.openWorkspaceFiles(hId, wId, title);
+                                    },
+                                    onOpenSourceControl: (hId: string, wId: string, title: string) => {
+                                      this.openWorkspaceSourceControl(hId, wId, title);
+                                    },
+                                    onArchive: (hId: string, c: ComputerCard) => {
+                                      this.confirmArchiveWorkspace(hId, c);
+                                    },
+                                    onTogglePin: (hId: string, c: ComputerCard) => {
+                                      this.toggleWorkspacePin(hId, c);
+                                    },
+                                    onRename: (hId: string, c: ComputerCard) => {
+                                      this.openRenameSheet(hId, c);
+                                    },
+                                    onToggleMute: (hId: string, c: ComputerCard) => {
+                                      this.toggleWorkspaceMute(hId, c);
+                                    },
+                                    onDelete: (hId: string, c: ComputerCard) => {
+                                      this.openDeleteSheet(hId, c);
+                                    }
+                                  })
+                                }
+                                .width('100%')
+                                .backgroundColor(appAccent.cardBg)
+                                .border({
+                                  width: {
+                                    left: 0.5,
+                                    right: 0.5,
+                                    top: cardItem.index === 0 ? 0.5 : 0,
+                                    bottom: cardItem.index === groupItem.item.flatCards.length - 1 ? 0.5 : 0
+                                  },
+                                  color: appAccent.cardBorder,
+                                  radius: {
+                                    topLeft: cardItem.index === 0 ? AppRadius.CARD : 0,
+                                    topRight: cardItem.index === 0 ? AppRadius.CARD : 0,
+                                    bottomLeft: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0,
+                                    bottomRight: cardItem.index === groupItem.item.flatCards.length - 1 ? AppRadius.CARD : 0
+                                  }
+                                })
+                                .clip(true)
+                              }
+                              .width('100%')
+                              .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                            }
+                            .width('100%')
+                            .transition(AppMotion.INLINE_SWAP_TRANSITION)
+                          })
+                          .key((card: ComputerCard) => `ws-card:${groupItem.item.hostId}:${card.id}`)
+                      }
                     }
                   }
                 })
@@ -1586,38 +1683,43 @@ export struct WorkspacesTabView {
 
             if (this.externalWorkspaceGroups().length > 0) {
               ListItemGroup({
-                header: this.externalProjectsSectionHeader()
+                header: this.externalProjectsSectionHeader(),
+                space: AppSpacing.MD
               }) {
-                ForEach(
-                  this.externalWorkspaceGroups(),
-                  (pGroup: ExternalWorkspaceGroup) => {
-                    ListItem() {
-                      Column() {
-                        UnifiedHostSectionCard({
-                          title: pGroup.title,
-                          backend: pGroup.backend,
-                          hostName: pGroup.hostName,
-                          subtitle: abbreviateWorkspacePath(pGroup.path),
-                          needsYouCount: pGroup.needsYouCount,
-                          workingCount: pGroup.workingCount,
-                          items: pGroup.items,
-                          cardMetaSlots: this.shell.settingsState.cardMetaSlots,
-                          onOpenItem: (item: UnifiedInboxItem) => {
-                            this.onOpenProtocolTerminal(
-                              item.backend,
-                              item.hostId,
-                              item.terminalAddress || item.pane
-                            );
-                          }
-                        })
+                if (!this.externalSectionCollapsed) {
+                  Repeat(this.externalWorkspaceGroups())
+                    .each((pGroupItem: RepeatItem<ExternalWorkspaceGroup>) => {
+                      ListItem() {
+                        Column() {
+                          UnifiedHostSectionCard({
+                            title: pGroupItem.item.title,
+                            backend: pGroupItem.item.backend,
+                            hostName: pGroupItem.item.hostName,
+                            subtitle: abbreviateWorkspacePath(pGroupItem.item.path),
+                            needsYouCount: pGroupItem.item.needsYouCount,
+                            workingCount: pGroupItem.item.workingCount,
+                            items: pGroupItem.item.items,
+                            cardMetaSlots: this.shell.settingsState.cardMetaSlots,
+                            collapsible: true,
+                            collapsed: this.isExternalGroupCollapsed(pGroupItem.item.key),
+                            onToggle: () => this.toggleExternalGroupCollapsed(pGroupItem.item.key),
+                            onOpenItem: (item: UnifiedInboxItem) => {
+                              this.onOpenProtocolTerminal(
+                                item.backend,
+                                item.hostId,
+                                item.terminalAddress || item.pane
+                              );
+                            }
+                          })
+                        }
+                        .width('100%')
+                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                       }
                       .width('100%')
-                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
-                    }
-                    .width('100%')
-                  },
-                  (pGroup: ExternalWorkspaceGroup) => `ws-ext-proj:${pGroup.key}:${pGroup.items.length}:${pGroup.needsYouCount}:${pGroup.workingCount}:${pGroup.latestActivityAt}`
-                )
+                      .transition(AppMotion.INLINE_SWAP_TRANSITION)
+                    })
+                    .key((pGroup: ExternalWorkspaceGroup) => `ws-ext-proj:${pGroup.key}`)
+                }
               }
             }
           }
@@ -1894,7 +1996,9 @@ export struct WorkspacesTabView {
       store: this.store,
       hostId: hostId,
       fallbackHostName: hostName,
-      fallbackBreakpoint: this.breakpoint
+      fallbackBreakpoint: this.breakpoint,
+      collapsed: this.isDeviceCollapsed(hostId),
+      onToggle: () => this.toggleDeviceCollapsed(hostId)
     })
   }
 }

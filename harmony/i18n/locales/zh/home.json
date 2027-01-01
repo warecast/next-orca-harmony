@@ -115,6 +115,7 @@
     },
     "agentsFilter": {
       "status": "状态筛选",
+      "protocols": "协议筛选",
       "needsYou": "待你处理",
       "running": "运行中",
       "unread": "仅未读",
@@ -193,6 +194,7 @@
     "workspaces": {
       "meEntrySubtitle": "浏览和管理所有设备上的工作区与文件夹",
       "filterTitle": "工作区筛选",
+      "protocols": "协议筛选",
       "groupBy": "分组方式",
       "byDevice": "按设备分组",
       "byDeviceDesc": "在每台设备标题下展示工作区",
@@ -232,6 +234,10 @@
       "multiProtocolSection": "多协议项目",
       "searchResults": "搜索结果",
       "recentWorkspaces": "最近工作区"
+    },
+    "groups": {
+      "collapse": "收起分组",
+      "expand": "展开分组"
     },
     "createSession": {
       "emptyTitle": "新建会话",

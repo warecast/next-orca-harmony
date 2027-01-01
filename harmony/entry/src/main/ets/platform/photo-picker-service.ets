@@ -1,3 +1,5 @@
+import { common } from '@kit.AbilityKit';
+import { camera, cameraPicker } from '@kit.CameraKit';
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { PhotoPickerService, PhotoPickOptions, PickedAttachment } from './contracts';
@@ -32,6 +34,36 @@ export class HarmonyPhotoPickerService implements PhotoPickerService {
       return items;
     } catch {
       return [];
+    }
+  }
+
+  async capturePhoto(context?: common.Context): Promise<PickedAttachment | null> {
+    if (!context) {
+      return null;
+    }
+    try {
+      const profile: cameraPicker.PickerProfile = {
+        cameraPosition: camera.CameraPosition.CAMERA_POSITION_BACK
+      };
+      const result = await cameraPicker.pick(
+        context,
+        [cameraPicker.PickerMediaType.PHOTO],
+        profile
+      );
+      if (result.resultCode !== 0 || !result.resultUri) {
+        return null;
+      }
+      const uri = result.resultUri;
+      const name = extractFileName(uri) || `photo_${Date.now()}.jpg`;
+      return {
+        uri,
+        name,
+        mimeType: inferMimeType(name),
+        sizeBytes: this.measureSize(uri),
+        kind: 'image'
+      };
+    } catch {
+      return null;
     }
   }
 

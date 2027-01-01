@@ -1,121 +1,59 @@
-export type CardMetaField = 'host' | 'cwd' | 'status' | 'worktree' | 'diff' | 'pr'
-export type CardMetaSlotTarget = 'left' | 'right' | 'hidden'
+import { getCardMetaRows } from './card-meta-host-slots'
+import { cloneCardMetaSlots, defaultCardMetaRows } from './card-meta-slots-types'
+import type {
+  CardMetaField,
+  CardMetaRowIndex,
+  CardMetaRowsTuple,
+  CardMetaSlotTarget,
+  CardMetaSlotsConfig
+} from './card-meta-slots-types'
 
-export type CardMetaSlotsConfig = {
-  left: CardMetaField[]
-  right: CardMetaField[]
-}
-
-export const ALL_CARD_META_FIELDS: readonly CardMetaField[] = [
-  'host',
-  'cwd',
-  'status',
-  'worktree',
-  'diff',
-  'pr'
-]
-
-export const DEFAULT_CARD_META_SLOTS: CardMetaSlotsConfig = {
-  left: ['cwd', 'host'],
-  right: ['status', 'pr']
-}
-
-export type CardMetaValues = {
-  host?: string
-  cwd?: string
-  statusLabel?: string
-  statusState?: string
-  statusSolid?: boolean
-  worktree?: string
-  diffCount?: number
-  pr?: string
-}
-
-export type CardMetaSlotToken = {
-  field: CardMetaField
-  kind: 'text' | 'status'
-  text: string
-  statusState: string
-  solid: boolean
-}
-
-export type ResolvedCardMetaSlots = {
-  left: CardMetaSlotToken[]
-  right: CardMetaSlotToken[]
-}
-
-export type CompactCardMetaSummary = {
-  leftText: string
-  rightText: string
-  statusSide: CardMetaSlotTarget
-  statusLabel: string
-  statusState: string
-  statusSolid: boolean
-}
-
-export function isCardMetaField(value: string): value is CardMetaField {
-  return (
-    value === 'host' ||
-    value === 'cwd' ||
-    value === 'status' ||
-    value === 'worktree' ||
-    value === 'diff' ||
-    value === 'pr'
-  )
-}
-
-export function cloneCardMetaSlots(config: CardMetaSlotsConfig): CardMetaSlotsConfig {
-  return {
-    left: config.left.slice(),
-    right: config.right.slice()
-  }
-}
-
-export function cardMetaSlotsKey(config: CardMetaSlotsConfig): string {
-  return `${config.left.join(',')}|${config.right.join(',')}`
-}
-
-export function defaultCardMetaSlots(): CardMetaSlotsConfig {
-  return {
-    left: DEFAULT_CARD_META_SLOTS.left.slice(),
-    right: DEFAULT_CARD_META_SLOTS.right.slice()
-  }
-}
-
-export function normalizeCardMetaSlots(raw: object | undefined | null): CardMetaSlotsConfig {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return defaultCardMetaSlots()
-  }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: verified non-null non-array plain object above.
-  const rec = raw as Record<string, object>
-  const leftRaw = rec['left']
-  const rightRaw = rec['right']
-  if (!Array.isArray(leftRaw) && !Array.isArray(rightRaw)) {
-    return defaultCardMetaSlots()
-  }
-  const seen = new Set<string>()
-  const left: CardMetaField[] = []
-  const right: CardMetaField[] = []
-  if (Array.isArray(leftRaw)) {
-    for (let i = 0; i < leftRaw.length; i++) {
-      const item: string | number | boolean | object | null | undefined = leftRaw[i]
-      if (typeof item === 'string' && isCardMetaField(item) && !seen.has(item)) {
-        seen.add(item)
-        left.push(item)
-      }
-    }
-  }
-  if (Array.isArray(rightRaw)) {
-    for (let i = 0; i < rightRaw.length; i++) {
-      const item: string | number | boolean | object | null | undefined = rightRaw[i]
-      if (typeof item === 'string' && isCardMetaField(item) && !seen.has(item)) {
-        seen.add(item)
-        right.push(item)
-      }
-    }
-  }
-  return { left, right }
-}
+export {
+  ALL_CARD_META_FIELDS,
+  CARD_META_FIELD_CATALOG,
+  DEFAULT_CARD_META_ROWS,
+  DEFAULT_CARD_META_SLOTS,
+  EXTENDED_CARD_META_FIELDS,
+  cardMetaSlotsKey,
+  cloneCardMetaSlots,
+  defaultCardMetaHostSlots,
+  defaultCardMetaRows,
+  defaultCardMetaSlots,
+  defaultCardMetaSlotsV2,
+  isCardMetaField
+} from './card-meta-slots-types'
+export type {
+  CardMetaField,
+  CardMetaFieldCategory,
+  CardMetaFieldSpec,
+  CardMetaHostSlotsMap,
+  CardMetaRowIndex,
+  CardMetaRowSlots,
+  CardMetaRowsTuple,
+  CardMetaSlotTarget,
+  CardMetaSlotToken,
+  CardMetaSlotsConfig,
+  CardMetaValues,
+  CompactCardMetaSummary,
+  ResolvedCardMetaRows,
+  ResolvedCardMetaSlots
+} from './card-meta-slots-types'
+export {
+  applyCardMetaSlotsToAllHosts,
+  clearCardMetaSlotsHostOverride,
+  getCardMetaRows,
+  migrateCardMetaSlotsToRows,
+  normalizeCardMetaHostSlots,
+  normalizeCardMetaSlots,
+  resolveCardMetaSlotsForHost,
+  setCardMetaSlotsForHost
+} from './card-meta-host-slots'
+export {
+  resolveCardMetaRows,
+  resolveCardMetaSlotTokens,
+  stripAgentPrefixFromTitle,
+  summarizeCardMetaSlots
+} from './card-meta-resolver'
 
 export function getCardMetaFieldSlot(
   config: CardMetaSlotsConfig,
@@ -126,6 +64,16 @@ export function getCardMetaFieldSlot(
   }
   if (config.right.includes(field)) {
     return 'right'
+  }
+  if (config.rows) {
+    for (let r = 0; r < 3; r++) {
+      if (config.rows[r].left.includes(field)) {
+        return 'left'
+      }
+      if (config.rows[r].right.includes(field)) {
+        return 'right'
+      }
+    }
   }
   return 'hidden'
 }
@@ -142,134 +90,115 @@ export function assignCardMetaFieldSlot(
   } else if (target === 'right') {
     right.push(field)
   }
-  return { left, right }
+  if (!config.rows) {
+    return { left, right }
+  }
+  const rows: CardMetaRowsTuple = [
+    {
+      left: config.rows[0].left.filter((item: CardMetaField) => item !== field),
+      right: config.rows[0].right.filter((item: CardMetaField) => item !== field)
+    },
+    {
+      left: left.slice(),
+      right: right.slice()
+    },
+    {
+      left: config.rows[2].left.filter((item: CardMetaField) => item !== field),
+      right: config.rows[2].right.filter((item: CardMetaField) => item !== field)
+    }
+  ]
+  return { left, right, rows }
 }
 
-function formatPrLabel(raw: string): string {
-  const trimmed = raw.trim()
-  if (!trimmed) {
-    return ''
+export function removeCardMetaRowField(
+  config: CardMetaSlotsConfig,
+  field: CardMetaField
+): CardMetaSlotsConfig {
+  const baseRows = getCardMetaRows(config)
+  const rows: CardMetaRowsTuple = [
+    {
+      left: baseRows[0].left.filter((item: CardMetaField) => item !== field),
+      right: baseRows[0].right.filter((item: CardMetaField) => item !== field)
+    },
+    {
+      left: baseRows[1].left.filter((item: CardMetaField) => item !== field),
+      right: baseRows[1].right.filter((item: CardMetaField) => item !== field)
+    },
+    {
+      left: baseRows[2].left.filter((item: CardMetaField) => item !== field),
+      right: baseRows[2].right.filter((item: CardMetaField) => item !== field)
+    }
+  ]
+  return {
+    left: rows[1].left.slice(),
+    right: rows[1].right.slice(),
+    rows
   }
-  if (trimmed.startsWith('PR') || trimmed.startsWith('#')) {
-    return trimmed
-  }
-  return `#${trimmed}`
 }
 
-function tokenForField(field: CardMetaField, values: CardMetaValues): CardMetaSlotToken | null {
-  if (field === 'host') {
-    const text = (values.host ?? '').trim()
-    return text.length > 0
-      ? { field: 'host', kind: 'text', text, statusState: '', solid: false }
-      : null
-  }
-  if (field === 'cwd') {
-    const text = (values.cwd ?? '').trim()
-    return text.length > 0
-      ? { field: 'cwd', kind: 'text', text, statusState: '', solid: false }
-      : null
-  }
-  if (field === 'worktree') {
-    const text = (values.worktree ?? '').trim()
-    return text.length > 0
-      ? { field: 'worktree', kind: 'text', text, statusState: '', solid: false }
-      : null
-  }
-  if (field === 'diff') {
-    const count = values.diffCount
-    if (typeof count !== 'number' || !Number.isFinite(count) || count <= 0) {
-      return null
-    }
-    return {
-      field: 'diff',
-      kind: 'text',
-      text: `${Math.round(count)}Δ`,
-      statusState: '',
-      solid: false
-    }
-  }
-  if (field === 'pr') {
-    const prText = formatPrLabel(values.pr ?? '')
-    return prText.length > 0
-      ? { field: 'pr', kind: 'text', text: prText, statusState: '', solid: false }
-      : null
-  }
-  const statusLabel = (values.statusLabel ?? '').trim()
-  const statusState = (values.statusState ?? '').trim()
-  if (statusLabel.length === 0) {
-    return null
+export function assignCardMetaRowField(
+  config: CardMetaSlotsConfig,
+  rowIndex: CardMetaRowIndex,
+  side: 'left' | 'right',
+  field: CardMetaField
+): CardMetaSlotsConfig {
+  const cleaned = removeCardMetaRowField(config, field)
+  const rows: CardMetaRowsTuple = cleaned.rows ?? defaultCardMetaRows()
+  if (side === 'left') {
+    rows[rowIndex].left.push(field)
+  } else {
+    rows[rowIndex].right.push(field)
   }
   return {
-    field: 'status',
-    kind: 'status',
-    text: statusLabel,
-    statusState,
-    solid: values.statusSolid === true
+    left: rows[1].left.slice(),
+    right: rows[1].right.slice(),
+    rows
   }
 }
 
-export function resolveCardMetaSlotTokens(
+export function moveCardMetaRowField(
   config: CardMetaSlotsConfig,
-  values: CardMetaValues
-): ResolvedCardMetaSlots {
-  const left: CardMetaSlotToken[] = []
-  for (let i = 0; i < config.left.length; i++) {
-    const token = tokenForField(config.left[i], values)
-    if (token !== null) {
-      left.push(token)
-    }
+  rowIndex: CardMetaRowIndex,
+  side: 'left' | 'right',
+  field: CardMetaField,
+  delta: -1 | 1
+): CardMetaSlotsConfig {
+  const baseRows = getCardMetaRows(config)
+  const list = side === 'left' ? baseRows[rowIndex].left : baseRows[rowIndex].right
+  const idx = list.indexOf(field)
+  if (idx === -1) {
+    return cloneCardMetaSlots(config)
   }
-  const right: CardMetaSlotToken[] = []
-  for (let i = 0; i < config.right.length; i++) {
-    const token = tokenForField(config.right[i], values)
-    if (token !== null) {
-      right.push(token)
-    }
+  const nextIdx = idx + delta
+  if (nextIdx < 0 || nextIdx >= list.length) {
+    return cloneCardMetaSlots(config)
   }
-  return { left, right }
-}
-
-export function summarizeCardMetaSlots(
-  config: CardMetaSlotsConfig,
-  values: CardMetaValues
-): CompactCardMetaSummary {
-  const resolved = resolveCardMetaSlotTokens(config, values)
-  const leftTexts: string[] = []
-  const rightTexts: string[] = []
-  let statusSide: CardMetaSlotTarget = 'hidden'
-  let statusLabel = ''
-  let statusState = ''
-  let statusSolid = false
-
-  for (let i = 0; i < resolved.left.length; i++) {
-    const tk = resolved.left[i]
-    if (tk.kind === 'status') {
-      statusSide = 'left'
-      statusLabel = tk.text
-      statusState = tk.statusState
-      statusSolid = tk.solid
-    } else if (tk.text.length > 0) {
-      leftTexts.push(tk.text)
-    }
-  }
-  for (let i = 0; i < resolved.right.length; i++) {
-    const tk = resolved.right[i]
-    if (tk.kind === 'status') {
-      statusSide = 'right'
-      statusLabel = tk.text
-      statusState = tk.statusState
-      statusSolid = tk.solid
-    } else if (tk.text.length > 0) {
-      rightTexts.push(tk.text)
-    }
-  }
-
+  const tmp = list[idx]
+  list[idx] = list[nextIdx]
+  list[nextIdx] = tmp
   return {
-    leftText: leftTexts.join(' · '),
-    rightText: rightTexts.join(' · '),
-    statusSide,
-    statusLabel,
-    statusState,
-    statusSolid
+    left: baseRows[1].left.slice(),
+    right: baseRows[1].right.slice(),
+    rows: baseRows
   }
+}
+
+export function findCardMetaFieldLocation(
+  config: CardMetaSlotsConfig,
+  field: CardMetaField
+): { rowIndex: CardMetaRowIndex; side: 'left' | 'right'; index: number } | null {
+  const rows = getCardMetaRows(config)
+  for (let r = 0; r < 3; r++) {
+    // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: loop bounds restrict r to 0 | 1 | 2.
+    const rowIndex = r as CardMetaRowIndex
+    const leftIdx = rows[r].left.indexOf(field)
+    if (leftIdx !== -1) {
+      return { rowIndex, side: 'left', index: leftIdx }
+    }
+    const rightIdx = rows[r].right.indexOf(field)
+    if (rightIdx !== -1) {
+      return { rowIndex, side: 'right', index: rightIdx }
+    }
+  }
+  return null
 }

@@ -250,7 +250,21 @@ export struct BotRowCard {
       statusSolid: base?.statusSolid ?? ((this.row.needsYou ?? 0) > 0 || this.resolvedAvatarState() === 'error'),
       worktree: base?.worktree ?? '',
       diffCount: base?.diffCount,
-      pr: base?.pr ?? ''
+      pr: base?.pr ?? '',
+      workspace: base?.workspace,
+      repo: base?.repo,
+      directory: base?.directory,
+      path: base?.path,
+      tab: base?.tab,
+      pane: base?.pane,
+      agent: base?.agent ?? this.resolvedBotAgent(),
+      terminalTitle: base?.terminalTitle ?? this.row.title,
+      backend: base?.backend ?? 'Orca',
+      preset: base?.preset,
+      additions: base?.additions,
+      deletions: base?.deletions,
+      tags: base?.tags,
+      avatarShowsAgentIcon: base?.avatarShowsAgentIcon ?? false
     };
   }
 

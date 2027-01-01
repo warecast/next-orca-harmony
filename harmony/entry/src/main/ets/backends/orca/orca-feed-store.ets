@@ -1232,7 +1232,8 @@ export class FeedStore {
       externalRaw,
       recentCompletedEntries,
       now,
-      16
+      16,
+      this.activeLiveViewAnchor !== null
     );
     if (!selection) {
       return null;

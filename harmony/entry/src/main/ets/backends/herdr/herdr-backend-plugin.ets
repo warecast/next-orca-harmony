@@ -132,7 +132,8 @@ class HerdrSshTerminalActions implements SshTerminalActionsPort {
         ? rawLive
         : 'idle';
     const hostName = this.store.getHost(hostId)?.name ?? '';
-    const shortCwd = abbreviatePath(herdrDisplayCwd(term));
+    const cwdPath = herdrDisplayCwd(term);
+    const shortCwd = abbreviatePath(cwdPath);
     const subtitleParts: string[] = [];
     if (hostName.length > 0) {
       subtitleParts.push(hostName);
@@ -143,6 +144,8 @@ class HerdrSshTerminalActions implements SshTerminalActionsPort {
     return {
       title: herdrDisplayTitle(term),
       subtitle: subtitleParts.join(' · '),
+      hostName,
+      cwdPath,
       badgeText,
       badgeTone,
       liveState,

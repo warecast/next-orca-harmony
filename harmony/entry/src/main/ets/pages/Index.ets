@@ -1239,7 +1239,15 @@ struct Index {
           fontFamily: this.shell.terminalFontFamily,
           isDark: this.isEffectiveDark(),
           onBack: () => {
+            if (this.splitSidebarCollapsed) {
+              this.setSplitSidebarCollapsed(false);
+            }
             this.nav.pop();
+          },
+          onImmersiveChange: (immersive: boolean) => {
+            if (this.isXlSplit()) {
+              this.setSplitSidebarCollapsed(immersive);
+            }
           },
           onFontSizeChange: (size: number) => {
             this.shell.setTerminalFont(size);
@@ -1641,7 +1649,7 @@ struct Index {
               .height('100%')
               .backgroundColor($r('app.color.orca_scrim'))
               .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
-              .transition(TransitionEffect.OPACITY.animation({ duration: 240, curve: Curve.EaseOut }))
+              .transition(AppMotion.SCRIM_TRANSITION)
               .onClick(() => {
                 this.store.kits?.haptics.impact('light');
                 this.shell.setDeviceSidebarOpen(false);
@@ -1679,7 +1687,7 @@ struct Index {
             }
             .width(this.breakpoint === 'lg' ? 280 : 268)
             .height('100%')
-            .transition(TransitionEffect.move(TransitionEdge.START).animation({ duration: 260, curve: Curve.EaseOut }))
+            .transition(AppMotion.START_DRAWER_TRANSITION)
           }
 
           if (this.shouldShowFloatingSidebarButton()) {

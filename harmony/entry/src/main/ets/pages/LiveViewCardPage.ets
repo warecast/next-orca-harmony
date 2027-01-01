@@ -15,6 +15,7 @@ interface LiveViewCardSessionRow {
   r: string;
   ss: string;
   d: string;
+  w: string;
 }
 
 @Entry({ useSharedStorage: true })
@@ -30,6 +31,8 @@ struct LiveViewCardPage {
   @LocalStorageProp('agentName') private agentName: string = 'PodPilot';
   @LocalStorageProp('hostName') private hostName: string = '';
   @LocalStorageProp('hostSummary') private hostSummaryRaw: string = '';
+  @LocalStorageProp('hostInitial') private hostInitialRaw: string = '';
+  @LocalStorageProp('overflowSummary') private overflowSummaryRaw: string = '';
   @LocalStorageProp('statusText') private statusText: string = '';
   @LocalStorageProp('showProgress') private showProgress: string = '0';
   @LocalStorageProp('progress') private progressRaw: string = '';
@@ -49,6 +52,8 @@ struct LiveViewCardPage {
   @State private sharedContentWidth: string = '';
   @State private sharedSessionTitle: string = '';
   @State private sharedHostSummary: string = '';
+  @State private sharedHostInitial: string = '';
+  @State private sharedOverflowSummary: string = '';
   @State private sharedSessionsJson: string = '';
   @State private sharedTotalCount: string = '';
   @State private sharedDoneCount: string = '';
@@ -73,6 +78,8 @@ struct LiveViewCardPage {
       this.sharedContentWidth = this.readShared(storage, 'ohos.extra.param.key.contentWidth');
       this.sharedSessionTitle = this.readShared(storage, 'sessionTitle');
       this.sharedHostSummary = this.readShared(storage, 'hostSummary');
+      this.sharedHostInitial = this.readShared(storage, 'hostInitial');
+      this.sharedOverflowSummary = this.readShared(storage, 'overflowSummary');
       this.sharedSessionsJson = this.readShared(storage, 'sessionsJson');
       this.sharedTotalCount = this.readShared(storage, 'totalCount');
       this.sharedDoneCount = this.readShared(storage, 'doneCount');
@@ -123,6 +130,24 @@ struct LiveViewCardPage {
 
   private effectiveHostSummary(): string {
     return (this.sharedHostSummary || this.hostSummaryRaw || this.hostName || '').trim();
+  }
+
+  private effectiveHostInitial(): string {
+    const raw = (this.sharedHostInitial || this.hostInitialRaw || '').trim();
+    if (raw.length > 0) {
+      return raw.slice(0, 1).toUpperCase();
+    }
+    const summary = this.effectiveHostSummary();
+    return summary.length > 0 ? summary.slice(0, 1).toUpperCase() : 'P';
+  }
+
+  private effectiveOverflowSummary(): string {
+    const raw = (this.sharedOverflowSummary || this.overflowSummaryRaw || '').trim();
+    if (raw.length > 0) {
+      return raw;
+    }
+    const count = this.effectiveOverflowCount();
+    return count > 0 ? `+${count}` : '';
   }
 
   private isValidHexColor(raw: string): boolean {
@@ -343,6 +368,7 @@ struct LiveViewCardPage {
         const right = typeof entry['r'] === 'string' ? (entry['r'] as string).trim() : '';
         const statusSide = typeof entry['ss'] === 'string' ? (entry['ss'] as string).trim() : 'r';
         const detail = typeof entry['d'] === 'string' ? (entry['d'] as string).trim() : '';
+        const workspace = typeof entry['w'] === 'string' ? (entry['w'] as string).trim() : '';
         if (!title && !agent) {
           continue;
         }
@@ -355,7 +381,8 @@ struct LiveViewCardPage {
           l: left,
           r: right,
           ss: statusSide,
-          d: detail
+          d: detail,
+          w: workspace
         });
       }
       return rows;
@@ -507,53 +534,22 @@ struct LiveViewCardPage {
       if (resolveLiveViewVisualMode(this.availableHeightVp) === 'small') {
         this.smallCardView()
       } else if (this.cardDensity() === 'miniCards') {
-        Row({ space: 6 }) {
+        Row({ space: 10 }) {
           ForEach(
-            this.visibleRows(),
-            (row: LiveViewCardSessionRow) => {
+            this.visibleRows().slice(0, 2),
+            (row: LiveViewCardSessionRow, idx: number) => {
+              if (idx > 0) {
+                Divider()
+                  .vertical(true)
+                  .height(50)
+                  .strokeWidth(0.5)
+                  .color(this.isDark() ? '#26FFFFFF' : '#18000000')
+              }
               Column({ space: 3 }) {
                 Row({ space: 5 }) {
-                  this.liveStatusRing(row.p, 14)
-
-                  Text(row.t)
-                    .fontSize(11.5)
-                    .fontWeight(row.p === 'approval' ? FontWeight.Bold : FontWeight.Medium)
-                    .maxFontScale(1.1)
-                    .fontColor(this.resolvedPrimaryColor())
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .layoutWeight(1)
-                    .constraintSize({ minWidth: 0 })
-                }
-                .width('100%')
-                .alignItems(VerticalAlign.Center)
-
-                Row({ space: 4 }) {
-                  Text(row.d || row.l || this.rowWhoText(row))
-                    .fontSize(9.5)
-                    .maxFontScale(1.05)
-                    .fontColor(row.d ? this.resolvedPrimaryColor() : this.resolvedMutedColor())
-                    .opacity(row.d ? 0.88 : 1)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .layoutWeight(1)
-                    .constraintSize({ minWidth: 0 })
-                }
-                .width('100%')
-                .alignItems(VerticalAlign.Center)
-
-                Row({ space: 4 }) {
-                  Text(this.rowWhoText(row) || row.l)
-                    .fontSize(9)
-                    .maxFontScale(1.05)
-                    .fontColor(this.resolvedMutedColor())
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                    .layoutWeight(1)
-                    .constraintSize({ minWidth: 0 })
-
+                  this.liveStatusRing(row.p, 13)
                   Text(row.s)
-                    .fontSize(9)
+                    .fontSize(11)
                     .fontWeight(FontWeight.Medium)
                     .maxFontScale(1.05)
                     .fontColor(this.badgeTextColorForPhase(row.p))
@@ -562,41 +558,79 @@ struct LiveViewCardPage {
                 }
                 .width('100%')
                 .alignItems(VerticalAlign.Center)
+
+                Text(row.w || row.t)
+                  .fontSize(13.5)
+                  .fontWeight(FontWeight.Bold)
+                  .maxFontScale(1.1)
+                  .fontColor(this.resolvedPrimaryColor())
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
+
+                Text(row.d || row.l || (row.w ? row.t : this.rowWhoText(row)))
+                  .fontSize(10.5)
+                  .maxFontScale(1.05)
+                  .fontColor(this.resolvedMutedColor())
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .width('100%')
               }
               .layoutWeight(1)
               .constraintSize({ minWidth: 0 })
               .alignItems(HorizontalAlign.Start)
-              .padding({ left: 7, right: 7, top: 6, bottom: 6 })
-              .borderRadius(10)
-              .backgroundColor(this.miniCardFillForPhase(row.p))
+              .padding({ left: 2, right: 2, top: 2, bottom: 2 })
+              .borderRadius(8)
+              .backgroundColor(row.p === 'approval' ? this.miniCardFillForPhase(row.p) : Color.Transparent)
             },
-            (row: LiveViewCardSessionRow, idx: number) => `mini:${idx}:${row.t}:${row.p}:${row.s}:${row.l}`
+            (row: LiveViewCardSessionRow, idx: number) => `mini:${idx}:${row.t}:${row.p}:${row.s}:${row.w}:${row.l}`
           )
         }
         .width('100%')
-        .alignItems(VerticalAlign.Top)
+        .alignItems(VerticalAlign.Center)
 
-        if (this.effectiveOverflowCount() > 0) {
+        if (this.effectiveHostSummary().length > 0 || this.effectiveOverflowCount() > 0) {
           Row({ space: 6 }) {
-            Row({ space: 8 }) {
-              this.statusRingCounter('done', this.parsedHiddenCompletedCount())
-              this.statusRingCounter('running', this.parsedHiddenUnfinishedCount())
+            if (this.effectiveHostSummary().length > 0) {
+              Row({ space: 6 }) {
+                Stack({ alignContent: Alignment.Center }) {
+                  Text(this.effectiveHostInitial())
+                    .fontSize(10)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor(this.resolvedPrimaryColor())
+                }
+                .width(18)
+                .height(18)
+                .borderRadius(4)
+                .backgroundColor(this.isDark() ? '#28FFFFFF' : '#1A000000')
+
+                Text(this.effectiveHostSummary())
+                  .fontSize(11.5)
+                  .fontWeight(FontWeight.Medium)
+                  .maxFontScale(1.1)
+                  .fontColor(this.resolvedPrimaryColor())
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .flexShrink(1)
+              }
+              .alignItems(VerticalAlign.Center)
+              .flexShrink(1)
             }
-            .alignItems(VerticalAlign.Center)
 
             Blank()
 
-            Text(this.effectiveHostSummary() || this.effectiveMoreLabel())
-              .fontSize(10)
-              .fontWeight(FontWeight.Medium)
-              .maxFontScale(1.1)
-              .fontColor(this.resolvedPrimaryColor())
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
-              .flexShrink(0)
+            if (this.effectiveOverflowSummary().length > 0) {
+              Text(this.effectiveOverflowSummary())
+                .fontSize(11)
+                .fontWeight(FontWeight.Medium)
+                .maxFontScale(1.1)
+                .fontColor(this.resolvedMutedColor())
+                .maxLines(1)
+                .flexShrink(0)
+            }
           }
           .width('100%')
-          .padding({ left: 2, right: 2, top: 1 })
+          .padding({ left: 2, right: 2, top: 4 })
           .alignItems(VerticalAlign.Center)
         }
       } else if (this.cardDensity() !== 'single') {

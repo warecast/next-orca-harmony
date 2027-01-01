@@ -126,6 +126,9 @@ export class TerminalController {
     if (patch.cursorBlink !== undefined) {
       nextConfig.cursorBlink = patch.cursorBlink;
     }
+    if (patch.nativeImeEnabled !== undefined) {
+      nextConfig.nativeImeEnabled = patch.nativeImeEnabled;
+    }
 
     this.setConfig(nextConfig);
   }

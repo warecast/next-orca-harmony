@@ -1,9 +1,16 @@
+import { LengthMetrics } from '@kit.ArkUI';
+import {
+  ALL_PROTOCOL_KINDS,
+  isProtocolVisible,
+  ProtocolFilterKind
+} from '../../application/protocol-filter';
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
 import { WorkspacesGroupBy } from '../../platform/contracts';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { AppSelectRow, AppToggleRow } from '../../ui/AppFormRows';
-import { AppGroupedCard } from '../../ui/AppPrimitives';
+import { AppFilterChip, AppGroupedCard } from '../../ui/AppPrimitives';
+import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { filterSheetPadding, AppSheetHeader } from '../../ui/AppSheet';
 import {
   AppSpacing,
@@ -40,7 +47,10 @@ export struct WorkspacesFilterSheet {
 
   private hasCustomFilters(): boolean {
     const state = this.store.workspacesFilterState;
-    return state.groupBy !== 'desktop' || state.onlyActive || state.hideFolders;
+    return state.groupBy !== 'desktop' ||
+      state.onlyActive ||
+      state.hideFolders ||
+      this.store.settingsState.hiddenWorkspaceProtocols.length > 0;
   }
 
   build() {
@@ -109,6 +119,29 @@ export struct WorkspacesFilterSheet {
               }
             })
           }
+
+          Text(t('home.workspaces.protocols'))
+            .fontSize($r('app.float.orca_sectionheader_size'))
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.orca_muted'))
+            .width('100%')
+
+          Flex({
+            wrap: FlexWrap.Wrap,
+            space: { main: LengthMetrics.vp(AppSpacing.SM), cross: LengthMetrics.vp(AppSpacing.SM) }
+          }) {
+            ForEach(ALL_PROTOCOL_KINDS, (kind: ProtocolFilterKind) => {
+              AppFilterChip({
+                label: resolveProtocolVisualMeta(kind).label,
+                leadingSymbol: resolveProtocolVisualMeta(kind).symbol,
+                selected: isProtocolVisible(kind, this.store.settingsState.hiddenWorkspaceProtocols),
+                onTap: () => {
+                  this.store.settingsState.toggleWorkspaceProtocol(kind);
+                }
+              })
+            }, (kind: ProtocolFilterKind) => `ws-protocol:${kind}`)
+          }
+          .width('100%')
         }
         .padding(filterSheetPadding(this.metrics))
         .width('100%')

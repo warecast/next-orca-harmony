@@ -1,46 +1,41 @@
+import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { fileIo } from '@kit.CoreFileKit';
+import { OverviewLiveState, OverviewSessionItem } from '../../application/terminal-overview-model';
+import { UnifiedInboxItem } from '../../application/unified-inbox';
 import { toBase64 } from '../../security/byte-codec';
-import {
-  SshTerminalHeaderSnapshot,
-  SshTerminalPaneChip
-} from '../../backends/core/backend-plugin-runtime';
+import { SshTerminalHeaderSnapshot } from '../../backends/core/backend-plugin-runtime';
 import { t } from '../../i18n/harmony-i18n';
 import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
+import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { PickedAttachment } from '../../platform/contracts';
 import { systemKits } from '../../platform/system-kits-facade';
+import { appSheetOptions } from '../../ui/AppSheet';
 import { showToastMessage } from '../../ui/Feedback';
-import {
-  AppFilterChip,
-  AppIconButton,
-  AppPillTone,
-  AppStatusPill
-} from '../../ui/AppPrimitives';
 import { AppLiveState } from '../../ui/AppStatusIndicator';
-import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
-import { PageHeaderBar } from '../../ui/StatusViews';
+import { TerminalOverviewSheet } from '../terminal/TerminalOverviewSheet';
 import { TerminalPane } from '../terminal/TerminalPane';
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
-function toPillTone(tone: string): AppPillTone {
-  if (tone === 'question') {
-    return 'question';
+function toLiveState(state: string): AppLiveState {
+  if (state === 'needs_you') {
+    return 'needs_you';
   }
-  if (tone === 'working') {
+  if (state === 'working') {
     return 'working';
   }
-  if (tone === 'destructive') {
-    return 'destructive';
+  if (state === 'error') {
+    return 'error';
   }
-  if (tone === 'done') {
-    return 'done';
+  if (state === 'completed') {
+    return 'completed';
   }
-  return 'muted';
+  return 'idle';
 }
 
-function toLiveState(state: string): AppLiveState {
+function toOverviewLiveState(state: string): OverviewLiveState {
   if (state === 'needs_you') {
     return 'needs_you';
   }
@@ -77,15 +72,26 @@ export struct SshTerminalContent {
   @Event onFontSizeChange: (size: number) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
   @Event onKilled: () => void = () => {};
+  @Event onImmersiveChange: (immersive: boolean) => void = () => {};
 
   @Local private draftText: string = '';
   @Local private sending: boolean = false;
   @Local private attaching: boolean = false;
   @Local private immersive: boolean = false;
   @Local private currentTargetId: string = '';
+  @Local private overviewOpen: boolean = false;
 
   aboutToAppear(): void {
     this.currentTargetId = this.targetId;
+    if (this.shell.settingsState.terminalMarkdownComposer) {
+      this.shell.settingsState.setTerminalMarkdownComposer(false);
+    }
+  }
+
+  aboutToDisappear(): void {
+    if (this.immersive) {
+      this.onImmersiveChange(false);
+    }
   }
 
   @Monitor('targetId')
@@ -206,6 +212,184 @@ export struct SshTerminalContent {
     }
   }
 
+  private overviewItems(): OverviewSessionItem[] {
+    const items: OverviewSessionItem[] = [];
+    const seen = new Set<string>();
+    const snap = this.snapshot;
+    const currentKey = `${this.backend}:${this.hostId}:${this.effectiveTargetId()}`;
+    seen.add(currentKey);
+    items.push({
+      key: currentKey,
+      kind: 'terminal',
+      backend: this.backend,
+      hostId: this.hostId,
+      hostName: snap.subtitle,
+      workspaceId: '',
+      workspaceName: snap.title,
+      targetId: this.effectiveTargetId(),
+      title: snap.title || this.effectiveTargetId(),
+      subtitle: snap.subtitle,
+      agentType: '',
+      liveState: toOverviewLiveState(snap.liveState),
+      statusLabel: snap.badgeText || t('terminal.pane.statusIdle'),
+      isActive: true,
+      previewLines: [],
+      activityAt: Date.now()
+    });
+    for (let i = 0; i < snap.siblingTargets.length; i++) {
+      const chip = snap.siblingTargets[i];
+      const key = `${this.backend}:${this.hostId}:${chip.targetId}`;
+      if (seen.has(key)) {
+        continue;
+      }
+      seen.add(key);
+      items.push({
+        key,
+        kind: 'terminal',
+        backend: this.backend,
+        hostId: this.hostId,
+        hostName: snap.subtitle,
+        workspaceId: '',
+        workspaceName: chip.label,
+        targetId: chip.targetId,
+        title: chip.label,
+        subtitle: snap.subtitle,
+        agentType: '',
+        liveState: chip.needsYou ? 'needs_you' : (chip.working ? 'working' : 'idle'),
+        statusLabel: chip.needsYou
+          ? t('terminal.pane.statusNeedsYou')
+          : (chip.working ? t('terminal.pane.statusWorking') : t('terminal.pane.statusIdle')),
+        isActive: chip.active,
+        previewLines: [],
+        activityAt: 0
+      });
+    }
+    const extItems: UnifiedInboxItem[] = this.shell.collectUnifiedInbox();
+    for (let i = 0; i < extItems.length; i++) {
+      const ext = extItems[i];
+      const target = ext.terminalAddress || ext.pane;
+      const key = `${ext.backend}:${ext.hostId}:${target}`;
+      if (seen.has(key) || ext.isFinished) {
+        continue;
+      }
+      seen.add(key);
+      items.push({
+        key,
+        kind: ext.agentType && ext.agentType.length > 0 ? 'agent' : 'terminal',
+        backend: ext.backend,
+        hostId: ext.hostId,
+        hostName: ext.hostName,
+        workspaceId: ext.workspace,
+        workspaceName: ext.groupName || ext.directory || ext.workspace,
+        targetId: target,
+        title: ext.title,
+        subtitle: ext.subtitle,
+        agentType: ext.agentType ?? '',
+        liveState: toOverviewLiveState(ext.attention === 'done' ? 'completed' : ext.attention),
+        statusLabel: ext.attention === 'needs_you'
+          ? t('terminal.pane.statusNeedsYou')
+          : (ext.attention === 'working'
+            ? t('terminal.pane.statusWorking')
+            : (ext.attention === 'error'
+              ? t('terminal.pane.statusError')
+              : (ext.attention === 'done' ? t('terminal.pane.statusDone') : t('terminal.pane.statusIdle')))),
+        isActive: false,
+        previewLines: ext.preview ? [ext.preview] : [],
+        activityAt: ext.activityAt
+      });
+    }
+    return items;
+  }
+
+  private async uploadPickedAttachment(item: PickedAttachment): Promise<void> {
+    const actions = this.shell.getPlugin(this.backend)?.getSshTerminalActions?.();
+    if (!actions?.uploadFile) {
+      return;
+    }
+    if (item.sizeBytes > MAX_UPLOAD_BYTES) {
+      showToastMessage(t('ssh.terminal.photoTooLarge'), 2200, this.getUIContext());
+      return;
+    }
+    const file = fileIo.openSync(item.uri, fileIo.OpenMode.READ_ONLY);
+    let rawBytes = new Uint8Array(0);
+    try {
+      const size = fileIo.statSync(file.fd).size;
+      if (size > MAX_UPLOAD_BYTES) {
+        showToastMessage(t('ssh.terminal.photoTooLarge'), 2200, this.getUIContext());
+        return;
+      }
+      const buf = new ArrayBuffer(size);
+      fileIo.readSync(file.fd, buf);
+      rawBytes = new Uint8Array(buf);
+    } finally {
+      fileIo.closeSync(file);
+    }
+    const remotePath = await actions.uploadFile(
+      this.hostId,
+      this.effectiveTargetId(),
+      item.name || 'image.png',
+      toBase64(rawBytes)
+    );
+    if (remotePath.length > 0) {
+      this.draftText = this.draftText.length > 0 ? `${this.draftText} ${remotePath}` : remotePath;
+      showToastMessage(
+        t('ssh.terminal.photoUploaded', buildI18nParams('path', remotePath)),
+        2200,
+        this.getUIContext()
+      );
+    }
+  }
+
+  private async handleCapturePhoto(): Promise<void> {
+    const actions = this.shell.getPlugin(this.backend)?.getSshTerminalActions?.();
+    if (this.attaching || !actions?.uploadFile || !systemKits.photos.capturePhoto) {
+      return;
+    }
+    this.attaching = true;
+    try {
+      const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+      const item = await systemKits.photos.capturePhoto(ctx);
+      if (item) {
+        await this.uploadPickedAttachment(item);
+      }
+    } catch (err) {
+      showToastMessage(err instanceof Error ? err.message : String(err), 2000, this.getUIContext());
+    } finally {
+      this.attaching = false;
+    }
+  }
+
+  @Builder
+  private overviewSheetBuilder() {
+    TerminalOverviewSheet({
+      items: this.overviewItems(),
+      subtitle: this.snapshot.subtitle,
+      isDark: this.isDark,
+      breakpoint: getWindowMetrics().windowBreakpoint,
+      canCreateAgent: false,
+      canCreateTerminal: false,
+      onSelectItem: (item: OverviewSessionItem) => {
+        this.overviewOpen = false;
+        if (item.backend === this.backend && item.hostId === this.hostId) {
+          this.currentTargetId = item.targetId;
+        } else {
+          this.shell.onRouteCommand?.({
+            kind: 'protocol-terminal',
+            backend: item.backend,
+            hostId: item.hostId,
+            targetId: item.targetId
+          });
+        }
+      },
+      onClose: () => {
+        this.overviewOpen = false;
+      },
+      onHapticTap: () => {
+        systemKits.haptics.impact('selection');
+      }
+    })
+  }
+
   private async handleAttachFile(): Promise<void> {
     const actions = this.shell.getPlugin(this.backend)?.getSshTerminalActions?.();
     if (this.attaching || !actions?.uploadFile) {
@@ -257,117 +441,8 @@ export struct SshTerminalContent {
     }
   }
 
-  @Builder
-  private headerActions() {
-    Row({ space: AppSpacing.XS }) {
-      if (this.snapshot.badgeText.length > 0) {
-        AppStatusPill({
-          label: this.snapshot.badgeText,
-          tone: toPillTone(this.snapshot.badgeTone)
-        })
-      }
-
-      if (this.snapshot.canInterrupt) {
-        AppIconButton({
-          symbol: $r('sys.symbol.stop_circle'),
-          iconSize: AppIconSize.SM,
-          buttonSize: 36,
-          a11yLabel: t('ssh.host.actionInterrupt'),
-          onTap: () => {
-            void this.handleInterrupt();
-          }
-        })
-      }
-
-      if (this.snapshot.canKill) {
-        AppIconButton({
-          symbol: $r('sys.symbol.trash'),
-          iconSize: AppIconSize.SM,
-          buttonSize: 36,
-          iconColor: $r('app.color.orca_destructive'),
-          a11yLabel: t('ssh.host.actionKill'),
-          onTap: () => this.confirmKill()
-        })
-      }
-    }
-    .alignItems(VerticalAlign.Center)
-  }
-
   build() {
     Column() {
-      if (!this.immersive && !this.hideHeader) {
-        if (this.showBack) {
-          PageHeaderBar({
-            title: this.snapshot.title,
-            subtitle: this.snapshot.subtitle,
-            showBack: true,
-            backA11y: t('common.back'),
-            onBack: () => this.onBack(),
-            trailing: () => {
-              this.headerActions();
-            }
-          })
-        } else {
-          Row({ space: AppSpacing.XS }) {
-            Column({ space: 1 }) {
-              Text(this.snapshot.title)
-                .fontSize($r('app.float.orca_meta_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_foreground'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-              if (this.snapshot.subtitle.length > 0) {
-                Text(this.snapshot.subtitle)
-                  .fontSize($r('app.float.orca_badge_size'))
-                  .fontColor($r('app.color.orca_muted'))
-                  .maxLines(1)
-                  .textOverflow({ overflow: TextOverflow.Ellipsis })
-              }
-            }
-            .layoutWeight(1)
-            .alignItems(HorizontalAlign.Start)
-
-            this.headerActions()
-          }
-          .width('100%')
-          .padding({ left: AppSpacing.MD, right: AppSpacing.SM, top: AppSpacing.XS, bottom: AppSpacing.XS })
-          .backgroundColor(
-            this.snapshot.badgeTone === 'question'
-              ? $r('app.color.orca_question_tint')
-              : $r('app.color.orca_surface_raised')
-          )
-          .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
-          .alignItems(VerticalAlign.Center)
-        }
-
-        if (this.snapshot.siblingTargets.length > 1) {
-          Scroll() {
-            Row({ space: AppSpacing.XS }) {
-              ForEach(
-                this.snapshot.siblingTargets,
-                (chip: SshTerminalPaneChip) => {
-                  AppFilterChip({
-                    label: chip.label,
-                    selected: chip.active,
-                    onTap: () => {
-                      this.currentTargetId = chip.targetId;
-                    }
-                  })
-                },
-                (chip: SshTerminalPaneChip) => `${chip.targetId}:${chip.active}:${chip.needsYou}:${chip.working}`
-              )
-            }
-            .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.XS, bottom: AppSpacing.XS })
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .width('100%')
-          .backgroundColor($r('app.color.orca_surface_raised'))
-          .border({ width: { bottom: 0.5 }, color: $r('app.color.orca_separator') })
-            .edgeEffect(EdgeEffect.Spring)
-        }
-      }
-
       TerminalPane({
         stream: this.shell.getTerminalDriver(this.backend, this.hostId) ?? undefined,
         hostId: this.hostId,
@@ -377,6 +452,22 @@ export struct SshTerminalContent {
         lineHeight: this.lineHeight,
         fontWeight: this.fontWeight,
         isDark: this.isDark,
+        showKeyDock: !this.immersive,
+        topSafeInsetVp: this.hideHeader
+          ? (this.immersive ? getWindowMetrics().statusBarHeightVp : 0)
+          : getWindowMetrics().statusBarHeightVp,
+        headerTitle: this.hideHeader ? '' : this.snapshot.title,
+        headerSubtitle: this.hideHeader ? '' : this.snapshot.subtitle,
+        headerHostName: this.hideHeader ? '' : (this.snapshot.hostName ?? ''),
+        headerPath: this.hideHeader ? '' : (this.snapshot.cwdPath ?? ''),
+        showHeaderBack: this.hideHeader ? false : this.showBack,
+        canHeaderInterrupt: this.hideHeader ? false : this.snapshot.canInterrupt,
+        canHeaderKill: this.hideHeader ? false : this.snapshot.canKill,
+        onHeaderBack: () => this.onBack(),
+        onHeaderInterrupt: () => {
+          void this.handleInterrupt();
+        },
+        onHeaderKill: () => this.confirmKill(),
         markdownComposerEnabled: this.shell.settingsState.terminalMarkdownComposer,
         hiddenKeys: this.shell.settingsState.hiddenKeys,
         wideDockExpanded: this.shell.settingsState.wideDockExpanded,
@@ -387,11 +478,29 @@ export struct SshTerminalContent {
         attaching: this.attaching,
         immersive: this.immersive,
         liveState: toLiveState(this.snapshot.liveState),
+        toolbarConfig: this.shell.settingsState.getComposerToolbarForHost(`${this.backend}:${this.hostId}`),
+        composerCapabilities: {
+          canAdd: this.snapshot.canUploadFile,
+          canTerminalLink: this.snapshot.siblingTargets.length > 1,
+          canModel: false,
+          canEffort: false,
+          canVoice: false
+        },
+        linkedTerminalCount: this.snapshot.siblingTargets.length,
+        showOverviewHandle: true,
+        surfaceSnapshotId: `ssh-term-snap-${this.backend}-${this.hostId}`,
+        overviewSnapshotKey: `${this.backend}:${this.hostId}:${this.effectiveTargetId()}`,
         canOpenSourceControl:
           this.shell.getPlugin(this.backend)?.canOpenSourceControl?.(
             this.hostId,
             this.effectiveTargetId()
           ) === true,
+        onOpenOverview: () => {
+          this.overviewOpen = true;
+        },
+        onOpenTerminalLink: () => {
+          this.overviewOpen = true;
+        },
         onOpenSourceControl: () => {
           this.shell.onRouteCommand?.({
             kind: 'protocol-source-control',
@@ -402,8 +511,12 @@ export struct SshTerminalContent {
           });
         },
         onFontSizeChange: (nextSize: number) => this.onFontSizeChange(nextSize),
+        onFontFamilyChange: (family: string) => {
+          this.shell.settingsState.setTerminalFontFamily(family);
+        },
         onToggleImmersive: () => {
           this.immersive = !this.immersive;
+          this.onImmersiveChange(this.immersive);
         },
         onToggleMarkdownComposer: (enabled: boolean) => {
           this.shell.settingsState.setTerminalMarkdownComposer(enabled);
@@ -435,6 +548,12 @@ export struct SshTerminalContent {
           }
         },
         onOpenLink: (url: string) => this.onOpenLink(url),
+        onAttachImage: () => {
+          void this.handleAttachFile();
+        },
+        onCapturePhoto: () => {
+          void this.handleCapturePhoto();
+        },
         onAttachFile: () => {
           void this.handleAttachFile();
         },
@@ -447,6 +566,13 @@ export struct SshTerminalContent {
     }
     .width('100%')
     .height('100%')
+    .bindSheet(
+      this.overviewOpen!!,
+      this.overviewSheetBuilder(),
+      appSheetOptions(getWindowMetrics().windowBreakpoint, SheetSize.LARGE, () => {
+        this.overviewOpen = false;
+      })
+    )
   }
 }
 
@@ -464,6 +590,7 @@ export struct SshTerminalScreen {
   @Event onBack: () => void = () => {};
   @Event onFontSizeChange: (size: number) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
+  @Event onImmersiveChange: (immersive: boolean) => void = () => {};
 
   build() {
     Column() {
@@ -481,7 +608,8 @@ export struct SshTerminalScreen {
         onBack: () => this.onBack(),
         onFontSizeChange: (size: number) => this.onFontSizeChange(size),
         onOpenLink: (url: string) => this.onOpenLink(url),
-        onKilled: () => this.onBack()
+        onKilled: () => this.onBack(),
+        onImmersiveChange: (immersive: boolean) => this.onImmersiveChange(immersive)
       })
         .layoutWeight(1)
         .width('100%')

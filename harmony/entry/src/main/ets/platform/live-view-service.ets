@@ -8,10 +8,12 @@ import {
   computeAttentionCount,
   computeLiveViewHeaderCounts,
   computeLiveViewOverflowBreakdown,
+  extractHostInitial,
   formatHostSummary,
   formatLiveViewCapsuleTitle,
   formatLiveViewExpandedSubtitle,
   formatLiveViewExpandedTitle,
+  formatLiveViewOverflowSummary,
   LiveViewExpandedLabels,
   LiveViewRowBrief,
   resolveLiveViewCapsuleDotAsset
@@ -43,11 +45,12 @@ interface CompactCustomSessionItem {
   r: string;
   ss: string;
   d: string;
+  w: string;
 }
 
 const LIVE_VIEW_EVENT = 'PROGRESS';
 const DEFAULT_LIVE_VIEW_ID = 402601;
-const KEEP_TIME_COMPLETED_SEC = 15;
+const KEEP_TIME_COMPLETED_SEC = 120;
 const KEEP_TIME_ERROR_SEC = 30;
 const PODPILOT_CAPSULE_ICON = 'live_view_podpilot_badge.png';
 const CUSTOM_CARD_ABILITY_NAME = 'OrcaLiveViewCardAbility';
@@ -596,6 +599,14 @@ export class HarmonyLiveViewService implements LiveViewService {
     let layoutData: liveViewManager.LayoutData | liveViewManager.ProgressLayout | liveViewManager.CustomLayout;
     if (isTerminal) {
       layoutData = { layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_DEFAULT };
+      if (payload.phase === 'completed' && !this.customCardDisabled && deviceInfo.apiAvailable('26.0.0')) {
+        useCustomLayout = true;
+        layoutData = {
+          layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_CUSTOM,
+          abilityName: CUSTOM_CARD_ABILITY_NAME,
+          abilityParameters: this.buildCustomCardParameters(payload, accentColor)
+        };
+      }
     } else {
       layoutData = {
         layoutType: liveViewManager.LayoutType.LAYOUT_TYPE_PROGRESS,
@@ -727,15 +738,18 @@ export class HarmonyLiveViewService implements LiveViewService {
     const sessions = payload.sessions ?? [];
     const totalCount = Math.max(sessions.length, payload.totalSessionCount ?? (sessions.length > 0 ? sessions.length : 1));
     const visibleSessions = sessions.slice(0, 3);
-    const overflowCount = Math.max(0, totalCount - visibleSessions.length);
+    const twoColSessions = sessions.slice(0, 2);
+    const overflowCount = Math.max(0, totalCount - twoColSessions.length);
     const allRowBriefs: LiveViewRowBrief[] = sessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
       p: item.phase
     }));
-    const visibleRowBriefs: LiveViewRowBrief[] = visibleSessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
+    const visibleRowBriefs: LiveViewRowBrief[] = twoColSessions.map((item: LiveViewSessionItem): LiveViewRowBrief => ({
       p: item.phase
     }));
     const counts = computeLiveViewHeaderCounts(allRowBriefs, payload.phase, totalCount);
     const overflow = computeLiveViewOverflowBreakdown(visibleRowBriefs, counts);
+    const labels = this.expandedLabels();
+    const overflowSummary = formatLiveViewOverflowSummary(overflow, counts, labels);
     const slots = loadCardMetaSlots(this.context ?? undefined);
     const distinctHosts: string[] = [];
     for (let i = 0; i < sessions.length; i++) {
@@ -777,7 +791,8 @@ export class HarmonyLiveViewService implements LiveViewService {
         l: meta.leftText.slice(0, 32),
         r: meta.rightText.slice(0, 24),
         ss,
-        d: item.detail ? this.sanitizeText(item.detail, '', 84) : ''
+        d: item.detail ? this.sanitizeText(item.detail, '', 84) : '',
+        w: (item.cwd || '').trim().slice(0, 36)
       };
     });
 
@@ -788,6 +803,8 @@ export class HarmonyLiveViewService implements LiveViewService {
     params['agentName'] = this.sanitizeText(payload.agentName, 'PodPilot', 48);
     params['hostName'] = (payload.hostName || '').trim().slice(0, 48);
     params['hostSummary'] = hostSummary.slice(0, 32);
+    params['hostInitial'] = extractHostInitial(hostSummary || payload.hostName || '');
+    params['overflowSummary'] = overflowSummary.slice(0, 32);
     params['statusText'] = this.sanitizeText(payload.statusText, this.defaultStatusFor(payload.phase), 64);
     params['approvalLabel'] = this.capsuleLabelFor('approval');
     params['runningLabel'] = this.capsuleLabelFor('running');

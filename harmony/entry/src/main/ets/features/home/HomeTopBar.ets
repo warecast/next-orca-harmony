@@ -2,7 +2,6 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
-import { AppMotion } from '../../ui/AppMotion';
 import { AppIconButton } from '../../ui/AppPrimitives';
 import { AppIconSize, AppSpacing, AppTouch } from '../../ui/AppTheme';
 import { appAccent } from '../../ui/AppAccentTheme';

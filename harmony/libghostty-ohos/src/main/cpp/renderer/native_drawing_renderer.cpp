@@ -110,6 +110,18 @@ bool SameVisualTextStyle(const CellAttributes& lhs, const CellAttributes& rhs)
         lhs.blink == rhs.blink;
 }
 
+bool IsFastAsciiCell(const Cell& cell, const CellAttributes& attrs, const std::string& text)
+{
+    if (cell.width == 2 || attrs.italic || attrs.underline || attrs.strikethrough) {
+        return false;
+    }
+    if (text.size() != 1) {
+        return false;
+    }
+    const unsigned char ch = static_cast<unsigned char>(text[0]);
+    return ch >= 0x21 && ch <= 0x7E;
+}
+
 bool EnsureDirectory(const std::string& path)
 {
     struct stat st {};
@@ -651,55 +663,35 @@ void NativeDrawingRenderer::paintRowContent(
         }
 
         const int startCol = col;
-        int runCols = span;
-        std::string runText = firstText;
-        int nextCol = col + span;
-
-        while (nextCol < cols) {
-            const Cell& nextCell = rowCells[nextCol];
-            if (nextCell.width == 3 || nextCell.width == 4) {
-                break;
-            }
-            if (geometryMask[static_cast<size_t>(nextCol)] != 0) {
-                break;
-            }
-
-            const uint8_t nextSpan = nextCell.width == 2 ? 2 : 1;
-            CellAttributes nextAttrs = nextCell.attrs;
-            nextAttrs.fg = nextCell.attrs.inverse ? nextCell.attrs.bg : nextCell.attrs.fg;
-            nextAttrs.bg = nextCell.attrs.inverse ? nextCell.attrs.fg : nextCell.attrs.bg;
-            nextAttrs.inverse = false;
-            const bool nextCursorHere = drawCursor && rowIndex == cursorRow && nextCol == cursorCol;
-            if (nextCursorHere && m_cursorStyle == 0) {
-                nextAttrs.fg = m_cursorFgColor;
-                nextAttrs.bg = m_cursorBgColor;
-            }
-
-            const std::string nextText = cellText(nextCell);
-            if (nextAttrs.hidden || IsBlankText(nextText) || !SameVisualTextStyle(visualAttrs, nextAttrs)) {
-                break;
-            }
-
-            runText += nextText;
-            runCols += nextSpan;
-            nextCol += nextSpan;
-        }
-
-        bool isAscii = m_monoFontRegular != nullptr &&
-            !visualAttrs.italic &&
-            !visualAttrs.underline &&
-            !visualAttrs.strikethrough &&
-            runText.size() == static_cast<size_t>(runCols);
-        if (isAscii) {
-            for (const unsigned char ch : runText) {
-                if (ch < 0x20 || ch > 0x7E) {
-                    isAscii = false;
+        if (m_monoFontRegular != nullptr && IsFastAsciiCell(cell, visualAttrs, firstText)) {
+            std::string runText = firstText;
+            int nextCol = col + span;
+            while (nextCol < cols) {
+                const Cell& nextCell = rowCells[nextCol];
+                if (nextCell.width == 3 || nextCell.width == 4) {
                     break;
                 }
+                if (geometryMask[static_cast<size_t>(nextCol)] != 0) {
+                    break;
+                }
+                CellAttributes nextAttrs = nextCell.attrs;
+                nextAttrs.fg = nextCell.attrs.inverse ? nextCell.attrs.bg : nextCell.attrs.fg;
+                nextAttrs.bg = nextCell.attrs.inverse ? nextCell.attrs.fg : nextCell.attrs.bg;
+                nextAttrs.inverse = false;
+                const bool nextCursorHere = drawCursor && rowIndex == cursorRow && nextCol == cursorCol;
+                if (nextCursorHere && m_cursorStyle == 0) {
+                    nextAttrs.fg = m_cursorFgColor;
+                    nextAttrs.bg = m_cursorBgColor;
+                }
+                const std::string nextText = cellText(nextCell);
+                if (nextAttrs.hidden || IsBlankText(nextText) ||
+                    !SameVisualTextStyle(visualAttrs, nextAttrs) ||
+                    !IsFastAsciiCell(nextCell, nextAttrs, nextText)) {
+                    break;
+                }
+                runText += nextText;
+                nextCol += 1;
             }
-        }
-
-        if (isAscii) {
             const size_t n = runText.size();
             m_asciiPosScratch.resize(n);
             const float baseY = top + m_monoBaselineOffset;
@@ -724,14 +716,17 @@ void NativeDrawingRenderer::paintRowContent(
             }
         }
 
-        GlyphLayout* layout = getGlyphLayout(runText, visualAttrs, static_cast<uint8_t>(std::min(runCols, 255)));
+        // Render non-ASCII, wide, styled, symbol, and emoji cells individually inside their cell box.
+        GlyphLayout* layout = getGlyphLayout(firstText, visualAttrs, span);
         if (layout && layout->typography) {
+            const float boxWidth = cellWidth * static_cast<float>(span);
             const float left = static_cast<float>(startCol) * cellWidth;
+            const float x = left + std::max(0.0f, (boxWidth - layout->width) * 0.5f);
             const float y = top + std::max(0.0f, (cellHeight - layout->height) * 0.5f);
-            OH_Drawing_TypographyPaint(layout->typography, m_canvas, left, y);
+            OH_Drawing_TypographyPaint(layout->typography, m_canvas, x, y);
         }
 
-        col = nextCol;
+        col += span;
     }
 }
 
@@ -1347,7 +1342,7 @@ NativeDrawingRenderer::GlyphLayout* NativeDrawingRenderer::getGlyphLayout(
     OH_Drawing_SetTextStyleFontFamilies(textStyle,
                                         static_cast<int>(fontFamilies.size()),
                                         families);
-    OH_Drawing_SetTextStyleLocale(textStyle, "en-US");
+    OH_Drawing_SetTextStyleLocale(textStyle, "zh-Hans");
 
     OH_Drawing_TypographyCreate* handler = OH_Drawing_CreateTypographyHandler(typographyStyle, m_fontCollection);
     if (!handler) {
@@ -1369,7 +1364,7 @@ NativeDrawingRenderer::GlyphLayout* NativeDrawingRenderer::getGlyphLayout(
         return nullptr;
     }
 
-    const double maxWidth = std::max(1.0, static_cast<double>(m_cellWidth * span));
+    const double maxWidth = std::max(1.0, static_cast<double>(m_cellWidth * span) * 1.5);
     OH_Drawing_TypographyLayout(typography, maxWidth);
     const size_t unresolvedCount = OH_Drawing_TypographyGetUnresolvedGlyphsCount(typography);
     if (unresolvedCount > 0) {

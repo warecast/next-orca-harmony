@@ -906,6 +906,7 @@ export type HarmonyI18nKey =
   | "home.agentsFilter.groupStatus"
   | "home.agentsFilter.groupWorkspace"
   | "home.agentsFilter.needsYou"
+  | "home.agentsFilter.protocols"
   | "home.agentsFilter.running"
   | "home.agentsFilter.status"
   | "home.agentsFilter.unread"
@@ -1053,6 +1054,8 @@ export type HarmonyI18nKey =
   | "home.feed.submit"
   | "home.feed.submitCount"
   | "home.feed.working"
+  | "home.groups.collapse"
+  | "home.groups.expand"
   | "home.harmony.allOfflineReconnecting"
   | "home.harmony.appName"
   | "home.harmony.clear"
@@ -1208,6 +1211,7 @@ export type HarmonyI18nKey =
   | "home.workspaces.pin"
   | "home.workspaces.pinned"
   | "home.workspaces.pinnedToast"
+  | "home.workspaces.protocols"
   | "home.workspaces.recent"
   | "home.workspaces.recentDesc"
   | "home.workspaces.recentWorkspaces"
@@ -2194,19 +2198,71 @@ export type HarmonyI18nKey =
   | "settings.harmony.appearance.appIcon.switched"
   | "settings.harmony.appearance.bottomTabOrder"
   | "settings.harmony.appearance.bottomTabOrderDesc"
+  | "settings.harmony.appearance.cardMeta.addField"
+  | "settings.harmony.appearance.cardMeta.addRight"
+  | "settings.harmony.appearance.cardMeta.addToRowTitle"
+  | "settings.harmony.appearance.cardMeta.allFieldsPlaced"
+  | "settings.harmony.appearance.cardMeta.allHostsDefault"
+  | "settings.harmony.appearance.cardMeta.appliedAll"
+  | "settings.harmony.appearance.cardMeta.applyAll"
+  | "settings.harmony.appearance.cardMeta.categoryCore"
+  | "settings.harmony.appearance.cardMeta.categoryTag"
+  | "settings.harmony.appearance.cardMeta.categoryTerminal"
+  | "settings.harmony.appearance.cardMeta.descriptions.agent"
+  | "settings.harmony.appearance.cardMeta.descriptions.backend"
+  | "settings.harmony.appearance.cardMeta.descriptions.changes"
+  | "settings.harmony.appearance.cardMeta.descriptions.clean_title"
+  | "settings.harmony.appearance.cardMeta.descriptions.cwd"
+  | "settings.harmony.appearance.cardMeta.descriptions.diff"
+  | "settings.harmony.appearance.cardMeta.descriptions.directory"
+  | "settings.harmony.appearance.cardMeta.descriptions.host"
+  | "settings.harmony.appearance.cardMeta.descriptions.pane"
+  | "settings.harmony.appearance.cardMeta.descriptions.path"
+  | "settings.harmony.appearance.cardMeta.descriptions.pr"
+  | "settings.harmony.appearance.cardMeta.descriptions.preset"
+  | "settings.harmony.appearance.cardMeta.descriptions.repo"
+  | "settings.harmony.appearance.cardMeta.descriptions.status"
+  | "settings.harmony.appearance.cardMeta.descriptions.status_badge"
+  | "settings.harmony.appearance.cardMeta.descriptions.tab"
+  | "settings.harmony.appearance.cardMeta.descriptions.tag"
+  | "settings.harmony.appearance.cardMeta.descriptions.terminal_title"
+  | "settings.harmony.appearance.cardMeta.descriptions.workspace"
+  | "settings.harmony.appearance.cardMeta.descriptions.worktree"
+  | "settings.harmony.appearance.cardMeta.fields.agent"
+  | "settings.harmony.appearance.cardMeta.fields.backend"
+  | "settings.harmony.appearance.cardMeta.fields.changes"
+  | "settings.harmony.appearance.cardMeta.fields.clean_title"
   | "settings.harmony.appearance.cardMeta.fields.cwd"
   | "settings.harmony.appearance.cardMeta.fields.diff"
+  | "settings.harmony.appearance.cardMeta.fields.directory"
   | "settings.harmony.appearance.cardMeta.fields.host"
+  | "settings.harmony.appearance.cardMeta.fields.pane"
+  | "settings.harmony.appearance.cardMeta.fields.path"
   | "settings.harmony.appearance.cardMeta.fields.pr"
+  | "settings.harmony.appearance.cardMeta.fields.preset"
+  | "settings.harmony.appearance.cardMeta.fields.repo"
   | "settings.harmony.appearance.cardMeta.fields.status"
+  | "settings.harmony.appearance.cardMeta.fields.status_badge"
+  | "settings.harmony.appearance.cardMeta.fields.tab"
+  | "settings.harmony.appearance.cardMeta.fields.tag"
+  | "settings.harmony.appearance.cardMeta.fields.terminal_title"
+  | "settings.harmony.appearance.cardMeta.fields.workspace"
   | "settings.harmony.appearance.cardMeta.fields.worktree"
   | "settings.harmony.appearance.cardMeta.footer"
+  | "settings.harmony.appearance.cardMeta.hostOverrideBadge"
+  | "settings.harmony.appearance.cardMeta.moveLeft"
+  | "settings.harmony.appearance.cardMeta.moveRight"
+  | "settings.harmony.appearance.cardMeta.moveToRow"
   | "settings.harmony.appearance.cardMeta.previewTitle"
+  | "settings.harmony.appearance.cardMeta.remove"
   | "settings.harmony.appearance.cardMeta.reset"
+  | "settings.harmony.appearance.cardMeta.rowTitle"
   | "settings.harmony.appearance.cardMeta.sectionTitle"
   | "settings.harmony.appearance.cardMeta.slotHidden"
   | "settings.harmony.appearance.cardMeta.slotLeft"
   | "settings.harmony.appearance.cardMeta.slotRight"
+  | "settings.harmony.appearance.cardMeta.swapSide"
+  | "settings.harmony.appearance.cardMeta.toggleStatusStyle"
   | "settings.harmony.appearance.compactFolders"
   | "settings.harmony.appearance.compactFoldersDesc"
   | "settings.harmony.appearance.displayAndLanguage"
@@ -2487,6 +2543,28 @@ export type HarmonyI18nKey =
   | "settings.harmony.tailscale.switchConfirmMessage"
   | "settings.harmony.tailscale.switchConfirmTitle"
   | "settings.harmony.terminal.behavior"
+  | "settings.harmony.terminal.composer.actions.add"
+  | "settings.harmony.terminal.composer.actions.effort"
+  | "settings.harmony.terminal.composer.actions.model"
+  | "settings.harmony.terminal.composer.actions.terminal_link"
+  | "settings.harmony.terminal.composer.actions.voice"
+  | "settings.harmony.terminal.composer.appliedAll"
+  | "settings.harmony.terminal.composer.applyAll"
+  | "settings.harmony.terminal.composer.emptyZone"
+  | "settings.harmony.terminal.composer.footer"
+  | "settings.harmony.terminal.composer.hide"
+  | "settings.harmony.terminal.composer.menuSubtitle"
+  | "settings.harmony.terminal.composer.moveBesideSend"
+  | "settings.harmony.terminal.composer.moveLeft"
+  | "settings.harmony.terminal.composer.moveRight"
+  | "settings.harmony.terminal.composer.moveToLeft"
+  | "settings.harmony.terminal.composer.previewPlaceholder"
+  | "settings.harmony.terminal.composer.previewTitle"
+  | "settings.harmony.terminal.composer.reset"
+  | "settings.harmony.terminal.composer.title"
+  | "settings.harmony.terminal.composer.zoneBesideSend"
+  | "settings.harmony.terminal.composer.zoneHidden"
+  | "settings.harmony.terminal.composer.zoneLeft"
   | "settings.harmony.terminal.experimentalSection"
   | "settings.harmony.terminal.fontFamily"
   | "settings.harmony.terminal.fontSize"
@@ -2770,6 +2848,7 @@ export type HarmonyI18nKey =
   | "terminal.keyDefinitions.startOfLine"
   | "terminal.keyDefinitions.suspendProcess"
   | "terminal.keyDock.add"
+  | "terminal.keyDock.addPhrase"
   | "terminal.keyDock.addShortcut"
   | "terminal.keyDock.armedPlaceholder"
   | "terminal.keyDock.arrowDown"
@@ -2783,6 +2862,7 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.attachImage"
   | "terminal.keyDock.backspace"
   | "terminal.keyDock.cancel"
+  | "terminal.keyDock.capturePhoto"
   | "terminal.keyDock.clearDraft"
   | "terminal.keyDock.clearDraftConfirmMessage"
   | "terminal.keyDock.clearDraftConfirmTitle"
@@ -2809,6 +2889,9 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.enter"
   | "terminal.keyDock.expandEditor"
   | "terminal.keyDock.expandSide"
+  | "terminal.keyDock.extendedPanel"
+  | "terminal.keyDock.fontLarger"
+  | "terminal.keyDock.fontSmaller"
   | "terminal.keyDock.formatBullet"
   | "terminal.keyDock.formatCodeBlock"
   | "terminal.keyDock.formatHeading"
@@ -2819,7 +2902,10 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.inputTooLarge"
   | "terminal.keyDock.keyTab"
   | "terminal.keyDock.keys"
+  | "terminal.keyDock.layoutAgent"
+  | "terminal.keyDock.layoutTerminal"
   | "terminal.keyDock.linesCharsCount"
+  | "terminal.keyDock.linkedSessions"
   | "terminal.keyDock.liveInputPlaceholder"
   | "terminal.keyDock.markdownModeOff"
   | "terminal.keyDock.markdownModeOn"
@@ -2827,9 +2913,21 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.markdownTitle"
   | "terminal.keyDock.moreKeys"
   | "terminal.keyDock.nextSide"
+  | "terminal.keyDock.noPhrasesDesc"
+  | "terminal.keyDock.noPhrasesTitle"
+  | "terminal.keyDock.overviewAgent"
+  | "terminal.keyDock.overviewAll"
+  | "terminal.keyDock.overviewEmpty"
+  | "terminal.keyDock.overviewHandleA11y"
+  | "terminal.keyDock.overviewNewAgent"
+  | "terminal.keyDock.overviewNewTerminal"
+  | "terminal.keyDock.overviewTerminal"
+  | "terminal.keyDock.overviewTitle"
+  | "terminal.keyDock.pasteClipboard"
   | "terminal.keyDock.prevSide"
   | "terminal.keyDock.previewEmpty"
   | "terminal.keyDock.previewTab"
+  | "terminal.keyDock.quickActions"
   | "terminal.keyDock.recommended"
   | "terminal.keyDock.scrollBottom"
   | "terminal.keyDock.selectAll"
@@ -2851,6 +2949,12 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.singleLetter"
   | "terminal.keyDock.smartActions"
   | "terminal.keyDock.snippet"
+  | "terminal.keyDock.starterPhrases"
+  | "terminal.keyDock.switchToComposer"
+  | "terminal.keyDock.switchToLive"
+  | "terminal.keyDock.tabAppearance"
+  | "terminal.keyDock.tabKeyboard"
+  | "terminal.keyDock.tabPhrases"
   | "terminal.keyDock.toggleKeyboard"
   | "terminal.keyDock.toggleMarkdownMode"
   | "terminal.keyDock.uploadingAttachment"
@@ -3998,6 +4102,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.agentsFilter.groupStatus": "Status",
   "home.agentsFilter.groupWorkspace": "Workspace",
   "home.agentsFilter.needsYou": "Needs you",
+  "home.agentsFilter.protocols": "Protocols",
   "home.agentsFilter.running": "Running",
   "home.agentsFilter.status": "Status",
   "home.agentsFilter.unread": "Unread",
@@ -4145,6 +4250,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.feed.submit": "Submit",
   "home.feed.submitCount": "Submit ({{count}})",
   "home.feed.working": "Working",
+  "home.groups.collapse": "Collapse group",
+  "home.groups.expand": "Expand group",
   "home.harmony.allOfflineReconnecting": "All devices offline; reconnecting…",
   "home.harmony.appName": "PodPilot",
   "home.harmony.clear": "Clear",
@@ -4300,6 +4407,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.workspaces.pin": "Pin",
   "home.workspaces.pinned": "Pinned",
   "home.workspaces.pinnedToast": "Workspace pinned",
+  "home.workspaces.protocols": "Protocols",
   "home.workspaces.recent": "Recent",
   "home.workspaces.recentDesc": "Pinned first, sorted by latest activity",
   "home.workspaces.recentWorkspaces": "Recent Workspaces",
@@ -5286,19 +5394,71 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.appearance.appIcon.switched": "App icon updated",
   "settings.harmony.appearance.bottomTabOrder": "Bottom Tab Bar",
   "settings.harmony.appearance.bottomTabOrderDesc": "Reorder tabs below Feed",
+  "settings.harmony.appearance.cardMeta.addField": "Add Field",
+  "settings.harmony.appearance.cardMeta.addRight": "Right",
+  "settings.harmony.appearance.cardMeta.addToRowTitle": "Add to Row {{row}}",
+  "settings.harmony.appearance.cardMeta.allFieldsPlaced": "All fields are already placed in this layout",
+  "settings.harmony.appearance.cardMeta.allHostsDefault": "All Hosts (Default)",
+  "settings.harmony.appearance.cardMeta.appliedAll": "Applied to all hosts",
+  "settings.harmony.appearance.cardMeta.applyAll": "Apply to All Hosts",
+  "settings.harmony.appearance.cardMeta.categoryCore": "Core Fields",
+  "settings.harmony.appearance.cardMeta.categoryTag": "Tags",
+  "settings.harmony.appearance.cardMeta.categoryTerminal": "Terminal & Backend",
+  "settings.harmony.appearance.cardMeta.descriptions.agent": "Agent name (auto-hidden when avatar identifies it)",
+  "settings.harmony.appearance.cardMeta.descriptions.backend": "Backend protocol (Orca / Herdr / tmux / SSH / Rex)",
+  "settings.harmony.appearance.cardMeta.descriptions.changes": "Added/removed lines (e.g. +12 -4)",
+  "settings.harmony.appearance.cardMeta.descriptions.clean_title": "Terminal title without agent prefix",
+  "settings.harmony.appearance.cardMeta.descriptions.cwd": "Abbreviated working directory",
+  "settings.harmony.appearance.cardMeta.descriptions.diff": "Changed file count (e.g. 3Δ)",
+  "settings.harmony.appearance.cardMeta.descriptions.directory": "Base folder name of working directory",
+  "settings.harmony.appearance.cardMeta.descriptions.host": "Host or device display name",
+  "settings.harmony.appearance.cardMeta.descriptions.pane": "Active pane title",
+  "settings.harmony.appearance.cardMeta.descriptions.path": "Working directory path",
+  "settings.harmony.appearance.cardMeta.descriptions.pr": "Linked pull request number",
+  "settings.harmony.appearance.cardMeta.descriptions.preset": "Launch preset template name",
+  "settings.harmony.appearance.cardMeta.descriptions.repo": "Repository name",
+  "settings.harmony.appearance.cardMeta.descriptions.status": "Colored plain-text status",
+  "settings.harmony.appearance.cardMeta.descriptions.status_badge": "Capsule badge status",
+  "settings.harmony.appearance.cardMeta.descriptions.tab": "Active terminal tab title",
+  "settings.harmony.appearance.cardMeta.descriptions.tag": "Terminal metadata tags",
+  "settings.harmony.appearance.cardMeta.descriptions.terminal_title": "Raw terminal window title",
+  "settings.harmony.appearance.cardMeta.descriptions.workspace": "Workspace name",
+  "settings.harmony.appearance.cardMeta.descriptions.worktree": "Git branch or worktree name",
+  "settings.harmony.appearance.cardMeta.fields.agent": "Agent Name",
+  "settings.harmony.appearance.cardMeta.fields.backend": "Backend",
+  "settings.harmony.appearance.cardMeta.fields.changes": "Line Changes",
+  "settings.harmony.appearance.cardMeta.fields.clean_title": "Clean Title",
   "settings.harmony.appearance.cardMeta.fields.cwd": "Directory",
   "settings.harmony.appearance.cardMeta.fields.diff": "Diff Count",
-  "settings.harmony.appearance.cardMeta.fields.host": "Device",
+  "settings.harmony.appearance.cardMeta.fields.directory": "Folder Name",
+  "settings.harmony.appearance.cardMeta.fields.host": "Host",
+  "settings.harmony.appearance.cardMeta.fields.pane": "Pane Title",
+  "settings.harmony.appearance.cardMeta.fields.path": "Directory Path",
   "settings.harmony.appearance.cardMeta.fields.pr": "PR",
-  "settings.harmony.appearance.cardMeta.fields.status": "Status",
+  "settings.harmony.appearance.cardMeta.fields.preset": "Launch Preset",
+  "settings.harmony.appearance.cardMeta.fields.repo": "Repository",
+  "settings.harmony.appearance.cardMeta.fields.status": "Status Text",
+  "settings.harmony.appearance.cardMeta.fields.status_badge": "Status Badge",
+  "settings.harmony.appearance.cardMeta.fields.tab": "Tab Title",
+  "settings.harmony.appearance.cardMeta.fields.tag": "Terminal Tags",
+  "settings.harmony.appearance.cardMeta.fields.terminal_title": "Terminal Title",
+  "settings.harmony.appearance.cardMeta.fields.workspace": "Workspace",
   "settings.harmony.appearance.cardMeta.fields.worktree": "Worktree",
-  "settings.harmony.appearance.cardMeta.footer": "Choose whether metadata appears on the left, right, or hidden below Feed, Agent, and Bot titles. Unavailable fields hide automatically.",
-  "settings.harmony.appearance.cardMeta.previewTitle": "Preview",
+  "settings.harmony.appearance.cardMeta.footer": "Arrange fields on the left and right of rows 1–3; empty rows collapse automatically. Status rings reflect live state; status_badge renders a pill. When the avatar already identifies the agent, the agent label hides automatically if other fields share the row.",
+  "settings.harmony.appearance.cardMeta.hostOverrideBadge": "Custom",
+  "settings.harmony.appearance.cardMeta.moveLeft": "Move Left",
+  "settings.harmony.appearance.cardMeta.moveRight": "Move Right",
+  "settings.harmony.appearance.cardMeta.moveToRow": "Move to Row {{row}}",
+  "settings.harmony.appearance.cardMeta.previewTitle": "Card Preview",
+  "settings.harmony.appearance.cardMeta.remove": "Remove",
   "settings.harmony.appearance.cardMeta.reset": "Reset Layout",
+  "settings.harmony.appearance.cardMeta.rowTitle": "Row {{row}}",
   "settings.harmony.appearance.cardMeta.sectionTitle": "Card Info Layout",
   "settings.harmony.appearance.cardMeta.slotHidden": "Hide",
   "settings.harmony.appearance.cardMeta.slotLeft": "Left",
   "settings.harmony.appearance.cardMeta.slotRight": "Right",
+  "settings.harmony.appearance.cardMeta.swapSide": "Move to Other Side",
+  "settings.harmony.appearance.cardMeta.toggleStatusStyle": "Switch Text / Pill Style",
   "settings.harmony.appearance.compactFolders": "Compact folders",
   "settings.harmony.appearance.compactFoldersDesc": "Collapse single-child nested directories into one row (e.g. src/main/ets)",
   "settings.harmony.appearance.displayAndLanguage": "Display & Language",
@@ -5579,6 +5739,28 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.tailscale.switchConfirmMessage": "This will disconnect your current session. You'll need to sign in on the new server.",
   "settings.harmony.tailscale.switchConfirmTitle": "Switch Server?",
   "settings.harmony.terminal.behavior": "Behavior & Feedback",
+  "settings.harmony.terminal.composer.actions.add": "Add",
+  "settings.harmony.terminal.composer.actions.effort": "Effort",
+  "settings.harmony.terminal.composer.actions.model": "Model",
+  "settings.harmony.terminal.composer.actions.terminal_link": "Linked Sessions",
+  "settings.harmony.terminal.composer.actions.voice": "Voice",
+  "settings.harmony.terminal.composer.appliedAll": "Applied to all hosts",
+  "settings.harmony.terminal.composer.applyAll": "Apply to All Hosts",
+  "settings.harmony.terminal.composer.emptyZone": "No buttons",
+  "settings.harmony.terminal.composer.footer": "When collapsed, the composer shows only Add and Voice. Buttons unsupported by the active backend or agent stay hidden automatically.",
+  "settings.harmony.terminal.composer.hide": "Hide",
+  "settings.harmony.terminal.composer.menuSubtitle": "Customize buttons beside the text field and send button",
+  "settings.harmony.terminal.composer.moveBesideSend": "Move Beside Send",
+  "settings.harmony.terminal.composer.moveLeft": "Move Left",
+  "settings.harmony.terminal.composer.moveRight": "Move Right",
+  "settings.harmony.terminal.composer.moveToLeft": "Move Left of Input",
+  "settings.harmony.terminal.composer.previewPlaceholder": "Message Agent…",
+  "settings.harmony.terminal.composer.previewTitle": "Composer Preview",
+  "settings.harmony.terminal.composer.reset": "Reset Layout",
+  "settings.harmony.terminal.composer.title": "Composer Toolbar",
+  "settings.harmony.terminal.composer.zoneBesideSend": "Beside Send",
+  "settings.harmony.terminal.composer.zoneHidden": "Hidden",
+  "settings.harmony.terminal.composer.zoneLeft": "Left of Input",
   "settings.harmony.terminal.experimentalSection": "Experimental Rendering",
   "settings.harmony.terminal.fontFamily": "Font family",
   "settings.harmony.terminal.fontSize": "Font size {{size}}",
@@ -5862,6 +6044,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDefinitions.startOfLine": "Start of line",
   "terminal.keyDefinitions.suspendProcess": "Suspend process",
   "terminal.keyDock.add": "Add",
+  "terminal.keyDock.addPhrase": "New Phrase",
   "terminal.keyDock.addShortcut": "Add Shortcut",
   "terminal.keyDock.armedPlaceholder": "{{prefix}}+ armed: type a key…",
   "terminal.keyDock.arrowDown": "Arrow down",
@@ -5875,6 +6058,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.attachImage": "Photos",
   "terminal.keyDock.backspace": "Backspace",
   "terminal.keyDock.cancel": "Cancel",
+  "terminal.keyDock.capturePhoto": "Camera",
   "terminal.keyDock.clearDraft": "Clear",
   "terminal.keyDock.clearDraftConfirmMessage": "This will clear the unsent text in the current terminal composer.",
   "terminal.keyDock.clearDraftConfirmTitle": "Clear draft?",
@@ -5901,6 +6085,9 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.enter": "Enter",
   "terminal.keyDock.expandEditor": "Expand editor",
   "terminal.keyDock.expandSide": "Expand Tab",
+  "terminal.keyDock.extendedPanel": "Extended panel",
+  "terminal.keyDock.fontLarger": "Larger font",
+  "terminal.keyDock.fontSmaller": "Smaller font",
   "terminal.keyDock.formatBullet": "List",
   "terminal.keyDock.formatCodeBlock": "Code block",
   "terminal.keyDock.formatHeading": "Heading",
@@ -5911,7 +6098,10 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.inputTooLarge": "Input exceeds 256 KiB limit; draft kept",
   "terminal.keyDock.keyTab": "Keys",
   "terminal.keyDock.keys": "Keys",
+  "terminal.keyDock.layoutAgent": "Agent",
+  "terminal.keyDock.layoutTerminal": "Terminal",
   "terminal.keyDock.linesCharsCount": "{{lines}} lines · {{chars}} chars",
+  "terminal.keyDock.linkedSessions": "Linked sessions",
   "terminal.keyDock.liveInputPlaceholder": "Live input: sends directly to terminal…",
   "terminal.keyDock.markdownModeOff": "Switched to live terminal input",
   "terminal.keyDock.markdownModeOn": "Markdown composer enabled",
@@ -5919,9 +6109,21 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.markdownTitle": "Markdown Composer",
   "terminal.keyDock.moreKeys": "More terminal keys",
   "terminal.keyDock.nextSide": "Next",
+  "terminal.keyDock.noPhrasesDesc": "Save frequent prompts or commands for one-tap insertion.",
+  "terminal.keyDock.noPhrasesTitle": "No quick phrases yet",
+  "terminal.keyDock.overviewAgent": "Agent",
+  "terminal.keyDock.overviewAll": "All",
+  "terminal.keyDock.overviewEmpty": "No active sessions",
+  "terminal.keyDock.overviewHandleA11y": "Open session overview",
+  "terminal.keyDock.overviewNewAgent": "New Agent",
+  "terminal.keyDock.overviewNewTerminal": "New Terminal",
+  "terminal.keyDock.overviewTerminal": "Terminal",
+  "terminal.keyDock.overviewTitle": "Overview",
+  "terminal.keyDock.pasteClipboard": "Paste",
   "terminal.keyDock.prevSide": "Prev",
   "terminal.keyDock.previewEmpty": "Nothing to preview yet",
   "terminal.keyDock.previewTab": "Preview",
+  "terminal.keyDock.quickActions": "Quick actions",
   "terminal.keyDock.recommended": "Top",
   "terminal.keyDock.scrollBottom": "Bottom",
   "terminal.keyDock.selectAll": "Select all",
@@ -5943,6 +6145,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.singleLetter": "Enter a single letter",
   "terminal.keyDock.smartActions": "Smart actions",
   "terminal.keyDock.snippet": "Text",
+  "terminal.keyDock.starterPhrases": "Quick starters",
+  "terminal.keyDock.switchToComposer": "Switch to composer",
+  "terminal.keyDock.switchToLive": "Switch to live input",
+  "terminal.keyDock.tabAppearance": "Theme",
+  "terminal.keyDock.tabKeyboard": "Keys",
+  "terminal.keyDock.tabPhrases": "Phrases",
   "terminal.keyDock.toggleKeyboard": "Toggle keyboard",
   "terminal.keyDock.toggleMarkdownMode": "Toggle Markdown composer and live input",
   "terminal.keyDock.uploadingAttachment": "Uploading attachment…",

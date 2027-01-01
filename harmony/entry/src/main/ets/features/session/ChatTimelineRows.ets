@@ -1,4 +1,4 @@
-import { curves, LengthMetrics } from '@kit.ArkUI';
+import { LengthMetrics } from '@kit.ArkUI';
 import { formatReadableToolDetail } from '../../backends/orca/services/activity-ranking';
 import { parseAcpPlanChecklist, PlanChecklistStep } from '../../application/chat-output-format';
 import {
@@ -29,6 +29,7 @@ import {
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppIcons } from '../../ui/AppIcons';
+import { AppMotion } from '../../ui/AppMotion';
 import { AppSkeletonCard } from '../../ui/AppPrimitives';
 import { AppActivityGlyph, defaultLiveStateLabel, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
@@ -921,7 +922,7 @@ export struct ChatToolRunCardView {
         systemKits.haptics.impact('selection');
         const nextExpanded = !this.expanded;
         setToolRunExpanded(this.runKey, nextExpanded);
-        this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+        this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
           this.expanded = nextExpanded;
         });
       })
@@ -1196,7 +1197,7 @@ export struct ChatTimelineRowView {
 
   private toggleSubagentExpanded(key: string): void {
     systemKits.haptics.impact('selection');
-    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+    this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
       if (this.expandedSubagentKeys.includes(key)) {
         this.expandedSubagentKeys = this.expandedSubagentKeys.filter((item: string) => item !== key);
       } else {
@@ -1271,7 +1272,7 @@ export struct ChatTimelineRowView {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
       .onClick(() => {
         systemKits.haptics.impact('selection');
-        this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+        this.getUIContext().animateTo({ curve: AppMotion.SPRING_SMOOTH }, () => {
           this.expandedReasoning = !this.expandedReasoning;
         });
       })

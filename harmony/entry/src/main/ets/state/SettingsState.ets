@@ -19,30 +19,60 @@ import {
 } from '../application/terminal-font-scale';
 import { AppRouteCommand } from '../navigation/Routes';
 import {
+  ComposerToolbarConfig,
+  ComposerToolbarHostMap,
+  applyComposerToolbarToAllHosts,
+  clearComposerToolbarHostOverride,
+  defaultComposerToolbarConfig,
+  defaultComposerToolbarHostMap,
+  resolveComposerToolbarForHost,
+  setComposerToolbarForHost
+} from '../application/composer-toolbar-config';
+import {
   CardMetaField,
+  CardMetaHostSlotsMap,
   CardMetaSlotTarget,
   CardMetaSlotsConfig,
+  applyCardMetaSlotsToAllHosts,
   assignCardMetaFieldSlot,
+  clearCardMetaSlotsHostOverride,
   cloneCardMetaSlots,
+  defaultCardMetaHostSlots,
   defaultCardMetaSlots,
-  normalizeCardMetaSlots
+  defaultCardMetaSlotsV2,
+  normalizeCardMetaHostSlots,
+  normalizeCardMetaSlots,
+  resolveCardMetaSlotsForHost,
+  setCardMetaSlotsForHost
 } from '../application/card-meta-slots';
+import {
+  normalizeHiddenProtocols,
+  toggleProtocolHidden
+} from '../application/protocol-filter';
 import {
   DefaultAgentViewPreference,
   FontScalePreference,
+  loadCardMetaHostSlots,
   loadCardMetaSlots,
+  loadComposerToolbarHostMap,
   loadDefaultAgentView,
   loadFontScalePreference,
+  loadHiddenAgentProtocols,
   loadHiddenHomeTabs,
+  loadHiddenWorkspaceProtocols,
   normalizeDefaultAgentView,
   normalizeFontScalePreference,
   normalizeUiLanguagePreference,
   resolveFontSizeScaleValue,
   sanitizeFontScale,
+  saveCardMetaHostSlots,
   saveCardMetaSlots,
+  saveComposerToolbarHostMap,
   saveDefaultAgentView,
   saveFontScalePreference,
-  saveHiddenHomeTabs
+  saveHiddenAgentProtocols,
+  saveHiddenHomeTabs,
+  saveHiddenWorkspaceProtocols
 } from '../persistence/settings-store';
 import {
   getWindowStorageNumber,
@@ -99,7 +129,7 @@ export class SettingsState {
   @Trace terminalFontFamily: string = 'monospace';
   @Trace splitLayout: string = 'auto';
   @Trace smartRail: boolean = true;
-  @Trace terminalMarkdownComposer: boolean = true;
+  @Trace terminalMarkdownComposer: boolean = false;
   @Trace hiddenKeys: string[] = [];
   @Trace wideDockExpanded: boolean = true;
   @Trace wideDockKeys: string[] = [];
@@ -119,6 +149,8 @@ export class SettingsState {
   @Trace compactFolders: boolean = true;
   @Trace homeTabOrder: string[] = [];
   @Trace hiddenHomeTabs: string[] | null = null;
+  @Trace hiddenAgentProtocols: string[] = [];
+  @Trace hiddenWorkspaceProtocols: string[] = [];
   @Trace chatFontSize: number = 15;
   @Trace chatFontFamily: 'system' | 'serif' | 'mono' = 'system';
   @Trace chatLineSpacing: 'compact' | 'default' | 'relaxed' = 'default';
@@ -131,6 +163,8 @@ export class SettingsState {
   @Trace fontScalePreference: FontScalePreference = 'system';
   @Trace systemFontScale: number = 1.0;
   @Trace cardMetaSlots: CardMetaSlotsConfig = defaultCardMetaSlots();
+  @Trace cardMetaHostSlots: CardMetaHostSlotsMap = defaultCardMetaHostSlots();
+  @Trace composerToolbarMap: ComposerToolbarHostMap = defaultComposerToolbarHostMap();
 
   private context: common.UIAbilityContext | null = null;
   private kits: SystemKitsFacade | null = null;
@@ -179,10 +213,14 @@ export class SettingsState {
     this.language = resolvedLocale;
     this.defaultAgentView = loadDefaultAgentView(context);
     this.hiddenHomeTabs = loadHiddenHomeTabs(context);
+    this.hiddenAgentProtocols = loadHiddenAgentProtocols(context);
+    this.hiddenWorkspaceProtocols = loadHiddenWorkspaceProtocols(context);
     const storedSystemScale = getWindowStorageNumber(WINDOW_STORAGE_KEYS.SYSTEM_FONT_SCALE);
     this.systemFontScale = sanitizeFontScale(storedSystemScale ?? context.config?.fontSizeScale, 1.0);
     this.fontScalePreference = loadFontScalePreference(context);
-    this.cardMetaSlots = loadCardMetaSlots(context);
+    this.cardMetaHostSlots = loadCardMetaHostSlots(context);
+    this.cardMetaSlots = cloneCardMetaSlots(this.cardMetaHostSlots.defaultConfig);
+    this.composerToolbarMap = loadComposerToolbarHostMap(context);
 
     if (saved) {
       this.themeIndex = saved.theme === 'light' ? 1 : saved.theme === 'dark' ? 2 : 0;
@@ -508,10 +546,91 @@ export class SettingsState {
     this.bridge.notify();
   }
 
+  setHiddenAgentProtocols(protocols: string[]): void {
+    const next = normalizeHiddenProtocols(protocols);
+    this.hiddenAgentProtocols = next;
+    void saveHiddenAgentProtocols(next, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  toggleAgentProtocol(kind: string): void {
+    const next = toggleProtocolHidden(this.hiddenAgentProtocols, kind);
+    this.hiddenAgentProtocols = next;
+    void saveHiddenAgentProtocols(next, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  resetHiddenAgentProtocols(): void {
+    if (this.hiddenAgentProtocols.length === 0) {
+      return;
+    }
+    this.hiddenAgentProtocols = [];
+    void saveHiddenAgentProtocols([], this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  setHiddenWorkspaceProtocols(protocols: string[]): void {
+    const next = normalizeHiddenProtocols(protocols);
+    this.hiddenWorkspaceProtocols = next;
+    void saveHiddenWorkspaceProtocols(next, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  toggleWorkspaceProtocol(kind: string): void {
+    const next = toggleProtocolHidden(this.hiddenWorkspaceProtocols, kind);
+    this.hiddenWorkspaceProtocols = next;
+    void saveHiddenWorkspaceProtocols(next, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  resetHiddenWorkspaceProtocols(): void {
+    if (this.hiddenWorkspaceProtocols.length === 0) {
+      return;
+    }
+    this.hiddenWorkspaceProtocols = [];
+    void saveHiddenWorkspaceProtocols([], this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  getCardMetaSlotsForHost(hostKey?: string): CardMetaSlotsConfig {
+    return resolveCardMetaSlotsForHost(this.cardMetaHostSlots, hostKey);
+  }
+
+  hasCardMetaHostOverride(hostKey: string): boolean {
+    const clean = hostKey.trim();
+    return (
+      clean.length > 0 &&
+      Object.keys(this.cardMetaHostSlots.byHost).includes(clean)
+    );
+  }
+
   setCardMetaSlots(config: CardMetaSlotsConfig): void {
-    const clean = normalizeCardMetaSlots(config);
-    this.cardMetaSlots = cloneCardMetaSlots(clean);
-    void saveCardMetaSlots(clean, this.context ?? undefined);
+    this.setCardMetaSlotsForHost(config, '');
+  }
+
+  setCardMetaSlotsForHost(config: CardMetaSlotsConfig, hostKey?: string): void {
+    const nextMap = setCardMetaSlotsForHost(this.cardMetaHostSlots, config, hostKey);
+    this.cardMetaHostSlots = nextMap;
+    this.cardMetaSlots = cloneCardMetaSlots(nextMap.defaultConfig);
+    void saveCardMetaHostSlots(nextMap, this.context ?? undefined);
+    void this.kits?.refreshWidgetLocale();
+    this.bridge.notify();
+  }
+
+  applyCardMetaSlotsToAllHosts(config: CardMetaSlotsConfig): void {
+    const nextMap = applyCardMetaSlotsToAllHosts(this.cardMetaHostSlots, config);
+    this.cardMetaHostSlots = nextMap;
+    this.cardMetaSlots = cloneCardMetaSlots(nextMap.defaultConfig);
+    void saveCardMetaHostSlots(nextMap, this.context ?? undefined);
+    void this.kits?.refreshWidgetLocale();
+    this.bridge.notify();
+  }
+
+  clearCardMetaHostOverride(hostKey: string): void {
+    const nextMap = clearCardMetaSlotsHostOverride(this.cardMetaHostSlots, hostKey);
+    this.cardMetaHostSlots = nextMap;
+    this.cardMetaSlots = cloneCardMetaSlots(nextMap.defaultConfig);
+    void saveCardMetaHostSlots(nextMap, this.context ?? undefined);
     void this.kits?.refreshWidgetLocale();
     this.bridge.notify();
   }
@@ -520,8 +639,55 @@ export class SettingsState {
     this.setCardMetaSlots(assignCardMetaFieldSlot(this.cardMetaSlots, field, target));
   }
 
-  resetCardMetaSlots(): void {
-    this.setCardMetaSlots(defaultCardMetaSlots());
+  resetCardMetaSlots(hostKey?: string): void {
+    const clean = (hostKey ?? '').trim();
+    if (clean.length > 0) {
+      this.clearCardMetaHostOverride(clean);
+      return;
+    }
+    this.setCardMetaSlots(defaultCardMetaSlotsV2());
+  }
+
+  getComposerToolbarForHost(hostKey?: string): ComposerToolbarConfig {
+    return resolveComposerToolbarForHost(this.composerToolbarMap, hostKey);
+  }
+
+  hasComposerToolbarHostOverride(hostKey: string): boolean {
+    const clean = hostKey.trim();
+    return (
+      clean.length > 0 &&
+      Object.keys(this.composerToolbarMap.byHost).includes(clean)
+    );
+  }
+
+  setComposerToolbarForHost(config: ComposerToolbarConfig, hostKey?: string): void {
+    const nextMap = setComposerToolbarForHost(this.composerToolbarMap, config, hostKey);
+    this.composerToolbarMap = nextMap;
+    void saveComposerToolbarHostMap(nextMap, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  applyComposerToolbarToAllHosts(config: ComposerToolbarConfig): void {
+    const nextMap = applyComposerToolbarToAllHosts(this.composerToolbarMap, config);
+    this.composerToolbarMap = nextMap;
+    void saveComposerToolbarHostMap(nextMap, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  clearComposerToolbarHostOverride(hostKey: string): void {
+    const nextMap = clearComposerToolbarHostOverride(this.composerToolbarMap, hostKey);
+    this.composerToolbarMap = nextMap;
+    void saveComposerToolbarHostMap(nextMap, this.context ?? undefined);
+    this.bridge.notify();
+  }
+
+  resetComposerToolbar(hostKey?: string): void {
+    const clean = (hostKey ?? '').trim();
+    if (clean.length > 0) {
+      this.clearComposerToolbarHostOverride(clean);
+      return;
+    }
+    this.setComposerToolbarForHost(defaultComposerToolbarConfig(), '');
   }
 
   setChatFontSize(size: number): void {

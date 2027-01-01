@@ -2,7 +2,7 @@ import { t } from '../i18n/harmony-i18n';
 import { BreakpointType } from '../navigation/Routes';
 import { systemKits } from '../platform/system-kits-facade';
 import { getWindowMetrics } from '../state/WindowMetricsState';
-import { BANNER_TRANSITION, AppMotion, TOP_BANNER_TRANSITION } from './AppMotion';
+import { AppMotion, CARD_APPEAR_TRANSITION, TOP_BANNER_TRANSITION } from './AppMotion';
 import {
   AppBadgeIconButton,
   AppIconButton,
@@ -238,7 +238,7 @@ export struct OfflineBanner {
       .borderRadius(AppRadius.CARD)
       .border({ width: 0.5, color: appAccent.cardBorder })
       .alignItems(VerticalAlign.Center)
-      .transition(BANNER_TRANSITION)
+      .transition(CARD_APPEAR_TRANSITION)
     }
   }
 }
@@ -248,28 +248,64 @@ export struct SectionHeaderView {
   @Param title: string = '';
   @Param countText: string = '';
   @Param actionLabel: string = '';
+  @Param collapsible: boolean = false;
+  @Param collapsed: boolean = false;
   @Event onAction: () => void = () => {};
+  @Event onToggle: () => void = () => {};
+
+  @Builder
+  private titleContent() {
+    if (this.collapsible) {
+      SymbolGlyph($r('sys.symbol.chevron_down'))
+        .fontSize(AppIconSize.SM)
+        .fontColor([$r('app.color.orca_muted')])
+        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
+        .flexShrink(0)
+        .rotate({ angle: this.collapsed ? -90 : 0 })
+        .animation({ duration: AppMotion.DURATION_FAST, curve: AppMotion.FLUID_CURVE })
+    }
+    Text(this.title)
+      .fontSize($r('app.float.orca_sectionheader_size'))
+      .fontWeight(FontWeight.Medium)
+      .fontColor($r('app.color.orca_muted'))
+      .flexShrink(1)
+      .constraintSize({ minWidth: 0 })
+      .maxLines(1)
+      .textOverflow({ overflow: TextOverflow.Ellipsis })
+    if (this.countText) {
+      Text(this.countText)
+        .fontSize($r('app.float.orca_badge_size'))
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.orca_muted'))
+        .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
+        .backgroundColor($r('app.color.orca_accent'))
+        .borderRadius(AppRadius.PILL)
+        .flexShrink(0)
+    }
+  }
 
   build() {
     Row({ space: AppSpacing.SM }) {
-      Text(this.title)
-        .fontSize($r('app.float.orca_sectionheader_size'))
-        .fontWeight(FontWeight.Medium)
-        .fontColor($r('app.color.orca_muted'))
-        .flexShrink(1)
-        .constraintSize({ minWidth: 0 })
-        .maxLines(1)
-        .textOverflow({ overflow: TextOverflow.Ellipsis })
-      if (this.countText) {
-        Text(this.countText)
-          .fontSize($r('app.float.orca_badge_size'))
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.orca_muted'))
-          .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
-          .backgroundColor($r('app.color.orca_accent'))
-          .borderRadius(AppRadius.PILL)
+      if (this.collapsible) {
+        Row({ space: AppSpacing.SM }) {
+          this.titleContent()
+          Blank()
+        }
+        .layoutWeight(1)
+        .constraintSize({ minWidth: 0, minHeight: 28 })
+        .alignItems(VerticalAlign.Center)
+        .borderRadius(AppRadius.TILE)
+        .responseRegion({ x: 0, y: -AppSpacing.SM, width: '100%', height: AppTouch.ICON_BUTTON })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
+        .hoverEffect(HoverEffect.Highlight)
+        .accessibilityText(
+          `${this.title}, ${this.collapsed ? t('home.groups.expand') : t('home.groups.collapse')}`
+        )
+        .onClick(() => this.onToggle())
+      } else {
+        this.titleContent()
+        Blank()
       }
-      Blank()
       if (this.actionLabel) {
         Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
           Text(this.actionLabel)

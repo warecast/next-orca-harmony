@@ -10,6 +10,7 @@ import {
 import { t } from '../../i18n/harmony-i18n';
 import {
   BreakpointType,
+  ROUTE_SETTINGS_TERMINAL_COMPOSER,
   ROUTE_SETTINGS_TERMINAL_KEYS,
   ROUTE_SETTINGS_TERMINAL_THEME
 } from '../../navigation/Routes';
@@ -303,6 +304,16 @@ export struct TerminalSettings {
           leadingVariant: 'tinted',
           grouped: true,
           onTap: () => this.onNavigate(ROUTE_SETTINGS_TERMINAL_KEYS)
+        })
+        AppSettingsDivider()
+        SettingsRowItem({
+          title: t('settings.harmony.terminal.composer.title'),
+          subtitle: t('settings.harmony.terminal.composer.menuSubtitle'),
+          leadingSymbol: $r('sys.symbol.slider_horizontal_2'),
+          leadingSymbolColor: appAccent.accent,
+          leadingVariant: 'tinted',
+          grouped: true,
+          onTap: () => this.onNavigate(ROUTE_SETTINGS_TERMINAL_COMPOSER)
         })
       }
 
