@@ -254,7 +254,13 @@ const ciWorkflow = readFileSync(path.resolve('.github/workflows/harmony-ci.yml')
 assert.doesNotMatch(ciWorkflow, /prepare-ghostty-vt\.mjs/)
 assert.match(ciWorkflow, /node harmony\/scripts\/build-libghostty-vt\.mjs\b/)
 assert.match(ciWorkflow, /node harmony\/scripts\/build-libghostty-vt\.mjs --check/)
-assert.match(ciWorkflow, /mlugg\/setup-zig@[0-9a-f]{40}\s+#\s*v/)
+assert.doesNotMatch(ciWorkflow, /mlugg\/setup-zig/)
+assert.match(
+  ciWorkflow,
+  /https:\/\/ziglang\.org\/download\/0\.17\.0\/zig-x86_64-linux-0\.17\.0\.tar\.xz/
+)
+assert.match(ciWorkflow, /1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026/)
+assert.match(ciWorkflow, /sha256sum -c -/)
 assert.match(ciWorkflow, /actions\/cache@[0-9a-f]{40}\s+#\s*v/)
 assert.match(ciWorkflow, /harmony\/podpilot-ghostty-vt\/prebuilt\/arm64-v8a/)
 assert.match(ciWorkflow, /libs\/arm64-v8a\/libpodpilot_ghostty_vt\.so/)
@@ -263,8 +269,13 @@ const releaseWorkflow = readFileSync(path.resolve('.github/workflows/harmony-rel
 assert.doesNotMatch(releaseWorkflow, /prepare-ghostty-vt\.mjs/)
 assert.match(releaseWorkflow, /node harmony\/scripts\/build-libghostty-vt\.mjs\b/)
 assert.match(releaseWorkflow, /node harmony\/scripts\/build-libghostty-vt\.mjs --check/)
-assert.match(releaseWorkflow, /mlugg\/setup-zig@[0-9a-f]{40}\s+#\s*v/)
-assert.match(releaseWorkflow, /use-cache:\s*false/)
+assert.doesNotMatch(releaseWorkflow, /mlugg\/setup-zig/)
+assert.match(
+  releaseWorkflow,
+  /https:\/\/ziglang\.org\/download\/0\.17\.0\/zig-x86_64-linux-0\.17\.0\.tar\.xz/
+)
+assert.match(releaseWorkflow, /1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026/)
+assert.match(releaseWorkflow, /sha256sum -c -/)
 assert.doesNotMatch(releaseWorkflow, /actions\/cache@/)
 assert.match(releaseWorkflow, /libs\/arm64-v8a\/libpodpilot_ghostty_vt\.so/)
 

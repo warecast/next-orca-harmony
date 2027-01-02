@@ -89,13 +89,17 @@ jobs:
       - name: Verify embedded Tailscale native library exists
         run: test -f harmony/entry/libs/arm64-v8a/liborca_tsnet.so
 
-      - name: Setup Zig for libghostty-vt cross-build
-        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
-        with:
-          version: '0.17.0'
-          use-cache: false
+      - name: Setup Zig 0.17.0 for libghostty-vt cross-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIG_TARBALL="${RUNNER_TEMP}/zig-x86_64-linux-0.17.0.tar.xz"
+          curl -fsSL -o "${ZIG_TARBALL}" "https://ziglang.org/download/0.17.0/zig-x86_64-linux-0.17.0.tar.xz"
+          echo "1cbe9df9f27e6b78d14ccbca43b6703a404ef79ef1c463de901d7f088d4e2026  ${ZIG_TARBALL}" | sha256sum -c -
+          tar -xf "${ZIG_TARBALL}" -C "${RUNNER_TEMP}"
+          echo "${RUNNER_TEMP}/zig-x86_64-linux-0.17.0" >> "${GITHUB_PATH}"
 
-      - name: Build and verify libghostty_vt.a (Route C, vt-1.1.0)
+      - name: Build and verify libghostty_vt.a (vt-1.1.0)
         run: |
           node harmony/scripts/build-libghostty-vt.mjs
           node harmony/scripts/build-libghostty-vt.mjs --check
