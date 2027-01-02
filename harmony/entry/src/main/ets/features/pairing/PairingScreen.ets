@@ -11,7 +11,7 @@ import { embeddedTailscaleService } from '../../tailscale/embedded-tailscale-ser
 import { createInitialTailscaleSnapshot, TailscaleStateSnapshot } from '../../tailscale/tailscale-types';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppInlineBanner } from '../../ui/AppFormRows';
-import { resolveProtocolVisualMeta, TAILSCALE_ICON_IMAGE } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import { AppGroupedCard, AppPrimaryButton, AppTextArea } from '../../ui/AppPrimitives';
 import { AppSettingsDivider, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/AppSettingsShell';
 import {
@@ -220,8 +220,7 @@ export struct PairingScreen {
                               ? t('ssh.pair.entrySubtitle')
                               : (plugin.descriptor.kind === 'rex' ? t('rex.pair.entrySubtitle') : plugin.descriptor.transport.toUpperCase()))),
                         trailingValue: plugin.descriptor.transport.toUpperCase(),
-                        leadingSymbol: resolveProtocolVisualMeta(plugin.descriptor.kind).symbol,
-                        leadingImage: resolveProtocolVisualMeta(plugin.descriptor.kind).image ?? null,
+                        leadingIconId: resolveProtocolIconId(plugin.descriptor.kind),
                         leadingSymbolColor: appAccent.accent,
                         leadingVariant: 'tinted',
                         grouped: true,
@@ -311,7 +310,7 @@ export struct PairingScreen {
                 trailingValue: this.tailscaleSnap.state === 'running'
                   ? (this.store.displayIp(this.tailscaleSnap.selfIp) || t('home.pairing.connected'))
                   : t('home.pairing.setUp'),
-                leadingImage: TAILSCALE_ICON_IMAGE,
+                leadingIconId: 'proto_tailscale',
                 leadingSymbolColor: appAccent.accent,
                 grouped: true,
                 onTap: () => this.openTailscaleSettings()

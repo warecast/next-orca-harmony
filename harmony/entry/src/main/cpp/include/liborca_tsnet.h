@@ -107,6 +107,7 @@ extern char* orca_tsnet_set_foreground(int foreground);
 extern char* orca_ssh_generate_keypair(void);
 extern char* orca_ssh_open_bridge(char* configJSON);
 extern char* orca_ssh_close_bridge(char* bridgeID);
+extern char* orca_ssh_git_read(char* reqJSON);
 extern char* orca_herdr_generate_keypair(void);
 extern char* orca_herdr_open_bridge(char* configJSON);
 extern char* orca_herdr_close_bridge(char* bridgeID);

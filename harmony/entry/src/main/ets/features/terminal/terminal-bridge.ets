@@ -1,7 +1,22 @@
 import {
+  TerminalExportFormat,
+  TerminalExportScope,
+  TerminalScrollbarState,
+  TerminalSearchStatus,
+  TerminalTouchMode
+} from 'podpilot-ghostty-vt';
+import {
   PredictiveEchoMode,
   PredictiveEchoStyle
 } from '../../application/terminal-predictive-echo-store';
+
+export type {
+  TerminalExportFormat,
+  TerminalExportScope,
+  TerminalScrollbarState,
+  TerminalSearchStatus,
+  TerminalTouchMode
+};
 
 export type TerminalThemeMode = 'dark' | 'light';
 
@@ -55,8 +70,31 @@ export class TerminalDocumentBridge {
 
 export interface TerminalSurfaceActions {
   scrollToBottom: () => void;
+  scrollToTop?: () => void;
+  scrollToRow?: (row: number) => void;
+  scrollByPrompt?: (delta: number) => void;
+  getScrollbarState?: () => TerminalScrollbarState;
   selectAll: () => void;
+  selectLineAt?: (col: number, row: number) => boolean;
+  selectOutputAt?: (col: number, row: number) => boolean;
   cancelSelect: () => void;
+  getSelectedText?: () => string;
+  getScreenContent?: () => string;
+  copyLastOutput?: () => string;
+  exportFormattedText?: (
+    format: TerminalExportFormat,
+    scope: TerminalExportScope,
+    unwrap?: boolean,
+    trim?: boolean
+  ) => string;
+  startSearch?: (query?: string) => void;
+  searchSelection?: () => void;
+  updateSearch?: (query: string) => void;
+  navigateSearch?: (next: boolean) => void;
+  endSearch?: () => void;
+  getSearchStatus?: () => TerminalSearchStatus;
+  setTouchMode?: (mode: TerminalTouchMode) => void;
+  compress?: (full?: boolean) => number;
   clearBuffer: () => void;
   resetZoom: () => void;
   reloadSurface: () => void;
@@ -67,6 +105,21 @@ export interface TerminalSurfaceActions {
   resetPredictiveEcho?: () => void;
   requestFocus?: () => void;
 }
+
+const EMPTY_SCROLLBAR_STATE: TerminalScrollbarState = {
+  total: 0,
+  offset: 0,
+  len: 0,
+  atBottom: true,
+  promptRows: []
+};
+
+const EMPTY_SEARCH_STATUS: TerminalSearchStatus = {
+  active: false,
+  total: 0,
+  selected: -1,
+  query: ''
+};
 
 export class TerminalSurfaceController {
   private actions: TerminalSurfaceActions | null = null;
@@ -83,12 +136,97 @@ export class TerminalSurfaceController {
     this.actions?.scrollToBottom();
   }
 
+  scrollToTop(): void {
+    this.actions?.scrollToTop?.();
+  }
+
+  scrollToRow(row: number): void {
+    this.actions?.scrollToRow?.(row);
+  }
+
+  scrollByPrompt(delta: number): void {
+    this.actions?.scrollByPrompt?.(delta);
+  }
+
+  getScrollbarState(): TerminalScrollbarState {
+    if (this.actions?.getScrollbarState) {
+      return this.actions.getScrollbarState();
+    }
+    return EMPTY_SCROLLBAR_STATE;
+  }
+
   selectAll(): void {
     this.actions?.selectAll();
   }
 
+  selectLineAt(col: number, row: number): boolean {
+    return this.actions?.selectLineAt ? this.actions.selectLineAt(col, row) : false;
+  }
+
+  selectOutputAt(col: number, row: number): boolean {
+    return this.actions?.selectOutputAt ? this.actions.selectOutputAt(col, row) : false;
+  }
+
   cancelSelect(): void {
     this.actions?.cancelSelect();
+  }
+
+  getSelectedText(): string {
+    return this.actions?.getSelectedText ? this.actions.getSelectedText() : '';
+  }
+
+  getScreenContent(): string {
+    return this.actions?.getScreenContent ? this.actions.getScreenContent() : '';
+  }
+
+  copyLastOutput(): string {
+    return this.actions?.copyLastOutput ? this.actions.copyLastOutput() : '';
+  }
+
+  exportFormattedText(
+    format: TerminalExportFormat,
+    scope: TerminalExportScope,
+    unwrap: boolean = true,
+    trim: boolean = true
+  ): string {
+    return this.actions?.exportFormattedText
+      ? this.actions.exportFormattedText(format, scope, unwrap, trim)
+      : '';
+  }
+
+  startSearch(query: string = ''): void {
+    this.actions?.startSearch?.(query);
+  }
+
+  searchSelection(): void {
+    this.actions?.searchSelection?.();
+  }
+
+  updateSearch(query: string): void {
+    this.actions?.updateSearch?.(query);
+  }
+
+  navigateSearch(next: boolean): void {
+    this.actions?.navigateSearch?.(next);
+  }
+
+  endSearch(): void {
+    this.actions?.endSearch?.();
+  }
+
+  getSearchStatus(): TerminalSearchStatus {
+    if (this.actions?.getSearchStatus) {
+      return this.actions.getSearchStatus();
+    }
+    return EMPTY_SEARCH_STATUS;
+  }
+
+  setTouchMode(mode: TerminalTouchMode): void {
+    this.actions?.setTouchMode?.(mode);
+  }
+
+  compress(full: boolean = false): number {
+    return this.actions?.compress ? this.actions.compress(full) : 0;
   }
 
   clearBuffer(): void {

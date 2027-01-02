@@ -2,6 +2,7 @@ import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
 import { GlassIconVariant, PodPilotGlassIcon } from './PodPilotGlassIcon';
+import { PodPilotIconId } from './icons/AppIconRegistry';
 
 @ComponentV2
 export struct SettingsRowItem {
@@ -16,6 +17,7 @@ export struct SettingsRowItem {
   @Param cornerRadius: number = 16;
   @Param leadingSymbol: Resource | null = null;
   @Param leadingImage: Resource | null = null;
+  @Param leadingIconId: PodPilotIconId | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param leadingVariant: GlassIconVariant | null = null;
   @Param selected: boolean = false;
@@ -31,14 +33,16 @@ export struct SettingsRowItem {
 
   build() {
     Row({ space: 12 }) {
-      if (this.leadingSymbol !== null || this.leadingImage !== null) {
+      if (this.leadingIconId !== null || this.leadingSymbol !== null || this.leadingImage !== null) {
         PodPilotGlassIcon({
-          symbol: this.leadingImage !== null ? null : this.leadingSymbol,
-          image: this.leadingImage,
+          symbol: (this.leadingIconId !== null || this.leadingImage !== null) ? null : this.leadingSymbol,
+          image: this.leadingIconId !== null ? null : this.leadingImage,
+          iconId: this.leadingIconId,
           badgeSize: 30,
           glyphSize: AppIconSize.MD,
           variant: this.destructive ? 'destructive' : (this.leadingVariant ?? 'tinted'),
           iconColor: this.leadingSymbolColor,
+          preferGlassArt: false,
           effect: 'none',
         })
           .accessibilityLevel('no')
@@ -100,6 +104,7 @@ export struct SettingsRowItem {
       }
     }
     .width('100%')
+    .alignItems(VerticalAlign.Center)
     .constraintSize({ minHeight: 52 })
     .padding({ left: 16, right: 16, top: 10, bottom: 10 })
     .backgroundColor(this.normalBgColor())

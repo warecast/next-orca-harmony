@@ -6,6 +6,7 @@ import { ShellStore } from '../../state/ShellStore';
 import { SPRING_SMOOTH, STEP_SLIDE_TRANSITION } from '../../ui/AppMotion';
 import { AppPrimaryButton, AppSecondaryButton, AppStatusPill } from '../../ui/AppPrimitives';
 import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import { PodPilotBrandEmblem, PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import {
   AppFeedback,
@@ -106,7 +107,7 @@ export struct OnboardingScreen {
           } else if (this.step === 1) {
             Column({ space: 14 }) {
               PodPilotGlassIcon({
-                symbol: $r('sys.symbol.computer_host_fill'),
+                iconId: 'devices',
                 badgeSize: 80,
                 glyphSize: 32,
                 variant: 'hero',
@@ -135,7 +136,7 @@ export struct OnboardingScreen {
                 ForEach(['orca', 'herdr', 'rex', 'tmux', 'ssh'], (kind: string) => {
                   AppStatusPill({
                     label: resolveProtocolVisualMeta(kind).label,
-                    leadingSymbol: resolveProtocolVisualMeta(kind).symbol,
+                    leadingIconId: resolveProtocolIconId(kind),
                     tone: 'accent'
                   })
                 }, (kind: string) => kind)

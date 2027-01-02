@@ -4,7 +4,8 @@ import path from 'node:path'
 
 const SCAN_ROOTS = [
   path.resolve('harmony/entry/src/main/ets'),
-  path.resolve('harmony/libghostty-ohos/src/main/ets')
+  path.resolve('harmony/libghostty-ohos/src/main/ets'),
+  path.resolve('harmony/podpilot-ghostty-vt/src/main/ets')
 ]
 
 const BUILDER_MODIFIERS = new Set([
@@ -370,14 +371,14 @@ assert.match(
   'CodeHostScreen.ets must forward PageHeaderBar trailing to this.headerTrailing()'
 )
 
-// CodeHost / gh UI entry must stay hidden from SettingsMenuSections while disabled.
+// CodeHost / gh workbench stays hidden in SettingsMenuSections until implemented.
 const settingsMenuSrc = files['entry/src/main/ets/features/settings/SettingsMenuSections.ets']
 assert.ok(settingsMenuSrc, 'SettingsMenuSections.ets must exist')
 assert.equal(
   settingsMenuSrc.includes('ROUTE_CODE_HOST') ||
     settingsMenuSrc.includes('ROUTE_SETTINGS_CODE_HOST'),
   false,
-  'SettingsMenuSections.ets must not expose CodeHost / gh routes while disabled'
+  'SettingsMenuSections.ets must not expose CodeHost / gh routes while hidden'
 )
 
 console.log(

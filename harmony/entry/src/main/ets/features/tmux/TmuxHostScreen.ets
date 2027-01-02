@@ -26,7 +26,6 @@ import {
   AppSpacing,
   safeBottomInset
 } from '../../ui/AppTheme';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { BACKEND_TMUX } from '../../backends/core/backend-types';
 import { ShellStore } from '../../state/ShellStore';
 import { EmptyStateView, StatusDot } from '../../ui/StatusViews';
@@ -591,7 +590,7 @@ export struct TmuxHostScreen {
       })
     } else {
       EmptyStateView({
-        symbolIcon: resolveProtocolVisualMeta('tmux').symbol,
+        iconId: 'proto_tmux',
         title: t('tmux.host.emptyPanes'),
         subtitle: tmuxStatusLabel(this.connStatus),
         actionLabel: t('tmux.host.refresh'),

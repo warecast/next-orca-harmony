@@ -1,0 +1,8 @@
+{
+  module: {
+    name: 'podpilot_ghostty_vt',
+    type: 'har',
+    description: 'First-party HarmonyOS terminal core backed directly by official libghostty-vt (vt-1.1.0)',
+    deviceTypes: ['default', '2in1']
+  }
+}

@@ -892,6 +892,42 @@ func orca_ssh_close_bridge(bridgeID *C.char) (ret *C.char) {
 	return marshalCString(bridgeResponse{OK: true})
 }
 
+func gitReadSSHJSON(reqJSON *C.char) sshGitReadResponse {
+	if reqJSON == nil {
+		return sshGitReadResponse{
+			OK:        false,
+			ErrorCode: gitReadErrorInvalidConfig,
+			Error:     "requestJSON is required",
+		}
+	}
+	var req sshGitReadRequest
+	raw := strings.TrimSpace(C.GoString(reqJSON))
+	if err := json.Unmarshal([]byte(raw), &req); err != nil {
+		return sshGitReadResponse{
+			OK:        false,
+			ErrorCode: gitReadErrorInvalidConfig,
+			Error:     "invalid request json: " + err.Error(),
+		}
+	}
+	return bridge.sshBridges.gitRead(req)
+}
+
+//export orca_ssh_git_read
+func orca_ssh_git_read(reqJSON *C.char) (ret *C.char) {
+	defer func() {
+		if r := recover(); r != nil {
+			stack := string(debug.Stack())
+			bridge.noteDiag(fmt.Sprintf("PANIC in orca_ssh_git_read: %v\n%s", r, stack))
+			ret = marshalCString(sshGitReadResponse{
+				OK:        false,
+				ErrorCode: gitReadErrorExecFailed,
+				Error:     fmt.Sprintf("ssh git read panic: %v", r),
+			})
+		}
+	}()
+	return marshalCString(gitReadSSHJSON(reqJSON))
+}
+
 //export orca_herdr_generate_keypair
 func orca_herdr_generate_keypair() *C.char {
 	return orca_ssh_generate_keypair()

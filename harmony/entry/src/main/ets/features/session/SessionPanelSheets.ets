@@ -1,12 +1,14 @@
 import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { BotChatEntry, ChatAgent, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppGroupedCard, AppIconButton } from '../../ui/AppPrimitives';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   AppIconSize,
   AppRadius,
@@ -469,15 +471,14 @@ export struct NewAgentChatSheetView {
                   .margin({ left: 52 })
               }
               Row({ space: AppSpacing.MD }) {
-                if (AGENT_ICONS[agent.id]) {
-                  Image(AGENT_ICONS[agent.id])
-                    .width(AppIconSize.XXL)
-                    .height(AppIconSize.XXL)
-                    .borderRadius(AppRadius.MARK)
+                if (resolveAgentIcon(agent.id) !== undefined) {
+                  AgentBrandIcon({ agentId: agent.id, iconSize: AppIconSize.XXL, iconRadius: AppRadius.MARK })
                 } else {
-                  Image($r('app.media.orca_chat'))
-                    .width(AppIconSize.XL)
-                    .height(AppIconSize.XL)
+                  PodPilotIcon({
+                    iconId: 'agent_working',
+                    iconSize: AppIconSize.XL,
+                    iconColor: $r('app.color.orca_muted')
+                  })
                 }
                 Text(agent.label)
                   .fontSize($r('app.float.orca_rowtitle_size'))

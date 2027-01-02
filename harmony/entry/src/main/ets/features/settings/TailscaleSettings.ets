@@ -4,11 +4,9 @@ import { isDemoModeEffective } from '../../state/demo-mode-mask';
 import { ShellStore } from '../../state/ShellStore';
 import { AppSettingsPage, AppSettingsSection } from '../../ui/AppSettingsShell';
 import { AppIconSize, AppSpacing } from '../../ui/AppTheme';
-import { TAILSCALE_ICON_IMAGE } from '../../ui/AppProtocolMeta';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { TailscaleSection } from '../hosts/TailscaleSection';
 import { TailscaleControlServerSection } from './TailscaleControlServerSection';
-import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
 export struct TailscaleSettings {
@@ -56,10 +54,11 @@ export struct TailscaleSettings {
         Column({ space: AppSpacing.SM }) {
           Row({ space: AppSpacing.SM }) {
             PodPilotGlassIcon({
-              image: TAILSCALE_ICON_IMAGE,
-              badgeSize: 28,
+              iconId: 'proto_tailscale',
+              badgeSize: 30,
               glyphSize: AppIconSize.MD,
-              variant: 'tinted'
+              variant: 'tinted',
+              preferGlassArt: false
             })
             Text(t('settings.harmony.tailscale.multiDeviceHeadline'))
               .fontSize($r('app.float.orca_rowtitle_size'))

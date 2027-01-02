@@ -46,7 +46,7 @@ export function buildDemoHerdrShowcaseDataset(
     cwd: '/home/demo/projects/api-gateway',
     foregroundCwd: '/home/demo/projects/api-gateway',
     state: 'running',
-    template: 'claude',
+    template: 'gemini-cli',
     cols: 120,
     rows: 38,
     createdMs: now - 25 * 60 * 1000,
@@ -57,7 +57,7 @@ export function buildDemoHerdrShowcaseDataset(
       kind: 'permission',
       title: zh ? '等待执行集成测试' : 'Approve integration tests',
       msg: zh ? '请求运行集成测试: go test ./auth/...' : 'Run integration tests: go test ./auth/...',
-      app: 'claude',
+      app: 'gemini-cli',
       progress: null
     },
     labels: { 'project': 'api-gateway' },
@@ -72,7 +72,7 @@ export function buildDemoHerdrShowcaseDataset(
     cwd: '/home/demo/projects/relay-engine',
     foregroundCwd: '/home/demo/projects/relay-engine',
     state: 'running',
-    template: 'codex',
+    template: 'zcode',
     cols: 120,
     rows: 38,
     createdMs: now - 18 * 60 * 1000,
@@ -83,10 +83,38 @@ export function buildDemoHerdrShowcaseDataset(
       kind: '',
       title: zh ? '运行基准测试' : 'Running benchmarks',
       msg: zh ? '正在运行 cargo test --release 基准校验…' : 'Running cargo test --release benchmarks…',
-      app: 'codex',
+      app: 'zcode',
       progress: 68
     },
     labels: { 'project': 'relay-engine' },
+    machineName: 'dev-box',
+    isFinished: false
+  };
+
+  const aiderRefactor: HerdrTerminalInfo = {
+    address: 'dev-box/aider-refactor',
+    name: 'aider-refactor',
+    title: zh ? '重构配置解析器并补充边界单测 (Aider)' : 'Refactor config parser & edge tests (Aider)',
+    cwd: '/home/demo/projects/api-gateway',
+    foregroundCwd: '/home/demo/projects/api-gateway',
+    state: 'running',
+    template: 'aider',
+    cols: 120,
+    rows: 38,
+    createdMs: now - 14 * 60 * 1000,
+    finishedMs: 0,
+    statusMs: now - 45 * 1000,
+    status: {
+      state: 'working',
+      kind: '',
+      title: zh ? '正在应用补丁' : 'Applying edits',
+      msg: zh
+        ? 'aider 正在拆分 parse_config 并更新 6 个测试用例…'
+        : 'aider is splitting parse_config and updating 6 test cases…',
+      app: 'aider',
+      progress: 42
+    },
+    labels: { 'project': 'api-gateway' },
     machineName: 'dev-box',
     isFinished: false
   };
@@ -120,6 +148,7 @@ export function buildDemoHerdrShowcaseDataset(
   const termMap = new Map<string, HerdrTerminalInfo>();
   termMap.set(apiAuth.address, apiAuth);
   termMap.set(streamWorker.address, streamWorker);
+  termMap.set(aiderRefactor.address, aiderRefactor);
   termMap.set(deployLogs.address, deployLogs);
 
   const terminalsByHost = new Map<string, Map<string, HerdrTerminalInfo>>();
@@ -127,8 +156,9 @@ export function buildDemoHerdrShowcaseDataset(
 
   const templatesByHost = new Map<string, HerdrTemplateInfo[]>();
   templatesByHost.set(DEMO_HOST_HERDR_ID, [
-    { name: 'claude', description: 'Claude Code agent' },
-    { name: 'codex', description: 'Codex CLI agent' },
+    { name: 'gemini-cli', description: 'Gemini CLI agent' },
+    { name: 'zcode', description: 'ZCode agent' },
+    { name: 'aider', description: 'Aider CLI pair programmer' },
     { name: 'shell', description: 'Interactive Linux shell' }
   ]);
 

@@ -453,6 +453,7 @@ function extractAgentSender(
     };
   }
   const fallbackFields: string[] = ['name', 'label', 'botName', 'agent'];
+  const botIdVal = typeof from['botId'] === 'string' ? (from['botId'] as string).trim() : '';
   for (const field of fallbackFields) {
     const val = from[field];
     if (typeof val === 'string' && (val as string).trim().length > 0) {
@@ -461,7 +462,7 @@ function extractAgentSender(
         agent: typeof from['agent'] === 'string' ? (from['agent'] as string) : '',
         relation: '',
         host: '',
-        isBot: false,
+        isBot: from['bot'] === true || botIdVal.length > 0 || field === 'botName',
         dispatchId: ''
       };
     }

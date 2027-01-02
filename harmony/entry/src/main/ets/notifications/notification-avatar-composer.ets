@@ -1,8 +1,16 @@
 import { common } from '@kit.AbilityKit';
 import { common2D, drawing } from '@kit.ArkGraphics2D';
 import { image } from '@kit.ImageKit';
-import { resolveAgentIcon } from '../mobile/agent-icons';
+import { resourceManager } from '@kit.LocalizationKit';
+import { resolveAgentNotificationIcon } from '../mobile/agent-icons';
+import {
+  buildNotificationAvatarCacheKey,
+  normalizeNotificationMascotKey,
+  resolveNotificationAgentSurface
+} from '../mobile/agent-icon-surface';
 import { BOT_MASCOTS } from '../mobile/bot-mascots';
+
+export { buildNotificationAvatarCacheKey, normalizeNotificationMascotKey };
 
 export interface NotificationSubjectMeta {
   kind: 'bot' | 'agent';
@@ -19,8 +27,6 @@ const SQUIRCLE_RADIUS = 32;
 const MAX_CACHE_ENTRIES = 32;
 
 const DEFAULT_BOT_BG: common2D.Color = { alpha: 255, red: 37, green: 99, blue: 235 };
-const AGENT_SURFACE_BG: common2D.Color = { alpha: 255, red: 243, green: 244, blue: 246 };
-const AGENT_BORDER_COLOR: common2D.Color = { alpha: 255, red: 229, green: 231, blue: 235 };
 
 const RECT_FULL: common2D.Rect = { left: 0, top: 0, right: AVATAR_SIZE, bottom: AVATAR_SIZE };
 const RECT_MASCOT: common2D.Rect = { left: 14, top: 14, right: 114, bottom: 114 };
@@ -29,10 +35,43 @@ const RECT_AGENT: common2D.Rect = { left: 24, top: 24, right: 104, bottom: 104 }
 interface DecodedSourceAvatar {
   pixelMap: image.PixelMap;
   dstRect: common2D.Rect;
+  usedFallback: boolean;
+}
+
+interface DecodedMediaRect {
+  pixelMap: image.PixelMap;
+  dstRect: common2D.Rect;
+}
+
+function detectResourceManagerDarkMode(context: common.Context): boolean {
+  try {
+    return context.resourceManager.getConfigurationSync().colorMode === resourceManager.ColorMode.DARK;
+  } catch {
+    return false;
+  }
 }
 
 export function resolveAgentIconResource(rawAgent: string): Resource | null {
-  return resolveAgentIcon(rawAgent) ?? null;
+  return resolveAgentNotificationIcon(rawAgent) ?? null;
+}
+
+function fitRectInsideBox(srcWidth: number, srcHeight: number, box: common2D.Rect): common2D.Rect {
+  if (srcWidth <= 0 || srcHeight <= 0) {
+    return box;
+  }
+  const boxWidth = box.right - box.left;
+  const boxHeight = box.bottom - box.top;
+  const scale = Math.min(boxWidth / srcWidth, boxHeight / srcHeight);
+  const drawWidth = Math.max(1, srcWidth * scale);
+  const drawHeight = Math.max(1, srcHeight * scale);
+  const left = box.left + (boxWidth - drawWidth) / 2;
+  const top = box.top + (boxHeight - drawHeight) / 2;
+  return {
+    left: left,
+    top: top,
+    right: left + drawWidth,
+    bottom: top + drawHeight
+  };
 }
 
 function parseHexColor(hex: string | undefined, fallback: common2D.Color): common2D.Color {
@@ -49,28 +88,26 @@ function parseHexColor(hex: string | undefined, fallback: common2D.Color): commo
   return { alpha: 255, red: red, green: green, blue: blue };
 }
 
-function cacheKeyForSubject(meta: NotificationSubjectMeta): string {
-  if (meta.kind === 'bot') {
-    const uri = (meta.avatarUri ?? '').trim();
-    if (uri.length > 0) {
-      return `bot:uri:${uri}`;
-    }
-    const mascot = (meta.mascot ?? '').trim();
-    const color = (meta.avatarColor ?? '').trim().toLowerCase();
-    return `bot:mascot:${mascot || 'default'}:${color || 'default'}`;
-  }
-  const agent = (meta.agentType ?? '').trim().toLowerCase();
-  return `agent:${agent || 'default'}`;
-}
-
 export class NotificationAvatarComposer {
   private readonly cache: Map<string, image.PixelMap> = new Map();
 
-  async compose(context: common.Context, meta: NotificationSubjectMeta | null): Promise<image.PixelMap | null> {
+  clearCache(): void {
+    this.cache.forEach((pixelMap: image.PixelMap) => {
+      pixelMap.release().catch(() => {});
+    });
+    this.cache.clear();
+  }
+
+  async compose(
+    context: common.Context,
+    meta: NotificationSubjectMeta | null,
+    isDarkOverride?: boolean
+  ): Promise<image.PixelMap | null> {
     if (!meta) {
       return null;
     }
-    const cacheKey = cacheKeyForSubject(meta);
+    const isDark = isDarkOverride !== undefined ? isDarkOverride : detectResourceManagerDarkMode(context);
+    const cacheKey = buildNotificationAvatarCacheKey(meta, isDark);
     const cached = this.cache.get(cacheKey);
     if (cached) {
       return cached;
@@ -82,6 +119,18 @@ export class NotificationAvatarComposer {
       if (!source) {
         return null;
       }
+
+      const agentSurface = meta.kind === 'agent'
+        ? resolveNotificationAgentSurface(meta.agentType ?? '', !source.usedFallback, isDark)
+        : null;
+      const surfaceBg: common2D.Color = agentSurface !== null
+        ? {
+          alpha: agentSurface.bg.alpha,
+          red: agentSurface.bg.red,
+          green: agentSurface.bg.green,
+          blue: agentSurface.bg.blue
+        }
+        : parseHexColor(meta.avatarColor, DEFAULT_BOT_BG);
 
       const outOptions: image.InitializationOptions = {
         size: { width: AVATAR_SIZE, height: AVATAR_SIZE },
@@ -97,11 +146,7 @@ export class NotificationAvatarComposer {
 
       const brush = new drawing.Brush();
       brush.setAntiAlias(true);
-      brush.setColor(
-        meta.kind === 'bot'
-          ? parseHexColor(meta.avatarColor, DEFAULT_BOT_BG)
-          : AGENT_SURFACE_BG
-      );
+      brush.setColor(surfaceBg);
       canvas.attachBrush(brush);
       canvas.drawRoundRect(roundRect);
       canvas.detachBrush();
@@ -109,11 +154,17 @@ export class NotificationAvatarComposer {
       const sampling = new drawing.SamplingOptions(drawing.FilterMode.FILTER_MODE_LINEAR);
       canvas.drawImageRect(source.pixelMap, source.dstRect, sampling);
 
-      if (meta.kind === 'agent') {
+      if (agentSurface !== null) {
+        const borderColor: common2D.Color = {
+          alpha: agentSurface.border.alpha,
+          red: agentSurface.border.red,
+          green: agentSurface.border.green,
+          blue: agentSurface.border.blue
+        };
         const pen = new drawing.Pen();
         pen.setAntiAlias(true);
         pen.setStrokeWidth(2);
-        pen.setColor(AGENT_BORDER_COLOR);
+        pen.setColor(borderColor);
         canvas.attachPen(pen);
         canvas.drawRoundRect(roundRect);
         canvas.detachPen();
@@ -149,29 +200,29 @@ export class NotificationAvatarComposer {
       if (rawUri.startsWith('file://') || rawUri.startsWith('/')) {
         const fileAvatar = await this.decodeLocalUriPixelMap(rawUri, AVATAR_SIZE);
         if (fileAvatar) {
-          return { pixelMap: fileAvatar, dstRect: RECT_FULL };
+          return { pixelMap: fileAvatar, dstRect: RECT_FULL, usedFallback: false };
         }
       }
-      const mascot = (meta.mascot ?? '').trim();
+      const mascot = normalizeNotificationMascotKey(meta.mascot);
       if (mascot && BOT_MASCOTS[mascot]) {
-        const mascotPixelMap = await this.decodeMediaResource(context, BOT_MASCOTS[mascot], 100);
+        const mascotPixelMap = await this.decodeMediaResource(context, BOT_MASCOTS[mascot], RECT_MASCOT);
         if (mascotPixelMap) {
-          return { pixelMap: mascotPixelMap, dstRect: RECT_MASCOT };
+          return { pixelMap: mascotPixelMap.pixelMap, dstRect: mascotPixelMap.dstRect, usedFallback: false };
         }
       }
-      const botFallback = await this.decodeMediaResource(context, $r('app.media.orca_bot'), 80);
-      return botFallback ? { pixelMap: botFallback, dstRect: RECT_AGENT } : null;
+      const botFallback = await this.decodeMediaResource(context, $r('app.media.ic_pp_bot_ext'), RECT_AGENT);
+      return botFallback ? { pixelMap: botFallback.pixelMap, dstRect: botFallback.dstRect, usedFallback: true } : null;
     }
 
     const agentIcon = resolveAgentIconResource(meta.agentType ?? '');
     if (agentIcon) {
-      const agentPixelMap = await this.decodeMediaResource(context, agentIcon, 80);
+      const agentPixelMap = await this.decodeMediaResource(context, agentIcon, RECT_AGENT);
       if (agentPixelMap) {
-        return { pixelMap: agentPixelMap, dstRect: RECT_AGENT };
+        return { pixelMap: agentPixelMap.pixelMap, dstRect: agentPixelMap.dstRect, usedFallback: false };
       }
     }
-    const agentFallback = await this.decodeMediaResource(context, $r('app.media.orca_chat'), 80);
-    return agentFallback ? { pixelMap: agentFallback, dstRect: RECT_AGENT } : null;
+    const agentFallback = await this.decodeMediaResource(context, $r('app.media.ic_pp_agent_working'), RECT_AGENT);
+    return agentFallback ? { pixelMap: agentFallback.pixelMap, dstRect: agentFallback.dstRect, usedFallback: true } : null;
   }
 
   private async decodeLocalUriPixelMap(rawUri: string, targetSize: number): Promise<image.PixelMap | null> {
@@ -197,17 +248,22 @@ export class NotificationAvatarComposer {
   private async decodeMediaResource(
     context: common.Context,
     resource: Resource,
-    targetSize: number
-  ): Promise<image.PixelMap | null> {
+    box: common2D.Rect
+  ): Promise<DecodedMediaRect | null> {
     let imageSource: image.ImageSource | null = null;
     try {
       const bytes = await context.resourceManager.getMediaContent(resource.id);
       imageSource = image.createImageSource(
         bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
       );
-      return await imageSource.createPixelMap({
-        desiredSize: { width: targetSize, height: targetSize }
+      const info = await imageSource.getImageInfo();
+      const dstRect = fitRectInsideBox(info.size.width, info.size.height, box);
+      const targetWidth = Math.max(1, Math.round(dstRect.right - dstRect.left));
+      const targetHeight = Math.max(1, Math.round(dstRect.bottom - dstRect.top));
+      const pixelMap = await imageSource.createPixelMap({
+        desiredSize: { width: targetWidth, height: targetHeight }
       });
+      return { pixelMap: pixelMap, dstRect: dstRect };
     } catch {
       return null;
     } finally {

@@ -4,7 +4,8 @@ import { image } from '@kit.ImageKit';
 import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { isFolderWorkspaceId } from '../../backends/orca/services/workspace-actions-service';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { CardAgent, ChatAgent, ComputerCard, ComputerSection, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
@@ -32,6 +33,7 @@ import {
   safeBottomInset
 } from '../../ui/AppTheme';
 import { EmptyStateView, OfflineBanner, PageHeaderBar } from '../../ui/StatusViews';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { BotAvatarView } from '../bots/BotAvatarView';
 import { HostNetworkSheet } from './HostNetworkSheet';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -302,14 +304,17 @@ export struct HostScreen {
   computerHeading(key: string) {
     Row({ space: AppSpacing.XSM }) {
       if (key === 'pinned') {
-        Image($r('app.media.orca_pin')).width(AppIconSize.XS).height(AppIconSize.XS)
+        SymbolGlyph($r('sys.symbol.pin_fill'))
+          .fontSize(AppIconSize.XS)
+          .fontColor([$r('app.color.orca_muted')])
       }
       Text(this.sectionTitle(key)).fontSize($r('app.float.orca_sectionheader_size')).fontColor($r('app.color.orca_muted'))
       Text(String(this.sectionCount(key))).fontSize($r('app.float.orca_meta_size')).fontColor($r('app.color.orca_muted'))
       Blank()
-      Image($r('app.media.orca_next'))
-        .width(AppIconSize.SM)
-        .height(AppIconSize.SM)
+      SymbolGlyph($r('sys.symbol.chevron_right'))
+        .fontSize(AppIconSize.SM)
+        .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
+        .fontColor([$r('app.color.orca_muted')])
         .rotate({ angle: this.store.foldedSections.includes(key) ? 0 : 90 })
     }
     .width('100%')
@@ -340,7 +345,9 @@ export struct HostScreen {
       Column({ space: AppSpacing.XS }) {
         AppActivityGlyph({ state: normalizeAppLiveState(card.state), glyphSize: 13 })
         if (card.unread) {
-          Image($r('app.media.orca_bell')).width(10).height(10)
+          SymbolGlyph($r('sys.symbol.bell_fill'))
+            .fontSize(AppIconSize.XS)
+            .fontColor([$r('app.color.orca_question')])
         }
       }
       .width(20)
@@ -357,7 +364,11 @@ export struct HostScreen {
             .flexShrink(1)
           if (card.pr) {
             Row({ space: AppSpacing.XXS }) {
-              Image($r('app.media.orca_pr')).width(10).height(10)
+              PodPilotIcon({
+                iconId: 'git_pr',
+                iconSize: AppIconSize.XS,
+                iconColor: $r('app.color.orca_foreground')
+              })
               Text(card.pr)
                 .fontSize(AppTypography.BADGE)
                 .lineHeight(AppTypography.BADGE_LINE)
@@ -378,7 +389,11 @@ export struct HostScreen {
         if (card.host || card.repo || card.meta) {
           Row({ space: AppSpacing.XS }) {
             if (card.host) {
-              Image($r('app.media.orca_laptop')).width(11).height(11)
+              PodPilotIcon({
+                iconId: 'devices',
+                iconSize: AppIconSize.XS,
+                iconColor: $r('app.color.orca_muted')
+              })
               Text(card.host)
                 .fontSize(AppTypography.BADGE)
                 .lineHeight(AppTypography.BADGE_LINE)
@@ -389,7 +404,11 @@ export struct HostScreen {
                 .textOverflow({ overflow: TextOverflow.Ellipsis })
             }
             if (card.repo) {
-              Image($r('app.media.orca_folder')).width(11).height(11)
+              PodPilotIcon({
+                iconId: 'worktree',
+                iconSize: AppIconSize.XS,
+                iconColor: $r('app.color.orca_muted')
+              })
               Text(card.repo)
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontColor($r('app.color.orca_muted'))
@@ -414,8 +433,8 @@ export struct HostScreen {
             } else {
               ForEach(card.agents.filter((entry: CardAgent) => entry.depth === 0).slice(0, 3), (entry: CardAgent) => {
                 AppActivityGlyph({ state: normalizeAppLiveState(entry.state), glyphSize: 11 })
-                if (AGENT_ICONS[entry.agent]) {
-                  Image(AGENT_ICONS[entry.agent]).width(13).height(13).accessibilityText(entry.agent)
+                if (resolveAgentIcon(entry.agent) !== undefined) {
+                  AgentBrandIcon({ agentId: entry.agent, iconSize: 13, iconRadius: 0 })
                 }
               }, (entry: CardAgent) => entry.pane)
               if (card.agents.filter((entry: CardAgent) => entry.depth === 0).length > 3) {
@@ -424,9 +443,10 @@ export struct HostScreen {
                   .fontColor($r('app.color.orca_button_secondary_fg'))
               }
             }
-            Image($r('app.media.orca_next'))
-              .width(AppIconSize.XS)
-              .height(AppIconSize.XS)
+            SymbolGlyph($r('sys.symbol.chevron_right'))
+              .fontSize(AppIconSize.XS)
+              .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
+              .fontColor([$r('app.color.orca_muted')])
               .rotate({ angle: this.store.unfoldedAgents.includes(card.id) ? 90 : 0 })
           }
           .constraintSize({ minHeight: 24 })
@@ -454,8 +474,8 @@ export struct HostScreen {
           ForEach(card.agents, (agent: CardAgent) => {
             Row({ space: AppSpacing.XS }) {
               AppActivityGlyph({ state: normalizeAppLiveState(agent.state), glyphSize: 11 })
-              if (agent.agent && AGENT_ICONS[agent.agent]) {
-                Image(AGENT_ICONS[agent.agent]).width(13).height(13).accessibilityText(agent.agent)
+              if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
+                AgentBrandIcon({ agentId: agent.agent, iconSize: 13, iconRadius: 0 })
               } else if (agent.agent) {
                 Text(agent.agent.slice(0, 1).toUpperCase())
                   .fontSize(AppTypography.BADGE)
@@ -876,6 +896,7 @@ export struct HostScreen {
           if (!this.store.busy && this.store.workspaces.length === 0) {
             ListItem() {
               EmptyStateView({
+                iconId: 'workspace',
                 title: t('hosts.detail.noWorkspaces'),
                 subtitle: t('hosts.detail.pullToRefresh')
               })

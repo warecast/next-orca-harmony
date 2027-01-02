@@ -1420,6 +1420,7 @@
     "tabs": {
       "agents": "Agents",
       "bots": "Bots",
+      "code": "Code",
       "feed": "Feed",
       "me": "Me",
       "usage": "Usage",
@@ -2557,6 +2558,7 @@
         "icpFilingLabel": "APP Filing",
         "licenseLabel": "License",
         "mobileProtocol": "Mobile Protocol",
+        "officialWebsiteLabel": "Official Website",
         "projectInfo": "Project & Open Source",
         "rateAppAlreadyRated": "Already rated this version",
         "rateAppLabel": "Rate on AppGallery",
@@ -3284,6 +3286,21 @@
     }
   },
   "terminal": {
+    "clipboard": {
+      "copiedFromTerminal": "Copied from terminal"
+    },
+    "entities": {
+      "codeDiffs": "Code & Diffs",
+      "commands": "Commands",
+      "errors": "Errors",
+      "files": "Files",
+      "urls": "URLs"
+    },
+    "find": {
+      "matchCount": "{{current}}/{{total}}",
+      "noMatches": "No matches",
+      "placeholder": "Search terminal…"
+    },
     "harmony": {
       "chatCreationUnconfirmed": "Chat creation was not confirmed",
       "conversationUnavailable": "Conversation unavailable",
@@ -3450,6 +3467,16 @@
       "writeOnly": "Write",
       "writeOnlyA11y": "Write to terminal without Enter"
     },
+    "liveTail": {
+      "label": "Live Tail",
+      "unpin": "Unpin"
+    },
+    "nav": {
+      "nextTurn": "Next prompt",
+      "prevTurn": "Previous prompt",
+      "scrollBottom": "Bottom",
+      "scrollTop": "Top"
+    },
     "pane": {
       "closeSplit": "Close split",
       "connecting": "Connecting…",
@@ -3509,6 +3536,27 @@
       "today": "Today",
       "toggleSort": "Toggle sort order",
       "yesterday": "Yesterday"
+    },
+    "selection": {
+      "copy": "Copy",
+      "copyHtml": "Copy HTML",
+      "line": "Line",
+      "output": "Output",
+      "quote": "Quote",
+      "search": "Search",
+      "selectAll": "Select All"
+    },
+    "snapshot": {
+      "copyAll": "Copy All",
+      "empty": "No terminal output yet",
+      "entities": "Entities",
+      "rawSelectable": "Raw Selectable",
+      "structuredView": "Structured View",
+      "title": "Snapshot Reader"
+    },
+    "touchMode": {
+      "scroll": "Scroll",
+      "select": "Select"
     }
   },
   "tmux": {

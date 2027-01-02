@@ -34,6 +34,7 @@ export struct BotDetailChatsTab {
       Column({ space: AppSpacing.MD }) {
         if (!this.chatsSupported) {
           EmptyStateView({
+            iconId: 'bot_ext',
             title: t('bots.harmony.detailScreen.chatsUnsupportedTitle'),
             subtitle: t('bots.harmony.detailScreen.chatsUnsupportedSub'),
             actionLabel: t('bots.harmony.detailScreen.openBotChat'),
@@ -41,6 +42,7 @@ export struct BotDetailChatsTab {
           })
         } else if (this.chats.length === 0) {
           EmptyStateView({
+            iconId: 'bot_ext',
             title: t('bots.harmony.chatsSheet.emptyTitle'),
             subtitle: t('bots.harmony.detailScreen.noChatsSub'),
             actionLabel: t('bots.harmony.detailScreen.openBotChat'),

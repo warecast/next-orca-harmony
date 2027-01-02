@@ -246,7 +246,7 @@ for (const rel of [
   assert.ok(shellSrc.includes('shouldDeferBump'), 'ShellStore.ets must support shouldDeferBump')
 }
 
-// 11. AppStatusIndicator uses GPU scale transforms, off-screen gate, and capped FPS; HomeScreen uses IMMERSIVE+ADAPTIVE optical glass.
+// 11. AppStatusIndicator uses GPU scale transforms, off-screen gate, and capped FPS; HomeScreen uses IMMERSIVE+ADAPTIVE optical glass (HarmonyOS 6.1+).
 {
   const indicatorSrc = read('ui/AppStatusIndicator.ets')
   for (const snippet of ['onVisibleAreaChange', 'expectedFrameRateRange', '.scale(']) {

@@ -1,4 +1,4 @@
 // Auto-generated from harmony/CHANGELOG.md by harmony/mobile-adapter/generate.mjs
-export const RELEASE_NOTES_VERSION = "2027.1.4";
-export const RELEASE_NOTES_ZH = "【新增功能】\n- 新增工作区与智能体分组折叠及协议筛选\n- 终端支持外接键盘快捷键、快捷栏自定义与顶栏多终端切换\n【体验优化】\n- 升级智能体卡片元数据布局与实况窗展示效果\n- 优化原生终端中日韩字符对齐与页面过渡动效\n- 优化工作区多协议卡片间距，列表层级更清晰";
-export const RELEASE_NOTES_EN = "【New Features】\n- Add collapsible groups and protocol filters for Workspaces and Agents\n- Add external keyboard shortcuts, custom key dock, and top-bar terminal switcher\n【Improvements】\n- Refine agent card metadata layout and Live View presentation\n- Improve CJK text alignment in native terminal and smooth UI transitions\n- Increase spacing between multi-protocol Workspace cards for clearer hierarchy";
+export const RELEASE_NOTES_VERSION = "2027.1.5";
+export const RELEASE_NOTES_ZH = "【新增功能】\n- 接入原生终端引擎与滚动位图渲染\n- 新增终端导航栏、选中复制、文内查找、快照阅读器与外接键盘快捷键\n- 优化动态、智能体与工作区的协议标识、协议筛选与分组折叠体验\n【问题修复与优化】\n- 加固 Herdr SSH 握手超时、竞态保护与重连退避策略\n- 统一 R1 品牌与协议图标体系，提升视觉一致性与深浅色对比度\n- 启用发布混淆保护与原生库架构校验，支持 HarmonyOS 6.1 及以上系统";
+export const RELEASE_NOTES_EN = "【New Features】\n- Integrate native libghostty-vt terminal engine with blit scrolling\n- Add terminal nav rail, selection, find bar, snapshot reader, and shortcuts\n- Refine protocol badges, filters, and collapsible groups across Feed, Agents, and Workspaces\n【Fixes & Improvements】\n- Harden Herdr SSH handshake timeouts, race safety, and reconnect backoff\n- Unify R1 brand and protocol icons across light and dark themes\n- Enable release obfuscation and native ABI guards for HarmonyOS 6.1+";

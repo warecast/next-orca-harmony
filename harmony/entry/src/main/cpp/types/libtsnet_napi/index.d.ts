@@ -10,6 +10,7 @@ export const setEventCallback: (callback: ((eventJson: string) => void) | null) 
 export const sshGenerateKeypair: () => Promise<string>
 export const sshOpenBridge: (configJson: string) => Promise<string>
 export const sshCloseBridge: (bridgeId: string) => Promise<string>
+export const sshGitRead: (requestJson: string) => Promise<string>
 export const herdrGenerateKeypair: () => Promise<string>
 export const herdrOpenBridge: (configJson: string) => Promise<string>
 export const herdrCloseBridge: (bridgeId: string) => Promise<string>

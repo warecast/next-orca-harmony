@@ -5,6 +5,36 @@
 
 后续发布请复制[中英文更新说明模板](./RELEASE_NOTES_TEMPLATE.md)，将新版本放在最前面。
 
+## [2027.1.5] - 2027-01-02
+
+### 中文更新说明
+
+#### 新增功能
+
+- 接入原生终端引擎与滚动位图渲染
+- 新增终端导航栏、选中复制、文内查找、快照阅读器与外接键盘快捷键
+- 优化动态、智能体与工作区的协议标识、协议筛选与分组折叠体验
+
+#### 问题修复与优化
+
+- 加固 Herdr SSH 握手超时、竞态保护与重连退避策略
+- 统一 R1 品牌与协议图标体系，提升视觉一致性与深浅色对比度
+- 启用发布混淆保护与原生库架构校验，支持 HarmonyOS 6.1 及以上系统
+
+### English Release Notes
+
+#### New Features
+
+- Integrate native libghostty-vt terminal engine with blit scrolling
+- Add terminal nav rail, selection, find bar, snapshot reader, and shortcuts
+- Refine protocol badges, filters, and collapsible groups across Feed, Agents, and Workspaces
+
+#### Fixes & Improvements
+
+- Harden Herdr SSH handshake timeouts, race safety, and reconnect backoff
+- Unify R1 brand and protocol icons across light and dark themes
+- Enable release obfuscation and native ABI guards for HarmonyOS 6.1+
+
 ## [2027.1.4] - 2027-01-02
 
 ### 中文更新说明

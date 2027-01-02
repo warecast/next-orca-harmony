@@ -231,6 +231,11 @@ class AppCatalogHooks implements CatalogProjectionHooks {
   }
 }
 
+export interface AggregateHostStatsSnapshot {
+  hostCount: number;
+  onlineHostCount: number;
+}
+
 class AppFeedHooks implements FeedActionHooks {
   private readonly owner: OrcaBackendStore;
 
@@ -321,6 +326,43 @@ export class OrcaBackendStore {
   }
 
   private externalWidgetRefreshHook: (() => Promise<void>) | null = null;
+  private externalReconnectAllHook: (() => void) | null = null;
+  private aggregateHostStatsProvider: (() => AggregateHostStatsSnapshot) | null = null;
+  @Trace externalStatsRev: number = 0;
+
+  bumpExternalStatsRev(): void {
+    this.externalStatsRev += 1;
+  }
+
+  setAggregateHostStatsProvider(provider: (() => AggregateHostStatsSnapshot) | null): void {
+    this.aggregateHostStatsProvider = provider;
+  }
+
+  getAggregateHostStats(): AggregateHostStatsSnapshot {
+    const _rev = this.externalStatsRev;
+    void _rev;
+    if (this.aggregateHostStatsProvider) {
+      return this.aggregateHostStatsProvider();
+    }
+    const fallback: AggregateHostStatsSnapshot = {
+      hostCount: this.hosts.length,
+      onlineHostCount: this.connectedIds.length
+    };
+    return fallback;
+  }
+
+  setExternalReconnectAllHook(hook: (() => void) | null): void {
+    this.externalReconnectAllHook = hook;
+  }
+
+  triggerExternalReconnectAll(): void {
+    if (this.externalReconnectAllHook) {
+      this.externalReconnectAllHook();
+    }
+    if (this.externalWidgetRefreshHook) {
+      void this.externalWidgetRefreshHook();
+    }
+  }
 
   setExternalWidgetProvider(provider: (() => ExternalWidgetContributions) | null): void {
     this.feedStore.setExternalWidgetProvider(provider);
@@ -1522,7 +1564,7 @@ export class OrcaBackendStore {
   }
 
   tabLabel(index: number): string {
-    const safeIdx = Math.max(0, Math.min(5, index));
+    const safeIdx = Math.max(0, Math.min(6, index));
     if (safeIdx === 0) {
       return t('home.tabs.feed');
     }
@@ -1537,6 +1579,9 @@ export class OrcaBackendStore {
     }
     if (safeIdx === 5) {
       return t('home.tabs.workspaces');
+    }
+    if (safeIdx === 6) {
+      return t('home.tabs.code');
     }
     return t('home.tabs.me');
   }
@@ -2427,7 +2472,7 @@ export class OrcaBackendStore {
   }
 
   setActiveTab(index: number): void {
-    const safeIdx = Math.max(0, Math.min(5, index));
+    const safeIdx = Math.max(0, Math.min(6, index));
     if (this.activeTab === safeIdx) {
       return;
     }
@@ -2766,7 +2811,12 @@ export class OrcaBackendStore {
       return;
     }
     await Promise.allSettled(
-      this.hosts.map((host: PairedHost) => this.service!.openHost(host, false, true))
+      this.hosts.map((host: PairedHost) => {
+        if (!this.connectedIds.includes(host.id)) {
+          this.service!.resetHostPathHealth(host.id);
+        }
+        return this.service!.openHost(host, false, true);
+      })
     );
     if (this.activeTab === 0) {
       await Promise.allSettled(

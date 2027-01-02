@@ -2,7 +2,11 @@ package main
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"io"
 	"net"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -143,4 +147,134 @@ func TestSSHBridgeTOFU(t *testing.T) {
 	if mismatch.OK || mismatch.ErrorCode != sshErrorHostKeyMismatch || mismatch.HostKeyFingerprint != srv.hostFP {
 		t.Fatalf("expected host_key_mismatch, got %+v", mismatch)
 	}
+}
+
+func TestSSHBridgeHerdrHandshakeTimeoutSendsSignal(t *testing.T) {
+	kp := generateSSHKeypair()
+	authPub, _, _, _, err := ssh.ParseAuthorizedKey([]byte(kp.AuthorizedKey))
+	if err != nil {
+		t.Fatalf("parse authorized key: %v", err)
+	}
+	_, hostPriv, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("generate host key: %v", err)
+	}
+	hostSigner, err := ssh.NewSignerFromKey(hostPriv)
+	if err != nil {
+		t.Fatalf("host signer: %v", err)
+	}
+	authBytes := authPub.Marshal()
+	srvCfg := &ssh.ServerConfig{
+		PublicKeyCallback: func(_ ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
+			if bytes.Equal(key.Marshal(), authBytes) {
+				return &ssh.Permissions{}, nil
+			}
+			return nil, io.EOF
+		},
+	}
+	srvCfg.AddHostKey(hostSigner)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	defer ln.Close()
+
+	signalCh := make(chan string, 1)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		raw, err := ln.Accept()
+		if err != nil {
+			return
+		}
+		defer raw.Close()
+		sshConn, chans, reqs, err := ssh.NewServerConn(raw, srvCfg)
+		if err != nil {
+			return
+		}
+		defer sshConn.Close()
+		go ssh.DiscardRequests(reqs)
+		for newChan := range chans {
+			if newChan.ChannelType() != "session" {
+				_ = newChan.Reject(ssh.UnknownChannelType, "unsupported")
+				continue
+			}
+			ch, chReqs, err := newChan.Accept()
+			if err != nil {
+				continue
+			}
+			go func() {
+				defer ch.Close()
+				for req := range chReqs {
+					switch req.Type {
+					case "exec":
+						if req.WantReply {
+							_ = req.Reply(true, nil)
+						}
+						// Intentionally stall without replying to hello or exiting.
+					case "signal":
+						var msg struct {
+							Signal string
+						}
+						if err := ssh.Unmarshal(req.Payload, &msg); err == nil {
+							select {
+							case signalCh <- msg.Signal:
+							default:
+							}
+						}
+						if req.WantReply {
+							_ = req.Reply(true, nil)
+						}
+						return
+					default:
+						if req.WantReply {
+							_ = req.Reply(false, nil)
+						}
+					}
+				}
+			}()
+		}
+	}()
+
+	host, portStr, err := net.SplitHostPort(ln.Addr().String())
+	if err != nil {
+		t.Fatalf("split addr: %v", err)
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		t.Fatalf("parse port: %v", err)
+	}
+
+	mgr := newSSHBridgeManager()
+	t.Cleanup(mgr.closeAll)
+	resp := mgr.open(sshOpenConfig{
+		Mode:                       sshModeHerdr,
+		Host:                       host,
+		Port:                       port,
+		Username:                   "tester",
+		PrivateKey:                 kp.PrivateKeyOpenSSH,
+		ExpectedHostKeyFingerprint: ssh.FingerprintSHA256(hostSigner.PublicKey()),
+		DialTimeoutMs:              200,
+		KeepaliveIntervalMs:        intPtr(0),
+	}, (&net.Dialer{Timeout: 3 * time.Second}).DialContext)
+	if resp.OK {
+		t.Fatalf("expected handshake timeout failure, got success: %+v", resp)
+	}
+	if resp.ErrorCode != herdrErrorHandshakeFailed {
+		t.Fatalf("expected errorCode=%q, got %+v", herdrErrorHandshakeFailed, resp)
+	}
+	if !strings.Contains(resp.Error, "herdr hello handshake timed out") {
+		t.Fatalf("expected timeout hint in error, got %q", resp.Error)
+	}
+
+	select {
+	case sig := <-signalCh:
+		if sig != string(ssh.SIGKILL) {
+			t.Fatalf("expected signal %q, got %q", ssh.SIGKILL, sig)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatalf("expected ssh.SIGKILL signal request on stalled handshake cleanup")
+	}
+	_ = ln.Close()
+	<-done
 }

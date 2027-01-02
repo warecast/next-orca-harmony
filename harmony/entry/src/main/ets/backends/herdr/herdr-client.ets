@@ -34,6 +34,13 @@ interface PendingRpc {
   timer: number;
 }
 
+interface PendingAttachFrame {
+  kind: number;
+  payload: Uint8Array;
+}
+
+const MAX_PENDING_ATTACH_FRAMES = 64;
+
 export interface HerdrAttachCallbacks {
   onOutput: (text: string, onConsumed: () => void) => void;
   onResize: (cols: number, rows: number) => void;
@@ -97,6 +104,8 @@ export class HerdrClient {
   private attachSupportsAutomaticInput: boolean = false;
   private attachDecoder: util.TextDecoder = util.TextDecoder.create('utf-8', { ignoreBOM: true });
   private attachCallbacks: HerdrAttachCallbacks | null = null;
+  private attachingInFlight: boolean = false;
+  private readonly pendingAttachFrames: Map<number, PendingAttachFrame[]> = new Map();
 
   constructor(bridgeId: string, wsUrl: string, wsToken: string) {
     this.bridgeId = bridgeId;
@@ -222,6 +231,8 @@ export class HerdrClient {
     this.attachChannelId = -1;
     this.attachHandle = '';
     this.attachCallbacks = null;
+    this.attachingInFlight = false;
+    this.pendingAttachFrames.clear();
     this.eventChannelId = -1;
     this.eventPendingBytes = 0;
     this.eventLineBuffer = '';
@@ -263,6 +274,14 @@ export class HerdrClient {
     }
     if (this.attachChannelId > 0 && frame.channel === this.attachChannelId) {
       this.handleAttachFrame(frame.channel, frame.kind, frame.payload);
+      return;
+    }
+    if (this.attachingInFlight && frame.channel > 0) {
+      const queue = this.pendingAttachFrames.get(frame.channel) ?? [];
+      if (queue.length < MAX_PENDING_ATTACH_FRAMES) {
+        queue.push({ kind: frame.kind, payload: frame.payload });
+        this.pendingAttachFrames.set(frame.channel, queue);
+      }
     }
   }
 
@@ -573,24 +592,43 @@ export class HerdrClient {
     params['observe'] = false;
     params['resize_notifications'] = true;
 
-    const raw = await this.sendRpc('terminal.attach', params);
+    this.attachingInFlight = true;
+    this.pendingAttachFrames.clear();
+    let raw: Object;
+    try {
+      raw = await this.sendRpc('terminal.attach', params);
+    } catch (err) {
+      if (this.attachGuard.isCurrent(gen)) {
+        this.attachingInFlight = false;
+        this.pendingAttachFrames.clear();
+      }
+      throw err instanceof Error ? err : new Error(String(err));
+    }
     const rec = raw as Record<string, Object>;
     const chVal = rec['channel'];
     const ch = typeof chVal === 'number' && chVal > 0 ? Math.floor(chVal) : -1;
     if (!this.attachGuard.isCurrent(gen)) {
       if (ch > 0) {
+        this.pendingAttachFrames.delete(ch);
         void this.sendFrame(ch, HERDR_KIND_CLOSE, new Uint8Array(0));
       }
       return false;
     }
+    this.attachingInFlight = false;
     if (ch <= 0) {
+      this.pendingAttachFrames.clear();
       throw new Error('Herdr attach returned invalid stream channel.');
     }
+    const earlyFrames = this.pendingAttachFrames.get(ch) ?? [];
+    this.pendingAttachFrames.clear();
     this.attachDecoder = util.TextDecoder.create('utf-8', { ignoreBOM: true });
     this.attachChannelId = ch;
     this.attachHandle = address;
     this.attachSupportsAutomaticInput = rec['automatic_input'] === true;
     this.attachCallbacks = callbacks;
+    for (let i = 0; i < earlyFrames.length; i++) {
+      this.handleAttachFrame(ch, earlyFrames[i].kind, earlyFrames[i].payload);
+    }
     return true;
   }
 
@@ -599,6 +637,8 @@ export class HerdrClient {
     this.attachChannelId = -1;
     this.attachHandle = '';
     this.attachCallbacks = null;
+    this.attachingInFlight = false;
+    this.pendingAttachFrames.clear();
     if (ch > 0 && this.connected && !this.closed) {
       await this.sendFrame(ch, HERDR_KIND_CLOSE, new Uint8Array(0));
     }

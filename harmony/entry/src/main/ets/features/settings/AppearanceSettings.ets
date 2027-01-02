@@ -554,6 +554,8 @@ export struct AppearanceSettings {
           AppToggleRow({
             title: t('settings.harmony.appearance.compactFolders'),
             subtitle: t('settings.harmony.appearance.compactFoldersDesc'),
+            leadingSymbol: $r('sys.symbol.folder'),
+            leadingSymbolColor: appAccent.accent,
             isOn: this.shell.settingsState.compactFolders,
             grouped: true,
             showDivider: false,
@@ -561,7 +563,7 @@ export struct AppearanceSettings {
               this.shell.settingsState.setCompactFolders(enabled);
             }
           })
-          AppSettingsDivider()
+          AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
           SettingsRowItem({
             title: t('settings.appearance.language.heading'),
             trailingValue: this.languageSummary(),

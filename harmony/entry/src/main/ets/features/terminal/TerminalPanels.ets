@@ -267,7 +267,7 @@ export struct TerminalPanels {
                 selected: this.currentSplitLayout === 'auto',
                 grouped: true,
                 showDivider: true,
-                leadingSymbol: AppIcons.WORKSPACE,
+                leadingIconId: 'workspace',
                 leadingSymbolColor: this.currentSplitLayout === 'auto'
                   ? appAccent.accent
                   : $r('app.color.orca_muted'),

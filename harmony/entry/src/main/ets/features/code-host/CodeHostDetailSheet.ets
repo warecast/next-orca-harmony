@@ -49,6 +49,7 @@ export struct CodeHostDetailSheet {
   @Param repoFullName: string = '';
   @Param itemNumber: number = 0;
   @Param isPullRequest: boolean = true;
+  @Param embedded: boolean = false;
   @Event onClose: () => void = () => {};
 
   @Local private subTab: DetailSubTab = 'overview';
@@ -66,6 +67,21 @@ export struct CodeHostDetailSheet {
 
   private readonly windowMetrics: WindowMetricsState = getWindowMetrics();
   private hostContext: common.UIAbilityContext | undefined = undefined;
+  private loadGen: number = 0;
+
+  @Monitor('repoFullName', 'itemNumber', 'isPullRequest')
+  onTargetChanged(): void {
+    this.subTab = 'overview';
+    this.expandedFile = '';
+    this.commentInput = '';
+    this.prDetail = null;
+    this.issueDetail = null;
+    this.checks = [];
+    this.files = [];
+    this.comments = [];
+    this.errorText = '';
+    void this.loadAll();
+  }
 
   aboutToAppear(): void {
     try {
@@ -78,26 +94,52 @@ export struct CodeHostDetailSheet {
 
   private async loadAll(): Promise<void> {
     if (!this.repoFullName || this.itemNumber <= 0) {
+      this.loading = false;
       return;
     }
+    const gen = ++this.loadGen;
     this.loading = true;
     this.errorText = '';
     try {
       if (this.isPullRequest) {
         const detail = await codeHostStore.loadPullRequestDetail(this.repoFullName, this.itemNumber);
+        if (gen !== this.loadGen) {
+          return;
+        }
         this.prDetail = detail;
         if (detail) {
-          this.checks = await codeHostStore.loadCheckRuns(this.repoFullName, detail.headSha, this.itemNumber);
+          const checks = await codeHostStore.loadCheckRuns(this.repoFullName, detail.headSha, this.itemNumber);
+          if (gen !== this.loadGen) {
+            return;
+          }
+          this.checks = checks;
         }
-        this.files = await codeHostStore.loadPullRequestFiles(this.repoFullName, this.itemNumber);
+        const files = await codeHostStore.loadPullRequestFiles(this.repoFullName, this.itemNumber);
+        if (gen !== this.loadGen) {
+          return;
+        }
+        this.files = files;
       } else {
-        this.issueDetail = await codeHostStore.loadIssueDetail(this.repoFullName, this.itemNumber);
+        const issue = await codeHostStore.loadIssueDetail(this.repoFullName, this.itemNumber);
+        if (gen !== this.loadGen) {
+          return;
+        }
+        this.issueDetail = issue;
       }
-      this.comments = await codeHostStore.loadComments(this.repoFullName, this.itemNumber);
+      const comments = await codeHostStore.loadComments(this.repoFullName, this.itemNumber);
+      if (gen !== this.loadGen) {
+        return;
+      }
+      this.comments = comments;
     } catch (err) {
+      if (gen !== this.loadGen) {
+        return;
+      }
       this.errorText = redactCodeHostSecrets(err instanceof Error ? err.message : String(err));
     } finally {
-      this.loading = false;
+      if (gen === this.loadGen) {
+        this.loading = false;
+      }
     }
   }
 
@@ -438,11 +480,35 @@ export struct CodeHostDetailSheet {
 
   build() {
     Column({ space: AppSpacing.SM }) {
-      AppSheetHeader({
-        title: `${this.repoFullName} #${this.itemNumber}`,
-        cancelLabel: t('common.close'),
-        onCancel: () => this.onClose()
-      })
+      if (this.embedded) {
+        Row({ space: AppSpacing.SM }) {
+          Text(`${this.repoFullName} #${this.itemNumber}`)
+            .fontSize($r('app.float.orca_rowtitle_size'))
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.orca_foreground'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .layoutWeight(1)
+          AppStatusPill({
+            label: this.isPullRequest ? 'PR' : 'Issue',
+            tone: 'accent'
+          })
+        }
+        .width('100%')
+        .padding({
+          top: this.windowMetrics.statusBarHeightVp + AppSpacing.MD,
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: AppSpacing.XS
+        })
+        .alignItems(VerticalAlign.Center)
+      } else {
+        AppSheetHeader({
+          title: `${this.repoFullName} #${this.itemNumber}`,
+          cancelLabel: t('common.close'),
+          onCancel: () => this.onClose()
+        })
+      }
 
       Row({ space: AppSpacing.XS }) {
         AppFilterChip({

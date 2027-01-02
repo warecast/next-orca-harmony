@@ -230,7 +230,7 @@ export function appScrollBarWidth(breakpoint: BreakpointType, is2in1: boolean = 
 }
 
 export function floatingTabBottomClearance(navIndicatorHeightVp: number): number {
-  return 88 + navIndicatorHeightVp;
+  return Math.max(8, navIndicatorHeightVp) + 84;
 }
 
 export function safeBottomInset(navIndicatorHeightVp: number, extra: number = AppSpacing.LG): number {

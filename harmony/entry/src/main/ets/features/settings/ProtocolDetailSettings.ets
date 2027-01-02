@@ -15,7 +15,7 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { appAccent } from '../../ui/AppAccentTheme';
 import { AppIconButton, AppSecondaryButton } from '../../ui/AppPrimitives';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import {
   AppSettingsDivider,
   AppSettingsPage,
@@ -321,8 +321,7 @@ export struct ProtocolDetailSettings {
                   subtitle: host.endpoint || host.subtitle,
                   trailingValue: this.hostStatusLabel(host),
                   trailingDotColor: this.hostStatusDotColor(host),
-                  leadingSymbol: resolveProtocolVisualMeta(this.backend).symbol,
-                  leadingImage: resolveProtocolVisualMeta(this.backend).image ?? null,
+                  leadingIconId: resolveProtocolIconId(this.backend),
                   leadingSymbolColor: appAccent.accent,
                   leadingVariant: 'tinted',
                   grouped: true,

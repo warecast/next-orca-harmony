@@ -21,6 +21,7 @@ import {
   formatComposerModelDisplay
 } from './model-pill-display';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { CrossHostBotMentionCandidate } from '../../mobile/orca-mobile';
 import { PickedAttachment } from '../../platform/contracts';
 import {
@@ -535,11 +536,11 @@ export struct RichComposer {
   @Builder
   private modelIcon(size: number, fallbackColor: Resource) {
     if (this.currentAgentIcon() !== undefined) {
-      Image(this.currentAgentIcon() as Resource)
-        .width(size)
-        .height(size)
-        .objectFit(ImageFit.Contain)
-        .borderRadius(3)
+      AgentBrandIcon({
+        agentId: this.agentId,
+        iconSize: size,
+        iconRadius: 3
+      })
         .flexShrink(0)
     } else {
       SymbolGlyph(AppIcons.MODEL)

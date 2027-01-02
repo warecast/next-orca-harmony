@@ -10,7 +10,7 @@ import {
 } from '../application/card-meta-slots';
 import { AppStatusPill } from './AppPrimitives';
 import { AppActivityPill, normalizeAppLiveState } from './AppStatusIndicator';
-import { AppSpacing, AppTypography } from './AppTheme';
+import { AppIconSize, AppSpacing, AppTypography } from './AppTheme';
 
 const EMPTY_CARD_META_TOKEN: CardMetaSlotToken = {
   field: 'host',
@@ -112,6 +112,21 @@ struct CardMetaStatusChip {
         tone: 'muted',
         solid: false
       })
+    } else if (normalizeAppLiveState(this.token.statusState) === 'completed') {
+      Row({ space: 3 }) {
+        SymbolGlyph($r('sys.symbol.checkmark_circle'))
+          .fontSize(AppIconSize.XS)
+          .fontColor([$r('app.color.orca_done')])
+        Text(this.token.text)
+          .fontSize($r('app.float.orca_meta_size'))
+          .lineHeight($r('app.float.orca_meta_line'))
+          .fontColor($r('app.color.orca_done'))
+          .fontWeight(FontWeight.Medium)
+          .maxLines(1)
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .alignItems(VerticalAlign.Center)
     } else {
       AppActivityPill({
         state: normalizeAppLiveState(this.token.statusState),
@@ -206,7 +221,8 @@ struct CardMetaSlotGroup {
             .fontSize(this.primaryEmphasis ? $r('app.float.orca_rowtitle_size') : $r('app.float.orca_meta_size'))
             .lineHeight(this.primaryEmphasis ? $r('app.float.orca_rowtitle_line') : $r('app.float.orca_meta_line'))
             .fontWeight(this.primaryEmphasis ? FontWeight.Medium : FontWeight.Regular)
-            .fontColor(this.primaryEmphasis ? $r('app.color.orca_foreground') : $r('app.color.orca_muted'))
+            .fontColor(this.primaryEmphasis ? $r('app.color.orca_foreground') : $r('app.color.orca_text_tertiary'))
+            .opacity(this.primaryEmphasis ? 1.0 : 0.85)
             .fontFamily(this.monoOnly ? AppTypography.MONO_FAMILY : undefined)
             .maxLines(1)
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
@@ -216,7 +232,8 @@ struct CardMetaSlotGroup {
             .flexShrink(0)
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
-            .fontColor($r('app.color.orca_muted'))
+            .fontColor($r('app.color.orca_text_tertiary'))
+            .opacity(0.85)
             .fontFamily(this.monoOnly ? AppTypography.MONO_FAMILY : undefined)
             .maxLines(1)
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)

@@ -1,0 +1,26 @@
+export { TerminalController } from './src/main/ets/TerminalController';
+export {
+  CellMetrics,
+  CursorPosition,
+  DEFAULT_TERMINAL_CONFIG,
+  DEFAULT_THEME_NAME,
+  GhosttyNativeModesSnapshot,
+  TerminalAttachmentListener,
+  TerminalClipboardWriteListener,
+  TerminalConfig,
+  TerminalConfigPatch,
+  TerminalContextMenuListener,
+  TerminalExportFormat,
+  TerminalExportScope,
+  TerminalInputListener,
+  TerminalLinkListener,
+  TerminalScrollbarState,
+  TerminalScrollStateListener,
+  TerminalSearchStatus,
+  TerminalSelectionHandle,
+  TerminalSelectionListener,
+  TerminalSelectionState,
+  TerminalSize,
+  TerminalTitleListener,
+  TerminalTouchMode
+} from './src/main/ets/TerminalTypes';

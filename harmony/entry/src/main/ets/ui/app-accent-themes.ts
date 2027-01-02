@@ -21,6 +21,8 @@ export type AppAccentTokens = {
   cardBg: string
   panelBg: string
   cardBorder: string
+  tabBarMaskColor: string
+  tabBarScrimBg: string
 }
 
 export type AppAccentThemeSpec = {
@@ -40,8 +42,17 @@ export type AppAccentThemeSpec = {
 
 export const DEFAULT_APP_ACCENT_THEME_ID: AppAccentThemeId = 'midnight'
 
-function parseTokens(spec: string): AppAccentTokens {
+function withAlphaHex(rgbHex: string, alphaHex: string): string {
+  const clean = rgbHex.startsWith('#') ? rgbHex.slice(1) : rgbHex
+  const rgb = clean.length === 8 ? clean.slice(2) : clean
+  return `#${alphaHex}${rgb}`
+}
+
+function parseTokens(spec: string, isDark: boolean): AppAccentTokens {
   const c = spec.split(' ')
+  const pageBg = c[8]
+  const cardBg = c[9]
+  const panelBg = c[10]
   return {
     accent: c[0],
     accentSecondary: c[1],
@@ -52,10 +63,12 @@ function parseTokens(spec: string): AppAccentTokens {
     selectedBg: c[5],
     token: c[6],
     tokenBg: c[7],
-    pageBg: c[8],
-    cardBg: c[9],
-    panelBg: c[10],
-    cardBorder: c[11]
+    pageBg,
+    cardBg,
+    panelBg,
+    cardBorder: c[11],
+    tabBarMaskColor: withAlphaHex(pageBg, isDark ? 'D9' : 'E0'),
+    tabBarScrimBg: withAlphaHex(isDark ? panelBg : cardBg, isDark ? 'BD' : 'CC')
   }
 }
 
@@ -86,10 +99,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#F2F5FC',
     swatchBgDark: '#050816',
     light: parseTokens(
-      '#2C52E8 #7846EA #2452F0 #7E46F0 #2E2C52E8 #1A2C52E8 #2342C4 #1C2C52E8 #F2F5FC #FFFFFF #E8EEF9 #140F172A #2C52E8'
+      '#2C52E8 #7846EA #2452F0 #7E46F0 #2E2C52E8 #242C52E8 #2342C4 #202C52E8 #F2F5FC #FFFFFF #E8EEF9 #140F172A #2C52E8',
+      false
     ),
     dark: parseTokens(
-      '#6E8BFF #A87BFF #2D5EF8 #7E46F0 #383B6CFF #266E8BFF #AEC0FF #246E8BFF #050816 #0E142A #0A0F21 #1EFFFFFF #2D5EF8'
+      '#6E8BFF #A87BFF #2D5EF8 #7E46F0 #383B6CFF #326E8BFF #AEC0FF #266E8BFF #050816 #0E142A #0A0F21 #1EFFFFFF #2D5EF8',
+      true
     )
   },
   {
@@ -104,10 +119,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#F6F9FF',
     swatchBgDark: '#070E1C',
     light: parseTokens(
-      '#1261E8 #8442EE #0D5EE0 #7C3AED #2B1261E8 #181261E8 #0D4EC2 #1A1261E8 #F6F9FF #FFFFFF #ECF2FE #140F172A #1261E8'
+      '#1261E8 #8442EE #0D5EE0 #7C3AED #2B1261E8 #221261E8 #0D4EC2 #1E1261E8 #F6F9FF #FFFFFF #ECF2FE #140F172A #1261E8',
+      false
     ),
     dark: parseTokens(
-      '#5CA4FF #B07CFF #1D68E8 #8344EB #362278FA #245CA4FF #A2CCFF #225CA4FF #070E1C #101A30 #0C1426 #1EFFFFFF #1D68E8'
+      '#5CA4FF #B07CFF #1D68E8 #8344EB #362278FA #305CA4FF #A2CCFF #245CA4FF #070E1C #101A30 #0C1426 #1EFFFFFF #1D68E8',
+      true
     )
   },
   {
@@ -122,10 +139,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#F1FAF8',
     swatchBgDark: '#03131B',
     light: parseTokens(
-      '#067A73 #0D7F62 #04768A #0D7F62 #2B08857D #1808857D #05615B #1A08857D #F1FAF8 #FFFFFF #E4F4F1 #140F172A #067A73'
+      '#067A73 #0D7F62 #04768A #0D7F62 #2B08857D #2408857D #05615B #2008857D #F1FAF8 #FFFFFF #E4F4F1 #140F172A #067A73',
+      false
     ),
     dark: parseTokens(
-      '#32DFBE #4BE8A6 #04768A #0D7F62 #3800B8D4 #2432DFBE #88F0DC #2232DFBE #03131B #0A202B #071923 #1EFFFFFF #067A73'
+      '#32DFBE #4BE8A6 #04768A #0D7F62 #3800B8D4 #3232DFBE #88F0DC #2432DFBE #03131B #0A202B #071923 #1EFFFFFF #067A73',
+      true
     )
   },
   {
@@ -140,10 +159,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#F6F2FC',
     swatchBgDark: '#110421',
     light: parseTokens(
-      '#683CE8 #A644EA #3F4CF0 #9333EA #2E683CE8 #1A683CE8 #532CC4 #1C683CE8 #F6F2FC #FFFFFF #ECE6F8 #140F172A #683CE8'
+      '#683CE8 #A644EA #3F4CF0 #9333EA #2E683CE8 #24683CE8 #532CC4 #20683CE8 #F6F2FC #FFFFFF #ECE6F8 #140F172A #683CE8',
+      false
     ),
     dark: parseTokens(
-      '#AF85FF #D48BFF #4450EE #9333EA #3A8C55FF #26AF85FF #D8C2FF #24AF85FF #110421 #1C0D33 #160929 #1EFFFFFF #683CE8'
+      '#AF85FF #D48BFF #4450EE #9333EA #3A8C55FF #32AF85FF #D8C2FF #26AF85FF #110421 #1C0D33 #160929 #1EFFFFFF #683CE8',
+      true
     )
   },
   {
@@ -158,10 +179,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#FDF7F2',
     swatchBgDark: '#170A0D',
     light: parseTokens(
-      '#DC4558 #F06E22 #C84B09 #D1255C #2EDC4558 #18DC4558 #B63245 #1ADC4558 #FDF7F2 #FFFFFF #F6EBE2 #141C1410 #C93349'
+      '#DC4558 #F06E22 #C84B09 #D1255C #2EDC4558 #24DC4558 #B63245 #20DC4558 #FDF7F2 #FFFFFF #F6EBE2 #141C1410 #C93349',
+      false
     ),
     dark: parseTokens(
-      '#FF8272 #FF9A4C #C84B09 #D1255C #38E63E76 #26FF8272 #FFBCB3 #24FF8272 #170A0D #251318 #1E0E13 #1EFFFFFF #C93349'
+      '#FF8272 #FF9A4C #C84B09 #D1255C #38E63E76 #34FF8272 #FFBCB3 #28FF8272 #170A0D #251318 #1E0E13 #1EFFFFFF #C93349',
+      true
     )
   },
   {
@@ -176,10 +199,12 @@ export const APP_ACCENT_THEMES: readonly AppAccentThemeSpec[] = [
     swatchBgLight: '#F4F5F7',
     swatchBgDark: '#040507',
     light: parseTokens(
-      '#2E343F #626B7A #3A414E #525B69 #242E343F #142E343F #242933 #162E343F #F4F5F7 #FFFFFF #E9ECEF #140F172A #2E343F'
+      '#2E343F #626B7A #3A414E #525B69 #242E343F #222E343F #242933 #1E2E343F #F4F5F7 #FFFFFF #E9ECEF #140F172A #2E343F',
+      false
     ),
     dark: parseTokens(
-      '#D2D9E3 #939DAC #48515E #565F6D #306E7887 #24D2D9E3 #E6EBF2 #20D2D9E3 #040507 #121419 #0C0E12 #22FFFFFF #48515E'
+      '#D2D9E3 #939DAC #48515E #565F6D #306E7887 #30D2D9E3 #E6EBF2 #24D2D9E3 #040507 #121419 #0C0E12 #22FFFFFF #48515E',
+      true
     )
   }
 ]

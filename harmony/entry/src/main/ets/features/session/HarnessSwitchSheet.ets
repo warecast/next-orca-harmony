@@ -1,5 +1,6 @@
 import { I18nParams, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
@@ -12,6 +13,7 @@ import {
   AppTextField
 } from '../../ui/AppPrimitives';
 import { AppSheetHeader } from '../../ui/AppSheet';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   AppFeedback,
   AppIconSize,
@@ -327,15 +329,18 @@ export struct HarnessSwitchSheet {
   @Builder
   private agentGlyph(agentId: string, size: number) {
     if (agentId.length > 0 && resolveAgentIcon(agentId) !== undefined) {
-      Image(resolveAgentIcon(agentId) as Resource)
-        .width(size)
-        .height(size)
-        .borderRadius(AppRadius.MARK)
+      AgentBrandIcon({
+        agentId: agentId,
+        iconSize: size,
+        iconRadius: AppRadius.MARK
+      })
         .flexShrink(0)
     } else {
-      Image($r('app.media.orca_chat'))
-        .width(size)
-        .height(size)
+      PodPilotIcon({
+        iconId: 'agent_working',
+        iconSize: size,
+        iconColor: $r('app.color.orca_muted')
+      })
         .flexShrink(0)
     }
   }
@@ -704,10 +709,11 @@ export struct HarnessSwitchDivider {
   @Builder
   private smallAgentIcon(agentId: string) {
     if (agentId.length > 0 && resolveAgentIcon(agentId) !== undefined) {
-      Image(resolveAgentIcon(agentId) as Resource)
-        .width(AppIconSize.XS)
-        .height(AppIconSize.XS)
-        .borderRadius(AppRadius.MARK)
+      AgentBrandIcon({
+        agentId: agentId,
+        iconSize: AppIconSize.XS,
+        iconRadius: AppRadius.MARK
+      })
         .margin({ right: AppSpacing.XXS })
         .flexShrink(0)
     }

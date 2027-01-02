@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { inflateRawSync } from 'node:zlib'
 import {
   HARMONY_DIR,
   computeCalVerVersionCode,
@@ -13,6 +14,8 @@ import { CHANGELOG_PATH, findChangelogSection } from './release-notes.mjs'
 
 export const DEFAULT_MAX_HAP_MB = 80
 export const DEFAULT_TSNET_SO_PATH = resolve(HARMONY_DIR, 'entry/libs/arm64-v8a/liborca_tsnet.so')
+export const TSNET_HAP_ENTRY = 'libs/arm64-v8a/liborca_tsnet.so'
+export const GHOSTTY_VT_HAP_ENTRY = 'libs/arm64-v8a/libpodpilot_ghostty_vt.so'
 export const DEFAULT_BUILD_PROFILE_PATH = resolve(HARMONY_DIR, 'entry/build-profile.json5')
 export const DEFAULT_OBFUSCATION_RULES_PATH = resolve(HARMONY_DIR, 'entry/obfuscation-rules.txt')
 
@@ -82,101 +85,172 @@ export function validateArtifactSize(artifactPath, maxMb = DEFAULT_MAX_HAP_MB) {
   return { ok: errors.length === 0, errors, sizeBytes, maxBytes }
 }
 
-export function validateElf64Aarch64(filePath) {
+export function validateElf64Aarch64Buffer(buf, label = '(buffer)') {
   const errors = []
-  if (!filePath || !existsSync(filePath)) {
-    errors.push(`Native library not found: ${filePath || '(empty path)'}`)
-    return { ok: false, errors, machine: null, elfClass: null }
-  }
-  const buf = readFileSync(filePath)
-  if (buf.length < MIN_ELF64_HEADER_BYTES) {
+  if (!buf || buf.length < MIN_ELF64_HEADER_BYTES) {
     errors.push(
-      `Native library too small for ELF64 header (${buf.length} < ${MIN_ELF64_HEADER_BYTES} bytes): ${filePath}`
+      `Native library too small for ELF64 header (${buf?.length ?? 0} < ${MIN_ELF64_HEADER_BYTES} bytes): ${label}`
     )
     return { ok: false, errors, machine: null, elfClass: null }
   }
   if (!buf.subarray(0, 4).equals(ELF_MAGIC)) {
-    errors.push(`Invalid ELF magic bytes in ${filePath}`)
+    errors.push(`Invalid ELF magic bytes in ${label}`)
     return { ok: false, errors, machine: null, elfClass: null }
   }
   const elfClass = buf[4]
   const dataEncoding = buf[5]
   if (elfClass !== ELF_CLASS_64) {
-    errors.push(`Expected ELF64 (class=2) in ${filePath}, got class=${elfClass}`)
+    errors.push(`Expected ELF64 (class=2) in ${label}, got class=${elfClass}`)
   }
   if (dataEncoding !== ELF_DATA_2LSB) {
-    errors.push(`Expected little-endian ELF (data=1) in ${filePath}, got data=${dataEncoding}`)
+    errors.push(`Expected little-endian ELF (data=1) in ${label}, got data=${dataEncoding}`)
   }
   const machine = buf.readUInt16LE(18)
   if (machine !== EM_AARCH64) {
-    errors.push(`Expected EM_AARCH64 (183) in ${filePath}, got e_machine=${machine}`)
+    errors.push(`Expected EM_AARCH64 (183) in ${label}, got e_machine=${machine}`)
   }
   return { ok: errors.length === 0, errors, machine, elfClass }
 }
 
+export function validateElf64Aarch64(filePath) {
+  if (!filePath || !existsSync(filePath)) {
+    return {
+      ok: false,
+      errors: [`Native library not found: ${filePath || '(empty path)'}`],
+      machine: null,
+      elfClass: null
+    }
+  }
+  return validateElf64Aarch64Buffer(readFileSync(filePath), filePath)
+}
+
+export function readZipEntry(zipPath, targetName) {
+  const buf = readFileSync(zipPath)
+  const minEocd = 22
+  const maxComment = 65535
+  const searchStart = Math.max(0, buf.length - minEocd - maxComment)
+  let eocdOffset = -1
+  for (let i = buf.length - minEocd; i >= searchStart; i -= 1) {
+    if (buf.readUInt32LE(i) === 0x06054b50) {
+      eocdOffset = i
+      break
+    }
+  }
+  if (eocdOffset === -1) {
+    throw new Error(`Invalid ZIP archive (missing EOCD): ${zipPath}`)
+  }
+  const totalEntries = buf.readUInt16LE(eocdOffset + 10)
+  let cdOffset = buf.readUInt32LE(eocdOffset + 16)
+  for (let i = 0; i < totalEntries; i += 1) {
+    if (cdOffset + 46 > buf.length || buf.readUInt32LE(cdOffset) !== 0x02014b50) {
+      throw new Error(`Corrupt ZIP central directory in ${zipPath}`)
+    }
+    const method = buf.readUInt16LE(cdOffset + 10)
+    const compSize = buf.readUInt32LE(cdOffset + 20)
+    const nameLen = buf.readUInt16LE(cdOffset + 28)
+    const extraLen = buf.readUInt16LE(cdOffset + 30)
+    const commentLen = buf.readUInt16LE(cdOffset + 32)
+    const localOffset = buf.readUInt32LE(cdOffset + 42)
+    const name = buf.subarray(cdOffset + 46, cdOffset + 46 + nameLen).toString('utf8')
+    cdOffset += 46 + nameLen + extraLen + commentLen
+    if (name !== targetName) {
+      continue
+    }
+    if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) {
+      throw new Error(`Corrupt ZIP local header for "${targetName}" in ${zipPath}`)
+    }
+    const localNameLen = buf.readUInt16LE(localOffset + 26)
+    const localExtraLen = buf.readUInt16LE(localOffset + 28)
+    const dataStart = localOffset + 30 + localNameLen + localExtraLen
+    const raw = buf.subarray(dataStart, dataStart + compSize)
+    if (method === 0) {
+      return raw
+    }
+    if (method === 8) {
+      return inflateRawSync(raw)
+    }
+    throw new Error(`Unsupported ZIP compression method ${method} for "${targetName}"`)
+  }
+  return null
+}
+
+export function validateHapNativeLibraries(
+  hapPath,
+  requiredEntries = [GHOSTTY_VT_HAP_ENTRY],
+  optionalEntries = [TSNET_HAP_ENTRY]
+) {
+  const errors = []
+  const entries = {}
+  if (!hapPath || !existsSync(hapPath)) {
+    return {
+      ok: false,
+      errors: [`HAP not found: ${hapPath || '(empty path)'}`],
+      entries
+    }
+  }
+  for (const entryName of [...requiredEntries, ...optionalEntries]) {
+    const required = requiredEntries.includes(entryName)
+    let data = null
+    try {
+      data = readZipEntry(hapPath, entryName)
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err))
+      entries[entryName] = { ok: false, skipped: false }
+      continue
+    }
+    if (!data) {
+      if (required) {
+        errors.push(`Missing required native library in HAP: ${entryName}`)
+        entries[entryName] = { ok: false, skipped: false }
+      } else {
+        entries[entryName] = { ok: true, skipped: true }
+      }
+      continue
+    }
+    const elfRes = validateElf64Aarch64Buffer(data, `${hapPath}!/${entryName}`)
+    entries[entryName] = { skipped: false, ...elfRes }
+    errors.push(...elfRes.errors)
+  }
+  return { ok: errors.length === 0, errors, entries }
+}
+
 function extractBalancedBlock(text, openBraceIndex) {
   let depth = 0
-  let inSingle = false
-  let inDouble = false
-  let inLineComment = false
-  let inBlockComment = false
+  let quote = ''
+  let comment = ''
   for (let i = openBraceIndex; i < text.length; i += 1) {
     const ch = text[i]
     const next = text[i + 1]
-    if (inLineComment) {
+    if (comment === '//') {
       if (ch === '\n') {
-        inLineComment = false
+        comment = ''
       }
       continue
     }
-    if (inBlockComment) {
+    if (comment === '/*') {
       if (ch === '*' && next === '/') {
-        inBlockComment = false
+        comment = ''
         i += 1
       }
       continue
     }
-    if (inSingle) {
+    if (quote) {
       if (ch === '\\') {
         i += 1
-      } else if (ch === "'") {
-        inSingle = false
+      } else if (ch === quote) {
+        quote = ''
       }
       continue
     }
-    if (inDouble) {
-      if (ch === '\\') {
-        i += 1
-      } else if (ch === '"') {
-        inDouble = false
-      }
-      continue
-    }
-    if (ch === '/' && next === '/') {
-      inLineComment = true
+    if (ch === '/' && (next === '/' || next === '*')) {
+      comment = `/${next}`
       i += 1
-      continue
-    }
-    if (ch === '/' && next === '*') {
-      inBlockComment = true
-      i += 1
-      continue
-    }
-    if (ch === "'") {
-      inSingle = true
-      continue
-    }
-    if (ch === '"') {
-      inDouble = true
-      continue
-    }
-    if (ch === '{') {
+    } else if (ch === "'" || ch === '"') {
+      quote = ch
+    } else if (ch === '{') {
       depth += 1
-    } else if (ch === '}') {
-      depth -= 1
-      if (depth === 0) {
-        return text.slice(openBraceIndex, i + 1)
-      }
+    } else if (ch === '}' && --depth === 0) {
+      return text.slice(openBraceIndex, i + 1)
     }
   }
   return ''
@@ -273,156 +347,145 @@ function makeMinimalElf64Header(elfClass = ELF_CLASS_64, machine = EM_AARCH64) {
   return buf
 }
 
+function makeStoredZip(files) {
+  const localParts = []
+  const cdParts = []
+  let offset = 0
+  for (const [name, data] of Object.entries(files)) {
+    const nameBuf = Buffer.from(name, 'utf8')
+    const dataBuf = Buffer.isBuffer(data) ? data : Buffer.from(data)
+    const lfh = Buffer.alloc(30 + nameBuf.length, 0)
+    lfh.writeUInt32LE(0x04034b50, 0)
+    lfh.writeUInt16LE(20, 4)
+    lfh.writeUInt16LE(0, 8) // STORED
+    lfh.writeUInt32LE(dataBuf.length, 18)
+    lfh.writeUInt32LE(dataBuf.length, 22)
+    lfh.writeUInt16LE(nameBuf.length, 26)
+    nameBuf.copy(lfh, 30)
+    localParts.push(lfh, dataBuf)
+
+    const cdh = Buffer.alloc(46 + nameBuf.length, 0)
+    cdh.writeUInt32LE(0x02014b50, 0)
+    cdh.writeUInt16LE(20, 4)
+    cdh.writeUInt16LE(20, 6)
+    cdh.writeUInt16LE(0, 10) // STORED
+    cdh.writeUInt32LE(dataBuf.length, 20)
+    cdh.writeUInt32LE(dataBuf.length, 24)
+    cdh.writeUInt16LE(nameBuf.length, 28)
+    cdh.writeUInt32LE(offset, 42)
+    nameBuf.copy(cdh, 46)
+    cdParts.push(cdh)
+    offset += lfh.length + dataBuf.length
+  }
+  const cdSize = cdParts.reduce((sum, b) => sum + b.length, 0)
+  const eocd = Buffer.alloc(22, 0)
+  eocd.writeUInt32LE(0x06054b50, 0)
+  eocd.writeUInt16LE(cdParts.length, 8)
+  eocd.writeUInt16LE(cdParts.length, 10)
+  eocd.writeUInt32LE(cdSize, 12)
+  eocd.writeUInt32LE(offset, 16)
+  return Buffer.concat([...localParts, ...cdParts, eocd])
+}
+
 export function runSelfTest() {
   const tmpDir = mkdtempSync(join(tmpdir(), 'podpilot-artifact-guard-'))
   try {
-    // 1. Version & CHANGELOG alignment
-    const sampleChangelog = [
-      '## [2027.1.4] - 2027-01-02',
-      '### 中文更新说明',
-      '- 新增测试特性',
-      '### English Release Notes',
-      '- Add test feature'
-    ].join('\n')
-    assert.equal(
-      validateCalVerAlignment({
-        versionName: '2027.1.4',
-        versionCode: 202701004,
-        changelogMarkdown: sampleChangelog
-      }).ok,
-      true,
-      'valid CalVer + CHANGELOG must pass'
-    )
-    assert.equal(
-      validateCalVerAlignment({
-        versionName: '2027.1.4',
-        versionCode: 202701003,
-        changelogMarkdown: sampleChangelog
-      }).ok,
-      false,
-      'mismatched CalVer versionCode must fail'
-    )
-    assert.equal(
-      validateCalVerAlignment({
-        versionName: '2027.1.5',
-        versionCode: 202701005,
-        changelogMarkdown: sampleChangelog
-      }).ok,
-      false,
-      'missing CHANGELOG section must fail'
-    )
-    assert.equal(
-      validateCalVerAlignment({
-        versionName: '2027.1.4',
-        versionCode: 202701004,
-        changelogMarkdown: '## [2027.1.4] - 2027-01-02\n### 中文更新说明\n- 仅有中文'
-      }).ok,
-      false,
-      'missing English notes must fail'
-    )
+    const sampleChangelog =
+      '## [2027.1.4] - 2027-01-02\n### 中文更新说明\n- 新增测试特性\n### English Release Notes\n- Add test feature'
+    const calverCases = [
+      ['2027.1.4', 202701004, sampleChangelog, true, 'valid CalVer + CHANGELOG must pass'],
+      ['2027.1.4', 202701003, sampleChangelog, false, 'mismatched CalVer versionCode must fail'],
+      ['2027.1.5', 202701005, sampleChangelog, false, 'missing CHANGELOG section must fail'],
+      [
+        '2027.1.4',
+        202701004,
+        '## [2027.1.4] - 2027-01-02\n### 中文更新说明\n- 仅有中文',
+        false,
+        'missing English notes must fail'
+      ]
+    ]
+    for (const [versionName, versionCode, changelogMarkdown, expected, msg] of calverCases) {
+      assert.equal(
+        validateCalVerAlignment({ versionName, versionCode, changelogMarkdown }).ok,
+        expected,
+        msg
+      )
+    }
 
-    // 2. Artifact size budget
     const okHap = join(tmpDir, 'ok.hap')
     const emptyHap = join(tmpDir, 'empty.hap')
     const bigHap = join(tmpDir, 'big.hap')
     writeFileSync(okHap, Buffer.alloc(1024))
     writeFileSync(emptyHap, Buffer.alloc(0))
     writeFileSync(bigHap, Buffer.alloc(2 * 1024 * 1024 + 16))
-    assert.equal(validateArtifactSize(okHap, 1).ok, true, 'under-budget HAP must pass')
-    assert.equal(validateArtifactSize(emptyHap, 1).ok, false, 'empty HAP must fail')
-    assert.equal(validateArtifactSize(bigHap, 1).ok, false, 'oversized HAP must fail')
+    for (const [path, expected, msg] of [
+      [okHap, true, 'under-budget HAP must pass'],
+      [emptyHap, false, 'empty HAP must fail'],
+      [bigHap, false, 'oversized HAP must fail']
+    ]) {
+      assert.equal(validateArtifactSize(path, 1).ok, expected, msg)
+    }
 
-    // 3. ELF64 AArch64 check
-    const goodSo = join(tmpDir, 'good.so')
-    const textSo = join(tmpDir, 'text.so')
-    const x86So = join(tmpDir, 'x86.so')
-    const elf32So = join(tmpDir, 'elf32.so')
-    writeFileSync(goodSo, makeMinimalElf64Header(ELF_CLASS_64, EM_AARCH64))
-    writeFileSync(
-      textSo,
-      'not an elf binary at all, just padding bytes to exceed 64 bytes total length'
-    )
-    writeFileSync(x86So, makeMinimalElf64Header(ELF_CLASS_64, 62))
-    writeFileSync(elf32So, makeMinimalElf64Header(1, EM_AARCH64))
-    assert.equal(validateElf64Aarch64(goodSo).ok, true, 'valid ELF64 AArch64 .so must pass')
-    assert.equal(validateElf64Aarch64(textSo).ok, false, 'non-ELF .so must fail')
-    assert.equal(validateElf64Aarch64(x86So).ok, false, 'x86_64 ELF .so must fail')
-    assert.equal(validateElf64Aarch64(elf32So).ok, false, 'ELF32 .so must fail')
+    const goodElf = makeMinimalElf64Header(ELF_CLASS_64, EM_AARCH64)
+    const x86Elf = makeMinimalElf64Header(ELF_CLASS_64, 62)
+    const elf32 = makeMinimalElf64Header(1, EM_AARCH64)
+    const textBytes = Buffer.from('not an elf binary, padded past 64 bytes '.repeat(2))
+    for (const [name, bytes, expected, msg] of [
+      ['good.so', goodElf, true, 'valid ELF64 AArch64 .so must pass'],
+      ['text.so', textBytes, false, 'non-ELF .so must fail'],
+      ['x86.so', x86Elf, false, 'x86_64 ELF .so must fail'],
+      ['elf32.so', elf32, false, 'ELF32 .so must fail']
+    ]) {
+      const p = join(tmpDir, name)
+      writeFileSync(p, bytes)
+      assert.equal(validateElf64Aarch64(p).ok, expected, msg)
+    }
 
-    // 4. Release obfuscation policy check (mirrors nested buildProfileFields structure)
-    const disabledProfile = `{
-      buildOptionSet: [
-        {
-          name: 'release',
-          arkOptions: {
-            buildProfileFields: { ENABLE_DEMO_MODE: false },
-            obfuscation: { ruleOptions: { enable: false, files: ['./obfuscation-rules.txt'] } }
-          }
-        }
-      ]
-    }`
-    const enabledProfile = `{
-      buildOptionSet: [
-        {
-          name: 'release',
-          arkOptions: {
-            buildProfileFields: { ENABLE_DEMO_MODE: false },
-            obfuscation: { ruleOptions: { enable: true, files: ['./obfuscation-rules.txt'] } }
-          }
-        }
-      ]
-    }`
+    const makeProfile = (enabled) =>
+      `{ buildOptionSet: [{ name: 'release', arkOptions: { buildProfileFields: { ENABLE_DEMO_MODE: false }, obfuscation: { ruleOptions: { enable: ${enabled}, files: ['./obfuscation-rules.txt'] } } } }] }`
+    const disabledProfile = makeProfile(false)
+    const enabledProfile = makeProfile(true)
     const safeRules = '-enable-toplevel-obfuscation\n-enable-filename-obfuscation\n'
     const unsafeRules = '-enable-property-obfuscation\n-enable-toplevel-obfuscation\n'
+    assert.equal(parseReleaseObfuscationConfig(disabledProfile).enabled, false)
+    assert.equal(parseReleaseObfuscationConfig(enabledProfile).enabled, true)
+    for (const [profileSource, rulesSource, requireObfuscation, expected, msg] of [
+      [disabledProfile, '', false, true, 'disabled warns when optional'],
+      [disabledProfile, '', true, false, 'disabled fails when required'],
+      [enabledProfile, safeRules, true, true, 'controlled ArkGuard passes'],
+      [enabledProfile, unsafeRules, true, false, 'property obfuscation fails']
+    ]) {
+      assert.equal(
+        validateReleaseObfuscation({ profileSource, rulesSource, requireObfuscation }).ok,
+        expected,
+        msg
+      )
+    }
 
-    assert.equal(
-      parseReleaseObfuscationConfig(disabledProfile).enabled,
-      false,
-      'nested release block must parse enable: false'
-    )
-    assert.equal(
-      parseReleaseObfuscationConfig(enabledProfile).enabled,
-      true,
-      'nested release block must parse enable: true'
-    )
-
-    assert.equal(
-      validateReleaseObfuscation({ profileSource: disabledProfile, requireObfuscation: false }).ok,
-      true,
-      'disabled obfuscation warns cleanly when not required'
-    )
-    assert.equal(
-      validateReleaseObfuscation({ profileSource: disabledProfile, requireObfuscation: true }).ok,
-      false,
-      'disabled obfuscation must fail when --require-obfuscation is set'
-    )
-    assert.equal(
-      validateReleaseObfuscation({
-        profileSource: enabledProfile,
-        rulesSource: safeRules,
-        requireObfuscation: true
-      }).ok,
-      true,
-      'controlled ArkGuard obfuscation without property obfuscation must pass'
-    )
-    assert.equal(
-      validateReleaseObfuscation({
-        profileSource: enabledProfile,
-        rulesSource: unsafeRules,
-        requireObfuscation: true
-      }).ok,
-      false,
-      'property obfuscation must fail when --require-obfuscation is set'
-    )
+    for (const [name, files, expected, msg] of [
+      [
+        'native-ok.hap',
+        { [GHOSTTY_VT_HAP_ENTRY]: goodElf, [TSNET_HAP_ENTRY]: goodElf },
+        true,
+        'valid ELF64 aarch64 native libs in HAP must pass'
+      ],
+      ['native-missing.hap', { [TSNET_HAP_ENTRY]: goodElf }, false, 'missing ghostty .so fails'],
+      ['native-bad.hap', { [GHOSTTY_VT_HAP_ENTRY]: x86Elf }, false, 'x86_64 ghostty .so fails']
+    ]) {
+      const p = join(tmpDir, name)
+      writeFileSync(p, makeStoredZip(files))
+      assert.equal(validateHapNativeLibraries(p).ok, expected, msg)
+    }
   } finally {
     rmSync(tmpDir, { recursive: true, force: true })
   }
-  return { ok: true, suites: 4 }
+  return { ok: true, suites: 5 }
 }
 
 export function runGuard({
   hapPath = '',
   soPath = DEFAULT_TSNET_SO_PATH,
+  ghosttySoPath = '',
   maxMb = DEFAULT_MAX_HAP_MB,
   manifestOnly = false,
   requireObfuscation = false,
@@ -444,9 +507,15 @@ export function runGuard({
   warnings.push(...versionCheck.warnings)
 
   let artifactCheck = null
+  let hapNativeCheck = null
   if (!manifestOnly && hapPath) {
-    artifactCheck = validateArtifactSize(resolve(hapPath), maxMb)
+    const resolvedHap = resolve(hapPath)
+    artifactCheck = validateArtifactSize(resolvedHap, maxMb)
     errors.push(...artifactCheck.errors)
+    if (artifactCheck.ok) {
+      hapNativeCheck = validateHapNativeLibraries(resolvedHap)
+      errors.push(...hapNativeCheck.errors)
+    }
   } else if (!manifestOnly && !hapPath) {
     warnings.push('No --hap specified; pass --hap <path> or --manifest-only')
   }
@@ -456,6 +525,18 @@ export function runGuard({
     const elfRes = validateElf64Aarch64(soPath)
     soCheck = { skipped: false, path: soPath, ...elfRes }
     errors.push(...elfRes.errors)
+  }
+
+  let ghosttySoCheck = { skipped: true, ok: true, path: ghosttySoPath || GHOSTTY_VT_HAP_ENTRY }
+  if (ghosttySoPath && existsSync(ghosttySoPath)) {
+    const elfRes = validateElf64Aarch64(ghosttySoPath)
+    ghosttySoCheck = { skipped: false, path: ghosttySoPath, ...elfRes }
+    errors.push(...elfRes.errors)
+  } else if (hapNativeCheck?.entries?.[GHOSTTY_VT_HAP_ENTRY]) {
+    ghosttySoCheck = {
+      path: `${hapPath}!/${GHOSTTY_VT_HAP_ENTRY}`,
+      ...hapNativeCheck.entries[GHOSTTY_VT_HAP_ENTRY]
+    }
   }
 
   const profileSource = existsSync(profilePath) ? readFileSync(profilePath, 'utf8') : ''
@@ -473,7 +554,9 @@ export function runGuard({
     manifest,
     versionCheck,
     artifactCheck,
+    hapNativeCheck,
     soCheck,
+    ghosttySoCheck,
     obfuscationCheck,
     warnings,
     errors
@@ -488,10 +571,18 @@ function runCli() {
   const asJson = Boolean(flags.json)
   const hapPath = typeof flags.hap === 'string' ? flags.hap : ''
   const soPath = typeof flags.so === 'string' ? flags.so : DEFAULT_TSNET_SO_PATH
+  const ghosttySoPath = typeof flags['ghostty-so'] === 'string' ? flags['ghostty-so'] : ''
   const maxMb = flags['max-mb'] !== undefined ? Number(flags['max-mb']) : DEFAULT_MAX_HAP_MB
 
   const selfTest = runSelf ? runSelfTest() : null
-  const result = runGuard({ hapPath, soPath, maxMb, manifestOnly, requireObfuscation })
+  const result = runGuard({
+    hapPath,
+    soPath,
+    ghosttySoPath,
+    maxMb,
+    manifestOnly,
+    requireObfuscation
+  })
 
   if (asJson) {
     console.log(JSON.stringify({ ...result, selfTest }, null, 2))
@@ -501,6 +592,9 @@ function runCli() {
       ? ` hap=${(result.artifactCheck.sizeBytes / (1024 * 1024)).toFixed(2)}MiB/${maxMb}MiB`
       : ' hap=skipped'
     const soInfo = result.soCheck.skipped ? ' so=absent' : ` so=elf64-aarch64:${result.soCheck.ok}`
+    const ghosttyInfo = result.ghosttySoCheck.skipped
+      ? ' ghosttySo=absent'
+      : ` ghosttySo=elf64-aarch64:${result.ghosttySoCheck.ok}`
     const obfState =
       result.obfuscationCheck.config.enabled === null
         ? 'unknown'
@@ -508,7 +602,7 @@ function runCli() {
           ? 'enabled'
           : 'disabled'
     console.log(
-      `[release-artifact-guard] ${tag}${sizeInfo}${soInfo} obfuscation=${obfState}${selfTest ? ' selfTest=passed' : ''}`
+      `[release-artifact-guard] ${tag}${sizeInfo}${soInfo}${ghosttyInfo} obfuscation=${obfState}${selfTest ? ' selfTest=passed' : ''}`
     )
     for (const w of result.warnings) {
       console.warn(`[release-artifact-guard] WARN: ${w}`)

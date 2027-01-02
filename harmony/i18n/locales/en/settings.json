@@ -469,6 +469,7 @@
         "mobileProtocol": "Mobile Protocol",
         "bundleNameLabel": "Bundle Name",
         "projectInfo": "Project & Open Source",
+        "officialWebsiteLabel": "Official Website",
         "repositoryLabel": "Repository",
         "licenseLabel": "License",
         "upstreamLabel": "Based On",

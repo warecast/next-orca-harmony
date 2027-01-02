@@ -1,0 +1,8 @@
+{
+  name: 'podpilot-ghostty-vt',
+  version: '0.1.0',
+  description: 'First-party HarmonyOS terminal engine powered directly by official libghostty-vt',
+  main: 'Index.ets',
+  license: 'Apache-2.0',
+  dependencies: {}
+}

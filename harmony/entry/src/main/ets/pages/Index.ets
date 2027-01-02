@@ -13,7 +13,9 @@ import { AppNavigator } from '../navigation/AppNavigator';
 import { BackendKind } from '../backends/core/backend-types';
 import { ProtocolHostDispatcher } from '../app/ProtocolHostDispatcher';
 import { isOrcaManagedRoute, OrcaRouteDispatcher } from '../app/OrcaRouteDispatcher';
-import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, CodeHostRouteParam, HostRouteParam, ProtocolDetailRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolSourceControlRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CODE_HOST, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_SOURCE_CONTROL, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_CODE_HOST, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_PROTOCOL_DETAIL, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
+import { codeHostStore } from '../application/code-host/code-host-store';
+import { shouldAppHandleGlobalShortcut } from '../application/terminal-shortcut-policy';
+import { AppRouteCommand, BotDetailRouteParam, BotGroupRouteParam, BreakpointType, BrowserRouteParam, CodeHostRouteParam, HostRouteParam, ProtocolDetailRouteParam, ProtocolHostRouteParam, ProtocolPairRouteParam, ProtocolSourceControlRouteParam, ProtocolTerminalRouteParam, ROUTE_BOT_DETAIL, ROUTE_BOT_GROUP, ROUTE_BROWSER, ROUTE_CODE_HOST, ROUTE_CONFIRM, ROUTE_DETAIL_HOME, ROUTE_ONBOARDING, ROUTE_PAIR, ROUTE_PROTOCOL_HOST, ROUTE_PROTOCOL_PAIR, ROUTE_PROTOCOL_SOURCE_CONTROL, ROUTE_PROTOCOL_TERMINAL, ROUTE_SESSION, ROUTE_SETTINGS, ROUTE_SETTINGS_ABOUT, ROUTE_SETTINGS_APPEARANCE, ROUTE_SETTINGS_APPEARANCE_CARD_META, ROUTE_SETTINGS_APPEARANCE_LANGUAGE, ROUTE_SETTINGS_APPEARANCE_TEXT, ROUTE_SETTINGS_APPEARANCE_THEME, ROUTE_SETTINGS_CHAT, ROUTE_SETTINGS_CODE_HOST, ROUTE_SETTINGS_DEFAULT_AGENT_VIEW, ROUTE_SETTINGS_DEMO_MODE, ROUTE_SETTINGS_DEVICES, ROUTE_SETTINGS_DIAGNOSTICS, ROUTE_SETTINGS_NOTIFICATIONS, ROUTE_SETTINGS_ORCA, ROUTE_SETTINGS_PROTOCOLS, ROUTE_SETTINGS_PROTOCOL_DETAIL, ROUTE_SETTINGS_SECURITY, ROUTE_SETTINGS_TAILSCALE, ROUTE_SETTINGS_TERMINAL, ROUTE_SETTINGS_TERMINAL_KEYS, ROUTE_SETTINGS_TERMINAL_THEME, ROUTE_SETTINGS_BOTS, ROUTE_SETTINGS_USAGE, ROUTE_SETTINGS_WORKSPACES, ROUTE_SOURCE_CONTROL, ROUTE_FILES, SessionRouteParam, TasksRouteParam, ROUTE_HOST, ROUTE_TASKS } from '../navigation/Routes';
 import { t } from '../i18n/harmony-i18n';
 import { buildI18nParams } from '../state/SettingsState';
 import { PairedHost } from '../persistence/host-store';
@@ -49,6 +51,7 @@ import { StatusDot } from '../ui/StatusViews';
 import { OnboardingScreen } from '../features/onboarding/OnboardingScreen';
 import { HomeRow } from '../mobile/orca-mobile';
 import { resolveAgentIcon } from '../mobile/agent-icons';
+import { AgentBrandIcon } from '../features/shared/AgentBrandIcon';
 import { FeedItemModel } from '../backends/orca/services/feed-action-service';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { DeviceSidebar } from '../features/home/DeviceSidebar';
@@ -319,6 +322,7 @@ struct Index {
         route === ROUTE_SETTINGS_CODE_HOST ||
         route === ROUTE_SETTINGS_ORCA ||
         route === ROUTE_SETTINGS_WORKSPACES ||
+        route === ROUTE_SETTINGS_BOTS ||
         route === ROUTE_SETTINGS_USAGE
       ) {
         this.dispatchRouteCommand({ kind: 'settings', route: route });
@@ -346,9 +350,15 @@ struct Index {
       this.dispatchRouteCommand(command);
     };
     this.shell.shouldDeferBump = () => isListScrolling();
+    const prevOnStateChanged = this.shell.onAnyBackendStateChanged;
     this.shell.onAnyBackendStateChanged = () => {
+      this.store.bumpExternalStatsRev();
       if (this.storeInitialized) {
-        void this.store.feedStore.syncFormWidgetStatus(false);
+        if (prevOnStateChanged) {
+          prevOnStateChanged();
+        } else {
+          void this.store.feedStore.syncFormWidgetStatus(false);
+        }
       }
     };
     this.shell.onClipboardText = (_text: string) => {
@@ -934,10 +944,11 @@ struct Index {
                 }
                 Row({ space: AppSpacing.MD }) {
                   if (entry.agentId && resolveAgentIcon(entry.agentId) !== undefined) {
-                    Image(resolveAgentIcon(entry.agentId) as Resource)
-                      .width(AppIconSize.LG)
-                      .height(AppIconSize.LG)
-                      .accessibilityText(entry.agentId)
+                    AgentBrandIcon({
+                      agentId: entry.agentId,
+                      iconSize: AppIconSize.LG,
+                      iconRadius: 4
+                    })
                   } else {
                     AppActivityGlyph({
                       state: entry.liveState,
@@ -1743,13 +1754,21 @@ struct Index {
       this.onBackPress();
     })
     .keyboardShortcut('b', [ModifierKey.CTRL], () => {
-      if (!this.showOnboarding && !this.isXlSplit() && this.shell.isSidebarVisibleTab(this.activeTab)) {
+      if (
+        !this.showOnboarding &&
+        shouldAppHandleGlobalShortcut('b', true, false, false, this.nav.currentRoute()) &&
+        !this.isXlSplit() &&
+        this.shell.isSidebarVisibleTab(this.activeTab)
+      ) {
         this.store.kits?.haptics.impact('light');
         this.shell.toggleDeviceSidebar();
       }
     })
     .keyboardShortcut('r', [ModifierKey.CTRL], () => {
-      if (this.showOnboarding) {
+      if (
+        this.showOnboarding ||
+        !shouldAppHandleGlobalShortcut('r', true, false, false, this.nav.currentRoute())
+      ) {
         return;
       }
       this.store.kits?.haptics.impact('light');

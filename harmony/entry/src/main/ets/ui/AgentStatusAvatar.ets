@@ -8,9 +8,15 @@ import {
   subscribeListScroll
 } from './AppStatusIndicator';
 import { AppIconSize } from './AppTheme';
+import { PodPilotIconId, resolvePodPilotGlassMedia } from './icons/AppIconRegistry';
+import { PodPilotIcon } from './icons/PodPilotIcon';
 
 function isSpinningState(state: AppLiveState): boolean {
   return state === 'working' || state === 'monitoring';
+}
+
+function isBadgeVisibleState(state: AppLiveState): boolean {
+  return state === 'needs_you' || state === 'error' || state === 'offline';
 }
 
 function ringColorForState(state: AppLiveState): ResourceColor {
@@ -21,7 +27,7 @@ function ringColorForState(state: AppLiveState): ResourceColor {
     return appAccent.accent;
   }
   if (state === 'completed') {
-    return $r('app.color.orca_done');
+    return appAccent.cardBorder;
   }
   if (state === 'needs_you') {
     return $r('app.color.orca_question');
@@ -37,15 +43,12 @@ function ringOpacityForState(state: AppLiveState): number {
     return 1;
   }
   if (state === 'needs_you' || state === 'error') {
-    return 0.92;
+    return 0.65;
   }
   if (state === 'completed') {
-    return 0.85;
+    return 0.7;
   }
-  if (state === 'offline') {
-    return 0.42;
-  }
-  return 0.48;
+  return 0.42;
 }
 
 @ComponentV2
@@ -92,7 +95,7 @@ export struct AvatarStatusBadge {
   }
 
   build() {
-    if (!isSpinningState(this.liveState())) {
+    if (isBadgeVisibleState(this.liveState())) {
       Stack({ alignContent: Alignment.Center }) {
         Stack({ alignContent: Alignment.Center }) {
           if (this.showExclamation()) {
@@ -122,13 +125,14 @@ export struct AvatarStatusBadge {
 export struct AgentStatusRingWrapper {
   @Param state: string = 'idle';
   @Param avatarSize: number = 36;
-  @Param ringWidth: number = 2.5;
+  @Param ringWidth: number = 2.0;
   @Param cutoutColor: ResourceColor = appAccent.cardBg;
   @Param dimmed: boolean = false;
   @BuilderParam content: () => void = this.emptyContent;
 
   @Local private spinAngle: number = 0;
-  private spinStarted: boolean = false;
+  @Local private spinActive: boolean = false;
+  private ringMounted: boolean = false;
   private isVisibleOnScreen: boolean = false;
   private inBackground: boolean = false;
   private scrollPaused: boolean = false;
@@ -148,6 +152,25 @@ export struct AgentStatusRingWrapper {
 
   private badgeSize(): number {
     return this.avatarSize >= 32 ? 15 : 13;
+  }
+
+  private spinAnimationParam(): AnimateParam {
+    if (this.spinActive) {
+      return {
+        duration: 1400,
+        curve: Curve.Linear,
+        iterations: -1,
+        expectedFrameRateRange: { expected: 30, min: 15, max: 30 }
+      };
+    }
+    return { duration: 0 };
+  }
+
+  private stopSpin(): void {
+    if (this.spinActive || this.spinAngle !== 0) {
+      this.spinActive = false;
+      this.spinAngle = 0;
+    }
   }
 
   aboutToAppear(): void {
@@ -178,16 +201,8 @@ export struct AgentStatusRingWrapper {
       this.unsubScroll = null;
     }
     this.isVisibleOnScreen = false;
-    if (this.spinStarted) {
-      this.spinStarted = false;
-      try {
-        this.getUIContext().animateTo({ duration: 0 }, () => {
-          this.spinAngle = 0;
-        });
-      } catch {
-        this.spinAngle = 0;
-      }
-    }
+    this.ringMounted = false;
+    this.stopSpin();
   }
 
   @Monitor('state', 'dimmed')
@@ -199,36 +214,15 @@ export struct AgentStatusRingWrapper {
     const shouldSpin =
       isSpinningState(this.liveState()) &&
       !this.dimmed &&
+      this.ringMounted &&
       this.isVisibleOnScreen &&
       !this.inBackground &&
       !this.scrollPaused;
-    if (shouldSpin && !this.spinStarted) {
-      this.spinStarted = true;
-      this.spinAngle = 0;
-      try {
-        this.getUIContext().animateTo(
-          {
-            duration: 1400,
-            curve: Curve.Linear,
-            iterations: -1,
-            expectedFrameRateRange: { expected: 30, min: 15, max: 30 }
-          },
-          () => {
-            this.spinAngle = 360;
-          }
-        );
-      } catch {
-        this.spinStarted = false;
-      }
-    } else if (!shouldSpin && this.spinStarted) {
-      this.spinStarted = false;
-      try {
-        this.getUIContext().animateTo({ duration: 0 }, () => {
-          this.spinAngle = 0;
-        });
-      } catch {
-        this.spinAngle = 0;
-      }
+    if (shouldSpin && !this.spinActive) {
+      this.spinActive = true;
+      this.spinAngle = 360;
+    } else if (!shouldSpin && this.spinActive) {
+      this.stopSpin();
     }
   }
 
@@ -236,15 +230,22 @@ export struct AgentStatusRingWrapper {
     Stack({ alignContent: Alignment.BottomEnd }) {
       Stack({ alignContent: Alignment.Center }) {
         if (isSpinningState(this.liveState()) && !this.dimmed) {
+          // Scope rotation animation strictly to .rotate() on this node so sibling layout updates cannot be captured into iterations: -1.
           Progress({ value: 26, total: 100, type: ProgressType.Ring })
+            .rotate({ angle: this.spinAngle })
+            .animation(this.spinAnimationParam())
             .width(this.outerSize())
             .height(this.outerSize())
             .color(ringColorForState(this.liveState()))
             .backgroundColor($r('app.color.orca_border'))
             .style({ strokeWidth: this.ringWidth, enableScanEffect: false })
-            .rotate({ angle: this.spinAngle })
             .onAppear(() => {
+              this.ringMounted = true;
               this.syncSpin();
+            })
+            .onDisAppear(() => {
+              this.ringMounted = false;
+              this.stopSpin();
             })
         } else {
           Row()
@@ -252,7 +253,7 @@ export struct AgentStatusRingWrapper {
             .height(this.outerSize())
             .borderRadius(99)
             .border({
-              width: this.liveState() === 'idle' || this.liveState() === 'offline' ? 1.8 : 2.2,
+              width: this.liveState() === 'needs_you' || this.liveState() === 'error' ? 1.6 : 1.2,
               color: this.dimmed ? $r('app.color.orca_muted') : ringColorForState(this.liveState())
             })
             .opacity(this.dimmed ? 0.42 : ringOpacityForState(this.liveState()))
@@ -270,7 +271,7 @@ export struct AgentStatusRingWrapper {
       .width(this.outerSize())
       .height(this.outerSize())
 
-      if (!isSpinningState(this.liveState()) || this.dimmed) {
+      if (isBadgeVisibleState(this.dimmed ? 'offline' : this.liveState())) {
         AvatarStatusBadge({
           state: this.dimmed ? 'offline' : this.state,
           badgeSize: this.badgeSize(),
@@ -295,13 +296,20 @@ export struct AgentStatusRingWrapper {
 export struct AgentStatusAvatar {
   @Param state: string = 'idle';
   @Param agentIcon: Resource | undefined = undefined;
+  @Param tintAgentIcon: boolean = false;
+  @Param fallbackIconId: PodPilotIconId | null = 'agent_working';
   @Param fallbackSymbol: Resource = AppIcons.AGENT;
   @Param fallbackImage: Resource | undefined = undefined;
+  @Param allowFallbackGlass: boolean = true;
   @Param avatarSize: number = 34;
   @Param cutoutColor: ResourceColor = appAccent.cardBg;
+  @Param agentSurfaceBg: ResourceColor | null = null;
   @Param dimmed: boolean = false;
 
   private iconTintSurface(): ResourceColor {
+    if (this.agentIcon !== undefined && this.agentSurfaceBg !== null) {
+      return this.agentSurfaceBg;
+    }
     const s = normalizeAppLiveState(this.state);
     if (this.dimmed) {
       return appAccent.panelBg;
@@ -333,20 +341,58 @@ export struct AgentStatusAvatar {
     return Math.max(16, Math.round(this.avatarSize * 0.6));
   }
 
+  private resolvedFallbackGlassMedia(): Resource | null {
+    if (
+      this.allowFallbackGlass &&
+      this.agentIcon === undefined &&
+      this.fallbackImage === undefined &&
+      this.fallbackIconId !== null &&
+      this.avatarSize >= 28
+    ) {
+      return resolvePodPilotGlassMedia(this.fallbackIconId);
+    }
+    return null;
+  }
+
+  private glassArtSize(): number {
+    return Math.max(22, Math.round(this.avatarSize * 0.92));
+  }
+
   @Builder
   private avatarInner() {
     Stack({ alignContent: Alignment.Center }) {
-      if (this.agentIcon !== undefined) {
+      if (this.agentIcon !== undefined && this.tintAgentIcon) {
         Image(this.agentIcon)
           .width(this.innerIconSize())
           .height(this.innerIconSize())
           .objectFit(ImageFit.Contain)
+          .renderMode(ImageRenderMode.Template)
+          .fillColor(appAccent.accent)
+      } else if (this.agentIcon !== undefined) {
+        Image(this.agentIcon)
+          .width(this.innerIconSize())
+          .height(this.innerIconSize())
+          .objectFit(ImageFit.Contain)
+          .renderMode(ImageRenderMode.Original)
       } else if (this.fallbackImage !== undefined) {
         Image(this.fallbackImage)
           .width(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)
           .height(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)
           .objectFit(ImageFit.Contain)
+          .renderMode(ImageRenderMode.Template)
           .fillColor(this.fallbackGlyphColor())
+      } else if (this.resolvedFallbackGlassMedia() !== null) {
+        Image(this.resolvedFallbackGlassMedia()!)
+          .width(this.glassArtSize())
+          .height(this.glassArtSize())
+          .objectFit(ImageFit.Contain)
+          .renderMode(ImageRenderMode.Original)
+      } else if (this.fallbackIconId !== null) {
+        PodPilotIcon({
+          iconId: this.fallbackIconId,
+          iconSize: this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD,
+          iconColor: this.fallbackGlyphColor()
+        })
       } else {
         SymbolGlyph(this.fallbackSymbol)
           .fontSize(this.avatarSize >= 32 ? AppIconSize.LG : AppIconSize.MD)

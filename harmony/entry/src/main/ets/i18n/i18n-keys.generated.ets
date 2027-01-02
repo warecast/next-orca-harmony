@@ -1165,6 +1165,7 @@ export type HarmonyI18nKey =
   | "home.stats.prsCreated"
   | "home.tabs.agents"
   | "home.tabs.bots"
+  | "home.tabs.code"
   | "home.tabs.feed"
   | "home.tabs.me"
   | "home.tabs.usage"
@@ -2165,6 +2166,7 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.icpFilingLabel"
   | "settings.harmony.about.licenseLabel"
   | "settings.harmony.about.mobileProtocol"
+  | "settings.harmony.about.officialWebsiteLabel"
   | "settings.harmony.about.projectInfo"
   | "settings.harmony.about.rateAppAlreadyRated"
   | "settings.harmony.about.rateAppLabel"
@@ -2804,6 +2806,15 @@ export type HarmonyI18nKey =
   | "tasks.workspaceOptions.workspaceNamePlaceholder"
   | "tasks.worktreeCreateRetry.createFailed"
   | "tasks.worktreeCreateRetry.hostBusy"
+  | "terminal.clipboard.copiedFromTerminal"
+  | "terminal.entities.codeDiffs"
+  | "terminal.entities.commands"
+  | "terminal.entities.errors"
+  | "terminal.entities.files"
+  | "terminal.entities.urls"
+  | "terminal.find.matchCount"
+  | "terminal.find.noMatches"
+  | "terminal.find.placeholder"
   | "terminal.harmony.chatCreationUnconfirmed"
   | "terminal.harmony.conversationUnavailable"
   | "terminal.harmony.openOwningWorkspaceToResume"
@@ -2962,6 +2973,12 @@ export type HarmonyI18nKey =
   | "terminal.keyDock.uploadingAttachment"
   | "terminal.keyDock.writeOnly"
   | "terminal.keyDock.writeOnlyA11y"
+  | "terminal.liveTail.label"
+  | "terminal.liveTail.unpin"
+  | "terminal.nav.nextTurn"
+  | "terminal.nav.prevTurn"
+  | "terminal.nav.scrollBottom"
+  | "terminal.nav.scrollTop"
   | "terminal.pane.closeSplit"
   | "terminal.pane.connecting"
   | "terminal.pane.exitImmersive"
@@ -3018,6 +3035,21 @@ export type HarmonyI18nKey =
   | "terminal.panels.today"
   | "terminal.panels.toggleSort"
   | "terminal.panels.yesterday"
+  | "terminal.selection.copy"
+  | "terminal.selection.copyHtml"
+  | "terminal.selection.line"
+  | "terminal.selection.output"
+  | "terminal.selection.quote"
+  | "terminal.selection.search"
+  | "terminal.selection.selectAll"
+  | "terminal.snapshot.copyAll"
+  | "terminal.snapshot.empty"
+  | "terminal.snapshot.entities"
+  | "terminal.snapshot.rawSelectable"
+  | "terminal.snapshot.structuredView"
+  | "terminal.snapshot.title"
+  | "terminal.touchMode.scroll"
+  | "terminal.touchMode.select"
   | "tmux.host.blockedCount"
   | "tmux.host.create"
   | "tmux.host.edit"
@@ -4363,6 +4395,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "home.stats.prsCreated": "PRs created",
   "home.tabs.agents": "Agents",
   "home.tabs.bots": "Bots",
+  "home.tabs.code": "Code",
   "home.tabs.feed": "Feed",
   "home.tabs.me": "Me",
   "home.tabs.usage": "Usage",
@@ -5363,6 +5396,7 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.icpFilingLabel": "APP Filing",
   "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
+  "settings.harmony.about.officialWebsiteLabel": "Official Website",
   "settings.harmony.about.projectInfo": "Project & Open Source",
   "settings.harmony.about.rateAppAlreadyRated": "Already rated this version",
   "settings.harmony.about.rateAppLabel": "Rate on AppGallery",
@@ -6002,6 +6036,15 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "tasks.workspaceOptions.workspaceNamePlaceholder": "Leave blank to auto-name from task",
   "tasks.worktreeCreateRetry.createFailed": "Failed to create workspace",
   "tasks.worktreeCreateRetry.hostBusy": "This host is busy — try again shortly.",
+  "terminal.clipboard.copiedFromTerminal": "Copied from terminal",
+  "terminal.entities.codeDiffs": "Code & Diffs",
+  "terminal.entities.commands": "Commands",
+  "terminal.entities.errors": "Errors",
+  "terminal.entities.files": "Files",
+  "terminal.entities.urls": "URLs",
+  "terminal.find.matchCount": "{{current}}/{{total}}",
+  "terminal.find.noMatches": "No matches",
+  "terminal.find.placeholder": "Search terminal…",
   "terminal.harmony.chatCreationUnconfirmed": "Chat creation was not confirmed",
   "terminal.harmony.conversationUnavailable": "Conversation unavailable",
   "terminal.harmony.openOwningWorkspaceToResume": "Open the owning workspace to resume this session",
@@ -6160,6 +6203,12 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.keyDock.uploadingAttachment": "Uploading attachment…",
   "terminal.keyDock.writeOnly": "Write",
   "terminal.keyDock.writeOnlyA11y": "Write to terminal without Enter",
+  "terminal.liveTail.label": "Live Tail",
+  "terminal.liveTail.unpin": "Unpin",
+  "terminal.nav.nextTurn": "Next prompt",
+  "terminal.nav.prevTurn": "Previous prompt",
+  "terminal.nav.scrollBottom": "Bottom",
+  "terminal.nav.scrollTop": "Top",
   "terminal.pane.closeSplit": "Close split",
   "terminal.pane.connecting": "Connecting…",
   "terminal.pane.exitImmersive": "Exit full screen",
@@ -6216,6 +6265,21 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "terminal.panels.today": "Today",
   "terminal.panels.toggleSort": "Toggle sort order",
   "terminal.panels.yesterday": "Yesterday",
+  "terminal.selection.copy": "Copy",
+  "terminal.selection.copyHtml": "Copy HTML",
+  "terminal.selection.line": "Line",
+  "terminal.selection.output": "Output",
+  "terminal.selection.quote": "Quote",
+  "terminal.selection.search": "Search",
+  "terminal.selection.selectAll": "Select All",
+  "terminal.snapshot.copyAll": "Copy All",
+  "terminal.snapshot.empty": "No terminal output yet",
+  "terminal.snapshot.entities": "Entities",
+  "terminal.snapshot.rawSelectable": "Raw Selectable",
+  "terminal.snapshot.structuredView": "Structured View",
+  "terminal.snapshot.title": "Snapshot Reader",
+  "terminal.touchMode.scroll": "Scroll",
+  "terminal.touchMode.select": "Select",
   "tmux.host.blockedCount": "{{count}} needs you",
   "tmux.host.create": "Create",
   "tmux.host.edit": "Edit",

@@ -12,7 +12,8 @@ import {
   FEED_BOT_SNOOZE_OPTION_ID
 } from '../../backends/orca/services/feed-action-service';
 import { t } from '../../i18n/harmony-i18n';
-import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { resolveAgentAvatarIcon } from '../../mobile/agent-icons';
+import { resolveAgentCardPlateBg, resolveAgentIconPolicy } from '../../mobile/agent-icon-surface';
 import { HomeRow } from '../../mobile/orca-mobile';
 import {
   FeedCardActionStrip,
@@ -35,6 +36,8 @@ import {
   AppTypography
 } from '../../ui/AppTheme';
 import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { BotAvatarView } from '../bots/BotAvatarView';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -464,8 +467,15 @@ export struct FeedActionCard {
     } else {
       AgentStatusAvatar({
         state: this.resolvedAvatarState(),
-        agentIcon: this.item.agentType ? resolveAgentIcon(this.item.agentType) : undefined,
-        fallbackSymbol: AppIcons.AGENT,
+        agentIcon: this.item.agentType ? resolveAgentAvatarIcon(this.item.agentType) : undefined,
+        tintAgentIcon: false,
+        agentSurfaceBg: this.item.agentType
+          ? (resolveAgentIconPolicy(this.item.agentType) === 'trial'
+            ? appAccent.cardBg
+            : (resolveAgentCardPlateBg(this.item.agentType, appAccent.isDark) || null))
+          : null,
+        fallbackIconId: 'agent_working',
+        allowFallbackGlass: !(this.item.agentType && this.item.agentType.trim().length > 0),
         avatarSize: 34,
         cutoutColor: appAccent.cardBg,
         dimmed: this.item.offline
@@ -814,11 +824,27 @@ export struct FeedActionCard {
             .width('100%')
             .alignItems(VerticalAlign.Center)
 
-            CardMetaSlotRow({
-              config: this.cardMetaSlots,
-              values: this.resolvedMetaValues(),
-              compact: true
-            })
+            Row({ space: AppSpacing.XS }) {
+              PodPilotIcon({
+                iconId: resolveProtocolIconId('orca'),
+                iconSize: 13,
+                iconColor: $r('app.color.orca_muted')
+              })
+                .margin({ top: 2 })
+                .flexShrink(0)
+                .accessibilityLevel('no')
+
+              Column() {
+                CardMetaSlotRow({
+                  config: this.cardMetaSlots,
+                  values: this.resolvedMetaValues(),
+                  compact: true
+                })
+              }
+              .layoutWeight(1)
+            }
+            .width('100%')
+            .alignItems(VerticalAlign.Top)
           }
           .layoutWeight(1)
           .alignItems(HorizontalAlign.Start)

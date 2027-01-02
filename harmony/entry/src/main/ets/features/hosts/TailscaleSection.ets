@@ -21,6 +21,7 @@ import {
 import { AppSettingsDivider } from '../../ui/AppSettingsShell';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { StatusDot } from '../../ui/StatusViews';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { TailscalePeerRow } from './TailscalePeerRow';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -373,7 +374,7 @@ export struct TailscaleSection {
             AppStatusPill({
               label: this.customServerHost(),
               tone: 'purple',
-              leadingSymbol: $r('sys.symbol.link')
+              leadingIconId: 'proto_tailscale'
             })
           }
         }
@@ -516,9 +517,11 @@ export struct TailscaleSection {
         if (!this.isDemoShowcase() && embeddedTailscaleService.isAvailable() && this.snapshot.authUrl.length > 0 && this.snapshot.state !== 'running') {
           Column({ space: AppSpacing.SM }) {
             Row({ space: AppSpacing.SM }) {
-              SymbolGlyph($r('sys.symbol.link'))
-                .fontSize(AppIconSize.MD)
-                .fontColor([appAccent.accent])
+              PodPilotIcon({
+                iconId: 'proto_tailscale',
+                iconSize: AppIconSize.MD,
+                iconColor: appAccent.accent
+              })
               Text(t('hosts.tailscale.authRequiredTitle'))
                 .fontSize($r('app.float.orca_rowsubtitle_size'))
                 .fontWeight(FontWeight.Medium)

@@ -87,6 +87,7 @@ harmony/libghostty-ohos/BuildProfile.ets
 harmony/podpilot-ghostty-vt/.cxx/
 harmony/podpilot-ghostty-vt/build/
 harmony/podpilot-ghostty-vt/prebuilt/
+harmony/podpilot-ghostty-vt/BuildProfile.ets
 
 tmp/
 .tmp/

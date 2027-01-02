@@ -11,7 +11,8 @@ import {
 } from '../../application/unified-inbox';
 import { t, getHarmonyLocale } from '../../i18n/harmony-i18n';
 import { localizeBlockedKind } from '../../notifications/notification-content-builder';
-import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { resolveAgentAvatarIcon } from '../../mobile/agent-icons';
+import { resolveAgentCardPlateBg, resolveAgentIconPolicy } from '../../mobile/agent-icon-surface';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AgentStatusAvatar } from '../../ui/AgentStatusAvatar';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -21,6 +22,8 @@ import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
 import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
+import { PodPilotIconId, resolveKnownProtocolIconId, resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { StatusDot } from '../../ui/StatusViews';
 
@@ -180,7 +183,25 @@ function unifiedAvatarIcon(item: UnifiedInboxItem): Resource | undefined {
   if (!item.agentType) {
     return undefined;
   }
-  return resolveAgentIcon(item.agentType);
+  return resolveAgentAvatarIcon(item.agentType);
+}
+
+function unifiedAvatarSurfaceBg(item: UnifiedInboxItem): ResourceColor | null {
+  if (!item.agentType) {
+    return null;
+  }
+  if (resolveAgentIconPolicy(item.agentType) === 'trial') {
+    return appAccent.cardBg;
+  }
+  const bg = resolveAgentCardPlateBg(item.agentType, appAccent.isDark);
+  return bg.length > 0 ? bg : null;
+}
+
+function unifiedFallbackIconId(item: UnifiedInboxItem): PodPilotIconId | null {
+  if (item.agentType && item.agentType.trim().length > 0) {
+    return 'agent_working';
+  }
+  return resolveKnownProtocolIconId(item.backend);
 }
 
 @ComponentV2
@@ -213,14 +234,23 @@ export struct UnifiedFeedRow {
     return Date.now() - this.item.activityAt <= UNIFIED_RECENT_DONE_WINDOW_MS;
   }
 
+  private feedMetaValues(): CardMetaValues {
+    const values = unifiedMetaValues(this.item);
+    values.host = this.item.hostName || resolveProtocolVisualMeta(this.item.backend).label;
+    return values;
+  }
+
   build() {
     Column({ space: AppSpacing.SM }) {
       Row({ space: AppSpacing.MD }) {
         AgentStatusAvatar({
           state: attentionLiveState(this.item.attention),
           agentIcon: unifiedAvatarIcon(this.item),
-          fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
-          fallbackImage: resolveProtocolVisualMeta(this.item.backend).image,
+          tintAgentIcon: false,
+          agentSurfaceBg: unifiedAvatarSurfaceBg(this.item),
+          fallbackIconId: unifiedFallbackIconId(this.item),
+          fallbackSymbol: $r('sys.symbol.connection'),
+          allowFallbackGlass: false,
           avatarSize: 34,
           cutoutColor: appAccent.cardBg
         })
@@ -250,11 +280,27 @@ export struct UnifiedFeedRow {
           .width('100%')
           .alignItems(VerticalAlign.Center)
 
-          CardMetaSlotRow({
-            config: this.cardMetaSlots,
-            values: unifiedMetaValues(this.item),
-            compact: true
-          })
+          Row({ space: AppSpacing.XS }) {
+            PodPilotIcon({
+              iconId: resolveProtocolIconId(this.item.backend),
+              iconSize: 13,
+              iconColor: $r('app.color.orca_muted')
+            })
+              .margin({ top: 2 })
+              .flexShrink(0)
+              .accessibilityLevel('no')
+
+            Column() {
+              CardMetaSlotRow({
+                config: this.cardMetaSlots,
+                values: this.feedMetaValues(),
+                compact: true
+              })
+            }
+            .layoutWeight(1)
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Top)
         }
         .layoutWeight(1)
         .alignItems(HorizontalAlign.Start)
@@ -356,8 +402,11 @@ export struct UnifiedAgentRow {
         AgentStatusAvatar({
           state: this.isStaleDone() ? 'idle' : attentionLiveState(this.item.attention),
           agentIcon: unifiedAvatarIcon(this.item),
-          fallbackSymbol: resolveProtocolVisualMeta(this.item.backend).symbol,
-          fallbackImage: resolveProtocolVisualMeta(this.item.backend).image,
+          tintAgentIcon: false,
+          agentSurfaceBg: unifiedAvatarSurfaceBg(this.item),
+          fallbackIconId: unifiedFallbackIconId(this.item),
+          fallbackSymbol: $r('sys.symbol.connection'),
+          allowFallbackGlass: false,
           avatarSize: 32,
           cutoutColor: appAccent.cardBg
         })
@@ -517,6 +566,7 @@ export struct UnifiedHostSectionCard {
   @Param workingCount: number = 0;
   @Param items: UnifiedInboxItem[] = [];
   @Param cardMetaSlots: CardMetaSlotsConfig = DEFAULT_CARD_META_SLOTS;
+  @Param bottomSpacing: number = 0;
   @Param collapsible: boolean = false;
   @Param collapsed: boolean = false;
   @Event onToggle: () => void = () => {};
@@ -539,22 +589,18 @@ export struct UnifiedHostSectionCard {
   }
 
   build() {
-    AppGroupedCard({ cardPadding: 0 }) {
-      Column({ space: 0 }) {
+    Column() {
+      AppGroupedCard({ cardPadding: 0 }) {
+        Column({ space: 0 }) {
         Row({ space: AppSpacing.SM }) {
           PodPilotGlassIcon({
-            symbol: this.backend.length > 0
-              ? (resolveProtocolVisualMeta(this.backend).image !== undefined
-                ? null
-                : resolveProtocolVisualMeta(this.backend).symbol)
-              : $r('sys.symbol.folder_fill'),
-            image: this.backend.length > 0
-              ? (resolveProtocolVisualMeta(this.backend).image ?? null)
-              : null,
-            badgeSize: 34,
+            iconId: this.backend.length > 0 ? resolveProtocolIconId(this.backend) : null,
+            symbol: this.backend.length > 0 ? null : $r('sys.symbol.folder_fill'),
+            badgeSize: 36,
             glyphSize: AppIconSize.MD,
             variant: this.needsYouCount > 0 ? 'vivid' : 'tinted',
-            showGlow: this.needsYouCount > 0
+            showGlow: this.needsYouCount > 0,
+            preferGlassArt: true
           })
 
           Column({ space: 2 }) {
@@ -677,6 +723,9 @@ export struct UnifiedHostSectionCard {
         }
       }
       .width('100%')
+      }
     }
+    .width('100%')
+    .margin({ bottom: this.bottomSpacing })
   }
 }

@@ -11,6 +11,7 @@ import { AppIcons } from '../../ui/AppIcons';
 import { AppGroupedCard } from '../../ui/AppPrimitives';
 import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { AppSheetHeader } from '../../ui/AppSheet';
+import { PodPilotIconId, resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import {
   AppIconSize,
   AppSpacing,
@@ -22,7 +23,6 @@ import {
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { StatusDot } from '../../ui/StatusViews';
 import { BotAvatarView } from '../bots/BotAvatarView';
-import { appAccent } from '../../ui/AppAccentTheme';
 
 export type FeedStartTarget = 'workspace' | 'agent' | 'bot';
 
@@ -74,18 +74,22 @@ export struct FeedStartSheet {
   }
 
   @Builder
-  private actionRow(icon: Resource, title: string, target: FeedStartTarget, showDivider: boolean) {
+  private actionRow(iconId: PodPilotIconId, title: string, target: FeedStartTarget, showDivider: boolean) {
     Column() {
       if (showDivider) {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: 48 })
+          .margin({ left: 62 })
       }
       Row({ space: AppSpacing.MD }) {
-        SymbolGlyph(icon)
-          .fontSize(AppIconSize.LG)
-          .fontColor([appAccent.accent])
+        PodPilotGlassIcon({
+          iconId: iconId,
+          badgeSize: 38,
+          glyphSize: AppIconSize.MD,
+          variant: 'tinted',
+          preferGlassArt: true
+        })
         Text(title)
           .fontSize($r('app.float.orca_rowtitle_size'))
           .fontWeight(FontWeight.Medium)
@@ -99,7 +103,7 @@ export struct FeedStartSheet {
           .fontColor([$r('app.color.orca_muted')])
       }
       .width('100%')
-      .constraintSize({ minHeight: 48 })
+      .constraintSize({ minHeight: 52 })
       .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
       .alignItems(VerticalAlign.Center)
       .stateStyles({
@@ -127,9 +131,9 @@ export struct FeedStartSheet {
           if (this.store.hosts.length > 0) {
             AppGroupedCard() {
               Column() {
-                this.actionRow(AppIcons.WORKSPACE, t('home.feed.startNewWorkspace'), 'workspace', false)
-                this.actionRow(AppIcons.AGENT, t('home.feed.startNewAgent'), 'agent', true)
-                this.actionRow(AppIcons.BOT, t('home.feed.startNewBot'), 'bot', true)
+                this.actionRow('workspace', t('home.feed.startNewWorkspace'), 'workspace', false)
+                this.actionRow('agent_working', t('home.feed.startNewAgent'), 'agent', true)
+                this.actionRow('bot_ext', t('home.feed.startNewBot'), 'bot', true)
               }
               .width('100%')
             }
@@ -154,18 +158,16 @@ export struct FeedStartSheet {
                           Divider()
                             .color($r('app.color.orca_separator'))
                             .strokeWidth(0.5)
-                            .margin({ left: 54 })
+                            .margin({ left: 60 })
                         }
                         Row({ space: AppSpacing.MD }) {
                           Stack({ alignContent: Alignment.BottomEnd }) {
                             PodPilotGlassIcon({
-                              symbol: resolveProtocolVisualMeta(host.backend).image !== undefined
-                                ? null
-                                : resolveProtocolVisualMeta(host.backend).symbol,
-                              image: resolveProtocolVisualMeta(host.backend).image ?? null,
-                              badgeSize: 32,
+                              iconId: resolveProtocolIconId(host.backend),
+                              badgeSize: 36,
                               glyphSize: AppIconSize.MD,
-                              variant: host.connected ? 'vivid' : 'muted'
+                              variant: host.connected ? 'vivid' : 'muted',
+                              preferGlassArt: true
                             })
                             Stack({ alignContent: Alignment.Center }) {
                               StatusDot({
@@ -179,8 +181,8 @@ export struct FeedStartSheet {
                             .backgroundColor($r('app.color.orca_card'))
                             .translate({ x: 2, y: 2 })
                           }
-                          .width(34)
-                          .height(34)
+                          .width(36)
+                          .height(36)
 
                           Column({ space: 2 }) {
                             Text(host.name)

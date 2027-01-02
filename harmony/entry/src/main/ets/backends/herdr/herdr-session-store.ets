@@ -391,17 +391,21 @@ export class HerdrSessionStore {
     this.reconnectScheduler.clearTimer(hostId);
   }
 
-  private scheduleReconnect(hostId: string): void {
+  private scheduleReconnect(hostId: string, slowBackoff: boolean = false): void {
     if (this.userDisconnected.has(hostId) || !this.getHost(hostId)) {
       return;
     }
     this.statuses.set(hostId, 'reconnecting');
     this.bump();
-    this.reconnectScheduler.schedule(hostId, () => {
-      if (!this.userDisconnected.has(hostId)) {
-        void this.connectHost(hostId);
-      }
-    });
+    this.reconnectScheduler.schedule(
+      hostId,
+      () => {
+        if (!this.userDisconnected.has(hostId)) {
+          void this.connectHost(hostId);
+        }
+      },
+      slowBackoff
+    );
   }
 
   async testAndTrustHost(
@@ -601,7 +605,7 @@ export class HerdrSessionStore {
       this.statuses.set(hostId, 'error');
       this.errors.set(hostId, openRes.error);
       this.bump();
-      this.scheduleReconnect(hostId);
+      this.scheduleReconnect(hostId, openRes.errorCode === 'handshake_failed');
       return null;
     }
 

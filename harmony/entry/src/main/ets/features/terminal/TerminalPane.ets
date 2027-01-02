@@ -1,22 +1,28 @@
 import { common } from '@kit.AbilityKit';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { image } from '@kit.ImageKit';
-import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
-import {
-  DEFAULT_TERMINAL_COLOR_THEME_ID,
-  resolveTerminalBackdropHex,
-  TerminalColorThemeId
-} from './terminal-color-themes';
+import { KeyCode } from '@kit.InputKit';
 import {
   ComposerActionCapabilities,
   ComposerToolbarConfig,
   DEFAULT_COMPOSER_TOOLBAR_CONFIG
 } from '../../application/composer-toolbar-config';
+import { terminalColorThemeStore } from '../../application/terminal-color-theme-store';
 import { terminalOverviewCache } from '../../application/terminal-overview-cache';
-import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
+import { resolveTerminalShortcut } from '../../application/terminal-shortcut-policy';
+import {
+  resolveTerminalSurfaceAdapterKind,
+  TerminalSplitTab
+} from '../../application/terminal-surface-adapter';
+import {
+  DEFAULT_TERMINAL_COLOR_THEME_ID,
+  resolveTerminalBackdropHex,
+  TerminalColorThemeId
+} from './terminal-color-themes';
 import { TerminalRendererEngine } from '../../application/terminal-renderer-engine';
 import { terminalRendererEngineStore } from '../../application/terminal-renderer-engine-store';
 import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
-import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
+import { getHarmonyLocale, I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
@@ -30,12 +36,23 @@ import {
   TOP_BANNER_TRANSITION
 } from '../../ui/AppMotion';
 import { AppIconButton } from '../../ui/AppPrimitives';
+import { appSheetOptions } from '../../ui/AppSheet';
 import { AppLiveState } from '../../ui/AppStatusIndicator';
+import { showToastMessage } from '../../ui/Feedback';
+import { StatusDot } from '../../ui/StatusViews';
 import { AppIconSize, AppRadius, AppShadow, AppSpacing, AppTouch, AppTypography } from '../../ui/AppTheme';
-import { TerminalSurfaceController } from './terminal-bridge';
+import { AgentTuiActionBar } from './AgentTuiActionBar';
+import {
+  TerminalScrollbarState,
+  TerminalSearchStatus,
+  TerminalSurfaceController
+} from './terminal-bridge';
 import { GhosttyTerminalSurfaceView } from './GhosttyTerminalSurfaceView';
+import { TerminalFindBar } from './TerminalFindBar';
 import { encodeHarmonyHardwareKey } from './terminal-hardware-keyboard';
 import { TerminalKeyDock } from './TerminalKeyDock';
+import { TerminalScrollRail } from './TerminalScrollRail';
+import { TerminalSnapshotSheet } from './TerminalSnapshotSheet';
 import { TerminalModesState, TerminalSurfaceView } from './TerminalSurfaceView';
 import {
   beginTerminalPinch,
@@ -43,6 +60,10 @@ import {
   computePinchedFontPx,
   TerminalWidthMode
 } from './terminal-viewport-scale';
+import {
+  computeTerminalOverlayInsets,
+  TerminalImmersiveOverlayInsets
+} from './terminal-immersive-insets';
 import { appAccent } from '../../ui/AppAccentTheme';
 
 @ComponentV2
@@ -60,10 +81,12 @@ export struct TerminalPane {
   @Param isDark: boolean = true;
   @Param terminalTheme: Record<string, Object> | undefined = undefined;
 
-  @Param splitSession: SessionTab | undefined = undefined;
+  @Param splitSession: TerminalSplitTab | undefined = undefined;
   @Param splitLayout: string = 'auto';
 
   @Param agentId: string = '';
+  @Param agentType: string = '';
+  @Param needYouKind: string = '';
   @Param smartKeys: SmartKey[] = [];
   @Param showSmartRail: boolean = true;
   @Param markdownComposerEnabled: boolean = false;
@@ -132,7 +155,7 @@ export struct TerminalPane {
   @Event onPressSmartKey: (key: SmartKey) => void = () => {};
   @Event onAddCustomKey: (label: string, sequence: string, enter: boolean) => void = () => {};
   @Event onRemoveCustomKey: (id: string) => void = () => {};
-  @Event onSwapSplitSession: (tab: SessionTab) => void = () => {};
+  @Event onSwapSplitSession: (tab: TerminalSplitTab) => void = () => {};
   @Event onCloseSplit: () => void = () => {};
   @Event onCopyText: (text: string) => void = () => {};
   @Event onOpenLink: (url: string) => void = () => {};
@@ -155,6 +178,7 @@ export struct TerminalPane {
   @Local private paneWidth: number = 360;
   @Local private availableHeight: number = 480;
   @Local private paneHeight: number = 480;
+  @Local private paneTopGlobalYVp: number = 0;
   @Local private selecting: boolean = false;
   @Local private streamState: TerminalStreamState = 'idle';
   @Local private recoverBanner: string = '';
@@ -164,6 +188,25 @@ export struct TerminalPane {
   @Local private fontHudText: string = '';
   @Local private terminalAtBottom: boolean = true;
   @Local private terminalHasUnread: boolean = false;
+  @Local private scrollbarState: TerminalScrollbarState = {
+    total: 0,
+    offset: 0,
+    len: 0,
+    atBottom: true,
+    promptRows: []
+  };
+  @Local private findOpen: boolean = false;
+  @Local private findQuery: string = '';
+  @Local private searchStatus: TerminalSearchStatus = {
+    active: false,
+    total: 0,
+    selected: -1,
+    query: ''
+  };
+  @Local private snapshotOpen: boolean = false;
+  @Local private snapshotRawText: string = '';
+  @Local private liveTailPinned: boolean = false;
+  @Local private liveTailLines: string[] = [];
   @Local private bracketedPasteMode: boolean = false;
   @Local private rendererEngine: TerminalRendererEngine = 'arkweb';
   @Local private ghosttyFallbackToArkWeb: boolean = false;
@@ -175,6 +218,7 @@ export struct TerminalPane {
   private pinchBaseFontPx: number = 13;
   private pinchLastEmittedPx: number = 13;
   private fontHudTimer: number = -1;
+  private liveTailLastUpdatedMs: number = 0;
   private surfaceFocusTimer: number = -1;
   private readonly interceptedSurfaceKeys: Set<number> = new Set<number>();
 
@@ -227,7 +271,7 @@ export struct TerminalPane {
   }
 
   private useGhosttyEngine(): boolean {
-    return this.rendererEngine === 'ghostty' && !this.ghosttyFallbackToArkWeb;
+    return resolveTerminalSurfaceAdapterKind(this.rendererEngine, this.ghosttyFallbackToArkWeb) === 'ghostty';
   }
 
   private handleGhosttyFallback(reason: string): void {
@@ -286,6 +330,17 @@ export struct TerminalPane {
     return getWindowMetrics().windowBreakpoint;
   }
 
+  private overlayInsets(): TerminalImmersiveOverlayInsets {
+    const metrics = getWindowMetrics();
+    return computeTerminalOverlayInsets(
+      this.immersive,
+      metrics.statusBarHeightVp,
+      this.paneTopGlobalYVp,
+      metrics.cutoutRightVp,
+      AppSpacing.SM
+    );
+  }
+
   private readKeyModifier(event: KeyEvent, name: string): boolean {
     try {
       if (event.getModifierKeyState) {
@@ -320,7 +375,20 @@ export struct TerminalPane {
     }, delayMs);
   }
 
+  private handleGhosttyHardwareKey(event: KeyEvent): boolean {
+    if (this.handleTerminalShortcutKey(event)) {
+      event.stopPropagation();
+      return true;
+    }
+    // Keep non-shortcut focused keys on Route C native encodeKeyEvent (Kitty/modifyOtherKeys).
+    return false;
+  }
+
   private handleSurfaceHardwareKey(event: KeyEvent): boolean {
+    if (this.handleTerminalShortcutKey(event)) {
+      event.stopPropagation();
+      return true;
+    }
     if (this.markdownComposerEnabled || this.selecting) {
       return false;
     }
@@ -357,6 +425,221 @@ export struct TerminalPane {
 
   private requestKeyboard(): void {
     this.keyboardTrigger++;
+  }
+
+  private openFindBar(preserveQuery: boolean = true): void {
+    this.findOpen = true;
+    const nextQuery = preserveQuery ? this.findQuery : '';
+    if (!preserveQuery) {
+      this.findQuery = '';
+    }
+    this.primaryController.startSearch(nextQuery);
+    this.searchStatus = this.primaryController.getSearchStatus();
+  }
+
+  private closeFindBar(): void {
+    this.findOpen = false;
+    this.primaryController.endSearch();
+    this.searchStatus = {
+      active: false,
+      total: 0,
+      selected: -1,
+      query: ''
+    };
+  }
+
+  private openSnapshotReader(): void {
+    const formatted = this.primaryController.exportFormattedText('plain', 'screen', true, true);
+    this.snapshotRawText = formatted || this.primaryController.getScreenContent();
+    this.snapshotOpen = true;
+  }
+
+  private quoteToComposer(formattedQuote: string): void {
+    if (!formattedQuote) {
+      return;
+    }
+    const nextDraft = this.draftText.length > 0 && !this.draftText.endsWith('\n')
+      ? `${this.draftText}\n${formattedQuote}`
+      : `${this.draftText}${formattedQuote}`;
+    this.onDraftChange(nextDraft);
+    if (!this.markdownComposerEnabled) {
+      this.onToggleMarkdownComposer(true);
+    }
+    this.requestKeyboard();
+  }
+
+  private refreshLiveTailPreview(force: boolean): void {
+    if (!this.liveTailPinned || this.terminalAtBottom) {
+      return;
+    }
+    const now = Date.now();
+    if (!force && now - this.liveTailLastUpdatedMs < 250) {
+      return;
+    }
+    this.liveTailLastUpdatedMs = now;
+    const raw = this.primaryController.exportFormattedText('plain', 'screen', true, true)
+      || this.primaryController.getScreenContent();
+    if (!raw) {
+      this.liveTailLines = [];
+      return;
+    }
+    const nonEmpty: string[] = [];
+    const lines = raw.split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 0 && nonEmpty.length < 4; i--) {
+      const trimmed = lines[i].trimEnd();
+      if (trimmed.trim().length > 0) {
+        nonEmpty.unshift(trimmed);
+      }
+    }
+    this.liveTailLines = nonEmpty;
+  }
+
+  private effectiveScrollbarState(): TerminalScrollbarState {
+    if (this.useGhosttyEngine() && this.scrollbarState.total > 0) {
+      return this.scrollbarState;
+    }
+    return {
+      total: this.terminalAtBottom ? 1 : 2,
+      offset: 0,
+      len: 1,
+      atBottom: this.terminalAtBottom,
+      promptRows: []
+    };
+  }
+
+  private resolveShortcutKeyName(event: KeyEvent): string {
+    switch (event.keyCode) {
+      case KeyCode.KEYCODE_F:
+        return 'f';
+      case KeyCode.KEYCODE_C:
+        return 'c';
+      case KeyCode.KEYCODE_V:
+        return 'v';
+      case KeyCode.KEYCODE_A:
+        return 'a';
+      case KeyCode.KEYCODE_S:
+        return 's';
+      case KeyCode.KEYCODE_EQUALS:
+        return '=';
+      case KeyCode.KEYCODE_PLUS:
+        return '+';
+      case KeyCode.KEYCODE_MINUS:
+        return '-';
+      case KeyCode.KEYCODE_0:
+        return '0';
+      case KeyCode.KEYCODE_MOVE_HOME:
+        return 'home';
+      case KeyCode.KEYCODE_MOVE_END:
+        return 'end';
+      case KeyCode.KEYCODE_DPAD_UP:
+        return 'arrowup';
+      case KeyCode.KEYCODE_DPAD_DOWN:
+        return 'arrowdown';
+      default:
+        return event.keyText ? event.keyText : '';
+    }
+  }
+
+  private handleTerminalShortcutKey(event: KeyEvent): boolean {
+    if (event.type !== KeyType.Down || !event.getModifierKeyState) {
+      return false;
+    }
+    let ctrl = false;
+    let shift = false;
+    try {
+      ctrl = event.getModifierKeyState(['Ctrl']);
+      shift = event.getModifierKeyState(['Shift']);
+    } catch {
+      return false;
+    }
+    const meta = event.metaKey !== 0;
+    const action = resolveTerminalShortcut(this.resolveShortcutKeyName(event), ctrl, shift, meta);
+    if (!action) {
+      return false;
+    }
+    if (action === 'find') {
+      this.openFindBar(true);
+      return true;
+    }
+    if (action === 'copy') {
+      const selected = this.primaryController.getSelectedText();
+      if (selected.length > 0) {
+        pasteboard.getSystemPasteboard()
+          .setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, selected))
+          .then(() => {
+            showToastMessage(t('terminal.clipboard.copiedFromTerminal'), 1800, this.getUIContext());
+            this.onCopyText(selected);
+          })
+          .catch(() => {});
+      }
+      return true;
+    }
+    if (action === 'paste') {
+      showToastMessage(t('terminal.keyDock.clipboardDeniedManual'), 2000, this.getUIContext());
+      return true;
+    }
+    if (action === 'scroll_top') {
+      this.primaryController.scrollToTop();
+      return true;
+    }
+    if (action === 'scroll_bottom') {
+      this.primaryController.scrollToBottom();
+      return true;
+    }
+    if (action === 'prev_prompt') {
+      this.primaryController.scrollByPrompt(-1);
+      return true;
+    }
+    if (action === 'next_prompt') {
+      this.primaryController.scrollByPrompt(1);
+      return true;
+    }
+    if (action === 'select_all') {
+      this.primaryController.selectAll();
+      return true;
+    }
+    if (action === 'snapshot_reader') {
+      this.openSnapshotReader();
+      return true;
+    }
+    if (action === 'zoom_in') {
+      const next = Math.min(28, this.fontSize + 1);
+      this.widthMode = 'original';
+      this.onFontSizeChange(next);
+      this.showFontHud(`${next}px`);
+      return true;
+    }
+    if (action === 'zoom_out') {
+      const next = Math.max(9, this.fontSize - 1);
+      this.widthMode = 'original';
+      this.onFontSizeChange(next);
+      this.showFontHud(`${next}px`);
+      return true;
+    }
+    if (action === 'zoom_reset') {
+      this.widthMode = 'original';
+      this.onFontSizeChange(13);
+      this.showFontHud('13px');
+      return true;
+    }
+    return false;
+  }
+
+  @Builder
+  private snapshotSheetBuilder() {
+    TerminalSnapshotSheet({
+      rawText: this.snapshotRawText,
+      isDark: this.isDark,
+      onClose: () => {
+        this.snapshotOpen = false;
+      },
+      onOpenLink: (url: string) => {
+        this.onOpenLink(url);
+      },
+      onQuoteToComposer: (formattedQuote: string) => {
+        this.quoteToComposer(formattedQuote);
+      }
+    })
   }
 
   private captureOverviewSnapshotAndOpen(): void {
@@ -431,6 +714,16 @@ export struct TerminalPane {
   @Builder
   private immersiveActionsMenu() {
     Menu() {
+      if (this.useGhosttyEngine()) {
+        MenuItem({ content: t('terminal.selection.search') })
+          .onClick(() => this.openFindBar(true))
+      }
+      MenuItem({ content: t('terminal.snapshot.title') })
+        .onClick(() => this.openSnapshotReader())
+      if (this.showOverviewHandle) {
+        MenuItem({ content: t('terminal.keyDock.overviewHandleA11y') })
+          .onClick(() => this.captureOverviewSnapshotAndOpen())
+      }
       MenuItem({ content: t('session.screen.tabsAndWorkspaces') })
         .onClick(() => this.onOpenHub())
       MenuItem({ content: t('session.screen.files') })
@@ -530,6 +823,7 @@ export struct TerminalPane {
                   isDark: this.isDark,
                   terminalTheme: this.terminalTheme,
                   markdownComposerEnabled: this.markdownComposerEnabled,
+                  overlayTopInsetVp: this.overlayInsets().topVp + (this.findOpen ? 46 : 0),
                   surfaceController: this.primaryController,
                   onModesChange: (modes: TerminalModesState) => {
                     this.terminalModes = modes;
@@ -550,6 +844,9 @@ export struct TerminalPane {
                     this.selecting = active;
                   },
                   onCopyText: this.onCopyText,
+                  onQuoteText: (formattedQuote: string) => {
+                    this.quoteToComposer(formattedQuote);
+                  },
                   onOpenLink: this.onOpenLink,
                   onStreamStateChange: (state: TerminalStreamState) => {
                     this.streamState = state;
@@ -560,11 +857,41 @@ export struct TerminalPane {
                   onScrollStateChange: (atBottom: boolean, hasUnread: boolean) => {
                     this.terminalAtBottom = atBottom;
                     this.terminalHasUnread = hasUnread;
+                    if (atBottom) {
+                      this.liveTailPinned = false;
+                      this.liveTailLines = [];
+                    } else if (this.liveTailPinned) {
+                      this.refreshLiveTailPreview(true);
+                    }
+                  },
+                  onScrollbarStateChange: (state: TerminalScrollbarState) => {
+                    this.scrollbarState = state;
+                    this.terminalAtBottom = state.atBottom;
+                    if (state.atBottom) {
+                      this.terminalHasUnread = false;
+                      this.liveTailPinned = false;
+                      this.liveTailLines = [];
+                    }
+                  },
+                  onSearchStatusChange: (status: TerminalSearchStatus) => {
+                    this.searchStatus = status;
+                    if (status.query.length > 0 && status.query !== this.findQuery) {
+                      this.findQuery = status.query;
+                    }
+                  },
+                  onOpenFind: () => {
+                    this.openFindBar(true);
+                  },
+                  onOpenSnapshot: () => {
+                    this.openSnapshotReader();
+                  },
+                  onLiveOutputTick: () => {
+                    this.refreshLiveTailPreview(false);
                   },
                   onFallbackToArkWeb: (reason: string) => {
                     this.handleGhosttyFallback(reason);
                   },
-                  onHardwareKey: (event: KeyEvent): boolean => this.handleSurfaceHardwareKey(event)
+                  onHardwareKey: (event: KeyEvent): boolean => this.handleGhosttyHardwareKey(event)
                 })
                   .width('100%')
                   .height('100%')
@@ -626,161 +953,277 @@ export struct TerminalPane {
             }, (key: string) => key)
           }
 
-          // Top-right compact viewport controls: Fit/Original, Quick-Switch Overview, and Immersive toggle
-          Row({ space: 6 }) {
-            if (this.fontHudText.length > 0) {
-              Text(this.fontHudText)
-                .fontSize($r('app.float.orca_badge_size'))
-                .fontWeight(FontWeight.Medium)
-                .fontColor($r('app.color.orca_foreground'))
-                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-                .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-                .borderRadius(999)
+          // Top compact native Find bar (leaves right clearance for Fit/Immersive on wide panes).
+          if (this.findOpen) {
+            Row() {
+              TerminalFindBar({
+                query: this.findQuery,
+                status: this.searchStatus,
+                topInsetVp: this.overlayInsets().topVp,
+                onQueryChange: (q: string) => {
+                  this.findQuery = q;
+                  this.primaryController.updateSearch(q);
+                  this.searchStatus = this.primaryController.getSearchStatus();
+                },
+                onNavigate: (next: boolean) => {
+                  this.primaryController.navigateSearch(next);
+                  this.searchStatus = this.primaryController.getSearchStatus();
+                },
+                onClose: () => {
+                  this.closeFindBar();
+                }
+              })
+            }
+            .width('100%')
+            .padding({
+              left: AppSpacing.SM,
+              right: this.paneWidth >= 460
+                ? this.overlayInsets().rightVp + (this.immersive ? 132 : 102)
+                : AppSpacing.SM
+            })
+            .justifyContent(this.paneWidth >= 460 ? FlexAlign.Start : FlexAlign.Center)
+            .position({ top: 0, left: 0, right: 0 })
+            .zIndex(18)
+          }
+
+          // Top-right compact viewport controls (<= 4 pills):
+          // Normal: Find + Snapshot + Fit/Npx + Immersive; Immersive: Fit/Npx + More + Immersive.
+          if (!this.findOpen || this.paneWidth >= 460) {
+            Row({ space: 8 }) {
+              if (this.fontHudText.length > 0) {
+                Text(this.fontHudText)
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                  .padding({ left: 8, right: 8, top: 4, bottom: 4 })
+                  .borderRadius(999)
+                  .backgroundColor($r('app.color.orca_composer_surface'))
+                  .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                  .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+                  .transition(CONTROL_SWAP_TRANSITION)
+              }
+
+              if (this.useGhosttyEngine() && !this.immersive && !this.findOpen && !this.selecting) {
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                    .fontSize(12)
+                    .fontColor([$r('app.color.orca_muted')])
+                    .accessibilityLevel('no')
+                }
+                .width(26)
+                .height(26)
+                .padding(0)
                 .backgroundColor($r('app.color.orca_composer_surface'))
                 .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
                 .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-                .transition(CONTROL_SWAP_TRANSITION)
-            }
+                .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
+                .stateEffect(false)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                .accessibilityRole(AccessibilityRoleType.BUTTON)
+                .accessibilityText(t('terminal.selection.search'))
+                .onClick(() => {
+                  systemKits.haptics.impact('light');
+                  this.openFindBar(true);
+                })
+              }
 
-            Button(this.widthMode === 'fit' ? 'Fit' : `${this.fontSize}px`, { type: ButtonType.Capsule })
-              .height(26)
-              .padding({ left: 9, right: 9 })
-              .fontSize($r('app.float.orca_badge_size'))
-              .fontWeight(FontWeight.Medium)
-              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-              .fontColor(this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_muted'))
+              if (!this.immersive && !this.findOpen && !this.selecting) {
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.doc_text'))
+                    .fontSize(12)
+                    .fontColor([$r('app.color.orca_muted')])
+                    .accessibilityLevel('no')
+                }
+                .width(26)
+                .height(26)
+                .padding(0)
+                .backgroundColor($r('app.color.orca_composer_surface'))
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+                .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
+                .stateEffect(false)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                .accessibilityRole(AccessibilityRoleType.BUTTON)
+                .accessibilityText(t('terminal.snapshot.title'))
+                .onClick(() => {
+                  systemKits.haptics.impact('light');
+                  this.openSnapshotReader();
+                })
+              }
+
+              Button(this.widthMode === 'fit' ? 'Fit' : `${this.fontSize}px`, { type: ButtonType.Capsule })
+                .height(26)
+                .padding({ left: 9, right: 9 })
+                .fontSize($r('app.float.orca_badge_size'))
+                .fontWeight(FontWeight.Medium)
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+                .fontColor(this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_muted'))
+                .backgroundColor($r('app.color.orca_composer_surface'))
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({
+                  width: 0.5,
+                  color: this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_floating_border')
+                })
+                .responseRegion({ x: -4, y: -11, width: '116%', height: AppTouch.MIN_TARGET })
+                .stateEffect(false)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                .accessibilityRole(AccessibilityRoleType.BUTTON)
+                .accessibilityText(this.widthMode === 'fit' ? `Fit, ${this.fontSize}px` : `${this.fontSize}px`)
+                .onClick(() => {
+                  this.toggleWidthMode();
+                })
+
+              if (this.immersive) {
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+                    .fontSize(13)
+                    .fontColor([$r('app.color.orca_foreground')])
+                    .accessibilityLevel('no')
+                }
+                .width(26)
+                .height(26)
+                .padding(0)
+                .backgroundColor($r('app.color.orca_composer_surface'))
+                .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
+                .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+                .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
+                .stateEffect(false)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                .accessibilityRole(AccessibilityRoleType.BUTTON)
+                .accessibilityText(t('common.more'))
+                .bindMenu(this.immersiveActionsMenu())
+              }
+
+              Button({ type: ButtonType.Circle }) {
+                SymbolGlyph(
+                  this.immersive
+                    ? $r('sys.symbol.arrow_down_right_and_arrow_up_left')
+                    : $r('sys.symbol.arrow_up_left_and_arrow_down_right')
+                )
+                  .fontSize(this.immersive ? 13 : 12)
+                  .fontColor([this.immersive ? appAccent.accent : $r('app.color.orca_muted')])
+                  .accessibilityLevel('no')
+              }
+              .width(this.immersive ? 30 : 26)
+              .height(this.immersive ? 30 : 26)
+              .padding(0)
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
               .border({
                 width: 0.5,
-                color: this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_floating_border')
+                color: this.immersive ? appAccent.accent : $r('app.color.orca_floating_border')
               })
-              .responseRegion({ x: -4, y: -11, width: '116%', height: AppTouch.MIN_TARGET })
-              .stateEffect(false)
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-              .accessibilityRole(AccessibilityRoleType.BUTTON)
-              .accessibilityText(this.widthMode === 'fit' ? `Fit, ${this.fontSize}px` : `${this.fontSize}px`)
-              .onClick(() => {
-                this.toggleWidthMode();
-              })
-
-            if (this.showOverviewHandle) {
-              Button({ type: ButtonType.Circle }) {
-                SymbolGlyph(AppIcons.TABS)
-                  .fontSize(12)
-                  .fontColor([$r('app.color.orca_foreground')])
-                  .accessibilityLevel('no')
-              }
-              .width(26)
-              .height(26)
-              .padding(0)
-              .backgroundColor($r('app.color.orca_composer_surface'))
-              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
-              .stateEffect(false)
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-              .accessibilityRole(AccessibilityRoleType.BUTTON)
-              .accessibilityText(t('terminal.keyDock.overviewHandleA11y'))
-              .onClick(() => {
-                this.captureOverviewSnapshotAndOpen();
-              })
-            }
-
-            if (this.immersive) {
-              Button({ type: ButtonType.Circle }) {
-                SymbolGlyph($r('sys.symbol.ellipsis_circle'))
-                  .fontSize(13)
-                  .fontColor([$r('app.color.orca_foreground')])
-                  .accessibilityLevel('no')
-              }
-              .width(26)
-              .height(26)
-              .padding(0)
-              .backgroundColor($r('app.color.orca_composer_surface'))
-              .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-              .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
-              .stateEffect(false)
-              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-              .accessibilityRole(AccessibilityRoleType.BUTTON)
-              .accessibilityText(t('common.more'))
-              .bindMenu(this.immersiveActionsMenu())
-            }
-
-            Button({ type: ButtonType.Circle }) {
-              SymbolGlyph(
+              .responseRegion(
                 this.immersive
-                  ? $r('sys.symbol.arrow_down_right_and_arrow_up_left')
-                  : $r('sys.symbol.arrow_up_left_and_arrow_down_right')
+                  ? { x: -9, y: -9, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET }
+                  : { x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET }
               )
-                .fontSize(12)
-                .fontColor([this.immersive ? appAccent.accent : $r('app.color.orca_muted')])
-                .accessibilityLevel('no')
+              .stateEffect(false)
+              .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(
+                this.immersive
+                  ? t('terminal.pane.exitImmersive')
+                  : tDynamic('terminal.pane.enterImmersive', undefined, 'Full screen')
+              )
+              .onClick(() => {
+                systemKits.haptics.impact('light');
+                this.onToggleImmersive();
+              })
             }
-            .width(26)
-            .height(26)
-            .padding(0)
-            .backgroundColor($r('app.color.orca_composer_surface'))
-            .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-            .border({
-              width: 0.5,
-              color: this.immersive ? appAccent.accent : $r('app.color.orca_floating_border')
+            .position({
+              right: this.overlayInsets().rightVp,
+              top: this.overlayInsets().topVp
             })
-            .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
-            .stateEffect(false)
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-            .accessibilityRole(AccessibilityRoleType.BUTTON)
-            .accessibilityText(
-              this.immersive
-                ? t('terminal.pane.exitImmersive')
-                : tDynamic('terminal.pane.enterImmersive', undefined, 'Full screen')
-            )
-            .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.onToggleImmersive();
-            })
+            .zIndex(10)
+            .alignItems(VerticalAlign.Center)
           }
-          .position({ right: AppSpacing.SM, top: AppSpacing.SM })
-          .alignItems(VerticalAlign.Center)
 
-          if (!this.terminalAtBottom) {
-            Button({ type: ButtonType.Capsule }) {
-              Row({ space: 5 }) {
-                if (this.terminalHasUnread) {
-                  Row()
-                    .width(6)
-                    .height(6)
-                    .borderRadius(3)
-                    .backgroundColor(appAccent.accent)
-                    .accessibilityLevel('no')
-                }
-                SymbolGlyph($r('sys.symbol.chevron_down'))
-                  .fontSize(AppIconSize.SM)
-                  .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
-                  .fontWeight(FontWeight.Bold)
-                  .fontColor([$r('app.color.orca_foreground')])
-                  .accessibilityLevel('no')
+          // Right-edge scroll rail + OSC 133 ticks + floating jump cluster
+          TerminalScrollRail({
+            scrollbar: this.effectiveScrollbarState(),
+            hasUnread: this.terminalHasUnread,
+            isWide: this.paneWidth >= 600,
+            topInsetVp: this.overlayInsets().topVp + 36,
+            bottomInsetVp: this.liveTailPinned && !this.terminalAtBottom ? 104 : AppSpacing.MD,
+            liveTailPinned: this.liveTailPinned,
+            canPinLiveTail: this.useGhosttyEngine(),
+            onScrollToRow: (row: number) => {
+              this.primaryController.scrollToRow(row);
+            },
+            onScrollToTop: () => {
+              this.primaryController.scrollToTop();
+            },
+            onScrollToBottom: () => {
+              this.primaryController.scrollToBottom();
+            },
+            onScrollByPrompt: (delta: number) => {
+              this.primaryController.scrollByPrompt(delta);
+            },
+            onToggleLiveTailPin: () => {
+              this.liveTailPinned = !this.liveTailPinned;
+              if (this.liveTailPinned) {
+                this.refreshLiveTailPreview(true);
+              } else {
+                this.liveTailLines = [];
               }
-              .alignItems(VerticalAlign.Center)
             }
-            .height(34)
-            .padding({ left: 12, right: 12 })
-            .margin({ right: AppSpacing.MD, bottom: AppSpacing.MD })
+          })
+
+          // Pinned Live Tail Peek strip while scrolled up
+          if (this.liveTailPinned && !this.terminalAtBottom) {
+            Column({ space: 3 }) {
+              Row({ space: AppSpacing.XS }) {
+                StatusDot({
+                  state: this.liveState === 'working' ? 'working' : (this.liveState === 'needs_you' ? 'waiting' : 'ready'),
+                  dotSize: 6
+                })
+                Text(t('terminal.liveTail.label'))
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appAccent.accent)
+                Blank()
+                Button(t('terminal.liveTail.unpin'), { type: ButtonType.Capsule })
+                  .height(22)
+                  .padding({ left: 8, right: 8 })
+                  .fontSize($r('app.float.orca_badge_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor($r('app.color.orca_muted'))
+                  .backgroundColor(Color.Transparent)
+                  .stateEffect(false)
+                  .onClick(() => {
+                    this.liveTailPinned = false;
+                    this.liveTailLines = [];
+                  })
+              }
+              .width('100%')
+              .alignItems(VerticalAlign.Center)
+
+              if (this.liveTailLines.length > 0) {
+                Text(this.liveTailLines.join('\n'))
+                  .width('100%')
+                  .fontFamily(AppTypography.MONO_FAMILY)
+                  .fontSize(11)
+                  .lineHeight(15)
+                  .fontColor($r('app.color.orca_foreground'))
+                  .maxLines(4)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+            }
+            .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: 6, bottom: 6 })
+            .borderRadius(AppRadius.SURFACE)
             .backgroundColor($r('app.color.orca_composer_surface'))
             .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
-            .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
+            .border({ width: 0.5, color: appAccent.accent })
             .shadow(AppShadow.FLOATING)
-            .responseRegion({ x: -4, y: -7, width: '118%', height: AppTouch.MIN_TARGET })
-            .stateEffect(false)
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-            .accessibilityRole(AccessibilityRoleType.BUTTON)
-            .accessibilityText(t('session.screen.scrollToBottom'))
-            .transition(BANNER_TRANSITION)
-            .onClick(() => {
-              systemKits.haptics.impact('light');
-              this.primaryController.scrollToBottom();
+            .position({
+              left: AppSpacing.SM,
+              right: AppSpacing.SM,
+              bottom: AppSpacing.SM
             })
+            .zIndex(10)
+            .transition(BANNER_TRANSITION)
           }
 
           if (this.streamState === 'opening') {
@@ -952,6 +1395,19 @@ export struct TerminalPane {
       })
 
       if (this.showKeyDock) {
+        if (!this.selecting) {
+          AgentTuiActionBar({
+            agentType: this.agentType || this.agentId,
+            liveState: this.liveState,
+            needYouKind: this.needYouKind,
+            isZh: getHarmonyLocale().toLowerCase().startsWith('zh'),
+            onSendSequence: (bytes: string) => {
+              const encoded = encodeTerminalKeyForModes(bytes, this.terminalModes, this.hostPlatform || undefined);
+              this.onSendSequence(encoded);
+            }
+          })
+        }
+
         TerminalKeyDock({
           hostId: this.hostId,
           terminalHandle: this.handle,
@@ -999,6 +1455,8 @@ export struct TerminalPane {
           showHeaderBack: this.showHeaderBack,
           canHeaderInterrupt: this.canHeaderInterrupt,
           canHeaderKill: this.canHeaderKill,
+          showOverviewHandle: this.showOverviewHandle,
+          agentActionBarVisible: !this.selecting && (this.agentType.length > 0 || this.agentId.length > 0),
           onHeaderBack: this.onHeaderBack,
           onHeaderInterrupt: this.onHeaderInterrupt,
           onHeaderKill: this.onHeaderKill,
@@ -1023,6 +1481,9 @@ export struct TerminalPane {
             this.primaryController.cancelSelect();
           },
           onScrollToBottom: () => this.primaryController.scrollToBottom(),
+          onOpenSnapshot: () => this.openSnapshotReader(),
+          onOpenOverview: () => this.captureOverviewSnapshotAndOpen(),
+          onShortcutKey: (event: KeyEvent): boolean => this.handleTerminalShortcutKey(event),
           onMoreToggle: this.onMoreKeysToggle,
           onKeyboardVisibleChange: (visible: boolean) => {
             this.keyboardVisible = visible;
@@ -1057,8 +1518,22 @@ export struct TerminalPane {
       if (h > 0) {
         this.availableHeight = h;
       }
+      const gy = Number(area.globalPosition?.y ?? 0);
+      if (Number.isFinite(gy) && Math.abs(this.paneTopGlobalYVp - gy) >= 1) {
+        this.paneTopGlobalYVp = gy;
+      }
     })
     .height('100%')
     .backgroundColor(this.terminalBackdropHex())
+    .onKeyEvent((event: KeyEvent) => {
+      return this.handleTerminalShortcutKey(event);
+    })
+    .bindSheet(
+      this.snapshotOpen!!,
+      this.snapshotSheetBuilder(),
+      appSheetOptions(this.currentBreakpoint(), SheetSize.LARGE, () => {
+        this.snapshotOpen = false;
+      })
+    )
   }
 }

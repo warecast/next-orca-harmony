@@ -1,4 +1,3 @@
-import { deviceInfo } from '@kit.BasicServicesKit';
 import { DividerMode, HdsTabs, HdsTabsAttribute, HdsTabsController, hdsMaterial } from '@kit.UIDesignKit';
 import { BackendKind } from '../../backends/core/backend-types';
 import { AggregatedBackendStats, ShellStore } from '../../state/ShellStore';
@@ -31,13 +30,16 @@ import {
   HOME_TAB_ME,
   HOME_TAB_USAGE,
   HOME_TAB_WORKSPACES,
-  HomeTabItem
+  HomeTabItem,
+  homeTabLabel
 } from './HomeTabConfig';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   canonicalTabForSlotIndex,
   resolveVisibleHomeTabIds,
   slotIndexForCanonicalTab
 } from './home-tab-order';
+import { computeHomeTabBarBudget, HomeTabBarBudget } from './home-tab-bar-budget';
 import { HomeTopBar } from './HomeTopBar';
 import { NewAgentSessionSheet } from './NewAgentSessionSheet';
 import { NewWorkspaceSheet } from './NewWorkspaceSheet';
@@ -45,6 +47,7 @@ import { UsageTabView } from './UsageTabView';
 import { WorkspacesFilterSheet } from './WorkspacesFilterSheet';
 import { WorkspacesTabView } from './WorkspacesTabView';
 import { appAccent } from '../../ui/AppAccentTheme';
+import { AppMotion } from '../../ui/AppMotion';
 
 class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   private readonly smallWidthVp: number;
@@ -52,40 +55,55 @@ class HomeTabsFloatingModifier implements AttributeModifier<HdsTabsAttribute> {
   private readonly largeWidthVp: number;
   private readonly bottomMargin: number;
   private readonly adaptToHandedness: boolean;
+  private readonly isDark: boolean;
+  private readonly maskColor: ResourceColor;
+  private readonly scrimColor: ResourceColor;
 
   constructor(
     smallWidthVp: number,
     mediumWidthVp: number,
     largeWidthVp: number,
     bottomMargin: number,
-    adaptToHandedness: boolean
+    adaptToHandedness: boolean,
+    isDark: boolean,
+    maskColor: ResourceColor,
+    scrimColor: ResourceColor
   ) {
     this.smallWidthVp = smallWidthVp;
     this.mediumWidthVp = mediumWidthVp;
     this.largeWidthVp = largeWidthVp;
     this.bottomMargin = bottomMargin;
     this.adaptToHandedness = adaptToHandedness;
+    this.isDark = isDark;
+    this.maskColor = maskColor;
+    this.scrimColor = scrimColor;
   }
 
   applyNormalAttribute(instance: HdsTabsAttribute): void {
-    // Keep literal deviceInfo.apiAvailable(23) standalone so DevEco ArkTS suppresses API 23 warnings.
-    if (deviceInfo.apiAvailable(23)) {
-      instance.barFloatingStyle({
-        barWidth: {
-          smallWidth: this.smallWidthVp,
-          mediumWidth: this.mediumWidthVp,
-          largeWidth: this.largeWidthVp
-        },
-        barBottomMargin: this.bottomMargin,
-        adaptToHandedness: this.adaptToHandedness,
-        systemMaterialEffect: {
-          materialType: hdsMaterial.MaterialType.IMMERSIVE,
-          materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
-        }
-      });
-    } else {
-      instance.barBackgroundBlurStyle(BlurStyle.COMPONENT_THICK);
-    }
+    // HarmonyOS 6.1 (API 23+) minimum SDK enables IMMERSIVE optical liquid glass directly.
+    instance.barFloatingStyle({
+      barWidth: {
+        smallWidth: this.smallWidthVp,
+        mediumWidth: this.mediumWidthVp,
+        largeWidth: this.largeWidthVp
+      },
+      barBottomMargin: this.bottomMargin,
+      adaptToHandedness: this.adaptToHandedness,
+      gradientMask: {
+        maskColor: this.maskColor,
+        maskHeight: 92
+      },
+      systemMaterialEffect: {
+        materialType: hdsMaterial.MaterialType.IMMERSIVE,
+        materialLevel: hdsMaterial.MaterialLevel.ADAPTIVE
+      }
+    });
+    instance.barBackgroundEffect({
+      radius: 34,
+      saturation: 0.72,
+      brightness: this.isDark ? 0.92 : 1.03,
+      color: this.scrimColor
+    });
   }
 }
 
@@ -123,13 +141,25 @@ export struct HomeScreen {
   @Local private scrollToTopSeq: number = 0;
   @Local private searchTrigger: number = 0;
   @Local private localWidthVp: number = 0;
-  @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(336, 400, 440, 8, true);
+  @Local private tabsModifier: HomeTabsFloatingModifier = new HomeTabsFloatingModifier(
+    336,
+    400,
+    440,
+    8,
+    true,
+    appAccent.isDark,
+    appAccent.tabBarMaskColor,
+    appAccent.tabBarScrimBg
+  );
 
   private cachedTabsSmallWidth: number = 336;
   private cachedTabsMediumWidth: number = 400;
   private cachedTabsLargeWidth: number = 440;
   private cachedTabsBottomMargin: number = -1;
   private cachedTabsPhone: boolean = true;
+  private cachedTabsIsDark: boolean = false;
+  private cachedTabsMaskColor: string = '';
+  private cachedTabsScrimColor: string = '';
 
   @Computed
   private get trackedBreakpoint(): BreakpointType {
@@ -139,6 +169,26 @@ export struct HomeScreen {
   @Computed
   private get trackedNavIndicatorHeight(): number {
     return this.metrics.navIndicatorHeightVp;
+  }
+
+  @Computed
+  private get trackedIsDark(): boolean {
+    return appAccent.isDark;
+  }
+
+  @Computed
+  private get trackedAccentThemeId(): string {
+    return appAccent.themeId;
+  }
+
+  @Computed
+  private get trackedTabBarMaskColor(): string {
+    return appAccent.tabBarMaskColor;
+  }
+
+  @Computed
+  private get trackedTabBarScrimBg(): string {
+    return appAccent.tabBarScrimBg;
   }
 
   @Computed
@@ -193,6 +243,7 @@ export struct HomeScreen {
       this.activeTab = HOME_TAB_FEED;
       this.store.setActiveTab(HOME_TAB_FEED);
     }
+    this.updateTabsModifier();
     this.tabsController.changeIndex(this.currentSlotIndex());
   }
 
@@ -206,16 +257,24 @@ export struct HomeScreen {
     this.consumePendingQuickAction();
   }
 
-  @Monitor('trackedBreakpoint', 'trackedNavIndicatorHeight')
+  @Monitor(
+    'trackedBreakpoint',
+    'trackedNavIndicatorHeight',
+    'trackedIsDark',
+    'trackedAccentThemeId',
+    'trackedTabBarMaskColor',
+    'trackedTabBarScrimBg'
+  )
   onWindowMetricsChanged(): void {
     this.updateTabsModifier();
   }
 
   @Monitor('storeActiveTab')
   onStoreActiveTabChanged(): void {
-    if (this.store.activeTab !== this.activeTab) {
+    const safeStoreTab = this.store.activeTab >= HOME_TABS.length ? HOME_TAB_FEED : this.store.activeTab;
+    if (safeStoreTab !== this.activeTab) {
       this.closeFilterSheets();
-      this.activeTab = this.store.activeTab;
+      this.activeTab = safeStoreTab;
       this.tabsController.changeIndex(this.currentSlotIndex());
     }
     this.consumePendingQuickAction();
@@ -236,38 +295,57 @@ export struct HomeScreen {
     }
   }
 
+  private tabBarBudget(): HomeTabBarBudget {
+    return computeHomeTabBarBudget(this.localWidthVp, this.orderedTabs().length);
+  }
+
   private updateTabsModifier(): void {
-    const capWidthVp = this.localWidthVp > 0 ? Math.max(240, Math.floor(this.localWidthVp) - 24) : 0;
-    const smallWidthVp = capWidthVp > 0 ? Math.min(372, capWidthVp) : 336;
-    const mediumWidthVp = capWidthVp > 0 ? Math.min(400, capWidthVp) : 400;
-    const largeWidthVp = capWidthVp > 0 ? Math.min(440, capWidthVp) : 440;
+    const budget = this.tabBarBudget();
+    const smallWidthVp = budget.smallWidthVp;
+    const mediumWidthVp = budget.mediumWidthVp;
+    const largeWidthVp = budget.largeWidthVp;
     const bottomMargin = Math.max(8, this.metrics.navIndicatorHeightVp);
     const isPhone = this.metrics.windowBreakpoint === 'sm';
+    const isDark = appAccent.isDark;
+    const maskColor = appAccent.tabBarMaskColor;
+    const scrimColor = appAccent.tabBarScrimBg;
     if (
       this.cachedTabsBottomMargin < 0 ||
       this.cachedTabsSmallWidth !== smallWidthVp ||
       this.cachedTabsMediumWidth !== mediumWidthVp ||
       this.cachedTabsLargeWidth !== largeWidthVp ||
       this.cachedTabsBottomMargin !== bottomMargin ||
-      this.cachedTabsPhone !== isPhone
+      this.cachedTabsPhone !== isPhone ||
+      this.cachedTabsIsDark !== isDark ||
+      this.cachedTabsMaskColor !== maskColor ||
+      this.cachedTabsScrimColor !== scrimColor
     ) {
       this.cachedTabsSmallWidth = smallWidthVp;
       this.cachedTabsMediumWidth = mediumWidthVp;
       this.cachedTabsLargeWidth = largeWidthVp;
       this.cachedTabsBottomMargin = bottomMargin;
       this.cachedTabsPhone = isPhone;
+      this.cachedTabsIsDark = isDark;
+      this.cachedTabsMaskColor = maskColor;
+      this.cachedTabsScrimColor = scrimColor;
       this.tabsModifier = new HomeTabsFloatingModifier(
         smallWidthVp,
         mediumWidthVp,
         largeWidthVp,
         bottomMargin,
-        isPhone
+        isPhone,
+        isDark,
+        maskColor,
+        scrimColor
       );
     }
   }
 
   aboutToAppear(): void {
-    this.activeTab = this.store.activeTab;
+    this.activeTab = this.store.activeTab >= HOME_TABS.length ? HOME_TAB_FEED : this.store.activeTab;
+    if (this.store.activeTab !== this.activeTab) {
+      this.store.setActiveTab(this.activeTab);
+    }
     this.updateTabsModifier();
     this.consumePendingQuickAction();
   }
@@ -276,7 +354,23 @@ export struct HomeScreen {
     if (this.localWidthVp > 0) {
       return this.localWidthVp < 560;
     }
-    return this.metrics.windowBreakpoint === 'lg' || this.metrics.windowBreakpoint === 'xl';
+    if (this.metrics.windowWidthVp > 0) {
+      if (this.metrics.windowWidthVp < 560) {
+        return true;
+      }
+      return !this.metrics.isFloatingWindow && (
+        this.metrics.windowBreakpoint === 'xl' ||
+        (this.navDepth > 0 && (
+          this.metrics.windowBreakpoint === 'lg' ||
+          (this.metrics.windowBreakpoint === 'md' && this.metrics.windowWidthVp >= 720)
+        ))
+      );
+    }
+    return this.metrics.windowBreakpoint === 'sm' ||
+      (!this.metrics.isFloatingWindow && (
+        this.metrics.windowBreakpoint === 'xl' ||
+        (this.navDepth > 0 && this.metrics.windowBreakpoint === 'lg')
+      ));
   }
 
   private closeFilterSheets(): void {
@@ -383,7 +477,7 @@ export struct HomeScreen {
       rev: this.activeTab === tabIndex ? this.rev : 0,
       breakpoint: this.metrics.windowBreakpoint,
       activeTab: tabIndex,
-      title: this.store.tabLabel(tabIndex),
+      title: homeTabLabel(tabIndex),
       hostCount: this.cachedHostStats.hostCount,
       connectedCount: this.cachedHostStats.onlineHostCount,
       showSidebarButton: (this.metrics.windowBreakpoint !== 'xl' || this.metrics.isFloatingWindow) &&
@@ -435,43 +529,80 @@ export struct HomeScreen {
           color: $r('app.color.orca_on_destructive')
         }
       }) {
-        if (tab.symbolIcon !== undefined) {
-          Stack({ alignContent: Alignment.Center }) {
-            SymbolGlyph(this.activeTab === tab.index ? (tab.symbolSelectedIcon ?? tab.symbolIcon) : tab.symbolIcon)
-              .fontSize(20)
-              .fontWeight(this.activeTab === tab.index ? FontWeight.Medium : FontWeight.Regular)
-              .renderingStrategy(
-                this.activeTab === tab.index
-                  ? SymbolRenderingStrategy.MULTIPLE_OPACITY
-                  : SymbolRenderingStrategy.SINGLE
-              )
-              .fontColor([
-                this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted')
-              ])
-              .symbolEffect(
-                new BounceSymbolEffect(EffectScope.LAYER, EffectDirection.UP),
-                this.activeTab === tab.index ? this.tabBounceTrigger : -1
-              )
+        Stack({ alignContent: Alignment.Center }) {
+          if (tab.iconId !== undefined) {
+            Stack({ alignContent: Alignment.Center }) {
+              Stack({ alignContent: Alignment.Center }) {
+                PodPilotIcon({
+                  iconId: tab.iconId,
+                  iconSize: 20,
+                  iconColor: this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted'),
+                  selected: this.activeTab === tab.index,
+                  mode: 'vector'
+                })
+                  .accessibilityLevel('no')
+              }
+              .scale({
+                x: this.activeTab === tab.index ? 1.08 : 1.0,
+                y: this.activeTab === tab.index ? 1.08 : 1.0
+              })
+              .translate({ y: this.activeTab === tab.index ? -0.5 : 0 })
+              .animation({ curve: AppMotion.SPRING_BOUNCY })
+            }
+            .width(46)
+            .constraintSize({ maxWidth: this.tabBarBudget().pillWidthVp })
+            .height(28)
+            .borderRadius(14)
+            .backgroundColor(this.activeTab === tab.index ? appAccent.selectedBg : Color.Transparent)
+            .border(this.activeTab === tab.index
+              ? { width: 0.5, color: appAccent.glowColor }
+              : { width: 0 })
+            .animation({ duration: 220, curve: Curve.EaseOut })
+          } else if (tab.symbolIcon !== undefined) {
+            Stack({ alignContent: Alignment.Center }) {
+              SymbolGlyph(this.activeTab === tab.index ? (tab.symbolSelectedIcon ?? tab.symbolIcon) : tab.symbolIcon)
+                .fontSize(20)
+                .fontWeight(this.activeTab === tab.index ? FontWeight.Medium : FontWeight.Regular)
+                .renderingStrategy(
+                  this.activeTab === tab.index
+                    ? SymbolRenderingStrategy.MULTIPLE_OPACITY
+                    : SymbolRenderingStrategy.SINGLE
+                )
+                .fontColor([
+                  this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted')
+                ])
+                .symbolEffect(
+                  new BounceSymbolEffect(EffectScope.LAYER, EffectDirection.UP),
+                  this.activeTab === tab.index ? this.tabBounceTrigger : -1
+                )
+                .accessibilityLevel('no')
+            }
+            .width(46)
+            .constraintSize({ maxWidth: this.tabBarBudget().pillWidthVp })
+            .height(28)
+            .borderRadius(14)
+            .backgroundColor(this.activeTab === tab.index ? appAccent.selectedBg : Color.Transparent)
+            .border(this.activeTab === tab.index
+              ? { width: 0.5, color: appAccent.glowColor }
+              : { width: 0 })
+            .animation({ duration: 220, curve: Curve.EaseOut })
+          } else {
+            Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
+              .width(21)
+              .height(21)
               .accessibilityLevel('no')
           }
-          .width(48)
-          .height(28)
-          .borderRadius(14)
-          .backgroundColor(this.activeTab === tab.index ? appAccent.selectedBg : Color.Transparent)
-          .animation({ duration: 220, curve: Curve.EaseOut })
-        } else {
-          Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
-            .width(21)
-            .height(21)
-            .accessibilityLevel('no')
         }
+        .width('100%')
+        .height('100%')
       }
-      .width(50)
-      .height(28)
+      .width(56)
+      .constraintSize({ maxWidth: this.tabBarBudget().badgeWidthVp })
+      .height(30)
 
-      Text(this.store.tabLabel(tab.index))
+      Text(homeTabLabel(tab.index))
         .fontSize($r('app.float.orca_tablabel_size'))
-        .fontWeight(this.activeTab === tab.index ? FontWeight.Medium : FontWeight.Regular)
+        .fontWeight(this.activeTab === tab.index ? FontWeight.Bold : FontWeight.Regular)
         .fontColor(this.activeTab === tab.index ? appAccent.accent : $r('app.color.orca_muted'))
         .padding({ left: 2, right: 2 })
         .textAlign(TextAlign.Center)

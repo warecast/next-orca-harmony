@@ -1,7 +1,9 @@
 import { t } from '../../i18n/harmony-i18n';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { PairedHost } from '../../persistence/host-store';
-import { OrcaBackendStore } from '../../backends/orca/orca-backend-store';
+import { ShellStore } from '../../state/ShellStore';
+import { AggregateHostStatsSnapshot, OrcaBackendStore } from '../../backends/orca/orca-backend-store';
+import { showToastMessage } from '../../ui/Feedback';
 import { AppIconSize, AppRadius, AppSpacing, AppTouch } from '../../ui/AppTheme';
 import { OfflineBanner } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -35,6 +37,8 @@ export function resolveSelectedHostName(hosts: PairedHost[], catalogHost: string
 @ComponentV2
 export struct HomeTabControlStrip {
   @Param store: OrcaBackendStore = new OrcaBackendStore();
+  @Param shell: ShellStore | null = null;
+  @Param rev: number = 0;
   @Param hostCount: number = 0;
   @Param connectedCount: number = 0;
   @Param catalogHost: string = '';
@@ -43,15 +47,42 @@ export struct HomeTabControlStrip {
 
   @Local private chipHovered: boolean = false;
 
+  @Computed
+  private get aggregateHostStats(): AggregateHostStatsSnapshot {
+    if (this.shell) {
+      const _rev = this.rev;
+      void _rev;
+      const stats = this.shell.peekAggregateHostStats();
+      return { hostCount: stats.hostCount, onlineHostCount: stats.onlineHostCount };
+    }
+    const _extRev = this.store.externalStatsRev;
+    void _extRev;
+    return this.store.getAggregateHostStats();
+  }
+
+  private handleReconnectAll(): void {
+    this.store.kits?.haptics.impact('light');
+    if (this.shell) {
+      this.shell.reconnectAll('orca');
+      void this.shell.refreshAllExternalHosts('orca');
+    } else {
+      this.store.triggerExternalReconnectAll();
+    }
+    void this.store.refreshAllHosts();
+    showToastMessage(t('hosts.tab.reconnecting'), 1800, this.getUIContext());
+  }
+
   build() {
     Column() {
       Column() {
         OfflineBanner({
-          visible: !this.store.demoModeEnabled && this.hostCount > 0 && this.connectedCount === 0,
+          visible: !this.store.demoModeEnabled &&
+            this.aggregateHostStats.hostCount > 0 &&
+            this.aggregateHostStats.onlineHostCount === 0,
           message: t('home.harmony.allOfflineReconnecting'),
           retryLabel: t('home.harmony.retry'),
           inset: false,
-          onRetry: () => this.onRetry()
+          onRetry: () => this.handleReconnectAll()
         })
       }
       .padding({ left: AppSpacing.LG, right: AppSpacing.LG })

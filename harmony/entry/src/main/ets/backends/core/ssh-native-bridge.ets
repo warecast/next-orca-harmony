@@ -45,6 +45,24 @@ export interface SshNativeBridgeOpenResult {
   hello: Record<string, Object> | null;
 }
 
+export interface SshNativeGitReadRequest {
+  bridgeId: string;
+  cwd: string;
+  args: string[];
+  timeoutMs?: number;
+  maxOutputBytes?: number;
+}
+
+export interface SshNativeGitReadResult {
+  ok: boolean;
+  error: string;
+  errorCode: string;
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  truncated: boolean;
+}
+
 function readStringField(rec: Record<string, Object>, key: string): string {
   const val = rec[key];
   return typeof val === 'string' ? val : '';
@@ -53,6 +71,20 @@ function readStringField(rec: Record<string, Object>, key: string): string {
 function readNumberField(rec: Record<string, Object>, key: string): number {
   const val = rec[key];
   return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+}
+
+function hasSshGitReadNapi(): boolean {
+  try {
+    return tsnetNapi !== undefined &&
+      tsnetNapi !== null &&
+      typeof tsnetNapi.sshGitRead === 'function';
+  } catch {
+    return false;
+  }
+}
+
+export function isSshGitReadAvailable(): boolean {
+  return hasSshGitReadNapi();
 }
 
 function hasGenericSshNapi(): boolean {
@@ -202,5 +234,48 @@ export async function sshNativeCloseBridge(bridgeId: string): Promise<void> {
     }
   } catch {
     // Ignore teardown errors
+  }
+}
+
+export async function sshNativeGitRead(
+  request: SshNativeGitReadRequest
+): Promise<SshNativeGitReadResult> {
+  if (!hasSshGitReadNapi()) {
+    return {
+      ok: false,
+      error: 'Native SSH git read bridge is unavailable in this build.',
+      errorCode: 'unsupported',
+      stdout: '',
+      stderr: '',
+      exitCode: -1,
+      truncated: false
+    };
+  }
+  try {
+    const payload = JSON.stringify(request);
+    const rawText = await tsnetNapi.sshGitRead(payload);
+    const rec = JSON.parse(rawText) as Record<string, Object>;
+    const ok = rec['ok'] === true;
+    const rawExit = rec['exitCode'];
+    const exitCode = typeof rawExit === 'number' && Number.isFinite(rawExit) ? rawExit : (ok ? 0 : -1);
+    return {
+      ok,
+      error: readStringField(rec, 'error'),
+      errorCode: readStringField(rec, 'errorCode'),
+      stdout: readStringField(rec, 'stdout'),
+      stderr: readStringField(rec, 'stderr'),
+      exitCode,
+      truncated: rec['truncated'] === true
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+      errorCode: 'exec_failed',
+      stdout: '',
+      stderr: '',
+      exitCode: -1,
+      truncated: false
+    };
   }
 }

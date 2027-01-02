@@ -109,7 +109,7 @@ export struct AgentsFilterSheet {
             ForEach(ALL_PROTOCOL_KINDS, (kind: ProtocolFilterKind) => {
               AppFilterChip({
                 label: resolveProtocolVisualMeta(kind).label,
-                leadingSymbol: resolveProtocolVisualMeta(kind).symbol,
+                leadingIconId: resolveProtocolVisualMeta(kind).iconId,
                 selected: isProtocolVisible(kind, this.store.settingsState.hiddenAgentProtocols),
                 onTap: () => {
                   this.store.settingsState.toggleAgentProtocol(kind);

@@ -36,6 +36,7 @@ export const ROUTE_SETTINGS_DEMO_MODE: string = 'settings/demo-mode';
 export const ROUTE_SETTINGS_DEVICES: string = 'settings/devices';
 export const ROUTE_SETTINGS_WORKSPACES: string = 'settings/workspaces';
 export const ROUTE_SETTINGS_USAGE: string = 'settings/usage';
+export const ROUTE_SETTINGS_BOTS: string = 'settings/bots';
 export const ROUTE_SETTINGS_PROTOCOLS: string = 'settings/protocols';
 export const ROUTE_SETTINGS_PROTOCOL_DETAIL: string = 'settings/protocols/detail';
 export const ROUTE_SETTINGS_ORCA: string = 'settings/orca';

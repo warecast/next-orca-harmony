@@ -3,6 +3,7 @@ import {
   OSC_DCS_TMUX_PREFIX,
   OSC_ESC,
   parseOsc7501Payload,
+  parseOscNotificationPayload,
   type TerminalOscCallbacks,
   unwrapTmuxDcsPassthrough
 } from './terminal-osc-parse'
@@ -13,11 +14,14 @@ export type {
   Osc7501StatusEvent,
   Osc7577ResumeEvent,
   OscAttentionBucket,
+  OscNotificationEvent,
+  OscTitleEvent,
   TerminalOscCallbacks
 } from './terminal-osc-parse'
 export {
   osc7501StateToAttention,
   parseOsc7501Payload,
+  parseOscNotificationPayload,
   unwrapTmuxDcsPassthrough
 } from './terminal-osc-parse'
 
@@ -75,6 +79,25 @@ export class TerminalOscObserver {
       }
       if (this.callbacks.onClipboard) {
         this.callbacks.onClipboard({ selection, base64: data, observedAt: nowMs })
+      }
+      return
+    }
+    if ((code === '0' || code === '2') && this.callbacks.onTitle) {
+      const cleanedTitle = body.trim().slice(0, 256)
+      if (cleanedTitle.length > 0) {
+        this.callbacks.onTitle({
+          code: code === '0' ? '0' : '2',
+          title: cleanedTitle,
+          observedAt: nowMs
+        })
+      }
+      return
+    }
+    if ((code === '9' || code === '99' || code === '777') && this.callbacks.onNotification) {
+      const notifyCode: '9' | '99' | '777' = code === '9' ? '9' : code === '99' ? '99' : '777'
+      const ev = parseOscNotificationPayload(notifyCode, body, nowMs)
+      if (ev) {
+        this.callbacks.onNotification(ev)
       }
     }
   }

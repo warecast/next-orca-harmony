@@ -1,6 +1,7 @@
 import { formatRelativeTime } from '../../i18n/harmony-date-format';
 import { t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import {
   adapterTranslate,
   buildMobileAgentHistorySections,
@@ -353,10 +354,13 @@ export struct TerminalHistoryPanel {
             ForEach(['all'].concat(this.availableHistoryAgents()), (agentId: string) => {
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: 5 }) {
-                  if (agentId !== 'all' && AGENT_ICONS[agentId]) {
-                    Image(AGENT_ICONS[agentId])
-                      .width(AppIconSize.MD)
-                      .height(AppIconSize.MD)
+                  if (agentId !== 'all' && resolveAgentIcon(agentId) !== undefined) {
+                    AgentBrandIcon({
+                      agentId: agentId,
+                      iconSize: AppIconSize.MD,
+                      iconRadius: 0,
+                      onPrimary: this.historyAgentFilter === agentId
+                    })
                   }
                   Text(this.agentDisplayLabel(agentId))
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -431,11 +435,8 @@ export struct TerminalHistoryPanel {
               ForEach(group.rows, (row: Record<string, Object>, idx: number) => {
                 ListItem() {
                   Row({ space: 10 }) {
-                    if (AGENT_ICONS[this.historyRowAgent(row)]) {
-                      Image(AGENT_ICONS[this.historyRowAgent(row)])
-                        .width(AppIconSize.XL)
-                        .height(AppIconSize.XL)
-                        .borderRadius(AppRadius.MARK)
+                    if (resolveAgentIcon(this.historyRowAgent(row)) !== undefined) {
+                      AgentBrandIcon({ agentId: this.historyRowAgent(row), iconSize: AppIconSize.XL, iconRadius: AppRadius.MARK })
                     } else {
                       SymbolGlyph(AppIcons.HISTORY)
                         .fontSize(AppIconSize.LG)

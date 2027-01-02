@@ -23,7 +23,7 @@ const UNSIGNED_DEBUG_HAP = resolve(
 const TSNET_SO = resolve(HARMONY_DIR, 'entry/libs/arm64-v8a/liborca_tsnet.so')
 const GHOSTTY_VT_ARCHIVE = resolve(
   HARMONY_DIR,
-  'libghostty-ohos/prebuilt/arm64-v8a/libghostty_vt.a'
+  'podpilot-ghostty-vt/prebuilt/arm64-v8a/libghostty_vt.a'
 )
 
 export function runHarmonyDev(argv = process.argv.slice(2)) {
@@ -42,7 +42,7 @@ export function runHarmonyDev(argv = process.argv.slice(2)) {
   }
   if (!existsSync(GHOSTTY_VT_ARCHIVE)) {
     console.warn(
-      '[harmony:dev] WARNING: libghostty-ohos/prebuilt/arm64-v8a/libghostty_vt.a is missing; run node harmony/scripts/prepare-ghostty-vt.mjs --from-path <path> before building Route B.'
+      '[harmony:dev] WARNING: podpilot-ghostty-vt/prebuilt/arm64-v8a/libghostty_vt.a is missing; run node harmony/scripts/build-libghostty-vt.mjs before building Route C.'
     )
   }
 

@@ -197,6 +197,8 @@ export struct TerminalKeyDock {
   @Param showHeaderBack: boolean = false;
   @Param canHeaderInterrupt: boolean = false;
   @Param canHeaderKill: boolean = false;
+  @Param showOverviewHandle: boolean = false;
+  @Param agentActionBarVisible: boolean = false;
 
   @Event onSendText: (text: string, enter: boolean) => void = () => {};
   @Event onSendSequence: (bytes: string) => void = () => {};
@@ -213,6 +215,9 @@ export struct TerminalKeyDock {
   @Event onSelectAll: () => void = () => {};
   @Event onCancelSelect: () => void = () => {};
   @Event onScrollToBottom: () => void = () => {};
+  @Event onOpenSnapshot: () => void = () => {};
+  @Event onOpenOverview: () => void = () => {};
+  @Event onShortcutKey: (event: KeyEvent) => boolean = () => false;
   @Event onMoreToggle: (open: boolean) => void = () => {};
   @Event onKeyboardVisibleChange: (visible: boolean) => void = () => {};
   @Event onAttachImage: () => void = () => {};
@@ -375,8 +380,20 @@ export struct TerminalKeyDock {
 
   @Monitor('externalPanelOpen')
   private onExternalPanelOpenChanged(): void {
-    if (this.externalPanelOpen && this.dpadOpen) {
-      this.dpadOpen = false;
+    if (this.externalPanelOpen) {
+      if (this.dpadOpen) {
+        this.dpadOpen = false;
+      }
+      if (!this.markdownComposerEnabled && this.keyboardOpen) {
+        this.closeKeyboard();
+      }
+    }
+  }
+
+  @Monitor('selecting')
+  private onSelectingChanged(): void {
+    if (this.selecting && !this.markdownComposerEnabled && this.keyboardOpen) {
+      this.closeKeyboard();
     }
   }
 
@@ -749,6 +766,11 @@ export struct TerminalKeyDock {
     }
     if (event.type !== KeyType.Down) {
       return false;
+    }
+    if (this.onShortcutKey(event)) {
+      this.interceptedPreImeKeys.add(event.keyCode);
+      event.stopPropagation();
+      return true;
     }
     const ctrl = this.ctrlActive || this.readKeyModifier(event, 'Ctrl');
     const alt = this.altActive || this.readKeyModifier(event, 'Alt');
@@ -1167,6 +1189,28 @@ export struct TerminalKeyDock {
           }
         })
       MenuItem({
+        symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.doc_text')),
+        content: t('terminal.snapshot.title')
+      })
+        .onClick(() => {
+          this.onHapticTap();
+          if (this.moreOpen) {
+            this.moreOpen = false;
+            this.onMoreToggle(false);
+          }
+          this.onOpenSnapshot();
+        })
+      if (this.showOverviewHandle) {
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier(AppIcons.TABS),
+          content: t('terminal.keyDock.overviewHandleA11y')
+        })
+          .onClick(() => {
+            this.onHapticTap();
+            this.onOpenOverview();
+          })
+      }
+      MenuItem({
         symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.picture')),
         content: t('terminal.keyDock.attachImage')
       })
@@ -1453,7 +1497,7 @@ export struct TerminalKeyDock {
       this.lastObservedImeHeightVp >= 180
         ? Math.min(340, this.lastObservedImeHeightVp)
         : fallbackTotal;
-    const abovePanel = this.markdownComposerEnabled ? 156 : 114;
+    const abovePanel = (this.markdownComposerEnabled ? 156 : 114) + (this.agentActionBarVisible ? 38 : 0);
     const maxTotalStack = Math.floor(avail * 0.60);
     const maxPanelTotal = Math.max(220, maxTotalStack - abovePanel);
     const finalTotal = Math.min(maxPanelTotal, Math.max(220, targetTotal));
@@ -1463,6 +1507,18 @@ export struct TerminalKeyDock {
   @Builder
   private dockedHeaderActionsMenu() {
     Menu() {
+      if (this.showOverviewHandle) {
+        MenuItem({ content: t('terminal.keyDock.overviewHandleA11y') })
+          .onClick(() => {
+            this.onHapticTap();
+            this.onOpenOverview();
+          })
+      }
+      MenuItem({ content: t('terminal.snapshot.title') })
+        .onClick(() => {
+          this.onHapticTap();
+          this.onOpenSnapshot();
+        })
       if (this.canHeaderInterrupt) {
         MenuItem({ content: t('ssh.host.actionInterrupt') })
           .onClick(() => {
@@ -1482,7 +1538,7 @@ export struct TerminalKeyDock {
 
   private dockedHeaderTextWidthVp(): number {
     const dockW = this.effectiveDockWidth();
-    const shortcutsW = 3 * 32 + 2 * 6;
+    const shortcutsW = 3 * 32 + 2 * 6 + (this.showOverviewHandle ? 38 : 0);
     const hasHeader = this.showHeaderBack || this.headerTitle.length > 0;
     const dividerW = hasHeader ? 12 : 0;
     const backW = this.showHeaderBack ? 36 : 0;
@@ -1630,6 +1686,31 @@ export struct TerminalKeyDock {
           .margin({ left: 2, right: 2 })
       } else {
         Blank()
+      }
+
+      if (this.showOverviewHandle) {
+        Button({ type: ButtonType.Circle }) {
+          SymbolGlyph(AppIcons.TABS)
+            .fontSize(AppIconSize.SM)
+            .fontColor([$r('app.color.orca_foreground')])
+            .accessibilityLevel('no')
+        }
+        .height(32)
+        .width(32)
+        .padding(0)
+        .flexShrink(0)
+        .responseRegion({ x: -8, y: -8, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
+        .accessibilityRole(AccessibilityRoleType.BUTTON)
+        .accessibilityText(t('terminal.keyDock.overviewHandleA11y'))
+        .backgroundColor($r('app.color.orca_composer_control'))
+        .border({ width: 0.5, color: $r('app.color.orca_border') })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+        .hoverEffect(HoverEffect.Scale)
+        .focusable(false)
+        .onClick(() => {
+          this.onHapticTap();
+          this.onOpenOverview();
+        })
       }
 
       Button({ type: ButtonType.Circle }) {
@@ -2111,6 +2192,7 @@ export struct TerminalKeyDock {
           initialTab: this.extendedInitialTab,
           composerActive: this.markdownComposerEnabled,
           disabled: this.sending,
+          canOpenSnapshot: true,
           bottomSafeInsetVp: this.keyboardHeightVp > 0
             ? 4
             : Math.max(6, getWindowMetrics().navIndicatorHeightVp),
@@ -2152,6 +2234,13 @@ export struct TerminalKeyDock {
           onRemoveCustomKey: this.onRemoveCustomKey,
           onFontSizeChange: this.onFontSizeChange,
           onFontFamilyChange: this.onFontFamilyChange,
+          onOpenSnapshot: () => {
+            if (this.moreOpen) {
+              this.moreOpen = false;
+              this.onMoreToggle(false);
+            }
+            this.onOpenSnapshot();
+          },
           onHapticTap: this.onHapticTap
         })
           .transition(PANEL_TRANSITION)

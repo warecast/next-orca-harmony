@@ -1,6 +1,7 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import {
   HomeStatsSummaryView,
   UsageBalanceRowView,
@@ -17,6 +18,8 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsState';
 import { showToastMessage } from '../../ui/Feedback';
 import { AppIcons } from '../../ui/AppIcons';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   AppGroupedCard,
   AppIconButton,
@@ -427,11 +430,11 @@ struct UsageCardItem {
     if (this.card !== null) {
       Stack({ alignContent: Alignment.Center }) {
         if (resolveAgentIcon(this.card.provider)) {
-          Image(resolveAgentIcon(this.card.provider)!)
-            .width(20)
-            .height(20)
-            .borderRadius(AppRadius.MARK)
-            .objectFit(ImageFit.Contain)
+          AgentBrandIcon({
+            agentId: this.card.provider,
+            iconSize: 20,
+            iconRadius: AppRadius.MARK
+          })
         } else if (usageProviderInitial(this.card).length > 0) {
           Text(usageProviderInitial(this.card))
             .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -439,9 +442,11 @@ struct UsageCardItem {
             .fontColor($r('app.color.orca_foreground'))
             .maxLines(1)
         } else {
-          SymbolGlyph(AppIcons.AGENT)
-            .fontSize(AppIconSize.MD)
-            .fontColor([$r('app.color.orca_muted')])
+          PodPilotIcon({
+            iconId: 'agent_working',
+            iconSize: AppIconSize.MD,
+            iconColor: $r('app.color.orca_muted')
+          })
         }
       }
       .width(USAGE_ICON_TILE_SIZE)
@@ -982,7 +987,7 @@ export struct UsageTabView {
 
       AppGroupedCard() {
         Row() {
-          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'), AppIcons.AGENT)
+          this.statCell(summary.agentsSpawnedText, t('home.stats.agentsSpawned'), null, 'agent_working')
 
           Divider()
             .vertical(true)
@@ -991,7 +996,7 @@ export struct UsageTabView {
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
 
-          this.statCell(summary.agentTimeText, t('home.stats.agentTime'), $r('sys.symbol.clock'))
+          this.statCell(summary.agentTimeText, t('home.stats.agentTime'), $r('sys.symbol.clock'), null)
 
           Divider()
             .vertical(true)
@@ -1000,7 +1005,7 @@ export struct UsageTabView {
             .color($r('app.color.orca_separator'))
             .strokeWidth(0.5)
 
-          this.statCell(summary.prsCreatedText, t('home.stats.prsCreated'), $r('sys.symbol.arrow_triangle_merge'))
+          this.statCell(summary.prsCreatedText, t('home.stats.prsCreated'), $r('sys.symbol.arrow_triangle_merge'), null)
         }
         .width('100%')
         .alignItems(VerticalAlign.Top)
@@ -1011,11 +1016,19 @@ export struct UsageTabView {
   }
 
   @Builder
-  private statCell(value: string, label: string, symbol: Resource) {
+  private statCell(value: string, label: string, symbol: Resource | null, iconId: PodPilotIconId | null) {
     Column({ space: AppSpacing.XS }) {
-      SymbolGlyph(symbol)
-        .fontSize(AppIconSize.SM)
-        .fontColor([$r('app.color.orca_muted')])
+      if (iconId !== null) {
+        PodPilotIcon({
+          iconId: iconId,
+          iconSize: AppIconSize.SM,
+          iconColor: $r('app.color.orca_muted')
+        })
+      } else if (symbol !== null) {
+        SymbolGlyph(symbol)
+          .fontSize(AppIconSize.SM)
+          .fontColor([$r('app.color.orca_muted')])
+      }
       Text(value)
         .fontSize($r('app.float.orca_detailtitle_size'))
         .fontWeight(FontWeight.Bold)
@@ -1150,6 +1163,7 @@ export struct UsageTabView {
         .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }
       .layoutWeight(1)
       .width('100%')

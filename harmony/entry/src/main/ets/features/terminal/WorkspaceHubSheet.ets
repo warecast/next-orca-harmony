@@ -1,10 +1,12 @@
 import { SessionTab, Workspace } from '../../backends/orca/services/agent-catalog-service';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
-import { AGENT_ICONS } from '../../mobile/agent-icons';
+import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { BotChatEntry, ChatAgent, chatAgents, HomeRow } from '../../mobile/orca-mobile';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
 import { AppIcons } from '../../ui/AppIcons';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { SPRING_SNAPPY } from '../../ui/AppMotion';
 import { AppGroupedCard, AppIconButton, AppStatusPill } from '../../ui/AppPrimitives';
 import {
@@ -335,11 +337,8 @@ export struct WorkspaceHubSheet {
             ForEach(this.selectableAgents(), (agent: ChatAgent) => {
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: AppSpacing.XSM }) {
-                  if (AGENT_ICONS[agent.id]) {
-                    Image(AGENT_ICONS[agent.id])
-                      .width(AppIconSize.MD)
-                      .height(AppIconSize.MD)
-                      .borderRadius(AppRadius.MARK)
+                  if (resolveAgentIcon(agent.id) !== undefined) {
+                    AgentBrandIcon({ agentId: agent.id, iconSize: AppIconSize.MD, iconRadius: AppRadius.MARK })
                   }
                   Text(agent.label)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -498,11 +497,8 @@ export struct WorkspaceHubSheet {
             ForEach(this.selectableAgents(), (agent: ChatAgent) => {
               Button({ type: ButtonType.Capsule }) {
                 Row({ space: AppSpacing.XSM }) {
-                  if (AGENT_ICONS[agent.id]) {
-                    Image(AGENT_ICONS[agent.id])
-                      .width(AppIconSize.MD)
-                      .height(AppIconSize.MD)
-                      .borderRadius(AppRadius.MARK)
+                  if (resolveAgentIcon(agent.id) !== undefined) {
+                    AgentBrandIcon({ agentId: agent.id, iconSize: AppIconSize.MD, iconRadius: AppRadius.MARK })
                   }
                   Text(agent.label)
                     .fontSize($r('app.float.orca_rowsubtitle_size'))
@@ -792,9 +788,11 @@ export struct WorkspaceHubSheet {
                 .margin({ left: 42 })
             }
             Row({ space: AppSpacing.SM }) {
-              SymbolGlyph(AppIcons.WORKSPACE)
-                .fontSize(AppIconSize.MD)
-                .fontColor([$r('app.color.orca_muted')])
+              PodPilotIcon({
+                iconId: 'workspace',
+                iconSize: AppIconSize.MD,
+                iconColor: $r('app.color.orca_muted')
+              })
               Column({ space: 2 }) {
                 Text(ws.name)
                   .fontSize($r('app.float.orca_footnote_size'))
@@ -896,11 +894,8 @@ export struct WorkspaceHubSheet {
                   dotSize: 8
                 })
 
-                if (tab.agent && AGENT_ICONS[tab.agent]) {
-                  Image(AGENT_ICONS[tab.agent])
-                    .width(AppIconSize.XL)
-                    .height(AppIconSize.XL)
-                    .borderRadius(AppRadius.MARK)
+                if (tab.agent && resolveAgentIcon(tab.agent) !== undefined) {
+                  AgentBrandIcon({ agentId: tab.agent, iconSize: AppIconSize.XL, iconRadius: AppRadius.MARK })
                 } else {
                   SymbolGlyph(tab.terminal ? AppIcons.TUI : AppIcons.CHAT)
                     .fontSize(AppIconSize.LG)

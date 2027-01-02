@@ -53,13 +53,15 @@ export class AppAccentState {
   @Trace gradientStart: string = '#2452F0';
   @Trace gradientEnd: string = '#7E46F0';
   @Trace glowColor: string = '#2E2C52E8';
-  @Trace selectedBg: string = '#1A2C52E8';
+  @Trace selectedBg: string = '#242C52E8';
   @Trace token: string = '#2342C4';
-  @Trace tokenBg: string = '#1C2C52E8';
+  @Trace tokenBg: string = '#202C52E8';
   @Trace pageBg: string = '#F2F5FC';
   @Trace cardBg: string = '#FFFFFF';
   @Trace panelBg: string = '#E8EEF9';
   @Trace cardBorder: string = '#140F172A';
+  @Trace tabBarMaskColor: string = '#E0F2F5FC';
+  @Trace tabBarScrimBg: string = '#CCFFFFFF';
 
   private context: common.Context | null = null;
   private initialized: boolean = false;
@@ -138,6 +140,8 @@ export class AppAccentState {
     this.cardBg = tokens.cardBg;
     this.panelBg = tokens.panelBg;
     this.cardBorder = tokens.cardBorder;
+    this.tabBarMaskColor = tokens.tabBarMaskColor;
+    this.tabBarScrimBg = tokens.tabBarScrimBg;
     this.applySystemTheme();
   }
 

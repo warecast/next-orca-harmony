@@ -242,15 +242,15 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
     'CardMetaSlotRow.ets must derive left/right tokens via @Computed'
   )
 
-  // Status ring legibility floor for idle/offline/active states.
+  // Status ring balance: crisp spinning ring (>= 2.0), subtle alert ring (>= 1.5), calm hairline idle/completed (>= 1.2).
   const ringWidthMatch = avatarSrc.match(/@Param\s+ringWidth:\s*number\s*=\s*([0-9.]+)/)
-  assert.ok(ringWidthMatch && Number(ringWidthMatch[1]) >= 2.2, 'ringWidth default must be >= 2.2')
+  assert.ok(ringWidthMatch && Number(ringWidthMatch[1]) >= 2, 'ringWidth default must be >= 2.0')
   const staticBorderMatch = avatarSrc.match(
-    /width:\s*this\.liveState\(\)\s*===\s*'idle'\s*\|\|\s*this\.liveState\(\)\s*===\s*'offline'\s*\?\s*([0-9.]+)\s*:\s*([0-9.]+)/
+    /width:\s*this\.liveState\(\)\s*===\s*'needs_you'\s*\|\|\s*this\.liveState\(\)\s*===\s*'error'\s*\?\s*([0-9.]+)\s*:\s*([0-9.]+)/
   )
   assert.ok(
-    staticBorderMatch && Number(staticBorderMatch[1]) >= 1.8 && Number(staticBorderMatch[2]) >= 2,
-    'non-spinning status rings must be >= 1.8 (idle/offline) and >= 2.0 (semantic)'
+    staticBorderMatch && Number(staticBorderMatch[1]) >= 1.5 && Number(staticBorderMatch[2]) >= 1.2,
+    'non-spinning status rings must be >= 1.5 (alert) and >= 1.2 (calm hairline)'
   )
   assert.equal(
     avatarSrc.includes('this.avatarSize + 8'),
@@ -267,14 +267,15 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
   assert.equal(maskSshFingerprint('SHA256:abcd'), 'SHA256:••••')
   assert.equal(maskSshFingerprint('SHA256:abcdefgh'), 'SHA256:ab••••gh')
 
-  // 6. Protocol & Tailscale monochrome fill-only SVGs
+  // 6. Protocol & Tailscale canonical monochrome fill-only SVGs
   const mediaRoot = 'harmony/entry/src/main/resources/base/media'
   for (const svgName of [
-    'protocol_herdr.svg',
-    'protocol_rex.svg',
-    'protocol_tmux.svg',
-    'protocol_ssh.svg',
-    'protocol_tailscale.svg'
+    'ic_pp_proto_orca.svg',
+    'ic_pp_proto_herdr.svg',
+    'ic_pp_proto_rex.svg',
+    'ic_pp_proto_tmux.svg',
+    'ic_pp_proto_ssh.svg',
+    'ic_pp_proto_tailscale.svg'
   ]) {
     const svgPath = path.resolve(`${mediaRoot}/${svgName}`)
     assert.equal(existsSync(svgPath), true, `${svgName} must exist`)
@@ -282,8 +283,9 @@ const read = (rel) => readFileSync(path.resolve(rel), 'utf8')
     assert.equal(svgText.includes('fill="#000000"'), true, `${svgName} must use fill="#000000"`)
     assert.equal(svgText.includes('stroke='), false, `${svgName} must avoid stroke-only paths`)
   }
-  const tsSvg = read(`${mediaRoot}/protocol_tailscale.svg`)
-  assert.equal((tsSvg.match(/<circle\b/g) || []).length, 9, 'Tailscale SVG must contain 9 dots')
+  const tsSvg = read(`${mediaRoot}/ic_pp_proto_tailscale.svg`)
+  const tsDots = tsSvg.match(/M\s*[0-9.]+\s+[0-9.]+\s*a\s*[0-9.]+\s+[0-9.]+/g) || []
+  assert.equal(tsDots.length, 9, 'Tailscale SVG must contain 9 dots')
 
   // 7. ProtocolsSettings routes consistently; ProtocolDetailSettings & level-3 cards mask fingerprints
   const protocolsSrc = read('harmony/entry/src/main/ets/features/settings/ProtocolsSettings.ets')

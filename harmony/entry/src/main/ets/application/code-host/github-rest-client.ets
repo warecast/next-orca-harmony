@@ -19,6 +19,9 @@ import {
   parseGitHubIssueList,
   parseGitHubPullRequestDetail,
   parseGitHubPullRequestSummary,
+  parseGitHubRepoList,
+  parseGitHubSearchIssues,
+  parseGitHubSearchPullRequests,
   parseGitHubUserLogin
 } from './github-rest-parsers';
 
@@ -273,5 +276,29 @@ export class GitHubRestClient {
       `/repos/${encodePathSegment(owner)}/${encodePathSegment(repo)}/issues/${Math.floor(issueNumber)}`
     );
     return parseGitHubIssueDetail(data, `${owner}/${repo}`);
+  }
+
+  async searchPullRequests(query: string): Promise<CodeHostPullRequestSummary[]> {
+    const data = await this.requestJson(
+      http.RequestMethod.GET,
+      `/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=30`
+    );
+    return parseGitHubSearchPullRequests(data);
+  }
+
+  async searchIssues(query: string): Promise<CodeHostIssueSummary[]> {
+    const data = await this.requestJson(
+      http.RequestMethod.GET,
+      `/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=30`
+    );
+    return parseGitHubSearchIssues(data);
+  }
+
+  async listUserRepos(): Promise<string[]> {
+    const data = await this.requestJson(
+      http.RequestMethod.GET,
+      '/user/repos?sort=pushed&direction=desc&per_page=20&affiliation=owner,collaborator,organization_member'
+    );
+    return parseGitHubRepoList(data);
   }
 }

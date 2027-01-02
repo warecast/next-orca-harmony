@@ -18,7 +18,6 @@ import {
   AppSecondaryButton,
   AppStatusPill
 } from '../../ui/AppPrimitives';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import { AppIconSize, AppSpacing, safeBottomInset } from '../../ui/AppTheme';
 import { EmptyStateView, StatusDot } from '../../ui/StatusViews';
 import { SshHostSplitShell } from '../ssh/SshHostShell';
@@ -237,7 +236,7 @@ export struct RexHostScreen {
 
         if (this.visibleBlocks().length === 0) {
           EmptyStateView({
-            symbolIcon: resolveProtocolVisualMeta('rex').symbol,
+            iconId: 'proto_rex',
             title: t('rex.host.emptyBlocks'),
             subtitle: rexStatusLabel(this.connStatus),
             actionLabel: t('rex.host.refresh'),
@@ -341,7 +340,7 @@ export struct RexHostScreen {
       })
     } else {
       EmptyStateView({
-        symbolIcon: resolveProtocolVisualMeta('rex').symbol,
+        iconId: 'proto_rex',
         title: t('rex.host.emptyBlocks'),
         subtitle: rexStatusLabel(this.connStatus),
         actionLabel: t('rex.host.refresh'),

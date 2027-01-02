@@ -21,6 +21,7 @@ export type SshAttentionCounts = {
 }
 
 export const SSH_MAX_RECONNECT_DELAY_MS = 30000
+export const SSH_HANDSHAKE_MAX_RECONNECT_DELAY_MS = 120000
 
 export function computeSshReconnectDelayMs(
   attempt: number,
@@ -31,6 +32,10 @@ export function computeSshReconnectDelayMs(
   const safeAttempt = Math.max(1, Math.floor(attempt))
   const exp = Math.min(safeAttempt - 1, Math.max(0, Math.floor(maxExponent)))
   return Math.min(maxDelayMs, baseDelayMs * 2 ** exp)
+}
+
+export function computeSshHandshakeFailureDelayMs(attempt: number): number {
+  return computeSshReconnectDelayMs(attempt, 10000, 4, SSH_HANDSHAKE_MAX_RECONNECT_DELAY_MS)
 }
 
 export function extractSshHostKeyChallenge(

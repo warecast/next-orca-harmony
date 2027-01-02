@@ -34,7 +34,7 @@ import {
   appScrollBarWidth,
   safeBottomInset
 } from '../../ui/AppTheme';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 import { PageHeaderBar } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -236,10 +236,7 @@ export struct SshPairScreen {
             AppGroupedCard({ cardPadding: AppSpacing.MD }) {
               Row({ space: AppSpacing.MD }) {
                 PodPilotGlassIcon({
-                  symbol: resolveProtocolVisualMeta(this.backend).image !== undefined
-                    ? null
-                    : resolveProtocolVisualMeta(this.backend).symbol,
-                  image: resolveProtocolVisualMeta(this.backend).image ?? null,
+                  iconId: resolveProtocolIconId(this.backend),
                   badgeSize: 40,
                   glyphSize: AppIconSize.LG,
                   variant: 'vivid',

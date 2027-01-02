@@ -390,6 +390,10 @@ func (m *sshBridgeManager) closeAll() {
 	}
 }
 
+func (m *sshBridgeManager) gitRead(req sshGitReadRequest) sshGitReadResponse {
+	return executeSSHGitRead(m, req)
+}
+
 func parseSSHSigner(privateKey, passphrase string) (ssh.Signer, error) {
 	keyBytes := []byte(privateKey)
 	if passphrase != "" {
@@ -638,6 +642,7 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 	bufStdout := bufio.NewReader(stdout)
 	helloRaw, err := handler.handshake(stdin, bufStdout, dialTimeout)
 	if err != nil {
+		_ = stdin.Close()
 		waitCh := make(chan error, 1)
 		go func() {
 			waitCh <- session.Wait()
@@ -648,8 +653,8 @@ func (m *sshBridgeManager) open(cfg sshOpenConfig, dial dialFunc) sshBridgeRespo
 		case waitErr = <-waitCh:
 			waitTimer.Stop()
 		case <-waitTimer.C:
+			_ = session.Signal(ssh.SIGKILL)
 		}
-		_ = stdin.Close()
 		_ = session.Close()
 		cleanupSSH()
 		stderrText := strings.TrimSpace(stderrBuf.String())

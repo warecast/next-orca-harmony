@@ -229,8 +229,26 @@ jobs:
           version: '26.0.1.450'
           cache: true
 
-      - name: Prepare libghostty_vt.a (SHA-256 verified)
-        run: node harmony/scripts/prepare-ghostty-vt.mjs --from-ohpm
+      - name: Cache prebuilt libghostty_vt.a (arm64-v8a)
+        id: cache-ghostty-vt
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: harmony/podpilot-ghostty-vt/prebuilt/arm64-v8a
+          key: libghostty-vt-arm64-${{ runner.os }}-${{ hashFiles('harmony/scripts/build-libghostty-vt.mjs') }}
+
+      - name: Setup Zig for libghostty-vt cross-build
+        if: steps.cache-ghostty-vt.outputs.cache-hit != 'true'
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.17.0'
+          use-cache: true
+
+      - name: Build libghostty_vt.a (Route C, vt-1.1.0)
+        if: steps.cache-ghostty-vt.outputs.cache-hit != 'true'
+        run: node harmony/scripts/build-libghostty-vt.mjs
+
+      - name: Verify prebuilt libghostty_vt.a and headers
+        run: node harmony/scripts/build-libghostty-vt.mjs --check
 
       - name: Install HarmonyOS packages
         working-directory: harmony
@@ -241,6 +259,7 @@ jobs:
         run: |
           hvigorw assembleHap --mode module -p product=default -p module=entry@default -p buildMode=debug --no-daemon
           test -f entry/build/default/outputs/default/entry-default-unsigned.hap
+          unzip -l entry/build/default/outputs/default/entry-default-unsigned.hap libs/arm64-v8a/libpodpilot_ghostty_vt.so
 
       - name: Upload unsigned debug HAP
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

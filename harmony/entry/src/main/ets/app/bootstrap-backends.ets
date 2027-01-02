@@ -1,12 +1,17 @@
 import { common } from '@kit.AbilityKit';
 import { BackendAttentionEvent } from '../backends/core/backend-plugin';
 import { BACKEND_ORCA } from '../backends/core/backend-types';
+import { ProtocolExtensionContribution } from '../backends/core/protocol-extension';
+import { ROUTE_SETTINGS_BOTS } from '../navigation/Routes';
 import { herdrBackendPlugin } from '../backends/herdr/herdr-backend-plugin';
 import { OrcaBackendPlugin } from '../backends/orca/orca-backend-plugin';
 import { OrcaBackendStore } from '../backends/orca/orca-backend-store';
 import { rexBackendPlugin } from '../backends/rex/rex-backend-plugin';
 import { sshPtyBackendPlugin } from '../backends/ssh/ssh-pty-backend-plugin';
 import { tmuxBackendPlugin } from '../backends/tmux/tmux-backend-plugin';
+import { NativeReminderSink } from '../application/native-reminder-publisher';
+import { ExternalAttentionNotificationInput } from '../notifications/local-notification-controller';
+import { NativeReminderSummary } from '../application/native-reminder-summary';
 import { SystemKitsFacade } from '../platform/contracts';
 import {
   registerWidgetCancelTurnHandler,
@@ -133,6 +138,26 @@ class OrcaShellChromeBridge implements ShellChromeBridge {
   }
 }
 
+class AppNativeReminderSink implements NativeReminderSink {
+  private readonly orca: OrcaBackendStore;
+
+  constructor(orca: OrcaBackendStore) {
+    this.orca = orca;
+  }
+
+  syncWidgetAndLiveView(_summary: NativeReminderSummary): void {
+    void this.orca.feedStore.syncFormWidgetStatus(false);
+    void this.orca.feedStore.syncLiveViewStatus(false);
+  }
+
+  publishAttention(input: ExternalAttentionNotificationInput): void {
+    const notifications = this.orca.service?.notifications;
+    if (notifications) {
+      void notifications.publishExternalAttention(input);
+    }
+  }
+}
+
 /**
  * Single composition root wiring concrete backends (Orca, Herdr, tmux) into the
  * protocol-agnostic ShellStore without letting ShellStore or shell views import them.
@@ -146,8 +171,28 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
   shell.registerPlugin(sshPtyBackendPlugin);
   shell.registerPlugin(rexBackendPlugin);
 
+  shell.protocolExtensions.registerProvider(BACKEND_ORCA, (): ProtocolExtensionContribution[] => {
+    const isZh = shell.languagePreference === 'zh-Hans' || shell.language.startsWith('zh');
+    return [
+      {
+        id: 'orca-bots',
+        backend: BACKEND_ORCA,
+        title: 'Orca Bots',
+        subtitle: isZh ? '管理 Orca 桌面端 Bot 与群组' : 'Manage Orca Desktop bots & rooms',
+        iconId: 'bot_ext',
+        badgeCount: orca.feedStore.botsNeedsYou,
+        routeKey: ROUTE_SETTINGS_BOTS
+      }
+    ];
+  });
+
   orca.setExternalWidgetProvider(() => shell.collectExternalWidgetContributions(BACKEND_ORCA));
   orca.setExternalWidgetRefreshHook(() => shell.refreshAllExternalHosts(BACKEND_ORCA));
+  orca.setExternalReconnectAllHook(() => shell.reconnectAll(BACKEND_ORCA));
+  orca.setAggregateHostStatsProvider(() => {
+    const stats = shell.peekAggregateHostStats();
+    return { hostCount: stats.hostCount, onlineHostCount: stats.onlineHostCount };
+  });
   orca.setExternalLiveViewProvider(() => shell.collectExternalLiveViewItems(BACKEND_ORCA));
   orca.setDemoModeHook((enabled: boolean, language: string) => {
     shell.setDemoMode(enabled, language);
@@ -159,28 +204,20 @@ export function bootstrapBackends(shell: ShellStore, orca: OrcaBackendStore = ne
     orca.cancelAgentTurnForWidget(hostId, worktreeId, paneKey)
   );
 
+  shell.reminderPublisher.attachSink(new AppNativeReminderSink(orca));
+
   shell.onAnyBackendStateChanged = () => {
+    const isZh = (shell.languagePreference === 'zh-Hans' || shell.language.startsWith('zh'));
+    shell.reminderPublisher.syncFromSnapshots(
+      shell.peekCollectAgentSnapshots(),
+      isZh,
+      shell.notificationsEnabled
+    );
     void orca.feedStore.syncFormWidgetStatus(false);
     void orca.feedStore.syncLiveViewStatus(false);
   };
   shell.onAttentionEvent = (event: BackendAttentionEvent) => {
-    const notifications = orca.service?.notifications;
-    if (!notifications) {
-      return;
-    }
-    void notifications.publishExternalAttention({
-      backend: event.backend,
-      key: `${event.backend}:${event.hostId}:${event.targetId}`,
-      hostId: event.hostId,
-      hostName: event.hostName,
-      targetId: event.targetId,
-      title: event.title,
-      body: event.detail,
-      agentType: event.agentType,
-      cwd: event.cwd,
-      blockedKind: event.blockedKind,
-      options: event.options
-    });
+    shell.reminderPublisher.publishEvent(event);
   };
   shell.onClipboardText = null;
 

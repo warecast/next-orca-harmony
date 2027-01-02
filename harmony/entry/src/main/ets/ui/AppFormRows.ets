@@ -4,22 +4,26 @@ import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
 import { AppPillTone, AppToneColors, resolveAppPillColors } from './AppPrimitives';
 import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
+import { PodPilotIconId } from './icons/AppIconRegistry';
 import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 export type AppBannerTone = 'info' | 'warning' | 'error' | 'success';
 
 @ComponentV2
 struct FormRowLeadingBadge {
-  @Param symbol: Resource = $r('sys.symbol.gearshape');
+  @Param symbol: Resource | null = null;
+  @Param iconId: PodPilotIconId | null = null;
   @Param iconColor: ResourceColor | null = null;
 
   build() {
     PodPilotGlassIcon({
-      symbol: this.symbol,
+      iconId: this.iconId,
+      symbol: this.iconId !== null ? null : this.symbol,
       badgeSize: 32,
       glyphSize: AppIconSize.LG,
       variant: 'tinted',
-      iconColor: this.iconColor
+      iconColor: this.iconColor,
+      preferGlassArt: false
     })
       .accessibilityLevel('no')
   }
@@ -38,6 +42,7 @@ struct FormRowTextColumn {
       Text(this.title)
         .fontSize($r('app.float.orca_rowtitle_size'))
         .lineHeight($r('app.float.orca_rowtitle_line'))
+        .halfLeading(true)
         .fontWeight(this.titleBold ? FontWeight.Medium : FontWeight.Normal)
         .fontFamily(this.monospaceTitle ? AppTypography.MONO_FAMILY : undefined)
         .fontColor($r('app.color.orca_foreground'))
@@ -109,6 +114,7 @@ export struct AppToggleRow {
           })
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
       .constraintSize({ minHeight: this.compact ? AppTouch.MIN_TARGET : 56 })
       .padding({
         left: AppSpacing.LG, right: AppSpacing.LG,
@@ -142,6 +148,7 @@ export struct AppSelectRow {
   @Param grouped: boolean = true;
   @Param showDivider: boolean = false;
   @Param leadingSymbol: Resource | null = null;
+  @Param leadingIconId: PodPilotIconId | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param isEnabled: boolean = true;
   @Param a11yLabel: string = '';
@@ -157,8 +164,9 @@ export struct AppSelectRow {
   build() {
     Column() {
       Row({ space: AppSpacing.MD }) {
-        if (this.leadingSymbol !== null) {
+        if (this.leadingIconId !== null || this.leadingSymbol !== null) {
           FormRowLeadingBadge({
+            iconId: this.leadingIconId,
             symbol: this.leadingSymbol,
             iconColor: this.leadingSymbolColor
           })
@@ -179,6 +187,7 @@ export struct AppSelectRow {
         }
       }
       .width('100%')
+      .alignItems(VerticalAlign.Center)
       .constraintSize({ minHeight: this.compact ? AppTouch.MIN_TARGET : 52 })
       .padding({
         left: AppSpacing.LG, right: AppSpacing.LG,
@@ -214,7 +223,7 @@ export struct AppSelectRow {
         Divider()
           .color($r('app.color.orca_separator'))
           .strokeWidth(0.5)
-          .margin({ left: this.leadingSymbol !== null ? 60 : AppSpacing.LG, right: AppSpacing.LG })
+          .margin({ left: (this.leadingIconId !== null || this.leadingSymbol !== null) ? 60 : AppSpacing.LG, right: AppSpacing.LG })
       }
     }
     .width('100%')

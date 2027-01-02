@@ -196,7 +196,8 @@ assert.ok(
   'napi_init.cpp must gate ShowImeLocked and DispatchKeyEvent on m_nativeImeEnabled'
 )
 assert.ok(
-  ghosttySrc.includes('cursorBlink: false') && ghosttySrc.includes('nativeImeEnabled: false'),
+  ghosttySrc.includes('cursorBlink: false') &&
+    ghosttySrc.includes('this.controller.setImeEnabled(false)'),
   'GhosttyTerminalSurfaceView must disable cursor blink and competing native IME'
 )
 assert.ok(

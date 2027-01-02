@@ -1,3 +1,4 @@
+import { ProtocolExtensionContribution } from '../../backends/core/protocol-extension';
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
@@ -17,6 +18,10 @@ import {
   appScrollBarWidth,
   responsiveSectionGap
 } from '../../ui/AppTheme';
+import { appAccent } from '../../ui/AppAccentTheme';
+import { AppSettingsDivider, AppSettingsSection, SETTINGS_DIVIDER_INSET_ICON } from '../../ui/AppSettingsShell';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
+import { SettingsRowItem } from '../../ui/SwipeRows';
 import { SettingsMenuSections } from '../settings/SettingsMenuSections';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
 
@@ -74,6 +79,23 @@ export struct MeTabView {
     const _rev = this.rev;
     void _rev;
     return this.shell.peekAggregateHostStats().hostCount > 0;
+  }
+
+  private visibleExtensions(): ProtocolExtensionContribution[] {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.collectVisibleExtensions();
+  }
+
+  private isZh(): boolean {
+    return this.shell.languagePreference === 'zh-Hans' || this.shell.language.startsWith('zh');
+  }
+
+  private resolveExtensionIconId(rawId: string): PodPilotIconId {
+    if (rawId === 'bot_ext') {
+      return 'bot_ext';
+    }
+    return 'pulse';
   }
 
   private async handleRefreshAll(): Promise<void> {
@@ -192,6 +214,31 @@ export struct MeTabView {
                 sectionGap: responsiveSectionGap(this.effectiveBreakpoint()),
                 onSelectRoute: (route: string) => this.openSettingsRoute(route)
               })
+
+              if (this.visibleExtensions().length > 0) {
+                AppSettingsSection({ title: this.isZh() ? '协议扩展' : 'Extensions' }) {
+                  ForEach(this.visibleExtensions(), (ext: ProtocolExtensionContribution, idx: number) => {
+                    Column({ space: 0 }) {
+                      if (idx > 0) {
+                        AppSettingsDivider({ insetLeft: SETTINGS_DIVIDER_INSET_ICON })
+                      }
+                      SettingsRowItem({
+                        title: ext.title,
+                        subtitle: ext.subtitle,
+                        trailingValue: ext.badgeCount > 0 ? String(ext.badgeCount) : '',
+                        trailingDotColor: ext.badgeCount > 0 ? $r('app.color.orca_question') : null,
+                        leadingIconId: this.resolveExtensionIconId(ext.iconId),
+                        leadingSymbolColor: appAccent.accent,
+                        leadingVariant: 'tinted',
+                        selected: this.inSplitPane && this.navDepth > 0 && this.activeSettingsRoute === ext.routeKey,
+                        grouped: true,
+                        onTap: () => this.openSettingsRoute(ext.routeKey)
+                      })
+                    }
+                    .width('100%')
+                  }, (ext: ProtocolExtensionContribution) => `ext:${ext.backend}:${ext.id}`)
+                }
+              }
             }
             .width('100%')
             .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
@@ -199,7 +246,7 @@ export struct MeTabView {
               left: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
               right: horizontalInset(this.effectiveBreakpoint(), this.inSplitPane),
               top: AppSpacing.MD,
-              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp) + AppSpacing.XL
+              bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
             })
           }
           .width('100%')
@@ -212,6 +259,7 @@ export struct MeTabView {
         .scrollBarWidth(appScrollBarWidth(this.effectiveBreakpoint(), this.windowMetrics.is2in1))
         .fadingEdge(false)
         .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
       }
       .layoutWeight(1)
       .width('100%')

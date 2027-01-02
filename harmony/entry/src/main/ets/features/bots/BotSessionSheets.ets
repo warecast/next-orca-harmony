@@ -300,6 +300,7 @@ export struct BotChatsHistorySheet {
         Column({ space: AppSpacing.MD }) {
           if (!this.store.botDetailChatsSupported) {
             EmptyStateView({
+              iconId: 'bot_ext',
               title: t('bots.harmony.chatsSheet.unsupportedTitle'),
               subtitle: t('bots.harmony.chatsSheet.unsupportedSubtitle')
             })
@@ -307,6 +308,7 @@ export struct BotChatsHistorySheet {
             AppSkeletonCard({ rowCount: 3, showAvatar: false })
           } else if (this.store.botDetailChats.length === 0) {
             EmptyStateView({
+              iconId: 'bot_ext',
               title: t('bots.harmony.chatsSheet.emptyTitle'),
               subtitle: t('bots.harmony.chatsSheet.emptySubtitle')
             })
@@ -668,6 +670,7 @@ export struct BotAutomationsSheet {
             AppSkeletonCard({ rowCount: 3, showAvatar: false })
           } else if (this.store.botDetailAutomations.length === 0) {
             EmptyStateView({
+              iconId: 'bot_ext',
               title: t('bots.harmony.automationsSheet.emptyTitle'),
               subtitle: t('bots.harmony.automationsSheet.emptySubtitle')
             })

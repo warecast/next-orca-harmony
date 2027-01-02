@@ -6,6 +6,7 @@ import { OrcaSourceControlAdapter } from '../backends/orca/orca-source-control-a
 import { BotDetailScreen } from '../features/bots/BotDetailScreen';
 import { BotGroupRoomScreen } from '../features/bots/BotGroupRoomScreen';
 import { FilesScreen } from '../features/files/FilesScreen';
+import { BotsTabView } from '../features/home/BotsTabView';
 import { UsageTabView } from '../features/home/UsageTabView';
 import { WorkspacesScreen } from '../features/home/WorkspacesScreen';
 import { DevicesTabView } from '../features/hosts/DevicesTabView';
@@ -49,6 +50,7 @@ import {
   ROUTE_SETTINGS_DIAGNOSTICS,
   ROUTE_SETTINGS_NOTIFICATIONS,
   ROUTE_SETTINGS_ORCA,
+  ROUTE_SETTINGS_BOTS,
   ROUTE_SETTINGS_USAGE,
   ROUTE_SETTINGS_WORKSPACES,
   ROUTE_SOURCE_CONTROL,
@@ -79,6 +81,7 @@ export function isOrcaManagedRoute(name: string): boolean {
     name === ROUTE_SETTINGS_DEVICES ||
     name === ROUTE_SETTINGS_ORCA ||
     name === ROUTE_SETTINGS_WORKSPACES ||
+    name === ROUTE_SETTINGS_BOTS ||
     name === ROUTE_SETTINGS_USAGE
   );
 }
@@ -340,6 +343,34 @@ export struct OrcaRouteDispatcher {
           }
         }
       })
+    } else if (this.name === ROUTE_SETTINGS_BOTS) {
+      Column() {
+        PageHeaderBar({
+          title: 'Orca Bots',
+          onBack: () => {
+            this.nav.pop();
+          }
+        })
+        BotsTabView({
+          shell: this.shell,
+          store: this.store,
+          rev: this.store.rev,
+          breakpoint: this.breakpoint,
+          inSplitPane: false,
+          onOpenSession: () => {
+            this.nav.openSession(
+              this.store.currentHost?.id ?? '',
+              this.store.selectedWorkspace,
+              this.store.currentSession?.id ?? ''
+            );
+          }
+        })
+          .layoutWeight(1)
+          .width('100%')
+      }
+      .width('100%')
+      .height('100%')
+      .backgroundColor(appAccent.pageBg)
     } else if (this.name === ROUTE_SETTINGS_USAGE) {
       Column() {
         PageHeaderBar({

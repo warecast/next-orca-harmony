@@ -3,6 +3,7 @@ import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppStatusPill } from '../../ui/AppPrimitives';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   AppIconSize,
   AppRadius,
@@ -119,9 +120,11 @@ export struct BotGroupRowCard {
 
         if (this.memberNamesLine.length > 0) {
           Row({ space: AppSpacing.XSM }) {
-            SymbolGlyph(AppIcons.BOT)
-              .fontSize(AppIconSize.SM)
-              .fontColor([$r('app.color.orca_muted')])
+            PodPilotIcon({
+              iconId: 'bot_ext',
+              iconSize: AppIconSize.SM,
+              iconColor: $r('app.color.orca_muted')
+            })
               .opacity(this.dimmed ? 0.7 : 1)
 
             Text(this.memberNamesLine)

@@ -1,4 +1,8 @@
-import { computeSshReconnectDelayMs, SSH_MAX_RECONNECT_DELAY_MS } from './ssh-session-store-helpers';
+import {
+  computeSshHandshakeFailureDelayMs,
+  computeSshReconnectDelayMs,
+  SSH_MAX_RECONNECT_DELAY_MS
+} from './ssh-session-store-helpers';
 
 export interface SshAttentionMeta {
   agentType?: string;
@@ -52,11 +56,13 @@ export class SshReconnectScheduler {
     this.attempts.delete(hostId);
   }
 
-  schedule(hostId: string, callback: () => void): number {
+  schedule(hostId: string, callback: () => void, slowBackoff: boolean = false): number {
     this.clearTimer(hostId);
     const attempt = (this.attempts.get(hostId) ?? 0) + 1;
     this.attempts.set(hostId, attempt);
-    const delay = computeSshReconnectDelayMs(attempt, this.baseDelayMs, this.maxExponent, this.maxDelayMs);
+    const delay = slowBackoff
+      ? computeSshHandshakeFailureDelayMs(attempt)
+      : computeSshReconnectDelayMs(attempt, this.baseDelayMs, this.maxExponent, this.maxDelayMs);
     const timer = setTimeout(() => {
       this.timers.delete(hostId);
       callback();

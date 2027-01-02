@@ -165,6 +165,9 @@ export function isVisibleInWorkspacesTab(item: UnifiedInboxItem, onlyActive: boo
   if (onlyActive && item.isFinished) {
     return false
   }
+  if (item.backend === 'herdr' && item.attention === 'idle') {
+    return false
+  }
   return true
 }
 
@@ -267,6 +270,9 @@ export function splitHerdrFeedBuckets(
   const running: UnifiedInboxItem[] = []
   for (let i = 0; i < sorted.length; i++) {
     const item = sorted[i]
+    if (item.isBackgroundCli === true) {
+      continue
+    }
     if (item.attention === 'needs_you' || item.attention === 'error') {
       needsYou.push(item)
     } else if (isRecentUnreadDone(item, nowMs, seenAtByKey)) {

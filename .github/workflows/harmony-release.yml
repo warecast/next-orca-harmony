@@ -89,8 +89,16 @@ jobs:
       - name: Verify embedded Tailscale native library exists
         run: test -f harmony/entry/libs/arm64-v8a/liborca_tsnet.so
 
-      - name: Prepare libghostty_vt.a (SHA-256 verified)
-        run: node harmony/scripts/prepare-ghostty-vt.mjs --from-ohpm
+      - name: Setup Zig for libghostty-vt cross-build
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.17.0'
+          use-cache: false
+
+      - name: Build and verify libghostty_vt.a (Route C, vt-1.1.0)
+        run: |
+          node harmony/scripts/build-libghostty-vt.mjs
+          node harmony/scripts/build-libghostty-vt.mjs --check
 
       - name: Install HarmonyOS packages
         working-directory: harmony
@@ -103,6 +111,7 @@ jobs:
         run: |
           hvigorw assembleHap --mode module -p product=default -p module=entry@default -p buildMode=release --no-daemon
           test -f entry/build/default/outputs/default/entry-default-unsigned.hap
+          unzip -l entry/build/default/outputs/default/entry-default-unsigned.hap libs/arm64-v8a/libpodpilot_ghostty_vt.so
 
       - name: Guard release artifact version, size, ELF ABI, and obfuscation metadata
         run: node harmony/scripts/release-artifact-guard.mjs --hap harmony/entry/build/default/outputs/default/entry-default-unsigned.hap

@@ -2,6 +2,8 @@ import { t } from '../i18n/harmony-i18n';
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
 import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography, minTouchResponseInset } from './AppTheme';
+import { PodPilotIconId } from './icons/AppIconRegistry';
+import { PodPilotIcon } from './icons/PodPilotIcon';
 
 export type AppPillTone = 'question' | 'working' | 'done' | 'destructive' | 'muted' | 'accent' | 'purple';
 
@@ -340,6 +342,7 @@ export struct AppStatusPill {
   @Param tone: AppPillTone = 'muted';
   @Param solid: boolean = false;
   @Param leadingSymbol: Resource | null = null;
+  @Param leadingIconId: PodPilotIconId | null = null;
 
   private toneColors(): AppToneColors {
     return resolveAppPillColors(this.tone, this.solid);
@@ -347,7 +350,13 @@ export struct AppStatusPill {
 
   build() {
     Row({ space: AppSpacing.XS }) {
-      if (this.leadingSymbol !== null) {
+      if (this.leadingIconId !== null) {
+        PodPilotIcon({
+          iconId: this.leadingIconId,
+          iconSize: AppIconSize.XS,
+          iconColor: this.toneColors().fg
+        })
+      } else if (this.leadingSymbol !== null) {
         SymbolGlyph(this.leadingSymbol)
           .fontSize(AppIconSize.XS)
           .fontColor([this.toneColors().fg])
@@ -550,6 +559,7 @@ export struct AppFilterChip {
   @Param label: string = '';
   @Param selected: boolean = false;
   @Param leadingSymbol: Resource | null = null;
+  @Param leadingIconId: PodPilotIconId | null = null;
   @Param badgeText: string = '';
   @Param fullWidth: boolean = false;
   @Param chipHeight: number = AppTouch.COMPACT_CHIP;
@@ -567,15 +577,25 @@ export struct AppFilterChip {
   build() {
     Button({ type: ButtonType.Capsule }) {
       Row({ space: AppSpacing.XSM }) {
-        if (this.leadingSymbol !== null) {
+        if (this.leadingIconId !== null) {
+          PodPilotIcon({
+            iconId: this.leadingIconId,
+            iconSize: 15,
+            iconColor: this.fgColor()
+          })
+            .flexShrink(0)
+            .accessibilityLevel('no')
+        } else if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.SM)
             .fontColor([this.fgColor()])
+            .flexShrink(0)
             .accessibilityLevel('no')
         }
         Text(this.label)
           .fontSize($r('app.float.orca_buttoncompact_size'))
           .lineHeight($r('app.float.orca_buttoncompact_line'))
+          .halfLeading(true)
           .fontWeight(this.selected ? FontWeight.Medium : FontWeight.Regular)
           .fontColor(this.fgColor())
           .flexShrink(1)
@@ -587,6 +607,7 @@ export struct AppFilterChip {
           Text(this.badgeText)
             .fontSize($r('app.float.orca_badge_size'))
             .lineHeight($r('app.float.orca_badge_line'))
+            .halfLeading(true)
             .fontWeight(FontWeight.Medium)
             .fontColor(this.fgColor())
             .opacity(0.85)
@@ -594,6 +615,7 @@ export struct AppFilterChip {
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         }
       }
+      .height('100%')
       .justifyContent(FlexAlign.Center)
       .alignItems(VerticalAlign.Center)
     }

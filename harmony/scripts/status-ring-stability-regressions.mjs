@@ -123,11 +123,77 @@ assert.throws(
 )
 
 // Production assertions
+export function assertNodeScopedRingAnimationSource(source, fileLabel) {
+  const start = source.indexOf('export struct AgentStatusRingWrapper')
+  assert.ok(start !== -1, `${fileLabel}: missing AgentStatusRingWrapper`)
+  const end = source.indexOf('export struct AgentStatusAvatar', start)
+  const body = end === -1 ? source.slice(start) : source.slice(start, end)
+  assert.ok(
+    !body.includes('animateTo('),
+    `${fileLabel}: AgentStatusRingWrapper must not use global UIContext animateTo() (captures sibling layout changes into iterations: -1)`
+  )
+  assert.ok(
+    /Progress\([^)]*\)\s*\.rotate\(\{\s*angle:\s*this\.spinAngle\s*\}\)\s*\.animation\(/.test(body),
+    `${fileLabel}: Progress must attach .animation(...) immediately after .rotate({ angle: this.spinAngle }) and before .width()/.color()`
+  )
+  assert.ok(
+    body.includes('duration: 0') && body.includes('iterations: -1'),
+    `${fileLabel}: AgentStatusRingWrapper must support both infinite spin (iterations: -1) and immediate stop (duration: 0)`
+  )
+  assert.ok(
+    body.includes('onDisAppear(') && body.includes('this.ringMounted'),
+    `${fileLabel}: AgentStatusRingWrapper must gate spin start on Progress mount lifecycle`
+  )
+}
+
+export function assertHomeSplitPaneInitialFallbackSource(source, fileLabel) {
+  const match = source.match(/private\s+isInSplitPane\(\):\s*boolean\s*\{([\s\S]*?)\n  \}/)
+  assert.ok(match, `${fileLabel}: missing HomeScreen.isInSplitPane()`)
+  const body = match[1]
+  assert.ok(
+    body.includes('this.metrics.windowWidthVp < 560'),
+    `${fileLabel}: isInSplitPane() fallback must return true on Frame 0 when windowWidthVp < 560`
+  )
+  assert.ok(
+    body.includes("this.metrics.windowBreakpoint === 'sm'"),
+    `${fileLabel}: isInSplitPane() fallback must treat sm breakpoint as compact when width is not yet measured`
+  )
+}
+
+assert.throws(
+  () =>
+    assertNodeScopedRingAnimationSource(
+      `export struct AgentStatusRingWrapper { syncSpin() { this.getUIContext().animateTo({ iterations: -1 }, () => {}); } }`,
+      'synthetic-global-animateTo'
+    ),
+  /animateTo/
+)
+assert.throws(
+  () =>
+    assertNodeScopedRingAnimationSource(
+      `export struct AgentStatusRingWrapper { build() { Progress({ value: 26 }).width(40).rotate({ angle: this.spinAngle }).animation({ iterations: -1 }) } }`,
+      'synthetic-unscoped-width-animation'
+    ),
+  /immediately after \.rotate/
+)
+assert.throws(
+  () =>
+    assertHomeSplitPaneInitialFallbackSource(
+      `  private isInSplitPane(): boolean {\n    if (this.localWidthVp > 0) {\n      return this.localWidthVp < 560;\n    }\n    return this.metrics.windowBreakpoint === 'lg' || this.metrics.windowBreakpoint === 'xl';\n  }`,
+      'synthetic-frame0-sm-flip'
+    ),
+  /windowWidthVp < 560/
+)
+
 const avatarSrc = readFileSync(resolve(ETS, 'ui/AgentStatusAvatar.ets'), 'utf8')
 assert.ok(
   avatarSrc.includes("@Monitor('state', 'dimmed')"),
   'AgentStatusAvatar.ets: AgentStatusRingWrapper must monitor both state and dimmed'
 )
+assertNodeScopedRingAnimationSource(avatarSrc, 'AgentStatusAvatar.ets')
+
+const homeScreenSrc = readFileSync(resolve(ETS, 'features/home/HomeScreen.ets'), 'utf8')
+assertHomeSplitPaneInitialFallbackSource(homeScreenSrc, 'HomeScreen.ets')
 
 const feedSrc = readFileSync(resolve(ETS, 'features/home/FeedTabView.ets'), 'utf8')
 assertStableListKeySource(feedSrc, 'FeedTabView.ets')

@@ -21,6 +21,8 @@ import {
   safeBottomInset
 } from './AppTheme';
 import { appAccent } from './AppAccentTheme';
+import { PodPilotIconId, resolvePodPilotGlassMedia } from './icons/AppIconRegistry';
+import { PodPilotIcon } from './icons/PodPilotIcon';
 import { PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 export function statusDotColor(state: string): ResourceColor {
@@ -71,6 +73,7 @@ export struct EmptyStateView {
   @Param secondaryLabel: string = '';
   @Param icon: Resource | null = null;
   @Param symbolIcon: Resource | null = null;
+  @Param iconId: PodPilotIconId | null = null;
   @Param actionSymbol: Resource | null = null;
   @Param secondarySymbol: Resource | null = null;
   @Param dockActionsBottom: boolean = false;
@@ -84,13 +87,24 @@ export struct EmptyStateView {
   @Builder
   private emptyBody() {
     Column({ space: 10 }) {
-      if (this.symbolIcon !== null || this.icon !== null) {
+      if (this.iconId !== null && resolvePodPilotGlassMedia(this.iconId) !== null) {
         PodPilotGlassIcon({
-          symbol: this.symbolIcon,
-          image: this.icon,
+          iconId: this.iconId,
+          badgeSize: 64,
+          variant: 'vivid',
+          preferGlassArt: true,
+          showGlow: true
+        })
+          .margin({ bottom: AppSpacing.XSM })
+      } else if (this.iconId !== null || this.symbolIcon !== null || this.icon !== null) {
+        PodPilotGlassIcon({
+          iconId: this.iconId,
+          symbol: this.iconId !== null ? null : this.symbolIcon,
+          image: this.iconId !== null ? null : this.icon,
           badgeSize: 72,
           glyphSize: 28,
           variant: 'hero',
+          preferGlassArt: false,
           showGlow: true,
           effect: 'appear'
         })
@@ -256,6 +270,7 @@ export struct SectionHeaderView {
   @Param actionLabel: string = '';
   @Param collapsible: boolean = false;
   @Param collapsed: boolean = false;
+  @Param leadingIconId: PodPilotIconId | null = null;
   @Event onAction: () => void = () => {};
   @Event onToggle: () => void = () => {};
 
@@ -269,6 +284,15 @@ export struct SectionHeaderView {
         .flexShrink(0)
         .rotate({ angle: this.collapsed ? -90 : 0 })
         .animation({ duration: AppMotion.DURATION_FAST, curve: AppMotion.FLUID_CURVE })
+        .accessibilityLevel('no')
+    }
+    if (this.leadingIconId !== null) {
+      PodPilotIcon({
+        iconId: this.leadingIconId,
+        iconSize: 15,
+        iconColor: $r('app.color.orca_muted')
+      })
+        .flexShrink(0)
         .accessibilityLevel('no')
     }
     Text(this.title)

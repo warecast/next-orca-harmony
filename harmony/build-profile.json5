@@ -5,7 +5,7 @@
       {
         name: 'default',
         signingConfig: 'default',
-        compatibleSdkVersion: '6.0.0(20)',
+        compatibleSdkVersion: '6.1.0(23)',
         targetSdkVersion: '26.0.0',
         runtimeOS: 'HarmonyOS',
         buildOption: {
@@ -28,6 +28,10 @@
     {
       name: 'libghostty_ohos',
       srcPath: './libghostty-ohos'
+    },
+    {
+      name: 'podpilot_ghostty_vt',
+      srcPath: './podpilot-ghostty-vt'
     },
     {
       name: 'entry',

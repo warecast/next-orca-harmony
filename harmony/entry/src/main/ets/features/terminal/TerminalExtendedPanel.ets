@@ -97,6 +97,7 @@ export struct TerminalExtendedPanel {
   @Param composerActive: boolean = false;
   @Param bottomSafeInsetVp: number = 8;
   @Param disabled: boolean = false;
+  @Param canOpenSnapshot: boolean = false;
 
   @Event onSendSequence: (bytes: string) => void = () => {};
   @Event onPressSmartKey: (key: SmartKey) => void = () => {};
@@ -105,6 +106,7 @@ export struct TerminalExtendedPanel {
   @Event onRemoveCustomKey: (id: string) => void = () => {};
   @Event onFontSizeChange: (sizePx: number) => void = () => {};
   @Event onFontFamilyChange: (family: string) => void = () => {};
+  @Event onOpenSnapshot: () => void = () => {};
   @Event onHapticTap: () => void = () => {};
 
   @Local private activeTab: number = 0;
@@ -543,6 +545,17 @@ export struct TerminalExtendedPanel {
             justifyContent: FlexAlign.Center,
             space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(6) }
           }) {
+            if (this.canOpenSnapshot) {
+              AppFilterChip({
+                label: t('terminal.snapshot.title'),
+                leadingSymbol: $r('sys.symbol.doc_text'),
+                selected: false,
+                onTap: () => {
+                  this.onHapticTap();
+                  this.onOpenSnapshot();
+                }
+              })
+            }
             ForEach(
               QUICK_PHRASE_STARTERS.slice(),
               (starter: QuickPhraseStarter) => {
@@ -572,6 +585,17 @@ export struct TerminalExtendedPanel {
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.orca_muted'))
             .layoutWeight(1)
+          if (this.canOpenSnapshot) {
+            AppFilterChip({
+              label: t('terminal.snapshot.title'),
+              leadingSymbol: $r('sys.symbol.doc_text'),
+              selected: false,
+              onTap: () => {
+                this.onHapticTap();
+                this.onOpenSnapshot();
+              }
+            })
+          }
           AppFilterChip({
             label: t('terminal.keyDock.addPhrase'),
             leadingSymbol: $r('sys.symbol.plus'),

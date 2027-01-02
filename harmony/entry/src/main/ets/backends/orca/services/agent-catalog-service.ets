@@ -14,6 +14,7 @@ import { ExecutionHostScopedTransport } from '../../../transport/execution-host-
 import { LogicalRpcTransport } from '../../../transport/logical-transport';
 import { toRpcClientPort } from '../../../transport/rpc-client-port-adapter';
 import { isRuntimeExecutionHostId, RpcEnvelopeFields } from '../../../transport/transport-types';
+import { TerminalSplitTab } from '../../../application/terminal-surface-adapter';
 import { t } from '../../../i18n/harmony-i18n';
 import { readResult, readSessions } from '../../../protocol/reply-readers';
 
@@ -71,7 +72,7 @@ export class Workspace {
   }
 }
 
-export class SessionTab {
+export class SessionTab implements TerminalSplitTab {
   readonly id: string;
   readonly title: string;
   readonly terminal: string;

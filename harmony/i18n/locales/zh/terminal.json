@@ -205,6 +205,52 @@
       "botTabs": "Bot 标签页",
       "currentWorkspace": "当前工作区",
       "close": "关闭"
+    },
+    "nav": {
+      "scrollTop": "回到顶部",
+      "scrollBottom": "滚到底部",
+      "prevTurn": "上一轮",
+      "nextTurn": "下一轮"
+    },
+    "selection": {
+      "copy": "复制",
+      "copyHtml": "复制 HTML",
+      "line": "选整行",
+      "output": "选输出",
+      "selectAll": "全选",
+      "search": "搜索",
+      "quote": "引用"
+    },
+    "snapshot": {
+      "title": "快照阅读器",
+      "rawSelectable": "原文可选",
+      "structuredView": "结构化视图",
+      "entities": "提取内容",
+      "copyAll": "复制全部",
+      "empty": "暂无终端输出"
+    },
+    "entities": {
+      "urls": "链接",
+      "files": "文件",
+      "commands": "命令",
+      "codeDiffs": "代码与差异",
+      "errors": "报错"
+    },
+    "find": {
+      "placeholder": "搜索终端内容…",
+      "noMatches": "无匹配项",
+      "matchCount": "{{current}}/{{total}}"
+    },
+    "touchMode": {
+      "scroll": "滚动",
+      "select": "选择"
+    },
+    "clipboard": {
+      "copiedFromTerminal": "已从终端复制"
+    },
+    "liveTail": {
+      "label": "实时尾行",
+      "unpin": "取消固定"
     }
   }
 }

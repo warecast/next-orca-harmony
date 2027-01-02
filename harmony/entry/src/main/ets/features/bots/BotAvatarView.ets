@@ -1,6 +1,7 @@
 import { BOT_MASCOTS } from '../../mobile/bot-mascots';
 import { appLog } from '../../platform/diagnostic-log-service';
 import { avatarCacheKey, botAvatarRegistry } from '../../state/BotAvatarRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 
 @ComponentV2
 export struct BotAvatarView {
@@ -74,8 +75,8 @@ export struct BotAvatarView {
         .clip(true)
         .objectFit(ImageFit.Cover)
         .backgroundColor(this.avatarColor || $r('app.color.orca_accent'))
-    } else {
-      Text(this.avatarText || '🤖')
+    } else if (this.avatarText.trim().length > 0) {
+      Text(this.avatarText)
         .width(this.avatarSize)
         .height(this.avatarSize)
         .textAlign(TextAlign.Center)
@@ -83,6 +84,31 @@ export struct BotAvatarView {
         .borderRadius(this.avatarCornerRadius())
         .fontColor($r('app.color.orca_muted'))
         .backgroundColor($r('app.color.orca_grouped'))
+    } else if (this.avatarSize >= 28) {
+      Stack({ alignContent: Alignment.Center }) {
+        Image($r('app.media.ic_glass_bot'))
+          .width(Math.max(22, Math.round(this.avatarSize * 0.92)))
+          .height(Math.max(22, Math.round(this.avatarSize * 0.92)))
+          .objectFit(ImageFit.Contain)
+          .renderMode(ImageRenderMode.Original)
+      }
+      .width(this.avatarSize)
+      .height(this.avatarSize)
+      .borderRadius(this.avatarCornerRadius())
+      .clip(true)
+      .backgroundColor(this.avatarColor || $r('app.color.orca_grouped'))
+    } else {
+      Stack({ alignContent: Alignment.Center }) {
+        PodPilotIcon({
+          iconId: 'bot_ext',
+          iconSize: Math.round(this.avatarSize * 0.56),
+          iconColor: $r('app.color.orca_muted')
+        })
+      }
+      .width(this.avatarSize)
+      .height(this.avatarSize)
+      .borderRadius(this.avatarCornerRadius())
+      .backgroundColor(this.avatarColor || $r('app.color.orca_grouped'))
     }
   }
 }

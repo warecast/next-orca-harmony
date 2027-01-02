@@ -8,6 +8,10 @@ import {
   evaluateQueueBatchEligibility,
   AGENT_SESSION_QUEUE_BATCH_LIVE_V1_CAPABILITY
 } from '../mobile-adapter/session-transition-requests.ts'
+import { strict as assert } from 'node:assert'
+import { mock } from 'node:test'
+import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 
 {
   const a = conversationKey('host-A', 'same')
@@ -44,8 +48,6 @@ import {
   assert.equal(batch(true).eligible, false)
   assert.equal(batch(false, true).eligible, false)
 }
-import { strict as assert } from 'node:assert'
-import { mock } from 'node:test'
 function tab(agentType, state, extra = {}, title = agentType) {
   return { type: 'terminal', title, terminal: 'test', agentStatus: { agentType, state, ...extra } }
 }
@@ -308,7 +310,6 @@ import {
 }
 console.log('Ordered list selection and structured send detail invariants passed')
 
-import { readFileSync } from 'node:fs'
 import {
   extractHostFileLinkPath,
   resolveMarkdownFileLinkTarget
@@ -317,52 +318,40 @@ import { parseInlineMarkdown } from '../entry/src/main/ets/features/markdown/mar
 import { botChatsFromReply } from '../mobile-adapter/bot-chats.ts'
 import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
 {
-  assert.equal(
-    resolveMarkdownFileLinkTarget('sandbox:/docs/plan.md', '', true)?.relativePath,
-    'docs/plan.md'
-  )
-  assert.equal(
-    resolveMarkdownFileLinkTarget('/docs/CONTRIBUTING.md', 'src/a.md', false)?.relativePath,
-    'docs/CONTRIBUTING.md'
-  )
-  assert.equal(
-    resolveMarkdownFileLinkTarget('C#/Program.cs#L12', '', true)?.relativePath,
-    'C#/Program.cs'
-  )
-  assert.equal(resolveMarkdownFileLinkTarget('C#/Program.cs#L12', '', true)?.line, 12)
-  assert.equal(
-    resolveMarkdownFileLinkTarget('<docs/my guide.md>', '', true)?.relativePath,
-    'docs/my guide.md'
-  )
-  assert.equal(resolveMarkdownFileLinkTarget('/Users/alice/secret.md', '', true), null)
-  assert.equal(resolveMarkdownFileLinkTarget('/../escape.md', '', true), null)
-  assert.equal(
-    resolveMarkdownFileLinkTarget(
+  for (const [path, cwd, allowAbs, root, expectedPath, expectedLine] of [
+    ['sandbox:/docs/plan.md', '', true, undefined, 'docs/plan.md', undefined],
+    ['/docs/CONTRIBUTING.md', 'src/a.md', false, undefined, 'docs/CONTRIBUTING.md', undefined],
+    ['C#/Program.cs#L12', '', true, undefined, 'C#/Program.cs', 12],
+    ['<docs/my guide.md>', '', true, undefined, 'docs/my guide.md', undefined],
+    ['/Users/alice/secret.md', '', true, undefined, null, undefined],
+    ['/../escape.md', '', true, undefined, null, undefined],
+    [
       'file:///app/work/repo/paper/fig1.pdf',
       '',
       true,
-      '/app/work/repo'
-    )?.relativePath,
-    'paper/fig1.pdf'
-  )
-  assert.equal(
-    resolveMarkdownFileLinkTarget(
+      '/app/work/repo',
+      'paper/fig1.pdf',
+      undefined
+    ],
+    [
       'file:///C:/Users/alice/repo/src/main.ts#L10',
       '',
       true,
-      'C:\\Users\\alice\\repo\\'
-    )?.relativePath,
-    'src/main.ts'
-  )
-  assert.equal(
-    resolveMarkdownFileLinkTarget(
-      'file:///app/work/repo/../secret.txt',
-      '',
-      true,
-      '/app/work/repo'
-    ),
-    null
-  )
+      'C:\\Users\\alice\\repo\\',
+      'src/main.ts',
+      10
+    ],
+    ['file:///app/work/repo/../secret.txt', '', true, '/app/work/repo', null, undefined],
+    ['bin/worker#v1.2', '', true, undefined, 'bin/worker', undefined],
+    ['docs/guide.md:12#v1.2', '', true, undefined, 'docs/guide.md', 12],
+    ['archive/#3.7z', '', true, undefined, 'archive/#3.7z', undefined]
+  ]) {
+    const resolved = resolveMarkdownFileLinkTarget(path, cwd, allowAbs, root)
+    assert.equal(resolved?.relativePath ?? null, expectedPath)
+    if (expectedLine !== undefined) {
+      assert.equal(resolved?.line, expectedLine)
+    }
+  }
   assert.equal(
     extractHostFileLinkPath('file:///app/work/paper/fig1.pdf#L4'),
     '/app/work/paper/fig1.pdf'
@@ -373,6 +362,7 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
   )
   assert.equal(extractHostFileLinkPath('https://example.com/a.pdf'), null)
   assert.equal(extractHostFileLinkPath('sandbox:/docs/plan.md'), null)
+
   // ArkWeb tall-bubble invariant: SYNC_RENDER prevents 7680px surface blanking and hides inner scrollbars.
   const markdownViewSrc = readFileSync(
     new URL('../entry/src/main/ets/features/markdown/MarkdownMessageView.ets', import.meta.url),
@@ -381,21 +371,6 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
   assert.ok(markdownViewSrc.includes('renderMode: RenderMode.SYNC_RENDER'))
   assert.ok(markdownViewSrc.includes('.overScrollMode(OverScrollMode.NEVER)'))
   assert.ok(markdownViewSrc.includes('.verticalScrollBarAccess(false)'))
-  // #114 (#84343): version fragments like #v1.2 split cleanly without breaking #3.7z filenames
-  assert.equal(
-    resolveMarkdownFileLinkTarget('bin/worker#v1.2', '', true)?.relativePath,
-    'bin/worker'
-  )
-  assert.equal(
-    resolveMarkdownFileLinkTarget('docs/guide.md:12#v1.2', '', true)?.relativePath,
-    'docs/guide.md'
-  )
-  assert.equal(resolveMarkdownFileLinkTarget('docs/guide.md:12#v1.2', '', true)?.line, 12)
-  assert.equal(
-    resolveMarkdownFileLinkTarget('archive/#3.7z', '', true)?.relativePath,
-    'archive/#3.7z'
-  )
-
   const spacedSpans = parseInlineMarkdown(
     'See [guide](docs/my guide.md) and [spec](<docs/my spec.md>)'
   )
@@ -439,7 +414,6 @@ import { botItemDescriptionSnippet } from '../mobile-adapter/bot-rows.ts'
 }
 console.log('Upstream sync (#92-#100) markdown links, bot chats, and snippets invariants passed')
 
-import { createHash } from 'node:crypto'
 import {
   encodeHmsCompatToken,
   normalizePushTokenUpdate,
@@ -500,11 +474,15 @@ import {
     parseRemoteBackgroundDismissFields('dismiss', '1527673937', 'ci3V0uddfDtu0OXI', 'note-1'),
     { notifyId: 1527673937, hostFingerprint: 'ci3V0uddfDtu0OXI', notificationId: 'note-1' }
   )
-  assert.equal(parseRemoteBackgroundDismissFields('alert', '1527673937', 'fp', 'n1'), null)
-  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '0', 'fp', 'n1'), null)
-  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '-5', 'fp', 'n1'), null)
-  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '2147483648', 'fp', 'n1'), null)
-  assert.equal(parseRemoteBackgroundDismissFields('dismiss', '12.5', 'fp', 'n1'), null)
+  for (const [kind, id, fp, note] of [
+    ['alert', '1527673937', 'fp', 'n1'],
+    ['dismiss', '0', 'fp', 'n1'],
+    ['dismiss', '-5', 'fp', 'n1'],
+    ['dismiss', '2147483648', 'fp', 'n1'],
+    ['dismiss', '12.5', 'fp', 'n1']
+  ]) {
+    assert.equal(parseRemoteBackgroundDismissFields(kind, id, fp, note), null)
+  }
   assert.equal(normalizePushTokenUpdate('tok-a', 'tok-a'), null)
   assert.equal(normalizePushTokenUpdate('tok-a', '  '), null)
   assert.equal(normalizePushTokenUpdate('tok-a', ' tok-b '), 'tok-b')
@@ -558,15 +536,20 @@ console.log(
   'Upstream sync (#114-#121) host disconnect persistence, host cleanup, and repeated question draft invariants passed'
 )
 
-await import('./multihost-regressions.mjs')
-await import('./markdown-regressions.mjs')
-await import('./turn-collapse-regressions.mjs')
-await import('./bot-group-regressions.mjs')
-await import('./bot-item-guard-regressions.mjs')
-await import('./feed-context-and-bot-chats-regressions.mjs')
-await import('./wsl-offline-cache-regressions.mjs')
-await import('./ui-polish-batch12-regressions.mjs')
-await import('./ui-ergonomics-105-110-regressions.mjs')
+const REGRESSION_SUITES = [
+  'multihost',
+  'markdown',
+  'turn-collapse',
+  'bot-group',
+  'bot-item-guard',
+  'feed-context-and-bot-chats',
+  'wsl-offline-cache',
+  'ui-polish-batch12',
+  'ui-ergonomics-105-110'
+]
+for (const suite of REGRESSION_SUITES) {
+  await import(`./${suite}-regressions.mjs`)
+}
 
 {
   const { computeCalVerVersionCode, computeNextCalVerVersion } =
@@ -588,41 +571,53 @@ await import('./ui-ergonomics-105-110-regressions.mjs')
   )
 }
 console.log('CalVer YYYY.M.N versionName and monotonic versionCode invariants passed')
-await import('./upstream-sync-v2026-12-3-regressions.mjs')
-await import('./security-guard-regressions.mjs')
-await import('./terminal-markdown-composer-regressions.mjs')
-await import('./workspace-repo-order-regressions.mjs')
-await import('./upstream-sync-v2026-12-4-regressions.mjs')
-await import('./ux-wave1-regressions.mjs')
-await import('./ux-wave2a-regressions.mjs')
-await import('./model-effort-options-regressions.mjs')
-await import('./herdr-backend-regressions.mjs')
-await import('./herdr-space-filter-regressions.mjs')
-await import('./unified-shell-regressions.mjs')
-await import('./card-meta-slots-regressions.mjs')
-await import('./liveview-widget-design-regressions.mjs')
-await import('./backend-registry-regressions.mjs')
-await import('./substrate-regressions.mjs')
-await import('./osc-observer-regressions.mjs')
-await import('./tmux-backend-regressions.mjs')
-await import('./ssh-pty-backend-regressions.mjs')
-await import('./rex-backend-regressions.mjs')
-await import('./multi-backend-coordinators-regressions.mjs')
-await import('./terminal-renderer-engine-regressions.mjs')
-await import('./source-control-regressions.mjs')
-await import('./code-host-regressions.mjs')
-await import('./app-icon-regressions.mjs')
-await import('./upstream-sync-v2026-12-9-regressions.mjs')
-await import('./tailscale-terminal-input-regressions.mjs')
-await import('./status-ring-stability-regressions.mjs')
-await import('./contrast-accessibility-regressions.mjs')
-await import('./architecture-boundary-regressions.mjs')
-await import('./ui-ux-cloudtest-regressions.mjs')
-await import('./scroll-perf-regressions.mjs')
-await import('./arkui-builder-param-regressions.mjs')
-await import('./agc-ecosystem-kits-regressions.mjs')
-await import('./ux-v2027-1-4-regressions.mjs')
-await import('./accessibility-ux-regressions.mjs')
-await import('./dev-quality-governance-regressions.mjs')
-await import('./update-migration-regressions.mjs')
+const FEATURE_SUITES = [
+  'upstream-sync-v2026-12-3',
+  'security-guard',
+  'terminal-markdown-composer',
+  'workspace-repo-order',
+  'upstream-sync-v2026-12-4',
+  'ux-wave1',
+  'ux-wave2a',
+  'model-effort-options',
+  'herdr-backend',
+  'herdr-space-filter',
+  'unified-shell',
+  'card-meta-slots',
+  'liveview-widget-design',
+  'backend-registry',
+  'substrate',
+  'osc-observer',
+  'tmux-backend',
+  'ssh-pty-backend',
+  'rex-backend',
+  'multi-backend-coordinators',
+  'terminal-renderer-engine',
+  'source-control',
+  'code-host',
+  'ghostty-vt-native',
+  'app-icon',
+  'upstream-sync-v2026-12-9',
+  'tailscale-terminal-input',
+  'status-ring-stability',
+  'contrast-accessibility',
+  'architecture-boundary',
+  'ui-ux-cloudtest',
+  'ui-native-craft',
+  'agent-awareness',
+  'workspace-registry',
+  'terminal-tui-input',
+  'scroll-perf',
+  'icon-handoff',
+  'terminal-ux',
+  'arkui-builder-param',
+  'agc-ecosystem-kits',
+  'ux-v2027-1-4',
+  'accessibility-ux',
+  'dev-quality-governance',
+  'update-migration'
+]
+for (const suite of FEATURE_SUITES) {
+  await import(`./${suite}-regressions.mjs`)
+}
 await import('./release-artifact-guard.mjs')

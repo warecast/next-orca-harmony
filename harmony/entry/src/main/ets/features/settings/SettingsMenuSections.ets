@@ -1,4 +1,3 @@
-import { buildI18nParams } from '../../state/SettingsState';
 import { ShellStore } from '../../state/ShellStore';
 import { t } from '../../i18n/harmony-i18n';
 import {
@@ -22,7 +21,6 @@ import {
   tailscaleStatusLabel
 } from '../../tailscale/tailscale-types';
 import { AppIcons } from '../../ui/AppIcons';
-import { TAILSCALE_ICON_IMAGE } from '../../ui/AppProtocolMeta';
 import {
   AppSettingsDivider,
   AppSettingsSection,
@@ -30,6 +28,7 @@ import {
 } from '../../ui/AppSettingsShell';
 import { AppSpacing } from '../../ui/AppTheme';
 import { GlassIconVariant } from '../../ui/PodPilotGlassIcon';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { appAccent } from '../../ui/AppAccentTheme';
 
@@ -40,6 +39,7 @@ struct SettingsDestinationRow {
   @Param trailingValue: string = '';
   @Param leadingSymbol: Resource = $r('sys.symbol.gearshape');
   @Param leadingImage: Resource | null = null;
+  @Param leadingIconId: PodPilotIconId | null = null;
   @Param leadingSymbolColor: ResourceColor | null = null;
   @Param leadingVariant: GlassIconVariant | null = null;
   @Param trailingDotColor: Resource | null = null;
@@ -55,6 +55,7 @@ struct SettingsDestinationRow {
       trailingDotColor: this.trailingDotColor,
       leadingSymbol: this.leadingSymbol,
       leadingImage: this.leadingImage,
+      leadingIconId: this.leadingIconId,
       leadingSymbolColor: this.leadingSymbolColor,
       leadingVariant: this.leadingVariant,
       selected: this.selected,
@@ -234,7 +235,7 @@ export struct SettingsMenuSections {
             ? `${this.totalConnectedCount}/${this.totalHostCount} · ${this.deviceStatusLabel()}`
             : t('hosts.devices.noPaired'),
           trailingDotColor: this.totalHostCount > 0 ? this.deviceStatusDotColor() : null,
-          leadingSymbol: $r('sys.symbol.computer_host_fill'),
+          leadingIconId: 'devices',
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_DEVICES),
@@ -245,7 +246,7 @@ export struct SettingsMenuSections {
           title: t('settings.menuItems.terminal'),
           subtitle: t('settings.harmony.menu.terminalSubtitle'),
           trailingValue: `${this.shell.terminalFont}pt`,
-          leadingSymbol: AppIcons.TUI,
+          leadingIconId: 'terminal',
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TERMINAL),
@@ -256,7 +257,7 @@ export struct SettingsMenuSections {
           title: t('settings.harmony.menu.protocolsTitle'),
           subtitle: t('settings.harmony.menu.protocolsSubtitle'),
           trailingValue: this.protocolsTrailingText(),
-          leadingSymbol: $r('sys.symbol.key_shield_fill'),
+          leadingIconId: 'proto_ssh',
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_PROTOCOLS),
@@ -268,7 +269,7 @@ export struct SettingsMenuSections {
           subtitle: this.tailscaleSubtitleText(),
           trailingValue: this.tailscaleTrailingText(),
           trailingDotColor: this.tailscaleStatusDotColor(),
-          leadingImage: TAILSCALE_ICON_IMAGE,
+          leadingIconId: 'proto_tailscale',
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'tinted',
           selected: this.isRouteSelected(ROUTE_SETTINGS_TAILSCALE),

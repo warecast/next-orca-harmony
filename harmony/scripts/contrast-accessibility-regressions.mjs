@@ -114,7 +114,7 @@ function assertColorPairs(mode, map) {
 function assertAccentThemeContrasts(themesSrc) {
   const themeBlocks = [
     ...themesSrc.matchAll(
-      /id:\s*'([^']+)'[\s\S]*?light:\s*(null|parseTokens\(\s*'([^']+)'\s*\))[\s\S]*?dark:\s*(null|parseTokens\(\s*'([^']+)'\s*\))/g
+      /id:\s*'([^']+)'[\s\S]*?light:\s*(null|parseTokens\(\s*'([^']+)'(?:\s*,\s*(?:true|false))?\s*\))[\s\S]*?dark:\s*(null|parseTokens\(\s*'([^']+)'(?:\s*,\s*(?:true|false))?\s*\))/g
     )
   ]
   assert.ok(themeBlocks.length >= 7, 'Expected 7 accent theme specs')

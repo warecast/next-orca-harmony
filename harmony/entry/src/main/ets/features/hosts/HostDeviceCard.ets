@@ -169,8 +169,8 @@ export struct HostDeviceCardUpper {
         Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
-              symbol: $r('sys.symbol.computer_host_fill'),
-              badgeSize: 42,
+              iconId: 'proto_orca',
+              badgeSize: 40,
               glyphSize: AppIconSize.XL,
               variant: this.effectiveSummary.connected ? 'vivid' : 'muted',
               showGlow: this.effectiveSummary.connected,
@@ -190,8 +190,8 @@ export struct HostDeviceCardUpper {
             .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
-          .width(42)
-          .height(42)
+          .width(40)
+          .height(40)
 
           Column({ space: 3 }) {
             Text(this.store.displayHostName(this.host.id, this.host.name))

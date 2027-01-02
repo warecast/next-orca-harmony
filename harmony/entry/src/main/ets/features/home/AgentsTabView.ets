@@ -15,7 +15,8 @@ import {
 import { isProtocolVisible } from '../../application/protocol-filter';
 import { abbreviateWorkspacePath } from '../../application/workspace-path-format';
 import { t } from '../../i18n/harmony-i18n';
-import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { resolveAgentAvatarIcon } from '../../mobile/agent-icons';
+import { resolveAgentCardPlateBg, resolveAgentIconPolicy } from '../../mobile/agent-icon-surface';
 import { ComputerCard, HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -28,6 +29,7 @@ import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppMotion, appContextMenuOptions } from '../../ui/AppMotion';
 import { AppFilterChip, AppSkeletonCard } from '../../ui/AppPrimitives';
 import { CardMetaSlotRow } from '../../ui/CardMetaSlotRow';
+import { PodPilotIconId, resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import {
   AppIconSize,
   AppRadius,
@@ -160,6 +162,7 @@ struct AgentBucketSectionHeader {
         SectionHeaderView({
           title: this.resolvedTitle,
           countText: String(this.bucketRows.length),
+          leadingIconId: resolveProtocolIconId('orca'),
           actionLabel: this.hasClearable ? t('home.harmony.clear') : '',
           collapsible: true,
           collapsed: this.collapsed,
@@ -397,12 +400,13 @@ struct AgentRowItem {
           .maxLines(1)
           .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       }
-        .height(32)
-        .padding({ left: 10, right: 10 })
+        .height(26)
+        .padding({ left: 9, right: 9 })
         .flexShrink(0)
         .stateEffect(false)
         .backgroundColor($r('app.color.orca_button_secondary_bg'))
-        .responseRegion({ x: -4, y: -6, width: '108%', height: AppTouch.ICON_BUTTON })
+        .border({ width: 0.5, color: appAccent.cardBorder })
+        .responseRegion({ x: -4, y: -9, width: '108%', height: AppTouch.ICON_BUTTON })
         .hoverEffect(HoverEffect.Highlight)
         .stateStyles({
           normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -504,7 +508,7 @@ struct AgentRowItem {
     const cwdLabel = rawPath.length > 0
       ? abbreviateWorkspacePath(rawPath)
       : (this.row.place || card?.repo || '');
-    const hasAgentIcon = !this.row.botAgent && !!this.row.agentType && resolveAgentIcon(this.row.agentType) !== undefined;
+    const hasAgentIcon = !this.row.botAgent && !!this.row.agentType && resolveAgentAvatarIcon(this.row.agentType) !== undefined;
     return {
       host: hostLabel,
       cwd: cwdLabel,
@@ -561,8 +565,15 @@ struct AgentRowItem {
           } else {
             AgentStatusAvatar({
               state: this.resolvedAvatarState(),
-              agentIcon: this.row.agentType ? resolveAgentIcon(this.row.agentType) : undefined,
-              fallbackSymbol: AppIcons.AGENT,
+              agentIcon: this.row.agentType ? resolveAgentAvatarIcon(this.row.agentType) : undefined,
+              tintAgentIcon: false,
+              agentSurfaceBg: this.row.agentType
+                ? (resolveAgentIconPolicy(this.row.agentType) === 'trial'
+                  ? appAccent.cardBg
+                  : (resolveAgentCardPlateBg(this.row.agentType, appAccent.isDark) || null))
+                : null,
+              fallbackIconId: 'agent_working',
+              allowFallbackGlass: !(this.row.agentType && this.row.agentType.trim().length > 0),
               avatarSize: this.isChild ? 26 : 32,
               cutoutColor: appAccent.cardBg,
               dimmed: this.rowOffline()
@@ -572,9 +583,12 @@ struct AgentRowItem {
           Column({ space: 3 }) {
             Row({ space: AppSpacing.XSM }) {
               if (this.row.unread && !this.rowOffline()) {
-                SymbolGlyph($r('sys.symbol.bell_fill'))
-                  .fontSize(AppIconSize.SM)
-                  .fontColor([$r('app.color.orca_question')])
+                Row()
+                  .width(7)
+                  .height(7)
+                  .borderRadius(99)
+                  .backgroundColor(appAccent.accent)
+                  .flexShrink(0)
               }
               Text(this.row.title)
                 .layoutWeight(1)
@@ -950,9 +964,15 @@ export struct AgentsTabView {
       return [];
     }
     const hidden = this.store.settingsState.hiddenAgentProtocols;
-    return this.shell
-      .peekListAllHosts()
-      .filter((h: UnifiedHostSummary) => h.backend !== 'orca' && isProtocolVisible(h.backend, hidden));
+    return this.shell.peekListAllHosts().filter((h: UnifiedHostSummary) => {
+      if (h.backend === 'orca' || !isProtocolVisible(h.backend, hidden)) {
+        return false;
+      }
+      if (h.backend === 'herdr') {
+        return (this.cachedExternalItemsByHostKey.get(`${h.backend}:${h.hostId}`)?.length ?? 0) > 0;
+      }
+      return true;
+    });
   }
 
   private visibleExternalHosts(): UnifiedHostSummary[] {
@@ -969,7 +989,8 @@ export struct AgentsTabView {
     }
     const hidden = this.store.settingsState.hiddenAgentProtocols;
     const query = this.store.catalogStore.agentQuery.trim();
-    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query);
+    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query)
+      .filter((item: UnifiedInboxItem) => item.isBackgroundCli !== true);
     const activeOnly = query.length > 0
       ? filtered
       : filtered.filter((item: UnifiedInboxItem) => isVisibleInAgentsTab(item));
@@ -1012,7 +1033,8 @@ export struct AgentsTabView {
     }
     const hidden = this.store.settingsState.hiddenAgentProtocols;
     const query = this.store.catalogStore.agentQuery.trim();
-    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query);
+    const filtered = filterUnifiedByQuery(this.shell.peekCollectUnifiedInbox('orca'), query)
+      .filter((item: UnifiedInboxItem) => item.isBackgroundCli !== true);
     const items = query.length > 0
       ? filtered
       : filtered.filter((item: UnifiedInboxItem) => isVisibleInAgentsTab(item));
@@ -1161,14 +1183,19 @@ export struct AgentsTabView {
     return String(group ? group.items.length : 0);
   }
 
+  private externalProjectHeaderIconId(groupKey: string): PodPilotIconId | null {
+    const group = this.findExternalProjectGroup(groupKey);
+    return group ? resolveProtocolIconId(group.backend) : null;
+  }
+
   private externalHostHeaderTitle(backend: string, hostId: string): string {
     const host = this.findExternalHost(backend, hostId);
     if (!host) {
       return backend.toUpperCase();
     }
     return host.connected
-      ? `${host.name} · ${host.backend.toUpperCase()}`
-      : `${host.name} · ${host.backend.toUpperCase()} · ${t('home.harmony.offline')}`;
+      ? host.name
+      : `${host.name} · ${t('home.harmony.offline')}`;
   }
 
   private externalHostHeaderCount(backend: string, hostId: string): string {
@@ -1183,6 +1210,7 @@ export struct AgentsTabView {
         SectionHeaderView({
           title: this.externalProjectHeaderTitle(groupKey),
           countText: this.externalProjectHeaderCount(groupKey),
+          leadingIconId: this.externalProjectHeaderIconId(groupKey),
           collapsible: true,
           collapsed: this.isExternalProjectCollapsed(groupKey),
           onToggle: () => this.toggleExternalProjectCollapsed(groupKey)
@@ -1190,6 +1218,7 @@ export struct AgentsTabView {
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+      .padding({ top: AppSpacing.SM })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -1202,6 +1231,7 @@ export struct AgentsTabView {
         SectionHeaderView({
           title: this.externalHostHeaderTitle(backend, hostId),
           countText: this.externalHostHeaderCount(backend, hostId),
+          leadingIconId: resolveProtocolIconId(backend),
           actionLabel: t('herdr.home.manageHost'),
           collapsible: true,
           collapsed: this.isExternalHostCollapsed(backend, hostId),
@@ -1213,6 +1243,7 @@ export struct AgentsTabView {
       }
       .width('100%')
       .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+      .padding({ top: AppSpacing.SM })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
@@ -1248,7 +1279,7 @@ export struct AgentsTabView {
       if (this.store.catalogStore.hosts.length === 0 && !this.hasAnyExternalHosts) {
         Column() {
           EmptyStateView({
-            symbolIcon: AppIcons.AGENT,
+            iconId: 'agent_working',
             title: this.store.emptyTitle(HOME_TAB_AGENTS),
             subtitle: t('home.emptyState.openSettingsMobile')
           })
@@ -1345,6 +1376,7 @@ export struct AgentsTabView {
             } else if (this.agentBuckets.length === 0 && this.idleAgents.length === 0 && this.visibleExternalHosts().length === 0) {
               ListItem() {
                 EmptyStateView({
+                  iconId: 'agent_working',
                   title: this.store.emptyTitle(HOME_TAB_AGENTS),
                   subtitle: t('home.harmony.pullToRefreshSession'),
                   actionLabel: (!!this.store.catalogStore.agentQuery.trim() || this.agentsFilterCount > 0)
@@ -1545,6 +1577,7 @@ export struct AgentsTabView {
                           }
                           .width('100%')
                           .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                          .margin({ bottom: AppSpacing.MD })
                         }
                         .width('100%')
                         .transition(AppMotion.INLINE_SWAP_TRANSITION)
@@ -1625,6 +1658,8 @@ export struct AgentsTabView {
                           .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                         }
                         .width('100%')
+                        .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                        .margin({ bottom: AppSpacing.MD })
                         .transition(AppMotion.INLINE_SWAP_TRANSITION)
                       }
                     }

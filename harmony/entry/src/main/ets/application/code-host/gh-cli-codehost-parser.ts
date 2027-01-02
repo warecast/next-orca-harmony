@@ -8,6 +8,7 @@ import {
   type CodeHostPullRequestSummary,
   parseRepoFullName
 } from './code-host-types'
+import type { GitHubSearchScope } from './github-remote-discovery'
 
 export type GhPrViewBundle = {
   detail: CodeHostPullRequestDetail
@@ -22,19 +23,15 @@ export type GhIssueViewBundle = {
 }
 
 function asRec(val: object | null | undefined): Record<string, object> | null {
-  if (!val || typeof val !== 'object' || Array.isArray(val)) {
-    return null
-  }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: guarded non-null non-array object above
-  return val as Record<string, object>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: guarded non-null non-array object below
+  return val && typeof val === 'object' && !Array.isArray(val)
+    ? (val as Record<string, object>)
+    : null
 }
 
 function asArray(val: object | null | undefined): object[] | null {
-  if (!Array.isArray(val)) {
-    return null
-  }
-  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: guarded by Array.isArray above
-  return val as object[]
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: guarded by Array.isArray below
+  return Array.isArray(val) ? (val as object[]) : null
 }
 
 function str(rec: Record<string, object> | null, key: string): string {
@@ -64,39 +61,24 @@ function assertItemNumber(n: number): string {
 }
 
 function parseGhLabels(raw: object | undefined): string[] {
-  const list = asArray(raw)
-  if (!list) {
-    return []
-  }
-  const out: string[] = []
-  for (const item of list) {
-    const name = str(asRec(item), 'name')
-    if (name) {
-      out.push(name)
-    }
-  }
-  return out
+  return (asArray(raw) ?? []).map((item) => str(asRec(item), 'name')).filter((n) => n.length > 0)
 }
 
 function parseGhComments(raw: object | undefined): CodeHostComment[] {
-  const list = asArray(raw)
-  if (!list) {
-    return []
-  }
-  const out: CodeHostComment[] = []
-  for (let i = 0; i < list.length; i++) {
-    const r = asRec(list[i])
-    if (r) {
-      out.push({
-        id: i + 1,
-        author: str(asRec(r['author']), 'login'),
-        body: str(r, 'body'),
-        createdAt: str(r, 'createdAt'),
-        htmlUrl: str(r, 'url')
-      })
-    }
-  }
-  return out
+  return (asArray(raw) ?? [])
+    .map((item, i) => {
+      const r = asRec(item)
+      return r
+        ? {
+            id: i + 1,
+            author: str(asRec(r['author']), 'login'),
+            body: str(r, 'body'),
+            createdAt: str(r, 'createdAt'),
+            htmlUrl: str(r, 'url')
+          }
+        : null
+    })
+    .filter((c): c is CodeHostComment => c !== null)
 }
 
 function parseGhStatePr(raw: string): 'open' | 'closed' | 'merged' {
@@ -104,138 +86,177 @@ function parseGhStatePr(raw: string): 'open' | 'closed' | 'merged' {
   return upper === 'MERGED' ? 'merged' : upper === 'CLOSED' ? 'closed' : 'open'
 }
 
+function parseGhBaseItem(r: Record<string, object>, repoFullName: string, fromSearch: boolean) {
+  const number = num(r, 'number')
+  const commentArr = fromSearch ? null : asArray(r['comments'])
+  return number <= 0
+    ? null
+    : {
+        number,
+        title: str(r, 'title'),
+        author: str(asRec(r['author']), 'login'),
+        htmlUrl: str(r, 'url'),
+        updatedAt: str(r, 'updatedAt'),
+        commentsCount: fromSearch ? num(r, 'commentsCount') : commentArr ? commentArr.length : 0,
+        labels: parseGhLabels(r['labels']),
+        repoFullName: repoFullName || str(asRec(r['repository']), 'nameWithOwner')
+      }
+}
+
 function parseGhPrSummaryRec(
   r: Record<string, object>,
-  repoFullName: string
+  repoFullName: string,
+  fromSearch: boolean = false
 ): CodeHostPullRequestSummary | null {
-  const number = num(r, 'number')
-  if (number <= 0) {
-    return null
-  }
-  const commentArr = asArray(r['comments'])
-  return {
-    number,
-    title: str(r, 'title'),
-    state: parseGhStatePr(str(r, 'state')),
-    draft: typeof r['isDraft'] === 'boolean' ? Boolean(r['isDraft']) : false,
-    author: str(asRec(r['author']), 'login'),
-    headRef: str(r, 'headRefName'),
-    headSha: str(r, 'headRefOid'),
-    baseRef: str(r, 'baseRefName'),
-    htmlUrl: str(r, 'url'),
-    updatedAt: str(r, 'updatedAt'),
-    commentsCount: commentArr ? commentArr.length : 0,
-    labels: parseGhLabels(r['labels']),
-    repoFullName
-  }
+  const base = parseGhBaseItem(r, repoFullName, fromSearch)
+  return base
+    ? {
+        ...base,
+        state: parseGhStatePr(str(r, 'state')),
+        draft: typeof r['isDraft'] === 'boolean' ? Boolean(r['isDraft']) : false,
+        headRef: fromSearch ? '' : str(r, 'headRefName'),
+        headSha: fromSearch ? '' : str(r, 'headRefOid'),
+        baseRef: fromSearch ? '' : str(r, 'baseRefName')
+      }
+    : null
+}
+
+function parseGhIssueSummaryRec(
+  r: Record<string, object>,
+  repoFullName: string,
+  fromSearch: boolean = false
+): CodeHostIssueSummary | null {
+  const base = parseGhBaseItem(r, repoFullName, fromSearch)
+  return base
+    ? { ...base, state: str(r, 'state').toUpperCase() === 'CLOSED' ? 'closed' : 'open' }
+    : null
+}
+
+function parseGhList<T>(jsonText: string, map: (r: Record<string, object>) => T | null): T[] {
+  return (asArray(JSON.parse(jsonText)) ?? [])
+    .map((item) => {
+      const r = asRec(item)
+      return r ? map(r) : null
+    })
+    .filter((v): v is T => v !== null)
 }
 
 export function buildGhAuthStatusArgv(): string[] {
   return ['gh', 'auth', 'status']
 }
 
+function buildGhListArgv(
+  kind: 'pr' | 'issue',
+  repo: string,
+  state: 'open' | 'closed',
+  fields: string
+): string[] {
+  return [
+    'gh',
+    kind,
+    'list',
+    '-R',
+    assertRepo(repo),
+    '--state',
+    state,
+    '--limit',
+    '30',
+    '--json',
+    fields
+  ]
+}
+
+function buildGhViewArgv(
+  kind: 'pr' | 'issue',
+  repo: string,
+  numVal: number,
+  fields: string
+): string[] {
+  return ['gh', kind, 'view', assertItemNumber(numVal), '-R', assertRepo(repo), '--json', fields]
+}
+
+function buildGhSearchArgv(
+  kind: 'prs' | 'issues',
+  scope: GitHubSearchScope,
+  state: 'open' | 'closed',
+  fields: string
+): string[] {
+  const flag =
+    kind === 'prs' && scope === 'review_requested'
+      ? '--review-requested=@me'
+      : scope === 'authored'
+        ? '--author=@me'
+        : '--involves=@me'
+  return [
+    'gh',
+    'search',
+    kind,
+    '--state',
+    state,
+    '--limit',
+    '30',
+    '--sort',
+    'updated',
+    '--order',
+    'desc',
+    '--json',
+    fields,
+    flag
+  ]
+}
+
+const PR_LIST_FIELDS =
+  'number,title,state,isDraft,author,headRefName,headRefOid,baseRefName,url,updatedAt,comments,labels'
+const ISSUE_LIST_FIELDS = 'number,title,state,author,url,updatedAt,comments,labels'
+const PR_VIEW_FIELDS = `${PR_LIST_FIELDS},body,additions,deletions,changedFiles,mergeStateStatus,files,statusCheckRollup`
+const ISSUE_VIEW_FIELDS = 'number,title,state,author,url,updatedAt,body,comments,labels'
+const PR_SEARCH_FIELDS =
+  'number,title,state,isDraft,author,repository,url,updatedAt,commentsCount,labels'
+const ISSUE_SEARCH_FIELDS =
+  'number,title,state,author,repository,url,updatedAt,commentsCount,labels'
+
 export function buildGhPrListArgv(repoFullName: string, state: 'open' | 'closed'): string[] {
-  return [
-    'gh',
-    'pr',
-    'list',
-    '-R',
-    assertRepo(repoFullName),
-    '--state',
-    state,
-    '--limit',
-    '30',
-    '--json',
-    'number,title,state,isDraft,author,headRefName,headRefOid,baseRefName,url,updatedAt,comments,labels'
-  ]
+  return buildGhListArgv('pr', repoFullName, state, PR_LIST_FIELDS)
 }
-
 export function buildGhIssueListArgv(repoFullName: string, state: 'open' | 'closed'): string[] {
-  return [
-    'gh',
-    'issue',
-    'list',
-    '-R',
-    assertRepo(repoFullName),
-    '--state',
-    state,
-    '--limit',
-    '30',
-    '--json',
-    'number,title,state,author,url,updatedAt,comments,labels'
-  ]
+  return buildGhListArgv('issue', repoFullName, state, ISSUE_LIST_FIELDS)
 }
-
 export function buildGhPrViewArgv(repoFullName: string, prNumber: number): string[] {
-  return [
-    'gh',
-    'pr',
-    'view',
-    assertItemNumber(prNumber),
-    '-R',
-    assertRepo(repoFullName),
-    '--json',
-    'number,title,state,isDraft,author,headRefName,headRefOid,baseRefName,url,updatedAt,body,additions,deletions,changedFiles,mergeStateStatus,comments,labels,files,statusCheckRollup'
-  ]
+  return buildGhViewArgv('pr', repoFullName, prNumber, PR_VIEW_FIELDS)
 }
-
 export function buildGhIssueViewArgv(repoFullName: string, issueNumber: number): string[] {
-  return [
-    'gh',
-    'issue',
-    'view',
-    assertItemNumber(issueNumber),
-    '-R',
-    assertRepo(repoFullName),
-    '--json',
-    'number,title,state,author,url,updatedAt,body,comments,labels'
-  ]
+  return buildGhViewArgv('issue', repoFullName, issueNumber, ISSUE_VIEW_FIELDS)
+}
+export function buildGhSearchPrsArgv(
+  scope: GitHubSearchScope,
+  stateFilter: 'open' | 'closed'
+): string[] {
+  return buildGhSearchArgv('prs', scope, stateFilter, PR_SEARCH_FIELDS)
+}
+export function buildGhSearchIssuesArgv(
+  scope: GitHubSearchScope,
+  stateFilter: 'open' | 'closed'
+): string[] {
+  return buildGhSearchArgv('issues', scope, stateFilter, ISSUE_SEARCH_FIELDS)
 }
 
 export function parseGhPrList(
   jsonText: string,
   repoFullName: string
 ): CodeHostPullRequestSummary[] {
-  const list = asArray(JSON.parse(jsonText))
-  if (!list) {
-    return []
-  }
-  const out: CodeHostPullRequestSummary[] = []
-  for (const item of list) {
-    const r = asRec(item)
-    const parsed = r ? parseGhPrSummaryRec(r, repoFullName) : null
-    if (parsed) {
-      out.push(parsed)
-    }
-  }
-  return out
+  return parseGhList(jsonText, (r) => parseGhPrSummaryRec(r, repoFullName))
 }
 
 export function parseGhIssueList(jsonText: string, repoFullName: string): CodeHostIssueSummary[] {
-  const list = asArray(JSON.parse(jsonText))
-  if (!list) {
-    return []
-  }
-  const out: CodeHostIssueSummary[] = []
-  for (const item of list) {
-    const r = asRec(item)
-    const number = num(r, 'number')
-    if (r && number > 0) {
-      const commentArr = asArray(r['comments'])
-      out.push({
-        number,
-        title: str(r, 'title'),
-        state: str(r, 'state').toUpperCase() === 'CLOSED' ? 'closed' : 'open',
-        author: str(asRec(r['author']), 'login'),
-        htmlUrl: str(r, 'url'),
-        updatedAt: str(r, 'updatedAt'),
-        commentsCount: commentArr ? commentArr.length : 0,
-        labels: parseGhLabels(r['labels']),
-        repoFullName
-      })
-    }
-  }
-  return out
+  return parseGhList(jsonText, (r) => parseGhIssueSummaryRec(r, repoFullName))
+}
+
+export function parseGhSearchPrList(jsonText: string): CodeHostPullRequestSummary[] {
+  return parseGhList(jsonText, (r) => parseGhPrSummaryRec(r, '', true))
+}
+
+export function parseGhSearchIssueList(jsonText: string): CodeHostIssueSummary[] {
+  return parseGhList(jsonText, (r) => parseGhIssueSummaryRec(r, '', true))
 }
 
 export function parseGhPrView(jsonText: string, repoFullName: string): GhPrViewBundle | null {
@@ -293,24 +314,13 @@ export function parseGhPrView(jsonText: string, repoFullName: string): GhPrViewB
 
 export function parseGhIssueView(jsonText: string, repoFullName: string): GhIssueViewBundle | null {
   const r = asRec(JSON.parse(jsonText))
-  const number = num(r, 'number')
-  if (!r || number <= 0) {
+  const summary = r ? parseGhIssueSummaryRec(r, repoFullName) : null
+  if (!r || !summary) {
     return null
   }
   const comments = parseGhComments(r['comments'])
   return {
-    detail: {
-      number,
-      title: str(r, 'title'),
-      state: str(r, 'state').toUpperCase() === 'CLOSED' ? 'closed' : 'open',
-      author: str(asRec(r['author']), 'login'),
-      htmlUrl: str(r, 'url'),
-      updatedAt: str(r, 'updatedAt'),
-      commentsCount: comments.length,
-      labels: parseGhLabels(r['labels']),
-      repoFullName,
-      body: str(r, 'body')
-    },
+    detail: { ...summary, commentsCount: comments.length, body: str(r, 'body') },
     comments
   }
 }

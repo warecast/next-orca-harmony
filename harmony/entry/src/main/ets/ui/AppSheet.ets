@@ -86,6 +86,7 @@ export struct AppSheetHeader {
           .padding({ left: !this.cancelLabel && this.actionLabel ? AppSpacing.SM : 0 })
           .fontSize($r('app.float.orca_navtitle_size'))
           .lineHeight($r('app.float.orca_navtitle_line'))
+          .halfLeading(true)
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_foreground'))
           .maxLines(1)

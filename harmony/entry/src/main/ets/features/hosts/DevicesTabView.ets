@@ -431,7 +431,7 @@ export struct DevicesTabView {
           Column({ space: AppSpacing.MD }) {
             Row({ space: AppSpacing.MD }) {
               PodPilotGlassIcon({
-                symbol: $r('sys.symbol.computer_host_fill'),
+                iconId: 'devices',
                 badgeSize: 46,
                 glyphSize: AppIconSize.XXL,
                 variant: this.totalConnectedCount() > 0 ? 'vivid' : 'tinted',
@@ -640,7 +640,7 @@ export struct DevicesTabView {
       if (this.totalHostCount() === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: $r('sys.symbol.desktop'),
+            iconId: 'proto_orca',
             title: t('hosts.tab.noPairedDevices'),
             subtitle: t('home.emptyState.openSettingsMobile'),
             actionLabel: t('hosts.tab.addDevice'),

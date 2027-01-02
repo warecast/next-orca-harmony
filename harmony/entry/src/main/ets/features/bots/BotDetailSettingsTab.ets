@@ -2,6 +2,7 @@ import { LengthMetrics } from '@kit.ArkUI';
 import { BotNotificationsPatchBase } from '../../backends/orca/services/bot-management-service';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import {
   ChatAgent,
   ChatAppConnectorSummary,
@@ -165,10 +166,11 @@ export struct BotAgentSwitchConfirmSheet {
         }
         Row({ space: AppSpacing.XS }) {
           if (this.targetAgentIcon() !== undefined) {
-            Image(this.targetAgentIcon() as Resource)
-              .width(AppIconSize.SM)
-              .height(AppIconSize.SM)
-              .borderRadius(AppRadius.MARK)
+            AgentBrandIcon({
+              agentId: this.targetAgentId,
+              iconSize: AppIconSize.SM,
+              iconRadius: AppRadius.MARK
+            })
           }
           Text(this.displayAgentWithModel())
             .fontSize($r('app.float.orca_rowsubtitle_size'))

@@ -409,7 +409,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     [
       makeRawAgent(
         DEMO_PANE_PODPILOT,
-        'claude',
+        'claude-code',
         'waiting',
         'permission',
         zh ? '离线队列与本地缓存同步' : 'Offline sync queue & local cache',
@@ -471,7 +471,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     [
       makeRawAgent(
         DEMO_PANE_DOCS,
-        'claude',
+        'antigravity',
         'working',
         'working',
         zh ? '生成 SDK v2 指南与死链校验' : 'Build SDK v2 guide & verify links',
@@ -502,7 +502,7 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     [
       makeRawAgent(
         DEMO_PANE_WORKER,
-        'gemini',
+        'opencode',
         'done',
         'done',
         zh ? '优化 WASM 冷启动初始化路径' : 'Trim WASM cold-start init path',
@@ -535,8 +535,8 @@ export function buildDemoShowcaseDataset(language: string, now: number = Date.no
     age: zh ? '1分钟前' : '1m',
     state: 'working',
     dot: 'working',
-    botAgent: 'claude',
-    agentType: 'claude',
+    botAgent: 'claude-code',
+    agentType: 'claude-code',
     mascot: 'D1',
     avatarColor: '#2563EB',
     avatarText: 'R',
@@ -646,7 +646,7 @@ export function getDemoShowcaseSessions(workspaceId: string, language: string): 
         zh ? '离线队列与本地缓存同步' : 'Offline sync queue & local cache',
         '',
         'waiting',
-        'claude',
+        'claude-code',
         DEMO_SESSION_PODPILOT_ID,
         '',
         DEMO_PANE_PODPILOT,
@@ -678,7 +678,7 @@ export function getDemoShowcaseSessions(workspaceId: string, language: string): 
         zh ? '生成 SDK v2 指南与死链校验' : 'Build SDK v2 guide & verify links',
         '',
         'working',
-        'claude',
+        'antigravity',
         DEMO_SESSION_DOCS_ID,
         '',
         DEMO_PANE_DOCS,
@@ -694,7 +694,7 @@ export function getDemoShowcaseSessions(workspaceId: string, language: string): 
         zh ? '优化 WASM 冷启动初始化路径' : 'Trim WASM cold-start init path',
         '',
         'done',
-        'gemini',
+        'opencode',
         DEMO_SESSION_WORKER_ID,
         '',
         DEMO_PANE_WORKER,
@@ -711,7 +711,8 @@ export function getDemoShowcaseSessionOptions(): SessionOptionsState {
     models: [
       { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5', efforts: ['low', 'medium', 'high'] },
       { id: 'gpt-5.2-codex', label: 'GPT-5.2 Codex', efforts: ['medium', 'high'] },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro', efforts: ['low', 'high'] }
+      { id: 'antigravity-pro', label: 'Antigravity Pro', efforts: ['low', 'medium', 'high'] },
+      { id: 'opencode-zen', label: 'OpenCode Zen', efforts: ['medium', 'high'] }
     ],
     efforts: ['low', 'medium', 'high'],
     permissionModes: [
@@ -1123,7 +1124,7 @@ export function getDemoShowcaseBotDetail(hostId: string, botId: string, language
     botId: botId,
     hostId: hostId,
     name: isRelease ? 'Release Shepherd' : 'CI Watchdog',
-    agent: isRelease ? 'claude' : 'codex',
+    agent: isRelease ? 'claude-code' : 'codex',
     paused: false,
     mascot: isRelease ? 'D1' : 'B1',
     avatarColor: isRelease ? '#2563EB' : '#059669',

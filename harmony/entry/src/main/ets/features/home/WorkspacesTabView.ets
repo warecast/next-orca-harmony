@@ -18,6 +18,7 @@ import {
 } from '../../backends/orca/services/workspace-projection';
 import { getHarmonyLocale, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { CardAgent, ComputerCard } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { PairedHost } from '../../persistence/host-store';
@@ -28,6 +29,7 @@ import { getWindowMetrics, WindowMetricsState } from '../../state/WindowMetricsS
 import { showConfirmDialog, showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppIcons } from '../../ui/AppIcons';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { AppMotion, appContextMenuOptions } from '../../ui/AppMotion';
 import {
   AppGroupedCard,
@@ -57,7 +59,7 @@ import {
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { BackendKind } from '../../backends/core/backend-types';
-import { ShellStore } from '../../state/ShellStore';
+import { AggregatedBackendStats, ShellStore } from '../../state/ShellStore';
 import { UnifiedHostSectionCard } from './UnifiedInboxRows';
 import { EmptyStateView, OfflineBanner, SectionHeaderView, StatusDot } from '../../ui/StatusViews';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -446,9 +448,11 @@ struct WorkspaceCardItemView {
 
             if (this.card.isFolder) {
               Row({ space: AppSpacing.XS }) {
-                Image($r('app.media.orca_folder'))
-                  .width(11)
-                  .height(11)
+                PodPilotIcon({
+                  iconId: 'worktree',
+                  iconSize: AppIconSize.XS,
+                  iconColor: $r('app.color.orca_foreground')
+                })
                 Text(t('home.workspaces.folder'))
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_foreground'))
@@ -458,9 +462,11 @@ struct WorkspaceCardItemView {
               .backgroundColor($r('app.color.orca_accent'))
             } else if (this.card.branch) {
               Row({ space: AppSpacing.XS }) {
-                Image($r('app.media.orca_branch'))
-                  .width(11)
-                  .height(11)
+                PodPilotIcon({
+                  iconId: 'git_branch',
+                  iconSize: AppIconSize.XS,
+                  iconColor: $r('app.color.orca_foreground')
+                })
                 Text(this.card.branch)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_foreground'))
@@ -476,9 +482,11 @@ struct WorkspaceCardItemView {
 
             if (this.card.pr) {
               Row({ space: 3 }) {
-                Image($r('app.media.orca_pr'))
-                  .width(10)
-                  .height(10)
+                PodPilotIcon({
+                  iconId: 'git_pr',
+                  iconSize: AppIconSize.XS,
+                  iconColor: $r('app.color.orca_foreground')
+                })
                 Text(this.card.pr)
                   .fontSize($r('app.float.orca_badge_size'))
                   .fontColor($r('app.color.orca_foreground'))
@@ -534,10 +542,11 @@ struct WorkspaceCardItemView {
                   Row({ space: AppSpacing.XSM }) {
                     StatusDot({ state: agentItem.item.state, dotSize: 6 })
                     if (agentItem.item.agent && resolveAgentIcon(agentItem.item.agent) !== undefined) {
-                      Image(resolveAgentIcon(agentItem.item.agent) as Resource)
-                        .width(13)
-                        .height(13)
-                        .borderRadius(3)
+                      AgentBrandIcon({
+                        agentId: agentItem.item.agent,
+                        iconSize: 13,
+                        iconRadius: 3
+                      })
                     }
                     Text(agentItem.item.title || agentItem.item.agent)
                       .fontSize($r('app.float.orca_meta_size'))
@@ -590,10 +599,11 @@ struct WorkspaceCardItemView {
                     Row({ space: 3 }) {
                       AppActivityGlyph({ state: normalizeAppLiveState(agent.state), glyphSize: 10 })
                       if (agent.agent && resolveAgentIcon(agent.agent) !== undefined) {
-                        Image(resolveAgentIcon(agent.agent) as Resource)
-                          .width(12)
-                          .height(12)
-                          .borderRadius(3)
+                        AgentBrandIcon({
+                          agentId: agent.agent,
+                          iconSize: 12,
+                          iconRadius: 3
+                        })
                       }
                     }
                     .alignItems(VerticalAlign.Center)
@@ -881,11 +891,39 @@ export struct WorkspacesTabView {
     return this.windowMetrics.windowBreakpoint || this.breakpoint;
   }
 
+  @Computed
+  private get aggregateHostStats(): AggregatedBackendStats {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.peekAggregateHostStats();
+  }
+
+  private reconnectInFlight: boolean = false;
+
+  private handleReconnectAll(): void {
+    if (this.reconnectInFlight) {
+      return;
+    }
+    this.reconnectInFlight = true;
+    this.store.kits?.haptics.impact('light');
+    showToastMessage(t('hosts.tab.reconnecting'), 1800, this.getUIContext());
+    this.shell.reconnectAll('orca');
+    void Promise.all([
+      this.store.refreshAllHosts(),
+      this.shell.refreshAllExternalHosts('orca')
+    ]).finally(() => {
+      this.reconnectInFlight = false;
+    });
+  }
+
   private async handleRefresh(): Promise<void> {
     this.refreshing = true;
     try {
       this.shell.onNetworkAvailable('orca');
-      await this.store.refreshAllHosts();
+      await Promise.all([
+        this.store.refreshAllHosts(),
+        this.shell.refreshAllExternalHosts('orca')
+      ]);
       this.store.refreshWorkspacesTab();
     } finally {
       this.refreshing = false;
@@ -962,7 +1000,7 @@ export struct WorkspacesTabView {
     const query = filterState.searchQuery.trim();
     const protocolFiltered = this.shell
       .peekCollectUnifiedInbox('orca')
-      .filter((item: UnifiedInboxItem) => isProtocolVisible(item.backend, hiddenProtocols));
+      .filter((item: UnifiedInboxItem) => item.isBackgroundCli !== true && isProtocolVisible(item.backend, hiddenProtocols));
     const filtered = filterUnifiedByQuery(protocolFiltered, filterState.searchQuery);
     const items = query.length > 0
       ? filtered
@@ -1414,11 +1452,11 @@ export struct WorkspacesTabView {
       OfflineBanner({
         visible: !this.store.demoModeEnabled &&
           this.isOrcaProtocolVisible &&
-          this.store.catalogStore.hosts.length > 0 &&
-          this.store.catalogStore.connectedIds.length === 0,
+          this.aggregateHostStats.hostCount > 0 &&
+          this.aggregateHostStats.onlineHostCount === 0,
         message: t('home.workspaces.cachedOffline'),
         retryLabel: t('home.harmony.retry'),
-        onRetry: () => void this.handleRefresh()
+        onRetry: () => this.handleReconnectAll()
       })
 
       if (this.unavailableRelayedNotices().length > 0) {
@@ -1457,7 +1495,7 @@ export struct WorkspacesTabView {
       if (!this.hasAnyCards) {
         Column() {
           EmptyStateView({
-            symbolIcon: AppIcons.WORKSPACE,
+            iconId: 'workspace',
             title: this.hasActiveFilters
               ? t('home.workspaces.noMatchingTitle')
               : t('home.workspaces.noWorkspacesTitle'),
@@ -1716,6 +1754,8 @@ export struct WorkspacesTabView {
                         .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
                       }
                       .width('100%')
+                      .constraintSize({ maxWidth: contentMaxWidth(this.effectiveBreakpoint()) })
+                      .margin({ bottom: AppSpacing.MD })
                       .transition(AppMotion.INLINE_SWAP_TRANSITION)
                     })
                     .key((pGroup: ExternalWorkspaceGroup) => `ws-ext-proj:${pGroup.key}`)
@@ -1739,6 +1779,7 @@ export struct WorkspacesTabView {
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .onScrollStart(() => notifyListScrollStart())
           .onScrollStop(() => notifyListScrollStop())
+          .expandSafeArea([SafeAreaType.SYSTEM], this.embeddedInTab ? [SafeAreaEdge.BOTTOM] : [])
           .focusable(true)
           .onWillScroll((_offset: number, _state: ScrollState, source: ScrollSource) => {
             if (source === ScrollSource.DRAG || source === ScrollSource.FLING) {

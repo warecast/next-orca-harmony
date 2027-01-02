@@ -639,6 +639,14 @@ import {
     true
   )
   assert.equal(sshScreenSrc.includes('onToggleMarkdownComposer:'), true)
+
+  const herdrClientSrc = readFileSync(
+    path.resolve('harmony/entry/src/main/ets/backends/herdr/herdr-client.ets'),
+    'utf8'
+  )
+  assert.equal(herdrClientSrc.includes('pendingAttachFrames'), true)
+  assert.equal(herdrClientSrc.includes('attachingInFlight'), true)
+  assert.equal(herdrClientSrc.includes('MAX_PENDING_ATTACH_FRAMES'), true)
 }
 
 console.log(

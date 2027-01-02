@@ -469,6 +469,7 @@
         "mobileProtocol": "移动协议",
         "bundleNameLabel": "应用包名",
         "projectInfo": "项目与开源信息",
+        "officialWebsiteLabel": "官方网站",
         "repositoryLabel": "开源仓库",
         "licenseLabel": "开源协议",
         "upstreamLabel": "上游项目",

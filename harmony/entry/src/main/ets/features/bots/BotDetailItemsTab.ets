@@ -205,11 +205,13 @@ export struct BotDetailItemsTab {
 
         if (!this.itemsSupported) {
           EmptyStateView({
+            iconId: 'bot_ext',
             title: t('bots.harmony.itemsSheet.unsupportedTitle'),
             subtitle: t('bots.harmony.detailScreen.itemsUnsupportedSub')
           })
         } else if (this.displayedItems.length === 0) {
           EmptyStateView({
+            iconId: 'bot_ext',
             title: t('bots.harmony.detailScreen.noOpenItemsTitle'),
             subtitle: t('bots.harmony.detailScreen.noOpenItemsSub')
           })

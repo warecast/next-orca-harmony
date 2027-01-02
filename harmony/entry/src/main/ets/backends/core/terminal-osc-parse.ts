@@ -1,4 +1,7 @@
 import { decodeOsc52ClipboardText } from './osc52-clipboard'
+import type { OscNotificationEvent } from './terminal-osc-notify'
+export { parseOscNotificationPayload } from './terminal-osc-notify'
+export type { OscNotificationEvent } from './terminal-osc-notify'
 
 export type Osc7501State = 'idle' | 'working' | 'blocked' | 'finished' | 'failed'
 
@@ -43,10 +46,18 @@ export type Osc52ClipboardEvent = {
   observedAt: number
 }
 
+export type OscTitleEvent = {
+  code: '0' | '2'
+  title: string
+  observedAt: number
+}
+
 export type TerminalOscCallbacks = {
   onStatus?: (ev: Osc7501StatusEvent) => void
   onResume?: (ev: Osc7577ResumeEvent) => void
   onClipboard?: (ev: Osc52ClipboardEvent) => void
+  onTitle?: (ev: OscTitleEvent) => void
+  onNotification?: (ev: OscNotificationEvent) => void
 }
 
 export type OscAttentionBucket = 'needs_you' | 'working' | 'error' | 'done' | 'idle'

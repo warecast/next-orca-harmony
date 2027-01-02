@@ -1,3 +1,4 @@
+import { unifiedDataChannel, uniformTypeDescriptor } from '@kit.ArkData';
 import { LengthMetrics, SymbolGlyphModifier } from '@kit.ArkUI';
 import {
   ComposerActionCapabilities,
@@ -166,6 +167,41 @@ export struct TerminalMarkdownComposer {
       this.clearComposerPreviewsAndStop();
       this.sheetOpen = false;
       this.previewMode = false;
+    }
+  }
+
+  private handleDropText(event: DragEvent): void {
+    try {
+      const data = event.getData();
+      if (!data) {
+        return;
+      }
+      const records = data.getRecords();
+      const chunks: string[] = [];
+      for (const record of records) {
+        if (record.getType() === uniformTypeDescriptor.UniformDataType.PLAIN_TEXT) {
+          const plain = record as unifiedDataChannel.PlainText;
+          const text = plain.textContent;
+          if (typeof text === 'string' && text.length > 0) {
+            chunks.push(text);
+          }
+        }
+      }
+      if (chunks.length > 0) {
+        const dropped = chunks.join('\n');
+        const nextValue = this.localDraft.length > 0 && !this.localDraft.endsWith('\n')
+          ? `${this.localDraft}\n${dropped}`
+          : `${this.localDraft}${dropped}`;
+        this.localDraft = nextValue;
+        this.flushDraftSync();
+        if (!this.editorOpen) {
+          this.onOpenEditor();
+        }
+        systemKits.haptics.impact('light');
+        event.setResult(DragResult.DRAG_SUCCESSFUL);
+      }
+    } catch {
+      // Ignore malformed drop payload
     }
   }
 
@@ -1175,6 +1211,10 @@ export struct TerminalMarkdownComposer {
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
+    .allowDrop([uniformTypeDescriptor.UniformDataType.PLAIN_TEXT])
+    .onDrop((event: DragEvent) => {
+      this.handleDropText(event);
+    })
     .bindSheet(
       this.sheetOpen!!,
       this.expandedWorkbenchSheet(),

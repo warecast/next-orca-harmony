@@ -1,6 +1,7 @@
 import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { HomeRow } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -393,10 +394,11 @@ export struct SessionHeaderBar {
           avatarSize: 28
         })
       } else if (this.agentId && resolveAgentIcon(this.agentId) !== undefined) {
-        Image(resolveAgentIcon(this.agentId) as Resource)
-          .width(AppIconSize.LG)
-          .height(AppIconSize.LG)
-          .accessibilityText(this.agentId)
+        AgentBrandIcon({
+          agentId: this.agentId,
+          iconSize: AppIconSize.LG,
+          iconRadius: 4
+        })
       }
 
       Column({ space: 1 }) {

@@ -99,39 +99,54 @@ assert.deepEqual(evicted, ['v2', 'v1', 'v3'])
 const lines = normalizePreviewTailLines(['', '  ', 'line1  ', 'line2', 'line3'], 2)
 assert.deepEqual(lines, ['line2', 'line3'])
 
-// 4. Quick-switch overview button lives in the top-right toolbar, not a mid-right floating tab.
+// 4. Quick-switch overview lives in TerminalKeyDock header/menus and immersiveActionsMenu, keeping top-right cluster <= 4 pills.
 const paneSrc = readFileSync(
   new URL('../entry/src/main/ets/features/terminal/TerminalPane.ets', import.meta.url),
+  'utf8'
+)
+const dockSrc = readFileSync(
+  new URL('../entry/src/main/ets/features/terminal/TerminalKeyDock.ets', import.meta.url),
   'utf8'
 )
 assert.ok(
   !paneSrc.includes("top: '42%'"),
   'TerminalPane must remove the mid-right 42% floating overview tab'
 )
-const toolbarStart = paneSrc.indexOf('Row({ space: 6 }) {')
-const toolbarEnd = paneSrc.indexOf(
-  '.position({ right: AppSpacing.SM, top: AppSpacing.SM })',
-  toolbarStart
-)
+const toolbarStart = paneSrc.indexOf('Row({ space: 8 }) {')
+const toolbarEnd = paneSrc.indexOf('right: this.overlayInsets().rightVp', toolbarStart)
 assert.ok(
   toolbarStart !== -1 && toolbarEnd > toolbarStart,
   'TerminalPane must render the top-right viewport controls Row'
 )
 const toolbarBody = paneSrc.slice(toolbarStart, toolbarEnd)
-const fitIdx = toolbarBody.indexOf('this.toggleWidthMode()')
-const overviewIdx = toolbarBody.indexOf('this.captureOverviewSnapshotAndOpen()')
-const immersiveIdx = toolbarBody.indexOf('this.onToggleImmersive()')
+const allButtons = (toolbarBody.match(/\bButton\s*\(/g) ?? []).length
+const immersiveOnlyButtons = toolbarBody.includes('if (this.immersive)') ? 1 : 0
+const normalOnlyButtons = (toolbarBody.match(/!this\.immersive/g) ?? []).length
+const normalRenderedPills = allButtons - immersiveOnlyButtons
+const immersiveRenderedPills = allButtons - Math.min(2, normalOnlyButtons)
 assert.ok(
-  fitIdx !== -1 && overviewIdx > fitIdx && immersiveIdx > overviewIdx,
-  'Quick-switch overview button must sit in the top-right toolbar between Fit/px and Immersive toggle'
+  normalRenderedPills <= 4 && immersiveRenderedPills <= 4,
+  `Top-right floating cluster must render <= 4 pills (normal=${normalRenderedPills}, immersive=${immersiveRenderedPills})`
 )
 assert.ok(
-  toolbarBody.includes('if (this.showOverviewHandle)') &&
-    toolbarBody.includes('AppIcons.TABS') &&
-    toolbarBody.includes("t('terminal.keyDock.overviewHandleA11y')"),
-  'Top-right toolbar overview button must gate on showOverviewHandle with AppIcons.TABS and a11y label'
+  toolbarBody.includes('this.toggleWidthMode()') &&
+    toolbarBody.includes('this.onToggleImmersive()') &&
+    toolbarBody.includes('.bindMenu(this.immersiveActionsMenu())'),
+  'Top-right floating cluster must retain Fit/px, immersiveActionsMenu, and Immersive toggle'
+)
+assert.ok(
+  paneSrc.includes("t('terminal.keyDock.overviewHandleA11y')") &&
+    paneSrc.includes('onOpenOverview: () => this.captureOverviewSnapshotAndOpen()'),
+  'TerminalPane must expose overviewHandleA11y in immersiveActionsMenu and wire onOpenOverview to TerminalKeyDock'
+)
+assert.ok(
+  dockSrc.includes('if (this.showOverviewHandle)') &&
+    dockSrc.includes('AppIcons.TABS') &&
+    dockSrc.includes("t('terminal.keyDock.overviewHandleA11y')") &&
+    dockSrc.includes('this.onOpenOverview()'),
+  'TerminalKeyDock header/menus must gate overviewHandleA11y on showOverviewHandle with AppIcons.TABS and invoke onOpenOverview()'
 )
 
 console.log(
-  'Terminal overview filter, sorting, bounded LRU eviction, tail preview, and top-toolbar switcher invariants passed'
+  'Terminal overview filter, sorting, bounded LRU eviction, tail preview, and fused dock/menu switcher invariants passed'
 )

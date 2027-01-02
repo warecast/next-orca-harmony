@@ -527,9 +527,9 @@ export struct TasksScreen {
       if (this.connectedHostsList.length === 0) {
         Column() {
           EmptyStateView({
+            iconId: 'proto_orca',
             title: t('tasks.harmony.noHostTitle'),
-            subtitle: t('tasks.harmony.noHostSubtitle'),
-            symbolIcon: $r('sys.symbol.desktop')
+            subtitle: t('tasks.harmony.noHostSubtitle')
           })
         }
         .width('100%')

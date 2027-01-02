@@ -7,6 +7,7 @@ import { AppSettingsDivider } from '../../ui/AppSettingsShell';
 import { AppSheetHeader } from '../../ui/AppSheet';
 import { AppIconSize, AppRadius, AppSpacing, safeBottomInset } from '../../ui/AppTheme';
 import { PodPilotGlassIcon } from '../../ui/PodPilotGlassIcon';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { HOME_TABS, HomeTabItem } from './HomeTabConfig';
 import {
   isDefaultHomeTabOrder,
@@ -78,17 +79,39 @@ export struct TabOrderSheet {
     return item ? t(item.labelKey) : tabId;
   }
 
+  private isTabIconActive(tabId: string): boolean {
+    return tabId === LOCKED_HOME_TAB_ID || this.isTabVisible(tabId);
+  }
+
+  private tabIconColor(tabId: string): ResourceColor {
+    return this.isTabIconActive(tabId) ? appAccent.accent : $r('app.color.orca_muted');
+  }
+
   @Builder
   private tabIcon(tabId: string) {
-    if (findHomeTabItem(tabId)?.symbolIcon !== undefined) {
+    if (findHomeTabItem(tabId)?.iconId !== undefined) {
+      Stack({ alignContent: Alignment.Center }) {
+        PodPilotIcon({
+          iconId: findHomeTabItem(tabId)!.iconId!,
+          iconSize: AppIconSize.MD,
+          iconColor: this.tabIconColor(tabId),
+          selected: this.isTabIconActive(tabId),
+          mode: 'vector'
+        })
+      }
+      .width(28)
+      .height(28)
+      .borderRadius(8)
+      .clip(true)
+      .backgroundColor(this.isTabIconActive(tabId) ? appAccent.tokenBg : appAccent.panelBg)
+      .border({ width: 0.5, color: appAccent.cardBorder })
+    } else if (findHomeTabItem(tabId)?.symbolIcon !== undefined) {
       PodPilotGlassIcon({
         symbol: findHomeTabItem(tabId)!.symbolIcon!,
         badgeSize: 28,
         glyphSize: AppIconSize.MD,
-        variant: (tabId === LOCKED_HOME_TAB_ID || this.isTabVisible(tabId)) ? 'tinted' : 'muted',
-        iconColor: (tabId === LOCKED_HOME_TAB_ID || this.isTabVisible(tabId))
-          ? appAccent.accent
-          : $r('app.color.orca_muted')
+        variant: this.isTabIconActive(tabId) ? 'tinted' : 'muted',
+        iconColor: this.tabIconColor(tabId)
       })
     } else if (findHomeTabItem(tabId)?.icon !== undefined) {
       Image(findHomeTabItem(tabId)!.icon!)

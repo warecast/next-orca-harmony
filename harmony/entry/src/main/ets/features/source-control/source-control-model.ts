@@ -19,12 +19,27 @@ export function isFullGitObjectId(oid: string): boolean {
   return /^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$/.test(trimmed)
 }
 
+const SAFE_GIT_REF_RE = /^[A-Za-z0-9][A-Za-z0-9/_.\-+]*$/
+
 export function isSafeGitRef(ref: string): boolean {
   const trimmed = ref.trim()
-  if (trimmed.length === 0) {
+  if (trimmed.length === 0 || trimmed.length > 256) {
     return false
   }
-  return !trimmed.startsWith('-')
+  if (
+    trimmed.startsWith('-') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('.') ||
+    trimmed.endsWith('/') ||
+    trimmed.endsWith('.') ||
+    trimmed.endsWith('.lock') ||
+    trimmed.includes('..') ||
+    trimmed.includes('//') ||
+    trimmed.includes('/.')
+  ) {
+    return false
+  }
+  return SAFE_GIT_REF_RE.test(trimmed)
 }
 
 export function normalizeGitBaseRef(raw: string): string {

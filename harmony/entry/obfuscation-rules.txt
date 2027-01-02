@@ -63,6 +63,10 @@ BuildProfile
 libtsnet_napi
 libghostty-ohos
 libghostty_ohos
+podpilot-ghostty-vt
+podpilot_ghostty_vt
+libpodpilot_ghostty_vt
+libpodpilot_ghostty_vt.so
 
 # Keep exported runtime component, bridge, and BuildProfile global symbols.
 -keep-global-name
@@ -76,4 +80,8 @@ libtsnet_napi
 libtsnet_napi.so
 libghostty-ohos
 libghostty_ohos
+podpilot-ghostty-vt
+podpilot_ghostty_vt
+libpodpilot_ghostty_vt
+libpodpilot_ghostty_vt.so
 embeddedTailscaleBridge

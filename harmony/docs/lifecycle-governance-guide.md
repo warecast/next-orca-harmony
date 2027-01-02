@@ -107,9 +107,10 @@ Clipboard reads use temporary `PasteButton` authorization. Private keys and pair
   4. Power consumption (idle & background disconnect behavior)
   5. Security & privacy (permission timing, no pre-consent SDK init, TLS/TOFU)
   6. UX (layout clipping, dark mode, font scale, touch targets)
-- **AppTest promote-only workflow**:
-  - Release candidates ship to AppTest first and soak for `>= 24h` in active test state (`state=0`) before being promoted to AppGallery production.
-  - Weekly production cadence normally promotes the soaked RC; hotfixes are reserved strictly for P0 crashes, protocol breakage, data loss, or security/compliance defects.
+- **Multi-track release cadence & promote-only workflow**:
+  - **Invited test (AppTest, default fast track)**: carries rapid feature iterations and same-day bugfix builds serially (avoiding concurrent unreviewed submissions) and retires superseded test builds once a fix is active.
+  - **Public open test (on-demand)**: reserved for high-risk or milestone Release Candidates (e.g., ArkGuard obfuscation changes, new protocol backends, permission or widget/card entitlement updates, native `.so` upgrades) to gain stricter pre-release review and broader soak coverage. Routine small iterations skip public open test.
+  - **Formal AppGallery release (`Promote-only`)**: weekly cadence promoting only a Release Candidate that soaked for `>= 24h` as an active test build; hotfixes are reserved strictly for P0 crashes, protocol breakage, data loss, or security/compliance defects.
 - **App Linking (`https://podpilot.cn`)**:
   - `EntryAbility.skills` declares `domainVerify: true` for `https://podpilot.cn`.
   - `harmony/entry/src/main/ets/platform/app-linking-service.ets` parses deep links and safely attempts `deferredLink.popDeferredLink()`, degrading cleanly in environments where deferred linking is unavailable.

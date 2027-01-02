@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import {
   assertSafeGitPath,
   buildGitBranchCompareArgv,
@@ -7,6 +8,9 @@ import {
   buildGitCommitDiffArgv,
   buildGitDiffArgv,
   buildGitLogArgv,
+  buildGitRemoteOriginArgv,
+  buildGitShowToplevelArgv,
+  buildGitStatusArgv,
   parseGitDiffNumstat,
   parseGitLogOutput,
   parseGitRemoteOriginUrl,
@@ -38,9 +42,23 @@ assert.equal(READ_ONLY_SOURCE_CONTROL_CAPABILITIES.canHistory, true)
 // Ref / OID validation guards (must reject flag-injection refs).
 assert.equal(isSafeGitRef('main'), true)
 assert.equal(isSafeGitRef('feature/pr-view'), true)
+assert.equal(isSafeGitRef('origin/main'), true)
+assert.equal(isSafeGitRef('v1.2.3+build1'), true)
 assert.equal(isSafeGitRef('-u'), false)
 assert.equal(isSafeGitRef('--upload-pack=sh'), false)
 assert.equal(isSafeGitRef('   '), false)
+assert.equal(isSafeGitRef('main;id'), false)
+assert.equal(isSafeGitRef('main&&id'), false)
+assert.equal(isSafeGitRef('main|cat'), false)
+assert.equal(isSafeGitRef('main$(id)'), false)
+assert.equal(isSafeGitRef('main`id`'), false)
+assert.equal(isSafeGitRef('main..HEAD'), false)
+assert.equal(isSafeGitRef('HEAD@{0}'), false)
+assert.equal(isSafeGitRef('HEAD~1'), false)
+assert.equal(isSafeGitRef('/refs/heads/main'), false)
+assert.equal(isSafeGitRef('branch.lock'), false)
+assert.equal(isSafeGitRef('main\nid'), false)
+assert.equal(isSafeGitRef('main foo'), false)
 assert.equal(isFullGitObjectId('a'.repeat(40)), true)
 assert.equal(isFullGitObjectId('b'.repeat(64)), true)
 assert.equal(isFullGitObjectId('abc1234'), false)
@@ -158,10 +176,63 @@ assert.throws(() => assertSafeGitPath('a\0b'))
 assert.deepEqual(buildGitDiffArgv('src/a.ts', true), ['git', 'diff', '--cached', '--', 'src/a.ts'])
 assert.throws(() => buildGitDiffArgv('--output=/tmp/x', false))
 assert.throws(() => buildGitBranchCompareArgv('--exec=sh'))
+assert.throws(() => buildGitBranchCompareArgv('main;id'))
+assert.throws(() => buildGitBranchCompareArgv('main$(id)'))
+assert.throws(() => buildGitBranchCompareArgv('main..HEAD'))
 assert.equal(buildGitBranchCompareArgv('main').at(-1), 'main...HEAD')
+assert.deepEqual(buildGitStatusArgv(), ['git', 'status', '--porcelain=v2', '--branch'])
+assert.deepEqual(buildGitRemoteOriginArgv(), ['git', 'remote', 'get-url', 'origin'])
+assert.deepEqual(buildGitShowToplevelArgv(), ['git', 'rev-parse', '--show-toplevel'])
 assert.equal(buildGitLogArgv(20, 40).at(-1), '--skip=40')
 assert.equal(buildGitCommitCompareArgv('a'.repeat(40))[0], 'git')
 assert.throws(() => buildGitCommitDiffArgv('short', '', 'a.ts'))
 assert.equal(buildGitBranchDiffArgv('a'.repeat(40), 'b'.repeat(40), 'a.ts')[0], 'git')
+
+// Go SSH read-only git allowlist & adapter boundary guards.
+const goGitReadSrc = readFileSync(
+  new URL('../tailscale-go/git_ssh_read.go', import.meta.url),
+  'utf8'
+)
+assert.ok(goGitReadSrc.includes('func isSafeGitRef('), 'git_ssh_read.go must define isSafeGitRef')
+assert.ok(
+  goGitReadSrc.includes('func buildSafeGitSSHCommand('),
+  'git_ssh_read.go must build quoted commands'
+)
+assert.ok(
+  goGitReadSrc.includes('"--porcelain=v2"'),
+  'git_ssh_read.go must allow status --porcelain=v2'
+)
+assert.ok(
+  goGitReadSrc.includes('"--show-toplevel"'),
+  'git_ssh_read.go must allow rev-parse --show-toplevel'
+)
+assert.ok(goGitReadSrc.includes('"get-url"'), 'git_ssh_read.go must allow remote get-url origin')
+assert.ok(goGitReadSrc.includes('gitReadErrorTimeout'), 'git_ssh_read.go must enforce timeout')
+assert.ok(goGitReadSrc.includes('cappedOutputWriter'), 'git_ssh_read.go must cap output size')
+assert.ok(
+  !/case\s+"(push|commit|checkout|reset|clean|config)"/.test(goGitReadSrc),
+  'git_ssh_read.go must not allow mutating subcommands'
+)
+
+const sshScAdapterSrc = readFileSync(
+  new URL('../entry/src/main/ets/backends/core/ssh-source-control-adapter.ets', import.meta.url),
+  'utf8'
+)
+assert.ok(
+  sshScAdapterSrc.includes('implements SourceControlPort'),
+  'SshSourceControlAdapter must implement SourceControlPort'
+)
+assert.ok(
+  sshScAdapterSrc.includes('READ_ONLY_SOURCE_CONTROL_CAPABILITIES'),
+  'SshSourceControlAdapter must be read-only'
+)
+assert.ok(
+  sshScAdapterSrc.includes('sshNativeGitRead'),
+  'SshSourceControlAdapter must delegate to sshNativeGitRead'
+)
+assert.ok(
+  !sshScAdapterSrc.includes('backends/orca'),
+  'SshSourceControlAdapter must not import Orca backend'
+)
 
 console.log('SourceControlPort and source-control model regressions passed')

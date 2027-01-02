@@ -9,7 +9,7 @@ import {
   UnifiedInboxItem
 } from '../../application/unified-inbox';
 import { BackendKind } from '../../backends/core/backend-types';
-import { ShellStore } from '../../state/ShellStore';
+import { AggregatedBackendStats, ShellStore } from '../../state/ShellStore';
 import { notifyListScrollStart, notifyListScrollStop } from '../../ui/AppStatusIndicator';
 import { t } from '../../i18n/harmony-i18n';
 import { ComputerCard, HomeRow } from '../../mobile/orca-mobile';
@@ -25,6 +25,8 @@ import { showHarmonySnackBar, showToastMessage } from '../../ui/Feedback';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { AppGroupedCard, AppSkeletonCard, AppTextArea } from '../../ui/AppPrimitives';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { AppSheetHeader, appSheetOptions } from '../../ui/AppSheet';
 import {
   AppIconSize,
@@ -110,6 +112,7 @@ export struct FeedTabView {
 
   @Local private refreshing: boolean = false;
   private refreshInFlight: boolean = false;
+  private reconnectInFlight: boolean = false;
   @Local private customReplyOpen: boolean = false;
   @Local private customReplyItem: FeedItemModel | null = null;
   @Local private customReplyText: string = '';
@@ -312,14 +315,14 @@ export struct FeedTabView {
     return filterFeedCrossHostSearch(query, entries, 15);
   }
 
-  private searchEntryIcon(kind: 'workspace' | 'bot' | 'agent'): Resource {
+  private searchEntryIconId(kind: 'workspace' | 'bot' | 'agent'): PodPilotIconId {
     if (kind === 'bot') {
-      return AppIcons.BOT;
+      return 'bot_ext';
     }
     if (kind === 'workspace') {
-      return AppIcons.WORKSPACE;
+      return 'workspace';
     }
-    return AppIcons.AGENT;
+    return 'agent_working';
   }
 
   private async openCrossHostSearchResult(entry: FeedSearchEntry): Promise<void> {
@@ -486,6 +489,29 @@ export struct FeedTabView {
     };
   }
 
+  @Computed
+  private get aggregateHostStats(): AggregatedBackendStats {
+    const _rev = this.rev;
+    void _rev;
+    return this.shell.peekAggregateHostStats();
+  }
+
+  private handleReconnectAll(): void {
+    if (this.reconnectInFlight) {
+      return;
+    }
+    this.reconnectInFlight = true;
+    this.store.kits?.haptics.impact('light');
+    showToastMessage(t('hosts.tab.reconnecting'), 1800, this.getUIContext());
+    this.shell.reconnectAll('orca');
+    void Promise.all([
+      this.store.refreshAllHosts(),
+      this.shell.refreshAllExternalHosts('orca')
+    ]).finally(() => {
+      this.reconnectInFlight = false;
+    });
+  }
+
   private async handleRefresh(): Promise<void> {
     if (this.refreshInFlight) {
       return;
@@ -644,7 +670,7 @@ export struct FeedTabView {
   }
 
   private offlineHostNames(): string[] {
-    if (this.store.demoModeEnabled || this.store.connectedIds.length === 0) {
+    if (this.store.demoModeEnabled || this.aggregateHostStats.onlineHostCount === 0) {
       return [];
     }
     const names: string[] = [];
@@ -672,8 +698,7 @@ export struct FeedTabView {
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
           .onClick(() => {
-            systemKits.haptics.impact('selection');
-            void this.store.refreshAllHosts();
+            this.handleReconnectAll();
           })
       }
       .width('100%')
@@ -854,19 +879,21 @@ export struct FeedTabView {
   build() {
     Column() {
       OfflineBanner({
-        visible: !this.store.demoModeEnabled && this.store.hosts.length > 0 && this.store.connectedIds.length === 0,
+        visible: !this.store.demoModeEnabled &&
+          this.aggregateHostStats.hostCount > 0 &&
+          this.aggregateHostStats.onlineHostCount === 0,
         message: t('home.feed.allDevicesOffline'),
         retryLabel: t('home.harmony.retry'),
         inset: true,
         onRetry: () => {
-          void this.store.refreshAllHosts();
+          this.handleReconnectAll();
         }
       })
 
       if (this.store.hosts.length === 0 && this.herdrHostsCount() === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: $r('sys.symbol.desktop'),
+            iconId: 'proto_orca',
             title: t('home.emptyState.connectComputer'),
             subtitle: t('home.emptyState.connectAnyHostSubtitle'),
             actionLabel: t('home.computers.pairComputer'),
@@ -986,9 +1013,11 @@ export struct FeedTabView {
                                   .margin({ left: 48 })
                               }
                               Row({ space: AppSpacing.MD }) {
-                                SymbolGlyph(this.searchEntryIcon(entry.kind))
-                                  .fontSize(AppIconSize.LG)
-                                  .fontColor([entry.offline ? $r('app.color.orca_muted') : appAccent.accent])
+                                PodPilotIcon({
+                                  iconId: this.searchEntryIconId(entry.kind),
+                                  iconSize: AppIconSize.LG,
+                                  iconColor: entry.offline ? $r('app.color.orca_muted') : appAccent.accent
+                                })
                                 Column({ space: 2 }) {
                                   Text(this.store.maskText(entry.title))
                                     .fontSize($r('app.float.orca_rowtitle_size'))
@@ -1063,6 +1092,7 @@ export struct FeedTabView {
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .onScrollStart(() => notifyListScrollStart())
           .onScrollStop(() => notifyListScrollStop())
+          .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
         }
         .layoutWeight(1)
         .width('100%')

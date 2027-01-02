@@ -6,6 +6,7 @@ import { isFolderWorkspaceId } from '../../backends/orca/services/workspace-acti
 import { isBotGroupMemberSession } from '../../backends/orca/services/bot-group-service';
 import { DesktopSpeechService } from '../../backends/orca/services/desktop-speech-service';
 import { parseAcpPlanChecklist } from '../../application/chat-output-format';
+import { TerminalSplitTab } from '../../application/terminal-surface-adapter';
 import {
   ChatBackgroundTaskItem,
   ChatRow,
@@ -41,6 +42,7 @@ import { FilePreviewSheet } from '../files/FilePreviewSheet';
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import {
   activeSessionTabOf,
   BotChatEntry,
@@ -3767,6 +3769,7 @@ export struct SessionScreen {
               splitSession: this.currentSplitSession(),
               splitLayout: this.store.splitLayout,
               agentId: this.store.currentSession.keyProfile,
+              agentType: this.store.currentSession.agent || this.store.currentSession.keyProfile,
               smartKeys: this.store.currentSession.keys,
               customKeys: this.store.customTerminalKeys,
               showSmartRail: this.store.smartRail,
@@ -3856,9 +3859,15 @@ export struct SessionScreen {
               onRemoveCustomKey: (id: string) => {
                 this.store.removeCustomTerminalKey(id);
               },
-              onSwapSplitSession: (tab: SessionTab) => {
+              onSwapSplitSession: (tab: TerminalSplitTab) => {
+                const matched = this.store.sessions.find(
+                  (item: SessionTab) => item.id === tab.id && item.terminal === tab.terminal
+                );
+                if (!matched) {
+                  return;
+                }
                 const prior = this.store.currentSession?.terminal ?? '';
-                this.store.prepareSession(tab);
+                this.store.prepareSession(matched);
                 this.splitHandle = prior;
               },
               onCloseSplit: () => {
@@ -4318,10 +4327,11 @@ export struct SessionScreen {
                     Button({ type: ButtonType.Capsule, buttonStyle: ButtonStyleMode.NORMAL }) {
                       Row({ space: AppSpacing.XS }) {
                         if (this.harnessPillAgentId() && resolveAgentIcon(this.harnessPillAgentId()) !== undefined) {
-                          Image(resolveAgentIcon(this.harnessPillAgentId()) as Resource)
-                            .width(AppIconSize.SM)
-                            .height(AppIconSize.SM)
-                            .borderRadius(3)
+                          AgentBrandIcon({
+                            agentId: this.harnessPillAgentId(),
+                            iconSize: AppIconSize.SM,
+                            iconRadius: 3
+                          })
                             .accessibilityLevel('no')
                         }
                         Text(this.harnessPillLabel())

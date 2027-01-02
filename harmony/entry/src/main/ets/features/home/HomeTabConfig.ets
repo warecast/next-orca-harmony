@@ -1,8 +1,10 @@
 import { HarmonyI18nKey, t } from '../../i18n/harmony-i18n';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
 
 export interface HomeTabItem {
   index: number;
   id: string;
+  iconId?: PodPilotIconId;
   icon?: Resource;
   selectedIcon?: Resource;
   symbolIcon?: Resource;
@@ -23,6 +25,7 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_FEED,
     id: 'feed',
+    iconId: 'pulse',
     symbolIcon: $r('sys.symbol.dot_radiowaves_message'),
     symbolSelectedIcon: $r('sys.symbol.dot_radiowaves_message_fill'),
     labelKey: 'home.tabs.feed',
@@ -32,6 +35,7 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_BOTS,
     id: 'bots',
+    iconId: 'bot_ext',
     symbolIcon: $r('sys.symbol.robots_fill'),
     symbolSelectedIcon: $r('sys.symbol.robots_fill'),
     labelKey: 'home.tabs.bots',
@@ -41,6 +45,7 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_AGENTS,
     id: 'agents',
+    iconId: 'agent_working',
     symbolIcon: $r('sys.symbol.star_hexagon'),
     symbolSelectedIcon: $r('sys.symbol.star_hexagon_fill'),
     labelKey: 'home.tabs.agents',
@@ -59,6 +64,7 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_ME,
     id: 'me',
+    iconId: 'devices',
     symbolIcon: $r('sys.symbol.person'),
     symbolSelectedIcon: $r('sys.symbol.person_fill'),
     labelKey: 'home.tabs.me',
@@ -68,6 +74,7 @@ export const HOME_TABS: HomeTabItem[] = [
   {
     index: HOME_TAB_WORKSPACES,
     id: 'workspaces',
+    iconId: 'workspace',
     symbolIcon: $r('sys.symbol.folder'),
     symbolSelectedIcon: $r('sys.symbol.folder_fill'),
     labelKey: 'home.tabs.workspaces',

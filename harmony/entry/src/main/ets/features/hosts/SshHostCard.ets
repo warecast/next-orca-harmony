@@ -8,7 +8,7 @@ import { buildI18nParams } from '../../state/SettingsState';
 import { AppInlineBanner } from '../../ui/AppFormRows';
 import { appContextMenuOptions } from '../../ui/AppMotion';
 import { AppStatusPill } from '../../ui/AppPrimitives';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import { AppActivityPill, AppLiveState } from '../../ui/AppStatusIndicator';
 import {
   AppIconSize,
@@ -298,11 +298,8 @@ export struct SshHostCardUpper {
         Row({ space: AppSpacing.MD }) {
           Stack({ alignContent: Alignment.BottomEnd }) {
             PodPilotGlassIcon({
-              symbol: resolveProtocolVisualMeta(this.protocol).image !== undefined
-                ? null
-                : resolveProtocolVisualMeta(this.protocol).symbol,
-              image: resolveProtocolVisualMeta(this.protocol).image ?? null,
-              badgeSize: 42,
+              iconId: resolveProtocolIconId(this.protocol),
+              badgeSize: 40,
               glyphSize: AppIconSize.XL,
               variant: this.status === 'ready' ? 'vivid' : 'muted',
               showGlow: this.status === 'ready',
@@ -322,8 +319,8 @@ export struct SshHostCardUpper {
             .backgroundColor(appAccent.cardBg)
             .translate({ x: 3, y: 3 })
           }
-          .width(42)
-          .height(42)
+          .width(40)
+          .height(40)
 
           Column({ space: 3 }) {
             Text(this.displayName())

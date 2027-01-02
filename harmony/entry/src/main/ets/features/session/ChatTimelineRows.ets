@@ -15,6 +15,11 @@ import {
 import { formatClock } from '../../i18n/harmony-date-format';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
+import {
+  resolveAgentMailIconKind,
+  resolveAssistantSenderIconKind
+} from './chat-sender-identity';
 import {
   ChatAgent,
   chatAgents,
@@ -31,6 +36,7 @@ import { systemKits } from '../../platform/system-kits-facade';
 import { AppIcons } from '../../ui/AppIcons';
 import { AppMotion } from '../../ui/AppMotion';
 import { AppSkeletonCard } from '../../ui/AppPrimitives';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { AppActivityGlyph, defaultLiveStateLabel, normalizeAppLiveState } from '../../ui/AppStatusIndicator';
 import {
   contentMaxWidth,
@@ -213,38 +219,72 @@ function chatAssistantSenderHeader(
   sessionAgent: string,
   agentFromName: string,
   messageCategory: ChatMessageCategory | undefined,
-  subagentOwner: string
+  subagentOwner: string,
+  isPeerBot: boolean = false
 ) {
   Row({ space: AppSpacing.SM }) {
     if (messageCategory === 'handoff') {
       SymbolGlyph($r('sys.symbol.arrow_up_right'))
         .fontSize(AppIconSize.MD)
         .fontColor([appAccent.accent])
-    } else if (subagentOwner) {
-      SymbolGlyph(AppIcons.BOT)
-        .fontSize(AppIconSize.MD)
-        .fontColor([appAccent.accent])
-    } else if (activeBot) {
+    } else if (
+      resolveAssistantSenderIconKind(
+        activeBot !== null,
+        isPeerBot,
+        Boolean(sessionAgent && resolveAgentIcon(sessionAgent) !== undefined),
+        subagentOwner.length > 0
+      ) === 'bot_avatar'
+    ) {
       BotAvatarView({
-        avatarUri: activeBot.avatarUri ?? '',
-        mascot: activeBot.mascot ?? '',
-        avatarColor: activeBot.avatarColor ?? '',
-        avatarText: activeBot.avatarText ?? '',
+        avatarUri: activeBot?.avatarUri ?? '',
+        mascot: activeBot?.mascot ?? '',
+        avatarColor: activeBot?.avatarColor ?? '',
+        avatarText: activeBot?.avatarText ?? '',
         avatarSize: 24
       })
-    } else if (sessionAgent && resolveAgentIcon(sessionAgent) !== undefined) {
-      Image(resolveAgentIcon(sessionAgent) as Resource)
-        .width(AppIconSize.LG)
-        .height(AppIconSize.LG)
-        .borderRadius(5)
-    } else if (agentFromName) {
-      SymbolGlyph(AppIcons.BOT)
+    } else if (
+      resolveAssistantSenderIconKind(
+        activeBot !== null,
+        isPeerBot,
+        Boolean(sessionAgent && resolveAgentIcon(sessionAgent) !== undefined),
+        subagentOwner.length > 0
+      ) === 'bot_fallback'
+    ) {
+      PodPilotIcon({
+        iconId: 'bot_ext',
+        iconSize: AppIconSize.MD,
+        iconColor: appAccent.accent
+      })
+    } else if (
+      resolveAssistantSenderIconKind(
+        activeBot !== null,
+        isPeerBot,
+        Boolean(sessionAgent && resolveAgentIcon(sessionAgent) !== undefined),
+        subagentOwner.length > 0
+      ) === 'agent_brand'
+    ) {
+      AgentBrandIcon({
+        agentId: sessionAgent,
+        iconSize: AppIconSize.LG,
+        iconRadius: 5
+      })
+    } else if (
+      resolveAssistantSenderIconKind(
+        activeBot !== null,
+        isPeerBot,
+        Boolean(sessionAgent && resolveAgentIcon(sessionAgent) !== undefined),
+        subagentOwner.length > 0
+      ) === 'subagent'
+    ) {
+      SymbolGlyph($r('sys.symbol.person_2'))
         .fontSize(AppIconSize.MD)
         .fontColor([appAccent.accent])
     } else {
-      SymbolGlyph(AppIcons.BOT)
-        .fontSize(AppIconSize.MD)
-        .fontColor([appAccent.accent])
+      PodPilotIcon({
+        iconId: 'agent_working',
+        iconSize: AppIconSize.MD,
+        iconColor: appAccent.accent
+      })
     }
 
     if (activeBot) {
@@ -310,9 +350,6 @@ function toolCategorySymbol(category: ChatToolCategory): Resource {
   }
   if (category === 'mcpToolCall') {
     return $r('sys.symbol.puzzle');
-  }
-  if (category === 'subAgentActivity') {
-    return AppIcons.BOT;
   }
   if (category === 'todoList') {
     return $r('sys.symbol.list_checkmask');
@@ -437,10 +474,12 @@ export struct ChatEmptyStateView {
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.orca_foreground'))
       } else if (this.sessionAgent && resolveAgentIcon(this.sessionAgent) !== undefined) {
-        Image(resolveAgentIcon(this.sessionAgent) as Resource)
-          .width(42)
-          .height(42)
-          .borderRadius(AppRadius.CONTROL)
+        AgentBrandIcon({
+          agentId: this.sessionAgent,
+          iconSize: 42,
+          iconRadius: AppRadius.CONTROL,
+          role: 'avatar'
+        })
         Text(this.sessionTitle || agentDisplayLabel(this.sessionAgent))
           .fontSize($r('app.float.orca_detailtitle_size'))
           .fontWeight(FontWeight.Bold)
@@ -778,6 +817,12 @@ export struct ChatToolRunCardView {
       Row({ space: AppSpacing.SM }) {
         if (tool.state === 'running') {
           AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
+        } else if (tool.category === 'subAgentActivity') {
+          PodPilotIcon({
+            iconId: 'bot_ext',
+            iconSize: AppIconSize.SM,
+            iconColor: toolCategoryColor(tool)
+          })
         } else {
           SymbolGlyph(toolCategorySymbol(tool.category))
             .fontSize(AppIconSize.SM)
@@ -857,6 +902,12 @@ export struct ChatToolRunCardView {
       Row({ space: AppSpacing.SM }) {
         if (this.isRunLive()) {
           AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
+        } else if (primaryToolRunCategory(this.currentTools()) === 'subAgentActivity') {
+          PodPilotIcon({
+            iconId: 'bot_ext',
+            iconSize: AppIconSize.SM,
+            iconColor: this.failedCount() > 0 ? $r('app.color.orca_destructive') : $r('app.color.orca_muted')
+          })
         } else {
           SymbolGlyph(toolCategorySymbol(primaryToolRunCategory(this.currentTools())))
             .fontSize(AppIconSize.SM)
@@ -1434,6 +1485,12 @@ export struct ChatTimelineRowView {
       Row({ space: AppSpacing.SM }) {
         if (tool.state === 'running') {
           AppActivityGlyph({ state: 'working', glyphSize: AppIconSize.SM })
+        } else if (tool.category === 'subAgentActivity') {
+          PodPilotIcon({
+            iconId: 'bot_ext',
+            iconSize: AppIconSize.MD,
+            iconColor: toolCategoryColor(tool)
+          })
         } else {
           SymbolGlyph(toolCategorySymbol(tool.category))
             .fontSize(AppIconSize.MD)
@@ -1962,20 +2019,61 @@ export struct ChatTimelineRowView {
             SymbolGlyph(AppIcons.ITEMS)
               .fontSize(AppIconSize.MD)
               .fontColor([appAccent.accent])
-          } else if (row.peerBotAvatar) {
+          } else if (
+            resolveAgentMailIconKind(
+              Boolean(row.peerBotAvatar),
+              row.messageCategory === 'handoff',
+              Boolean(sender.isBot || row.peerBotId),
+              Boolean(sender.agent && resolveAgentIcon(sender.agent) !== undefined)
+            ) === 'bot_avatar'
+          ) {
             BotAvatarView({
               avatarUri: row.peerBotAvatar,
               avatarSize: AppIconSize.XL
             })
-          } else if (sender.agent && resolveAgentIcon(sender.agent) !== undefined) {
-            Image(resolveAgentIcon(sender.agent) as Resource)
-              .width(AppIconSize.LG)
-              .height(AppIconSize.LG)
-              .borderRadius(5)
-          } else {
-            SymbolGlyph(AppIcons.BOT)
+          } else if (
+            resolveAgentMailIconKind(
+              Boolean(row.peerBotAvatar),
+              row.messageCategory === 'handoff',
+              Boolean(sender.isBot || row.peerBotId),
+              Boolean(sender.agent && resolveAgentIcon(sender.agent) !== undefined)
+            ) === 'handoff'
+          ) {
+            SymbolGlyph($r('sys.symbol.arrow_up_right'))
               .fontSize(AppIconSize.MD)
               .fontColor([appAccent.accent])
+          } else if (
+            resolveAgentMailIconKind(
+              Boolean(row.peerBotAvatar),
+              row.messageCategory === 'handoff',
+              Boolean(sender.isBot || row.peerBotId),
+              Boolean(sender.agent && resolveAgentIcon(sender.agent) !== undefined)
+            ) === 'agent_brand'
+          ) {
+            AgentBrandIcon({
+              agentId: sender.agent,
+              iconSize: AppIconSize.LG,
+              iconRadius: 5
+            })
+          } else if (
+            resolveAgentMailIconKind(
+              Boolean(row.peerBotAvatar),
+              row.messageCategory === 'handoff',
+              Boolean(sender.isBot || row.peerBotId),
+              Boolean(sender.agent && resolveAgentIcon(sender.agent) !== undefined)
+            ) === 'bot_fallback'
+          ) {
+            PodPilotIcon({
+              iconId: 'bot_ext',
+              iconSize: AppIconSize.MD,
+              iconColor: appAccent.accent
+            })
+          } else {
+            PodPilotIcon({
+              iconId: 'agent_working',
+              iconSize: AppIconSize.MD,
+              iconColor: appAccent.accent
+            })
           }
 
           Flex({
@@ -2271,7 +2369,8 @@ export struct ChatTimelineRowView {
             this.sessionAgent,
             this.liveRow.agentFromName ?? '',
             this.liveRow.messageCategory,
-            this.liveRow.subagentOwner ?? ''
+            this.liveRow.subagentOwner ?? '',
+            Boolean(this.liveRow.peerBotId) || (this.liveRow.agentSender?.isBot === true)
           )
         }
 
@@ -2591,7 +2690,8 @@ export struct ChatTimelineRowView {
                   this.sessionAgent,
                   this.liveRow.agentFromName ?? '',
                   this.liveRow.messageCategory,
-                  this.liveRow.subagentOwner ?? ''
+                  this.liveRow.subagentOwner ?? '',
+                  Boolean(this.liveRow.peerBotId) || (this.liveRow.agentSender?.isBot === true)
                 )
               }
               this.thinkingRowView()

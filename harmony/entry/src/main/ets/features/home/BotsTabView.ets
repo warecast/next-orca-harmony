@@ -887,14 +887,18 @@ export struct BotsTabView {
       if (this.store.catalogStore.hosts.length === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: AppIcons.BOT,
+            iconId: 'bot_ext',
             title: this.store.emptyTitle(HOME_TAB_BOTS),
             subtitle: t('home.emptyState.openSettingsMobile')
           })
         }
         .layoutWeight(1)
         .width('100%')
-        .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: 84 })
+        .padding({
+          left: AppSpacing.LG,
+          right: AppSpacing.LG,
+          bottom: floatingTabBottomClearance(this.windowMetrics.navIndicatorHeightVp)
+        })
       } else {
         Refresh({ refreshing: this.refreshing!! }) {
           List({ scroller: this.listScroller }) {
@@ -913,6 +917,7 @@ export struct BotsTabView {
             } else if (this.botGroups.length === 0) {
               ListItem() {
                 EmptyStateView({
+                  iconId: 'bot_ext',
                   title: this.store.emptyTitle(HOME_TAB_BOTS),
                   subtitle: t('home.harmony.pullToRefreshBot'),
                   actionLabel: (!!this.store.catalogStore.botQuery.trim() || this.botsFilterCount > 0)

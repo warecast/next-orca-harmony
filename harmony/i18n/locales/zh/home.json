@@ -41,6 +41,7 @@
       "removeComputerTitle": "移除设备"
     },
     "tabs": {
+      "code": "代码",
       "usage": "用量",
       "workspaces": "工作区",
       "me": "我的",

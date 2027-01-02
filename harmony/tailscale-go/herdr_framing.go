@@ -34,7 +34,7 @@ var (
 	errHerdrPayloadLimit  = errors.New("herdr frame payload exceeds 16 MiB limit")
 	errHerdrLengthInvalid = errors.New("herdr frame length does not match header")
 	errHerdrHelloLineCap  = errors.New("herdr hello reply exceeded 1 MiB limit")
-	errHerdrHelloTimeout  = errors.New("herdr hello handshake timed out")
+	errHerdrHelloTimeout  = errors.New("herdr hello handshake timed out (check remote shell init / hc connect)")
 )
 
 type herdrFrame struct {
@@ -142,16 +142,16 @@ func performHerdrHello(w io.Writer, r *bufio.Reader, timeout time.Duration) (jso
 		timeout = 10 * time.Second
 	}
 
+	if _, err := io.WriteString(w, herdrHelloRequestLine); err != nil {
+		return nil, fmt.Errorf("write hello: %w", err)
+	}
+
 	type helloOutcome struct {
 		result json.RawMessage
 		err    error
 	}
 	ch := make(chan helloOutcome, 1)
 	go func() {
-		if _, err := io.WriteString(w, herdrHelloRequestLine); err != nil {
-			ch <- helloOutcome{err: fmt.Errorf("write hello: %w", err)}
-			return
-		}
 		line, err := readLineLimited(r, herdrMaxHelloLineBytes)
 		if err != nil {
 			ch <- helloOutcome{err: fmt.Errorf("read hello reply: %w", err)}

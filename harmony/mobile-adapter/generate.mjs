@@ -10,33 +10,6 @@ import {
   parseChangelogSections
 } from '../scripts/release-notes.mjs'
 import { createElement } from 'react'
-import {
-  Columns2,
-  CopyX,
-  Eraser,
-  History,
-  MessageSquare,
-  Monitor,
-  Pencil,
-  Smartphone,
-  SquareChevronRight,
-  Timer,
-  X,
-  SlidersHorizontal,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  ListTodo,
-  Bell,
-  Folder,
-  GitBranch,
-  GitPullRequest,
-  Pin,
-  Laptop,
-  Plus,
-  Terminal,
-  CircleUserRound
-} from 'lucide-react'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 const here = import.meta.dirname
@@ -129,7 +102,7 @@ const assets = await build({
   metafile: true,
   stdin: {
     contents:
-      "export {ClaudeIcon, MiniMaxIcon, OpenAIIcon} from './mobile/src/components/icons/AgentIcons'; export {HOME_TAB_ICONS} from './mobile/src/home/tabs/home-tab-icons'; export {HOME_TABS} from './mobile/src/home/tabs/home-tabs'; export {paletteForScheme,type as typography,layout} from './mobile/src/theme/mobile-theme';",
+      "export {ClaudeIcon, MiniMaxIcon, OpenAIIcon} from './mobile/src/components/icons/AgentIcons'; export {paletteForScheme,type as typography,layout} from './mobile/src/theme/mobile-theme';",
     resolveDir: root
   },
   tsconfigRaw: { compilerOptions: { jsx: 'react' } },
@@ -169,16 +142,9 @@ globalThis.__orcaCreateElement = createElement
 const reactBinding =
   'const createElement=globalThis.__orcaCreateElement, React={createElement,Fragment:Symbol.for("react.fragment")};'
 const moduleUrl = Buffer.from([reactBinding, source].join('\n')).toString('base64')
-const {
-  ClaudeIcon,
-  MiniMaxIcon,
-  OpenAIIcon,
-  HOME_TAB_ICONS,
-  HOME_TABS,
-  paletteForScheme,
-  typography,
-  layout
-} = await import(`data:text/javascript;base64,${moduleUrl}`)
+const { ClaudeIcon, MiniMaxIcon, OpenAIIcon, paletteForScheme, typography, layout } = await import(
+  `data:text/javascript;base64,${moduleUrl}`
+)
 const agentAssets = await build({
   metafile: true,
   entryPoints: [resolve(root, 'mobile/src/components/icons/mobile-agent-icon-assets.ts')],
@@ -198,14 +164,24 @@ const agentMap = {
   claude: 'agent_claude',
   'claude-agent-teams': 'agent_claude'
 }
+// These upstream tiles include their own opaque plates. Ship only the marks on HarmonyOS.
+const agentMarks = {
+  agent_opencode: (ink) =>
+    `<path fill="${ink}" fill-rule="evenodd" d="M4 2H20V22H4ZM8 6V18H16V6Z"/><path fill="${ink}" fill-opacity="0.38" d="M8 10H16V18H8Z"/>`,
+  agent_zcode: (ink) =>
+    `<path fill="${ink}" d="M2 3H12.4L10 6H2ZM14.7 3H22L9.3 21H2ZM14 18H22V21H11.6Z"/>`
+}
 for (const [id, file] of Object.entries(MOBILE_AGENT_ICON_ASSETS)) {
   const name = `agent_${file.split('/').pop().slice(0, -4).replaceAll('-', '_')}`
+  agentMap[id] = name
+  if (Object.hasOwn(agentMarks, name)) {
+    continue
+  }
   const dest = resolve(main, 'resources/base/media', `${name}.png`)
   const bytes = readFileSync(resolve(root, 'src/shared/agent-icons', file))
   if (!existsSync(dest) || !bytes.equals(readFileSync(dest))) {
     writeFileSync(dest, bytes)
   }
-  agentMap[id] = name
 }
 agentMap.deepseek = agentMap.dsb = agentMap.dsh
 agentMap['opencode-go'] = agentMap.opencode
@@ -218,13 +194,84 @@ agentMap['gemini-cli'] = agentMap.gemini
 agentMap['opencode-cli'] = agentMap.opencode
 agentMap['github-copilot'] = agentMap.copilot
 agentMap['cursor-agent'] = agentMap.cursor
+// PodPilot Tablet Icons R1: static role maps for compact marks vs. avatar portraits.
+const AGENT_ICON_SPELLING_ALIASES = {
+  agy: 'antigravity',
+  'opencode-2': 'opencode2'
+}
+const TRIAL_COMPACT_MAP = {
+  amp: 'agent_mark_amp',
+  antigravity: 'agent_mark_antigravity',
+  claude: 'agent_mark_claude',
+  'claude-agent-teams': 'agent_mark_claude',
+  'claude-code': 'agent_mark_claude_code',
+  claudecode: 'agent_mark_claude_code',
+  cline: 'agent_mark_cline',
+  codebuddy: 'agent_mark_codebuddy',
+  codex: 'agent_mark_codex',
+  'codex-cli': 'agent_mark_codex',
+  'command-code': 'agent_mark_command_code',
+  copilot: 'agent_mark_github_copilot',
+  'github-copilot': 'agent_mark_github_copilot',
+  cursor: 'agent_mark_cursor',
+  'cursor-agent': 'agent_mark_cursor',
+  deepseek: 'agent_mark_deepseek',
+  devin: 'agent_mark_devin',
+  gemini: 'agent_mark_gemini',
+  'gemini-cli': 'agent_mark_gemini_cli',
+  goose: 'agent_mark_goose',
+  grok: 'agent_mark_grok',
+  hermes: 'agent_mark_hermes',
+  kilo: 'agent_mark_kilo',
+  kimi: 'agent_mark_kimi',
+  kiro: 'agent_mark_kiro',
+  minimax: 'agent_mark_minimax',
+  muse: 'agent_mark_muse',
+  openai: 'agent_mark_openai',
+  openclaw: 'agent_mark_openclaw',
+  opencode: 'agent_mark_opencode',
+  'opencode-cli': 'agent_mark_opencode',
+  'opencode-go': 'agent_mark_opencode',
+  opencode2: 'agent_mark_opencode',
+  pi: 'agent_mark_pi',
+  qoder: 'agent_mark_qoder',
+  'qoder-cn': 'agent_mark_qoder',
+  trae: 'agent_mark_trae',
+  windsurf: 'agent_mark_windsurf',
+  zcode: 'agent_mark_zcode'
+}
+const TRIAL_AVATAR_MAP = {
+  ...TRIAL_COMPACT_MAP,
+  amp: 'agent_avatar_amp',
+  antigravity: 'agent_avatar_antigravity',
+  claude: 'agent_avatar_claude',
+  'claude-agent-teams': 'agent_avatar_claude',
+  'claude-code': 'agent_avatar_claude_code',
+  claudecode: 'agent_avatar_claude_code',
+  codebuddy: 'agent_avatar_codebuddy',
+  codex: 'agent_avatar_codex',
+  'codex-cli': 'agent_avatar_codex',
+  deepseek: 'agent_avatar_deepseek',
+  devin: 'agent_avatar_devin',
+  gemini: 'agent_avatar_gemini',
+  kimi: 'agent_avatar_kimi',
+  minimax: 'agent_avatar_minimax',
+  muse: 'agent_avatar_muse',
+  openclaw: 'agent_avatar_openclaw'
+}
+const compactAgentMap = { ...agentMap, ...TRIAL_COMPACT_MAP }
+const avatarAgentMap = { ...agentMap, ...TRIAL_AVATAR_MAP }
+const formatResourceMap = (entries) =>
+  Object.entries(entries)
+    .map(([id, name]) => `  '${id}': $r('app.media.${name}')`)
+    .join(',\n')
+const formatAliasMap = (entries) =>
+  Object.entries(entries)
+    .map(([id, target]) => `  '${id}': '${target}'`)
+    .join(',\n')
 write(
   resolve(main, 'ets/mobile/agent-icons.ets'),
-  `export const AGENT_ICONS: Record<string, Resource> = {\n${Object.entries(agentMap)
-    .map(([id, name]) => `  '${id}': $r('app.media.${name}')`)
-    .join(
-      ',\n'
-    )}\n};\n\nexport function resolveAgentIcon(agentOrProvider: string): Resource | undefined {\n  const raw = agentOrProvider.trim().toLowerCase();\n  if (!raw) {\n    return undefined;\n  }\n  const direct = AGENT_ICONS[raw];\n  if (direct) {\n    return direct;\n  }\n  const normalized = raw.replace(/[\\s_]+/g, '-');\n  const byNormalized = AGENT_ICONS[normalized];\n  if (byNormalized) {\n    return byNormalized;\n  }\n  const strippedDigits = normalized.replace(/\\d+$/, '');\n  if (AGENT_ICONS[strippedDigits]) {\n    return AGENT_ICONS[strippedDigits];\n  }\n  const strippedSuffix = strippedDigits.replace(/-(cli|code|agent)$/, '');\n  return AGENT_ICONS[strippedSuffix];\n}\n`
+  `const AGENT_ICON_SPELLING_ALIASES: Record<string, string> = {\n${formatAliasMap(AGENT_ICON_SPELLING_ALIASES)}\n};\n\nexport const AGENT_LEGACY_ICONS: Record<string, Resource> = {\n${formatResourceMap(agentMap)}\n};\n\nexport const AGENT_COMPACT_ICONS: Record<string, Resource> = {\n${formatResourceMap(compactAgentMap)}\n};\n\nexport const AGENT_AVATAR_ICONS: Record<string, Resource> = {\n${formatResourceMap(avatarAgentMap)}\n};\n\nexport const AGENT_ICONS: Record<string, Resource> = AGENT_COMPACT_ICONS;\n\nfunction lookupAgentIconInMap(map: Record<string, Resource>, agentOrProvider: string): Resource | undefined {\n  const normalized = agentOrProvider.trim().toLowerCase().replace(/[\\s_]+/g, '-');\n  if (!normalized) {\n    return undefined;\n  }\n  const direct = map[normalized];\n  if (direct) {\n    return direct;\n  }\n  const aliased = AGENT_ICON_SPELLING_ALIASES[normalized];\n  if (aliased && map[aliased]) {\n    return map[aliased];\n  }\n  const strippedDigits = normalized.replace(/\\d+$/, '');\n  if (map[strippedDigits]) {\n    return map[strippedDigits];\n  }\n  const strippedSuffix = strippedDigits.replace(/-(cli|code|agent)$/, '');\n  return map[strippedSuffix];\n}\n\nexport function resolveAgentCompactIcon(agentOrProvider: string): Resource | undefined {\n  return lookupAgentIconInMap(AGENT_COMPACT_ICONS, agentOrProvider);\n}\n\nexport function resolveAgentAvatarIcon(agentOrProvider: string): Resource | undefined {\n  return lookupAgentIconInMap(AGENT_AVATAR_ICONS, agentOrProvider);\n}\n\nexport function resolveAgentNotificationIcon(agentOrProvider: string): Resource | undefined {\n  return lookupAgentIconInMap(AGENT_LEGACY_ICONS, agentOrProvider);\n}\n\nexport function resolveAgentIcon(agentOrProvider: string): Resource | undefined {\n  return resolveAgentCompactIcon(agentOrProvider);\n}\n`
 )
 for (const [dir, scheme] of [
   ['base', 'light'],
@@ -232,6 +279,10 @@ for (const [dir, scheme] of [
 ]) {
   const palette = paletteForScheme(scheme)
   globalThis.__orcaIconColors = palette
+  for (const [name, mark] of Object.entries(agentMarks)) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24">${mark(palette.textPrimary)}</svg>`
+    write(resolve(main, `resources/${dir}/media/${name}.svg`), `${svg}\n`)
+  }
   for (const [name, component] of [
     ['codex', OpenAIIcon],
     ['claude', ClaudeIcon],
@@ -242,53 +293,6 @@ for (const [dir, scheme] of [
       '<svg xmlns="http://www.w3.org/2000/svg" '
     )
     write(resolve(main, `resources/${dir}/media/agent_${name}.svg`), `${svg}\n`)
-  }
-  for (const id of HOME_TABS) {
-    for (const active of [false, true]) {
-      const svg = renderToStaticMarkup(
-        createElement(HOME_TAB_ICONS[id], {
-          size: 24,
-          color: active ? palette.textPrimary : palette.textMuted,
-          active
-        })
-      ).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-      write(
-        resolve(main, `resources/${dir}/media/tab_${id}${active ? '_selected' : ''}.svg`),
-        `${svg}\n`
-      )
-    }
-  }
-  for (const [id, icon] of Object.entries({
-    columns: Columns2,
-    copyx: CopyX,
-    erase: Eraser,
-    history: History,
-    chat: MessageSquare,
-    desktop: Monitor,
-    rename: Pencil,
-    phone: Smartphone,
-    quick: SquareChevronRight,
-    timer: Timer,
-    close: X,
-    bell: Bell,
-    folder: Folder,
-    branch: GitBranch,
-    pr: GitPullRequest,
-    pin: Pin,
-    filter: SlidersHorizontal,
-    settings: Settings,
-    back: ChevronLeft,
-    next: ChevronRight,
-    tasks: ListTodo,
-    laptop: Laptop,
-    plus: Plus,
-    terminal: Terminal,
-    bot: CircleUserRound
-  })) {
-    const svg = renderToStaticMarkup(
-      createElement(icon, { size: 24, color: palette.textPrimary, strokeWidth: 1.6 })
-    )
-    write(resolve(main, `resources/${dir}/media/orca_${id}.svg`), `${svg}\n`)
   }
 }
 const dimensions = Object.entries(typography).flatMap(([key, style]) =>

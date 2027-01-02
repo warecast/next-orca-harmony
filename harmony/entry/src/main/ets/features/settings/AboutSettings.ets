@@ -1,3 +1,4 @@
+import { common } from '@kit.AbilityKit';
 import { getHarmonyLocale, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -93,6 +94,21 @@ export struct AboutSettings {
   private openLegalDocument(kind: LegalDocumentKind): void {
     this.legalDocKind = kind;
     this.legalSheetOpen = true;
+  }
+
+  private openOfficialWebsite(): void {
+    const url = 'https://podpilot.cn';
+    const hostContext = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
+    if (!hostContext) {
+      return;
+    }
+    hostContext.openLink(url, { appLinkingOnly: false }).catch(() => {
+      hostContext.startAbility({
+        action: 'ohos.want.action.viewData',
+        entities: ['entity.system.browsable'],
+        uri: url
+      }).catch(() => {});
+    });
   }
 
   private effectiveUpdateTrailing(): string {
@@ -370,6 +386,19 @@ export struct AboutSettings {
           title: t('settings.harmony.about.projectInfo'),
           footer: t('settings.harmony.about.communityNotice')
         }) {
+          SettingsRowItem({
+            title: t('settings.harmony.about.officialWebsiteLabel'),
+            trailingValue: 'podpilot.cn',
+            externalLink: true,
+            grouped: true,
+            onTap: () => {
+              this.openOfficialWebsite();
+            }
+          })
+            .id('podpilot_about_official_website')
+
+          AppSettingsDivider()
+
           SettingsRowItem({
             title: t('settings.harmony.about.repositoryLabel'),
             trailingValue: 'warecast/next-orca-harmony',

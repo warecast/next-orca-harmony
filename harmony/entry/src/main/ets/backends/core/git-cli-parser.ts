@@ -319,3 +319,7 @@ export function buildGitBranchDiffArgv(
 export function buildGitRemoteOriginArgv(): string[] {
   return ['git', 'remote', 'get-url', 'origin']
 }
+
+export function buildGitShowToplevelArgv(): string[] {
+  return ['git', 'rev-parse', '--show-toplevel']
+}

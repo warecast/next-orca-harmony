@@ -976,7 +976,7 @@ export struct BotGroupRoomScreen {
         } else if (this.store.botGroupStore.messages.length === 0) {
           Column() {
             EmptyStateView({
-              symbolIcon: AppIcons.CHAT,
+              iconId: 'bot_ext',
               title: this.resolvedGroup()?.name || t('bots.groups.sectionTitle'),
               subtitle: t('bots.groups.emptyRoom')
             })

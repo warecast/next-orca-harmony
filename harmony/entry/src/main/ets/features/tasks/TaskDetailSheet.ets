@@ -20,6 +20,7 @@ import {
   showToastMessage
 } from '../../ui/Feedback';
 import { AppInlineBanner, AppLoadingBanner } from '../../ui/AppFormRows';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import {
   AppFilterChip,
   AppGroupedCard,
@@ -771,9 +772,11 @@ export struct TaskDetailSheet {
 
                 if (!this.showWorkspaceOptions) {
                   Row({ space: AppSpacing.SM }) {
-                    Image($r('app.media.orca_folder'))
-                      .width(AppIconSize.MD)
-                      .height(AppIconSize.MD)
+                    PodPilotIcon({
+                      iconId: 'worktree',
+                      iconSize: AppIconSize.MD,
+                      iconColor: $r('app.color.orca_muted')
+                    })
                       .opacity(0.75)
                     Text(`${this.selectedRepoName()} · ${this.selectedAgent}`)
                       .fontSize($r('app.float.orca_footnote_size'))

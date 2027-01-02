@@ -205,6 +205,52 @@
       "botTabs": "Bot Tabs",
       "currentWorkspace": "Current workspace",
       "close": "Close"
+    },
+    "nav": {
+      "scrollTop": "Top",
+      "scrollBottom": "Bottom",
+      "prevTurn": "Previous prompt",
+      "nextTurn": "Next prompt"
+    },
+    "selection": {
+      "copy": "Copy",
+      "copyHtml": "Copy HTML",
+      "line": "Line",
+      "output": "Output",
+      "selectAll": "Select All",
+      "search": "Search",
+      "quote": "Quote"
+    },
+    "snapshot": {
+      "title": "Snapshot Reader",
+      "rawSelectable": "Raw Selectable",
+      "structuredView": "Structured View",
+      "entities": "Entities",
+      "copyAll": "Copy All",
+      "empty": "No terminal output yet"
+    },
+    "entities": {
+      "urls": "URLs",
+      "files": "Files",
+      "commands": "Commands",
+      "codeDiffs": "Code & Diffs",
+      "errors": "Errors"
+    },
+    "find": {
+      "placeholder": "Search terminal…",
+      "noMatches": "No matches",
+      "matchCount": "{{current}}/{{total}}"
+    },
+    "touchMode": {
+      "scroll": "Scroll",
+      "select": "Select"
+    },
+    "clipboard": {
+      "copiedFromTerminal": "Copied from terminal"
+    },
+    "liveTail": {
+      "label": "Live Tail",
+      "unpin": "Unpin"
     }
   }
 }

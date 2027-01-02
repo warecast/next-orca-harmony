@@ -5,7 +5,7 @@ import { t } from '../../i18n/harmony-i18n';
 import { BreakpointType, ROUTE_SETTINGS_ORCA } from '../../navigation/Routes';
 import { ShellStore } from '../../state/ShellStore';
 import { appAccent } from '../../ui/AppAccentTheme';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
+import { resolveProtocolIconId } from '../../ui/icons/AppIconRegistry';
 import {
   AppSettingsDivider,
   AppSettingsPage,
@@ -64,10 +64,6 @@ export struct ProtocolsSettings {
     return '';
   }
 
-  private imageForBackend(kind: BackendKind): Resource | null {
-    return resolveProtocolVisualMeta(kind).image ?? null;
-  }
-
   build() {
     AppSettingsPage({
       title: t('settings.harmony.protocols.title'),
@@ -98,8 +94,7 @@ export struct ProtocolsSettings {
                   plugin.getHostStats().hostCount,
                   plugin.getHostStats().onlineHostCount
                 ),
-                leadingSymbol: resolveProtocolVisualMeta(plugin.descriptor.kind).symbol,
-                leadingImage: this.imageForBackend(plugin.descriptor.kind),
+                leadingIconId: resolveProtocolIconId(plugin.descriptor.kind),
                 leadingSymbolColor: appAccent.accent,
                 leadingVariant: 'tinted',
                 grouped: true,
@@ -141,8 +136,7 @@ export struct ProtocolsSettings {
             ? $r('app.color.orca_done')
             : $r('app.color.orca_muted'),
           showChevron: false,
-          leadingSymbol: resolveProtocolVisualMeta('ssh').symbol,
-          leadingImage: this.imageForBackend('ssh'),
+          leadingIconId: 'proto_ssh',
           leadingSymbolColor: isSshNativeAvailable()
             ? appAccent.accent
             : $r('app.color.orca_muted'),

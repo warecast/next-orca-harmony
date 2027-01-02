@@ -16,6 +16,7 @@ import {
 } from '../entry/src/main/ets/notifications/notification-delivery-policy.ts'
 import {
   AttentionEdgeTracker,
+  computeSshHandshakeFailureDelayMs,
   computeSshReconnectDelayMs,
   extractSshHostKeyChallenge
 } from '../entry/src/main/ets/backends/core/ssh-session-store-helpers.ts'
@@ -121,6 +122,11 @@ import { parsePreferencesJsonSafe } from '../entry/src/main/ets/persistence/json
   assert.equal(computeSshReconnectDelayMs(2, 2000, 4, 30000), 4000)
   assert.equal(computeSshReconnectDelayMs(5, 2000, 4, 30000), 30000)
   assert.equal(computeSshReconnectDelayMs(9, 1500, 5, 30000), 30000)
+  assert.equal(computeSshHandshakeFailureDelayMs(1), 10000)
+  assert.equal(computeSshHandshakeFailureDelayMs(2), 20000)
+  assert.equal(computeSshHandshakeFailureDelayMs(4), 80000)
+  assert.equal(computeSshHandshakeFailureDelayMs(5), 120000)
+  assert.equal(computeSshHandshakeFailureDelayMs(8), 120000)
 
   assert.deepEqual(extractSshHostKeyChallenge('host_key_unknown', 'SHA256:abc', 'ssh-ed25519'), {
     errorCode: 'host_key_unknown',

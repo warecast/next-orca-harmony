@@ -1,6 +1,7 @@
 import { resolveActiveModelEfforts } from '../../application/model-effort-options';
 import { I18nParams, t } from '../../i18n/harmony-i18n';
 import { resolveAgentIcon } from '../../mobile/agent-icons';
+import { AgentBrandIcon } from '../shared/AgentBrandIcon';
 import { systemKits } from '../../platform/system-kits-facade';
 import { SessionOptionItem, SessionOptionsState } from '../../backends/orca/orca-backend-store';
 import { getWindowMetrics } from '../../state/WindowMetricsState';
@@ -8,6 +9,8 @@ import { AppLoadingBanner, AppSelectRow, AppToggleRow } from '../../ui/AppFormRo
 import { AppIcons } from '../../ui/AppIcons';
 import { AppGroupedCard } from '../../ui/AppPrimitives';
 import { AppSheetHeader } from '../../ui/AppSheet';
+import { PodPilotIconId } from '../../ui/icons/AppIconRegistry';
+import { PodPilotIcon } from '../../ui/icons/PodPilotIcon';
 import { AppIconSize, AppRadius, AppSpacing, AppTypography, safeBottomInset } from '../../ui/AppTheme';
 import { formatEffortMenuLabel } from './model-pill-display';
 import { appAccent } from '../../ui/AppAccentTheme';
@@ -26,11 +29,25 @@ function formatTokenCount(tokens: number): string {
 }
 
 @Builder
-function addActionRow(symbol: Resource, iconColor: ResourceColor, label: string, onTap: () => void) {
+function addActionRow(
+  symbol: Resource | null,
+  iconColor: ResourceColor,
+  label: string,
+  onTap: () => void,
+  iconId: PodPilotIconId | null = null
+) {
   Row({ space: AppSpacing.MD }) {
-    SymbolGlyph(symbol)
-      .fontSize(AppIconSize.LG)
-      .fontColor([iconColor])
+    if (iconId !== null) {
+      PodPilotIcon({
+        iconId: iconId,
+        iconSize: AppIconSize.LG,
+        iconColor: iconColor
+      })
+    } else if (symbol !== null) {
+      SymbolGlyph(symbol)
+        .fontSize(AppIconSize.LG)
+        .fontColor([iconColor])
+    }
     Text(label)
       .fontSize($r('app.float.orca_rowtitle_size'))
       .fontWeight(FontWeight.Medium)
@@ -125,13 +142,14 @@ export struct AddToMessageSheet {
               .margin({ left: 48 })
 
             addActionRow(
-              AppIcons.AGENT,
+              null,
               appAccent.token,
               t('session.composer.skillsAndCommands'),
               () => {
                 this.onClose();
                 this.onOpenSlashMenu();
-              }
+              },
+              'agent_working'
             )
           }
 
@@ -245,11 +263,11 @@ export struct ModelEffortSheet {
             AppGroupedCard({ cardRadius: AppRadius.CARD, cardPadding: AppSpacing.LG }) {
               Row({ space: AppSpacing.MD }) {
                 if (this.agentId.length > 0 && resolveAgentIcon(this.agentId) !== undefined) {
-                  Image(resolveAgentIcon(this.agentId) as Resource)
-                    .width(AppIconSize.LG)
-                    .height(AppIconSize.LG)
-                    .objectFit(ImageFit.Contain)
-                    .borderRadius(4)
+                  AgentBrandIcon({
+                    agentId: this.agentId,
+                    iconSize: AppIconSize.LG,
+                    iconRadius: 4
+                  })
                 } else {
                   SymbolGlyph(AppIcons.MODEL)
                     .fontSize(AppIconSize.LG)

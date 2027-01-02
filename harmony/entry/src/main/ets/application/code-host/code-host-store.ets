@@ -7,12 +7,16 @@ import {
   buildGhIssueViewArgv,
   buildGhPrListArgv,
   buildGhPrViewArgv,
+  buildGhSearchIssuesArgv,
+  buildGhSearchPrsArgv,
   GhIssueViewBundle,
   GhPrViewBundle,
   parseGhIssueList,
   parseGhIssueView,
   parseGhPrList,
-  parseGhPrView
+  parseGhPrView,
+  parseGhSearchIssueList,
+  parseGhSearchPrList
 } from './gh-cli-codehost-parser';
 import {
   CodeHostChangedFile,
@@ -30,6 +34,7 @@ import {
   redactCodeHostSecrets
 } from './code-host-types';
 import { CodeHostHttpError, GitHubRestClient } from './github-rest-client';
+import { buildGitHubAutoSearchQuery, GitHubSearchScope } from './github-remote-discovery';
 
 export type CodeHostTab = 'prs' | 'issues';
 export type CodeHostStateFilter = 'open' | 'closed';
@@ -68,6 +73,8 @@ export class CodeHostStore {
   hasStoredToken: boolean = false;
   authExpired: boolean = false;
   activeRepo: string = '';
+  searchScope: GitHubSearchScope = 'all';
+  discoveredRepos: string[] = [];
   loadingList: boolean = false;
   listError: string = '';
   pullRequests: CodeHostPullRequestSummary[] = [];
@@ -312,15 +319,51 @@ export class CodeHostStore {
 
   setActiveRepo(fullName: string): void {
     this.activeRepo = fullName;
+    if (fullName.trim().length > 0) {
+      this.searchScope = 'repo';
+    } else if (this.searchScope === 'repo') {
+      this.searchScope = 'all';
+    }
     this.emit();
   }
 
+  setSearchScope(scope: GitHubSearchScope): void {
+    this.searchScope = scope;
+    if (scope !== 'repo') {
+      this.activeRepo = '';
+    }
+    this.emit();
+  }
+
+  syncDiscoveredRepos(repos: string[]): void {
+    const seen = new Set<string>();
+    const merged: string[] = [];
+    const sources: string[][] = [repos, this.config.watchedRepos, this.discoveredRepos];
+    for (let s = 0; s < sources.length; s++) {
+      for (let i = 0; i < sources[s].length; i++) {
+        const name = sources[s][i].trim();
+        const key = name.toLowerCase();
+        if (name.length > 0 && name.includes('/') && !seen.has(key)) {
+          seen.add(key);
+          merged.push(name);
+        }
+      }
+    }
+    if (merged.length !== this.discoveredRepos.length) {
+      this.discoveredRepos = merged;
+      this.emit();
+    }
+  }
+
   async refreshActiveList(tab: CodeHostTab, stateFilter: CodeHostStateFilter): Promise<void> {
-    const parsed = parseRepoFullName(this.activeRepo);
-    if (!parsed || !this.isConfigured()) {
+    if (!this.isConfigured()) {
       return;
     }
-    const cacheKey = `${parsed.fullName}:${stateFilter}`;
+    const parsed = parseRepoFullName(this.activeRepo);
+    const useAutoSearch = !parsed || this.searchScope !== 'repo';
+    const cacheKey = useAutoSearch
+      ? `__auto__:${this.searchScope}:${stateFilter}`
+      : `${parsed.fullName}:${stateFilter}`;
     if (tab === 'prs') {
       const cached = this.prCacheByKey.get(cacheKey);
       if (cached) {
@@ -337,7 +380,89 @@ export class CodeHostStore {
     this.listError = '';
     this.emit();
     try {
-      if (this.config.authMode === 'host_gh') {
+      if (useAutoSearch && this.config.authMode === 'pat') {
+        const client = await this.requireClient();
+        const query = buildGitHubAutoSearchQuery(
+          tab === 'prs' ? 'pr' : 'issue',
+          stateFilter,
+          this.searchScope === 'repo' ? 'all' : this.searchScope,
+          this.activeRepo
+        );
+        if (tab === 'prs') {
+          const items = await client.searchPullRequests(query);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.pullRequests = items;
+          this.prCacheByKey.set(cacheKey, items);
+          const foundRepos: string[] = [];
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].repoFullName) {
+              foundRepos.push(items[i].repoFullName);
+            }
+          }
+          if (foundRepos.length > 0) {
+            this.syncDiscoveredRepos(foundRepos);
+          }
+        } else {
+          const items = await client.searchIssues(query);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.issues = items;
+          this.issueCacheByKey.set(cacheKey, items);
+        }
+        if (this.discoveredRepos.length === 0) {
+          try {
+            const repos = await client.listUserRepos();
+            if (repos.length > 0) {
+              this.syncDiscoveredRepos(repos);
+            }
+          } catch {
+            // Non-fatal fallback
+          }
+        }
+        this.authExpired = false;
+      } else if (useAutoSearch && this.config.authMode === 'host_gh') {
+        const effectiveScope: GitHubSearchScope =
+          this.searchScope === 'repo' ? 'all' : this.searchScope;
+        if (tab === 'prs') {
+          const out = await this.runHostGh(buildGhSearchPrsArgv(effectiveScope, stateFilter));
+          const items = parseGhSearchPrList(out);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.pullRequests = items;
+          this.prCacheByKey.set(cacheKey, items);
+          const foundRepos: string[] = [];
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].repoFullName) {
+              foundRepos.push(items[i].repoFullName);
+            }
+          }
+          if (foundRepos.length > 0) {
+            this.syncDiscoveredRepos(foundRepos);
+          }
+        } else {
+          const out = await this.runHostGh(buildGhSearchIssuesArgv(effectiveScope, stateFilter));
+          const items = parseGhSearchIssueList(out);
+          if (!this.listGuard.isCurrent(gen)) {
+            return;
+          }
+          this.issues = items;
+          this.issueCacheByKey.set(cacheKey, items);
+          const foundRepos: string[] = [];
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].repoFullName) {
+              foundRepos.push(items[i].repoFullName);
+            }
+          }
+          if (foundRepos.length > 0) {
+            this.syncDiscoveredRepos(foundRepos);
+          }
+        }
+        this.authExpired = false;
+      } else if (parsed && this.config.authMode === 'host_gh') {
         if (tab === 'prs') {
           const out = await this.runHostGh(buildGhPrListArgv(parsed.fullName, stateFilter));
           const items = parseGhPrList(out, parsed.fullName);
@@ -356,7 +481,7 @@ export class CodeHostStore {
           this.issueCacheByKey.set(cacheKey, items);
         }
         this.authExpired = false;
-      } else {
+      } else if (parsed) {
         const client = await this.requireClient();
         if (tab === 'prs') {
           const items = await client.listPullRequests(parsed.owner, parsed.repo, stateFilter);
@@ -374,6 +499,8 @@ export class CodeHostStore {
           this.issueCacheByKey.set(cacheKey, items);
         }
         this.authExpired = false;
+      } else {
+        this.listError = 'No repository or search mode available';
       }
     } catch (err) {
       if (!this.listGuard.isCurrent(gen)) {

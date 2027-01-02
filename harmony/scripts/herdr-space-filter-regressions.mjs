@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import {
   isVisibleInAgentsTab,
-  isVisibleInWorkspacesTab
+  isVisibleInWorkspacesTab,
+  splitHerdrFeedBuckets
 } from '../entry/src/main/ets/application/unified-inbox.ts'
 import { groupHerdrTerminalsByProject } from '../entry/src/main/ets/backends/herdr/herdr-projects.ts'
 import {
@@ -128,11 +129,32 @@ assert.equal(isVisibleInAgentsTab(bgIdleItem), false)
 assert.equal(isVisibleInAgentsTab(doneItem), false)
 assert.equal(isVisibleInAgentsTab(orcaIdleItem), true)
 
-assert.equal(isVisibleInWorkspacesTab(idleShellItem, true), true)
+assert.equal(isVisibleInWorkspacesTab(workingItem, true), true)
+assert.equal(isVisibleInWorkspacesTab(workingItem, false), true)
+assert.equal(isVisibleInWorkspacesTab(idleShellItem, true), false)
+assert.equal(isVisibleInWorkspacesTab(idleShellItem, false), false)
+assert.equal(isVisibleInWorkspacesTab(orcaIdleItem, true), true)
 assert.equal(isVisibleInWorkspacesTab(bgIdleItem, true), false)
 assert.equal(isVisibleInWorkspacesTab(bgIdleItem, false), false)
 assert.equal(isVisibleInWorkspacesTab(doneItem, true), false)
 assert.equal(isVisibleInWorkspacesTab(doneItem, false), true)
+
+const feedBuckets = splitHerdrFeedBuckets(
+  [
+    workingItem,
+    idleShellItem,
+    bgIdleItem,
+    { ...workingItem, key: 'herdr:h1:bg-working', isBackgroundCli: true },
+    doneItem
+  ],
+  Date.now()
+)
+assert.deepEqual(
+  feedBuckets.running.map((i) => i.key),
+  [workingItem.key]
+)
+assert.equal(feedBuckets.needsYou.length, 0)
+assert.equal(feedBuckets.completed.length, 0)
 
 // 6. Static wiring checks.
 const agentsSrc = readFileSync(
@@ -147,8 +169,37 @@ const herdrHostSrc = readFileSync(
   path.resolve('harmony/entry/src/main/ets/features/herdr/HerdrHostScreen.ets'),
   'utf8'
 )
+const feedSrc = readFileSync(
+  path.resolve('harmony/entry/src/main/ets/features/home/FeedTabView.ets'),
+  'utf8'
+)
+const controlStripSrc = readFileSync(
+  path.resolve('harmony/entry/src/main/ets/features/home/HomeTabControlStrip.ets'),
+  'utf8'
+)
+const orcaStoreSrc = readFileSync(
+  path.resolve('harmony/entry/src/main/ets/backends/orca/orca-backend-store.ets'),
+  'utf8'
+)
 assert.equal(agentsSrc.includes('isVisibleInAgentsTab'), true)
+assert.equal(agentsSrc.includes('margin({ bottom: AppSpacing.MD })'), true)
+assert.equal(agentsSrc.includes("h.backend === 'herdr'"), true)
 assert.equal(workspacesSrc.includes('isVisibleInWorkspacesTab'), true)
+assert.equal(workspacesSrc.includes('item.isBackgroundCli !== true'), true)
+assert.equal(workspacesSrc.includes('margin({ bottom: AppSpacing.MD })'), true)
+assert.equal(workspacesSrc.includes('this.shell.peekAggregateHostStats()'), true)
+assert.equal(workspacesSrc.includes('this.store.catalogStore.connectedIds.length === 0'), false)
+assert.equal(workspacesSrc.includes("this.shell.reconnectAll('orca')"), true)
+assert.equal(workspacesSrc.includes("this.shell.refreshAllExternalHosts('orca')"), true)
+assert.equal(feedSrc.includes('this.shell.peekAggregateHostStats()'), true)
+assert.equal(feedSrc.includes('this.store.connectedIds.length === 0'), false)
+assert.equal(feedSrc.includes("this.shell.reconnectAll('orca')"), true)
+assert.equal(feedSrc.includes("this.shell.refreshAllExternalHosts('orca')"), true)
+assert.equal(controlStripSrc.includes('this.shell.peekAggregateHostStats()'), true)
+assert.equal(controlStripSrc.includes('this.store.getAggregateHostStats()'), true)
+assert.equal(controlStripSrc.includes('this.connectedCount === 0'), false)
+assert.equal(controlStripSrc.includes('triggerExternalReconnectAll'), true)
+assert.equal(orcaStoreSrc.includes('resetHostPathHealth(host.id)'), true)
 assert.equal(herdrHostSrc.includes('filterHerdrHostTerminals'), true)
 assert.equal(herdrHostSrc.includes('HERDR_LOCAL_MACHINE_FILTER'), true)
 

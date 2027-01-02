@@ -7,6 +7,8 @@ import {
   filterUnifiedByQuery,
   filterUnifiedInbox,
   formatUnifiedAge,
+  isVisibleInAgentsTab,
+  isVisibleInWorkspacesTab,
   normalizeOrcaAttentionBucket,
   sortUnifiedInbox,
   splitHerdrFeedBuckets
@@ -91,20 +93,13 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     orcaFeedId: 'f1'
   }
   const oWork = {
+    ...oNeeds,
     key: 'orca:f2',
-    backend: 'orca',
-    hostId: 'o1',
-    hostName: 'DevBox',
     title: 'Refactor',
-    subtitle: 'repo',
     preview: 'Running…',
     attention: 'working',
-    blockedKind: '',
     activityAt: 400,
-    isFinished: false,
-    workspace: 'ws1',
     pane: 'p2',
-    terminalAddress: '',
     orcaFeedId: 'f2'
   }
 
@@ -158,6 +153,12 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   const seen = new Map([[hFresh.key, hFresh.activityAt]])
   assert.equal(splitHerdrFeedBuckets([hFresh], nowMs, seen).completed.length, 0)
   assert.equal(splitHerdrFeedBuckets([mkDone('t3', 60 * 1000)], nowMs, seen).completed.length, 1)
+  const bgItem = { ...h1, key: 'herdr:h1:bg', isBackgroundCli: true }
+  assert.deepEqual(splitHerdrFeedBuckets([bgItem], nowMs), {
+    needsYou: [],
+    completed: [],
+    running: []
+  })
   assert.equal(formatUnifiedAge(0, nowMs), '')
   assert.equal(formatUnifiedAge(nowMs - 20_000, nowMs), '<1m')
   assert.equal(formatUnifiedAge(nowMs - 6 * 60_000, nowMs), '6m')
@@ -173,6 +174,24 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
     ['herdr:h1:t1', 'herdr:h1:t2']
   )
   assert.equal(filterUnifiedByQuery(sorted, 'nonexistent').length, 0)
+
+  // 4b. Herdr blank idle shells stay hidden in both Agents and Workspaces tabs.
+  const hIdle = projectHerdrTerminalToUnified(
+    'h1',
+    'Mac',
+    parseHerdrTerminal({ address: 't-idle', cwd: '/repo/empty', state: 'live' })
+  )
+  const hBg = { ...h1, key: 'herdr:h1:bg', isBackgroundCli: true }
+  assert.equal(
+    isVisibleInAgentsTab(hIdle) ||
+      isVisibleInAgentsTab(hBg) ||
+      isVisibleInWorkspacesTab(hIdle, true) ||
+      isVisibleInWorkspacesTab(hIdle, false) ||
+      isVisibleInWorkspacesTab(hBg, false) ||
+      isVisibleInWorkspacesTab(h2, true),
+    false
+  )
+  assert.equal(isVisibleInWorkspacesTab(h1, true) && isVisibleInWorkspacesTab(h2, false), true)
 
   // 5. Multi-backend widget summary merges counts and sorts focus items by urgency.
   const mergedWidget = mergeMultiBackendWidgetSummary(
@@ -382,12 +401,9 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
       }
     }
   }
-  assert.equal(accentThemeIdForAppIcon('lagoon'), 'lagoon')
-  assert.equal(accentThemeIdForAppIcon('aurora'), 'aurora')
-  assert.equal(accentThemeIdForAppIcon('sunrise'), 'sunrise')
-  assert.equal(accentThemeIdForAppIcon('graphite'), 'graphite')
-  assert.equal(accentThemeIdForAppIcon('midnight'), 'midnight')
-  assert.equal(accentThemeIdForAppIcon('daylight'), 'daylight')
+  for (const id of ['lagoon', 'aurora', 'sunrise', 'graphite', 'midnight', 'daylight']) {
+    assert.equal(accentThemeIdForAppIcon(id), id)
+  }
   assert.equal(normalizeAppAccentThemeId('ocean'), 'daylight')
 
   assert.equal(resolveAppAccentTokens('follow-icon', true, 'lagoon').accent, '#32DFBE')
@@ -401,17 +417,12 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
 
   const { readdirSync } = await import('node:fs')
   const banned = [
-    "$r('app.color.orca_blue')",
-    '$r("app.color.orca_blue")',
-    "$r('app.color.orca_button_primary_bg')",
-    '$r("app.color.orca_button_primary_bg")',
-    "$r('app.color.orca_selected')",
-    '$r("app.color.orca_selected")',
-    "$r('app.color.orca_skill_token')",
-    '$r("app.color.orca_skill_token")',
-    "$r('app.color.orca_skill_token_bg')",
-    '$r("app.color.orca_skill_token_bg")'
-  ]
+    'orca_blue',
+    'orca_button_primary_bg',
+    'orca_selected',
+    'orca_skill_token',
+    'orca_skill_token_bg'
+  ].flatMap((k) => [`$r('app.color.${k}')`, `$r("app.color.${k}")`])
   const scanDir = (dir) => {
     for (const ent of readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, ent.name)
@@ -637,10 +648,11 @@ assert.equal(normalizeOrcaAttentionBucket('done', 0, true), 'idle')
   assert.equal(tmuxHostSrc.includes('EmptyStateView('), true)
 
   const sshPairSrc = read('harmony/entry/src/main/ets/features/ssh/SshPairScreen.ets')
-  assert.equal(sshPairSrc.includes('resolveProtocolVisualMeta'), true)
+  assert.equal(sshPairSrc.includes('resolveProtocolIconId'), true)
 
   const onboardingSrc = read('harmony/entry/src/main/ets/features/onboarding/OnboardingScreen.ets')
   assert.equal(onboardingSrc.includes('resolveProtocolVisualMeta'), true)
+  assert.equal(onboardingSrc.includes('resolveProtocolIconId'), true)
 }
 
 console.log(

@@ -53,6 +53,104 @@ export function parseGitHubUserLogin(raw: object): string {
   return str(asRec(raw), 'login')
 }
 
+export function extractRepoFullNameFromApiUrl(rawUrl: string): string {
+  const m = rawUrl.trim().match(/\/repos\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)(?:\/|$)/)
+  return m && m[1] ? m[1] : ''
+}
+
+export function parseGitHubRepoList(raw: object): string[] {
+  const list = asArray(raw)
+  if (!list) {
+    return []
+  }
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const item of list) {
+    const fullName = str(asRec(item), 'full_name')
+    if (fullName && !seen.has(fullName.toLowerCase())) {
+      seen.add(fullName.toLowerCase())
+      out.push(fullName)
+    }
+  }
+  return out
+}
+
+export function parseGitHubSearchPullRequests(raw: object): CodeHostPullRequestSummary[] {
+  const rec = asRec(raw)
+  const items = asArray(rec ? rec['items'] : undefined)
+  if (!items) {
+    return []
+  }
+  const out: CodeHostPullRequestSummary[] = []
+  for (const item of items) {
+    const r = asRec(item)
+    if (!r || !r['pull_request']) {
+      continue
+    }
+    const number = num(r, 'number')
+    if (number <= 0) {
+      continue
+    }
+    const repoFullName = extractRepoFullNameFromApiUrl(str(r, 'repository_url'))
+    const rawState = str(r, 'state')
+    const prObj = asRec(r['pull_request'])
+    const mergedAt = prObj ? str(prObj, 'merged_at') : ''
+    const state: 'open' | 'closed' | 'merged' = mergedAt
+      ? 'merged'
+      : rawState === 'closed'
+        ? 'closed'
+        : 'open'
+    out.push({
+      number,
+      title: str(r, 'title'),
+      state,
+      draft: Boolean(r['draft']) === true && typeof r['draft'] === 'boolean',
+      author: str(asRec(r['user']), 'login'),
+      headRef: '',
+      headSha: '',
+      baseRef: '',
+      htmlUrl: str(r, 'html_url'),
+      updatedAt: str(r, 'updated_at'),
+      commentsCount: num(r, 'comments'),
+      labels: parseLabels(r['labels']),
+      repoFullName
+    })
+  }
+  return out
+}
+
+export function parseGitHubSearchIssues(raw: object): CodeHostIssueSummary[] {
+  const rec = asRec(raw)
+  const items = asArray(rec ? rec['items'] : undefined)
+  if (!items) {
+    return []
+  }
+  const out: CodeHostIssueSummary[] = []
+  for (const item of items) {
+    const r = asRec(item)
+    if (!r || r['pull_request']) {
+      continue
+    }
+    const number = num(r, 'number')
+    if (number <= 0) {
+      continue
+    }
+    const repoFullName = extractRepoFullNameFromApiUrl(str(r, 'repository_url'))
+    out.push({
+      number,
+      title: str(r, 'title'),
+      state: str(r, 'state') === 'closed' ? 'closed' : 'open',
+      author: str(asRec(r['user']), 'login'),
+      htmlUrl: str(r, 'html_url'),
+      updatedAt: str(r, 'updated_at'),
+      commentsCount: num(r, 'comments'),
+      labels: parseLabels(r['labels']),
+      repoFullName
+    })
+  }
+  return out
+}
+
 export function parseGitHubPullRequestSummary(
   raw: object,
   repoFullName: string

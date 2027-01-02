@@ -892,6 +892,7 @@ export struct BotItemsSheet {
           Column({ space: AppSpacing.MD }) {
             if (!this.store.botDetailItemsSupported) {
               EmptyStateView({
+                iconId: 'bot_ext',
                 title: t('bots.harmony.itemsSheet.unsupportedTitle'),
                 subtitle: t('bots.harmony.itemsSheet.unsupportedSubtitle')
               })

@@ -1,11 +1,23 @@
 import { common } from '@kit.AbilityKit';
 import {
+  AgentAttentionCounts,
+  AgentSnapshot
+} from '../application/agent-awareness/agent-awareness-types';
+import {
+  countAgentAttention,
+  fromUnifiedInboxItem,
+  sortAgentSnapshots
+} from '../application/agent-awareness/agent-signal-normalizer';
+import { NativeReminderPublisher } from '../application/native-reminder-publisher';
+import {
   ExternalWidgetContributions,
   ExtraBackendHostStats,
   WidgetFocusItemLike
 } from '../application/multi-backend-widget-summary';
 import { TerminalStreamDriver } from '../application/terminal-stream-driver';
 import { UnifiedInboxItem } from '../application/unified-inbox';
+import { ProtocolExtensionRegistry } from '../app/ProtocolExtensionRegistry';
+import { ProtocolExtensionContribution } from '../backends/core/protocol-extension';
 import {
   BackendAttentionEvent,
   BackendHostStats,
@@ -110,8 +122,13 @@ export interface AggregatedBackendStats {
 export class ShellStore {
   @Trace rev: number = 0;
   @Trace context: common.UIAbilityContext | null = null;
+  @Trace activeTabIndex: number = 0;
+  @Trace activeWorkspaceFilterId: string = '';
+  @Trace activeBackendFilter: string = 'all';
   kits: SystemKitsFacade | null = null;
 
+  readonly reminderPublisher: NativeReminderPublisher = new NativeReminderPublisher();
+  readonly protocolExtensions: ProtocolExtensionRegistry = new ProtocolExtensionRegistry();
   readonly backends: BackendRuntimeRegistry<UnifiedInboxItem, WidgetFocusItemLike, BackendPlugin> =
     new BackendRuntimeRegistry<UnifiedInboxItem, WidgetFocusItemLike, BackendPlugin>();
 
@@ -129,14 +146,73 @@ export class ShellStore {
   private notifyTimer: number = -1;
   private cachedAllHosts: UnifiedHostSummary[] | null = null;
   private cachedHostStats: AggregatedBackendStats | null = null;
+  private cachedAgentSnapshots: AgentSnapshot[] | null = null;
   private readonly cachedUnifiedInboxByExclude: Map<string, UnifiedInboxItem[]> = new Map();
   private readonly cachedNonBackendHostCountByExclude: Map<string, number> = new Map();
 
   private invalidateCaches(): void {
     this.cachedAllHosts = null;
     this.cachedHostStats = null;
+    this.cachedAgentSnapshots = null;
     this.cachedUnifiedInboxByExclude.clear();
     this.cachedNonBackendHostCountByExclude.clear();
+  }
+
+  setActiveTabIndex(index: number): void {
+    this.activeTabIndex = index;
+  }
+
+  setWorkspaceFilter(workspaceId: string): void {
+    if (this.activeWorkspaceFilterId === workspaceId) {
+      return;
+    }
+    this.activeWorkspaceFilterId = workspaceId;
+    this.bumpImmediate();
+  }
+
+  setBackendFilter(backend: string): void {
+    const normalized = backend.trim().toLowerCase() || 'all';
+    if (this.activeBackendFilter === normalized) {
+      return;
+    }
+    this.activeBackendFilter = normalized;
+    this.bumpImmediate();
+  }
+
+  peekCollectAgentSnapshots(): AgentSnapshot[] {
+    if (this.cachedAgentSnapshots === null) {
+      const inbox = this.peekCollectUnifiedInbox();
+      const out: AgentSnapshot[] = [];
+      for (let i = 0; i < inbox.length; i++) {
+        const item = inbox[i];
+        const canDirectSubmit = this.supports(item.backend, 'approvals') && item.orcaFeedId.length > 0;
+        out.push(fromUnifiedInboxItem(item, canDirectSubmit));
+      }
+      this.cachedAgentSnapshots = sortAgentSnapshots(out);
+    }
+    return this.cachedAgentSnapshots;
+  }
+
+  collectAgentSnapshots(): AgentSnapshot[] {
+    const _rev = this.rev;
+    void _rev;
+    return this.peekCollectAgentSnapshots();
+  }
+
+  collectAgentAttentionCounts(): AgentAttentionCounts {
+    return countAgentAttention(this.collectAgentSnapshots());
+  }
+
+  collectVisibleExtensions(): ProtocolExtensionContribution[] {
+    const _rev = this.rev;
+    void _rev;
+    const counts: Map<string, number> = new Map();
+    const byBackend = this.peekAggregateHostStats().byBackend;
+    for (let i = 0; i < byBackend.length; i++) {
+      const entry = byBackend[i];
+      counts.set(entry.backend.trim().toLowerCase(), entry.hostCount);
+    }
+    return this.protocolExtensions.collectVisible(counts);
   }
 
   private scheduleBackendStateNotify(): void {

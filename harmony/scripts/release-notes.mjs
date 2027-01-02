@@ -298,7 +298,7 @@ export function formatGitHubReleaseNotes(resolved, manifest, hapDigest) {
   const mib = (hapDigest.size / (1024 * 1024)).toFixed(1)
   const zhBlock = resolved.zhText || resolved.rawBody
   const enBlock = resolved.enText || resolved.rawBody
-  return `## PodPilot v${manifest.versionName} (HarmonyOS 6.0+ / API 20+)
+  return `## PodPilot v${manifest.versionName} (HarmonyOS 6.1+ / API 23+)
 
 ### 中文更新说明
 ${zhBlock}
@@ -307,7 +307,7 @@ ${zhBlock}
 ${enBlock}
 
 ### 安装包校验 / Checksum
-- **Asset**: \`entry-default-unsigned.hap\` (\`versionCode: ${manifest.versionCode}\`, \`versionName: ${manifest.versionName}\`, \`phone\` & \`tablet\`, \`arm64-v8a\`, \`HarmonyOS 6.0.0(${manifest.compatibleApi})+\` / target API 26)
+- **Asset**: \`entry-default-unsigned.hap\` (\`versionCode: ${manifest.versionCode}\`, \`versionName: ${manifest.versionName}\`, \`phone\` & \`tablet\`, \`arm64-v8a\`, \`HarmonyOS 6.1.0(${manifest.compatibleApi})+\` / target API 26)
 - **Size**: \`${hapDigest.size}\` bytes (~${mib} MiB)
 - **SHA-256**: \`${hapDigest.sha256}\`
 `

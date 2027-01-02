@@ -31,7 +31,6 @@ import {
   AppTextField
 } from '../../ui/AppPrimitives';
 import { appSheetOptions } from '../../ui/AppSheet';
-import { resolveProtocolVisualMeta } from '../../ui/AppProtocolMeta';
 import {
   horizontalInset,
   AppIconSize,
@@ -623,7 +622,7 @@ export struct HerdrHostScreen {
       if (this.filteredTerminals.length === 0) {
         Column() {
           EmptyStateView({
-            symbolIcon: resolveProtocolVisualMeta('herdr').symbol,
+            iconId: 'proto_herdr',
             title: this.showAll ? t('herdr.host.emptyAll') : t('herdr.host.emptyActive'),
             subtitle: t('herdr.host.emptySubtitle'),
             actionLabel: this.connStatus === 'ready' ? t('herdr.host.newTerminal') : t('hosts.devices.reconnect'),
@@ -815,7 +814,7 @@ export struct HerdrHostScreen {
     } else {
       Column() {
         EmptyStateView({
-          symbolIcon: $r('sys.symbol.desktop'),
+          iconId: 'terminal',
           title: t('herdr.host.selectTerminalTitle'),
           subtitle: t('herdr.host.selectTerminalSubtitle')
         })

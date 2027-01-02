@@ -36,6 +36,7 @@ struct GoTsnetApi {
     FnNoArg ssh_generate_keypair = nullptr;
     FnOneStr ssh_open_bridge = nullptr;
     FnOneStr ssh_close_bridge = nullptr;
+    FnOneStr ssh_git_read = nullptr;
     FnNoArg herdr_generate_keypair = nullptr;
     FnOneStr herdr_open_bridge = nullptr;
     FnOneStr herdr_close_bridge = nullptr;
@@ -169,6 +170,9 @@ bool EnsureGoLoaded(GoTsnetApi& apiOut, std::string& errOut) {
     if (!LoadSym(handle, "orca_ssh_close_bridge", api.ssh_close_bridge, optionalErr)) {
         api.ssh_close_bridge = nullptr;
     }
+    if (!LoadSym(handle, "orca_ssh_git_read", api.ssh_git_read, optionalErr)) {
+        api.ssh_git_read = nullptr;
+    }
     if (!LoadSym(handle, "orca_herdr_generate_keypair", api.herdr_generate_keypair, optionalErr)) {
         api.herdr_generate_keypair = api.ssh_generate_keypair;
     }
@@ -230,6 +234,7 @@ enum class WorkKind {
     SshGenerateKeypair,
     SshOpenBridge,
     SshCloseBridge,
+    SshGitRead,
     HerdrGenerateKeypair,
     HerdrOpenBridge,
     HerdrCloseBridge,
@@ -338,6 +343,13 @@ void ExecuteWork(napi_env /*env*/, void* data) {
             raw = fn(const_cast<char*>(ctx->input.c_str()));
             break;
         }
+        case WorkKind::SshGitRead:
+            if (api.ssh_git_read == nullptr) {
+                ctx->output = R"({"ok":false,"errorCode":"unsupported","error":"liborca_tsnet.so missing orca_ssh_git_read symbol; rebuild tailscale-go"})";
+                return;
+            }
+            raw = api.ssh_git_read(const_cast<char*>(ctx->input.c_str()));
+            break;
         case WorkKind::HerdrGenerateKeypair:
             if (api.herdr_generate_keypair == nullptr) {
                 ctx->output = R"({"ok":false,"error":"liborca_tsnet.so missing herdr bridge symbols; rebuild tailscale-go"})";
@@ -529,6 +541,14 @@ napi_value SshCloseBridge(napi_env env, napi_callback_info info) {
     return QueueAsyncWork(env, WorkKind::SshCloseBridge, "orca_ssh_close_bridge", std::move(bridgeId));
 }
 
+napi_value SshGitRead(napi_env env, napi_callback_info info) {
+    size_t argc = 1;
+    napi_value args[1] = {nullptr};
+    napi_get_cb_info(env, info, &argc, args, nullptr, nullptr);
+    std::string req = argc >= 1 ? ReadStringArg(env, args[0]) : "{}";
+    return QueueAsyncWork(env, WorkKind::SshGitRead, "orca_ssh_git_read", std::move(req));
+}
+
 napi_value HerdrGenerateKeypair(napi_env env, napi_callback_info /*info*/) {
     return QueueAsyncWork(env, WorkKind::HerdrGenerateKeypair, "orca_herdr_generate_keypair", "");
 }
@@ -622,6 +642,7 @@ napi_value Init(napi_env env, napi_value exports) {
         {"sshGenerateKeypair", nullptr, SshGenerateKeypair, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"sshOpenBridge", nullptr, SshOpenBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"sshCloseBridge", nullptr, SshCloseBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
+        {"sshGitRead", nullptr, SshGitRead, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrGenerateKeypair", nullptr, HerdrGenerateKeypair, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrOpenBridge", nullptr, HerdrOpenBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
         {"herdrCloseBridge", nullptr, HerdrCloseBridge, nullptr, nullptr, nullptr, napi_default, nullptr},
