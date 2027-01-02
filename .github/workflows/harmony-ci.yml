@@ -50,6 +50,9 @@ jobs:
       - name: Run public repository boundary guard
         run: pnpm harmony:check-boundary
 
+      - name: Run Harmony CodeLinter security and performance checks
+        run: node harmony/scripts/run-codelinter.mjs
+
       - name: Check Harmony changelog and generated metadata
         run: pnpm harmony:check-changelog
 

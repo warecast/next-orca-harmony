@@ -68,6 +68,9 @@ export struct AboutSettings {
       this.unregisterKnockShare();
       this.unregisterKnockShare = null;
     }
+    if (this.shell.settingsState.hasUnseenWhatsNew) {
+      this.shell.settingsState.markWhatsNewSeen();
+    }
   }
 
   private effectiveBreakpoint(): BreakpointType {
@@ -92,6 +95,16 @@ export struct AboutSettings {
     this.legalSheetOpen = true;
   }
 
+  private effectiveUpdateTrailing(): string {
+    if (this.updateStatusText.length > 0) {
+      return this.updateStatusText;
+    }
+    if (this.shell.settingsState.hasAvailableUpdate) {
+      return t('settings.harmony.about.checkUpdateAvailable');
+    }
+    return '';
+  }
+
   private async checkForUpdates(): Promise<void> {
     if (this.updateCheckBusy) {
       return;
@@ -100,6 +113,7 @@ export struct AboutSettings {
     this.updateStatusText = t('settings.harmony.about.checkUpdateChecking');
     try {
       const status = await systemKits.checkForAppGalleryUpdate();
+      this.shell.settingsState.recordManualUpdateCheckResult(status);
       if (status === 'update_available') {
         this.updateStatusText = t('settings.harmony.about.checkUpdateAvailable');
       } else if (status === 'up_to_date') {
@@ -108,6 +122,7 @@ export struct AboutSettings {
         this.updateStatusText = t('settings.harmony.about.checkUpdateUnavailable');
       }
     } catch {
+      this.shell.settingsState.recordManualUpdateCheckResult('unavailable');
       this.updateStatusText = t('settings.harmony.about.checkUpdateUnavailable');
     } finally {
       this.updateCheckBusy = false;
@@ -270,7 +285,8 @@ export struct AboutSettings {
 
           SettingsRowItem({
             title: t('settings.harmony.about.checkUpdateLabel'),
-            trailingValue: this.updateStatusText,
+            trailingValue: this.effectiveUpdateTrailing(),
+            trailingDotColor: this.shell.settingsState.hasAvailableUpdate ? $r('app.color.orca_accent') : null,
             grouped: true,
             onTap: () => {
               void this.checkForUpdates();
@@ -295,11 +311,35 @@ export struct AboutSettings {
           title: t('settings.harmony.about.whatsNewTitle', buildI18nParams('version', RELEASE_NOTES_VERSION || APP_VERSION)),
           cardPadding: AppSpacing.LG
         }) {
-          Text(this.whatsNewBody())
-            .fontSize($r('app.float.orca_rowsubtitle_size'))
-            .lineHeight(20)
-            .fontColor($r('app.color.orca_foreground'))
-            .width('100%')
+          Column({ space: AppSpacing.SM }) {
+            if (this.shell.settingsState.hasUnseenWhatsNew) {
+              Row({ space: AppSpacing.XSM }) {
+                Row()
+                  .width(7)
+                  .height(7)
+                  .borderRadius(99)
+                  .backgroundColor($r('app.color.orca_accent'))
+                  .accessibilityLevel('no')
+                Text(t('settings.harmony.about.whatsNewBadge'))
+                  .fontSize($r('app.float.orca_meta_size'))
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(appAccent.accent)
+                  .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+              }
+              .accessibilityText(t('settings.harmony.about.whatsNewBadgeA11y'))
+            }
+            Text(this.whatsNewBody())
+              .fontSize($r('app.float.orca_rowsubtitle_size'))
+              .lineHeight(20)
+              .fontColor($r('app.color.orca_foreground'))
+              .width('100%')
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Start)
+          .id('podpilot_about_whats_new')
+          .onClick(() => {
+            this.shell.settingsState.markWhatsNewSeen();
+          })
         }
 
         AppSettingsSection({

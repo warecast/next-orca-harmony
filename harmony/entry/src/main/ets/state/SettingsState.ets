@@ -80,12 +80,22 @@ import {
   WINDOW_STORAGE_KEYS
 } from './WindowStorageKeys';
 import { diagnosticLogService } from '../platform/diagnostic-log-service';
-import { DEMO_MODE_AVAILABLE } from '../protocol/build-info';
+import {
+  PASSIVE_UPDATE_CHECK_DELAY_MS,
+  resolvePassiveUpdateState,
+  shouldRunPassiveUpdateCheck
+} from '../platform/update-check-policy';
+import {
+  VersionMigrationStep,
+  runVersionMigrations
+} from '../persistence/version-migration-runner';
+import { APP_VERSION, APP_VERSION_CODE, DEMO_MODE_AVAILABLE } from '../protocol/build-info';
 import {
   sanitizeWideDockKeys,
   toggleWideDockKeySelection
 } from '../features/terminal/terminal-dock-layout';
 import {
+  AppGalleryUpdateStatus,
   AppSettings,
   LiveViewSupportIssue,
   SystemKitsFacade,
@@ -93,6 +103,8 @@ import {
   ThemePreference,
   UiLanguagePreference
 } from '../platform/contracts';
+
+const VERSION_MIGRATION_STEPS: ReadonlyArray<VersionMigrationStep> = [];
 
 export type StoreNotifyScope = 'all' | 'home' | 'chat' | 'host';
 
@@ -165,9 +177,16 @@ export class SettingsState {
   @Trace cardMetaSlots: CardMetaSlotsConfig = defaultCardMetaSlots();
   @Trace cardMetaHostSlots: CardMetaHostSlotsMap = defaultCardMetaHostSlots();
   @Trace composerToolbarMap: ComposerToolbarHostMap = defaultComposerToolbarHostMap();
+  @Trace hasAvailableUpdate: boolean = false;
+  @Trace hasUnseenWhatsNew: boolean = false;
 
   private context: common.UIAbilityContext | null = null;
   private kits: SystemKitsFacade | null = null;
+  private lastUpdateCheckAtMs: number = 0;
+  private lastInstalledVersionCode: number = 0;
+  private storageSchemaVersion: number = 0;
+  private lastSeenWhatsNewVersion: string = '';
+  private passiveUpdateScheduled: boolean = false;
   private readonly bridge: StoreBridge;
   private onDeliveryPrefsChanged: (prefs: NotificationDeliveryPreferences) => void = () => {};
   private onNotificationsEnabledChanged: (enabled: boolean) => void = () => {};
@@ -252,6 +271,11 @@ export class SettingsState {
       this.onboardingCompleted = saved.onboardingCompleted;
       this.demoModeEnabled = DEMO_MODE_AVAILABLE ? saved.demoModeEnabled : false;
       this.demoSessionFilter = saved.demoSessionFilter;
+      this.lastUpdateCheckAtMs = saved.lastUpdateCheckAtMs;
+      this.lastInstalledVersionCode = saved.lastInstalledVersionCode;
+      this.storageSchemaVersion = saved.storageSchemaVersion;
+      this.lastSeenWhatsNewVersion = saved.lastSeenWhatsNewVersion;
+      this.applyVersionMigrations();
     }
 
     this.syncDiagnosticLogging();
@@ -259,6 +283,9 @@ export class SettingsState {
     if (kits) {
       void kits.setWindowPrivacyMode(this.windowPrivacyModeEnabled);
       void this.refreshLiveViewSupport();
+      if (saved) {
+        this.schedulePassiveUpdateCheck(kits);
+      }
     }
 
     this.applyTheme();
@@ -832,5 +859,95 @@ export class SettingsState {
       this.bridge.setBanner(res.message, true);
     }
     return res.authenticated;
+  }
+
+  private applyVersionMigrations(): void {
+    const prevVersionCode = this.lastInstalledVersionCode;
+    const prevSchemaVersion = this.storageSchemaVersion;
+    const prevSeenWhatsNew = this.lastSeenWhatsNewVersion;
+    const result = runVersionMigrations(
+      {
+        lastInstalledVersionCode: prevVersionCode,
+        storageSchemaVersion: prevSchemaVersion,
+        lastSeenWhatsNewVersion: prevSeenWhatsNew
+      },
+      APP_VERSION_CODE,
+      APP_VERSION,
+      VERSION_MIGRATION_STEPS
+    );
+    this.lastInstalledVersionCode = result.nextState.lastInstalledVersionCode;
+    this.storageSchemaVersion = result.nextState.storageSchemaVersion;
+    this.lastSeenWhatsNewVersion = result.nextState.lastSeenWhatsNewVersion;
+    this.hasUnseenWhatsNew = result.hasUnseenWhatsNew;
+    const changed = this.lastInstalledVersionCode !== prevVersionCode ||
+      this.storageSchemaVersion !== prevSchemaVersion ||
+      this.lastSeenWhatsNewVersion !== prevSeenWhatsNew;
+    if (changed) {
+      void this.kits?.settings.patch({
+        lastInstalledVersionCode: this.lastInstalledVersionCode,
+        storageSchemaVersion: this.storageSchemaVersion,
+        lastSeenWhatsNewVersion: this.lastSeenWhatsNewVersion
+      });
+    }
+  }
+
+  private schedulePassiveUpdateCheck(kits: SystemKitsFacade): void {
+    if (this.passiveUpdateScheduled) {
+      return;
+    }
+    if (!shouldRunPassiveUpdateCheck(this.lastUpdateCheckAtMs, Date.now())) {
+      return;
+    }
+    this.passiveUpdateScheduled = true;
+    // Delay passive store check so first-frame rendering and startup IPC remain unblocked.
+    setTimeout(() => {
+      void this.runPassiveUpdateCheck(kits);
+    }, PASSIVE_UPDATE_CHECK_DELAY_MS);
+  }
+
+  private async runPassiveUpdateCheck(kits: SystemKitsFacade): Promise<void> {
+    if (!shouldRunPassiveUpdateCheck(this.lastUpdateCheckAtMs, Date.now())) {
+      return;
+    }
+    try {
+      const status = await kits.checkForUpdateSilently();
+      const outcome = resolvePassiveUpdateState(status, this.hasAvailableUpdate);
+      const changed = outcome.hasAvailableUpdate !== this.hasAvailableUpdate;
+      this.hasAvailableUpdate = outcome.hasAvailableUpdate;
+      if (outcome.shouldRecordTimestamp) {
+        const nowMs = Date.now();
+        this.lastUpdateCheckAtMs = nowMs;
+        void kits.settings.patch({ lastUpdateCheckAtMs: nowMs });
+      }
+      if (changed) {
+        this.bridge.notify();
+      }
+    } catch {
+      // Passive check failures must never crash or disturb existing UI state.
+    }
+  }
+
+  recordManualUpdateCheckResult(status: AppGalleryUpdateStatus): void {
+    const outcome = resolvePassiveUpdateState(status, this.hasAvailableUpdate);
+    const changed = outcome.hasAvailableUpdate !== this.hasAvailableUpdate;
+    this.hasAvailableUpdate = outcome.hasAvailableUpdate;
+    if (outcome.shouldRecordTimestamp) {
+      const nowMs = Date.now();
+      this.lastUpdateCheckAtMs = nowMs;
+      void this.kits?.settings.patch({ lastUpdateCheckAtMs: nowMs });
+    }
+    if (changed) {
+      this.bridge.notify();
+    }
+  }
+
+  markWhatsNewSeen(): void {
+    if (!this.hasUnseenWhatsNew && this.lastSeenWhatsNewVersion === APP_VERSION) {
+      return;
+    }
+    this.hasUnseenWhatsNew = false;
+    this.lastSeenWhatsNewVersion = APP_VERSION;
+    void this.kits?.settings.patch({ lastSeenWhatsNewVersion: APP_VERSION });
+    this.bridge.notify();
   }
 }

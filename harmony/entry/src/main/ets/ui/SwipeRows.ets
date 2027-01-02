@@ -1,6 +1,6 @@
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
-import { AppIconSize, AppRadius, AppSpacing, AppTypography } from './AppTheme';
+import { AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
 import { GlassIconVariant, PodPilotGlassIcon } from './PodPilotGlassIcon';
 
 @ComponentV2
@@ -41,6 +41,7 @@ export struct SettingsRowItem {
           iconColor: this.leadingSymbolColor,
           effect: 'none',
         })
+          .accessibilityLevel('no')
       }
       Column({ space: 2 }) {
         Text(this.title)
@@ -68,6 +69,7 @@ export struct SettingsRowItem {
               .height(7)
               .borderRadius(99)
               .backgroundColor(this.trailingDotColor)
+              .accessibilityLevel('no')
             Text(this.trailingValue)
               .fontSize($r('app.float.orca_rowsubtitle_size'))
               .fontColor($r('app.color.orca_muted'))
@@ -94,6 +96,7 @@ export struct SettingsRowItem {
           .fontSize(this.externalLink ? AppIconSize.SM : AppIconSize.MD)
           .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
           .fontColor([$r('app.color.orca_muted')])
+          .accessibilityLevel('no')
       }
     }
     .width('100%')
@@ -113,7 +116,9 @@ export struct SettingsRowItem {
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.99 })
     .hoverEffect(this.selected ? HoverEffect.None : HoverEffect.Highlight)
     .accessibilityGroup(true)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
     .accessibilityText(this.a11yLabel || this.title)
+    .accessibilityDescription(this.trailingValue || this.subtitle)
     .onClick(() => {
       systemKits.haptics.impact('selection');
       this.onTap();
@@ -148,6 +153,9 @@ export struct SwipeActionPill {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
       .hoverEffect(HoverEffect.Scale)
       .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+      .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .accessibilityText(this.label)
       .onClick(() => {
         systemKits.haptics.impact('light');
         this.onTap();
@@ -186,6 +194,7 @@ export struct AppSwipeActionButton {
           .fontSize(AppIconSize.LG)
           .fontWeight(FontWeight.Medium)
           .fontColor([this.resolveFg()])
+          .accessibilityLevel('no')
         if (this.label) {
           Text(this.label)
             .fontSize($r('app.float.orca_badge_size'))
@@ -213,6 +222,7 @@ export struct AppSwipeActionButton {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
     .hoverEffect(HoverEffect.Scale)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       systemKits.haptics.impact('light');

@@ -423,7 +423,11 @@ export function defaultAppSettings(): AppSettings {
     privacyPolicyAccepted: false,
     diagnosticLogsEnabled: false,
     demoModeEnabled: false,
-    demoSessionFilter: ''
+    demoSessionFilter: '',
+    lastUpdateCheckAtMs: 0,
+    lastInstalledVersionCode: 0,
+    storageSchemaVersion: 0,
+    lastSeenWhatsNewVersion: ''
   };
 }
 
@@ -506,7 +510,11 @@ export class SettingsStore implements SettingsStoreService {
       privacyPolicyAccepted: this.cached.privacyPolicyAccepted,
       diagnosticLogsEnabled: this.cached.diagnosticLogsEnabled,
       demoModeEnabled: this.cached.demoModeEnabled,
-      demoSessionFilter: this.cached.demoSessionFilter
+      demoSessionFilter: this.cached.demoSessionFilter,
+      lastUpdateCheckAtMs: this.cached.lastUpdateCheckAtMs,
+      lastInstalledVersionCode: this.cached.lastInstalledVersionCode,
+      storageSchemaVersion: this.cached.storageSchemaVersion,
+      lastSeenWhatsNewVersion: this.cached.lastSeenWhatsNewVersion
     });
     await this.persistSettings(this.cached, this.cachedUiLanguage);
     return this.cachedUiLanguage;
@@ -581,7 +589,15 @@ export class SettingsStore implements SettingsStoreService {
         ? partial.diagnosticLogsEnabled : this.cached.diagnosticLogsEnabled,
       demoModeEnabled: partial.demoModeEnabled !== undefined ? partial.demoModeEnabled : this.cached.demoModeEnabled,
       demoSessionFilter: partial.demoSessionFilter !== undefined
-        ? partial.demoSessionFilter : this.cached.demoSessionFilter
+        ? partial.demoSessionFilter : this.cached.demoSessionFilter,
+      lastUpdateCheckAtMs: partial.lastUpdateCheckAtMs !== undefined
+        ? partial.lastUpdateCheckAtMs : this.cached.lastUpdateCheckAtMs,
+      lastInstalledVersionCode: partial.lastInstalledVersionCode !== undefined
+        ? partial.lastInstalledVersionCode : this.cached.lastInstalledVersionCode,
+      storageSchemaVersion: partial.storageSchemaVersion !== undefined
+        ? partial.storageSchemaVersion : this.cached.storageSchemaVersion,
+      lastSeenWhatsNewVersion: partial.lastSeenWhatsNewVersion !== undefined
+        ? partial.lastSeenWhatsNewVersion : this.cached.lastSeenWhatsNewVersion
     };
     this.cached = sanitizeSettings(next);
     this.cachedUiLanguage = nextUiLanguage;
@@ -724,7 +740,12 @@ export class SettingsStore implements SettingsStoreService {
         demoModeEnabled: typeof parsed['demoModeEnabled'] === 'boolean'
           ? parsed['demoModeEnabled'] as boolean : base.demoModeEnabled,
         demoSessionFilter: typeof parsed['demoSessionFilter'] === 'string'
-          ? parsed['demoSessionFilter'] as string : base.demoSessionFilter
+          ? parsed['demoSessionFilter'] as string : base.demoSessionFilter,
+        lastUpdateCheckAtMs: readNonNegativeInt(parsed['lastUpdateCheckAtMs'], base.lastUpdateCheckAtMs),
+        lastInstalledVersionCode: readNonNegativeInt(parsed['lastInstalledVersionCode'], base.lastInstalledVersionCode),
+        storageSchemaVersion: readNonNegativeInt(parsed['storageSchemaVersion'], base.storageSchemaVersion),
+        lastSeenWhatsNewVersion: typeof parsed['lastSeenWhatsNewVersion'] === 'string'
+          ? parsed['lastSeenWhatsNewVersion'] as string : base.lastSeenWhatsNewVersion
       });
       return { settings, uiLanguage };
     } catch {
@@ -781,7 +802,11 @@ function serializeStoredSettings(settings: AppSettings, uiLanguage: UiLanguagePr
     privacyPolicyAccepted: settings.privacyPolicyAccepted,
     diagnosticLogsEnabled: settings.diagnosticLogsEnabled,
     demoModeEnabled: settings.demoModeEnabled,
-    demoSessionFilter: settings.demoSessionFilter
+    demoSessionFilter: settings.demoSessionFilter,
+    lastUpdateCheckAtMs: settings.lastUpdateCheckAtMs,
+    lastInstalledVersionCode: settings.lastInstalledVersionCode,
+    storageSchemaVersion: settings.storageSchemaVersion,
+    lastSeenWhatsNewVersion: settings.lastSeenWhatsNewVersion
   });
 }
 
@@ -881,7 +906,13 @@ function sanitizeSettings(input: AppSettings): AppSettings {
     privacyPolicyAccepted: input.privacyPolicyAccepted === true,
     diagnosticLogsEnabled: input.diagnosticLogsEnabled === true,
     demoModeEnabled: input.demoModeEnabled === true,
-    demoSessionFilter: input.demoSessionFilter.trim()
+    demoSessionFilter: input.demoSessionFilter.trim(),
+    lastUpdateCheckAtMs: sanitizeNonNegativeInt(input.lastUpdateCheckAtMs),
+    lastInstalledVersionCode: sanitizeNonNegativeInt(input.lastInstalledVersionCode),
+    storageSchemaVersion: sanitizeNonNegativeInt(input.storageSchemaVersion),
+    lastSeenWhatsNewVersion: typeof input.lastSeenWhatsNewVersion === 'string'
+      ? input.lastSeenWhatsNewVersion.trim()
+      : ''
   };
 }
 
@@ -927,8 +958,26 @@ function cloneSettings(s: AppSettings): AppSettings {
     privacyPolicyAccepted: s.privacyPolicyAccepted,
     diagnosticLogsEnabled: s.diagnosticLogsEnabled,
     demoModeEnabled: s.demoModeEnabled,
-    demoSessionFilter: s.demoSessionFilter
+    demoSessionFilter: s.demoSessionFilter,
+    lastUpdateCheckAtMs: s.lastUpdateCheckAtMs,
+    lastInstalledVersionCode: s.lastInstalledVersionCode,
+    storageSchemaVersion: s.storageSchemaVersion,
+    lastSeenWhatsNewVersion: s.lastSeenWhatsNewVersion
   };
+}
+
+function sanitizeNonNegativeInt(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return 0;
+  }
+  return Math.floor(value);
+}
+
+function readNonNegativeInt(value: Object | undefined, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    return fallback;
+  }
+  return Math.floor(value);
 }
 
 function readStringArray(value: Object | undefined, fallback: string[]): string[] {
@@ -997,7 +1046,11 @@ function migrateLegacyUiPrefs(context: common.Context): LoadedSettings | null {
       privacyPolicyAccepted: base.privacyPolicyAccepted,
       diagnosticLogsEnabled: base.diagnosticLogsEnabled,
       demoModeEnabled: base.demoModeEnabled,
-      demoSessionFilter: base.demoSessionFilter
+      demoSessionFilter: base.demoSessionFilter,
+      lastUpdateCheckAtMs: base.lastUpdateCheckAtMs,
+      lastInstalledVersionCode: base.lastInstalledVersionCode,
+      storageSchemaVersion: base.storageSchemaVersion,
+      lastSeenWhatsNewVersion: base.lastSeenWhatsNewVersion
     });
     return { settings, uiLanguage };
   } catch {

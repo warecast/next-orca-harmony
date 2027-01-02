@@ -47,10 +47,17 @@ class CalleeVoidParcelable implements rpc.Parcelable {
   }
 }
 
+interface DeferredStartupStage {
+  name: string;
+  delayMs: number;
+  run: () => void;
+}
+
 export default class EntryAbility extends UIAbility {
   private readonly windowMetrics: WindowMetricsController = new WindowMetricsController();
   private currentSystemLanguage: string = '';
   private deferredServicesStarted: boolean = false;
+  private deferredServicesDisposed: boolean = false;
   private deferredServicesTimer: number = -1;
 
   private readonly refreshWidgetCalleeHandler = (data: rpc.MessageSequence): rpc.Parcelable => {
@@ -115,7 +122,12 @@ export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     diagnosticLogService.info('OrcaLifecycle', `onCreate launchReason=${launchParam.launchReason}`);
     try {
-      appRecovery.enableAppRecovery(appRecovery.RestartFlag.RESTART_WHEN_JS_CRASH);
+      // Zero secrets persisted (no onSaveState handler); shared memory avoids background disk churn.
+      appRecovery.enableAppRecovery(
+        appRecovery.RestartFlag.RESTART_WHEN_JS_CRASH,
+        appRecovery.SaveOccasionFlag.SAVE_WHEN_ERROR,
+        appRecovery.SaveModeFlag.SAVE_WITH_SHARED_MEMORY
+      );
     } catch {
       // Ignore if appRecovery is unavailable in this runtime context
     }
@@ -267,6 +279,7 @@ export default class EntryAbility extends UIAbility {
       }
     }
     registerFallbackUIContext(null);
+    this.deferredServicesDisposed = true;
     if (this.deferredServicesTimer !== -1) {
       clearTimeout(this.deferredServicesTimer);
       this.deferredServicesTimer = -1;
@@ -280,28 +293,71 @@ export default class EntryAbility extends UIAbility {
   }
 
   private scheduleDeferredServices(): void {
-    if (this.deferredServicesStarted || this.deferredServicesTimer !== -1) {
+    if (this.deferredServicesStarted || this.deferredServicesDisposed || this.deferredServicesTimer !== -1) {
       return;
     }
-    this.deferredServicesTimer = setTimeout(() => {
-      this.deferredServicesTimer = -1;
-      if (this.deferredServicesStarted) {
-        return;
-      }
-      this.deferredServicesStarted = true;
-      if (canIUse('SystemCapability.Web.Webview.Core')) {
-        try {
-          webview.WebviewController.initializeWebEngine();
-        } catch {
-          // Ignore if ArkWeb engine warmup is unavailable
+    this.deferredServicesStarted = true;
+    const stages: DeferredStartupStage[] = [
+      {
+        name: 'arkweb-engine',
+        delayMs: 0,
+        run: (): void => {
+          if (canIUse('SystemCapability.Web.Webview.Core')) {
+            webview.WebviewController.initializeWebEngine();
+          }
+        }
+      },
+      {
+        name: 'embedded-tailscale',
+        delayMs: 50,
+        run: (): void => {
+          embeddedTailscaleService.init(this.context);
+        }
+      },
+      {
+        name: 'network-observers',
+        delayMs: 50,
+        run: (): void => {
+          networkMonitor.start();
+          networkBoostObserver.start(() => {
+            networkMonitor.notifyExternalHandover();
+          });
         }
       }
-      embeddedTailscaleService.init(this.context);
-      networkMonitor.start();
-      networkBoostObserver.start(() => {
-        networkMonitor.notifyExternalHandover();
-      });
-    }, 0);
+    ];
+    const sequenceStartMs = Date.now();
+    this.runNextDeferredStage(stages, 0, sequenceStartMs);
+  }
+
+  private runNextDeferredStage(stages: DeferredStartupStage[], index: number, sequenceStartMs: number): void {
+    if (this.deferredServicesDisposed || index >= stages.length) {
+      return;
+    }
+    const stage = stages[index];
+    this.deferredServicesTimer = setTimeout(() => {
+      this.deferredServicesTimer = -1;
+      if (this.deferredServicesDisposed) {
+        return;
+      }
+      const stageStartMs = Date.now();
+      try {
+        stage.run();
+        const elapsedMs = Date.now() - stageStartMs;
+        const totalMs = Date.now() - sequenceStartMs;
+        diagnosticLogService.info(
+          'OrcaStartup',
+          `deferred stage=${stage.name} ok elapsed=${elapsedMs}ms total=${totalMs}ms`
+        );
+      } catch (err) {
+        const elapsedMs = Date.now() - stageStartMs;
+        const msg = err instanceof Error ? err.message : String(err);
+        diagnosticLogService.warn(
+          'OrcaStartup',
+          `deferred stage=${stage.name} failed elapsed=${elapsedMs}ms err=${msg}`
+        );
+      }
+      this.runNextDeferredStage(stages, index + 1, sequenceStartMs);
+    }, stage.delayMs);
   }
 
   private registerPushListeners(): void {

@@ -452,6 +452,7 @@ export struct HomeScreen {
                 new BounceSymbolEffect(EffectScope.LAYER, EffectDirection.UP),
                 this.activeTab === tab.index ? this.tabBounceTrigger : -1
               )
+              .accessibilityLevel('no')
           }
           .width(48)
           .height(28)
@@ -462,6 +463,7 @@ export struct HomeScreen {
           Image(this.activeTab === tab.index ? (tab.selectedIcon ?? tab.icon) : tab.icon)
             .width(21)
             .height(21)
+            .accessibilityLevel('no')
         }
       }
       .width(50)
@@ -482,6 +484,14 @@ export struct HomeScreen {
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
     .id(`podpilot_tab_${tab.id}`)
+    .accessibilityGroup(true)
+    .accessibilityRole(AccessibilityRoleType.TAB_BAR)
+    .accessibilitySelected(this.activeTab === tab.index)
+    .accessibilityText(
+      this.tabBadgeCount(tab.index) > 0
+        ? `${this.store.tabLabel(tab.index)}, ${this.tabBadgeCount(tab.index)}`
+        : this.store.tabLabel(tab.index)
+    )
   }
 
   @Builder

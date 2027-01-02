@@ -718,25 +718,39 @@ export class DiagnosticLogService {
           const params = info.params as Record<string, Object>;
           const crashType = safeParamString(params, 'crash_type');
           const exception = safeParamString(params, 'exception');
+          const resourceType = safeParamString(params, 'resource_type');
+          const launchDuration = safeParamString(params, 'start_time');
           const externalLog = safeParamString(params, 'external_log');
-          const rawSummary = [crashType, exception, externalLog]
+          const rawSummary = [crashType, exception, resourceType, launchDuration, externalLog]
             .filter((part: string) => part.length > 0)
             .join(' | ');
           const cleanDetail = redactConnectionLogText(
             truncateText(rawSummary || `event=${info.name}`, 1200)
           );
           this.emitHilog('E', 'OrcaFault', `${group.name}: ${cleanDetail}`);
-          this.recordFault(group.name || info.name, crashType || info.name, cleanDetail);
+          this.recordFault(group.name || info.name, crashType || resourceType || info.name, cleanDetail);
         }
       }
     };
+    const extendedEvents: string[] = [
+      hiAppEvent.event.APP_CRASH,
+      hiAppEvent.event.APP_FREEZE
+    ];
+    // Guard newer or device-optional event constants at runtime for API 20-26 compatibility.
+    if (hiAppEvent.event.MAIN_THREAD_JANK) {
+      extendedEvents.push(hiAppEvent.event.MAIN_THREAD_JANK);
+    }
+    if (hiAppEvent.event.APP_KILLED) {
+      extendedEvents.push(hiAppEvent.event.APP_KILLED);
+    }
+    if (hiAppEvent.event.APP_LAUNCH) {
+      extendedEvents.push(hiAppEvent.event.APP_LAUNCH);
+    }
+    if (hiAppEvent.event.RESOURCE_OVERLIMIT) {
+      extendedEvents.push(hiAppEvent.event.RESOURCE_OVERLIMIT);
+    }
     const eventSets: string[][] = [
-      [
-        hiAppEvent.event.APP_CRASH,
-        hiAppEvent.event.APP_FREEZE,
-        hiAppEvent.event.MAIN_THREAD_JANK,
-        hiAppEvent.event.APP_KILLED
-      ],
+      extendedEvents,
       [hiAppEvent.event.APP_CRASH, hiAppEvent.event.APP_FREEZE]
     ];
     for (let idx = 0; idx < eventSets.length; idx++) {

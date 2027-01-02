@@ -1,6 +1,7 @@
+import { t } from '../i18n/harmony-i18n';
 import { systemKits } from '../platform/system-kits-facade';
 import { appAccent } from './AppAccentTheme';
-import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography } from './AppTheme';
+import { AppFeedback, AppIconSize, AppRadius, AppSpacing, AppTouch, AppTypography, minTouchResponseInset } from './AppTheme';
 
 export type AppPillTone = 'question' | 'working' | 'done' | 'destructive' | 'muted' | 'accent' | 'purple';
 
@@ -116,10 +117,12 @@ export struct AppPrimaryButton {
             .width(18)
             .height(18)
             .color(this.resolvedFgColor())
+            .accessibilityLevel('no')
         } else if (this.leadingSymbol !== null) {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.LG)
             .fontColor([this.resolvedFgColor()])
+            .accessibilityLevel('no')
         }
         Text(this.label)
           .fontSize($r('app.float.orca_button_size'))
@@ -166,6 +169,7 @@ export struct AppPrimaryButton {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
     .hoverEffect(this.isDisabledLook() ? HoverEffect.None : HoverEffect.Highlight)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       if (!this.isEnabled || this.loading) {
@@ -207,6 +211,7 @@ export struct AppSecondaryButton {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.LG)
             .fontColor([this.resolvedFgColor()])
+            .accessibilityLevel('no')
         }
         Text(this.label)
           .fontSize($r('app.float.orca_button_size'))
@@ -240,6 +245,7 @@ export struct AppSecondaryButton {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
     .hoverEffect(this.isEnabled ? HoverEffect.Highlight : HoverEffect.None)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       if (!this.isEnabled) {
@@ -286,6 +292,7 @@ export struct AppIconButton {
           .fontWeight(FontWeight.Medium)
           .fontColor([this.resolvedIconColor()])
           .symbolEffect(new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP), this.bounceTrigger)
+          .accessibilityLevel('no')
       }
       .width(this.buttonSize)
       .height(this.buttonSize)
@@ -298,7 +305,12 @@ export struct AppIconButton {
     .border(this.glass ? { width: 0.5, color: appAccent.cardBorder } : { width: 0 })
     .enabled(this.isEnabled)
     .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
-    .responseRegion({ x: -2, y: -2, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
+    .responseRegion({
+      x: -minTouchResponseInset(this.buttonSize),
+      y: -minTouchResponseInset(this.buttonSize),
+      width: Math.max(this.buttonSize, AppTouch.MIN_TARGET),
+      height: Math.max(this.buttonSize, AppTouch.MIN_TARGET)
+    })
     .stateEffect(false)
     .stateStyles({
       normal: {
@@ -310,6 +322,7 @@ export struct AppIconButton {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
     .hoverEffect(HoverEffect.Scale)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
     .accessibilityText(this.a11yLabel)
     .onClick(() => {
       if (!this.isEnabled) {
@@ -338,6 +351,7 @@ export struct AppStatusPill {
         SymbolGlyph(this.leadingSymbol)
           .fontSize(AppIconSize.XS)
           .fontColor([this.toneColors().fg])
+          .accessibilityLevel('no')
       }
       Text(this.label)
         .fontSize($r('app.float.orca_badge_size'))
@@ -354,6 +368,8 @@ export struct AppStatusPill {
     .backgroundColor(this.toneColors().bg)
     .borderRadius(AppRadius.PILL)
     .alignItems(VerticalAlign.Center)
+    .accessibilityGroup(true)
+    .accessibilityText(this.label)
   }
 }
 
@@ -383,6 +399,7 @@ export struct AppTextField {
           .lineHeight($r('app.float.orca_sectionheader_line'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .width('100%')
       }
 
@@ -400,6 +417,8 @@ export struct AppTextField {
           .backgroundColor(Color.Transparent)
           .padding({ left: 0, right: 0 })
           .enabled(this.isEnabled)
+          .accessibilityText(this.label || this.placeholder)
+          .accessibilityDescription(this.errorText)
           .onChange((next: string) => {
             this.onChange(next);
           })
@@ -412,12 +431,20 @@ export struct AppTextField {
             SymbolGlyph($r('sys.symbol.xmark_circle_fill'))
               .fontSize(AppIconSize.MD)
               .fontColor([$r('app.color.orca_muted')])
+              .accessibilityLevel('no')
           }
           .width(24)
           .height(24)
           .padding(0)
           .backgroundColor(Color.Transparent)
-          .responseRegion({ x: -10, y: -10, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+          .responseRegion({
+            x: -minTouchResponseInset(24),
+            y: -minTouchResponseInset(24),
+            width: AppTouch.MIN_TARGET,
+            height: AppTouch.MIN_TARGET
+          })
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .accessibilityText(t('home.harmony.clear'))
           .onClick(() => {
             systemKits.haptics.impact('light');
             this.onChange('');
@@ -474,6 +501,7 @@ export struct AppTextArea {
           .lineHeight($r('app.float.orca_sectionheader_line'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .width('100%')
       }
 
@@ -495,6 +523,8 @@ export struct AppTextArea {
         .padding({ left: AppSpacing.MD, right: AppSpacing.MD, top: AppSpacing.SM, bottom: AppSpacing.SM })
         .enabled(this.isEnabled)
         .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
+        .accessibilityText(this.label || this.placeholder)
+        .accessibilityDescription(this.errorText)
         .onChange((next: string) => {
           this.onChange(next);
         })
@@ -541,6 +571,7 @@ export struct AppFilterChip {
           SymbolGlyph(this.leadingSymbol)
             .fontSize(AppIconSize.SM)
             .fontColor([this.fgColor()])
+            .accessibilityLevel('no')
         }
         Text(this.label)
           .fontSize($r('app.float.orca_buttoncompact_size'))
@@ -572,7 +603,12 @@ export struct AppFilterChip {
     .backgroundColor(this.bgColor())
     .clip(true)
     .border(this.selected ? { width: 0 } : { width: 0.5, color: appAccent.cardBorder })
-    .responseRegion({ x: 0, y: -4, width: '100%', height: AppTouch.MIN_TARGET })
+    .responseRegion({
+      x: 0,
+      y: -minTouchResponseInset(this.chipHeight),
+      width: '100%',
+      height: Math.max(this.chipHeight, AppTouch.MIN_TARGET)
+    })
     .stateEffect(false)
     .stateStyles({
       normal: {
@@ -584,6 +620,8 @@ export struct AppFilterChip {
     })
     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
     .hoverEffect(HoverEffect.Highlight)
+    .accessibilityRole(AccessibilityRoleType.BUTTON)
+    .accessibilitySelected(this.selected)
     .accessibilityText(this.a11yLabel || this.label)
     .onClick(() => {
       systemKits.haptics.impact('selection');
@@ -622,6 +660,14 @@ export struct AppBadgeIconButton {
     return resolveAppPillColors(this.badgeTone, true);
   }
 
+  private resolvedA11yLabel(): string {
+    const badge = this.resolvedBadgeText();
+    if (badge.length === 0) {
+      return this.a11yLabel;
+    }
+    return this.a11yLabel ? `${this.a11yLabel}, ${badge}` : badge;
+  }
+
   build() {
     Stack({ alignContent: Alignment.TopEnd }) {
       AppIconButton({
@@ -632,7 +678,7 @@ export struct AppBadgeIconButton {
         glass: this.glass,
         iconColor: this.iconColor,
         isEnabled: this.isEnabled,
-        a11yLabel: this.a11yLabel,
+        a11yLabel: this.resolvedA11yLabel(),
         bounceTrigger: this.bounceTrigger,
         onTap: () => {
           this.onTap();
@@ -651,6 +697,7 @@ export struct AppBadgeIconButton {
           .padding({ left: 5, right: 5, top: 1, bottom: 1 })
           .margin({ top: 2, right: 2 })
           .hitTestBehavior(HitTestMode.None)
+          .accessibilityLevel('no')
       }
     }
     .width(this.buttonSize)
@@ -697,6 +744,7 @@ export struct AppSkeletonRow {
     })
     .alignItems(VerticalAlign.Center)
     .opacity(this.pulseOpacity)
+    .accessibilityLevel('no-hide-descendants')
     .onAppear(() => {
       try {
         this.getUIContext().animateTo(
@@ -732,16 +780,21 @@ export struct AppSkeletonCard {
   }
 
   build() {
-    AppGroupedCard() {
-      ForEach(this.rowIndices(), (idx: number) => {
-        if (idx > 0) {
-          Divider()
-            .color($r('app.color.orca_separator'))
-            .strokeWidth(0.5)
-            .margin({ left: this.showAvatar ? 64 : AppSpacing.LG })
-        }
-        AppSkeletonRow({ showAvatar: this.showAvatar })
-      }, (idx: number) => `orca-skeleton-row-${idx}`)
+    Column() {
+      AppGroupedCard() {
+        ForEach(this.rowIndices(), (idx: number) => {
+          if (idx > 0) {
+            Divider()
+              .color($r('app.color.orca_separator'))
+              .strokeWidth(0.5)
+              .margin({ left: this.showAvatar ? 64 : AppSpacing.LG })
+          }
+          AppSkeletonRow({ showAvatar: this.showAvatar })
+        }, (idx: number) => `orca-skeleton-row-${idx}`)
+      }
     }
+    .width('100%')
+    .accessibilityGroup(true)
+    .accessibilityLevel('no-hide-descendants')
   }
 }

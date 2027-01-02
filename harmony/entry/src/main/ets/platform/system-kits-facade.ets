@@ -126,6 +126,10 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
     return await this.appGalleryUpdate.checkForUpdate(this.appContext);
   }
 
+  async checkForUpdateSilently(): Promise<AppGalleryUpdateStatus> {
+    return await this.appGalleryUpdate.checkSilently(this.appContext);
+  }
+
   async requestAppGalleryComment(): Promise<AppGalleryCommentStatus> {
     return await this.appGalleryComment.showCommentDialog(this.appContext);
   }

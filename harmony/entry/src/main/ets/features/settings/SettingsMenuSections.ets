@@ -44,6 +44,7 @@ struct SettingsDestinationRow {
   @Param leadingVariant: GlassIconVariant | null = null;
   @Param trailingDotColor: Resource | null = null;
   @Param selected: boolean = false;
+  @Param a11yLabel: string = '';
   @Event onTap: () => void = () => {};
 
   build() {
@@ -57,6 +58,7 @@ struct SettingsDestinationRow {
       leadingSymbolColor: this.leadingSymbolColor,
       leadingVariant: this.leadingVariant,
       selected: this.selected,
+      a11yLabel: this.a11yLabel,
       grouped: true,
       onTap: () => this.onTap()
     })
@@ -207,6 +209,21 @@ export struct SettingsMenuSections {
     return `${themeLabel} · ${pct}%`;
   }
 
+  private aboutHasBadge(): boolean {
+    return this.shell.settingsState.hasAvailableUpdate || this.shell.settingsState.hasUnseenWhatsNew;
+  }
+
+  private aboutA11yLabel(): string {
+    const base = t('settings.menuItems.about');
+    if (this.shell.settingsState.hasAvailableUpdate) {
+      return `${base}, ${t('settings.harmony.about.checkUpdateAvailable')}`;
+    }
+    if (this.shell.settingsState.hasUnseenWhatsNew) {
+      return `${base}, ${t('settings.harmony.about.whatsNewBadgeA11y')}`;
+    }
+    return '';
+  }
+
   build() {
     Column({ space: this.sectionGap }) {
       AppSettingsSection({ title: t('settings.harmony.menu.hostsAndProtocols') }) {
@@ -323,6 +340,8 @@ export struct SettingsMenuSections {
         SettingsDestinationRow({
           title: t('settings.menuItems.about'),
           trailingValue: `v${APP_VERSION}`,
+          trailingDotColor: this.aboutHasBadge() ? $r('app.color.orca_accent') : null,
+          a11yLabel: this.aboutA11yLabel(),
           leadingSymbol: $r('sys.symbol.info_circle_fill'),
           leadingSymbolColor: appAccent.accent,
           leadingVariant: 'tinted',

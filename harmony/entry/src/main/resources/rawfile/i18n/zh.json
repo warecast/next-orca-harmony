@@ -2573,6 +2573,8 @@
         "version": "版本 {{version}}",
         "versionDetails": "版本信息",
         "versionLabel": "版本",
+        "whatsNewBadge": "新版",
+        "whatsNewBadgeA11y": "有新的版本更新说明",
         "whatsNewEmpty": "暂无本版本更新说明。",
         "whatsNewTitle": "本版更新说明（v{{version}}）"
       },

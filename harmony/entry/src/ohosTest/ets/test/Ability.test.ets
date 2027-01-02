@@ -35,6 +35,8 @@ export default function abilityTest(): void {
       await tapIfVisible(driver, 'podpilot_onboarding_skip', 600);
       const topAbility = await delegator.getCurrentTopAbility();
       expect(topAbility !== null && topAbility !== undefined).assertTrue();
+      expect(topAbility.context.abilityInfo.bundleName).assertEqual(BUNDLE_NAME);
+      expect(topAbility.context.abilityInfo.name).assertEqual(ABILITY_NAME);
     });
 
     it('traversePrimaryTabs', 0, async () => {
@@ -54,17 +56,16 @@ export default function abilityTest(): void {
           tappedCount += 1;
         }
       }
-      expect(tappedCount >= 0).assertTrue();
+      expect(tappedCount > 0).assertTrue();
     });
 
     it('openAboutSettingsAndCheckUpdateRow', 0, async () => {
       const driver = Driver.create();
       await tapIfVisible(driver, 'podpilot_tab_me', 400);
       const openedAbout = await tapIfVisible(driver, 'podpilot_settings_about', 500);
-      if (openedAbout) {
-        const updateRow = await driver.findComponent(ON.id('podpilot_about_check_update'));
-        expect(updateRow !== null && updateRow !== undefined).assertTrue();
-      }
+      expect(openedAbout).assertTrue();
+      const updateRow = await driver.findComponent(ON.id('podpilot_about_check_update'));
+      expect(updateRow !== null && updateRow !== undefined).assertTrue();
     });
   });
 }

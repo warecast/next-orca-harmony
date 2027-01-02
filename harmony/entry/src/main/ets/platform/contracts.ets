@@ -499,6 +499,10 @@ export interface AppSettings {
   diagnosticLogsEnabled: boolean;
   demoModeEnabled: boolean;
   demoSessionFilter: string;
+  lastUpdateCheckAtMs: number;
+  lastInstalledVersionCode: number;
+  storageSchemaVersion: number;
+  lastSeenWhatsNewVersion: string;
 }
 
 export interface AppSettingsPatch {
@@ -543,6 +547,10 @@ export interface AppSettingsPatch {
   diagnosticLogsEnabled?: boolean;
   demoModeEnabled?: boolean;
   demoSessionFilter?: string;
+  lastUpdateCheckAtMs?: number;
+  lastInstalledVersionCode?: number;
+  storageSchemaVersion?: number;
+  lastSeenWhatsNewVersion?: string;
 }
 
 export interface SettingsStoreService {
@@ -593,6 +601,7 @@ export type AppGalleryUpdateStatus = 'update_available' | 'up_to_date' | 'unavai
 
 export interface AppGalleryUpdateService {
   checkForUpdate(context: common.UIAbilityContext | null): Promise<AppGalleryUpdateStatus>;
+  checkSilently(context: common.UIAbilityContext | null): Promise<AppGalleryUpdateStatus>;
 }
 
 export type AppGalleryCommentStatus =
@@ -639,6 +648,7 @@ export interface SystemKitsFacade {
 
   init(context: common.UIAbilityContext): Promise<void>;
   isInitialized(): boolean;
+  checkForUpdateSilently(): Promise<AppGalleryUpdateStatus>;
   setWindowPrivacyMode(enabled: boolean): Promise<boolean>;
   syncWidgetSummary(summary: OrcaCardSummaryInput): Promise<number>;
   refreshWidgetLocale(): Promise<number>;

@@ -2181,6 +2181,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.version"
   | "settings.harmony.about.versionDetails"
   | "settings.harmony.about.versionLabel"
+  | "settings.harmony.about.whatsNewBadge"
+  | "settings.harmony.about.whatsNewBadgeA11y"
   | "settings.harmony.about.whatsNewEmpty"
   | "settings.harmony.about.whatsNewTitle"
   | "settings.harmony.appearance.accent.footer"
@@ -5377,6 +5379,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.version": "Version {{version}}",
   "settings.harmony.about.versionDetails": "Version Details",
   "settings.harmony.about.versionLabel": "Version",
+  "settings.harmony.about.whatsNewBadge": "New",
+  "settings.harmony.about.whatsNewBadgeA11y": "New release notes available",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",
   "settings.harmony.about.whatsNewTitle": "What's New (v{{version}})",
   "settings.harmony.appearance.accent.footer": "Curated glass palettes matched 1:1 to all 6 PodPilot icons, updating canvases, cards, and frosted surfaces live. Custom palettes are planned for a future update.",

@@ -104,6 +104,9 @@ jobs:
           hvigorw assembleHap --mode module -p product=default -p module=entry@default -p buildMode=release --no-daemon
           test -f entry/build/default/outputs/default/entry-default-unsigned.hap
 
+      - name: Guard release artifact version, size, ELF ABI, and obfuscation metadata
+        run: node harmony/scripts/release-artifact-guard.mjs --hap harmony/entry/build/default/outputs/default/entry-default-unsigned.hap
+
       - name: Prepare release notes and HAP checksum
         id: metadata
         env:

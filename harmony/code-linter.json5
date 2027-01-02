@@ -7,7 +7,9 @@
     '**/node_modules/**/*',
     '**/oh_modules/**/*',
     '**/build/**/*',
-    '**/.preview/**/*'
+    '**/.preview/**/*',
+    '**/.cxx/**/*',
+    '**/BuildProfile.ets'
   ],
   ruleSet: ['plugin:@performance/recommended', 'plugin:@typescript-eslint/recommended'],
   rules: {

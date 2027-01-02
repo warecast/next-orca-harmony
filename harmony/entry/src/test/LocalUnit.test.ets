@@ -1,7 +1,7 @@
 import { TerminalSessionService } from '../main/ets/backends/orca/services/terminal-session-service';
 import { phoneKey, phoneKeyRows, terminalGrid, terminalChatAction, selectBulkCloseTabs, buildMobileQuickCommandLaunch, activeSessionTabOf, computerSections, vpnCandidates, workerFrame, approvalCards, approvalRequest, createChatParams, messageRequest, MessageAttachmentRef, SmartKey, smartKeys, createTerminal } from '../main/ets/mobile/orca-mobile';
 import { describe, it, expect } from '@ohos/hypium';
-import { parsePairingCode } from '../main/ets/security/pairing-codec';
+import { isCanonicalHttpsOrigin, parsePairingCode } from '../main/ets/security/pairing-codec';
 import { concat, fromBase64, fromUtf8, toBase64, utf8 } from '../main/ets/security/byte-codec';
 import { evaluateCompat } from '../main/ets/protocol/protocol-version';
 import { readResult, readTerminalAccepted, readWorktrees, RpcFailure, RpcRefusal, RpcResponse } from '../main/ets/protocol/reply-readers';
@@ -11,6 +11,7 @@ import { ChatAgentSenderInfo, ChatRow, ChatToolItem } from '../main/ets/backends
 import {
   buildCollapsedChatTimeline,
   ChatTimelineEntry,
+  isAlwaysVisibleAttentionRow,
   timelineEntryEquals
 } from '../main/ets/features/session/chat-turn-collapse';
 
@@ -608,6 +609,22 @@ export default function localUnitTest(): void {
       expect(timelineEntryEquals(base, sameHeader, rowEq)).assertTrue();
       expect(timelineEntryEquals(base, flippedHeader, rowEq)).assertFalse();
       expect(timelineEntryEquals(base, flippedContinuation, rowEq)).assertFalse();
+    });
+
+    it('validates canonical HTTPS origins, pairing edge cases, and attention rows', 0, () => {
+      expect(isCanonicalHttpsOrigin('https://relay.example.com')).assertTrue();
+      expect(isCanonicalHttpsOrigin('https://relay.example.com:8443')).assertTrue();
+      expect(isCanonicalHttpsOrigin('http://relay.example.com')).assertFalse();
+      expect(isCanonicalHttpsOrigin('https://relay.example.com/')).assertFalse();
+      expect(isCanonicalHttpsOrigin('https://relay.example.com/path')).assertFalse();
+      expect(isCanonicalHttpsOrigin('https://user@relay.example.com')).assertFalse();
+      expect(parsePairingCode('')).assertNull();
+      expect(parsePairingCode('orca://other?code=abc')).assertNull();
+      expect(evaluateCompat(2, 3).compatible).assertTrue();
+      expect(evaluateCompat(1, 2).reason).assertEqual('desktop-too-old');
+      expect(evaluateCompat(2, 4).reason).assertEqual('mobile-too-old');
+      expect(isAlwaysVisibleAttentionRow({ id: 'e1', role: 'system', text: 'Failed', messageCategory: 'error' })).assertTrue();
+      expect(isAlwaysVisibleAttentionRow({ id: 'r1', role: 'reasoning', text: 'Thought' })).assertFalse();
     });
   });
 }

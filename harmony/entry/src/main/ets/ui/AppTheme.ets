@@ -33,9 +33,14 @@ export class AppIconSize {
 }
 
 export class AppTouch {
+  // Visual sizes below MIN_TARGET must expand hit targets to >= 48x48vp via responseRegion.
   static readonly MIN_TARGET: number = 48;
   static readonly ICON_BUTTON: number = 44;
   static readonly COMPACT_CHIP: number = 40;
+}
+
+export function minTouchResponseInset(visualSize: number): number {
+  return Math.max(0, (AppTouch.MIN_TARGET - visualSize) / 2);
 }
 
 export class AppFeedback {

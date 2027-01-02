@@ -16,7 +16,7 @@ import { SessionTab } from '../../backends/orca/services/agent-catalog-service';
 import { TerminalRendererEngine } from '../../application/terminal-renderer-engine';
 import { terminalRendererEngineStore } from '../../application/terminal-renderer-engine-store';
 import { TerminalStreamDriver, TerminalStreamState } from '../../application/terminal-stream-driver';
-import { I18nParams, t } from '../../i18n/harmony-i18n';
+import { I18nParams, t, tDynamic } from '../../i18n/harmony-i18n';
 import { encodeTerminalKeyForModes, SmartKey, terminalPaneDirection } from '../../mobile/orca-mobile';
 import { BreakpointType } from '../../navigation/Routes';
 import { TerminalCustomKey } from '../../persistence/settings-store';
@@ -455,6 +455,7 @@ export struct TerminalPane {
           SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
             .fontSize(AppIconSize.MD)
             .fontColor([$r('app.color.orca_question')])
+            .accessibilityLevel('no')
           Text(this.recoverBanner)
             .fontSize($r('app.float.orca_meta_size'))
             .fontWeight(FontWeight.Medium)
@@ -468,6 +469,7 @@ export struct TerminalPane {
               SymbolGlyph($r('sys.symbol.arrow_clockwise'))
                 .fontSize(AppIconSize.XS)
                 .fontColor([$r('app.color.orca_foreground')])
+                .accessibilityLevel('no')
               Text(t('terminal.pane.reload'))
                 .fontSize($r('app.float.orca_meta_size'))
                 .fontWeight(FontWeight.Medium)
@@ -480,7 +482,7 @@ export struct TerminalPane {
           .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .backgroundColor($r('app.color.orca_composer_control'))
           .border({ width: 0.5, color: $r('app.color.orca_border') })
-          .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
+          .responseRegion({ x: 0, y: -7, width: '100%', height: AppTouch.MIN_TARGET })
           .stateEffect(false)
           .stateStyles({
             normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -488,6 +490,8 @@ export struct TerminalPane {
           })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
           .hoverEffect(HoverEffect.Highlight)
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .accessibilityText(t('terminal.pane.reload'))
           .onClick(() => {
             systemKits.haptics.impact('light');
             this.onHapticTap();
@@ -629,6 +633,7 @@ export struct TerminalPane {
                 .fontSize($r('app.float.orca_badge_size'))
                 .fontWeight(FontWeight.Medium)
                 .fontColor($r('app.color.orca_foreground'))
+                .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                 .padding({ left: 8, right: 8, top: 4, bottom: 4 })
                 .borderRadius(999)
                 .backgroundColor($r('app.color.orca_composer_surface'))
@@ -650,9 +655,11 @@ export struct TerminalPane {
                 width: 0.5,
                 color: this.widthMode === 'fit' ? appAccent.accent : $r('app.color.orca_floating_border')
               })
-              .responseRegion({ x: -4, y: -8, width: '116%', height: AppTouch.ICON_BUTTON })
+              .responseRegion({ x: -4, y: -11, width: '116%', height: AppTouch.MIN_TARGET })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(this.widthMode === 'fit' ? `Fit, ${this.fontSize}px` : `${this.fontSize}px`)
               .onClick(() => {
                 this.toggleWidthMode();
               })
@@ -662,6 +669,7 @@ export struct TerminalPane {
                 SymbolGlyph(AppIcons.TABS)
                   .fontSize(12)
                   .fontColor([$r('app.color.orca_foreground')])
+                  .accessibilityLevel('no')
               }
               .width(26)
               .height(26)
@@ -669,9 +677,10 @@ export struct TerminalPane {
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
               .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .responseRegion({ x: -7, y: -7, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+              .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
               .accessibilityText(t('terminal.keyDock.overviewHandleA11y'))
               .onClick(() => {
                 this.captureOverviewSnapshotAndOpen();
@@ -683,6 +692,7 @@ export struct TerminalPane {
                 SymbolGlyph($r('sys.symbol.ellipsis_circle'))
                   .fontSize(13)
                   .fontColor([$r('app.color.orca_foreground')])
+                  .accessibilityLevel('no')
               }
               .width(26)
               .height(26)
@@ -690,9 +700,11 @@ export struct TerminalPane {
               .backgroundColor($r('app.color.orca_composer_surface'))
               .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
               .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
-              .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+              .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
               .stateEffect(false)
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(t('common.more'))
               .bindMenu(this.immersiveActionsMenu())
             }
 
@@ -704,6 +716,7 @@ export struct TerminalPane {
               )
                 .fontSize(12)
                 .fontColor([this.immersive ? appAccent.accent : $r('app.color.orca_muted')])
+                .accessibilityLevel('no')
             }
             .width(26)
             .height(26)
@@ -714,9 +727,15 @@ export struct TerminalPane {
               width: 0.5,
               color: this.immersive ? appAccent.accent : $r('app.color.orca_floating_border')
             })
-            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+            .responseRegion({ x: -11, y: -11, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
+            .accessibilityText(
+              this.immersive
+                ? t('terminal.pane.exitImmersive')
+                : tDynamic('terminal.pane.enterImmersive', undefined, 'Full screen')
+            )
             .onClick(() => {
               systemKits.haptics.impact('light');
               this.onToggleImmersive();
@@ -734,12 +753,14 @@ export struct TerminalPane {
                     .height(6)
                     .borderRadius(3)
                     .backgroundColor(appAccent.accent)
+                    .accessibilityLevel('no')
                 }
                 SymbolGlyph($r('sys.symbol.chevron_down'))
                   .fontSize(AppIconSize.SM)
                   .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                   .fontWeight(FontWeight.Bold)
                   .fontColor([$r('app.color.orca_foreground')])
+                  .accessibilityLevel('no')
               }
               .alignItems(VerticalAlign.Center)
             }
@@ -750,9 +771,11 @@ export struct TerminalPane {
             .backgroundBlurStyle(BlurStyle.COMPONENT_THICK)
             .border({ width: 0.5, color: $r('app.color.orca_floating_border') })
             .shadow(AppShadow.FLOATING)
-            .responseRegion({ x: -4, y: -5, width: '118%', height: AppTouch.MIN_TARGET })
+            .responseRegion({ x: -4, y: -7, width: '118%', height: AppTouch.MIN_TARGET })
             .stateEffect(false)
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
+            .accessibilityText(t('session.screen.scrollToBottom'))
             .transition(BANNER_TRANSITION)
             .onClick(() => {
               systemKits.haptics.impact('light');
@@ -811,6 +834,7 @@ export struct TerminalPane {
                   SymbolGlyph($r('sys.symbol.arrow_up_right'))
                     .fontSize(AppIconSize.XS)
                     .fontColor([$r('app.color.orca_muted')])
+                    .accessibilityLevel('no')
                   Text(this.splitSession.title)
                     .fontSize($r('app.float.orca_meta_size'))
                     .fontWeight(FontWeight.Medium)
@@ -825,7 +849,7 @@ export struct TerminalPane {
               .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
               .backgroundColor($r('app.color.orca_composer_control'))
               .border({ width: 0.5, color: $r('app.color.orca_border') })
-              .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.ICON_BUTTON })
+              .responseRegion({ x: 0, y: -7, width: '100%', height: AppTouch.MIN_TARGET })
               .stateEffect(false)
               .stateStyles({
                 normal: { .backgroundColor($r('app.color.orca_composer_control')) },
@@ -833,6 +857,8 @@ export struct TerminalPane {
               })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
               .hoverEffect(HoverEffect.Highlight)
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(this.splitSession.title)
               .onClick(() => {
                 systemKits.haptics.impact('light');
                 if (this.splitSession) {

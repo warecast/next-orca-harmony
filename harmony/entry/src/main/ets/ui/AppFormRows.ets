@@ -21,6 +21,7 @@ struct FormRowLeadingBadge {
       variant: 'tinted',
       iconColor: this.iconColor
     })
+      .accessibilityLevel('no')
   }
 }
 
@@ -118,6 +119,8 @@ export struct AppToggleRow {
       .opacity(this.isEnabled ? 1 : AppFeedback.DISABLED_OPACITY)
       .hoverEffect(HoverEffect.Highlight)
       .accessibilityGroup(true)
+      .accessibilityRole(AccessibilityRoleType.SWITCH)
+      .accessibilityChecked(this.isOn)
       .accessibilityText(this.a11yLabel || this.title)
 
       if (this.showDivider) {
@@ -172,6 +175,7 @@ export struct AppSelectRow {
           SymbolGlyph($r('sys.symbol.checkmark'))
             .fontSize(AppIconSize.LG)
             .fontColor([appAccent.accent])
+            .accessibilityLevel('no')
         }
       }
       .width('100%')
@@ -195,6 +199,8 @@ export struct AppSelectRow {
       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
       .hoverEffect(HoverEffect.Highlight)
       .accessibilityGroup(true)
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .accessibilitySelected(this.selected)
       .accessibilityText(this.a11yLabel || this.title)
       .onClick(() => {
         if (!this.isEnabled) {
@@ -284,6 +290,7 @@ export struct AppInlineBanner {
         SymbolGlyph(this.resolvedSymbol())
           .fontSize(AppIconSize.LG)
           .fontColor([this.resolvedIconColor()])
+          .accessibilityLevel('no')
 
         Column({ space: AppSpacing.XXS }) {
           if (this.title) {
@@ -316,7 +323,7 @@ export struct AppInlineBanner {
             .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
             .flexShrink(0)
             .backgroundColor($r('app.color.orca_button_secondary_bg'))
-            .responseRegion({ x: -4, y: -6, width: '100%', height: AppTouch.ICON_BUTTON })
+            .responseRegion({ x: -4, y: -8, width: '100%', height: AppTouch.MIN_TARGET })
             .stateEffect(false)
             .stateStyles({
               normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
@@ -324,6 +331,7 @@ export struct AppInlineBanner {
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
             .hoverEffect(HoverEffect.Highlight)
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
             .accessibilityText(this.actionLabel)
             .onClick(() => {
               systemKits.haptics.impact('light');
@@ -336,12 +344,13 @@ export struct AppInlineBanner {
             SymbolGlyph($r('sys.symbol.xmark'))
               .fontSize(AppIconSize.SM)
               .fontColor([$r('app.color.orca_muted')])
+              .accessibilityLevel('no')
           }
             .width(28)
             .height(28)
             .flexShrink(0)
             .backgroundColor(Color.Transparent)
-            .responseRegion({ x: -8, y: -8, width: AppTouch.ICON_BUTTON, height: AppTouch.ICON_BUTTON })
+            .responseRegion({ x: -10, y: -10, width: AppTouch.MIN_TARGET, height: AppTouch.MIN_TARGET })
             .stateEffect(false)
             .stateStyles({
               normal: { .backgroundColor(Color.Transparent) },
@@ -349,6 +358,7 @@ export struct AppInlineBanner {
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
             .hoverEffect(HoverEffect.Highlight)
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
             .accessibilityText(t('common.close'))
             .onClick(() => {
               systemKits.haptics.impact('light');
@@ -379,6 +389,7 @@ export struct AppLoadingBanner {
         .width(this.compact ? AppIconSize.MD : AppIconSize.LG)
         .height(this.compact ? AppIconSize.MD : AppIconSize.LG)
         .color(appAccent.accent)
+        .accessibilityLevel('no')
 
       if (this.message) {
         if (this.inline) {
@@ -413,6 +424,7 @@ export struct AppLoadingBanner {
     .border(this.inline ? { width: 0 } : { width: 0.5, color: $r('app.color.orca_border') })
     .alignItems(VerticalAlign.Center)
     .accessibilityGroup(true)
+    .accessibilityRole(AccessibilityRoleType.LOADING_PROGRESS)
     .accessibilityText(this.message)
   }
 }

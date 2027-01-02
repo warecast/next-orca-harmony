@@ -3685,6 +3685,7 @@ export struct SessionScreen {
                 ? $r('app.color.orca_destructive')
                 : $r('app.color.orca_question')
             ])
+            .accessibilityLevel('no')
           Text(this.hostConnectionDiagnostic())
             .fontSize($r('app.float.orca_meta_size'))
             .lineHeight($r('app.float.orca_meta_line'))
@@ -3700,8 +3701,11 @@ export struct SessionScreen {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.orca_button_primary_fg'))
               .backgroundColor($r('app.color.orca_destructive'))
-              .responseRegion({ x: -4, y: -6, width: '110%', height: AppTouch.MIN_TARGET })
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+              .responseRegion({ x: -4, y: -8, width: '110%', height: AppTouch.MIN_TARGET })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(t('home.computers.pairComputer'))
               .onClick(() => {
                 systemKits.haptics.impact('selection');
                 this.store.openPairingSheet();
@@ -3720,8 +3724,13 @@ export struct SessionScreen {
               .border({ width: 0.5, color: $r('app.color.orca_border') })
               .enabled(!this.isHostReconnecting())
               .opacity(this.isHostReconnecting() ? 0.6 : 1)
-              .responseRegion({ x: -4, y: -6, width: '110%', height: AppTouch.MIN_TARGET })
+              .maxFontScale(AppTypography.MAX_CHROME_SCALE)
+              .responseRegion({ x: -4, y: -8, width: '110%', height: AppTouch.MIN_TARGET })
               .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
+              .accessibilityRole(AccessibilityRoleType.BUTTON)
+              .accessibilityText(
+                this.isHostReconnecting() ? t('hosts.tab.reconnecting') : t('hosts.devices.reconnect')
+              )
               .onClick(() => {
                 void this.handleReconnectHost();
               })
@@ -3929,10 +3938,18 @@ export struct SessionScreen {
                             .fontSize($r('app.float.orca_meta_size'))
                             .fontWeight(FontWeight.Medium)
                             .fontColor(appAccent.accent)
+                            .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                         }
                         .height(32)
                         .padding({ left: 14, right: 14 })
                         .backgroundColor($r('app.color.orca_chat_panel'))
+                        .responseRegion({ x: 0, y: -8, width: '100%', height: AppTouch.MIN_TARGET })
+                        .accessibilityRole(AccessibilityRoleType.BUTTON)
+                        .accessibilityText(
+                          this.store.chatLoadingEarlier
+                            ? t('session.screen.loadingEarlier')
+                            : t('session.screen.loadEarlier')
+                        )
                         .enabled(!this.store.chatLoadingEarlier)
                         .onClick(() => {
                           this.followChat = false;
@@ -4094,6 +4111,7 @@ export struct SessionScreen {
                         .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                         .fontWeight(FontWeight.Bold)
                         .fontColor([$r('app.color.orca_foreground')])
+                        .accessibilityLevel('no')
                       Text(t('session.screen.scrollToBottom'))
                         .fontSize($r('app.float.orca_meta_size'))
                         .fontWeight(FontWeight.Medium)
@@ -4117,6 +4135,7 @@ export struct SessionScreen {
                   })
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.95 })
                   .hoverEffect(HoverEffect.Scale)
+                  .accessibilityRole(AccessibilityRoleType.BUTTON)
                   .accessibilityText(t('session.screen.scrollToBottom'))
                   .transition(BANNER_TRANSITION)
                   .onClick(() => {
@@ -4131,6 +4150,7 @@ export struct SessionScreen {
                     .fontSize($r('app.float.orca_badge_size'))
                     .fontWeight(FontWeight.Medium)
                     .fontColor($r('app.color.orca_foreground'))
+                    .maxFontScale(AppTypography.MAX_CHROME_SCALE)
                     .padding({ left: 10, right: 10, top: 4, bottom: 4 })
                     .borderRadius(999)
                     .backgroundColor($r('app.color.orca_composer_surface'))
@@ -4302,6 +4322,7 @@ export struct SessionScreen {
                             .width(AppIconSize.SM)
                             .height(AppIconSize.SM)
                             .borderRadius(3)
+                            .accessibilityLevel('no')
                         }
                         Text(this.harnessPillLabel())
                           .fontSize($r('app.float.orca_meta_size'))
@@ -4328,6 +4349,7 @@ export struct SessionScreen {
                           .fontSize(AppIconSize.XS)
                           .constraintSize({ minWidth: AppIconSize.MIN_FRAME, minHeight: AppIconSize.MIN_FRAME })
                           .fontColor([$r('app.color.orca_muted')])
+                          .accessibilityLevel('no')
                       }
                       .alignItems(VerticalAlign.Center)
                     }
@@ -4340,7 +4362,9 @@ export struct SessionScreen {
                         ? appAccent.accent
                         : $r('app.color.orca_border')
                     })
+                    .responseRegion({ x: 0, y: -10, width: '100%', height: AppTouch.MIN_TARGET })
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+                    .accessibilityRole(AccessibilityRoleType.BUTTON)
                     .accessibilityText(tDynamic('session.harnessSwitch.title', undefined, 'Switch agent'))
                     .onClick(() => this.openHarnessSwitchSheet())
                     Blank()

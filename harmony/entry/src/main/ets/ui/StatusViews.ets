@@ -44,11 +44,13 @@ export struct StatusDot {
         state: normalizeAppLiveState(this.state),
         glyphSize: Math.max(16, this.dotSize + 8)
       })
+        .accessibilityLevel('no')
     } else if (this.state === 'working' || this.state === 'monitoring') {
       AppActivityGlyph({
         state: normalizeAppLiveState(this.state),
         glyphSize: Math.max(12, this.dotSize + 4)
       })
+        .accessibilityLevel('no')
     } else {
       Row()
         .width(this.dotSize)
@@ -56,6 +58,7 @@ export struct StatusDot {
         .borderRadius(99)
         .backgroundColor(statusDotColor(this.state))
         .opacity(!this.state ? 0 : (this.state === 'inactive' || this.state === 'idle' ? 0.45 : 1))
+        .accessibilityLevel('no')
     }
   }
 }
@@ -193,6 +196,7 @@ export struct OfflineBanner {
         SymbolGlyph($r('sys.symbol.exclamationmark_triangle_fill'))
           .fontSize(AppIconSize.MD)
           .fontColor([$r('app.color.orca_question')])
+          .accessibilityLevel('no')
         Text(this.message)
           .fontSize($r('app.float.orca_footnote_size'))
           .lineHeight($r('app.float.orca_footnote_line'))
@@ -221,6 +225,8 @@ export struct OfflineBanner {
               }
             })
             .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
+            .responseRegion({ x: 0, y: -6, width: '100%', height: AppTouch.MIN_TARGET })
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
             .accessibilityText(this.retryLabel)
             .onClick(() => this.onRetry())
         }
@@ -263,6 +269,7 @@ export struct SectionHeaderView {
         .flexShrink(0)
         .rotate({ angle: this.collapsed ? -90 : 0 })
         .animation({ duration: AppMotion.DURATION_FAST, curve: AppMotion.FLUID_CURVE })
+        .accessibilityLevel('no')
     }
     Text(this.title)
       .fontSize($r('app.float.orca_sectionheader_size'))
@@ -271,6 +278,7 @@ export struct SectionHeaderView {
       .flexShrink(1)
       .constraintSize({ minWidth: 0 })
       .maxLines(1)
+      .maxFontScale(AppTypography.MAX_CHROME_SCALE)
       .textOverflow({ overflow: TextOverflow.Ellipsis })
     if (this.countText) {
       Text(this.countText)
@@ -280,6 +288,7 @@ export struct SectionHeaderView {
         .padding({ left: AppSpacing.SM, right: AppSpacing.SM, top: AppSpacing.XXS, bottom: AppSpacing.XXS })
         .backgroundColor($r('app.color.orca_accent'))
         .borderRadius(AppRadius.PILL)
+        .maxFontScale(AppTypography.MAX_CHROME_SCALE)
         .flexShrink(0)
     }
   }
@@ -295,9 +304,10 @@ export struct SectionHeaderView {
         .constraintSize({ minWidth: 0, minHeight: 28 })
         .alignItems(VerticalAlign.Center)
         .borderRadius(AppRadius.TILE)
-        .responseRegion({ x: 0, y: -AppSpacing.SM, width: '100%', height: AppTouch.ICON_BUTTON })
+        .responseRegion({ x: 0, y: -10, width: '100%', height: AppTouch.MIN_TARGET })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.98 })
         .hoverEffect(HoverEffect.Highlight)
+        .accessibilityRole(AccessibilityRoleType.BUTTON)
         .accessibilityText(
           `${this.title}, ${this.collapsed ? t('home.groups.expand') : t('home.groups.collapse')}`
         )
@@ -319,7 +329,7 @@ export struct SectionHeaderView {
           .padding({ left: AppSpacing.MD, right: AppSpacing.MD })
           .flexShrink(0)
           .backgroundColor($r('app.color.orca_button_secondary_bg'))
-          .responseRegion({ x: 0, y: -AppSpacing.SM, width: '100%', height: AppTouch.ICON_BUTTON })
+          .responseRegion({ x: 0, y: -10, width: '100%', height: AppTouch.MIN_TARGET })
           .stateEffect(false)
           .stateStyles({
             normal: {
@@ -331,6 +341,8 @@ export struct SectionHeaderView {
           })
           .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.96 })
           .hoverEffect(HoverEffect.Highlight)
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .accessibilityText(this.actionLabel)
           .onClick(() => this.onAction())
       }
     }
@@ -393,6 +405,7 @@ export struct PageHeaderBar {
           .maxLines(1)
           .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .accessibilityRole(AccessibilityRoleType.TITLE_BAR)
         if (this.subtitle) {
           Text(this.subtitle)
             .fontSize($r('app.float.orca_navsubtitle_size'))
@@ -616,6 +629,7 @@ export struct AppSearchHeader {
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
             .layoutWeight(1)
+            .accessibilityRole(AccessibilityRoleType.TITLE_BAR)
         } else {
           if (!this.useInlineSearch() || !this.showSearch || this.inlineSearchWidth > 0) {
             Blank()
@@ -739,8 +753,10 @@ export struct AppSearchHeader {
             .fontSize(AppTypography.BUTTON_COMPACT)
             .fontWeight(FontWeight.Medium)
             .maxFontScale(AppTypography.MAX_CHROME_SCALE)
-            .responseRegion({ x: 0, y: -3, width: '100%', height: AppTouch.ICON_BUTTON })
+            .responseRegion({ x: 0, y: -5, width: '100%', height: AppTouch.MIN_TARGET })
             .hoverEffect(HoverEffect.Highlight)
+            .accessibilityRole(AccessibilityRoleType.BUTTON)
+            .accessibilityText(this.resolvedCancelLabel())
             .stateStyles({
               normal: { .backgroundColor($r('app.color.orca_button_secondary_bg')) },
               pressed: { .backgroundColor($r('app.color.orca_pressed')) }

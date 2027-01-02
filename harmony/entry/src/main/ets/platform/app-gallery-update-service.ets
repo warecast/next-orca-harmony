@@ -23,4 +23,19 @@ export class HarmonyAppGalleryUpdateService implements AppGalleryUpdateService {
       return 'unavailable';
     }
   }
+
+  async checkSilently(context: common.UIAbilityContext | null): Promise<AppGalleryUpdateStatus> {
+    if (!context) {
+      return 'unavailable';
+    }
+    try {
+      // Passive check only queries store status without presenting a prompt.
+      const result = await updateManager.checkAppUpdate(context);
+      return result.updateAvailable === updateManager.UpdateAvailableCode.LATER_VERSION_EXIST
+        ? 'update_available'
+        : 'up_to_date';
+    } catch {
+      return 'unavailable';
+    }
+  }
 }

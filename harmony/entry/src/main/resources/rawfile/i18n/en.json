@@ -2573,6 +2573,8 @@
         "version": "Version {{version}}",
         "versionDetails": "Version Details",
         "versionLabel": "Version",
+        "whatsNewBadge": "New",
+        "whatsNewBadgeA11y": "New release notes available",
         "whatsNewEmpty": "No release notes available for this build.",
         "whatsNewTitle": "What's New (v{{version}})"
       },

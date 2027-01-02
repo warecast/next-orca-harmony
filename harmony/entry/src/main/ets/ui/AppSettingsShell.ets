@@ -4,6 +4,7 @@ import { appAccent } from './AppAccentTheme';
 import { AppGroupedCard } from './AppPrimitives';
 import {
   AppSpacing,
+  AppTypography,
   contentMaxWidth,
   horizontalInset,
   appScrollBarState,
@@ -105,6 +106,7 @@ export struct AppSettingsSection {
           .lineHeight($r('app.float.orca_sectionheader_line'))
           .fontWeight(FontWeight.Medium)
           .fontColor($r('app.color.orca_muted'))
+          .maxFontScale(AppTypography.MAX_CHROME_SCALE)
           .width('100%')
           .padding({ left: AppSpacing.LG, right: AppSpacing.LG, bottom: AppSpacing.XSM })
       }
