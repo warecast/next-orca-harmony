@@ -27,6 +27,7 @@ import {
   SystemKitsFacade
 } from './contracts';
 import { HarmonyDictationService } from './dictation-service';
+import { sanitizeExternalHttpUrl } from './external-url-policy';
 import { HarmonyFilePickerService } from './file-picker-service';
 import { HarmonyHapticsService } from './haptics-service';
 import { HarmonyKeepAwakeService } from './keep-awake-service';
@@ -116,6 +117,19 @@ export class DefaultSystemKitsFacade implements SystemKitsFacade {
     }
     try {
       await this.mainWindow.setWindowPrivacyMode(enabled);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async openExternalUrl(url: string): Promise<boolean> {
+    const safeUrl = sanitizeExternalHttpUrl(url);
+    if (!safeUrl || !this.appContext) {
+      return false;
+    }
+    try {
+      await this.appContext.openLink(safeUrl, { appLinkingOnly: false });
       return true;
     } catch {
       return false;

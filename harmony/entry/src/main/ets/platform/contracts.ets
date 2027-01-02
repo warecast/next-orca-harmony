@@ -648,6 +648,7 @@ export interface SystemKitsFacade {
 
   init(context: common.UIAbilityContext): Promise<void>;
   isInitialized(): boolean;
+  openExternalUrl(url: string): Promise<boolean>;
   checkForUpdateSilently(): Promise<AppGalleryUpdateStatus>;
   setWindowPrivacyMode(enabled: boolean): Promise<boolean>;
   syncWidgetSummary(summary: OrcaCardSummaryInput): Promise<number>;

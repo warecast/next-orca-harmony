@@ -85,7 +85,33 @@
             uris: [
               {
                 scheme: 'https',
-                host: 'podpilot.cn'
+                host: 'podpilot.cn',
+                pathStartWith: '/pair'
+              },
+              {
+                scheme: 'https',
+                host: 'podpilot.cn',
+                pathStartWith: '/session'
+              },
+              {
+                scheme: 'https',
+                host: 'podpilot.cn',
+                pathStartWith: '/host'
+              },
+              {
+                scheme: 'https',
+                host: 'podpilot.cn',
+                pathStartWith: '/hosts'
+              },
+              {
+                scheme: 'https',
+                host: 'podpilot.cn',
+                pathStartWith: '/tasks'
+              },
+              {
+                scheme: 'https',
+                host: 'podpilot.cn',
+                pathStartWith: '/settings'
               }
             ]
           },

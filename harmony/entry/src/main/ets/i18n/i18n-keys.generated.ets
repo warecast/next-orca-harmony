@@ -2166,7 +2166,6 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.icpFilingLabel"
   | "settings.harmony.about.licenseLabel"
   | "settings.harmony.about.mobileProtocol"
-  | "settings.harmony.about.officialWebsiteLabel"
   | "settings.harmony.about.projectInfo"
   | "settings.harmony.about.rateAppAlreadyRated"
   | "settings.harmony.about.rateAppLabel"
@@ -2183,6 +2182,8 @@ export type HarmonyI18nKey =
   | "settings.harmony.about.version"
   | "settings.harmony.about.versionDetails"
   | "settings.harmony.about.versionLabel"
+  | "settings.harmony.about.websiteLabel"
+  | "settings.harmony.about.websiteOpenFailed"
   | "settings.harmony.about.whatsNewBadge"
   | "settings.harmony.about.whatsNewBadgeA11y"
   | "settings.harmony.about.whatsNewEmpty"
@@ -5396,7 +5397,6 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.icpFilingLabel": "APP Filing",
   "settings.harmony.about.licenseLabel": "License",
   "settings.harmony.about.mobileProtocol": "Mobile Protocol",
-  "settings.harmony.about.officialWebsiteLabel": "Official Website",
   "settings.harmony.about.projectInfo": "Project & Open Source",
   "settings.harmony.about.rateAppAlreadyRated": "Already rated this version",
   "settings.harmony.about.rateAppLabel": "Rate on AppGallery",
@@ -5413,6 +5413,8 @@ export const HARMONY_I18N_EN: Record<string, string> = {
   "settings.harmony.about.version": "Version {{version}}",
   "settings.harmony.about.versionDetails": "Version Details",
   "settings.harmony.about.versionLabel": "Version",
+  "settings.harmony.about.websiteLabel": "Official Website",
+  "settings.harmony.about.websiteOpenFailed": "Couldn't open browser. Copied podpilot.cn to clipboard.",
   "settings.harmony.about.whatsNewBadge": "New",
   "settings.harmony.about.whatsNewBadgeA11y": "New release notes available",
   "settings.harmony.about.whatsNewEmpty": "No release notes available for this build.",

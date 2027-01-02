@@ -1,4 +1,3 @@
-import { common } from '@kit.AbilityKit';
 import { getHarmonyLocale, t } from '../../i18n/harmony-i18n';
 import { BreakpointType } from '../../navigation/Routes';
 import { systemKits } from '../../platform/system-kits-facade';
@@ -27,6 +26,7 @@ import {
   SETTINGS_DIVIDER_INSET_ICON
 } from '../../ui/AppSettingsShell';
 import { appSheetOptions } from '../../ui/AppSheet';
+import { showToastMessage } from '../../ui/Feedback';
 import { SettingsRowItem } from '../../ui/SwipeRows';
 import { getAboutLegalCopy, LegalDocumentKind } from '../legal/legal-content';
 import { LegalDocumentSheet } from '../legal/LegalDocumentSheet';
@@ -60,7 +60,7 @@ export struct AboutSettings {
     this.unregisterKnockShare = systemKits.knockShare.registerContext('about-settings', 'about', () => ({
       title: 'PodPilot (HarmonyOS)',
       description: 'PodPilot — Remote Terminal & Agent Manager',
-      hyperlinkUri: 'https://github.com/warecast/next-orca-harmony'
+      hyperlinkUri: 'https://podpilot.cn'
     }));
   }
 
@@ -96,19 +96,17 @@ export struct AboutSettings {
     this.legalSheetOpen = true;
   }
 
-  private openOfficialWebsite(): void {
-    const url = 'https://podpilot.cn';
-    const hostContext = this.getUIContext().getHostContext() as common.UIAbilityContext | undefined;
-    if (!hostContext) {
-      return;
+  private async openOfficialWebsite(): Promise<void> {
+    const opened = await systemKits.openExternalUrl('https://podpilot.cn');
+    if (!opened) {
+      // Fall back to pasteboard copy so users can open podpilot.cn manually.
+      await systemKits.pasteboard.copyText('https://podpilot.cn');
+      showToastMessage(
+        t('settings.harmony.about.websiteOpenFailed'),
+        2400,
+        this.getUIContext()
+      );
     }
-    hostContext.openLink(url, { appLinkingOnly: false }).catch(() => {
-      hostContext.startAbility({
-        action: 'ohos.want.action.viewData',
-        entities: ['entity.system.browsable'],
-        uri: url
-      }).catch(() => {});
-    });
   }
 
   private effectiveUpdateTrailing(): string {
@@ -387,15 +385,15 @@ export struct AboutSettings {
           footer: t('settings.harmony.about.communityNotice')
         }) {
           SettingsRowItem({
-            title: t('settings.harmony.about.officialWebsiteLabel'),
+            title: t('settings.harmony.about.websiteLabel'),
             trailingValue: 'podpilot.cn',
             externalLink: true,
             grouped: true,
             onTap: () => {
-              this.openOfficialWebsite();
+              void this.openOfficialWebsite();
             }
           })
-            .id('podpilot_about_official_website')
+            .id('podpilot_about_website')
 
           AppSettingsDivider()
 
