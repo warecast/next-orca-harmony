@@ -33,6 +33,13 @@
 - Name files after their concrete domain concept; avoid vague names like `helpers`, `utils`, `common`, or `misc`.
 - Respect ArkTS / ArkUI V2 strict typing: avoid untyped object literals and stale by-value `@Builder` reactive state.
 
+# Git & Commit Hygiene
+
+- Worktrees, feature branches, and `/swarm` worker branches may commit freely, but squash-merge (`git merge --squash` or PR Squash & Merge) onto `main` as clean, topic-scoped Conventional Commits.
+- Never push `Merge branch 'swarm-*'`, `fixup!`, `WIP`, or internal orchestration/phase jargon (`Wave`, `Route A/B/C`, `P0-P2`) onto `main`.
+- Keep temporary spikes, handoff checklists, and multi-option drafts out of the public repo; commit only durable architecture and governance specs.
+- `pnpm harmony:check-boundary` automatically audits unpushed `origin/main..HEAD` commit subjects.
+
 # First-Class Citizens
 
 1. Multi-form-factor HarmonyOS UI (Phone, Tablet split view, Foldable / Floating window)

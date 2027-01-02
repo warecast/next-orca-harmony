@@ -321,6 +321,91 @@ export function assertNoImageMetadataLeaks(rootDir = ROOT_DIR) {
   }
 }
 
+const INTERNAL_COMMIT_SUBJECT_PATTERNS = [
+  {
+    label: 'internal swarm merge commit',
+    pattern: /^Merge (?:branch|pull request) .*['"]?swarm-/i
+  },
+  {
+    label: 'internal swarm branch identifier',
+    pattern: /\bswarm-[a-z0-9-]{4,}\b/i
+  },
+  {
+    label: 'unsquashed fixup/squash commit',
+    pattern: /^(?:fixup|squash)!/i
+  },
+  {
+    label: 'WIP scratch commit',
+    pattern: /\bWIP\b/
+  },
+  {
+    label: 'internal planning wave/route/priority code',
+    pattern: /\b(?:Wave\s+\d+[A-Z]?|Route\s+[A-C]|P[0-2]-P[0-2])\b/
+  }
+]
+
+export function findInternalProcessCommitSubjects(commits) {
+  const hits = []
+  for (const entry of commits) {
+    const sha = typeof entry === 'string' ? '' : String(entry?.sha ?? '').trim()
+    const subject = typeof entry === 'string' ? entry.trim() : String(entry?.subject ?? '').trim()
+    if (!subject) {
+      continue
+    }
+    for (const rule of INTERNAL_COMMIT_SUBJECT_PATTERNS) {
+      if (rule.pattern.test(subject)) {
+        hits.push({ sha, subject, reason: rule.label })
+        break
+      }
+    }
+  }
+  return hits
+}
+
+export function assertCleanUnpushedCommitHistory(rootDir = ROOT_DIR, options = {}) {
+  const range = options.range ?? 'origin/main..HEAD'
+  if (range === 'origin/main..HEAD') {
+    try {
+      execFileSync('git', ['rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main'], {
+        cwd: rootDir,
+        stdio: 'ignore'
+      })
+    } catch {
+      return { ok: true, checked: 0, skipped: true }
+    }
+  }
+  let raw = ''
+  try {
+    raw = execFileSync('git', ['log', '--format=%h%x09%s', range], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      maxBuffer: 4 * 1024 * 1024
+    })
+  } catch {
+    return { ok: true, checked: 0, skipped: true }
+  }
+  const commits = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const tabIdx = line.indexOf('\t')
+      return tabIdx !== -1
+        ? { sha: line.slice(0, tabIdx), subject: line.slice(tabIdx + 1) }
+        : { sha: '', subject: line }
+    })
+  const hits = findInternalProcessCommitSubjects(commits)
+  if (hits.length > 0) {
+    const detail = hits
+      .map((h) => `${h.sha ? `${h.sha} ` : ''}"${h.subject}" (${h.reason})`)
+      .join('; ')
+    throw new Error(
+      `Unpushed commit history contains internal process jargon (${range}). Squash/reword before pushing: ${detail}`
+    )
+  }
+  return { ok: true, checked: commits.length, skipped: false }
+}
+
 export function assertPublicRepoBoundary(rootDir = ROOT_DIR, options = {}) {
   const extraForbiddenPrefixes = options.extraForbiddenPrefixes ?? []
   const extraForbiddenPatterns = options.extraForbiddenPatterns ?? []
@@ -334,6 +419,9 @@ export function assertPublicRepoBoundary(rootDir = ROOT_DIR, options = {}) {
   assertNoPublicIcpFilingNumbers(rootDir)
   assertNoPrivateKeysOrLocalLeaks(rootDir, extraForbiddenPatterns)
   assertNoImageMetadataLeaks(rootDir)
+  if (!options.skipCommitHistoryCheck) {
+    assertCleanUnpushedCommitHistory(rootDir, options)
+  }
   return { ok: true, checked: tracked.length + staged.length }
 }
 
