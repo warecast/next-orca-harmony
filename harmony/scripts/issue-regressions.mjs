@@ -622,3 +622,4 @@ for (const suite of FEATURE_SUITES) {
 }
 await import('./release-artifact-guard.mjs')
 await import('./website-applinking-regressions.mjs')
+await import('./showcase-assets-regressions.mjs')

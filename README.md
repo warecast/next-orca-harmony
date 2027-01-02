@@ -13,7 +13,7 @@ _PodPilot — Remote Terminal & Agent Manager (HarmonyOS NEXT · Orca, Herdr, tm
 
 <p align="left">
   <img src="https://img.shields.io/badge/HarmonyOS-6.1%2B%20(API%2023%2B)-0A59F7?style=flat" alt="HarmonyOS 6.1+ (API 23+)" />
-  <a href="https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca"><img src="https://img.shields.io/badge/AppGallery-%E6%AD%A3%E5%BC%8F%E7%89%88%20v0.1.38-0A59F7?style=flat" alt="AppGallery 正式版 v0.1.38" /></a>
+  <a href="https://appgallery.huawei.com/app/detail?id=io.github.warecast.nextorca"><img src="https://img.shields.io/badge/AppGallery-%E6%AD%A3%E5%BC%8F%E7%89%88%20v2027.1.1-0A59F7?style=flat" alt="AppGallery 正式版 v2027.1.1" /></a>
   <a href="https://appgallery.huawei.com/apptest/7SuxZzbPYOb"><img src="https://img.shields.io/badge/App%20Test-v2027.1.2%20%E5%B7%B2%E5%BC%80%E6%94%BE-07C160?style=flat" alt="App Test v2027.1.2 已开放" /></a>
   <a href="https://github.com/warecast/next-orca-harmony/releases"><img src="https://img.shields.io/github/v/release/warecast/next-orca-harmony?label=GitHub%20Release" alt="GitHub Release" /></a>
   <img src="https://img.shields.io/badge/license-Apache--2.0%20%2F%20MIT-08C?style=flat" alt="License: Apache-2.0 / MIT" />

@@ -35,6 +35,15 @@ PodPilot targets `phone` and `tablet` (`deviceTypes: ['phone', 'tablet']`) with 
 - Zero sub-`12 vp` non-card `SymbolGlyph` literals, zero unguarded chevrons, and zero sub-`200 ms` full-screen transitions.
 - Lockscreen cards keep `renderingMode: "singleColor"` and minimal non-sensitive metadata.
 
+### Visual Assets & Store Screenshot Parity
+
+Public visual assets follow a single-source contract verified by `harmony/scripts/showcase-assets-regressions.mjs` (also wired into `pnpm harmony:regression`):
+
+- **R1 Glass icon set**: all 10 WebP assets (`ic_glass_{agent,bot,terminal,workspace,proto_orca,proto_herdr,proto_rex,proto_tmux,proto_ssh,proto_tailscale}.webp`) live under `harmony/entry/src/main/resources/base/media/` with no dark-mode duplication.
+- **6-theme accent tokens & app icons**: `harmony/entry/src/main/ets/ui/app-accent-themes.ts` defines the 6 themed token palettes (`midnight`, `daylight`, `lagoon`, `aurora`, `sunrise`, `graphite`, plus `follow-icon`), paired 1:1 with `harmony/AppScope/resources/base/media/app_icon_<theme>.png`.
+- **Sanitized store screenshots**: `docs/assets/store-screenshots/agc-ready/{phone,tablet}/01-feed.jpg..04-devices.jpg` carry demo-mode, metadata-stripped captures only; raw device captures, framed store composites, and machine-local paths never enter the public repository.
+- **Boundary gate**: `showcase-assets-regressions.mjs` validates that every local image referenced in `README.md` exists, is non-empty, and never points to private or machine-local paths, alongside built-in negative self-tests.
+
 ---
 
 ## 2. Development — ArkUI V2, Static Quality, Privacy & Test Pyramid
